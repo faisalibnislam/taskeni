@@ -1,0 +1,12 @@
+/* Responsive helpers for the inline-styled views. Views style elements inline, so the overrides
+   below need !important to win inside their media queries. */
+@media (max-width: 640px) {
+  .tk-hide-sm { display: none !important; }
+  .tk-wrap-sm { flex-wrap: wrap !important; row-gap: 8px !important; }
+  .tk-full-sm { flex: 1 1 100% !important; }
+  .tk-shrink-sm { flex: 0 1 auto !important; min-width: 0 !important; }
+  .tk-indent-sm { padding-left: 28px !important; }
+}
+
+.tk-noscrollbar { scrollbar-width: none; }
+.tk-noscrollbar::-webkit-scrollbar { display: none; }

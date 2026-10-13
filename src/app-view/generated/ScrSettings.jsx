@@ -1,4 +1,4 @@
-/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs. Edit the generator or regenerate rather than hand-editing structure. */
+/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 /* eslint-disable */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
@@ -16,7 +16,7 @@ export default function ScrSettings({ v }) {
                 {v.set?.isAccount ? (
                   <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                      <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                      <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                         Profile
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 18px" }}>
@@ -24,7 +24,7 @@ export default function ScrSettings({ v }) {
                       </p>
                       <div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap", marginBottom: "18px" }}>
                         <DS.Avatar name={v.set?.meName} src={v.set?.meAvatar} color={v.set?.meColor} size="xl" />
-                        <div style={{ minWidth: "0", flex: "1" }}>
+                        <div style={{ minWidth: "0", flex: "1 1 160px" }}>
                           <div style={{ font: "var(--weight-medium) var(--text-md)/1.3 var(--font-core)" }}>
                             {v.set?.meName}
                           </div>
@@ -65,7 +65,7 @@ export default function ScrSettings({ v }) {
                       </div>
                     </section>
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                      <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                      <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                         Password
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 16px", textWrap: "pretty" }}>
@@ -77,7 +77,7 @@ export default function ScrSettings({ v }) {
                     </section>
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                        <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                        <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                           Two-step verification
                         </h2>
                         <DS.Tag tone={v.set?.tfaTone} size="sm">
@@ -97,7 +97,7 @@ export default function ScrSettings({ v }) {
                       ) : null}
                     </section>
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                      <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                      <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                         Sessions
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 16px", textWrap: "pretty" }}>
@@ -108,7 +108,7 @@ export default function ScrSettings({ v }) {
                       </DS.Button>
                     </section>
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                      <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                      <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                         Your personal data
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 16px", textWrap: "pretty" }}>
@@ -119,7 +119,7 @@ export default function ScrSettings({ v }) {
                       </DS.Button>
                     </section>
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-danger-subtle)", border: "1px solid var(--border-subtle)" }}>
-                      <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0", color: "var(--text-danger)" }}>
+                      <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0", color: "var(--text-danger)" }}>
                         Delete your account
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 16px", textWrap: "pretty" }}>
@@ -130,7 +130,7 @@ export default function ScrSettings({ v }) {
                       </DS.Button>
                     </section>
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                      <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                      <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                         Working preferences
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 18px" }}>
@@ -152,7 +152,7 @@ export default function ScrSettings({ v }) {
                       <DS.PermissionMessage title="You can view these settings but not change them" description={v.set?.wsReadOnlyNote} layout="card" />
                     ) : null}
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                      <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                      <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                         Workspace
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 18px" }}>
@@ -200,7 +200,7 @@ export default function ScrSettings({ v }) {
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
                       <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
                         <div style={{ flex: "1", minWidth: "200px" }}>
-                          <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                          <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                             Team
                           </h2>
                           <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 0" }}>
@@ -232,7 +232,7 @@ export default function ScrSettings({ v }) {
                       </div>
                     </section>
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                      <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                      <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                         Ownership
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 16px" }}>
@@ -249,7 +249,7 @@ export default function ScrSettings({ v }) {
                     </section>
                     <section style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap", padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
                       <div style={{ flex: "1", minWidth: "200px" }}>
-                        <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                        <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                           Start another workspace
                         </h2>
                         <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 0", textWrap: "pretty" }}>
@@ -262,7 +262,7 @@ export default function ScrSettings({ v }) {
                     </section>
                     {v.set?.canLeaveWs ? (
                       <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                        <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                        <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                           Leave this workspace
                         </h2>
                         <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 16px", textWrap: "pretty" }}>
@@ -274,7 +274,7 @@ export default function ScrSettings({ v }) {
                       </section>
                     ) : null}
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-danger-subtle)", border: "1px solid var(--border-subtle)" }}>
-                      <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                      <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                         Delete this workspace
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 16px", textWrap: "pretty" }}>
@@ -294,7 +294,7 @@ export default function ScrSettings({ v }) {
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
                       <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", flexWrap: "wrap", marginBottom: "18px" }}>
                         <div style={{ flex: "1", minWidth: "200px" }}>
-                          <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                          <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                             Your workspaces
                           </h2>
                           <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 0" }}>
@@ -341,7 +341,7 @@ export default function ScrSettings({ v }) {
                 ) : null}
                 {v.set?.isNotifications ? (
                   <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                    <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                    <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                       What you get told about
                     </h2>
                     <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 12px" }}>
@@ -376,7 +376,7 @@ export default function ScrSettings({ v }) {
                 {v.set?.isData ? (
                   <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                     <section style={{ padding: "22px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                      <h2 style={{ font: "500 12.5px/1.3 'Geist', sans-serif", textTransform: "uppercase", letterSpacing: ".02em", margin: "0" }}>
+                      <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                         Your data
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 18px", textWrap: "pretty" }}>

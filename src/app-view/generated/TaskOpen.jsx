@@ -1,13 +1,13 @@
-/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs. Edit the generator or regenerate rather than hand-editing structure. */
+/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 /* eslint-disable */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
 
 export default function TaskOpen({ v }) {
   return (
-    <div style={{ position: "fixed", inset: "0", zIndex: "var(--z-drawer)", display: "flex", alignItems: "center", justifyContent: "center", padding: "28px" }}>
-        <div onClick={v.task?.onClose} style={{ position: "absolute", inset: "0", background: "rgba(20, 20, 14, .38)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }} />
-        <div style={{ position: "relative", width: "min(860px, 100%)", height: "min(88vh, 920px)", boxShadow: "0 30px 80px rgba(10, 10, 6, .28)", borderRadius: "8px" }}>
+    <div role="dialog" aria-modal="true" aria-label={v.task?.title ? "Task " + (v.task?.key || "") + ": " + v.task?.title : "Task"} style={{ position: "fixed", inset: "0", zIndex: "var(--z-drawer)", display: "flex", alignItems: "center", justifyContent: "center", padding: "28px" }}>
+        <div className="tk-anim-scrim" onClick={v.task?.onClose} style={{ position: "absolute", inset: "0", background: "rgba(20, 20, 14, .38)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }} />
+        <div className="tk-anim-sheet" style={{ position: "relative", width: "min(860px, 100%)", height: "min(88vh, 920px)", boxShadow: "0 30px 80px rgba(10, 10, 6, .28)", borderRadius: "8px" }}>
           <DS.Drawer open={v.task?.open} title={v.task?.key} subtitle={v.task?.crumb} width={v.task?.width} actions={v.task?.headerActions} onClose={v.task?.onClose} inline={true}>
             {v.task?.missing ? (
               <div style={{ padding: "30px 0" }}>

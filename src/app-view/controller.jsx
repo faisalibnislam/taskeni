@@ -22,6 +22,14 @@ function errorText(err) {
   return 'Something went wrong. Check your connection and try again.';
 }
 
+/** The locked Pastel palette as literal values, for chart and card colors that also feed SVG
+    attributes (which can't resolve CSS variables). Mirrors the tokens in src/styles/skin.css. */
+const PALETTE = {
+  ink: '#1B1A14', inkSoft: '#5A5847', white: '#FFFFFF', muted: '#EEECDD', stone: '#AEAC96',
+  yellow: '#FBE77C', blue: '#AED8DC', green: '#BEDC8C', coral: '#F2AE9F', lavender: '#D2CBEA',
+  coralInk: '#C68577', greenInk: '#92A96B', blueInk: '#7AB5BA', yellowInk: '#7A6400',
+};
+
 export default class TaskeniApp extends React.Component {
   state = {
     ready: false, fatal: null, rev: 0,
@@ -90,8 +98,8 @@ export default class TaskeniApp extends React.Component {
     if (!path && s.prefs && s.prefs.startPage && s.prefs.startPage !== 'home') history.replaceState(null, '', '/' + s.prefs.startPage);
     this.setState({ ready: true, rev: 1, route: this.parseHash() });
   }
-  /* A team that has been running its recurring work: occurrences dated before the demo
-     date are already complete, so only the current one is still open. */
+  /* ⌘K / Ctrl+K focuses search. Escape backs out one layer at a time:
+     drag → search results → dialog → file preview → open task. */
   hotkeys(e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
@@ -99,11 +107,18 @@ export default class TaskeniApp extends React.Component {
       if (el) el.focus();
       return;
     }
-    if (e.key === 'Escape') {
-      if (this._press) { this.cancelPress(); return; }
-      if (this.state.searchOpen) this.setState({ searchOpen: false });
-      else if (this.state.dialog) this.closeDialog();
-    }
+    if (e.key !== 'Escape') return;
+    const ui = this.state.ui || {};
+    const r = this.state.route || {};
+    if (this._press) { this.cancelPress(); return; }
+    if (this.state.searchOpen) { this.setState({ searchOpen: false }); return; }
+    if (this.state.dialog) { this.closeDialog(); return; }
+    if (ui.previewId) { this.setUI({ previewTask: null, previewId: null, previewText: null }); return; }
+    // Leave an in-progress inline edit (title, comment) to the field's own Escape handling.
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (r.name === 'board' && r.taskId) { this.go('/b/' + r.boardId + (r.view && r.view !== 'board' ? '?view=' + r.view : '')); return; }
+    if (ui.openTaskId) this.setUI({ openTaskId: null });
   }
 
   /* ───────── routing ───────── */
@@ -411,7 +426,6 @@ export default class TaskeniApp extends React.Component {
     });
   }
 
-  /* ───────── demo controls ───────── */
   /* ── profile pictures ──
      The file is read as a data URL, framed in a round stage (pan + zoom), then
      drawn through a canvas so what gets saved is the visible 192px crop. */
@@ -1820,9 +1834,9 @@ export default class TaskeniApp extends React.Component {
   eventTone(t, projected) {
     if (projected) return 'gray';
     if (t.done) return 'gray';
-    if (t.dueDate && t.dueDate < this.S.demoDate) return 'orange';
+    if (t.dueDate && t.dueDate < this.S.demoDate) return 'danger';
     if (t.seriesId) return 'blue';
-    if (t.dueDate === this.S.demoDate) return 'orange';
+    if (t.dueDate === this.S.demoDate) return 'amber';
     return 'lavender';
   }
   tasksOnDate(tasks, iso) {
@@ -2011,8 +2025,8 @@ export default class TaskeniApp extends React.Component {
         const od = mine.filter((t) => t.dueDate && t.dueDate < S.demoDate).length;
         const soon = mine.filter((t) => t.dueDate && t.dueDate >= S.demoDate && t.dueDate <= T.addDays(S.demoDate, 7)).length;
         return [
-          { dot: '#C68577', ring: '#F2AE9F', value: od, unit: od === 1 ? 'task' : 'tasks', label: 'Overdue', onOpen: () => { this.setUI({ dueTab: 'overdue' }); } },
-          { dot: '#7A6400', ring: '#FBE77C', value: soon, unit: soon === 1 ? 'task' : 'tasks', label: 'Due in 7 days', onOpen: () => { this.setUI({ dueTab: 'soon' }); } },
+          { dot: PALETTE.coralInk, ring: PALETTE.coral, value: od, unit: od === 1 ? 'task' : 'tasks', label: 'Overdue', onOpen: () => { this.setUI({ dueTab: 'overdue' }); } },
+          { dot: PALETTE.yellowInk, ring: PALETTE.yellow, value: soon, unit: soon === 1 ? 'task' : 'tasks', label: 'Due in 7 days', onOpen: () => { this.setUI({ dueTab: 'soon' }); } },
         ];
       })(),
       onOpen: () => this.go('/my'),
@@ -2737,7 +2751,7 @@ export default class TaskeniApp extends React.Component {
         isMobile, showSidebar: !isMobile, collapsed: collapsed,
         railWidth: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
         navProps: { style: { width: '100%', height: 'auto', flex: '1 1 auto', minHeight: 0, border: 'none', borderRight: 'none', overflowY: 'auto' } },
-        wsInitial: (ws.name || 'T').slice(0, 1).toUpperCase(),
+        wsInitial: (ws.name || 'T').slice(0, 1).toUpperCase(), wsName: ws.name || '',
         navActive: r.name === 'board' && board ? 'b:' + board.id : r.name,
         navSections: [
           { title: ws.name, items: [
@@ -2763,7 +2777,7 @@ export default class TaskeniApp extends React.Component {
         ]) : this.el('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, width: '100%' } }, [
           this.el('div', { key: 'logo', style: { display: 'flex', alignItems: 'center', gap: 9, padding: '2px 0 0 4px' } }, [
             this.el('img', { key: 'mk', src: '/brand/taskeni-mark.svg', alt: '', style: { display: 'block', width: 26, height: 26, flex: '0 0 auto' } }),
-            this.el('span', { key: 'wm', style: { font: "500 19px/1 'Geist', sans-serif", letterSpacing: '-.03em', color: '#1B1A14' } }, 'Taskeni'),
+            this.el('span', { key: 'wm', style: { font: "500 19px/1 'Geist', sans-serif", letterSpacing: '-.03em', color: PALETTE.ink } }, 'Taskeni'),
             this.el('span', { key: 'col', style: { marginLeft: 'auto', display: 'inline-flex', flex: '0 0 auto' } },
               this.el('IconButton', { icon: 'chevron-left', label: 'Collapse sidebar', variant: 'subtle', size: 'sm', onClick: () => { S.prefs.sidebarCollapsed = true; S.prefs.sidebarTouched = true; this.touch(); } })),
           ]),
@@ -2917,8 +2931,8 @@ export default class TaskeniApp extends React.Component {
           { icon: 'calendar', label: 'Due in 7 days', value: upcoming.length, unit: 'tasks', hint: 'Through ' + T.fmtShort(T.addDays(S.demoDate, 7)), onOpen: () => this.go('/my') },
         ],
         sections: [
-          { title: 'Recent boards', count: recent.length, boards: recent.map((b, ri) => { const bt = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived); const bp = bt.length ? Math.round(bt.filter((t) => t.done).length / bt.length * 100) : 0; return { pct: bp + '%', fill: ['#FBE77C', '#AED8DC', '#BEDC8C', '#F2AE9F'][ri % 4], name: b.name, icon: b.icon || 'columns-3', meta: boardMeta(b), members: b.memberIds.map((id) => this.member(id)).filter(Boolean), onOpen: () => this.go('/b/' + b.id) }; }), tasks: [], activity: [], hasMore: true, moreLabel: 'All boards', onMore: () => this.go('/boards'), empty: !recent.length, emptyIcon: 'columns-3', emptyTitle: 'No boards yet', emptyBody: 'Create your first board to start adding tasks.' },
-          { title: 'Team activity', count: acts.length, boards: [], tasks: [], activity: acts.slice(0, 20).map(({ a, t }) => { const u = S.users[a.userId] || { name: 'Someone', color: 'gray' }; const tx = (a.text || '').toLowerCase(); const k = /complet|marked .*done|checked/.test(tx) ? ['check', '#BEDC8C'] : /comment|replied|mention/.test(tx) ? ['message-square', '#AED8DC'] : /moved/.test(tx) ? ['arrow-right', '#FBE77C'] : /creat|added/.test(tx) ? ['plus', '#D2CBEA'] : /overdue|due/.test(tx) ? ['calendar', '#F2AE9F'] : ['pencil', '#EEECDD']; return { name: u.name, first: (u.name || '').split(' ')[0], color: u.color, src: u.avatar || null, text: a.text, target: t.title, board: ((S.boards[t.boardId] || {}).name || ''), icon: k[0], iconBg: k[1], when: T.relTime(a.at, this.nowMs()), onOpen: () => this.openTask(t) }; }), hasMore: acts.length > 0, moreLabel: 'See all', onMore: () => this.go('/activity'), empty: !acts.length, emptyIcon: 'inbox', emptyTitle: 'No activity yet', emptyBody: 'Comments, moves, and edits show up here as your team works.' },
+          { title: 'Recent boards', count: recent.length, boards: recent.map((b, ri) => { const bt = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived); const bp = bt.length ? Math.round(bt.filter((t) => t.done).length / bt.length * 100) : 0; return { pct: bp + '%', fill: [PALETTE.yellow, PALETTE.blue, PALETTE.green, PALETTE.coral][ri % 4], name: b.name, icon: b.icon || 'columns-3', meta: boardMeta(b), members: b.memberIds.map((id) => this.member(id)).filter(Boolean), onOpen: () => this.go('/b/' + b.id) }; }), tasks: [], activity: [], hasMore: true, moreLabel: 'All boards', onMore: () => this.go('/boards'), empty: !recent.length, emptyIcon: 'columns-3', emptyTitle: 'No boards yet', emptyBody: 'Create your first board to start adding tasks.' },
+          { title: 'Team activity', count: acts.length, boards: [], tasks: [], activity: acts.slice(0, 20).map(({ a, t }) => { const u = S.users[a.userId] || { name: 'Someone', color: 'gray' }; const tx = (a.text || '').toLowerCase(); const k = /complet|marked .*done|checked/.test(tx) ? ['check', PALETTE.green] : /comment|replied|mention/.test(tx) ? ['message-square', PALETTE.blue] : /moved/.test(tx) ? ['arrow-right', PALETTE.yellow] : /creat|added/.test(tx) ? ['plus', PALETTE.lavender] : /overdue|due/.test(tx) ? ['calendar', PALETTE.coral] : ['pencil', PALETTE.muted]; return { name: u.name, first: (u.name || '').split(' ')[0], color: u.color, src: u.avatar || null, text: a.text, target: t.title, board: ((S.boards[t.boardId] || {}).name || ''), icon: k[0], iconBg: k[1], when: T.relTime(a.at, this.nowMs()), onOpen: () => this.openTask(t) }; }), hasMore: acts.length > 0, moreLabel: 'See all', onMore: () => this.go('/activity'), empty: !acts.length, emptyIcon: 'inbox', emptyTitle: 'No activity yet', emptyBody: 'Comments, moves, and edits show up here as your team works.' },
         ],
       };
 
@@ -3027,10 +3041,10 @@ export default class TaskeniApp extends React.Component {
             totalLabel: ts.length + (ts.length === 1 ? ' task' : ' tasks'),
             tileFlex: Math.max(1, ts.length) + ' 1 ' + (60 + Math.max(1, ts.length) * 12) + 'px',
             tileH: ts.length >= 10 ? '132px' : '96px',
-            tileBg: !ts.length ? '#EEECDD' : over / ts.length > 0.4 ? '#F2AE9F' : pct >= 35 ? '#BEDC8C' : over ? '#FBE77C' : '#AED8DC',
+            tileBg: !ts.length ? PALETTE.muted : over / ts.length > 0.4 ? PALETTE.coral : pct >= 35 ? PALETTE.green : over ? PALETTE.yellow : PALETTE.blue,
             tileNote: over ? over + ' overdue · ' + op + ' open' : op + ' open',
             tileTitle: b.name + ' · ' + (over ? over + ' overdue · ' : '') + op + ' open',
-            dots: [].concat(Array(done).fill('#BEDC8C'), Array(Math.max(0, op - over)).fill('#AED8DC'), Array(over).fill('#F2AE9F')).map((c) => ({ c })),
+            dots: [].concat(Array(done).fill(PALETTE.green), Array(Math.max(0, op - over)).fill(PALETTE.blue), Array(over).fill(PALETTE.coral)).map((c) => ({ c })),
             overdueColor: over ? 'var(--text-danger)' : 'var(--text-tertiary)',
             onOpen: () => this.go('/b/' + b.id),
           };
@@ -3152,11 +3166,11 @@ export default class TaskeniApp extends React.Component {
         const view = ui.dueView || 'focus';
         const today = S.demoDate;
         const look = (t) => {
-          if (!t.dueDate) return { fill: '#EEECDD', ink: '#AEAC96', chip: 'No due date' };
+          if (!t.dueDate) return { fill: PALETTE.muted, ink: PALETTE.stone, chip: 'No due date' };
           const diff = Math.round((Date.parse(today) - Date.parse(t.dueDate)) / 864e5);
-          if (diff > 0) return { fill: '#F2AE9F', ink: '#C68577', chip: 'Overdue · ' + diff + (diff === 1 ? ' day' : ' days') };
-          if (diff === 0) return { fill: '#FBE77C', ink: '#7A6400', chip: 'Due today' };
-          return { fill: '#AED8DC', ink: '#7AB5BA', chip: 'Due in ' + (-diff) + (diff === -1 ? ' day' : ' days') };
+          if (diff > 0) return { fill: PALETTE.coral, ink: PALETTE.coralInk, chip: 'Overdue · ' + diff + (diff === 1 ? ' day' : ' days') };
+          if (diff === 0) return { fill: PALETTE.yellow, ink: PALETTE.yellowInk, chip: 'Due today' };
+          return { fill: PALETTE.blue, ink: PALETTE.blueInk, chip: 'Due in ' + (-diff) + (diff === -1 ? ' day' : ' days') };
         };
         const boardName = (t) => ((S.boards[t.boardId] || {}).name || '');
         const initials = (t) => { const u = S.users[(t.assigneeIds || [])[0]]; return u ? u.name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase() : '—'; };
@@ -3168,7 +3182,7 @@ export default class TaskeniApp extends React.Component {
           showFocus: view === 'focus' && n > 0, showList: view === 'list' && n > 0,
           views: [{ key: 'focus', label: 'Cards', icon: 'layout-grid' }, { key: 'list', label: 'List', icon: 'list' }].map((v) => ({
             label: v.label, icon: v.icon, on: view === v.key,
-            bg: view === v.key ? '#FFFFFF' : 'transparent', fg: view === v.key ? '#1B1A14' : '#5A5847',
+            bg: view === v.key ? PALETTE.white : 'transparent', fg: view === v.key ? PALETTE.ink : PALETTE.inkSoft,
             onClick: () => this.setUI({ dueView: v.key }),
           })),
           focus: cur ? Object.assign({
@@ -3704,8 +3718,8 @@ export default class TaskeniApp extends React.Component {
         return {
           title: t.title, meta: t.key + ' · ' + ((S.lists[t.listId] || {}).name || ''),
           left: (s0 / N * 100) + '%', width: ((e0 - s0 + 1) / N * 100) + '%',
-          bg: t.done ? 'var(--tk-soft-green, #BEDC8C)' : overdue ? '#F2AE9F' : 'var(--tk-hero)',
-          border: t.done ? '#92A96B' : overdue ? '#C68577' : 'rgba(28,28,25,.14)',
+          bg: t.done ? 'var(--tk-soft-green, #BEDC8C)' : overdue ? PALETTE.coral : 'var(--tk-hero)',
+          border: t.done ? PALETTE.greenInk : overdue ? PALETTE.coralInk : 'rgba(28,28,25,.14)',
           barLabel: (t.assigneeIds || []).map((id) => ((S.users[id] || {}).name || '').split(' ')[0]).filter(Boolean).join(', '),
           tip: t.title + ' · ' + (t.startDate ? T.fmtShort(t.startDate) + ' – ' : '') + (t.dueDate ? T.fmtShort(t.dueDate) : ''),
           todayLeft: 'calc(' + (ti / N * 100) + '% + ' + (100 / N / 2) + '% )', todayOpacity: ti >= 0 && ti < N ? 0.5 : 0,
@@ -3979,12 +3993,29 @@ export default class TaskeniApp extends React.Component {
     this.setState((s) => ({ rev: s.rev + 1 }));
   }
 
+  /* Browser tab title for the current screen, e.g. "TSK-6 · Product development · Taskeni". */
+  pageTitle() {
+    const S = this.S; const r = this.state.route || {};
+    if (!this.state.ready || !S) return 'Taskeni';
+    if (S.session.onboarding) return 'Welcome · Taskeni';
+    const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Notifications', search: 'Search', members: 'Members', activity: 'Team activity', settings: 'Settings' };
+    if (r.name === 'board') {
+      const b = S.boards[r.boardId];
+      const t = r.taskId ? S.tasks[r.taskId] : null;
+      return [t ? t.key || t.title : null, b ? b.name : 'Board', 'Taskeni'].filter(Boolean).join(' · ');
+    }
+    const unread = S.notifications.filter((n) => n.userId === S.session.userId && !n.read).length;
+    return (unread ? '(' + unread + ') ' : '') + (names[r.name] || 'Home') + ' · Taskeni';
+  }
+
   qrFor(text) {
-    return import('qrcode').then((QR) => QR.toDataURL(text, { margin: 1, width: 176, color: { dark: '#1B1A14', light: '#FFFFFF' } })).catch(() => null);
+    return import('qrcode').then((QR) => QR.toDataURL(text, { margin: 1, width: 176, color: { dark: PALETTE.ink, light: PALETTE.white } })).catch(() => null);
   }
 
   render() {
-    return <View v={this.renderVals()} />;
+    const vals = this.renderVals();
+    if (typeof document !== 'undefined') document.title = this.pageTitle();
+    return <View v={vals} />;
   }
 
   signOutEverywhere() {

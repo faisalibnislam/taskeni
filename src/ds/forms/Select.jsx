@@ -87,7 +87,7 @@ export function Select({
         <Icon name="chevron-down" size={15} color="var(--text-tertiary)" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--duration-fast) var(--ease-standard)' }} />
       </button>
       {open ? (
-        <div role="listbox" style={menuPanelStyle}>
+        <div role="listbox" className="tk-anim-pop" style={menuPanelStyle}>
           {options.map((o, i) => (
             <button
               key={o.value}

@@ -1,4 +1,4 @@
-/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs. Edit the generator or regenerate rather than hand-editing structure. */
+/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 /* eslint-disable */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
@@ -15,10 +15,10 @@ import ScrSettings from './ScrSettings';
 
 export default function ShowApp({ v }) {
   return (
-    <div style={{ position: "relative", isolation: "isolate", display: "flex", height: "100vh", minHeight: "0", background: "#F5F4E9" }}>
+    <div style={{ position: "relative", isolation: "isolate", display: "flex", height: "100vh", minHeight: "0", background: "var(--surface-page)" }}>
         {v.app?.showSidebar ? (
           <div style={{ flex: "0 0 auto", padding: "12px 0 12px 12px", height: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
-            <div style={{ height: "auto", maxHeight: "100%", minHeight: "0", width: v.app?.railWidth, display: "flex", flexDirection: "column", borderRadius: "var(--radius-3xl)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)", overflow: "hidden", background: "#FFFFFF" }}>
+            <div style={{ height: "auto", maxHeight: "100%", minHeight: "0", width: v.app?.railWidth, display: "flex", flexDirection: "column", borderRadius: "var(--radius-3xl)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)", overflow: "hidden", background: "var(--surface-default)" }}>
               <DS.SideNav sections={v.app?.navSections} active={v.app?.navActive} collapsed={v.app?.collapsed} onSelect={v.app?.onNav} brand={v.app?.brand} footer={v.app?.navFooter} {...v.app?.navProps} />
               <div style={{ flex: "0 0 auto", width: "0", minWidth: "100%", padding: "8px", borderTop: "1px solid var(--border-subtle)", background: "var(--surface-default)" }}>
                 <DS.Popover align="start" side="top" width="230px" open={v.app?.profileOpen} onOpenChange={v.app?.onProfileOpen} trigger={v.app?.profileTrigger} {...v.app?.profileMenuProps}>
@@ -52,8 +52,13 @@ export default function ShowApp({ v }) {
         <main style={{ position: "relative", flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
           <div style={{ position: "absolute", top: "0", left: "0", right: "0", zIndex: "40", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px", minHeight: "52px", margin: "12px var(--pad-page-x) 0 var(--pad-page-x)", padding: "6px 8px", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)" }}>
             {v.app?.isMobile ? (
-              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", borderRadius: "var(--radius-md)", background: "var(--accent-primary)", color: "var(--tk-on-accent)", font: "var(--weight-medium) 15px/1 var(--font-display)", flex: "0 0 auto" }}>
-                {v.app?.wsInitial}
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", minWidth: "0", marginRight: "auto", paddingLeft: "2px" }}>
+                <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", borderRadius: "var(--radius-md)", background: "var(--accent-primary)", color: "var(--tk-on-accent)", font: "var(--weight-medium) 15px/1 var(--font-display)", flex: "0 0 auto" }}>
+                  {v.app?.wsInitial}
+                </span>
+                <span style={{ minWidth: "0", font: "var(--weight-medium) var(--text-sm)/1.2 var(--font-core)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {v.app?.wsName}
+                </span>
               </span>
             ) : null}
             {v.app?.showSearchField ? (
@@ -100,7 +105,7 @@ export default function ShowApp({ v }) {
             <DS.Button iconLeft="plus" size="sm" variant="secondary" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
               Add a task
             </DS.Button>
-            <span style={{ display: "inline-flex", "--accent-primary": "var(--red-500)" }}>
+            <span style={{ display: "inline-flex", "--accent-primary": "var(--text-danger)" }}>
               <DS.IconButton icon="bell" size="sm" label="Notifications" variant="secondary" badge={v.app?.unread} onClick={v.app?.onInbox} {...v.app?.darkBtn} />
             </span>
           </div>

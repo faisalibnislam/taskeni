@@ -27,3 +27,14 @@
     --press-scale:1;        /* @kind other */
   }
 }
+
+/* Entrance motion for overlays: short, damped, and directional — sheets settle up into place,
+   menus drop from their trigger. Durations follow the tokens above, so reduced motion turns them off. */
+@keyframes tk-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tk-sheet-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes tk-pop-in { from { opacity: 0; transform: translateY(-4px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes tk-toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.tk-anim-scrim { animation: tk-fade-in var(--duration-normal) var(--ease-out) both; }
+.tk-anim-sheet { animation: tk-sheet-in var(--duration-slow) var(--ease-out) both; }
+.tk-anim-pop { animation: tk-pop-in var(--duration-fast) var(--ease-out) both; transform-origin: top center; }
+.tk-anim-toast { animation: tk-toast-in var(--duration-normal) var(--ease-out) both; }

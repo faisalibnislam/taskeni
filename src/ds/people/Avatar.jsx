@@ -1,15 +1,9 @@
 import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
+import { tint } from '../tints.js';
 
 const avatarSizes = { xs: 20, sm: 24, md: 28, lg: 36, xl: 48 };
 const avatarFonts = { xs: '9px', sm: '10px', md: '11px', lg: '13px', xl: '17px' };
-const avatarTints = {
-  melon: ['var(--melon-100)', 'var(--melon-700)'],
-  leaf: ['var(--leaf-100)', 'var(--leaf-700)'],
-  blue: ['var(--blue-100)', 'var(--blue-700)'],
-  amber: ['var(--amber-100)', 'var(--amber-600)'],
-  gray: ['var(--sage-200)', 'var(--sage-700)'],
-};
 
 export function initialsFrom(name = '') {
   return name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
@@ -27,7 +21,9 @@ export function Avatar({
   ...rest
 }) {
   const px = avatarSizes[size] || avatarSizes.md;
-  const [bg, fg] = avatarTints[color] || avatarTints.gray;
+  // Avatars use the stronger tint fill with a dark ink, so initials stay legible at every size.
+  const bg = tint(color)[3];
+  const fg = 'var(--tint-ink)';
   return (
     <span
       title={name || undefined}

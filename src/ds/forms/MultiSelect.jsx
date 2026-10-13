@@ -75,7 +75,7 @@ export function MultiSelect({
         <Icon name="chevron-down" size={15} color="var(--text-tertiary)" style={{ marginLeft: 'auto' }} />
       </div>
       {open ? (
-        <div style={menuPanelStyle}>
+        <div className="tk-anim-pop" style={menuPanelStyle}>
           {options.map((o) => (
             <div key={o.value} onClick={() => toggle(o.value)} style={menuItemStyle(false)}>
               <Checkbox size="sm" checked={selected.includes(o.value)} onChange={() => {}} />

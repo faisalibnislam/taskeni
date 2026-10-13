@@ -13,7 +13,7 @@ const toastTones = {
 export function Toast({ title, description, tone = 'default', action, onDismiss, style = {} }) {
   const t = toastTones[tone] || toastTones.default;
   return (
-    <div role="status" style={{
+    <div role="status" className="tk-anim-toast" style={{
       display: 'flex', alignItems: 'flex-start', gap: 10, width: 340, padding: '12px 12px 12px 14px',
       background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
       borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)', ...style,

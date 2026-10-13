@@ -1,14 +1,9 @@
 import React from 'react';
+import { tint } from '../tints.js';
 
 /** A colored task pill inside a calendar cell. */
 export function TaskEvent({ title, tone = 'melon', time, done = false, onClick, style = {} }) {
-  const tones = {
-    melon: ['var(--melon-50)', 'var(--melon-700)', 'var(--melon-500)'],
-    leaf: ['var(--leaf-50)', 'var(--leaf-700)', 'var(--leaf-500)'],
-    blue: ['var(--blue-50)', 'var(--blue-700)', 'var(--blue-500)'],
-    gray: ['var(--sage-150)', 'var(--text-secondary)', 'var(--sage-500)'],
-  };
-  const [bg, fg, dot] = tones[tone] || tones.gray;
+  const [bg, fg, dot] = tint(tone);
   return (
     <button type="button" onClick={onClick} style={{
       display: 'flex', alignItems: 'center', gap: 5, width: '100%', padding: '3px 6px',

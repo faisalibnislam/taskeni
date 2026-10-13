@@ -165,10 +165,28 @@ subs += [
     ("        { id: 'overview', label: 'Overview' },\n        { id: 'activity', label: 'Activity',", "        { value: 'overview', label: 'Overview' },\n        { value: 'activity', label: 'Activity',"),
     ("        { id: 'files', label: 'Files',", "        { value: 'files', label: 'Files',"),
 ]
+subs += [
+    # Calendar pills: overdue reads as danger, due today as the signature yellow.
+    ("    if (t.dueDate && t.dueDate < this.S.demoDate) return 'orange';", "    if (t.dueDate && t.dueDate < this.S.demoDate) return 'danger';"),
+    ("    if (t.dueDate === this.S.demoDate) return 'orange';", "    if (t.dueDate === this.S.demoDate) return 'amber';"),
+]
+subs += [
+    ("        wsInitial: (ws.name || 'T').slice(0, 1).toUpperCase(),", "        wsInitial: (ws.name || 'T').slice(0, 1).toUpperCase(), wsName: ws.name || '',"),
+]
+subs += [
+    # Comment left behind by the removed settleHistory().
+    ("  /* A team that has been running its recurring work: occurrences dated before the demo\n     date are already complete, so only the current one is still open. */\n", ""),
+]
+subs += [("  /* ───────── demo controls ───────── */\n", "")]
 for a, b in subs:
     if a not in text:
         print('warning: substitution target not found:', a[:60], file=sys.stderr)
     text = text.replace(a, b)
+
+# Named palette instead of scattered hex literals (see PALETTE in the header).
+PAL = {'#1B1A14':'ink','#5A5847':'inkSoft','#FFFFFF':'white','#EEECDD':'muted','#AEAC96':'stone','#FBE77C':'yellow','#AED8DC':'blue',
+       '#BEDC8C':'green','#F2AE9F':'coral','#D2CBEA':'lavender','#C68577':'coralInk','#92A96B':'greenInk','#7AB5BA':'blueInk','#7A6400':'yellowInk'}
+text = re.sub(r"'(#[0-9A-Fa-f]{6})'", lambda m: 'PALETTE.' + PAL[m.group(1).upper()] if m.group(1).upper() in PAL else m.group(0), text)
 
 header = open(os.path.join(OVR, '__header__.txt')).read() if os.path.exists(os.path.join(OVR, '__header__.txt')) else ''
 open(OUT, 'w').write(header + text.lstrip('\n'))

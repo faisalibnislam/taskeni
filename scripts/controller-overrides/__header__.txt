@@ -22,3 +22,11 @@ function errorText(err) {
   return 'Something went wrong. Check your connection and try again.';
 }
 
+/** The locked Pastel palette as literal values, for chart and card colors that also feed SVG
+    attributes (which can't resolve CSS variables). Mirrors the tokens in src/styles/skin.css. */
+const PALETTE = {
+  ink: '#1B1A14', inkSoft: '#5A5847', white: '#FFFFFF', muted: '#EEECDD', stone: '#AEAC96',
+  yellow: '#FBE77C', blue: '#AED8DC', green: '#BEDC8C', coral: '#F2AE9F', lavender: '#D2CBEA',
+  coralInk: '#C68577', greenInk: '#92A96B', blueInk: '#7AB5BA', yellowInk: '#7A6400',
+};
+

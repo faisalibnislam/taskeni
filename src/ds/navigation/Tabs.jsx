@@ -9,7 +9,7 @@ export function Tabs({ items = [], value, defaultValue, onChange, size = 'md', s
   const font = size === 'sm' ? 'var(--weight-medium) var(--text-sm)/1 var(--font-core)' : 'var(--weight-medium) var(--text-md)/1 var(--font-core)';
 
   return (
-    <div role="tablist" style={{ display: 'flex', alignItems: 'stretch', gap: 2, borderBottom: '1px solid var(--border-subtle)', ...style }}>
+    <div role="tablist" className="tk-noscrollbar" style={{ display: 'flex', alignItems: 'stretch', gap: 2, borderBottom: '1px solid var(--border-subtle)', overflowX: 'auto', overflowY: 'hidden', ...style }}>
       {items.map((it) => {
         const active = it.value === current;
         return (
@@ -22,7 +22,7 @@ export function Tabs({ items = [], value, defaultValue, onChange, size = 'md', s
             onMouseLeave={() => setHover(null)}
             onClick={() => { setInternal(it.value); if (onChange) onChange(it.value); }}
             style={{
-              position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 6,
+              position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 6, flex: '0 0 auto', whiteSpace: 'nowrap',
               padding: size === 'sm' ? '0 10px 9px' : '0 12px 11px', border: 'none', background: 'transparent',
               font, cursor: 'pointer', transition: 'var(--transition-control)',
               color: active ? 'var(--text-primary)' : hover === it.value ? 'var(--text-primary)' : 'var(--text-tertiary)',

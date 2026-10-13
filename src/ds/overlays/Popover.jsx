@@ -25,7 +25,7 @@ export function Popover({ trigger, children, open: controlled, onOpenChange, ali
     <div ref={ref} style={{ position: 'relative', display: 'inline-flex', ...style }}>
       <span onClick={() => set(!open)} style={{ display: 'inline-flex' }}>{trigger}</span>
       {open ? (
-        <div role="dialog" style={{
+        <div role="dialog" className="tk-anim-pop" style={{
           position: 'absolute', zIndex: 'var(--z-popover)', width,
           background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
           borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)', overflow: 'hidden',

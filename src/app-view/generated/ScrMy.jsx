@@ -1,4 +1,4 @@
-/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs. Edit the generator or regenerate rather than hand-editing structure. */
+/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 /* eslint-disable */
 import { Fragment } from 'react';
 import { DS } from '@/ds';

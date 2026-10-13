@@ -1,4 +1,4 @@
-/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs. Edit the generator or regenerate rather than hand-editing structure. */
+/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 /* eslint-disable */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
@@ -49,7 +49,7 @@ export default function ScrBoard({ v }) {
                       </div>
                     ) : null}
                     {v.board?.showDesc ? (
-                      <button type="button" onClick={v.board?.onEditDesc} title="Edit description" style={{ display: "block", marginTop: "7px", maxWidth: "var(--content-measure)", border: "none", background: "none", padding: "0", textAlign: "left", cursor: "text", font: "var(--type-body-sm)", color: "#1B1A14", textWrap: "pretty" }}>
+                      <button type="button" onClick={v.board?.onEditDesc} title="Edit description" style={{ display: "block", marginTop: "7px", maxWidth: "var(--content-measure)", border: "none", background: "none", padding: "0", textAlign: "left", cursor: "text", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
                         {v.board?.description}
                       </button>
                     ) : null}

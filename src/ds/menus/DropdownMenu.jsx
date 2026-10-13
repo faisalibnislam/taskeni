@@ -29,6 +29,7 @@ export function DropdownMenu({
       {isOpen ? (
         <div
           role="menu"
+          className="tk-anim-pop"
           style={{
             position: 'absolute', top: '100%', [align === 'right' ? 'right' : 'left']: 0,
             zIndex: 'var(--z-dropdown)', width, marginTop: 6, padding: 4,

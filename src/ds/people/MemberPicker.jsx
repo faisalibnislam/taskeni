@@ -62,7 +62,7 @@ export function MemberPicker({
         )}
       </button>
       {isOpen ? (
-        <div style={{
+        <div className="tk-anim-pop" style={{
           position: 'absolute', top: '100%', left: 0, zIndex: 'var(--z-popover)', width: 244, marginTop: 6,
           background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
           borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)', overflow: 'hidden',

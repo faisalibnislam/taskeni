@@ -1,18 +1,11 @@
 import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
+import { tint } from '../tints.js';
 
-const tagTones = {
-  gray: ['var(--sage-150)', 'var(--text-secondary)', 'var(--sage-500)'],
-  melon: ['var(--melon-50)', 'var(--melon-700)', 'var(--melon-500)'],
-  leaf: ['var(--leaf-50)', 'var(--leaf-700)', 'var(--leaf-500)'],
-  blue: ['var(--blue-50)', 'var(--blue-700)', 'var(--blue-500)'],
-  amber: ['var(--amber-50)', 'var(--amber-600)', 'var(--amber-500)'],
-  danger: ['var(--red-50)', 'var(--text-danger)', 'var(--red-500)'],
-};
 
 /** Label / tag chip for projects, epics, and task categories. */
 export function Tag({ children, tone = 'gray', size = 'md', dot = false, icon, onRemove, style = {} }) {
-  const [bg, fg, dotColor] = tagTones[tone] || tagTones.gray;
+  const [bg, fg, dotColor] = tint(tone);
   const dims = size === 'sm'
     ? { h: 18, pad: '0 6px', font: 'var(--weight-medium) var(--text-2xs)/1 var(--font-core)', radius: 'var(--radius-sm)' }
     : { h: 22, pad: '0 8px', font: 'var(--weight-medium) var(--text-xs)/1 var(--font-core)', radius: 'var(--radius-md)' };

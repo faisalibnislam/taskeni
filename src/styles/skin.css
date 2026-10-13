@@ -20,9 +20,14 @@
       --type-eyebrow: 500 11px/1.3 'Geist', sans-serif;
       --type-meta: 400 12px/1.4 'Geist', system-ui, sans-serif;
       --type-label-sm: 500 11.5px/1.3 'Geist', system-ui, sans-serif;
-      --type-display: 300 72px/1 'Geist', sans-serif; --type-title-xl: 300 56px/1.02 'Geist', sans-serif; --type-title-lg: 300 60px/1 'Geist', sans-serif;
+      --type-display: 300 clamp(44px, 3.4vw + 28px, 72px)/1 'Geist', sans-serif; --type-title-xl: 300 clamp(36px, 2.6vw + 22px, 56px)/1.02 'Geist', sans-serif;
+      /* Page titles scale from 36px on phones to 60px on desktop, so long board names never overflow. */
+      --type-title-lg: 300 clamp(36px, 2.8vw + 24px, 60px)/1.02 'Geist', sans-serif;
       --type-h1: 300 32px/1.1 'Geist', sans-serif; --type-h2: 300 26px/1.2 'Geist', sans-serif;
       --type-metric: 300 44px/1 'Geist', sans-serif; --type-metric-sm: 300 32px/1 'Geist', sans-serif;
+      /* Uppercase section labels on dashboard panels ("At a glance", "Your tasks"), and the small caps chips inside them. */
+      --type-section: 500 12.5px/1.3 var(--font-core); --tracking-section: .02em;
+      --type-chip: 500 10.5px/1 var(--font-core);
     }
     html, body { margin: 0; height: 100%; }
     body { background: #F5F4E9; color: #1B1A14; font-family: 'Geist', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -40,16 +45,18 @@
     /* Darker stroke on outlined controls (token override, so transparent borders stay transparent) */
 
     /* Taskeni palette — built from the cream ground #F5F4E9 and signature yellow #FBE77C.
+       Text and icon inks are deeper steps of the locked status hues so they meet WCAG 2.2 AA
+       (4.5:1 for text, 3:1 for icons); the pastel fills and chart strokes are unchanged.
        Neutrals share the ground's warm olive hue; every status has a soft fill and a deep ink from one hue. */
     :root, .sc-host {
       --sage-25: #FDFCF7; --sage-50: #F5F4E9; --sage-100: #EEECDD; --sage-150: #E7E5D3; --sage-200: #DDDBC6; --sage-300: #CBC9B2; --sage-400: #AEAC96; --sage-500: #93917D; --sage-600: #767461; --sage-700: #5A5847; --sage-800: #3A392D; --sage-900: #1B1A14;
       --melon-25: #FFFDF0; --melon-50: #FEF6CC; --melon-100: #FDF1AE; --melon-200: #FBE77C; --melon-400: #F5D94A; --melon-500: #1B1A14; --melon-600: #0E0D09; --melon-700: #0E0D09;
-      --leaf-50: #F2F7E4; --leaf-100: #E3EFC6; --leaf-200: #C9E19A; --leaf-400: #A6CC6A; --leaf-500: #BEDC8C; --leaf-600: #92A96B; --leaf-700: #92A96B;
-      --blue-50: #EAF5F5; --blue-100: #D2EBEC; --blue-500: #AED8DC; --blue-700: #7AB5BA;
+      --leaf-50: #F2F7E4; --leaf-100: #E3EFC6; --leaf-200: #C9E19A; --leaf-400: #A6CC6A; --leaf-500: #BEDC8C; --leaf-600: #92A96B; --leaf-700: #5B7135;
+      --blue-50: #EAF5F5; --blue-100: #D2EBEC; --blue-500: #AED8DC; --blue-600: #7AB5BA; --blue-700: #3B767C;
       --amber-50: #FFFBE3; --amber-100: #FDF1AE; --amber-500: #FBE77C; --amber-600: #7A6400;
       --red-50: #FCEEEA; --red-100: #F8D8D0; --red-500: #C68577; --red-600: #A93A27;
-      --text-primary: #1B1A14; --text-secondary: #5A5847; --text-tertiary: #767461; --text-placeholder: #767461; --text-disabled: #AEAC96;
-      --text-accent: #1B1A14; --text-link: #1B1A14; --text-success: #92A96B; --text-info: #7AB5BA; --text-warning: #7A6400; --text-danger: #C68577;
+      --text-primary: #1B1A14; --text-secondary: #5A5847; --text-tertiary: #6B6957; --text-placeholder: #767461; --text-disabled: #AEAC96;
+      --text-accent: #1B1A14; --text-link: #1B1A14; --text-success: #5B7135; --text-info: #3B767C; --text-warning: #7A6400; --text-danger: #A24B3A;
       --surface-page: #F5F4E9; --surface-default: #FFFFFF; --surface-raised: #FFFFFF; --surface-subtle: #FAF9F1; --surface-muted: #EEECDD; --surface-sunken: #EEECDD; --surface-hover: #EEECDD; --surface-active: #E5E3D0; --surface-disabled: #E5E3D0; --surface-inverse: #1B1A14;
       --surface-success-subtle: #F2F7E4; --surface-info-subtle: #EAF5F5; --surface-warning-subtle: #FFFBE3; --surface-danger-subtle: #FCEEEA; --surface-danger: #C68577;
       --border-subtle: rgba(27, 26, 20, .08); --border-default: rgba(27, 26, 20, .17); --border-strong: rgba(27, 26, 20, .28); --border-danger: #C68577;
@@ -57,7 +64,9 @@
       --surface-accent: #1B1A14; --surface-accent-hover: #33322A; --surface-accent-active: #0E0D09; --surface-accent-subtle: #FEF6CC;
       --border-accent: #1B1A14; --border-focus: #1B1A14; --focus-ring: 0 0 0 3px rgba(245, 217, 74, .6); --gradient-featured: #FBE77C;
       --state-success: #BEDC8C; --state-info: #AED8DC; --state-warning: #FBE77C; --state-danger: #F2AE9F; --state-neutral: #CBC9B2;
-      --priority-urgent: #C68577; --priority-high: #E08A4A; --priority-medium: #7AB5BA; --priority-low: #92A96B; --priority-none: #AEAC96;
+      --priority-urgent: #B5604F; --priority-high: #C8692A; --priority-medium: #4E9198; --priority-low: #6E8A43; --priority-none: #93917D;
+      /* Priority label inks: the same hues, deep enough for small text on their tints. */
+      --priority-urgent-ink: #9A3F2E; --priority-high-ink: #8E4A16; --priority-medium-ink: #2F6B71; --priority-low-ink: #4E6630; --priority-none-ink: #5A5847;
       --data-1: #FBE77C; --data-2: #AED8DC; --data-3: #BEDC8C; --data-4: #F8C59C; --data-5: #F4C2CE; --data-6: #D2CBEA;
       --tk-page-bg: #F5F4E9; --tk-hero: #FBE77C; --tk-column: #ECEAD9; --tk-accent-deep: #1B1A14; --tk-on-accent: #FFFFFF; --tk-hero-soft-ink: rgba(27,26,20,.62); --tk-hero-track: rgba(27,26,20,.16); --tk-hero-track-soft: rgba(27,26,20,.10);
       --shadow-xs: 0 1px 2px rgba(27, 26, 20, .04); --shadow-sm: 0 4px 14px rgba(27, 26, 20, .06); --shadow-card: 0 10px 30px rgba(27, 26, 20, .06);
@@ -70,3 +79,6 @@
     .tkdemonote { display: none; }
     @media (min-width: 1180px) { .tkdemonote { display: inline; } }
     @media (max-width: 767px) { .tkpage { padding-bottom: 118px; } .tkboard { padding-bottom: 96px; } }
+
+/* Page and board titles: wrap long words instead of overflowing narrow screens. */
+h1, [title="Rename board"] { overflow-wrap: anywhere; }

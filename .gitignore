@@ -51,3 +51,6 @@ design-reference/_ds/
 design-reference/support.js
 design-reference/image-slot.js
 design-reference/design-system/_ds_bundle.js
+
+# local-only audit fixture
+public/dev/

@@ -8,6 +8,7 @@ import { api } from '../../convex/_generated/api';
 import AuthScreen from '@/auth-view/AuthScreen';
 import TaskeniApp from './controller';
 import Booting from './generated/Booting';
+import ConnectionBanner from './ConnectionBanner';
 
 export default function AppRoot() {
   const { isLoading, isAuthenticated } = useConvexAuth();
@@ -53,5 +54,10 @@ export default function AppRoot() {
   if (isLoading || !isAuthenticated || !boot) return <Booting v={{ skeletonColumns: [1, 2, 3, 4] }} />;
   if (boot.mfaRequired) return <AuthScreen initialStep="twofa" />;
   if (!boot.signedIn) return <Booting v={{ skeletonColumns: [1, 2, 3, 4] }} />;
-  return <TaskeniApp data={data} api={apiProps} onWorkspace={setWsOverride} />;
+  return (
+    <>
+      <TaskeniApp data={data} api={apiProps} onWorkspace={setWsOverride} />
+      <ConnectionBanner />
+    </>
+  );
 }

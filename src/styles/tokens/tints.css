@@ -1,0 +1,14 @@
+/* Taskeni tints — one family of soft fills for labels, avatars, and calendar events, drawn from
+   the locked Pastel data colors. Each tint has a subtle fill (`-bg`), an ink that clears 4.5:1 on
+   that fill (`-fg`), a mid tone for dots and strokes (`-dot`), and a stronger fill for avatars (`-solid`). */
+:root {
+  --tint-gray-bg: #EEECDD;     --tint-gray-fg: #5A5847;     --tint-gray-dot: #AEAC96;     --tint-gray-solid: #DDDBC6;
+  --tint-yellow-bg: #FEF6CC;   --tint-yellow-fg: #6B5800;   --tint-yellow-dot: #E3C534;   --tint-yellow-solid: #FBE77C;
+  --tint-green-bg: #EDF4DE;    --tint-green-fg: #4E6630;    --tint-green-dot: #92A96B;    --tint-green-solid: #BEDC8C;
+  --tint-blue-bg: #E2F0F1;     --tint-blue-fg: #2F6B71;     --tint-blue-dot: #7AB5BA;     --tint-blue-solid: #AED8DC;
+  --tint-peach-bg: #FDEADB;    --tint-peach-fg: #8A4A1C;    --tint-peach-dot: #E8A06A;    --tint-peach-solid: #F8C59C;
+  --tint-pink-bg: #FBE6ED;     --tint-pink-fg: #8C3650;     --tint-pink-dot: #E295AA;     --tint-pink-solid: #F4C2CE;
+  --tint-lavender-bg: #EDEAF7; --tint-lavender-fg: #4E4582; --tint-lavender-dot: #A99DD6; --tint-lavender-solid: #D2CBEA;
+  --tint-red-bg: #FBEBE6;      --tint-red-fg: #963B2B;      --tint-red-dot: #C68577;      --tint-red-solid: #F2AE9F;
+  --tint-ink: #3A392D;
+}
