@@ -1,0 +1,69 @@
+import React from 'react';
+import { Icon } from '../icon/Icon.jsx';
+
+/** Quiet data table. Hairline row rules, no zebra striping, sticky-capable header. */
+export function DataTable({ columns = [], rows = [], sort, onSort, onRowClick, selectable = false, selected = [], empty, style = {} }) {
+  const [hoverRow, setHoverRow] = React.useState(null);
+  return (
+    <div style={{
+      background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
+      borderRadius: 'var(--radius-2xl)', overflow: 'hidden', boxShadow: 'var(--shadow-xs)', ...style,
+    }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <thead>
+          <tr>
+            {columns.map((c) => (
+              <th
+                key={c.key}
+                onClick={() => c.sortable && onSort && onSort(c.key)}
+                style={{
+                  padding: '10px 14px', textAlign: c.align || 'left',
+                  width: c.width, whiteSpace: 'nowrap',
+                  borderBottom: '1px solid var(--border-subtle)',
+                  background: 'var(--surface-subtle)',
+                  font: 'var(--type-label)', color: 'var(--text-tertiary)',
+                  cursor: c.sortable ? 'pointer' : 'default', userSelect: 'none',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {c.label}
+                  {c.sortable ? <Icon name={sort && sort.key === c.key && sort.dir === 'asc' ? 'chevron-up' : 'chevron-down'} size={13} color={sort && sort.key === c.key ? 'var(--text-primary)' : 'var(--sage-400)'} /> : null}
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr><td colSpan={columns.length} style={{ padding: 0 }}>{empty}</td></tr>
+          ) : rows.map((r, ri) => {
+            const isSel = selectable && selected.includes(r.id);
+            return (
+              <tr
+                key={r.id || ri}
+                onClick={() => onRowClick && onRowClick(r)}
+                onMouseEnter={() => setHoverRow(ri)}
+                onMouseLeave={() => setHoverRow(null)}
+                style={{
+                  background: isSel ? 'var(--surface-accent-subtle)' : hoverRow === ri ? 'var(--surface-hover)' : 'transparent',
+                  cursor: onRowClick ? 'pointer' : 'default',
+                  transition: 'background-color var(--duration-fast) var(--ease-standard)',
+                }}
+              >
+                {columns.map((c) => (
+                  <td key={c.key} style={{
+                    padding: '11px 14px', textAlign: c.align || 'left',
+                    borderBottom: ri === rows.length - 1 ? 'none' : '1px solid var(--border-subtle)',
+                    font: 'var(--type-body-sm)', color: 'var(--text-primary)', verticalAlign: 'middle',
+                  }}>
+                    {c.render ? c.render(r) : r[c.key]}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

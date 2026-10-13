@@ -1,0 +1,22 @@
+/* Taskeni elevation — wide, soft, very low opacity. Never a dark drop shadow;
+   cards read as floating on the sage ground, not stamped onto it. */
+:root{
+  --shadow-none:none; /* @kind shadow */
+  --shadow-xs:0 1px 2px rgba(29,37,32,.04); /* @kind shadow */
+  --shadow-sm:0 1px 3px rgba(29,37,32,.05),0 1px 2px rgba(29,37,32,.03); /* @kind shadow */
+  --shadow-md:0 2px 6px rgba(29,37,32,.04),0 8px 20px rgba(29,37,32,.05); /* @kind shadow */
+  --shadow-card:0 1px 2px rgba(29,37,32,.04),0 6px 18px rgba(29,37,32,.045); /* @kind shadow */
+  --shadow-lg:0 4px 10px rgba(29,37,32,.04),0 16px 36px rgba(29,37,32,.07); /* @kind shadow */
+  --shadow-popover:0 2px 6px rgba(29,37,32,.05),0 14px 34px rgba(29,37,32,.10); /* @kind shadow */
+  --shadow-dialog:0 8px 18px rgba(29,37,32,.06),0 32px 72px rgba(29,37,32,.14); /* @kind shadow */
+  --shadow-drag:0 6px 14px rgba(29,37,32,.07),0 20px 44px rgba(29,37,32,.12); /* @kind shadow */
+  --shadow-nav-float:0 4px 12px rgba(29,37,32,.06),0 16px 40px rgba(29,37,32,.12); /* @kind shadow */
+  --shadow-inset-track:inset 0 1px 2px rgba(29,37,32,.05); /* @kind shadow */
+
+  --focus-ring:0 0 0 3px rgba(244,63,94,.24); /* @kind shadow */
+  --focus-ring-danger:0 0 0 3px rgba(217,38,72,.24); /* @kind shadow */
+  --focus-ring-inverse:0 0 0 3px rgba(255,255,255,.34); /* @kind shadow */
+
+  --blur-nav:saturate(140%) blur(16px); /* @kind other */
+  --blur-overlay:saturate(120%) blur(8px); /* @kind other */
+}

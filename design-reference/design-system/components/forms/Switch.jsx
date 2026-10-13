@@ -1,0 +1,53 @@
+import React from 'react';
+
+export function Switch({
+  checked,
+  defaultChecked = false,
+  label,
+  description,
+  size = 'md',
+  disabled = false,
+  onChange,
+  style = {},
+}) {
+  const [internal, setInternal] = React.useState(defaultChecked);
+  const [focused, setFocused] = React.useState(false);
+  const on = checked !== undefined ? checked : internal;
+  const dims = size === 'sm' ? { w: 30, h: 18, knob: 14 } : { w: 38, h: 22, knob: 18 };
+
+  return (
+    <label style={{ display: 'inline-flex', alignItems: description ? 'flex-start' : 'center', gap: 10, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, ...style }}>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={on}
+        disabled={disabled}
+        onChange={(e) => { setInternal(e.target.checked); if (onChange) onChange(e); }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={{ position: 'absolute', opacity: 0, width: 0, height: 0 }}
+      />
+      <span style={{
+        position: 'relative', flex: '0 0 auto', width: dims.w, height: dims.h,
+        borderRadius: 'var(--radius-pill)',
+        background: on ? 'var(--surface-accent)' : 'var(--sage-400)',
+        boxShadow: focused ? 'var(--focus-ring)' : 'none',
+        transition: 'background-color var(--duration-normal) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard)',
+      }}>
+        <span style={{
+          position: 'absolute', top: (dims.h - dims.knob) / 2,
+          left: on ? dims.w - dims.knob - (dims.h - dims.knob) / 2 : (dims.h - dims.knob) / 2,
+          width: dims.knob, height: dims.knob, borderRadius: '50%',
+          background: 'var(--surface-default)', boxShadow: '0 1px 2px rgba(26,22,20,.2)',
+          transition: 'left var(--duration-normal) var(--ease-standard)',
+        }} />
+      </span>
+      {label || description ? (
+        <span>
+          {label ? <span style={{ display: 'block', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>{label}</span> : null}
+          {description ? <span style={{ display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: 2 }}>{description}</span> : null}
+        </span>
+      ) : null}
+    </label>
+  );
+}

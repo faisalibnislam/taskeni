@@ -1,0 +1,78 @@
+import React from 'react';
+import { Icon } from '../icon/Icon.jsx';
+import { Spinner } from '../feedback/Spinner.jsx';
+
+const iconButtonSizes = {
+  sm: { box: 'var(--control-height-sm)', icon: 14, radius: 'var(--radius-md)' },
+  md: { box: 'var(--control-height-md)', icon: 16, radius: 'var(--radius-lg)' },
+  lg: { box: 'var(--control-height-lg)', icon: 18, radius: 'var(--radius-xl)' },
+  xl: { box: 'var(--control-height-xl)', icon: 20, radius: 'var(--radius-xl)' },
+};
+
+const iconButtonVariants = {
+  secondary: { rest: { background: 'var(--surface-default)', color: 'var(--text-secondary)', border: '1px solid var(--border-default)' }, hover: { color: 'var(--text-primary)', background: 'var(--surface-subtle)', borderColor: 'var(--border-strong)' } },
+  subtle: { rest: { background: 'transparent', color: 'var(--text-tertiary)', border: '1px solid transparent' }, hover: { background: 'var(--surface-hover)', color: 'var(--text-primary)' } },
+  primary: { rest: { background: 'var(--surface-accent)', color: 'var(--text-inverse)', border: '1px solid transparent' }, hover: { background: 'var(--surface-accent-hover)' } },
+  inverse: { rest: { background: 'var(--surface-inverse)', color: 'var(--text-inverse)', border: '1px solid transparent' }, hover: { background: 'var(--sage-800)' } },
+  destructive: { rest: { background: 'transparent', color: 'var(--text-danger)', border: '1px solid transparent' }, hover: { background: 'var(--surface-danger-subtle)' } },
+};
+
+export function IconButton({
+  icon,
+  label,
+  variant = 'subtle',
+  size = 'md',
+  selected = false,
+  loading = false,
+  disabled = false,
+  badge,
+  onClick,
+  style = {},
+  ...rest
+}) {
+  const [hover, setHover] = React.useState(false);
+  const s = iconButtonSizes[size] || iconButtonSizes.md;
+  const v = iconButtonVariants[variant] || iconButtonVariants.subtle;
+  const inactive = disabled || loading;
+
+  const composed = {
+    position: 'relative',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: s.box,
+    height: s.box,
+    borderRadius: s.radius,
+    cursor: inactive ? 'not-allowed' : 'pointer',
+    transition: 'var(--transition-control)',
+    opacity: disabled ? 0.45 : 1,
+    ...v.rest,
+    ...(selected ? { background: 'var(--surface-inverse)', color: 'var(--text-inverse)', borderColor: 'transparent' } : null),
+    ...(hover && !inactive && !selected ? v.hover : null),
+    ...style,
+  };
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={selected || undefined}
+      disabled={inactive}
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={composed}
+      {...rest}
+    >
+      {loading ? <Spinner size={s.icon} /> : <Icon name={icon} size={s.icon} />}
+      {badge != null ? (
+        <span style={{
+          position: 'absolute', top: -3, right: -3, minWidth: 15, height: 15, padding: '0 4px',
+          borderRadius: 'var(--radius-pill)', background: 'var(--accent-primary)', color: 'var(--text-inverse)',
+          font: 'var(--weight-medium) var(--text-3xs)/15px var(--font-core)', textAlign: 'center',
+          border: '1.5px solid var(--surface-default)',
+        }}>{badge}</span>
+      ) : null}
+    </button>
+  );
+}

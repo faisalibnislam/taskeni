@@ -1,0 +1,359 @@
+/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs. Edit the generator or regenerate rather than hand-editing structure. */
+/* eslint-disable */
+import { Fragment } from 'react';
+import { DS } from '@/ds';
+
+export default function ScrBoard({ v }) {
+  return (
+    <>
+    <div style={{ flex: "0 0 auto", padding: "92px var(--pad-page-x) 0" }}>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: "12px 16px", flexWrap: "wrap" }}>
+                  <div style={{ flex: "1 1 360px", minWidth: "0" }}>
+                    {v.board?.editingName ? (
+                      <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "6px" }}>
+                        <div style={{ flex: "1", maxWidth: "420px" }}>
+                          <DS.Input value={v.ui?.boardNameDraft} size="lg" onChange={v.board?.onNameDraft} />
+                        </div>
+                        <DS.Button variant="primary" size="sm" onClick={v.board?.onSaveName}>
+                          Save
+                        </DS.Button>
+                        <DS.Button variant="subtle" size="sm" onClick={v.board?.onCancelName}>
+                          Cancel
+                        </DS.Button>
+                      </div>
+                    ) : null}
+                    {v.board?.showName ? (
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px 12px", flexWrap: "wrap" }}>
+                        <span style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: "0" }}>
+                          <button type="button" onClick={v.board?.onIcon} title="Change board icon" aria-label="Change board icon" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", width: "36px", height: "36px", padding: "0", border: "1px solid transparent", borderRadius: "5px", background: "var(--surface-muted)", color: "var(--text-primary)", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhf"}>
+                            <DS.Icon name={v.board?.icon} size={18} />
+                          </button>
+                          <button type="button" onClick={v.board?.onEditName} title="Rename board" style={{ flex: "0 1 auto", minWidth: "0", border: "none", background: "none", padding: "0", cursor: "text", textAlign: "left", font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", color: "var(--text-primary)", textWrap: "balance" }}>
+                            {v.board?.name}
+                          </button>
+                        </span>
+                        <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="220px" items={v.board?.visMenu} trigger={v.board?.visTrigger} />
+                      </div>
+                    ) : null}
+                    {v.board?.editingDesc ? (
+                      <div style={{ maxWidth: "640px", marginTop: "10px" }}>
+                        <DS.Textarea value={v.ui?.boardDescDraft} rows={3} onChange={v.board?.onDescDraft} />
+                        <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
+                          <DS.Button variant="primary" size="sm" onClick={v.board?.onSaveDesc}>
+                            Save
+                          </DS.Button>
+                          <DS.Button variant="subtle" size="sm" onClick={v.board?.onCancelDesc}>
+                            Cancel
+                          </DS.Button>
+                        </div>
+                      </div>
+                    ) : null}
+                    {v.board?.showDesc ? (
+                      <button type="button" onClick={v.board?.onEditDesc} title="Edit description" style={{ display: "block", marginTop: "7px", maxWidth: "var(--content-measure)", border: "none", background: "none", padding: "0", textAlign: "left", cursor: "text", font: "var(--type-body-sm)", color: "#1B1A14", textWrap: "pretty" }}>
+                        {v.board?.description}
+                      </button>
+                    ) : null}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: "0 0 auto", flexWrap: "nowrap", height: "44px" }}>
+                    <DS.AvatarGroup members={v.board?.members} size="md" max={4} />
+                    <DS.Button variant="secondary" size="sm" iconLeft="users" onClick={v.board?.onInvite}>
+                      Invite
+                    </DS.Button>
+                    <DS.DropdownMenu onSelect={v.menuSelect} align="right" width="238px" items={v.board?.settingsMenu} trigger={v.board?.settingsTrigger} />
+                    <DS.Button variant="primary" size="sm" iconLeft="plus" onClick={v.board?.onNewTask}>
+                      New task
+                    </DS.Button>
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "16px 0 12px", flexWrap: "wrap" }}>
+                  <DS.SegmentedControl value={v.board?.viewValue} options={v.board?.viewOptions} onChange={v.board?.onView} />
+                  <div style={{ width: "240px" }}>
+                    <DS.SearchField value={v.ui?.boardQ} size="sm" placeholder="Search this board" onChange={v.board?.onQuery} onClear={v.board?.onClearQuery} />
+                  </div>
+                  <DS.Popover width="300px" align="start" title="Filters" trigger={v.board?.filterTrigger}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                      <div>
+                        <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
+                          Assignees
+                        </div>
+                        <DS.MemberPicker members={v.board?.memberOptions} value={v.board?.filterAssignees} placeholder="Anyone" onChange={v.board?.onFilterAssignees} />
+                      </div>
+                      <div>
+                        <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
+                          Labels
+                        </div>
+                        <DS.MultiSelect options={v.board?.labelOptions} value={v.board?.filterLabels} placeholder="Any label" onChange={v.board?.onFilterLabels} />
+                      </div>
+                      <div>
+                        <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
+                          Priority
+                        </div>
+                        <DS.MultiSelect options={v.priorityOptions} value={v.board?.filterPriority} placeholder="Any priority" onChange={v.board?.onFilterPriority} />
+                      </div>
+                      <div>
+                        <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
+                          Due date
+                        </div>
+                        <DS.Select value={v.board?.filterDue} options={v.dueFilterOptions} size="sm" onChange={v.board?.onFilterDue} />
+                      </div>
+                      <div>
+                        <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
+                          Completion
+                        </div>
+                        <DS.Select value={v.board?.filterDone} options={v.doneFilterOptions} size="sm" onChange={v.board?.onFilterDone} />
+                      </div>
+                      <div style={{ display: "flex", gap: "8px" }}>
+                        <DS.Button variant="secondary" size="sm" iconLeft="star" onClick={v.board?.onSaveFilter}>
+                          Save filter
+                        </DS.Button>
+                        <DS.Button variant="subtle" size="sm" iconLeft="x" onClick={v.board?.onClearFilters}>
+                          Clear all
+                        </DS.Button>
+                      </div>
+                    </div>
+                  </DS.Popover>
+                  {v.board?.hasSaved ? (
+                    <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="240px" items={v.board?.savedMenu} trigger={v.board?.savedTrigger} />
+                  ) : null}
+                  {(v.board?.activeFilters || []).map((f, i0) => (
+                    <Fragment key={f != null && typeof f === 'object' && (f.id ?? f.key) != null ? String(f.id ?? f.key) + ':' + i0 : i0}>
+                      <DS.Tag tone="orange" size="md" onRemove={f.onRemove}>
+                        {f.label}
+                      </DS.Tag>
+                    </Fragment>
+                  ))}
+                  {v.board?.hasFilters ? (
+                    <DS.Button variant="subtle" size="sm" onClick={v.board?.onClearFilters}>
+                      Clear all
+                    </DS.Button>
+                  ) : null}
+                  {v.board?.showSort ? (
+                    <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="200px" items={v.board?.sort?.menu} trigger={v.board?.sort?.trigger} />
+                  ) : null}
+                  <div style={{ flex: "1" }} />
+                  <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
+                    {v.board?.countLabel}
+                  </span>
+                </div>
+              </div>
+    {v.board?.viewList ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: "22px", padding: "4px var(--pad-page-x) 60px" }}>
+                  {(v.board?.groups || []).map((g, i0) => (
+                    <Fragment key={g != null && typeof g === 'object' && (g.id ?? g.key) != null ? String(g.id ?? g.key) + ':' + i0 : i0}>
+                      <section>
+                        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+                          <h2 style={{ font: "var(--type-label)", color: "var(--text-secondary)", margin: "0" }}>
+                            {g.title}
+                          </h2>
+                          <span style={{ font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
+                            {g.count}
+                          </span>
+                        </div>
+                        <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
+                          {g.empty ? (
+                            <div style={{ padding: "14px 16px", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
+                              {g.emptyText}
+                            </div>
+                          ) : null}
+                          {(g.rows || []).map((row, i1) => (
+                            <Fragment key={row != null && typeof row === 'object' && (row.id ?? row.key) != null ? String(row.id ?? row.key) + ':' + i1 : i1}>
+                              <DS.TaskListRow title={row.title} id={row.key} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} onToggle={row.onToggle} onClick={row.onOpen} />
+                            </Fragment>
+                          ))}
+                        </div>
+                      </section>
+                    </Fragment>
+                  ))}
+                </div>
+              ) : null}
+    {v.board?.viewTable ? (
+                <div style={{ padding: "4px var(--pad-page-x) 60px" }}>
+                  <div style={{ overflowX: "auto", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }} className={"tkscroll"}>
+                    <div style={{ minWidth: "900px" }}>
+                      <DS.DataTable columns={v.board?.table?.columns} rows={v.board?.table?.rows} sort={v.board?.table?.sort} onSort={v.board?.table?.onSort} onRowClick={v.board?.table?.onRow} empty={v.board?.table?.empty} />
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+    {v.board?.viewTimeline ? (
+                <div style={{ padding: "4px var(--pad-page-x) 60px", display: "flex", flexDirection: "column", gap: "12px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <DS.IconButton icon="chevron-left" label="Earlier" variant="secondary" size="sm" onClick={v.board?.tl?.onPrev} />
+                    <DS.Button variant="secondary" size="sm" onClick={v.board?.tl?.onToday}>
+                      Today
+                    </DS.Button>
+                    <DS.IconButton icon="chevron-right" label="Later" variant="secondary" size="sm" onClick={v.board?.tl?.onNext} />
+                    <span style={{ font: "var(--type-label)", color: "var(--text-primary)", marginLeft: "6px" }}>
+                      {v.board?.tl?.range}
+                    </span>
+                    <div style={{ flex: "1" }} />
+                    <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
+                      {v.board?.tl?.undated}
+                    </span>
+                  </div>
+                  <div style={{ overflowX: "auto", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }} className={"tkscroll"}>
+                    <div style={{ minWidth: "980px" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", borderBottom: "1px solid var(--border-subtle)", background: "var(--surface-subtle)" }}>
+                        <div style={{ padding: "10px 14px", font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
+                          Task
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(28, minmax(0, 1fr))" }}>
+                          {(v.board?.tl?.days || []).map((d, i0) => (
+                            <Fragment key={d != null && typeof d === 'object' && (d.id ?? d.key) != null ? String(d.id ?? d.key) + ':' + i0 : i0}>
+                              <div style={{ padding: "6px 0", textAlign: "center", borderLeft: "1px solid var(--border-subtle)", background: d.bg }}>
+                                <div style={{ font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
+                                  {d.wd}
+                                </div>
+                                <div style={{ font: "var(--weight-medium) 12px/1.3 var(--font-core)", color: d.color }}>
+                                  {d.n}
+                                </div>
+                              </div>
+                            </Fragment>
+                          ))}
+                        </div>
+                      </div>
+                      {v.board?.tl?.isEmpty ? (
+                        <div style={{ padding: "28px 16px", textAlign: "center", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
+                          No tasks with dates in this range. Add a start or due date to a task to see it here.
+                        </div>
+                      ) : null}
+                      {(v.board?.tl?.rows || []).map((t, i0) => (
+                        <Fragment key={t != null && typeof t === 'object' && (t.id ?? t.key) != null ? String(t.id ?? t.key) + ':' + i0 : i0}>
+                          <div style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", borderBottom: "1px solid var(--border-subtle)", minHeight: "40px" }}>
+                            <button type="button" onClick={t.onOpen} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: "1px", padding: "6px 14px", border: "none", background: "transparent", textAlign: "left", cursor: "pointer", minWidth: "0" }} className={"tkhg"}>
+                              <span style={{ font: "var(--type-body-sm)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {t.title}
+                              </span>
+                              <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {t.meta}
+                              </span>
+                            </button>
+                            <div style={{ position: "relative", backgroundImage: "linear-gradient(to right, var(--border-subtle) 1px, transparent 1px)", backgroundSize: "calc(100% / 28) 100%" }}>
+                              <div style={{ position: "absolute", top: "0", bottom: "0", left: t.todayLeft, width: "2px", background: "var(--red-500)", opacity: t.todayOpacity }} />
+                              <button type="button" onClick={t.onOpen} title={t.tip} style={{ position: "absolute", top: "8px", height: "24px", left: t.left, width: t.width, minWidth: "10px", borderRadius: "4px", border: `1px solid ${t.border ?? ''}`, background: t.bg, padding: "0 8px", cursor: "pointer", overflow: "hidden", textAlign: "left", font: "var(--weight-medium) 12px/22px var(--font-core)", color: "var(--text-primary)", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+                                {t.barLabel}
+                              </button>
+                            </div>
+                          </div>
+                        </Fragment>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+    {v.board?.viewBoard ? (
+                <div style={{ flex: "1 0 auto", minHeight: "440px", display: "flex", gap: "var(--gap-board-column)", padding: "4px var(--pad-page-x) 0", overflowX: "auto", alignItems: "flex-start" }} className={"tkscroll tkboard"}>
+                  {(v.board?.lists || []).map((col, i0) => (
+                    <Fragment key={col != null && typeof col === 'object' && (col.id ?? col.key) != null ? String(col.id ?? col.key) + ':' + i0 : i0}>
+                      <section data-drop-list={col.id} style={{ position: "relative", display: "flex", flexDirection: "column", width: "var(--board-column-width)", flex: "0 0 auto", maxHeight: "100%", padding: "10px", borderRadius: "var(--radius-2xl)", background: "var(--tk-column)", transition: "var(--transition-control)" }}>
+                        {col.isOver ? (
+                          <span style={{ position: "absolute", inset: "0", borderRadius: "var(--radius-2xl)", border: "1px solid var(--border-accent)", background: "var(--melon-25)", opacity: ".6", pointerEvents: "none" }} />
+                        ) : null}
+                        {col.isListTarget ? (
+                          <span style={{ position: "absolute", top: "6px", bottom: "6px", left: "-9px", width: "3px", borderRadius: "3px", background: "var(--accent-primary)" }} />
+                        ) : null}
+                        <header style={{ position: "relative", display: "flex", alignItems: "center", gap: "8px", padding: "4px 6px 10px" }}>
+                          <span data-list-handle={col.id} onPointerDown={col.onHandleDown} title="Drag to reorder this list" style={{ display: "inline-flex", cursor: "grab", touchAction: "none" }}>
+                            <DS.Icon name="grip-vertical" size={14} color="var(--sage-400)" />
+                          </span>
+                          <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "var(--accent-primary)", flex: "0 0 auto" }} />
+                          {col.editing ? (
+                            <>
+                            <div style={{ flex: "1" }}>
+                              <DS.Input value={v.ui?.listNameDraft} size="sm" onChange={col.onNameDraft} />
+                            </div>
+                            <DS.IconButton icon="check" label="Save list name" variant="primary" size="sm" onClick={col.onSaveName} />
+                            <DS.IconButton icon="x" label="Cancel" variant="subtle" size="sm" onClick={col.onCancelName} />
+                            </>
+                          ) : null}
+                          {col.showName ? (
+                            <>
+                            <button type="button" onClick={col.onEditName} title="Rename list" style={{ maxWidth: "130px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", border: "none", background: "none", padding: "0", cursor: "text", font: "var(--weight-medium) var(--text-sm)/1 var(--font-core)", color: "var(--text-primary)" }}>
+                              {col.name}
+                            </button>
+                            <span title={col.countTip} style={{ font: "var(--type-label-sm)", color: col.countColor }}>
+                              {col.count}
+                            </span>
+                            {col.isCompletion ? (
+                              <DS.Tag tone="teal" size="sm" icon="circle-check" title="Completes tasks moved here" />
+                            ) : null}
+                            <div style={{ flex: "1" }} />
+                            <DS.IconButton icon="plus" label={col.addLabel} variant="subtle" size="sm" onClick={col.onAdd} />
+                            <DS.DropdownMenu onSelect={v.menuSelect} align="right" width="228px" items={col.menu} trigger={col.menuTrigger} />
+                            </>
+                          ) : null}
+                        </header>
+                        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: "var(--gap-board-card)", overflowY: "auto", padding: "1px 1px 2px" }} className={"tkscroll"}>
+                          {col.emptyVisible ? (
+                            <div style={{ padding: "14px 10px", borderRadius: "var(--radius-lg)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)", textWrap: "pretty" }}>
+                              {col.emptyText}
+                            </div>
+                          ) : null}
+                          {(col.cards || []).map((c, i1) => (
+                            <Fragment key={c != null && typeof c === 'object' && (c.id ?? c.key) != null ? String(c.id ?? c.key) + ':' + i1 : i1}>
+                              <div data-card={c.id} onPointerDown={c.onPointerDown} style={{ position: "relative", touchAction: "manipulation" }}>
+                                {c.isPlaceholder ? (
+                                  <div data-placeholder={c.id} style={{ borderRadius: "var(--radius-xl)", border: "1px dashed var(--border-strong)", background: "var(--surface-muted)" }}>
+                                    <span style={{ display: "block", padding: "var(--pad-card-compact)", font: "var(--type-body-sm)", color: "var(--text-tertiary)", opacity: ".5" }}>
+                                      {c.title}
+                                    </span>
+                                  </div>
+                                ) : null}
+                                {c.showCard ? (
+                                  <>
+                                  <DS.TaskCard title={c.title} id={c.key} labels={c.labels} priority={c.priority} due={c.due} dueStatus={c.dueStatus} assignees={c.assignees} comments={c.comments} attachments={c.attachments} checklist={c.checklist} recurrence={c.recurrence} cover={c.cover} done={c.done} onClick={c.onOpen} />
+                                  <span style={{ position: "absolute", top: "6px", right: "6px" }}>
+                                    <DS.DropdownMenu onSelect={v.menuSelect} align="right" width="232px" items={c.menu} trigger={c.menuTrigger} />
+                                  </span>
+                                  </>
+                                ) : null}
+                              </div>
+                            </Fragment>
+                          ))}
+                          {col.composing ? (
+                            <div style={{ padding: "10px", borderRadius: "var(--radius-xl)", background: "var(--surface-default)", border: "1px solid var(--border-accent)", boxShadow: "var(--shadow-sm)" }}>
+                              <DS.Textarea value={v.ui?.composerText} rows={2} placeholder="Task title, then press Enter" onChange={col.onComposerChange} />
+                              <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
+                                <DS.Button variant="primary" size="sm" onClick={col.onComposerSave}>
+                                  Add task
+                                </DS.Button>
+                                <DS.Button variant="subtle" size="sm" onClick={col.onComposerCancel}>
+                                  Cancel
+                                </DS.Button>
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+                        <button type="button" onClick={col.onAdd} style={{ display: "flex", alignItems: "center", gap: "6px", width: "100%", marginTop: "8px", padding: "8px", border: "none", borderRadius: "var(--radius-lg)", background: "transparent", color: "var(--text-tertiary)", font: "var(--type-body-sm)", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhh"}>
+                          <DS.Icon name="plus" size={15} />
+                          {" "}Add task{" "}
+                        </button>
+                      </section>
+                    </Fragment>
+                  ))}
+                  <div style={{ width: "260px", flex: "0 0 auto" }}>
+                    {v.board?.addingList ? (
+                      <div style={{ padding: "10px", borderRadius: "var(--radius-2xl)", background: "var(--surface-sunken)" }}>
+                        <DS.Input value={v.ui?.newListName} size="sm" placeholder="List name" onChange={v.board?.onNewListName} />
+                        <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
+                          <DS.Button variant="primary" size="sm" onClick={v.board?.onAddListSave}>
+                            Add list
+                          </DS.Button>
+                          <DS.Button variant="subtle" size="sm" onClick={v.board?.onAddListCancel}>
+                            Cancel
+                          </DS.Button>
+                        </div>
+                      </div>
+                    ) : null}
+                    {v.board?.notAddingList ? (
+                      <button type="button" onClick={v.board?.onAddList} style={{ display: "flex", alignItems: "center", gap: "7px", width: "100%", padding: "12px 14px", border: "1px dashed var(--border-default)", borderRadius: "var(--radius-2xl)", background: "transparent", color: "var(--text-secondary)", font: "var(--type-body-sm)", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhi"}>
+                        <DS.Icon name="plus" size={15} />
+                        {" "}Add another list{" "}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+    </>
+  );
+}

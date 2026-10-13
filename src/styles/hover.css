@@ -1,0 +1,29 @@
+/* Generated hover/focus rules from Taskeni Main App.dc.html (style-hover / style-focus). */
+.tkh1:hover { border-color: var(--border-strong) !important; }
+.tkh2:hover { background: var(--surface-hover) !important; }
+.tkh3:hover { background: var(--surface-hover) !important; }
+.tkh4:hover { background: rgba(255,255,255,.6) !important; }
+.tkh5:hover { background: rgba(255,255,255,.8) !important; }
+.tkh6:hover { background: rgba(255,255,255,.8) !important; }
+.tkh7:hover { background: #33322A !important; }
+.tkh8:hover { background: rgba(255,255,255,.8) !important; }
+.tkh9:hover { background: #EEECDD !important; }
+.tkha:hover { background: #BEDC8C !important; }
+.tkhb:hover { background: #EEECDD !important; }
+.tkhc:hover { background: #F5F4E9 !important; }
+.tkhd:hover { background: #EEECDD !important; }
+.tkhe:hover { box-shadow: var(--shadow-card) !important; }
+.tkhf:hover { border-color: var(--border-strong) !important; }
+.tkhg:hover { background: var(--surface-hover) !important; }
+.tkhh:hover { background: var(--surface-default) !important; color: var(--text-primary) !important; }
+.tkhi:hover { background: var(--surface-default) !important; color: var(--text-primary) !important; }
+.tkhj:hover { box-shadow: var(--shadow-card) !important; }
+.tkhk:hover { box-shadow: var(--shadow-card) !important; }
+.tkhl:hover { background: var(--surface-hover) !important; }
+.tkhm:hover { border-color: var(--border-default) !important; }
+.tkfn:focus-within, .tkfn:focus { border-color: var(--border-accent) !important; background: var(--surface-default) !important; }
+.tkho:hover { background: var(--surface-hover) !important; }
+.tkhp:hover { background: var(--surface-default) !important; }
+.tkhq:hover { border-color: var(--border-strong) !important; }
+.tkhr:hover { background: var(--surface-hover) !important; }
+.tkhs:hover { border-color: var(--border-strong) !important; }

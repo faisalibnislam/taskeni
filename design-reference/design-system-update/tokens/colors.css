@@ -1,0 +1,132 @@
+/* Taskeni color — Pastel palette.
+   Built from two anchors: the cream ground #F5F4E9 and the signature yellow
+   #FBE77C. Neutrals share the ground's warm olive hue. Primary actions are
+   warm ink #1B1A14. Every status has a soft fill for bars and dots and one
+   deeper tone of the same hue for text and icons.
+   Token names are unchanged from the Watermelon system so every component
+   keeps working; --melon-* now carries the yellow tints and the ink accent. */
+:root{
+  /* ---------- Neutral ramp: ground, wells, gray text ---------- */
+  --sage-25:#FDFCF7;
+  --sage-50:#F5F4E9;    /* app background (anchor) */
+  --sage-100:#EEECDD;   /* wells, chips, hover */
+  --sage-150:#E7E5D3;
+  --sage-200:#DDDBC6;
+  --sage-300:#CBC9B2;
+  --sage-400:#AEAC96;
+  --sage-500:#93917D;
+  --sage-600:#767461;   /* tertiary text */
+  --sage-700:#5A5847;   /* secondary text */
+  --sage-800:#3A392D;
+  --sage-900:#1B1A14;   /* primary text, ink */
+  --white:#FFFFFF;
+
+  /* ---------- Signature yellow tints + ink accent ---------- */
+  --melon-25:#FFFDF0;
+  --melon-50:#FEF6CC;   /* selected-item tint */
+  --melon-100:#FDF1AE;
+  --melon-200:#FBE77C;  /* signature yellow (anchor) */
+  --melon-300:#F8E063;
+  --melon-400:#F5D94A;  /* focus halo */
+  --melon-500:#1B1A14;  /* primary button fill */
+  --melon-600:#33322A;  /* hover */
+  --melon-700:#0E0D09;  /* pressed */
+
+  /* ---------- Green: done / success ---------- */
+  --leaf-50:#F2F7E4;
+  --leaf-100:#E3EFC6;
+  --leaf-200:#C9E19A;
+  --leaf-400:#A6CC6A;
+  --leaf-500:#BEDC8C;   /* soft fill */
+  --leaf-600:#92A96B;   /* text / icon */
+  --leaf-700:#92A96B;
+
+  /* ---------- Supporting hues ---------- */
+  --blue-50:#EAF5F5;--blue-100:#D2EBEC;--blue-500:#AED8DC;--blue-700:#7AB5BA;
+  --amber-50:#FFFBE3;--amber-100:#FDF1AE;--amber-500:#FBE77C;--amber-600:#7A6400;
+  --red-50:#FCEEEA;--red-100:#F8D8D0;--red-300:#F2AE9F;--red-500:#C68577;--red-600:#A93A27;
+  --peach-500:#E08A4A;
+
+  /* ================= SEMANTIC ================= */
+
+  /* Surfaces */
+  --surface-page:var(--sage-50);
+  --surface-default:var(--white);
+  --surface-subtle:#FAF9F1;
+  --surface-muted:var(--sage-100);
+  --surface-sunken:var(--sage-100);
+  --surface-column:#ECEAD9;                    /* board column background */
+  --surface-hover:var(--sage-100);
+  --surface-active:#E5E3D0;
+  --surface-inverse:#1B1A14;
+  --surface-inverse-hover:#33322A;
+  --surface-accent:var(--melon-500);
+  --surface-accent-hover:var(--melon-600);
+  --surface-accent-active:var(--melon-700);
+  --surface-accent-subtle:var(--melon-50);
+  --surface-featured:var(--melon-200);         /* the one hero panel per screen */
+  --surface-danger:var(--red-500);
+  --surface-danger-subtle:var(--red-50);
+  --surface-success-subtle:var(--leaf-50);
+  --surface-info-subtle:var(--blue-50);
+  --surface-warning-subtle:var(--amber-50);
+  --surface-disabled:#E5E3D0;
+  --surface-scrim:rgba(27,26,20,.44);
+  --surface-translucent:rgba(245,244,233,.82);
+  --surface-translucent-dark:rgba(27,26,20,.82);
+
+  /* Text */
+  --text-primary:var(--sage-900);
+  --text-secondary:var(--sage-700);
+  --text-tertiary:var(--sage-600);
+  --text-placeholder:var(--sage-600);
+  --text-disabled:var(--sage-400);
+  --text-inverse:#FFFFFF;
+  --text-inverse-secondary:rgba(255,255,255,.66);
+  --text-accent:var(--sage-900);
+  --text-danger:var(--red-500);
+  --text-success:var(--leaf-600);
+  --text-warning:var(--amber-600);
+  --text-info:var(--blue-700);
+  --text-link:var(--sage-900);
+  --text-link-hover:var(--sage-800);
+
+  /* Borders */
+  --border-subtle:rgba(27,26,20,.08);
+  --border-default:rgba(27,26,20,.17);
+  --border-strong:rgba(27,26,20,.28);
+  --border-inverse:rgba(255,255,255,.14);
+  --border-accent:var(--melon-500);
+  --border-danger:var(--red-500);
+  --border-focus:var(--melon-500);
+  --focus-ring:0 0 0 3px rgba(245,217,74,.6);
+
+  /* Accent alias */
+  --accent-primary:var(--melon-500);
+  --accent-primary-hover:var(--melon-600);
+  --accent-primary-active:var(--melon-700);
+
+  /* Status fills (bars, dots, legends) */
+  --state-success:var(--leaf-500);
+  --state-info:var(--blue-500);
+  --state-warning:var(--amber-500);
+  --state-danger:var(--red-300);
+  --state-neutral:var(--sage-300);
+
+  /* Priority */
+  --priority-urgent:var(--red-500);
+  --priority-high:var(--peach-500);
+  --priority-medium:var(--blue-700);
+  --priority-low:var(--leaf-600);
+  --priority-none:var(--sage-400);
+
+  /* Categorical data */
+  --data-1:#FBE77C;--data-2:#AED8DC;--data-3:#BEDC8C;
+  --data-4:#F8C59C;--data-5:#F4C2CE;--data-6:#D2CBEA;
+
+  /* No gradients in this palette; featured surfaces are flat yellow. */
+  --gradient-featured:var(--melon-200); /* @kind color */
+  --gradient-featured-soft:var(--melon-50); /* @kind color */
+  --gradient-accent-fade:linear-gradient(90deg,var(--melon-50) 0%,rgba(254,246,204,0) 100%); /* @kind color */
+  --gradient-info-fade:linear-gradient(90deg,var(--blue-50) 0%,rgba(234,245,245,0) 100%); /* @kind color */
+}

@@ -1,0 +1,17 @@
+/* Taskeni radii — rounded rectangles everywhere; nothing sharp, nothing fully circular
+   except avatars, dots, and pills. */
+:root {
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;    /* chips, small badges, checkbox */
+  --radius-lg: 10px;   /* inputs, buttons, menu items */
+  --radius-xl: 12px;   /* icon buttons, task cards, dropdowns */
+  --radius-2xl: 16px;  /* cards and panels (reference default) */
+  --radius-3xl: 20px;  /* board columns, drawers, floating nav */
+  --radius-4xl: 28px;  /* featured gradient surfaces */
+  --radius-pill: 999px;
+
+  --border-width-hairline: 1px;
+  --border-width-thick: 1.5px;
+  --border-width-focus: 2px;
+}

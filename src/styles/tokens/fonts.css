@@ -1,0 +1,6 @@
+/* Geist is loaded from Google Fonts in the root layout; the skin points every font token at it. */
+:root{
+  --font-core:"Geist",system-ui,sans-serif; /* @kind font */
+  --font-display:var(--font-core); /* @kind font */
+  --font-mono:"Geist",system-ui,sans-serif; /* @kind font */
+}

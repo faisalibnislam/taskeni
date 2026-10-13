@@ -1,0 +1,144 @@
+/* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs. Edit the generator or regenerate rather than hand-editing structure. */
+/* eslint-disable */
+import { Fragment } from 'react';
+import { DS } from '@/ds';
+import ScrHome from './ScrHome';
+import ScrBoards from './ScrBoards';
+import ScrNoAccess from './ScrNoAccess';
+import ScrBoard from './ScrBoard';
+import ScrMy from './ScrMy';
+import ScrActivity from './ScrActivity';
+import ScrInbox from './ScrInbox';
+import ScrSearch from './ScrSearch';
+import ScrMembers from './ScrMembers';
+import ScrSettings from './ScrSettings';
+
+export default function ShowApp({ v }) {
+  return (
+    <div style={{ position: "relative", isolation: "isolate", display: "flex", height: "100vh", minHeight: "0", background: "#F5F4E9" }}>
+        {v.app?.showSidebar ? (
+          <div style={{ flex: "0 0 auto", padding: "12px 0 12px 12px", height: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+            <div style={{ height: "auto", maxHeight: "100%", minHeight: "0", width: v.app?.railWidth, display: "flex", flexDirection: "column", borderRadius: "var(--radius-3xl)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)", overflow: "hidden", background: "#FFFFFF" }}>
+              <DS.SideNav sections={v.app?.navSections} active={v.app?.navActive} collapsed={v.app?.collapsed} onSelect={v.app?.onNav} brand={v.app?.brand} footer={v.app?.navFooter} {...v.app?.navProps} />
+              <div style={{ flex: "0 0 auto", width: "0", minWidth: "100%", padding: "8px", borderTop: "1px solid var(--border-subtle)", background: "var(--surface-default)" }}>
+                <DS.Popover align="start" side="top" width="230px" open={v.app?.profileOpen} onOpenChange={v.app?.onProfileOpen} trigger={v.app?.profileTrigger} {...v.app?.profileMenuProps}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "1px", margin: "-4px" }}>
+                    {(v.app?.profileRows || []).map((m, i0) => (
+                      <Fragment key={m != null && typeof m === 'object' && (m.id ?? m.key) != null ? String(m.id ?? m.key) + ':' + i0 : i0}>
+                        {m.isSection ? (
+                          <div style={{ padding: "7px 9px 3px", font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
+                            {m.label}
+                          </div>
+                        ) : null}
+                        {m.isSeparator ? (
+                          <div style={{ height: "1px", margin: "4px 6px", background: "var(--border-subtle)" }} />
+                        ) : null}
+                        {m.isItem ? (
+                          <button type="button" onClick={m.onClick} disabled={m.disabled} style={{ display: "flex", alignItems: "center", gap: "9px", width: "100%", padding: "7px 9px", border: "none", borderRadius: "var(--radius-md)", background: "transparent", textAlign: "left", cursor: "pointer", font: "var(--type-body-sm)", color: m.color, transition: "var(--transition-control)" }} className={"tkh2"}>
+                            <DS.Icon name={m.icon} size={15} color="var(--text-tertiary)" />
+                            <span style={{ flex: "1" }}>
+                              {m.label}
+                            </span>
+                          </button>
+                        ) : null}
+                      </Fragment>
+                    ))}
+                  </div>
+                </DS.Popover>
+              </div>
+            </div>
+          </div>
+        ) : null}
+        <main style={{ position: "relative", flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
+          <div style={{ position: "absolute", top: "0", left: "0", right: "0", zIndex: "40", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px", minHeight: "52px", margin: "12px var(--pad-page-x) 0 var(--pad-page-x)", padding: "6px 8px", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)" }}>
+            {v.app?.isMobile ? (
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", borderRadius: "var(--radius-md)", background: "var(--accent-primary)", color: "var(--tk-on-accent)", font: "var(--weight-medium) 15px/1 var(--font-display)", flex: "0 0 auto" }}>
+                {v.app?.wsInitial}
+              </span>
+            ) : null}
+            {v.app?.showSearchField ? (
+              <div style={{ width: "300px", maxWidth: "100%", position: "relative" }}>
+                <DS.SearchField value={v.searchQ} size="sm" placeholder="Search boards and tasks" shortcut="⌘K" onChange={v.app?.onSearch} onClear={v.app?.onSearchClear} />
+                {v.app?.searchOpen ? (
+                  <div style={{ position: "absolute", zIndex: "60", top: "46px", right: "0", width: "420px", maxHeight: "420px", overflowY: "auto", padding: "8px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", boxShadow: "var(--shadow-popover)", border: "1px solid var(--border-subtle)" }} className={"tkscroll"}>
+                    {v.app?.searchEmpty ? (
+                      <div style={{ padding: "18px 10px" }}>
+                        <DS.EmptyState icon="search" title="No results" description="Nothing in the boards you can access matches that." />
+                      </div>
+                    ) : null}
+                    {(v.app?.searchGroups || []).map((g, i0) => (
+                      <Fragment key={g != null && typeof g === 'object' && (g.id ?? g.key) != null ? String(g.id ?? g.key) + ':' + i0 : i0}>
+                        <div style={{ padding: "8px 10px 4px", font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
+                          {g.title}
+                        </div>
+                        {(g.items || []).map((r, i1) => (
+                          <Fragment key={r != null && typeof r === 'object' && (r.id ?? r.key) != null ? String(r.id ?? r.key) + ':' + i1 : i1}>
+                            <button type="button" onClick={r.onOpen} style={{ display: "flex", width: "100%", alignItems: "center", gap: "10px", padding: "9px 10px", border: "none", borderRadius: "var(--radius-lg)", background: "transparent", textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkh3"}>
+                              <DS.Icon name={r.icon} size={15} color="var(--text-tertiary)" />
+                              <span style={{ flex: "1", minWidth: "0" }}>
+                                <span style={{ display: "block", font: "var(--type-body-sm)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                  {r.title}
+                                </span>
+                                <span style={{ display: "block", font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
+                                  {r.context}
+                                </span>
+                              </span>
+                            </button>
+                          </Fragment>
+                        ))}
+                      </Fragment>
+                    ))}
+                    <div style={{ padding: "8px 10px 4px", borderTop: "1px solid var(--border-subtle)", marginTop: "6px" }}>
+                      <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={v.app?.onSearchAll}>
+                        See all results
+                      </DS.Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            <DS.Button iconLeft="plus" size="sm" variant="secondary" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
+              Add a task
+            </DS.Button>
+            <span style={{ display: "inline-flex", "--accent-primary": "var(--red-500)" }}>
+              <DS.IconButton icon="bell" size="sm" label="Notifications" variant="secondary" badge={v.app?.unread} onClick={v.app?.onInbox} {...v.app?.darkBtn} />
+            </span>
+          </div>
+          {v.app?.needsVerify ? (
+            <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", margin: "76px var(--pad-page-x) -64px", padding: "10px 14px", borderRadius: "6px", background: "var(--surface-warning-subtle)", border: "1px solid var(--border-subtle)" }}>
+              <DS.Icon name="info" size={16} color="var(--text-warning)" />
+              <span style={{ flex: "1 1 240px", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
+                Confirm your email address. We sent a link to{" "}
+                <strong>
+                  {v.app?.meEmail}
+                </strong>
+                .
+              </span>
+              <DS.Button variant="secondary" size="sm" onClick={v.app?.onResendVerify}>
+                Resend link
+              </DS.Button>
+            </div>
+          ) : null}
+          <div style={{ flex: "1", minHeight: "0", display: "flex", flexDirection: "column", overflowY: "auto", overflowX: "hidden" }} className={"tkscroll"}>
+            {v.scr?.home ? <ScrHome v={v} /> : null}
+            {v.scr?.boards ? <ScrBoards v={v} /> : null}
+            {v.scr?.noAccess ? <ScrNoAccess v={v} /> : null}
+            {v.scr?.board ? <ScrBoard v={v} /> : null}
+            {v.scr?.my ? <ScrMy v={v} /> : null}
+            {v.scr?.activity ? <ScrActivity v={v} /> : null}
+            {v.scr?.inbox ? <ScrInbox v={v} /> : null}
+            {v.scr?.search ? <ScrSearch v={v} /> : null}
+            {v.scr?.members ? <ScrMembers v={v} /> : null}
+            {v.scr?.settings ? <ScrSettings v={v} /> : null}
+          </div>
+          {v.app?.isMobile ? (
+            <div style={{ position: "fixed", left: "0", right: "0", bottom: "18px", display: "flex", justifyContent: "center", zIndex: "40", pointerEvents: "none" }}>
+              <span style={{ pointerEvents: "auto" }}>
+                <DS.MobileNav items={v.app?.mobileItems} active={v.app?.mobileActive} onSelect={v.app?.onMobileNav} />
+              </span>
+            </div>
+          ) : null}
+        </main>
+      </div>
+  );
+}

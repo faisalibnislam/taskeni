@@ -1,0 +1,129 @@
+/* Taskeni color — Watermelon palette system.
+   Base values are taken from "Watermelon Palette System" (palette 01): the app
+   ground #FAFCF8, the tinted surface #F3F8EF, text #1D2520 / #667069 / #9AA49D,
+   watermelon #FF8998 / #F43F5E / #D92648, green #58C56B / #197344, and the
+   chart/status row #58C56B / #5B6FD6 / #F2B441 / #D92648. Intermediate ramp
+   steps are interpolated from those anchors; text and border steps were nudged
+   where needed to clear WCAG AA. Anchors from the palette are marked (palette). */
+:root{
+  /* ---------- Sage neutral ramp: the app ground and all gray text ---------- */
+  --sage-25:#FDFEFC;
+  --sage-50:#FAFCF8;    /* app background (palette) */
+  --sage-100:#F3F8EF;   /* card / tinted surface (palette) */
+  --sage-150:#ECF3E7;
+  --sage-200:#E3EADD;   /* hairline borders (palette) */
+  --sage-300:#D3DCCD;
+  --sage-400:#B4BFB2;
+  --sage-500:#9AA49D;   /* tertiary text (palette) */
+  --sage-600:#7F8A82;
+  --sage-700:#667069;   /* secondary text (palette) */
+  --sage-800:#3C463F;
+  --sage-900:#1D2520;   /* primary text (palette) */
+  --white:#FFFFFF;
+
+  /* ---------- Watermelon: the single brand accent ---------- */
+  --melon-25:#FFF7F8;
+  --melon-50:#FFEFF2;
+  --melon-100:#FFD6DC;  /* soft accent (palette) */
+  --melon-200:#FFB8C3;
+  --melon-300:#FF8998;  /* light (palette) */
+  --melon-400:#F96579;
+  --melon-500:#F43F5E;  /* brand / button (palette) */
+  --melon-600:#D92648;  /* pressed / accent text (palette) */
+  --melon-700:#A81B37;
+
+  /* ---------- Rind green: secondary accent ---------- */
+  --leaf-50:#EDF8EF;
+  --leaf-100:#DDF3D2;   /* soft green (palette) */
+  --leaf-200:#B7E4BE;
+  --leaf-400:#7AD189;
+  --leaf-500:#58C56B;   /* secondary accent (palette) */
+  --leaf-600:#2E9A4C;
+  --leaf-700:#197344;   /* deep green (palette) */
+
+  /* ---------- Supporting hues: legends, labels, priorities. Used sparingly. ---------- */
+  --blue-50:#EDEFFA;--blue-100:#D7DCF5;--blue-500:#5B6FD6;--blue-700:#36459B;
+  --amber-50:#FEF6E6;--amber-100:#FBE7BC;--amber-500:#F2B441;--amber-600:#8F6410;
+  --red-50:#FDECEF;--red-100:#F9D2DA;--red-500:#D92648;--red-600:#B01C39;
+
+  /* ================= SEMANTIC ================= */
+
+  /* Surfaces — the palette names #FAFCF8 the app background and #F3F8EF the
+     tinted surface; cards stay white so they still read as lifted off it. */
+  --surface-page:var(--sage-50);               /* app ground */
+  --surface-default:var(--white);              /* cards, panels, menus, popovers */
+  --surface-subtle:var(--sage-50);             /* off-white inner panel, footers */
+  --surface-muted:var(--sage-100);             /* chips, wells, skeleton base */
+  --surface-sunken:var(--sage-100);            /* board column background */
+  --surface-hover:var(--sage-100);             /* row / menu item hover */
+  --surface-active:var(--sage-150);            /* pressed row */
+  --surface-inverse:#1D2520;                   /* dark active nav item, tooltip */
+  --surface-inverse-hover:#2C3630;
+  --surface-accent:var(--melon-500);           /* primary button fill */
+  --surface-accent-hover:var(--melon-600);
+  --surface-accent-active:var(--melon-700);
+  --surface-accent-subtle:var(--melon-50);     /* selected item tint */
+  --surface-danger:var(--red-500);
+  --surface-danger-subtle:var(--red-50);
+  --surface-success-subtle:var(--leaf-50);
+  --surface-info-subtle:var(--blue-50);
+  --surface-warning-subtle:var(--amber-50);
+  --surface-disabled:var(--sage-150);
+  --surface-scrim:rgba(29,37,32,.44);
+  --surface-translucent:rgba(250,252,248,.82); /* floating mobile nav */
+  --surface-translucent-dark:rgba(29,37,32,.82);
+
+  /* Text */
+  --text-primary:var(--sage-900);
+  --text-secondary:var(--sage-700);
+  --text-tertiary:var(--sage-600);
+  --text-placeholder:var(--sage-600);
+  --text-disabled:#A9B2AB;
+  --text-inverse:#FFFFFF;
+  --text-inverse-secondary:rgba(255,255,255,.66);
+  --text-accent:var(--melon-600);
+  --text-danger:var(--red-600);
+  --text-success:var(--leaf-700);
+  --text-warning:var(--amber-600);
+  --text-info:var(--blue-700);
+  --text-link:var(--melon-600);
+  --text-link-hover:var(--melon-700);
+
+  /* Borders — hairlines only; cards rely on shadow, not stroke */
+  --border-subtle:#EBF1E6;
+  --border-default:var(--sage-200);
+  --border-strong:#CBD5C5;
+  --border-inverse:rgba(255,255,255,.14);
+  --border-accent:var(--melon-500);
+  --border-danger:var(--red-500);
+  --border-focus:var(--melon-500);
+
+  /* Accent alias */
+  --accent-primary:var(--melon-500);
+  --accent-primary-hover:var(--melon-600);
+  --accent-primary-active:var(--melon-700);
+
+  /* Semantic states */
+  --state-success:var(--leaf-500);
+  --state-info:var(--blue-500);
+  --state-warning:var(--amber-500);
+  --state-danger:var(--red-500);
+  --state-neutral:var(--sage-500);
+
+  /* Priority — task domain */
+  --priority-urgent:var(--red-500);
+  --priority-high:var(--melon-500);
+  --priority-medium:var(--blue-500);
+  --priority-low:var(--leaf-600);
+  --priority-none:var(--sage-400);
+
+  /* Categorical data / label colors (legend dots, tags, charts) */
+  --data-1:var(--leaf-500);--data-2:var(--blue-500);--data-3:var(--melon-500);
+  --data-4:var(--amber-500);--data-5:var(--leaf-700);--data-6:var(--sage-500);
+
+  /* Gradients — reserved for featured surfaces, never for ordinary cards */
+  --gradient-featured:linear-gradient(168deg,#FF8998 0%,#F43F5E 52%,#D92648 100%); /* @kind color */
+  --gradient-featured-soft:linear-gradient(168deg,#FFEFF2 0%,#FFD6DC 54%,#DDF3D2 100%); /* @kind color */
+  --gradient-accent-fade:linear-gradient(90deg,var(--melon-50) 0%,rgba(255,239,242,0) 100%); /* @kind color */
+  --gradient-info-fade:linear-gradient(90deg,var(--blue-50) 0%,rgba(237,239,250,0) 100%); /* @kind color */
+}

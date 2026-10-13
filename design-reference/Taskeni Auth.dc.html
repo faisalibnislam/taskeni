@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="icon" type="image/svg+xml" href="assets/taskeni-mark.svg">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/fonts.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/colors.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/typography.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/spacing.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/radii.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/elevation.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/motion.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/layout.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/base.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/styles.css">
+  <script src="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/_ds_bundle.js"></script>
+  <style>
+    :root {
+      /* Tighter corners than the stock scale, per review: controls land around 6px. */
+      --radius-xs: 3px;
+      --radius-sm: 4px;
+      --radius-md: 5px;
+      --radius-lg: 6px;
+      --radius-xl: 7px;
+      --radius-2xl: 8px;
+      --radius-3xl: 10px;
+      --radius-4xl: 12px;
+    }
+    html, body { margin: 0; height: 100%; }
+    body { background: var(--surface-page); color: var(--text-primary); font-family: var(--font-core); }
+    a { color: var(--text-link); text-decoration: none; }
+    a:hover { color: var(--text-link-hover); text-decoration: underline; }
+    *:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+    #dc-root *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+    #dc-root * { scrollbar-width: none; }
+    @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
+    /* Bottom clearance for the floating mobile nav. Needs a media query, so it cannot be inline. */
+    .tkpage { padding-bottom: 60px; }
+    .tkboard { padding-bottom: 16px; }
+    body.tk-dragging, body.tk-dragging * { cursor: grabbing !important; user-select: none !important; touch-action: none !important; }
+    body.tk-dragging { overscroll-behavior: contain; }
+    /* Darker stroke on outlined controls (token override, so transparent borders stay transparent) */
+
+    /* Taskeni palette — built from the cream ground #F5F4E9 and signature yellow #FBE77C.
+       Neutrals share the ground's warm olive hue; every status has a soft fill and a deep ink from one hue. */
+    .sc-host {
+      --sage-25: #FDFCF7; --sage-50: #F5F4E9; --sage-100: #EEECDD; --sage-150: #E7E5D3; --sage-200: #DDDBC6; --sage-300: #CBC9B2; --sage-400: #AEAC96; --sage-500: #93917D; --sage-600: #767461; --sage-700: #5A5847; --sage-800: #3A392D; --sage-900: #1B1A14;
+      --melon-25: #FFFDF0; --melon-50: #FEF6CC; --melon-100: #FDF1AE; --melon-200: #FBE77C; --melon-400: #F5D94A; --melon-500: #1B1A14; --melon-600: #0E0D09; --melon-700: #0E0D09;
+      --leaf-50: #F2F7E4; --leaf-100: #E3EFC6; --leaf-200: #C9E19A; --leaf-400: #A6CC6A; --leaf-500: #BEDC8C; --leaf-600: #92A96B; --leaf-700: #92A96B;
+      --blue-50: #EAF5F5; --blue-100: #D2EBEC; --blue-500: #AED8DC; --blue-700: #7AB5BA;
+      --amber-50: #FFFBE3; --amber-100: #FDF1AE; --amber-500: #FBE77C; --amber-600: #7A6400;
+      --red-50: #FCEEEA; --red-100: #F8D8D0; --red-500: #C68577; --red-600: #A93A27;
+      --text-primary: #1B1A14; --text-secondary: #5A5847; --text-tertiary: #767461; --text-placeholder: #767461; --text-disabled: #AEAC96;
+      --text-accent: #1B1A14; --text-link: #1B1A14; --text-success: #92A96B; --text-info: #7AB5BA; --text-warning: #7A6400; --text-danger: #C68577;
+      --surface-page: #F5F4E9; --surface-subtle: #FAF9F1; --surface-muted: #EEECDD; --surface-sunken: #EEECDD; --surface-hover: #EEECDD; --surface-active: #E5E3D0; --surface-disabled: #E5E3D0; --surface-inverse: #1B1A14;
+      --surface-success-subtle: #F2F7E4; --surface-info-subtle: #EAF5F5; --surface-warning-subtle: #FFFBE3; --surface-danger-subtle: #FCEEEA; --surface-danger: #C68577;
+      --border-subtle: rgba(27, 26, 20, .08); --border-default: rgba(27, 26, 20, .17); --border-strong: rgba(27, 26, 20, .28); --border-danger: #C68577;
+      --accent-primary: #1B1A14; --accent-primary-hover: #33322A; --accent-primary-active: #0E0D09;
+      --surface-accent: #1B1A14; --surface-accent-hover: #33322A; --surface-accent-active: #0E0D09; --surface-accent-subtle: #FEF6CC;
+      --border-accent: #1B1A14; --border-focus: #1B1A14; --focus-ring: 0 0 0 3px rgba(245, 217, 74, .6); --gradient-featured: #FBE77C;
+      --state-success: #BEDC8C; --state-info: #AED8DC; --state-warning: #FBE77C; --state-danger: #F2AE9F; --state-neutral: #CBC9B2;
+      --priority-urgent: #C68577; --priority-high: #E08A4A; --priority-medium: #7AB5BA; --priority-low: #92A96B; --priority-none: #AEAC96;
+      --data-1: #FBE77C; --data-2: #AED8DC; --data-3: #BEDC8C; --data-4: #F8C59C; --data-5: #F4C2CE; --data-6: #D2CBEA;
+      --tk-page-bg: #F5F4E9; --tk-hero: #FBE77C; --tk-column: #ECEAD9; --tk-accent-deep: #1B1A14; --tk-on-accent: #FFFFFF; --tk-hero-soft-ink: rgba(27,26,20,.62); --tk-hero-track: rgba(27,26,20,.16); --tk-hero-track-soft: rgba(27,26,20,.10);
+    }
+    /* An open card or list menu must sit above neighbouring cards and escape the column's scroll clip */
+    [data-card]:has([role="menu"]), section[data-drop-list]:has([role="menu"]) { z-index: 80; }
+    section[data-drop-list] > .tkscroll:has([role="menu"]) { overflow: visible !important; }
+    body.tk-dragging [data-placeholder] { animation: tk-slot 180ms var(--ease-standard) both; }
+    @keyframes tk-slot { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+    .tkdemonote { display: none; }
+    @media (min-width: 1180px) { .tkdemonote { display: inline; } }
+    @media (max-width: 767px) { .tkpage { padding-bottom: 118px; } .tkboard { padding-bottom: 96px; } }
+  </style>
+</helmet>
+
+<sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}">
+  <div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 40px 20px; background: var(--surface-page)">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <img src="assets/taskeni-logo.svg" alt="Taskeni" style="display: block; height: 32px; width: auto">
+    </div>
+    <div style="width: 100%; max-width: 420px">
+      <div style="width: 100%; padding: 32px; border-radius: 14px; background: var(--surface-default); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-card)">
+        <h1 style="font: var(--type-h2); letter-spacing: var(--tracking-display); margin: 0">{{ auth.title }}</h1>
+        <p style="font: var(--type-body-sm); color: var(--text-secondary); margin: 8px 0 22px; text-wrap: pretty">{{ auth.subtitle }}</p>
+        <sc-if value="{{ auth.hasError }}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="margin-bottom: 16px; padding: 10px 12px; border-radius: 8px; background: var(--surface-danger-subtle); color: var(--text-danger); font: var(--type-body-sm); text-wrap: pretty">{{ auth.error }}</div>
+        </sc-if>
+        <sc-if value="{{ auth.hasNotice }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="margin-bottom: 16px; padding: 10px 12px; border-radius: 8px; background: var(--surface-success-subtle); color: var(--text-primary); font: var(--type-body-sm); text-wrap: pretty">{{ auth.notice }}</div>
+        </sc-if>
+        <form onSubmit="{{ auth.onSubmit }}" style="display: flex; flex-direction: column; gap: 14px; margin: 0">
+          <sc-for list="{{ auth.fields }}" as="fl" hint-placeholder-count="2">
+            <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Input" label="{{ fl.label }}" type="{{ fl.type }}" value="{{ fl.value }}" placeholder="{{ fl.placeholder }}" hint="{{ fl.hint }}" onChange="{{ fl.onChange }}" size="lg" hint-size="100%,72px"></x-import>
+          </sc-for>
+          <sc-if value="{{ auth.showTerms }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: flex-start; gap: 10px">
+              <button type="button" role="checkbox" aria-checked="{{ auth.termsOn }}" aria-label="Agree to the terms" onClick="{{ auth.onTerms }}" style="flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-top: 1px; border-radius: 6px; border: 1.5px solid {{ auth.termsBorder }}; background: {{ auth.termsBg }}; cursor: pointer; padding: 0">
+                <sc-if value="{{ auth.termsOn }}" hint-placeholder-val="{{ false }}">
+                  <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="check" size="13" color="var(--text-inverse)" hint-size="13px,13px"></x-import>
+                </sc-if>
+              </button>
+              <span style="font: var(--type-body-sm); color: var(--text-secondary); text-wrap: pretty">I agree to the <a href="{{ termsUrl }}" target="_blank" rel="noopener" style="color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px">Terms of Service</a> and <a href="{{ privacyUrl }}" target="_blank" rel="noopener" style="color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px">Privacy Policy</a>.</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ auth.showForgot }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ auth.onForgot }}" style="align-self: flex-end; margin-top: -4px; border: none; background: none; padding: 0; cursor: pointer; font: var(--type-label); color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px">Forgot password?</button>
+          </sc-if>
+          <button type="submit" tabindex="-1" aria-hidden="true" style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none"></button>
+          <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Button" variant="primary" size="lg" onClick="{{ auth.onSubmit }}" dc-props="{{ fullBtn }}" style="margin-top: 4px" hint-size="100%,44px">{{ auth.submitLabel }}</x-import>
+        </form>
+              </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font: var(--type-body-sm); color: var(--text-secondary)">
+      <span>{{ auth.altText }}</span>
+      <button type="button" onClick="{{ auth.onAlt }}" style="border: none; background: none; padding: 0; cursor: pointer; font: var(--weight-medium) var(--text-sm)/1.3 var(--font-core); color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px">{{ auth.altLabel }}</button>
+    </div>
+  </div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;termsUrl&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;#terms&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Legal&quot;},&quot;privacyUrl&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;#privacy&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Legal&quot;}}">
+class Component extends DCLogic {
+  state = { ready: false, rev: 0, busy: false, ui: { authStep: 'signin' } };
+  componentDidMount() {
+    import('./taskeni-store.js').then(async (T) => {
+      this.T = T;
+      let s = T.loadState();
+      if (!s) s = T.emptyState();
+      if (T.upgradeState) T.upgradeState(s);
+      if (!s.demoDate || s.demoDate < T.todayISO()) s.demoDate = T.todayISO();
+      (s.accounts || (s.accounts = [])).forEach((ac) => { if (!ac.pw) ac.pw = T.legacyHash('taskeni-demo'); });
+      T.saveState(s);
+      this.S = s;
+      const last = s.users[s.session.userId];
+      const q = new URLSearchParams(location.search);
+      let ui = { authStep: (s.accounts || []).length ? 'signin' : 'signup', auEmail: last ? last.email : '' };
+      const invTok = q.get('invite'), resetTok = q.get('reset'), verifyTok = q.get('verify');
+      if (invTok) {
+        const inv = (s.invitations || []).find((x) => x.token && x.token === invTok);
+        const ok = inv && inv.status === 'pending' && inv.expiresAt >= Date.now();
+        if (ok) {
+          const has = (s.accounts || []).some((x) => (x.email || '').toLowerCase() === inv.email.toLowerCase());
+          ui = { authStep: has ? 'signin' : 'signup', auEmail: inv.email, inviteId: inv.id };
+        } else ui = { authStep: 'signin', auEmail: inv ? inv.email : '', authError: 'That invitation is no longer valid. Ask the workspace owner to send a new one.' };
+      } else if (resetTok) {
+        const h = await T.sha256(resetTok);
+        const rt = (s.resetTokens || []).find((x) => x.hash === h);
+        const u = rt && s.users[rt.userId];
+        if (rt && !rt.used && rt.expiresAt >= Date.now() && u) ui = { authStep: 'reset', auEmail: u.email, resetHash: h };
+        else ui = { authStep: 'forgot', auEmail: u ? u.email : '', authError: 'That reset link has expired or was already used. Request a new one.' };
+      } else if (verifyTok) {
+        const ac = (s.accounts || []).find((x) => x.verifyToken && x.verifyToken === verifyTok);
+        if (ac) { ac.verified = true; delete ac.verifyToken; T.saveState(s); ui = { authStep: 'signin', auEmail: ac.email, authNotice: 'Email confirmed. Sign in to continue.' }; if (!s.session.signedOut && s.session.userId === ac.userId) { location.href = encodeURI('Taskeni Main App.dc.html') + '#/home'; return; } }
+        else ui = { authStep: 'signin', authError: 'That confirmation link is no longer valid. Sign in and request a new one.' };
+      }
+      this.setState({ ready: true, ui });
+    });
+  }
+  setUI(patch) { this.setState((s) => ({ ui: Object.assign({}, s.ui, patch) })); }
+  goApp() { location.href = encodeURI('Taskeni Main App.dc.html') + (this._landing || '#/home'); }
+  link(q) { return new URL(encodeURI('Taskeni Auth.dc.html') + '?' + q, location.href).href; }
+  b32(bytes) { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0, val = 0, out = ''; for (let i = 0; i < bytes.length; i++) { val = ((val << 8) | bytes[i]) & 0xffff; bits += 8; while (bits >= 5) { out += A[(val >>> (bits - 5)) & 31]; bits -= 5; } } if (bits > 0) out += A[(val << (5 - bits)) & 31]; return out; }
+  unb32(s) { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0, val = 0; const out = []; const c = String(s).replace(/[\s=-]/g, '').toUpperCase(); for (let i = 0; i < c.length; i++) { const v = A.indexOf(c[i]); if (v < 0) continue; val = ((val << 5) | v) & 0xffff; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); }
+  async totp(secret, step) {
+    const key = await crypto.subtle.importKey('raw', this.unb32(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const msg = new ArrayBuffer(8); const dv = new DataView(msg);
+    dv.setUint32(0, Math.floor(step / 4294967296)); dv.setUint32(4, step >>> 0);
+    const h = new Uint8Array(await crypto.subtle.sign('HMAC', key, msg));
+    const o = h[h.length - 1] & 15;
+    const n = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+    return String(n % 1000000).padStart(6, '0');
+  }
+  async checkTotp(secret, code) {
+    const c = String(code || '').replace(/\D/g, ''); if (c.length !== 6) return false;
+    const now = Math.floor(Date.now() / 30000);
+    for (const d of [-1, 0, 1]) { if ((await this.totp(secret, now + d)) === c) return true; }
+    return false;
+  }
+  authVM() {
+    const ui = this.state.ui; const step = ui.authStep || 'signin'; const invWs = this.inviteWs();
+    const F = (key, label, type, placeholder, hint) => ({ key, label, type, placeholder, hint: hint || '', value: ui[key] || '', onChange: (e) => this.setUI({ [key]: e.target.value, authError: '' }) });
+    const go = (s, extra) => this.setUI(Object.assign({ authStep: s, authError: '', authNotice: '' }, extra || {}));
+    const busy = this.state.busy;
+    const V = {
+      signin: { title: invWs ? 'Sign in to join ' + invWs.name : 'Sign in to Taskeni', subtitle: invWs ? 'You already have a Taskeni account. Sign in to accept the invitation.' : 'Welcome back. Pick up where your team left off.', fields: [F('auEmail', 'Email', 'email', 'you@company.com'), F('auPw', 'Password', 'password', 'Your password')], submitLabel: busy ? 'Signing in…' : 'Sign in', showForgot: true, altText: 'New to Taskeni?', altLabel: 'Create an account', onAlt: () => go('signup', { auPw: '' }) },
+      signup: { title: invWs ? 'Join ' + invWs.name : 'Create your account', subtitle: invWs ? 'You were invited to this workspace on Taskeni. Create your account to join.' : 'Set up your workspace in about a minute.', fields: [F('auName', 'Full name', 'text', 'Alex Morgan'), F('auEmail', 'Work email', 'email', 'you@company.com'), F('auPw', 'Password', 'password', 'At least 8 characters', 'Use 8 or more characters, with at least one letter and one number.')], showTerms: true, submitLabel: busy ? 'Creating account…' : 'Create account', altText: 'Already have an account?', altLabel: 'Sign in', onAlt: () => go('signin', { auPw: '' }) },
+      forgot: { title: 'Reset your password', subtitle: 'Enter the email you sign in with and Taskeni sends a reset link.', fields: [F('auEmail', 'Email', 'email', 'you@company.com')], submitLabel: 'Send reset link', altText: 'Remembered it?', altLabel: 'Back to sign in', onAlt: () => go('signin') },
+      sent: { title: 'Check your email', subtitle: 'If an account exists for ' + (ui.auEmail || 'that address') + ', a reset link is on its way. It works once and expires in 30 minutes.', fields: [], submitLabel: 'Resend link', altText: 'Wrong address?', altLabel: 'Try again', onAlt: () => go('forgot') },
+      reset: { title: 'Choose a new password', subtitle: 'For ' + (ui.auEmail || 'your account') + '. Other reset links stop working once you save.', fields: [F('auPw', 'New password', 'password', 'At least 8 characters', 'Use 8 or more characters, with at least one letter and one number.'), F('auPw2', 'Confirm password', 'password', 'Type it again')], submitLabel: busy ? 'Saving…' : 'Save password', altText: 'Changed your mind?', altLabel: 'Back to sign in', onAlt: () => go('signin') },
+      twofa: { title: 'Two-step verification', subtitle: 'Enter the 6-digit code from your authenticator app. Lost your phone? Use one of your backup codes instead.', fields: [F('auCode', 'Verification or backup code', 'text', '123 456')], submitLabel: busy ? 'Checking…' : 'Verify', altText: 'Not you?', altLabel: 'Use a different account', onAlt: () => go('signin', { auPending: null, auCode: '' }) },
+    }[step] || {};
+    const termsOn = !!ui.auTerms;
+    return Object.assign({ showForgot: false, showTerms: false }, V, {
+      termsOn, termsBg: termsOn ? 'var(--text-primary)' : 'var(--surface-default)', termsBorder: termsOn ? 'var(--text-primary)' : 'var(--border-strong)',
+      onTerms: () => this.setUI({ auTerms: !termsOn, authError: '' }),
+      error: ui.authError || '', hasError: !!ui.authError, notice: ui.authNotice || '', hasNotice: !!ui.authNotice,
+      onForgot: () => go('forgot'),
+      onSubmit: (e) => { if (e && e.preventDefault) e.preventDefault(); if (this.state.busy) return; this.setState({ busy: true }); Promise.resolve(this.authSubmit(step)).catch(() => this.setUI({ authError: "Couldn't complete that. Check your connection and try again." })).then(() => this.setState({ busy: false })); },
+    });
+  }
+  strongEnough(pw) { return pw.length >= 8 && /[a-z]/i.test(pw) && /\d/.test(pw); }
+  async sendReset(acct) {
+    const T = this.T; const S = this.S;
+    if (!acct) return;
+    const tok = T.randomToken();
+    S.resetTokens = (S.resetTokens || []).filter((x) => x.userId !== acct.userId || x.used);
+    S.resetTokens.push({ hash: await T.sha256(tok), userId: acct.userId, expiresAt: Date.now() + 30 * 60e3, used: false });
+    T.queueEmail(S, acct.email, 'reset', 'Reset your Taskeni password', this.link('reset=' + tok));
+    T.saveState(S);
+  }
+  async authSubmit(step) {
+    const S = this.S; const ui = this.state.ui; const T = this.T;
+    const email = (ui.auEmail || '').trim().toLowerCase();
+    const err = (m) => this.setUI({ authError: m, authNotice: '' });
+    const acct = (S.accounts || []).find((x) => (x.email || '').toLowerCase() === email);
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if (step === 'signin') {
+      if (!validEmail) return err('Enter the email address you sign in with.');
+      if (!ui.auPw) return err('Enter your password.');
+      const fail = "That email and password don't match. Try again or reset your password.";
+      if (!acct || !S.users[acct.userId]) return err(fail);
+      if (acct.lockedUntil && acct.lockedUntil > Date.now()) return err('Too many attempts. Try again in ' + Math.ceil((acct.lockedUntil - Date.now()) / 60000) + ' minutes, or reset your password.');
+      if (!(await T.verifyPassword(ui.auPw, acct.pw))) {
+        acct.fails = (acct.fails || 0) + 1;
+        if (acct.fails >= 5) { acct.lockedUntil = Date.now() + 15 * 60e3; acct.fails = 0; T.saveState(S); return err('Too many attempts. Sign-in is paused for 15 minutes. You can reset your password now.'); }
+        T.saveState(S); return err(fail);
+      }
+      acct.fails = 0; acct.lockedUntil = null;
+      if (T.needsRehash(acct.pw)) acct.pw = await T.hashPassword(ui.auPw);
+      T.saveState(S);
+      if (acct.tfa && acct.tfa.enabled) { this.setUI({ authStep: 'twofa', auPending: acct.userId, auCode: '', auPw: '', authError: '' }); return; }
+      return this.completeSignIn(acct.userId);
+    }
+    if (step === 'signup') {
+      const name = (ui.auName || '').trim();
+      if (!name) return err('Add your name so teammates know who you are.');
+      if (!validEmail) return err('Enter a valid work email.');
+      if (acct) return err('An account already uses ' + email + '. Sign in instead.');
+      if (!this.strongEnough(ui.auPw || '')) return err('Use 8 or more characters, with at least one letter and one number.');
+      if (!ui.auTerms) return err('Agree to the Terms of Service and Privacy Policy to continue.');
+      const id = T.uid('u'); const colors = ['orange', 'teal', 'lavender', 'blue', 'amber', 'gray'];
+      let tz = 'America/Los_Angeles'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (e) {}
+      const invited = !!this.inviteWs();
+      S.users[id] = { id, name, email, color: colors[Object.keys(S.users).length % colors.length], title: '', timezone: tz };
+      const ac = { email, userId: id, pw: await T.hashPassword(ui.auPw), verified: invited, createdAt: Date.now(), termsAcceptedAt: Date.now() };
+      if (!invited) { ac.verifyToken = T.randomToken(); T.queueEmail(S, email, 'verify', 'Confirm your email for Taskeni', this.link('verify=' + ac.verifyToken)); }
+      S.accounts.push(ac);
+      S.clean = false;
+      if (invited) this.acceptInvite(id); else S.session.onboarding = { step: 1 };
+      this.startSession(id);
+      T.saveState(S); this.goApp();
+      return;
+    }
+    if (step === 'forgot') {
+      if (!validEmail) return err('Enter the email address you sign in with.');
+      await this.sendReset(acct);
+      this.setUI({ authStep: 'sent', authError: '' }); return;
+    }
+    if (step === 'sent') { await this.sendReset(acct); this.setUI({ authNotice: "Sent again. Check your spam folder if it still isn't there." }); return; }
+    if (step === 'reset') {
+      if (!this.strongEnough(ui.auPw || '')) return err('Use 8 or more characters, with at least one letter and one number.');
+      if (ui.auPw !== ui.auPw2) return err("The two passwords don't match.");
+      const rt = (S.resetTokens || []).find((x) => x.hash === ui.resetHash && !x.used && x.expiresAt >= Date.now());
+      if (!rt) return this.setUI({ authStep: 'forgot', authError: 'That reset link has expired. Request a new one.' });
+      const ac = S.accounts.find((x) => x.userId === rt.userId);
+      if (ac) { ac.pw = await T.hashPassword(ui.auPw); ac.fails = 0; ac.lockedUntil = null; ac.sessionsRevokedAt = Date.now(); }
+      S.resetTokens.forEach((x) => { if (x.userId === rt.userId) x.used = true; });
+      T.saveState(S);
+      history.replaceState(null, '', location.pathname);
+      this.setUI({ authStep: 'signin', auPw: '', auPw2: '', resetHash: null, authError: '', authNotice: 'Password updated. Sign in with your new password.' });
+      return;
+    }
+    if (step === 'twofa') {
+      const a2 = (S.accounts || []).find((x) => x.userId === ui.auPending);
+      if (!a2 || !a2.tfa) { this.setUI({ authStep: 'signin' }); return; }
+      const raw = String(ui.auCode || '').trim();
+      if (/[a-z]/i.test(raw) || raw.replace(/\W/g, '').length > 6) {
+        const h = await T.sha256(raw.replace(/\W/g, '').toUpperCase());
+        const i = (a2.tfa.backup || []).indexOf(h);
+        if (i < 0) return err("That backup code isn't valid or was already used.");
+        a2.tfa.backup.splice(i, 1); T.saveState(S);
+        return this.completeSignIn(a2.userId);
+      }
+      return (await this.checkTotp(a2.tfa.secret, raw)) ? this.completeSignIn(a2.userId) : err("That code didn't work. Codes change every 30 seconds, so enter the newest one.");
+    }
+  }
+  startSession(uid) {
+    const S = this.S;
+    S.session.userId = uid; S.session.signedOut = false;
+    S.session.startedAt = Date.now(); S.session.expiresAt = Date.now() + 30 * 86400e3;
+    const ac = (S.accounts || []).find((x) => x.userId === uid); if (ac) ac.lastSignInAt = Date.now();
+  }
+  acceptInvite(uid) {
+    const S = this.S; const inv = (S.invitations || []).find((x) => x.id === this.state.ui.inviteId);
+    if (!inv || inv.status !== 'pending') return;
+    const ws = S.workspaces[inv.wsId]; if (!ws) return;
+    const wasIn = ws.memberIds.indexOf(uid) >= 0;
+    if (!wasIn) ws.memberIds = ws.memberIds.concat([uid]);
+    if (!(wasIn && ws.roles[uid])) ws.roles[uid] = inv.role || 'member';
+    if (inv.boardId && S.boards[inv.boardId] && S.boards[inv.boardId].memberIds.indexOf(uid) < 0) S.boards[inv.boardId].memberIds.push(uid);
+    this._landing = inv.boardId ? '#/b/' + inv.boardId : null;
+    inv.status = 'accepted'; inv.acceptedAt = Date.now();
+    S.currentWorkspaceId = ws.id;
+  }
+  inviteWs() { const inv = (this.S.invitations || []).find((x) => x.id === this.state.ui.inviteId); return inv ? this.S.workspaces[inv.wsId] : null; }
+  completeSignIn(uid) {
+    const S = this.S;
+    this.acceptInvite(uid);
+    this.startSession(uid);
+    const cur = this.inviteWs() || S.workspaces[S.currentWorkspaceId];
+    const ws = cur && cur.memberIds.indexOf(uid) >= 0 ? cur : Object.values(S.workspaces).find((w) => w.memberIds.indexOf(uid) >= 0);
+    if (ws) S.currentWorkspaceId = ws.id; else S.session.onboarding = { step: 2 };
+    this.T.saveState(S);
+    this.goApp();
+  }
+  renderVals() {
+    return {
+      ready: this.state.ready,
+      termsUrl: this.props.termsUrl || '#terms', privacyUrl: this.props.privacyUrl || '#privacy',
+      fullBtn: { style: { width: '100%', justifyContent: 'center' }, disabled: this.state.busy },
+      auth: this.state.ready ? this.authVM() : { fields: [] },
+    };
+  }
+}
+</script>
+</body>
+</html>

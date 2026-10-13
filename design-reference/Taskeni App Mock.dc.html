@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="icon" type="image/svg+xml" href="assets/taskeni-mark.svg">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/fonts.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/colors.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/typography.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/spacing.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/radii.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/elevation.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/motion.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/layout.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/base.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/styles.css">
+  <script src="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/_ds_bundle.js"></script>
+  <style>
+.tkmock {
+      /* Tighter corners than the stock scale, per review: controls land around 6px. */
+      --radius-xs: 3px;
+      --radius-sm: 4px;
+      --radius-md: 5px;
+      --radius-lg: 6px;
+      --radius-xl: 7px;
+      --radius-2xl: 8px;
+      --radius-3xl: 10px;
+      --radius-4xl: 12px;
+    }
+/* Taskeni palette — built from the cream ground #F5F4E9 and signature yellow #FBE77C.
+       Neutrals share the ground's warm olive hue; every status has a soft fill and a deep ink from one hue. */
+    .tkmock {
+      --sage-25: #FDFCF7; --sage-50: #F5F4E9; --sage-100: #EEECDD; --sage-150: #E7E5D3; --sage-200: #DDDBC6; --sage-300: #CBC9B2; --sage-400: #AEAC96; --sage-500: #93917D; --sage-600: #767461; --sage-700: #5A5847; --sage-800: #3A392D; --sage-900: #1B1A14;
+      --melon-25: #FFFDF0; --melon-50: #FEF6CC; --melon-100: #FDF1AE; --melon-200: #FBE77C; --melon-400: #F5D94A; --melon-500: #1B1A14; --melon-600: #0E0D09; --melon-700: #0E0D09;
+      --leaf-50: #F2F7E4; --leaf-100: #E3EFC6; --leaf-200: #C9E19A; --leaf-400: #A6CC6A; --leaf-500: #BEDC8C; --leaf-600: #92A96B; --leaf-700: #92A96B;
+      --blue-50: #EAF5F5; --blue-100: #D2EBEC; --blue-500: #AED8DC; --blue-700: #7AB5BA;
+      --amber-50: #FFFBE3; --amber-100: #FDF1AE; --amber-500: #FBE77C; --amber-600: #7A6400;
+      --red-50: #FCEEEA; --red-100: #F8D8D0; --red-500: #C68577; --red-600: #A93A27;
+      --text-primary: #1B1A14; --text-secondary: #5A5847; --text-tertiary: #767461; --text-placeholder: #767461; --text-disabled: #AEAC96;
+      --text-accent: #1B1A14; --text-link: #1B1A14; --text-success: #92A96B; --text-info: #7AB5BA; --text-warning: #7A6400; --text-danger: #C68577;
+      --surface-page: #F5F4E9; --surface-subtle: #FAF9F1; --surface-muted: #EEECDD; --surface-sunken: #EEECDD; --surface-hover: #EEECDD; --surface-active: #E5E3D0; --surface-disabled: #E5E3D0; --surface-inverse: #1B1A14;
+      --surface-success-subtle: #F2F7E4; --surface-info-subtle: #EAF5F5; --surface-warning-subtle: #FFFBE3; --surface-danger-subtle: #FCEEEA; --surface-danger: #C68577;
+      --border-subtle: rgba(27, 26, 20, .08); --border-default: rgba(27, 26, 20, .17); --border-strong: rgba(27, 26, 20, .28); --border-danger: #C68577;
+      --accent-primary: #1B1A14; --accent-primary-hover: #33322A; --accent-primary-active: #0E0D09;
+      --surface-accent: #1B1A14; --surface-accent-hover: #33322A; --surface-accent-active: #0E0D09; --surface-accent-subtle: #FEF6CC;
+      --border-accent: #1B1A14; --border-focus: #1B1A14; --focus-ring: 0 0 0 3px rgba(245, 217, 74, .6); --gradient-featured: #FBE77C;
+      --state-success: #BEDC8C; --state-info: #AED8DC; --state-warning: #FBE77C; --state-danger: #F2AE9F; --state-neutral: #CBC9B2;
+      --priority-urgent: #C68577; --priority-high: #E08A4A; --priority-medium: #7AB5BA; --priority-low: #92A96B; --priority-none: #AEAC96;
+      --data-1: #FBE77C; --data-2: #AED8DC; --data-3: #BEDC8C; --data-4: #F8C59C; --data-5: #F4C2CE; --data-6: #D2CBEA;
+      --tk-page-bg: #F5F4E9; --tk-hero: #FBE77C; --tk-column: #ECEAD9; --tk-accent-deep: #1B1A14; --tk-on-accent: #FFFFFF; --tk-hero-soft-ink: rgba(27,26,20,.62); --tk-hero-track: rgba(27,26,20,.16); --tk-hero-track-soft: rgba(27,26,20,.10);
+    }
+    /* An open card or list menu must sit above neighbouring cards and escape the column's scroll clip */
+    [data-card]:has([role="menu"]), section[data-drop-list]:has([role="menu"]) { z-index: 80; }
+    section[data-drop-list] > .tkscroll:has([role="menu"]) { overflow: visible !important; }
+    body.tk-dragging [data-placeholder] { animation: tk-slot 180ms var(--ease-standard) both; }
+    @keyframes tk-slot { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+    .tkdemonote { display: none; }
+    @media (min-width: 1180px) { .tkdemonote { display: inline; } }
+    @media (max-width: 767px) { .tkpage { padding-bottom: 118px; } .tkboard { padding-bottom: 96px; } }
+  
+  </style>
+</helmet>
+<div ref="{{ rootRef }}" class="tkmock" style="position: relative; width: 100%; height: {{ outerH }}; aspect-ratio: {{ ratio }}; overflow: hidden; background: var(--surface-page); font-family: var(--font-core); color: var(--text-primary); text-align: left">
+  <div class="tkmock" style="position: absolute; left: 0; top: 0; width: 1120px; height: {{ canvasH }}px; transform: scale({{ scale }}); transform-origin: top left; display: flex; background: var(--surface-page); pointer-events: none">
+    <sc-if value="{{ chrome }}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 0 0 236px; padding: 12px 0 12px 12px">
+        <div style="height: 100%; border-radius: 12px; background: var(--surface-default); border: 1px solid var(--border-subtle); overflow: hidden; display: flex; flex-direction: column">
+          <x-import component-from-global-scope="TaskeniDesignSystem_32148e.SideNav" sections="{{ nav }}" active="{{ active }}" brand="{{ brand }}" footer="{{ navFooter }}" dc-props="{{ navProps }}" hint-size="100%,100%"></x-import>
+        </div>
+      </div>
+    </sc-if>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+      <div style="display: flex; justify-content: flex-end; padding: 12px 20px 0">
+          <div style="display: flex; gap: 8px; padding: 6px; border-radius: 12px; background: var(--surface-default); border: 1px solid var(--border-subtle)">
+            <div style="width: 280px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.SearchField" size="sm" placeholder="Search boards and tasks" shortcut="⌘K" hint-size="100%,32px"></x-import></div>
+            <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Button" variant="primary" size="sm" icon-left="plus" dc-props="{{ darkBtn }}" hint-size="auto,32px">Add a task</x-import>
+            <span style="display: inline-flex; --accent-primary: var(--red-500)"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.IconButton" icon="bell" size="sm" label="Notifications" variant="secondary" badge="3" dc-props="{{ darkBtn }}" hint-size="32px,32px"></x-import></span>
+          </div>
+        </div>
+      <div style="flex: 1; min-height: 0; overflow: hidden; padding: 22px 24px 0">
+
+        <sc-if value="{{ isBoard }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px">
+              <span style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 8px; background: var(--surface-muted)"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="columns-3" size="18" hint-size="18px,18px"></x-import></span>
+              <span style="font: var(--type-title-lg); letter-spacing: var(--tracking-display)">{{ boardName }}</span>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Tag" tone="gray" size="md" hint-size="auto,22px">Workspace visible</x-import>
+            </div>
+            <div style="font: var(--type-body-sm); color: var(--text-secondary); margin-bottom: 14px">{{ boardDesc }}</div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px">
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.SegmentedControl" value="{{ view }}" options="{{ viewOptions }}" hint-size="auto,34px"></x-import>
+              <div style="width: 220px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.SearchField" size="sm" placeholder="Search this board" hint-size="100%,34px"></x-import></div>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Button" variant="secondary" size="sm" icon-left="funnel" hint-size="auto,32px">Filter</x-import>
+              <div style="flex: 1"></div>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.AvatarGroup" members="{{ people }}" size="md" max="4" hint-size="auto,28px"></x-import>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: flex-start">
+              <sc-for list="{{ columns }}" as="col" hint-placeholder-count="3">
+                <div style="flex: 0 0 256px; padding: 10px; border-radius: 10px; background: var(--surface-sunken)">
+                  <div style="display: flex; align-items: center; gap: 8px; padding: 2px 4px 10px">
+                    <span style="width: 7px; height: 7px; border-radius: 50%; background: var(--text-primary)"></span>
+                    <span style="font: var(--weight-medium) var(--text-sm)/1 var(--font-core)">{{ col.name }}</span>
+                    <span style="font: var(--type-label-sm); color: var(--text-tertiary)">{{ col.count }}</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 8px">
+                    <sc-for list="{{ col.cards }}" as="c" hint-placeholder-count="2">
+                      <x-import component-from-global-scope="TaskeniDesignSystem_32148e.TaskCard" title="{{ c.title }}" id="{{ c.key }}" labels="{{ c.labels }}" priority="{{ c.priority }}" due="{{ c.due }}" due-status="{{ c.dueStatus }}" assignees="{{ c.assignees }}" checklist="{{ c.checklist }}" comments="{{ c.comments }}" hint-size="100%,96px"></x-import>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px">
+              <span style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 8px; background: var(--surface-muted)"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="columns-3" size="18" hint-size="18px,18px"></x-import></span>
+              <span style="font: var(--type-title-lg); letter-spacing: var(--tracking-display)">{{ boardName }}</span>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Tag" tone="gray" size="md" hint-size="auto,22px">Workspace visible</x-import>
+            </div>
+            <div style="font: var(--type-body-sm); color: var(--text-secondary); margin-bottom: 14px">{{ boardDesc }}</div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px">
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.SegmentedControl" value="{{ view }}" options="{{ viewOptions }}" hint-size="auto,34px"></x-import>
+              <div style="width: 220px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.SearchField" size="sm" placeholder="Search this board" hint-size="100%,34px"></x-import></div>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Button" variant="secondary" size="sm" icon-left="funnel" hint-size="auto,32px">Filter</x-import>
+              <div style="flex: 1"></div>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.AvatarGroup" members="{{ people }}" size="md" max="4" hint-size="auto,28px"></x-import>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 16px">
+              <sc-for list="{{ columns }}" as="col" hint-placeholder-count="2">
+                <div>
+                  <div style="display: flex; gap: 8px; margin-bottom: 8px; font: var(--type-label); color: var(--text-secondary)">{{ col.name }}<span style="color: var(--text-tertiary)">{{ col.count }}</span></div>
+                  <div style="border: 1px solid var(--border-subtle); border-radius: 8px; overflow: hidden; background: var(--surface-default)">
+                    <sc-for list="{{ col.cards }}" as="c" hint-placeholder-count="2">
+                      <x-import component-from-global-scope="TaskeniDesignSystem_32148e.TaskListRow" title="{{ c.title }}" id="{{ c.key }}" priority="{{ c.priority }}" labels="{{ c.labels }}" due="{{ c.due }}" due-status="{{ c.dueStatus }}" assignee="{{ c.assignee }}" subtasks="{{ c.checklist }}" hint-size="100%,44px"></x-import>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isTable }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px">
+              <span style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 8px; background: var(--surface-muted)"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="columns-3" size="18" hint-size="18px,18px"></x-import></span>
+              <span style="font: var(--type-title-lg); letter-spacing: var(--tracking-display)">{{ boardName }}</span>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Tag" tone="gray" size="md" hint-size="auto,22px">Workspace visible</x-import>
+            </div>
+            <div style="font: var(--type-body-sm); color: var(--text-secondary); margin-bottom: 14px">{{ boardDesc }}</div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px">
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.SegmentedControl" value="{{ view }}" options="{{ viewOptions }}" hint-size="auto,34px"></x-import>
+              <div style="width: 220px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.SearchField" size="sm" placeholder="Search this board" hint-size="100%,34px"></x-import></div>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Button" variant="secondary" size="sm" icon-left="funnel" hint-size="auto,32px">Filter</x-import>
+              <div style="flex: 1"></div>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.AvatarGroup" members="{{ people }}" size="md" max="4" hint-size="auto,28px"></x-import>
+            </div>
+            <div style="border-radius: 8px; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--surface-default)">
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.DataTable" columns="{{ tableCols }}" rows="{{ tableRows }}" sort="{{ tableSort }}" hint-size="100%,320px"></x-import>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isTimeline }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px">
+              <span style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 8px; background: var(--surface-muted)"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="columns-3" size="18" hint-size="18px,18px"></x-import></span>
+              <span style="font: var(--type-title-lg); letter-spacing: var(--tracking-display)">{{ boardName }}</span>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Tag" tone="gray" size="md" hint-size="auto,22px">Workspace visible</x-import>
+            </div>
+            <div style="font: var(--type-body-sm); color: var(--text-secondary); margin-bottom: 14px">{{ boardDesc }}</div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px">
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.SegmentedControl" value="{{ view }}" options="{{ viewOptions }}" hint-size="auto,34px"></x-import>
+              <div style="width: 220px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.SearchField" size="sm" placeholder="Search this board" hint-size="100%,34px"></x-import></div>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Button" variant="secondary" size="sm" icon-left="funnel" hint-size="auto,32px">Filter</x-import>
+              <div style="flex: 1"></div>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.AvatarGroup" members="{{ people }}" size="md" max="4" hint-size="auto,28px"></x-import>
+            </div>
+            <div style="border-radius: 8px; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--surface-default)">
+              <div style="display: grid; grid-template-columns: 200px minmax(0, 1fr); border-bottom: 1px solid var(--border-subtle); background: var(--surface-subtle)">
+                <div style="padding: 10px 14px; font: var(--type-label-sm); color: var(--text-tertiary)">Task</div>
+                <div style="display: grid; grid-template-columns: repeat(21, minmax(0, 1fr))">
+                  <sc-for list="{{ tlDays }}" as="d" hint-placeholder-count="21">
+                    <div style="padding: 6px 0; text-align: center; border-left: 1px solid var(--border-subtle); background: {{ d.bg }}">
+                      <div style="font: var(--type-meta); color: var(--text-tertiary)">{{ d.wd }}</div>
+                      <div style="font: var(--weight-medium) 12px/1.3 var(--font-core); color: {{ d.color }}">{{ d.n }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+              <sc-for list="{{ tlRows }}" as="t" hint-placeholder-count="6">
+                <div style="display: grid; grid-template-columns: 200px minmax(0, 1fr); border-bottom: 1px solid var(--border-subtle); height: 44px">
+                  <div style="padding: 6px 14px; display: flex; flex-direction: column; justify-content: center; min-width: 0">
+                    <span style="font: var(--type-body-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ t.title }}</span>
+                    <span style="font: var(--type-meta); color: var(--text-tertiary)">{{ t.meta }}</span>
+                  </div>
+                  <div style="position: relative; background-image: linear-gradient(to right, var(--border-subtle) 1px, transparent 1px); background-size: calc(100% / 21) 100%">
+                    <div style="position: absolute; top: 0; bottom: 0; left: 33.8%; width: 2px; background: var(--red-500); opacity: .5"></div>
+                    <div style="position: absolute; top: 10px; height: 24px; left: {{ t.left }}; width: {{ t.width }}; border-radius: 6px; border: 1px solid {{ t.border }}; background: {{ t.bg }}; padding: 0 8px; font: var(--weight-medium) 12px/22px var(--font-core); white-space: nowrap; overflow: hidden">{{ t.who }}</div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isMy }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="font: var(--type-title-lg); letter-spacing: var(--tracking-display); margin-bottom: 18px">My tasks</div>
+            <div style="display: flex; flex-direction: column; gap: 18px">
+              <sc-for list="{{ myGroups }}" as="g" hint-placeholder-count="3">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px"><span style="width: 6px; height: 6px; border-radius: 50%; background: {{ g.dot }}"></span><span style="font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-tertiary)">{{ g.title }}</span><span style="font: var(--type-label-sm); color: var(--text-tertiary)">{{ g.count }}</span></div>
+                  <div style="display: flex; flex-direction: column; gap: 6px">
+                    <sc-for list="{{ g.rows }}" as="c" hint-placeholder-count="2">
+                      <x-import component-from-global-scope="TaskeniDesignSystem_32148e.TaskListRow" title="{{ c.title }}" id="{{ c.key }}" priority="{{ c.priority }}" due="{{ c.due }}" due-status="{{ c.dueStatus }}" assignee="{{ c.assignee }}" dc-props="{{ rowProps }}" hint-size="100%,44px"></x-import>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isActivity }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="font: var(--type-title-lg); letter-spacing: var(--tracking-display)">Team activity</div>
+            <div style="font: var(--type-body-sm); color: var(--text-secondary); margin: 6px 0 18px">68 updates across the boards you can open in Taskeni Team</div>
+            <sc-for list="{{ actDays }}" as="d" hint-placeholder-count="2">
+              <div style="margin-bottom: 16px">
+                <div style="font: var(--type-label); color: var(--text-secondary); margin-bottom: 8px">{{ d.label }}</div>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <sc-for list="{{ d.items }}" as="a" hint-placeholder-count="3">
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--surface-default)">
+                      <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Avatar" name="{{ a.name }}" color="{{ a.color }}" size="sm" hint-size="24px,24px"></x-import>
+                      <span style="flex: 1; min-width: 0; font: var(--type-body-sm); color: var(--text-secondary)"><strong style="font-weight: 500; color: var(--text-primary)">{{ a.name }}</strong> {{ a.text }} <span style="color: var(--text-link)">{{ a.target }}</span></span>
+                      <span style="font: var(--type-meta); color: var(--text-tertiary)">{{ a.when }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 24px">
+            <div style="display: flex; gap: 14px">
+              <div style="flex: 3; display: flex; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--surface-default)">
+                <div style="flex: 0 0 250px; padding: 16px 18px; background: var(--tk-hero); display: flex; flex-direction: column; align-items: center; gap: 10px">
+                  <div style="align-self: flex-start; font: var(--type-label)">Your progress</div>
+                  <x-import component-from-global-scope="TaskeniDesignSystem_32148e.ProgressRing" value="{{ homePct }}" size="120" thickness="9" tone="success" hint-size="120px,120px"></x-import>
+                  <div style="display: flex; align-items: baseline; gap: 6px"><span style="font: var(--type-metric-sm)">3</span><span style="font: var(--type-label-sm)">of 11 done</span></div>
+                  <div style="display: flex; gap: 8px; width: 100%">
+                    <div style="flex: 1; padding: 8px; border-radius: 8px; background: rgba(255,255,255,.3)"><div style="font: var(--type-metric-sm)">3</div><div style="font: var(--type-label-sm)">Overdue</div></div>
+                    <div style="flex: 1; padding: 8px; border-radius: 8px; background: rgba(255,255,255,.3)"><div style="font: var(--type-metric-sm)">4</div><div style="font: var(--type-label-sm)">This week</div></div>
+                  </div>
+                </div>
+                <div style="flex: 1; min-width: 0; padding: 16px 18px">
+                  <div style="display: flex; align-items: center; margin-bottom: 10px"><span style="font: var(--type-h3); flex: 1">Your tasks</span><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Button" variant="subtle" size="sm" icon-right="arrow-right" hint-size="auto,28px">See all</x-import></div>
+                  <div style="margin-bottom: 10px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.SegmentedControl" value="all" options="{{ dueTabs }}" size="sm" hint-size="auto,30px"></x-import></div>
+                  <div style="display: flex; flex-direction: column; gap: 6px">
+                    <sc-for list="{{ homeRows }}" as="c" hint-placeholder-count="4">
+                      <x-import component-from-global-scope="TaskeniDesignSystem_32148e.TaskListRow" title="{{ c.title }}" priority="{{ c.priority }}" due="{{ c.due }}" due-status="{{ c.dueStatus }}" assignee="{{ c.assignee }}" dc-props="{{ rowProps }}" hint-size="100%,40px"></x-import>
+                    </sc-for>
+                  </div>
+                </div>
+              </div>
+              <div style="flex: 2; min-width: 0; padding: 16px 18px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--surface-default)">
+                <div style="font: var(--type-h3); margin-bottom: 4px">Every board at a glance</div>
+                <div style="font: var(--type-meta); color: var(--text-tertiary); margin-bottom: 12px">Done, open, and overdue over the last 14 days</div>
+                <sc-for list="{{ glance }}" as="g" hint-placeholder-count="4">
+                  <div style="display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border-subtle)">
+                    <div style="flex: 1; min-width: 0"><div style="font: var(--weight-medium) 13px/1.3 var(--font-core)">{{ g.name }}</div><div style="font: var(--type-meta); color: var(--text-tertiary)">{{ g.meta }}</div></div>
+                    <div style="flex: 0 0 90px; height: 6px; border-radius: 99px; background: var(--surface-sunken); overflow: hidden"><div style="height: 100%; width: {{ g.pct }}; background: var(--leaf-500)"></div></div>
+                    <span style="flex: 0 0 26px; text-align: right; font: var(--type-label-sm); color: {{ g.odColor }}">{{ g.od }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="padding: 16px 18px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--surface-default)">
+              <div style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px"><span style="font: var(--type-h3)">Team overview</span><span style="font: var(--type-meta); color: var(--text-tertiary)">9 boards · 6 people</span></div>
+              <div style="display: flex; gap: 2px; height: 26px; border-radius: 6px; overflow: hidden">
+                <span style="width: 31%; background: #BEDC8C"></span><span style="width: 22%; background: #AED8DC"></span><span style="width: 26%; background: #FBE77C"></span><span style="width: 21%; background: #F2AE9F"></span>
+              </div>
+              <div style="display: flex; gap: 18px; margin-top: 10px; font: var(--type-label-sm); color: var(--text-secondary)"><span>Done 18</span><span>Open 13</span><span>Due soon 15</span><span>Overdue 12</span></div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isTask }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width: 760px">
+            <div style="font: var(--type-meta); color: var(--text-tertiary)">Content calendar · Editing · TSK-273</div>
+            <div style="font: var(--type-title-lg); letter-spacing: var(--tracking-display); margin: 8px 0 16px">Permissions guide rewrite</div>
+            <div style="display: flex; flex-direction: column">
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.PropertyRow" icon="users" label="Assignees" hint-size="100%,40px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.AvatarGroup" members="{{ taskPeople }}" size="sm" hint-size="auto,24px"></x-import></x-import>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.PropertyRow" icon="flag" label="Priority" hint-size="100%,40px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.PriorityBadge" priority="high" hint-size="auto,22px"></x-import></x-import>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.PropertyRow" icon="calendar-days" label="Due date" hint-size="100%,40px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.DueDateBadge" date="Sep 30, 2026" status="soon" hint-size="auto,22px"></x-import></x-import>
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.PropertyRow" icon="clock" label="Time" hint-size="100%,40px"><span style="font: var(--type-body-sm)">2h 15m tracked of 4h</span></x-import>
+            </div>
+            <x-import component-from-global-scope="TaskeniDesignSystem_32148e.PropertyRow" icon="tag" label="Labels" hint-size="100%,40px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Tag" tone="gray" size="sm" hint-size="auto,20px">Docs</x-import><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Tag" tone="blue" size="sm" hint-size="auto,20px">Support</x-import></x-import>
+            <div style="margin-top: 16px; font: var(--type-label); color: var(--text-secondary); margin-bottom: 6px">Description</div>
+            <p style="margin: 0 0 16px; font: var(--type-body-sm); color: var(--text-secondary)">Rewrite the permissions guide for the new guest roles. Cover private boards, single-board guests, and what admins can change.</p>
+            <div style="margin-top: 4px; font: var(--type-label); color: var(--text-secondary); margin-bottom: 8px">Subtasks <span style="color: var(--text-tertiary)">2 of 3</span></div>
+            <div style="border: 1px solid var(--border-subtle); border-radius: 8px; overflow: hidden; background: var(--surface-default)">
+              <sc-for list="{{ subs }}" as="c" hint-placeholder-count="3">
+                <x-import component-from-global-scope="TaskeniDesignSystem_32148e.TaskListRow" title="{{ c.title }}" done="{{ c.done }}" hint-size="100%,40px"></x-import>
+              </sc-for>
+            </div>
+            <div style="margin-top: 16px; font: var(--type-label); color: var(--text-secondary); margin-bottom: 8px">Comments</div>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <sc-for list="{{ taskComments }}" as="cm" hint-placeholder-count="2">
+                <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Comment" author="{{ cm.author }}" time="{{ cm.time }}" body="{{ cm.body }}" hint-size="100%,64px"></x-import>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1120,&quot;height&quot;:660},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;board&quot;,&quot;list&quot;,&quot;table&quot;,&quot;timeline&quot;,&quot;mytasks&quot;,&quot;activity&quot;,&quot;home&quot;,&quot;task&quot;],&quot;default&quot;:&quot;board&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;chrome&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  state = { scale: 0.8 };
+  rootRef = React.createRef();
+  componentDidMount() {
+    const fit = () => { const el = this.rootRef.current; if (el && el.clientWidth) this.setState({ scale: el.clientWidth / 1120, h: el.clientHeight }); };
+    this._ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    if (this._ro && this.rootRef.current) this._ro.observe(this.rootRef.current);
+    fit(); setTimeout(fit, 50);
+  }
+  componentWillUnmount() { if (this._ro) this._ro.disconnect(); }
+  renderVals() {
+    const v = this.props.view || 'board';
+    const P = { dana: { name: 'Dana Fisk', color: 'orange' }, priya: { name: 'Priya Raman', color: 'teal' }, marco: { name: 'Marco Ruiz', color: 'blue' }, amara: { name: 'Amara Cole', color: 'lavender' }, jun: { name: 'Jun Wei', color: 'amber' } };
+    const card = (title, key, labels, priority, due, dueStatus, who, checklist, comments) => ({ title, key, labels: labels.map((l) => ({ label: l[0], tone: l[1] })), priority, due, dueStatus, assignees: who.map((w) => P[w]), assignee: P[who[0]], checklist, comments });
+    const columns = [
+      { name: 'Ideas', cards: [card('How teams use board templates', 'TSK-270', [['Blog', 'blue']], 'low', null, null, ['dana'], null, 2), card('Recurring work without the noise', 'TSK-271', [['Blog', 'blue']], 'medium', 'Oct 2', 'later', ['priya'], null, null), card('Customer story: Northlight', 'TSK-276', [['Case study', 'leaf']], 'none', null, null, ['amara'], null, 1)] },
+      { name: 'Drafting', cards: [card('September product notes', 'TSK-272', [['Newsletter', 'amber']], 'high', 'Tomorrow', 'soon', ['marco', 'dana'], '2/3', 3), card('Onboarding checklist copy', 'TSK-277', [['Docs', 'gray']], 'medium', 'Sep 29', 'soon', ['jun'], '1/4', null)] },
+      { name: 'Editing', cards: [card('Permissions guide rewrite', 'TSK-273', [['Docs', 'gray']], 'high', 'Sep 20', 'overdue', ['jun'], null, 4), card('Pricing page FAQ', 'TSK-278', [['Web', 'melon']], 'urgent', 'Today', 'today', ['priya'], '3/5', 2)] },
+      { name: 'Scheduled', cards: [card('Launch email for the calendar view', 'TSK-274', [['Email', 'melon']], 'medium', 'Sep 30', 'soon', ['marco'], null, 1)] },
+    ].map((c) => Object.assign(c, { count: c.cards.length }));
+    const all = columns.reduce((a, c) => a.concat(c.cards.map((x) => Object.assign({ list: c.name }, x))), []);
+    const wd = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const tl = [['Permissions guide rewrite', 'TSK-273 · Editing', 1, 3, 'overdue', 'Jun'], ['Pricing page FAQ', 'TSK-278 · Editing', 5, 3, 'today', 'Priya'], ['September product notes', 'TSK-272 · Drafting', 6, 3, 'soon', 'Marco, Dana'], ['Onboarding checklist copy', 'TSK-277 · Drafting', 7, 4, 'soon', 'Jun'], ['Launch email for the calendar view', 'TSK-274 · Scheduled', 9, 3, 'soon', 'Marco'], ['Recurring work without the noise', 'TSK-271 · Ideas', 12, 5, 'later', 'Priya']];
+    const fills = { overdue: ['#F2AE9F', '#C68577'], today: ['#FBE77C', 'rgba(27,26,20,.16)'], soon: ['#FBE77C', 'rgba(27,26,20,.16)'], later: ['#AED8DC', '#7AB5BA'] };
+    return {
+      chrome: this.props.chrome !== false,
+      isBoard: v === 'board', isList: v === 'list', isTable: v === 'table', isTimeline: v === 'timeline', isMy: v === 'mytasks', isActivity: v === 'activity', isHome: v === 'home', isTask: v === 'task',
+      view: ['board', 'list', 'table', 'timeline'].indexOf(v) >= 0 ? v : 'board',
+      viewOptions: [{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'table', label: 'Table' }, { value: 'timeline', label: 'Timeline' }],
+      scale: this.state.scale, rootRef: this.rootRef,
+      outerH: this.props.fill ? '100%' : 'auto', ratio: this.props.fill ? 'auto' : '1120 / 660',
+      canvasH: this.props.fill && this.state.h ? Math.max(660, Math.round(this.state.h / this.state.scale)) : 660,
+      boardName: 'Content calendar', boardDesc: 'Everything published under the Taskeni name, from first idea to live.',
+      people: [P.dana, P.priya, P.marco, P.amara, P.jun],
+      brand: (() => { const h = React.createElement; const NS = window.TaskeniDesignSystem_32148e || {};
+        return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, width: '100%' } }, [
+          h('img', { key: 'l', src: 'assets/taskeni-logo.svg', alt: 'Taskeni', style: { display: 'block', height: 26, width: 'auto', margin: '2px 4px 0' } }),
+          h('div', { key: 'w', style: { display: 'flex', alignItems: 'center', gap: 9, padding: '6px 8px', border: '1px solid var(--border-subtle)', borderRadius: 8, background: 'var(--surface-subtle)' } }, [
+            h('span', { key: 'i', style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: 6, background: '#AED8DC', font: '500 12px/1 var(--font-display)' } }, 'T'),
+            h('span', { key: 'n', style: { flex: 1, font: '500 14px/24px var(--font-core)' } }, 'Taskeni Team'),
+            NS.Icon ? h(NS.Icon, { key: 'c', name: 'chevron-down', size: 14, color: 'var(--text-tertiary)' }) : null,
+          ]),
+        ]); })(),
+      navFooter: (() => { const h = React.createElement; const NS = window.TaskeniDesignSystem_32148e || {};
+        return h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 8px', borderTop: '1px solid var(--border-subtle)' } }, [
+          NS.Avatar ? h(NS.Avatar, { key: 'a', name: 'Dana Fisk', color: 'orange', size: 'sm' }) : null,
+          h('span', { key: 't', style: { flex: 1, minWidth: 0 } }, [h('span', { key: 'n', style: { display: 'block', font: '500 13px/1.3 var(--font-core)' } }, 'Dana Fisk'), h('span', { key: 'r', style: { display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)' } }, 'Owner · Design lead')]),
+          NS.Icon ? h(NS.Icon, { key: 'c', name: 'settings', size: 15, color: 'var(--text-tertiary)' }) : null,
+        ]); })(),
+      navProps: { style: { width: '100%', height: '100%', border: 'none' } },
+      active: v === 'mytasks' ? 'my' : v === 'activity' ? 'activity' : v === 'home' ? 'home' : 'b1',
+      nav: [
+        { title: 'Taskeni Team', items: [{ id: 'home', label: 'Home', icon: 'house' }, { id: 'my', label: 'My tasks', icon: 'circle-check', count: 8 }, { id: 'inbox', label: 'Notifications', icon: 'bell', count: 3 }, { id: 'activity', label: 'Team activity', icon: 'message-square' }] },
+        { title: 'Boards', items: [{ id: 'b1', label: 'Content calendar', icon: 'calendar', count: 8 }, { id: 'b2', label: 'Customer support', icon: 'inbox', count: 5 }, { id: 'b3', label: 'Design studio', icon: 'layout-grid', count: 5 }, { id: 'b4', label: 'Product launch', icon: 'flag', count: 6 }, { id: 'b5', label: 'Hiring pipeline', icon: 'users', count: 4 }, { id: 'b6', label: 'Marketing campaigns', icon: 'star', count: 7 }, { id: 'b7', label: 'All boards', icon: 'layout-grid' }] },
+        { title: 'Workspace', items: [{ id: 'm', label: 'Members', icon: 'users', count: 6 }, { id: 's', label: 'Settings', icon: 'settings' }] },
+      ],
+      darkBtn: { style: { background: 'var(--surface-inverse)', borderColor: 'var(--surface-inverse)', color: 'var(--text-inverse)' } },
+      columns,
+      tableCols: [{ key: 'key', label: 'Key', width: 90 }, { key: 'title', label: 'Title', sortable: true }, { key: 'list', label: 'List', width: 110 }, { key: 'who', label: 'Assignees', width: 130 }, { key: 'prio', label: 'Priority', width: 90, sortable: true }, { key: 'due', label: 'Due', width: 90, sortable: true }, { key: 'time', label: 'Tracked', width: 90, align: 'right' }],
+      tableRows: all.map((c, i) => ({ id: c.key, key: c.key, title: c.title, list: c.list, who: c.assignees.map((a) => a.name.split(' ')[0]).join(', '), prio: c.priority === 'none' ? '—' : c.priority.charAt(0).toUpperCase() + c.priority.slice(1), due: c.due || '—', time: ['1h 20m', '—', '45m', '2h 15m', '30m', '3h', '1h', '15m'][i % 8] })),
+      tableSort: { key: 'due', dir: 'asc' },
+      tlDays: Array.from({ length: 21 }, (_, i) => { const d = new Date(2026, 8, 19 + i); const we = d.getDay() === 0 || d.getDay() === 6; return { wd: wd[d.getDay()], n: String(d.getDate()), bg: we ? 'var(--surface-muted)' : 'transparent', color: i === 7 ? 'var(--text-danger)' : 'var(--text-primary)' }; }),
+      tlRows: tl.map((r) => ({ title: r[0], meta: r[1], left: (r[2] / 21 * 100) + '%', width: (r[3] / 21 * 100) + '%', bg: fills[r[4]][0], border: fills[r[4]][1], who: r[5] })),
+      rowProps: { style: { background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '0 14px' } },
+      myGroups: [
+        { title: 'Overdue', dot: 'var(--state-danger)', rows: [all[5]] },
+        { title: 'Today', dot: 'var(--tk-hero, #FBE77C)', rows: [all[6]] },
+        { title: 'Upcoming', dot: 'var(--state-info)', rows: [all[3], all[4], all[7], all[1]] },
+      ].map((g) => Object.assign(g, { count: g.rows.length })),
+      actDays: [
+        { label: 'Today', items: [{ name: 'Priya Raman', color: 'teal', text: 'moved', target: 'Pricing page FAQ', when: '10:42 AM' }, { name: 'Marco Ruiz', color: 'blue', text: 'commented on', target: 'September product notes', when: '10:15 AM' }, { name: 'Jun Wei', color: 'amber', text: 'logged 1h 30m on', target: 'Onboarding checklist copy', when: '9:58 AM' }, { name: 'Dana Fisk', color: 'orange', text: 'completed', target: 'Press kit screenshots', when: '9:20 AM' }] },
+        { label: 'Yesterday', items: [{ name: 'Marco Ruiz', color: 'blue', text: 'moved', target: 'Launch email for the calendar view', when: '6:12 PM' }, { name: 'Dana Fisk', color: 'orange', text: 'mentioned Priya on', target: 'Pricing page FAQ', when: '5:40 PM' }, { name: 'Amara Cole', color: 'lavender', text: 'added 3 subtasks to', target: 'Customer story: Northlight', when: '5:04 PM' }, { name: 'Priya Raman', color: 'teal', text: 'set a reminder on', target: 'Launch email for the calendar view', when: '3:31 PM' }, { name: 'Jun Wei', color: 'amber', text: 'attached 2 files to', target: 'Permissions guide rewrite', when: '2:05 PM' }, { name: 'Amara Cole', color: 'lavender', text: 'completed', target: 'Case study interview notes', when: '11:18 AM' }] },
+      ],
+      homePct: 27,
+      glance: [['Content calendar', '8 tasks · 29% done', 29, 1], ['Customer support', '7 tasks · 29% done', 29, 3], ['Design studio', '8 tasks · 38% done', 38, 0], ['Product launch', '9 tasks · 44% done', 44, 2], ['Hiring', '5 tasks · 20% done', 20, 1]].map((g) => ({ name: g[0], meta: g[1], pct: g[2] + '%', od: String(g[3]), odColor: g[3] ? 'var(--text-danger)' : 'var(--text-tertiary)' })),
+      taskComments: [{ author: { name: 'Priya Raman', color: 'teal' }, time: '2 hours ago', body: 'Support gets this question weekly. Can we add a short table of who sees what?' }, { author: { name: 'Jun Wei', color: 'amber' }, time: '41 minutes ago', body: 'Added it under Guests. Ready for review once the screenshots are in.' }],
+      dueTabs: [{ value: 'all', label: 'All' }, { value: 'overdue', label: 'Overdue' }, { value: 'soon', label: 'Due soon' }, { value: 'none', label: 'No date' }],
+      homeRows: [all[5], all[6], all[3], all[4]],
+      taskPeople: [P.jun, P.dana],
+      subs: [{ title: 'Audit current permission roles', done: true }, { title: 'Draft guest access section', done: true }, { title: 'Review with support team', done: false }],
+    };
+  }
+}
+</script>
+</body>
+</html>

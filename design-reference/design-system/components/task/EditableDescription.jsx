@@ -1,0 +1,50 @@
+import React from 'react';
+import { Button } from '../buttons/Button.jsx';
+
+/** Click-to-edit rich description block. Reads as plain prose until focused. */
+export function EditableDescription({ value = '', placeholder = 'Add a description…', editing: controlled, onSave, onCancel, style = {} }) {
+  const [internal, setInternal] = React.useState(false);
+  const [draft, setDraft] = React.useState(value);
+  const [hover, setHover] = React.useState(false);
+  const editing = controlled !== undefined ? controlled : internal;
+
+  if (!editing) {
+    return (
+      <div
+        onClick={() => { setDraft(value); setInternal(true); }}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        style={{
+          padding: '10px 12px', margin: '0 -12px', borderRadius: 'var(--radius-lg)',
+          background: hover ? 'var(--surface-hover)' : 'transparent',
+          cursor: 'text', transition: 'var(--transition-control)',
+          font: 'var(--type-body)', color: value ? 'var(--text-secondary)' : 'var(--text-placeholder)',
+          textWrap: 'pretty', whiteSpace: 'pre-wrap', maxWidth: 'var(--content-measure)', ...style,
+        }}
+      >
+        {value || placeholder}
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ ...style }}>
+      <textarea
+        autoFocus
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        rows={5}
+        style={{
+          display: 'block', width: '100%', padding: '10px 12px', resize: 'vertical',
+          background: 'var(--surface-default)', border: '1px solid var(--border-accent)',
+          borderRadius: 'var(--radius-lg)', boxShadow: 'var(--focus-ring)',
+          font: 'var(--type-body)', color: 'var(--text-primary)', outline: 'none',
+        }}
+      />
+      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <Button variant="primary" size="sm" onClick={() => { setInternal(false); if (onSave) onSave(draft); }}>Save</Button>
+        <Button variant="subtle" size="sm" onClick={() => { setInternal(false); setDraft(value); if (onCancel) onCancel(); }}>Cancel</Button>
+      </div>
+    </div>
+  );
+}

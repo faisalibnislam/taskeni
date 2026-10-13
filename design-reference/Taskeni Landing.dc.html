@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="icon" type="image/svg+xml" href="assets/taskeni-mark.svg">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/fonts.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/colors.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/typography.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/spacing.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/radii.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/elevation.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/motion.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/layout.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/tokens/base.css">
+  <link rel="stylesheet" href="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/styles.css">
+  <script src="_ds/taskeni-design-system-2-0-c9ecd265-bb4c-4853-9647-47e2ceb9f605/_ds_bundle.js"></script>
+  <style>
+    html, body { margin: 0; background: #F5F4E9; color: #1B1A14; }
+    body { font-family: var(--font-core); -webkit-font-smoothing: antialiased; }
+    a { color: #1B1A14; text-decoration: underline; text-underline-offset: 3px; }
+    a:hover { color: #5B5847; }
+    ::selection { background: #FBE77C; }
+  </style>
+  <title>Taskeni: team task management with Board, Table, and Timeline views built in</title>
+  <meta name="description" content="Taskeni is task management for small teams: Kanban boards plus List, Table, and Timeline views, with subtasks, time tracking, reminders, and recurring tasks built in. Free to start.">
+  <link rel="canonical" href="https://taskeni.com/">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Taskeni: the Trello alternative with every view built in">
+  <meta property="og:description" content="Kanban boards plus Table and Timeline views, subtasks, time tracking, and custom fields for design, development, and marketing teams.">
+  <meta property="og:url" content="https://taskeni.com/">
+  <meta property="og:image" content="https://taskeni.com/assets/taskeni-logo.svg">
+  <meta name="twitter:card" content="summary_large_image">
+</helmet>
+
+<div style="min-height: 100vh; background: #F5F4E9; overflow-x: clip">
+  <div aria-hidden="true" style="position: fixed; left: 0; top: 0; z-index: 60; height: 3px; width: 100%; transform-origin: left; transform: scaleX(0); background: #1B1A14" data-progress=""></div>
+
+  <nav aria-label="Main" style="position: fixed; top: 12px; left: 0; right: 0; z-index: 50; padding: 0 16px; pointer-events: none">
+    <div style="pointer-events: auto; max-width: 1148px; margin: 0 auto; padding: 10px 12px 10px 18px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 24px; border-radius: 16px; background: rgba(255,255,255,.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(27,26,20,.08); box-shadow: 0 12px 32px -16px rgba(27,26,20,.28)">
+      <a href="#top" style="justify-self: start; display: flex; align-items: center; gap: 9px; text-decoration: none">
+        <img src="assets/taskeni-logo.svg" alt="Taskeni" style="display: block; height: 30px; width: auto">
+      </a>
+      <div style="display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; font: var(--type-label)" data-comment-anchor="da8fe76ce9-div">
+        <a href="#how" style="text-decoration: none; color: #5B5847" style-hover="color: #1B1A14">How it works</a>
+        <a href="#views" style="text-decoration: none; color: #5B5847" style-hover="color: #1B1A14">Views</a>
+        <a href="#features" style="text-decoration: none; color: #5B5847" style-hover="color: #1B1A14">Features</a>
+        <a href="#use-cases" style="text-decoration: none; color: #5B5847" style-hover="color: #1B1A14">Use cases</a>
+        <a href="Taskeni%20vs%20Trello.dc.html" style="text-decoration: none; color: #5B5847" style-hover="color: #1B1A14">Taskeni vs Trello</a>
+      </div>
+      <div style="justify-self: end; display: flex; align-items: center; gap: 20px">
+      <a href="Taskeni%20Auth.dc.html" style="font: var(--type-label); text-decoration: none; color: #1B1A14">Sign in</a>
+      <a href="Taskeni%20Auth.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 10px; background: #1B1A14; color: #F5F4E9; font: var(--weight-medium) 14px/1 var(--font-core); text-decoration: none" style-hover="background: #34322a">Get started</a>
+    </div>
+    </div>
+  </nav>
+
+  <header id="top" style="max-width: 1180px; margin: 0 auto; padding: 124px 24px 0; text-align: left">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 40px">
+      <h1 data-reveal="" style="flex: 1 1 340px; margin: 0; max-width: 13ch; font: 300 clamp(40px, 5.6vw, 76px)/1.02 var(--font-display); letter-spacing: -0.035em; text-wrap: balance" data-comment-anchor="e65fc79966-h1">Your team's work, on one board everyone reads.</h1>
+      <div style="flex: 0 1 380px; min-width: 260px; padding-bottom: 6px">
+        <p data-reveal="" style="margin: 0; max-width: 44ch; font: 400 17px/1.55 var(--font-core); color: #5B5847; text-wrap: pretty">Taskeni is task management for teams of 3 to 50. Boards, lists, tables, and timelines in one app, with subtasks, time tracking, and reminders included. Free to start, about a minute to set up.</p>
+        <div data-reveal="" style="display: flex; gap: 10px; justify-content: flex-start; flex-wrap: wrap; margin-top: 24px">
+      <a href="Taskeni%20Auth.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 12px; background: #1B1A14; color: #F5F4E9; font: var(--weight-medium) 16px/1 var(--font-core); text-decoration: none" style-hover="background: #34322a">Start free, no card needed <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="arrow-right" size="16" color="#F5F4E9" hint-size="16px,16px"></x-import></a>
+      <a href="Taskeni%20Auth.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 12px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.12); color: #1B1A14; font: var(--weight-medium) 16px/1 var(--font-core); text-decoration: none" style-hover="background: #FBFAF3">Sign in</a>
+    </div>
+        <p data-reveal="" style="margin: 12px 0 0; font: var(--type-meta); color: #8A8672">Free plan for small teams · Two-step sign-in · Export your data any time</p>
+      </div>
+    </div>
+
+
+    <div style="position: relative; max-width: 1180px; margin: 40px auto 0">
+      <div style="position: relative; border-radius: 16px; overflow: hidden; background: #FFFFFF; border: 1px solid rgba(0,0,0,.05); box-shadow: 0 40px 80px -30px rgba(27,26,20,.22), 0 10px 30px -12px rgba(27,26,20,.08)">
+        <div style="display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid rgba(0,0,0,.05)">
+          <span style="width: 10px; height: 10px; border-radius: 50%; background: #F2AE9F"></span>
+          <span style="width: 10px; height: 10px; border-radius: 50%; background: #FBE77C"></span>
+          <span style="width: 10px; height: 10px; border-radius: 50%; background: #BEDC8C"></span>
+          <span style="flex: 1; margin: 0 60px; height: 22px; border-radius: 6px; background: #F5F4E9; font: var(--type-meta); color: #8A8672; display: flex; align-items: center; justify-content: center">taskeni.app</span>
+        </div>
+        <div data-you-area="" onMouseMove="{{ onYouMove }}" onMouseLeave="{{ onYouLeave }}" style="position: relative; aspect-ratio: 1120 / 660; overflow: hidden; background: #F5F4E9; cursor: {{ you.cursor }}" data-comment-anchor="6a06c97b45-div">
+          <sc-for list="{{ heroShots }}" as="s" hint-placeholder-count="0">
+            <div role="img" aria-label="{{ s.alt }}" style="position: absolute; inset: 0; pointer-events: none; opacity: {{ s.opacity }}; transform: scale({{ s.scale }}); transition: opacity 600ms var(--ease-standard), transform 900ms var(--ease-standard)"><dc-import name="Taskeni App Mock" view="{{ s.view }}" hint-size="100%,100%"></dc-import></div>
+          </sc-for>
+          <div data-cursor="a" style="position: absolute; left: 0; top: 0; pointer-events: none; display: flex; align-items: flex-start; gap: 2px">
+            <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="arrow-up-right" size="18" color="#C68577" style="transform: rotate(-90deg)" hint-size="18px,18px"></x-import>
+            <span style="margin-top: 14px; padding: 4px 8px; border-radius: 7px; background: #F2AE9F; font: var(--weight-medium) 12px/1 var(--font-core); color: #1B1A14; white-space: nowrap">Priya</span>
+          </div>
+          <div data-cursor="b" style="position: absolute; left: 0; top: 0; pointer-events: none; display: flex; align-items: flex-start; gap: 2px">
+            <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="arrow-up-right" size="18" color="#468A91" style="transform: rotate(-90deg)" hint-size="18px,18px"></x-import>
+            <span style="margin-top: 14px; padding: 4px 8px; border-radius: 7px; background: #AED8DC; font: var(--weight-medium) 12px/1 var(--font-core); color: #1B1A14; white-space: nowrap">Marco</span>
+          </div>
+          <div aria-hidden="true" style="position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; display: {{ you.display }}; align-items: flex-start; gap: 2px; transform: translate({{ you.x }}, {{ you.y }})">
+            <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="arrow-up-right" size="18" color="#1B1A14" style="transform: rotate(-90deg)" hint-size="18px,18px"></x-import>
+            <span style="margin-top: 14px; padding: 4px 8px; border-radius: 7px; background: #1B1A14; font: var(--weight-medium) 12px/1 var(--font-core); color: #FFFFFF; white-space: nowrap">You</span>
+          </div>
+        </div>
+      </div>
+
+      <div data-float="1" style="position: absolute; left: max(-46px, calc(12px - (100vw - min(1040px, 100vw - 48px)) / 2)); top: 38%; width: 230px; padding: 12px; border-radius: 14px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08); box-shadow: 0 20px 40px -18px rgba(27,26,20,.3); text-align: left">
+        <div style="display: flex; gap: 6px; margin-bottom: 8px">
+          <span style="padding: 2px 7px; border-radius: 6px; background: #AED8DC; font: var(--weight-medium) 11px/1.4 var(--font-core)">Design</span>
+          <span style="padding: 2px 7px; border-radius: 6px; background: #FBE77C; font: var(--weight-medium) 11px/1.4 var(--font-core)">Tomorrow</span>
+        </div>
+        <div style="font: var(--weight-medium) 14px/1.35 var(--font-core)">Homepage hero, round two</div>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
+          <span style="font: 12px/1 var(--font-mono); color: #8A8672">TSK-281</span>
+          <span style="display: flex; align-items: center; gap: 5px; font: var(--type-meta); color: #5B5847"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="circle-check" size="13" color="#92A96B" hint-size="13px,13px"></x-import>3/4</span>
+        </div>
+      </div>
+
+      <div data-float="2" style="position: absolute; right: max(-40px, calc(12px - (100vw - min(1040px, 100vw - 48px)) / 2)); top: 16%; width: 200px; padding: 14px; border-radius: 14px; background: #1B1A14; color: #F5F4E9; box-shadow: 0 20px 40px -18px rgba(27,26,20,.45); text-align: left">
+        <div style="display: flex; align-items: center; gap: 6px; font: var(--type-label-sm); color: #CFCAB3"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="clock" size="13" color="#FBE77C" hint-size="13px,13px"></x-import>Timer running</div>
+        <div style="font: 300 30px/1.1 var(--font-display); letter-spacing: -0.02em; margin-top: 6px; font-variant-numeric: tabular-nums">{{ timer }}</div>
+        <div style="font: var(--type-meta); color: #CFCAB3; margin-top: 4px">Onboarding checklist copy</div>
+      </div>
+
+      <div data-toast="" style="position: absolute; right: 24px; bottom: -22px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08); box-shadow: 0 16px 34px -16px rgba(27,26,20,.35); text-align: left">
+        <span style="display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: {{ toast.bg }}; font: var(--weight-medium) 11px/1 var(--font-core)">{{ toast.initials }}</span>
+        <span style="font: var(--type-body-sm); color: #1B1A14"><strong style="font-weight: 500">{{ toast.who }}</strong> {{ toast.text }}</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+  <section id="how" aria-labelledby="how-h" style="max-width: 1180px; margin: 0 auto; padding: 96px 24px 0">
+    <div data-reveal="" style="text-align: center">
+      <div style="font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: #7A6400">How it works</div>
+      <h2 id="how-h" style="margin: 12px 0 0; font: 300 clamp(34px, 4.6vw, 54px)/1.06 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; margin-left: auto; margin-right: auto; max-width: 20ch">Up and running in three steps.</h2>
+    </div>
+    <ol style="list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px">
+      <li data-reveal="" data-d="0" style="position: relative; padding: 26px; border-radius: 20px; background: #FFFFFF; border: 1px solid rgba(0,0,0,.05)">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: #FBE77C"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="columns-3" size="16" color="#1B1A14" hint-size="16px,16px"></x-import></span>
+          <span style="font: 300 40px/1 var(--font-display); color: #CFCAB3">01</span>
+        </div>
+        <h3 style="margin: 18px 0 0; font: 400 22px/1.2 var(--font-display); letter-spacing: -0.02em">Create a board</h3>
+        <p style="margin: 8px 0 0; font: var(--type-body-sm); color: #5B5847; text-wrap: pretty">Pick a template for launches, sprints, or content, or start blank. Lists, labels, and a completion list are ready in a minute.</p>
+      </li>
+      <li data-reveal="" data-d="90" style="position: relative; padding: 26px; border-radius: 20px; background: #FFFFFF; border: 1px solid rgba(0,0,0,.05)">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: #AED8DC"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="users" size="16" color="#1B1A14" hint-size="16px,16px"></x-import></span>
+          <span style="font: 300 40px/1 var(--font-display); color: #CFCAB3">02</span>
+        </div>
+        <h3 style="margin: 18px 0 0; font: 400 22px/1.2 var(--font-display); letter-spacing: -0.02em">Add your team</h3>
+        <p style="margin: 8px 0 0; font: var(--type-body-sm); color: #5B5847; text-wrap: pretty">Invite by email. Teammates join the workspace; clients and freelancers join one board as guests.</p>
+      </li>
+      <li data-reveal="" data-d="180" style="position: relative; padding: 26px; border-radius: 20px; background: #FFFFFF; border: 1px solid rgba(0,0,0,.05)">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: #BEDC8C"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="calendar-days" size="16" color="#1B1A14" hint-size="16px,16px"></x-import></span>
+          <span style="font: 300 40px/1 var(--font-display); color: #CFCAB3">03</span>
+        </div>
+        <h3 style="margin: 18px 0 0; font: 400 22px/1.2 var(--font-display); letter-spacing: -0.02em">Work from one plan</h3>
+        <p style="margin: 8px 0 0; font: var(--type-body-sm); color: #5B5847; text-wrap: pretty">Everyone sees the same tasks as a board, a list, a table, or a timeline. Reminders and recurring tasks keep it moving.</p>
+      </li>
+    </ol>
+  </section>
+
+  <div aria-hidden="true" style="max-width: 1180px; margin: 110px auto 0; padding: 0 24px; display: flex; align-items: center; gap: 18px">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+    <img src="assets/taskeni-mark.svg" alt="" style="width: 22px; height: 22px; display: block; opacity: .9">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+  </div>
+  <section id="views" style="max-width: 1180px; margin: 0 auto; padding: 64px 24px 0">
+    <div data-reveal="" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <div style="max-width: 620px">
+        
+      </div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 28px; margin-top: 44px; align-items: stretch">
+      <div style="flex: 1 1 280px; max-width: 360px; align-self: flex-start; position: sticky; top: 96px; display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0 0 20px; font: 300 clamp(34px, 4.6vw, 54px)/1.06 var(--font-display); letter-spacing: -0.03em; text-wrap: balance">Four views of the same plan. Pick the one that fits the job.</h2>
+        <sc-for list="{{ views }}" as="v" hint-placeholder-count="6">
+          <button type="button" onClick="{{ v.onClick }}" style="position: relative; display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 14px; border: 1px solid {{ v.border }}; background: {{ v.bg }}; cursor: pointer; text-align: left; overflow: hidden; transition: background 200ms var(--ease-standard)">
+            <span style="display: flex; align-items: center; gap: 10px; font: var(--weight-medium) 16px/1.2 var(--font-core); color: #1B1A14">
+              <span style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 9px; background: {{ v.chip }}"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="{{ v.icon }}" size="15" color="#1B1A14" hint-size="15px,15px"></x-import></span>
+              {{ v.label }}
+            </span>
+            <span style="display: {{ v.descDisplay }}; font: var(--type-body-sm); color: #5B5847; text-wrap: pretty; padding-left: 40px">{{ v.desc }}</span>
+            <span style="position: absolute; left: 0; bottom: 0; height: 3px; width: {{ v.progress }}; background: #1B1A14"></span>
+          </button>
+        </sc-for>
+      </div>
+      <div data-reveal="" style="flex: 2 1 480px; min-width: 0; min-height: 560px; display: flex; flex-direction: column; position: relative; border-radius: 16px; overflow: hidden; background: #FFFFFF; border: 1px solid rgba(0,0,0,.05); box-shadow: 0 30px 60px -30px rgba(27,26,20,.22)" data-comment-anchor="96a667e26c-div">
+        <div style="display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 12px; background: #FFFFFF; border-bottom: 1px solid rgba(0,0,0,.05)">
+          <span style="display: flex; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #F2AE9F"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #FBE77C"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #BEDC8C"></span></span>
+          <span style="display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; margin-top: 10px; border-radius: 8px 8px 0 0; background: #F5F4E9; font: var(--weight-medium) 12px/1 var(--font-core)"><img src="assets/taskeni-mark.svg" alt="" style="width: 14px; height: 14px">Taskeni</span>
+          <span style="flex: 1; max-width: 420px; margin: 0 auto; height: 24px; border-radius: 7px; background: #F5F4E9; display: flex; align-items: center; justify-content: center; gap: 6px; font: var(--type-meta); color: #5B5847"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="lock" size="11" color="#8A8672" hint-size="11px,11px"></x-import>taskeni.app</span>
+          <span style="width: 90px"></span>
+        </div>
+        <div style="position: relative; flex: 1; min-height: 540px; overflow: hidden; background: #F5F4E9">
+          <sc-for list="{{ viewShots }}" as="s" hint-placeholder-count="0">
+            <div role="img" aria-label="{{ s.alt }}" style="position: absolute; inset: 0; pointer-events: none; opacity: {{ s.opacity }}; transform: translateY({{ s.y }}); transition: opacity 500ms var(--ease-standard), transform 700ms var(--ease-standard)"><dc-import name="Taskeni App Mock" view="{{ s.view }}" fill="{{ true }}" style="display: block; width: 100%; height: 100%" hint-size="100%,100%"></dc-import></div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <div aria-hidden="true" style="max-width: 1180px; margin: 110px auto 0; padding: 0 24px; display: flex; align-items: center; gap: 18px">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+    <img src="assets/taskeni-mark.svg" alt="" style="width: 22px; height: 22px; display: block; opacity: .9">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+  </div>
+  <section id="features" style="max-width: 1180px; margin: 0 auto; padding: 64px 24px 0">
+    <div data-reveal="" style="max-width: 720px">
+      <h2 style="margin: 0; font: 300 clamp(34px, 4.6vw, 54px)/1.06 var(--font-display); letter-spacing: -0.03em; text-wrap: balance">The tools a working day needs, built in rather than bolted on.</h2>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin-top: 44px">
+
+      <div data-reveal="" style="grid-column: span 4; min-width: 0; position: relative; padding: 28px; border-radius: 24px; background: #FBE77C; overflow: hidden; min-height: 360px; display: flex; flex-direction: column">
+        <div style="position: relative; z-index: 1; max-width: 420px">
+          <div style="font: 400 26px/1.15 var(--font-display); letter-spacing: -0.02em">Your whole day, at a glance</div>
+          <p style="margin: 10px 0 0; font: var(--type-body-sm); color: #3E3B2E; text-wrap: pretty">Home shows what's overdue, what's due this week, and how every board is moving, before your first coffee.</p>
+        </div>
+        <div role="img" aria-label="Taskeni Home screen" data-parallax="" style="position: relative; margin: 24px -44px -70px 0; border-radius: 14px; border: 6px solid #FFFFFF; box-shadow: 0 30px 60px -24px rgba(27,26,20,.45); overflow: hidden; background: #F5F4E9" data-comment-anchor="06eb9c4355-img"><dc-import name="Taskeni App Mock" view="home" hint-size="100%,100%"></dc-import></div>
+      </div>
+
+      <div data-reveal="" style="grid-column: span 2; min-width: 0; padding: 26px; border-radius: 24px; background: #1B1A14; color: #F5F4E9; display: flex; flex-direction: column; min-height: 360px">
+        <div style="font: 400 24px/1.15 var(--font-display); letter-spacing: -0.02em">Search anything</div>
+        <p style="margin: 10px 0 0; font: var(--type-body-sm); color: #CFCAB3; text-wrap: pretty">Boards, tasks, and task keys from any screen. Try it: press the keys.</p>
+        <div data-comment-anchor="54f7efe628-div" style="margin-top: 18px; border-radius: 14px; background: #FFFFFF; color: #1B1A14; box-shadow: 0 20px 40px -18px rgba(0,0,0,.6); overflow: hidden">
+          <div style="display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border-bottom: 1px solid rgba(27,26,20,.08)">
+            <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="search" size="15" color="#8A8672" hint-size="15px,15px"></x-import>
+            <span style="flex: 1; font: var(--type-body-sm); color: {{ search.qColor }}">{{ search.query }}</span>
+            <span style="padding: 2px 6px; border-radius: 5px; background: #F5F4E9; font: var(--weight-medium) 11px/1.4 var(--font-core); color: #8A8672">esc</span>
+          </div>
+          <div style="padding: 6px">
+            <sc-for list="{{ search.groups }}" as="g" hint-placeholder-count="2">
+              <div style="padding: 6px 8px 4px; font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: #8A8672">{{ g.title }}</div>
+              <sc-for list="{{ g.items }}" as="r" hint-placeholder-count="2">
+                <div style="display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 8px; background: {{ r.bg }}">
+                  <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="{{ r.icon }}" size="14" color="#5B5847" hint-size="14px,14px"></x-import>
+                  <span style="flex: 1; min-width: 0; font: var(--type-body-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.title }}</span>
+                  <span style="font: 11px/1 var(--font-mono); color: #8A8672">{{ r.meta }}</span>
+                </div>
+              </sc-for>
+            </sc-for>
+          </div>
+        </div>
+        <div style="flex: 1"></div>
+        <div style="display: flex; gap: 10px; justify-content: center; margin: 22px 0 16px">
+          <sc-for list="{{ keycaps }}" as="k" hint-placeholder-count="2">
+            <button type="button" onClick="{{ k.onClick }}" style="display: inline-flex; align-items: center; justify-content: center; width: 70px; height: 70px; border-radius: 16px; border: 1px solid #3A382F; background: {{ k.bg }}; color: {{ k.color }}; box-shadow: {{ k.shadow }}; font: 400 28px/1 var(--font-display); cursor: pointer; transform: translateY({{ k.y }}); transition: transform 90ms, background 120ms, box-shadow 90ms">{{ k.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div data-reveal="" style="grid-column: span 2; min-width: 0; padding: 26px; border-radius: 24px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08); display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <svg width="48" height="48" viewBox="0 0 48 48" style="flex: 0 0 auto">
+            <circle cx="24" cy="24" r="20" fill="none" stroke="#ECEAD9" stroke-width="4"></circle>
+            <circle cx="24" cy="24" r="20" fill="none" stroke="#92A96B" stroke-width="4" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="{{ otp.offset }}" transform="rotate(-90 24 24)" style="transition: stroke-dashoffset 1s linear"></circle>
+          </svg>
+          <div style="font: 300 34px/1 var(--font-display); letter-spacing: 0.08em; font-variant-numeric: tabular-nums">{{ otp.code }}</div>
+        </div>
+        <div style="font: 400 22px/1.15 var(--font-display); letter-spacing: -0.02em">Two-step sign-in</div>
+        <p style="margin: 0; font: var(--type-body-sm); color: #5B5847; text-wrap: pretty">Works with any authenticator app, with ten backup codes for the day you lose your phone.</p>
+      </div>
+
+      <div data-reveal="" style="grid-column: span 2; min-width: 0; padding: 26px; border-radius: 24px; background: #AED8DC; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{ cadences }}" as="cd" hint-placeholder-count="4">
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 999px; background: {{ cd.bg }}; font: var(--weight-medium) 13px/1 var(--font-core); transition: background 300ms"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="repeat" size="13" color="#1B1A14" hint-size="13px,13px"></x-import>{{ cd.label }}</span>
+          </sc-for>
+        </div>
+        <div style="font: 400 22px/1.15 var(--font-display); letter-spacing: -0.02em">Recurring work, handled</div>
+        <p style="margin: 0; font: var(--type-body-sm); color: #1E3B3E; text-wrap: pretty">Weekly reports, monthly invoices, and the Tuesday standup notes show up on their own, on time.</p>
+      </div>
+
+      <div data-reveal="" style="grid-column: span 2; min-width: 0; padding: 26px; border-radius: 24px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08); display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <sc-for list="{{ reactions }}" as="rx" hint-placeholder-count="3">
+            <button type="button" onClick="{{ rx.onClick }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid {{ rx.border }}; background: {{ rx.bg }}; cursor: pointer; font: var(--weight-medium) 13px/1 var(--font-core); color: #1B1A14; transform: scale({{ rx.scale }}); transition: transform 180ms var(--ease-standard), background 160ms">
+              <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="{{ rx.icon }}" size="14" color="#1B1A14" hint-size="14px,14px"></x-import>{{ rx.label }} <span style="font-variant-numeric: tabular-nums; color: #5B5847">{{ rx.count }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="font: 400 22px/1.15 var(--font-display); letter-spacing: -0.02em">Talk where the work is</div>
+        <p style="margin: 0; font: var(--type-body-sm); color: #5B5847; text-wrap: pretty">Comments, @mentions, and quick reactions sit on the task itself, so nobody digs through chat for the decision.</p>
+      </div>
+
+      <div data-reveal="" style="grid-column: span 3; min-width: 0; position: relative; padding: 26px; border-radius: 24px; background: #BEDC8C; overflow: hidden; min-height: 320px; display: flex; flex-direction: column">
+        <div style="max-width: 420px; position: relative; z-index: 1">
+          <div style="font: 400 24px/1.15 var(--font-display); letter-spacing: -0.02em">Subtasks, blockers, and time</div>
+          <p style="margin: 10px 0 0; font: var(--type-body-sm); color: #2E3A1C; text-wrap: pretty">Break work down, mark what's waiting on what, and log hours against an estimate.</p>
+        </div>
+        <div role="img" aria-label="Task detail with properties" data-parallax="" style="position: relative; margin: 24px -44px -70px 0; border-radius: 14px; border: 6px solid #FFFFFF; box-shadow: 0 30px 60px -24px rgba(27,26,20,.45); overflow: hidden; background: #F5F4E9" data-comment-anchor="351a70820e-img"><dc-import name="Taskeni App Mock" view="task" chrome="{{ false }}" hint-size="100%,100%"></dc-import></div>
+      </div>
+
+      <div data-reveal="" style="grid-column: span 3; min-width: 0; position: relative; padding: 26px; border-radius: 24px; background: #F2AE9F; overflow: hidden; min-height: 320px; display: flex; flex-direction: column">
+        <div style="max-width: 420px; position: relative; z-index: 1">
+          <div style="font: 400 24px/1.15 var(--font-display); letter-spacing: -0.02em">See who did what</div>
+          <p style="margin: 10px 0 0; font: var(--type-body-sm); color: #4A2A22; text-wrap: pretty">Team activity lists every move, edit, and comment by day, filtered by person or board.</p>
+        </div>
+        <div role="img" aria-label="Team activity page" data-parallax="" style="position: relative; margin: 24px -44px -70px 0; border-radius: 14px; border: 6px solid #FFFFFF; box-shadow: 0 30px 60px -24px rgba(27,26,20,.45); overflow: hidden; background: #F5F4E9" data-comment-anchor="66429ab008-img"><dc-import name="Taskeni App Mock" view="activity" chrome="{{ false }}" hint-size="100%,100%"></dc-import></div>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Taskeni in numbers" style="max-width: 1180px; margin: 24px auto 0; padding: 0 24px">
+    <div data-reveal="" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding: 8px; border-radius: 22px; background: #1B1A14">
+      <sc-for list="{{ stats }}" as="st" hint-placeholder-count="4">
+        <div style="padding: 22px 24px; border-radius: 16px; background: #2A2921; color: #F5F4E9">
+          <div style="display: flex; align-items: baseline; gap: 6px"><span style="font: 300 44px/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums">{{ st.value }}</span><span style="font: var(--type-label); color: #FBE77C">{{ st.unit }}</span></div>
+          <div style="margin-top: 8px; font: var(--type-body-sm); color: #CFCAB3; text-wrap: pretty">{{ st.label }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+  <div aria-hidden="true" style="max-width: 1180px; margin: 110px auto 0; padding: 0 24px; display: flex; align-items: center; gap: 18px">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+    <img src="assets/taskeni-mark.svg" alt="" style="width: 22px; height: 22px; display: block; opacity: .9">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+  </div>
+  <section id="use-cases" aria-labelledby="uc-h" style="max-width: 1180px; margin: 0 auto; padding: 64px 24px 0">
+    <div data-reveal="" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <div style="max-width: 640px">
+        <div style="font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: #7A6400">Use cases</div>
+        <h2 id="uc-h" style="margin: 12px 0 0; font: 300 clamp(34px, 4.6vw, 54px)/1.06 var(--font-display); letter-spacing: -0.03em; text-wrap: balance">Three teams, three ways to run a board.</h2>
+      </div>
+      <div role="tablist" aria-label="Use cases" style="display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: #ECEAD9">
+        <sc-for list="{{ ucTabs }}" as="t" hint-placeholder-count="3">
+          <button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.onClick }}" style="height: 36px; padding: 0 16px; border: none; border-radius: 9px; background: {{ t.bg }}; box-shadow: {{ t.shadow }}; cursor: pointer; font: var(--weight-medium) 14px/1 var(--font-core); color: #1B1A14">{{ t.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div data-reveal="" style="display: flex; flex-wrap: wrap; margin-top: 36px; border-radius: 28px; overflow: hidden; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08)">
+      <div style="flex: 1 1 360px; min-width: 0; padding: 36px; display: flex; flex-direction: column; gap: 22px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: {{ uc.bg }}"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="{{ uc.icon }}" size="20" color="#1B1A14" hint-size="20px,20px"></x-import></span>
+          <div><div style="font: 400 26px/1.1 var(--font-display); letter-spacing: -0.02em">{{ uc.title }}</div><div style="font: var(--type-meta); color: #8A8672; margin-top: 3px">{{ uc.team }}</div></div>
+        </div>
+        <div>
+          <h3 style="margin: 0; font: var(--weight-medium) 13px/1 var(--font-core); letter-spacing: .04em; text-transform: uppercase; color: #8A8672">The challenge</h3>
+          <p style="margin: 8px 0 0; font: var(--type-body); color: #3E3B2E; text-wrap: pretty">{{ uc.challenge }}</p>
+        </div>
+        <div>
+          <h3 style="margin: 0; font: var(--weight-medium) 13px/1 var(--font-core); letter-spacing: .04em; text-transform: uppercase; color: #8A8672">The workflow</h3>
+          <ol style="list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+            <sc-for list="{{ uc.steps }}" as="st" hint-placeholder-count="3">
+              <li style="display: flex; gap: 12px; align-items: flex-start">
+                <span style="flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; background: {{ uc.bg }}; font: var(--weight-medium) 13px/1 var(--font-core)">{{ st.n }}</span>
+                <span style="font: var(--type-body-sm); color: #3E3B2E; text-wrap: pretty"><strong style="font-weight: 500; color: #1B1A14">{{ st.title }}.</strong> {{ st.body }}</span>
+              </li>
+            </sc-for>
+          </ol>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto">
+          <sc-for list="{{ uc.tags }}" as="tg" hint-placeholder-count="4">
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: #F5F4E9; font: var(--weight-medium) 12px/1.3 var(--font-core); color: #3E3B2E"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="check" size="12" color="#5E7A2E" hint-size="12px,12px"></x-import>{{ tg }}</span>
+          </sc-for>
+        </div>
+      </div>
+      <div style="flex: 1.3 1 460px; min-width: 0; min-height: 520px; display: flex; padding: 28px 0 0 28px; background: {{ uc.bg }}; transition: background 400ms var(--ease-standard)">
+        <div style="position: relative; flex: 1; min-width: 0; border-radius: 14px 0 0 0; overflow: hidden; border: 6px solid #FFFFFF; border-right: none; border-bottom: none; box-shadow: 0 30px 60px -30px rgba(27,26,20,.4)">
+          <sc-for list="{{ ucViews }}" as="uv" hint-placeholder-count="0">
+            <div role="img" aria-label="{{ uv.alt }}" style="display: {{ uv.display }}; position: absolute; inset: 0"><dc-import name="Taskeni App Mock" view="{{ uv.view }}" fill="{{ true }}" style="display: block; width: 100%; height: 100%" hint-size="100%,100%"></dc-import></div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div aria-hidden="true" style="max-width: 1180px; margin: 110px auto 0; padding: 0 24px; display: flex; align-items: center; gap: 18px">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+    <img src="assets/taskeni-mark.svg" alt="" style="width: 22px; height: 22px; display: block; opacity: .9">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+  </div>
+  <section id="try" style="max-width: 1180px; margin: 0 auto; padding: 64px 24px 0">
+    <div data-reveal="" style="text-align: center; max-width: 700px; margin: 0 auto">
+      <h2 style="margin: 0; font: 300 clamp(34px, 4.6vw, 54px)/1.06 var(--font-display); letter-spacing: -0.03em; text-wrap: balance">Try it before you sign up.</h2>
+      <p style="margin: 14px auto 0; font: var(--type-body); color: #5B5847">This board is real. Drag a card to another list, tick one off, or add your own, and watch the progress bar follow.</p>
+    </div>
+    <div data-demo="" style="position: relative; margin-top: 40px; padding: 18px; border-radius: 24px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08); box-shadow: 0 30px 60px -32px rgba(27,26,20,.3)">
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 16px">
+        <span style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; background: #FBE77C"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="columns-3" size="16" color="#1B1A14" hint-size="16px,16px"></x-import></span>
+        <span style="font: 400 22px/1 var(--font-display); letter-spacing: -0.02em">Launch week</span>
+        <span style="font: var(--type-meta); color: #8A8672">{{ demo.summary }}</span>
+        <div style="flex: 1"></div>
+        <div style="width: 180px; height: 8px; border-radius: 999px; background: #ECEAD9; overflow: hidden"><div style="height: 100%; width: {{ demo.pct }}; background: #92A96B; border-radius: 999px; transition: width 500ms var(--ease-standard)"></div></div>
+        <span style="font: var(--weight-medium) 13px/1 var(--font-core); min-width: 36px">{{ demo.pctLabel }}</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
+        <sc-for list="{{ demo.cols }}" as="col" hint-placeholder-count="3">
+          <div data-col="{{ col.id }}" onDragOver="{{ col.onOver }}" onDragLeave="{{ col.onLeave }}" onDrop="{{ col.onDrop }}" style="min-height: 280px; padding: 12px; border-radius: 16px; background: {{ col.bg }}; border: 2px dashed {{ col.dash }}; transition: background 160ms, border-color 160ms">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 2px 4px 12px">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ col.dot }}"></span>
+              <span style="font: var(--weight-medium) 14px/1 var(--font-core)">{{ col.name }}</span>
+              <span style="font: var(--type-label-sm); color: #8A8672">{{ col.count }}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <sc-for list="{{ col.cards }}" as="c" hint-placeholder-count="2">
+                <div draggable="true" onDragStart="{{ c.onDragStart }}" onDragEnd="{{ c.onDragEnd }}" data-card="{{ c.id }}" style="padding: 12px; border-radius: 12px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08); box-shadow: 0 2px 6px -3px rgba(27,26,20,.14); cursor: grab; opacity: {{ c.opacity }}; transition: box-shadow 160ms, transform 160ms" style-hover="box-shadow: 0 10px 22px -12px rgba(27,26,20,.32); transform: translateY(-2px)">
+                  <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px">
+                    <span style="padding: 2px 7px; border-radius: 6px; background: {{ c.tagBg }}; font: var(--weight-medium) 11px/1.4 var(--font-core)">{{ c.tag }}</span>
+                    <div style="flex: 1"></div>
+                    <button type="button" onClick="{{ c.onNext }}" aria-label="{{ c.nextLabel }}" title="{{ c.nextLabel }}" style="display: {{ c.nextDisplay }}; align-items: center; justify-content: center; width: 24px; height: 24px; border: none; border-radius: 7px; background: #F5F4E9; cursor: pointer; padding: 0"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="arrow-right" size="13" color="#1B1A14" hint-size="13px,13px"></x-import></button>
+                  </div>
+                  <label style="display: flex; align-items: flex-start; gap: 9px; cursor: pointer">
+                    <input type="checkbox" checked="{{ c.done }}" onChange="{{ c.onToggle }}" style="margin-top: 2px; width: 16px; height: 16px; accent-color: #1B1A14; cursor: pointer">
+                    <span style="font: var(--weight-medium) 14px/1.35 var(--font-core); color: {{ c.color }}; text-decoration: {{ c.deco }}">{{ c.title }}</span>
+                  </label>
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px">
+                    <span style="font: 12px/1 var(--font-mono); color: #8A8672">{{ c.key }}</span>
+                    <span style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: {{ c.avBg }}; font: var(--weight-medium) 10px/1 var(--font-core)">{{ c.who }}</span>
+                  </div>
+                </div>
+              </sc-for>
+              <sc-if value="{{ col.isFirst }}" hint-placeholder-val="{{ false }}">
+                <form onSubmit="{{ demo.onAdd }}" style="display: flex; gap: 6px; margin: 0">
+                  <input value="{{ demo.draft }}" onChange="{{ demo.onDraft }}" placeholder="Add a task…" aria-label="New task" style="flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(27,26,20,.12); background: #FFFFFF; font: var(--type-body-sm); color: #1B1A14; outline: none">
+                  <button type="submit" style="height: 36px; padding: 0 12px; border: none; border-radius: 10px; background: #1B1A14; color: #F5F4E9; font: var(--weight-medium) 13px/1 var(--font-core); cursor: pointer">Add</button>
+                </form>
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+  <div aria-hidden="true" style="max-width: 1180px; margin: 110px auto 0; padding: 0 24px; display: flex; align-items: center; gap: 18px">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+    <img src="assets/taskeni-mark.svg" alt="" style="width: 22px; height: 22px; display: block; opacity: .9">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+  </div>
+  <section id="security" style="max-width: 1180px; margin: 0 auto; padding: 64px 24px 0">
+    <div data-reveal="" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 40px; align-items: center; padding: 44px; border-radius: 28px; background: #1B1A14; color: #F5F4E9">
+      <div>
+        <div style="font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: #FBE77C">Security</div>
+        <h2 style="margin: 12px 0 0; font: 300 clamp(30px, 4vw, 46px)/1.08 var(--font-display); letter-spacing: -0.03em; text-wrap: balance">Built so the wrong people never see the roadmap.</h2>
+        <p style="margin: 14px 0 0; font: var(--type-body); color: #CFCAB3; max-width: 46ch; text-wrap: pretty">Guests see only the boards you share with them. Sign-in is protected the way you'd expect from a tool that holds your roadmap.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px">
+        <sc-for list="{{ security }}" as="sc" hint-placeholder-count="6">
+          <div style="display: flex; gap: 10px; padding: 14px; border-radius: 14px; background: #2A2921">
+            <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="{{ sc.icon }}" size="17" color="#FBE77C" hint-size="17px,17px"></x-import>
+            <div>
+              <div style="font: var(--weight-medium) 14px/1.3 var(--font-core)">{{ sc.title }}</div>
+              <div style="font: var(--type-meta); color: #CFCAB3; margin-top: 3px; text-wrap: pretty">{{ sc.body }}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+
+
+  <div aria-hidden="true" style="max-width: 1180px; margin: 110px auto 0; padding: 0 24px; display: flex; align-items: center; gap: 18px">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+    <img src="assets/taskeni-mark.svg" alt="" style="width: 22px; height: 22px; display: block; opacity: .9">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+  </div>
+  <section id="switch" aria-labelledby="switch-h" style="max-width: 1180px; margin: 0 auto; padding: 64px 24px 0">
+    <div data-reveal="" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+      <div style="max-width: 640px">
+        <div style="font: var(--type-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: #7A6400">Switching from Trello</div>
+        <h2 id="switch-h" style="margin: 12px 0 0; font: 300 clamp(34px, 4.6vw, 54px)/1.06 var(--font-display); letter-spacing: -0.03em; text-wrap: balance">Moving from Trello? Keep the boards. Add the rest.</h2>
+      </div>
+      <a href="Taskeni%20vs%20Trello.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 12px; background: #1B1A14; color: #F5F4E9; font: var(--weight-medium) 15px/1 var(--font-core); text-decoration: none">Full comparison <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="arrow-right" size="15" color="#F5F4E9" hint-size="15px,15px"></x-import></a>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 40px">
+      <div data-reveal="" style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08)"><h3 style="margin: 0; font: 400 22px/1.2 var(--font-display)">Same boards, no retraining</h3><p style="margin: 10px 0 0; font: var(--type-body-sm); color: #5B5847; text-wrap: pretty">Lists, cards, labels, checklists, due dates, and drag-and-drop work the way your team already expects.</p></div>
+      <div data-reveal="" style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08)"><h3 style="margin: 0; font: 400 22px/1.2 var(--font-display)">Table and Timeline included</h3><p style="margin: 10px 0 0; font: var(--type-body-sm); color: #5B5847; text-wrap: pretty">Trello keeps Timeline and Table views on its Premium plan. In Taskeni they sit next to Board and List for everyone.</p></div>
+      <div data-reveal="" style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08)"><h3 style="margin: 0; font: 400 22px/1.2 var(--font-display)">Fewer Power-Ups to manage</h3><p style="margin: 10px 0 0; font: var(--type-body-sm); color: #5B5847; text-wrap: pretty">Time tracking, custom fields, subtasks, dependencies, and recurring tasks are part of the product, not add-ons.</p></div>
+    </div>
+  </section>
+
+  <div aria-hidden="true" style="max-width: 1180px; margin: 110px auto 0; padding: 0 24px; display: flex; align-items: center; gap: 18px">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+    <img src="assets/taskeni-mark.svg" alt="" style="width: 22px; height: 22px; display: block; opacity: .9">
+    <span style="flex: 1; height: 1px; background: rgba(27,26,20,.12)"></span>
+  </div>
+  <section id="faq" aria-labelledby="faq-h" style="max-width: 880px; margin: 0 auto; padding: 64px 24px 0">
+    <h2 id="faq-h" data-reveal="" style="margin: 0 0 28px; font: 300 clamp(34px, 4.6vw, 54px)/1.06 var(--font-display); letter-spacing: -0.03em; text-align: center">Common questions</h2>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <details data-reveal="" style="padding: 18px 22px; border-radius: 16px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08)">
+        <summary style="cursor: pointer; font: var(--weight-medium) 17px/1.4 var(--font-core); color: #1B1A14">Is Taskeni a good Trello alternative?</summary>
+        <p style="margin: 12px 0 0; font: var(--type-body); color: #5B5847; text-wrap: pretty">Yes. Taskeni uses the same boards, lists, and cards, so your team keeps the way it already works. It adds Table and Timeline views, subtasks with blocked-by links, time tracking, custom fields, and recurring tasks without extra add-ons.</p>
+      </details>
+      <details data-reveal="" style="padding: 18px 22px; border-radius: 16px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08)">
+        <summary style="cursor: pointer; font: var(--weight-medium) 17px/1.4 var(--font-core); color: #1B1A14">How do I move from Trello to Taskeni?</summary>
+        <p style="margin: 12px 0 0; font: var(--type-body); color: #5B5847; text-wrap: pretty">Create a workspace, add a board for each Trello board, and recreate your lists. Invite your team by email, then move open cards over as tasks. Most teams start with one active board and bring the rest across as they finish.</p>
+      </details>
+      <details data-reveal="" style="padding: 18px 22px; border-radius: 16px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08)">
+        <summary style="cursor: pointer; font: var(--weight-medium) 17px/1.4 var(--font-core); color: #1B1A14">Does Taskeni have a Kanban board?</summary>
+        <p style="margin: 12px 0 0; font: var(--type-body); color: #5B5847; text-wrap: pretty">Yes. Board view is a Kanban board with drag-and-drop cards, task limits per list, and a completion list that closes tasks when they land in it.</p>
+      </details>
+      <details data-reveal="" style="padding: 18px 22px; border-radius: 16px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08)">
+        <summary style="cursor: pointer; font: var(--weight-medium) 17px/1.4 var(--font-core); color: #1B1A14">Can I invite clients or freelancers?</summary>
+        <p style="margin: 12px 0 0; font: var(--type-body); color: #5B5847; text-wrap: pretty">Yes. Invite them as guests to a single board. Guests only see the boards they are added to.</p>
+      </details>
+      <details data-reveal="" style="padding: 18px 22px; border-radius: 16px; background: #FFFFFF; border: 1px solid rgba(27,26,20,.08)">
+        <summary style="cursor: pointer; font: var(--weight-medium) 17px/1.4 var(--font-core); color: #1B1A14">Is my data secure?</summary>
+        <p style="margin: 12px 0 0; font: var(--type-body); color: #5B5847; text-wrap: pretty">Taskeni supports two-step verification with backup codes, private boards, expiring invite links, and sign-in protection against repeated wrong passwords. You can export your workspace or personal data at any time.</p>
+      </details>
+    </div>
+  </section>
+
+  <section style="max-width: 1180px; margin: 0 auto; padding: 130px 24px 0; text-align: center">
+    <div data-reveal="" style="position: relative; padding: 70px 24px; border-radius: 32px; background: #FBE77C; overflow: hidden">
+      <sc-for list="{{ ctaCards }}" as="cc" hint-placeholder-count="4">
+        <div data-drift="{{ cc.i }}" style="position: absolute; left: {{ cc.x }}; top: {{ cc.y }}; padding: 8px 12px; border-radius: 10px; background: #FFFFFF; box-shadow: 0 12px 24px -14px rgba(27,26,20,.4); font: var(--weight-medium) 13px/1.3 var(--font-core); transform: rotate({{ cc.r }}); display: flex; align-items: center; gap: 6px"><x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="circle-check" size="14" color="#92A96B" hint-size="14px,14px"></x-import>{{ cc.label }}</div>
+      </sc-for>
+      <h2 style="position: relative; margin: 0 auto; max-width: 14ch; font: 300 clamp(38px, 5.6vw, 68px)/1.02 var(--font-display); letter-spacing: -0.035em; text-wrap: balance">Set up your first board in about a minute.</h2>
+      <p style="position: relative; margin: 16px auto 0; max-width: 44ch; font: var(--type-body); color: #3E3B2E">Free for small teams. Invite people when you're ready, and export your data whenever you like.</p>
+      <div style="position: relative; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 28px">
+        <a href="Taskeni%20Auth.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 24px; border-radius: 12px; background: #1B1A14; color: #F5F4E9; font: var(--weight-medium) 16px/1 var(--font-core); text-decoration: none" style-hover="background: #34322a">Get started <x-import component-from-global-scope="TaskeniDesignSystem_32148e.Icon" name="arrow-right" size="16" color="#F5F4E9" hint-size="16px,16px"></x-import></a>
+        <a href="Taskeni%20Auth.dc.html" style="display: inline-flex; align-items: center; height: 50px; padding: 0 24px; border-radius: 12px; background: #FFFFFF; color: #1B1A14; font: var(--weight-medium) 16px/1 var(--font-core); text-decoration: none">Sign in</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+  <footer style="max-width: 1180px; margin: 0 auto; padding: 60px 24px 40px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap">
+    <span style="display: flex; align-items: center; gap: 8px">
+      <img src="assets/taskeni-logo.svg" alt="Taskeni" style="display: block; height: 26px; width: auto">
+    </span>
+    <span style="font: var(--type-meta); color: #8A8672">© 2026 Taskeni</span>
+    <div style="flex: 1"></div>
+    <div style="display: flex; gap: 18px; font: var(--type-body-sm)">
+      <a href="#terms" style="color: #5B5847; text-decoration: none">Terms</a>
+      <a href="#privacy" style="color: #5B5847; text-decoration: none">Privacy</a>
+      <a href="#security" style="color: #5B5847; text-decoration: none">Security</a>
+      <a href="Taskeni%20vs%20Trello.dc.html" style="color: #5B5847; text-decoration: none">Taskeni vs Trello</a>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;motion&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;Motion&quot;}}">
+class Component extends DCLogic {
+  state = {
+    heroView: 0, heroAuto: true, toastIdx: 0, now: Date.now(), t0: Date.now() - (72 * 60 + 14) * 1000,
+    viewIdx: 0, viewT: 0, viewAuto: true,
+    keys: { cmd: false, k: false }, searchOpen: false, searchStep: 0,
+    otp: '482 913', otpLeft: 30,
+    react: { agree: { n: 4, on: false }, great: { n: 2, on: false }, seen: { n: 7, on: false } }, bump: null,
+    cad: 0,
+    drag: null, over: null, draft: '',
+    cards: [
+      { id: 'c1', col: 'todo', title: 'Write the launch email', tag: 'Marketing', tagBg: '#F2AE9F', who: 'MR', avBg: '#AED8DC', key: 'TSK-301', done: false },
+      { id: 'c2', col: 'todo', title: 'Final pass on pricing page', tag: 'Design', tagBg: '#AED8DC', who: 'PR', avBg: '#F2AE9F', key: 'TSK-302', done: false },
+      { id: 'c3', col: 'doing', title: 'Fix sign-up redirect', tag: 'Dev', tagBg: '#BEDC8C', who: 'DF', avBg: '#FBE77C', key: 'TSK-298', done: false },
+      { id: 'c4', col: 'doing', title: 'Record the product tour', tag: 'Marketing', tagBg: '#F2AE9F', who: 'AC', avBg: '#BEDC8C', key: 'TSK-296', done: false },
+      { id: 'c5', col: 'done', title: 'Press kit screenshots', tag: 'Design', tagBg: '#AED8DC', who: 'JW', avBg: '#ECEAD9', key: 'TSK-290', done: true },
+    ],
+  };
+  componentDidMount() {
+    if (!document.getElementById('tk-ld')) { const s = document.createElement('script'); s.type = 'application/ld+json'; s.id = 'tk-ld'; s.textContent = "{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"SoftwareApplication\",\"name\":\"Taskeni\",\"applicationCategory\":\"ProjectManagementApplication\",\"operatingSystem\":\"Web\",\"url\":\"https://taskeni.com/\",\"description\":\"Taskeni is a Trello alternative for teams: Kanban boards plus Table and Timeline views, subtasks, time tracking, custom fields, and recurring tasks.\"},{\"@type\":\"FAQPage\",\"mainEntity\":[{\"@type\":\"Question\",\"name\":\"Is Taskeni a good Trello alternative?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Yes. Taskeni uses the same boards, lists, and cards, so your team keeps the way it already works. It adds Table and Timeline views, subtasks with blocked-by links, time tracking, custom fields, and recurring tasks without extra add-ons.\"}},{\"@type\":\"Question\",\"name\":\"How do I move from Trello to Taskeni?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Create a workspace, add a board for each Trello board, and recreate your lists. Invite your team by email, then move open cards over as tasks. Most teams start with one active board and bring the rest across as they finish.\"}},{\"@type\":\"Question\",\"name\":\"Does Taskeni have a Kanban board?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Yes. Board view is a Kanban board with drag-and-drop cards, task limits per list, and a completion list that closes tasks when they land in it.\"}},{\"@type\":\"Question\",\"name\":\"Can I invite clients or freelancers?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Yes. Invite them as guests to a single board. Guests only see the boards they are added to.\"}},{\"@type\":\"Question\",\"name\":\"Is my data secure?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Taskeni supports two-step verification with backup codes, private boards, expiring invite links, and sign-in protection against repeated wrong passwords. You can export your workspace or personal data at any time.\"}}]}]}"; document.head.appendChild(s); }
+    this.motion = this.props.motion !== false && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this._fast = setInterval(() => { const s = this.state; if (s.statT && s.statT < 1.3) this.setState({ statT: s.statT + 0.1 }); else if (s.statT >= 1.3) { clearInterval(this._fast); this._fast = null; } }, 100);
+    this._tick = setInterval(() => {
+      const s = this.state; const patch = { now: Date.now() };
+      if (s.heroAuto && Math.floor(Date.now() / 3800) !== this._hb) { this._hb = Math.floor(Date.now() / 3800); patch.heroView = (s.heroView + 1) % 4; }
+      if (Math.floor(Date.now() / 3200) !== this._tb) { this._tb = Math.floor(Date.now() / 3200); patch.toastIdx = (s.toastIdx + 1) % 5; patch.cad = (s.cad + 1) % 4; }
+      patch.otpLeft = s.otpLeft - 1;
+      const stEl = document.querySelector('[aria-label="Taskeni in numbers"]');
+      if (stEl && !s.statT && stEl.getBoundingClientRect().top < innerHeight * 0.9) patch.statT = 0.1;
+      if (patch.otpLeft <= 0) { patch.otpLeft = 30; patch.otp = String(Math.floor(Math.random() * 1e6)).padStart(6, '0').replace(/(\d{3})/, '$1 '); }
+      if (s.viewAuto) { const vt = s.viewT + 1; if (vt >= 6) { patch.viewT = 0; patch.viewIdx = (s.viewIdx + 1) % 6; } else patch.viewT = vt; }
+      this.setState(patch);
+    }, 1000);
+    this._key = (e) => {
+      const k = (e.key || '').toLowerCase();
+      if (e.key === 'Meta' || e.key === 'Control') this.setState({ keys: Object.assign({}, this.state.keys, { cmd: true }) });
+      if (k === 'k' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); this.pressK(); }
+      if (e.key === 'Escape') this.setState({ searchOpen: false });
+    };
+    this._keyUp = (e) => { if (e.key === 'Meta' || e.key === 'Control') this.setState({ keys: Object.assign({}, this.state.keys, { cmd: false }) }); };
+    window.addEventListener('keydown', this._key); window.addEventListener('keyup', this._keyUp);
+    setTimeout(() => this.setupMotion(), 60);
+  }
+  componentWillUnmount() {
+    clearInterval(this._tick); clearInterval(this._typeT); clearInterval(this._fast);
+    window.removeEventListener('keydown', this._key); window.removeEventListener('keyup', this._keyUp);
+    if (this._io) this._io.disconnect();
+    (this._anims || []).forEach((a) => a.cancel());
+    window.removeEventListener('mousemove', this._mm); window.removeEventListener('scroll', this._sc);
+  }
+  componentDidUpdate(pp, ps) {
+    if (ps.toastIdx !== this.state.toastIdx && this.motion) {
+      const el = document.querySelector('[data-toast]');
+      if (el) el.animate([{ opacity: 0, transform: 'translateY(10px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    }
+    if (!this._io || document.querySelectorAll('[data-reveal]:not([data-seen])').length !== this._revealN) this.observeReveal();
+  }
+  observeReveal() {
+    if (!('IntersectionObserver' in window)) return;
+    if (!this._io) this._io = new IntersectionObserver((ents) => ents.forEach((en) => {
+      if (!en.isIntersecting) return;
+      const el = en.target; this._io.unobserve(el); el.setAttribute('data-seen', '');
+      if (this.motion) el.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards', delay: (Number(el.dataset.d) || 0) });
+    }), { threshold: 0.12 });
+    const els = document.querySelectorAll('[data-reveal]:not([data-seen])');
+    this._revealN = els.length;
+    els.forEach((el) => this._io.observe(el));
+  }
+  setupMotion() {
+    this.observeReveal();
+    if (!this.motion) return;
+    this._anims = [];
+    const A = (sel, kf, opt) => document.querySelectorAll(sel).forEach((el) => this._anims.push(el.animate(kf, Object.assign({ iterations: Infinity, easing: 'ease-in-out' }, opt))));
+    const box = document.querySelector('[data-cursor="a"]'); const W = box ? box.parentElement.clientWidth : 900, H = box ? box.parentElement.clientHeight : 520;
+    const path = (pts) => pts.concat([pts[0]]).map((p) => ({ transform: 'translate(' + Math.round(p[0] * W) + 'px,' + Math.round(p[1] * H) + 'px)' }));
+    A('[data-cursor="a"]', path([[0.42, 0.62], [0.55, 0.78], [0.72, 0.6], [0.5, 0.45]]), { duration: 11000 });
+    A('[data-cursor="b"]', path([[0.7, 0.3], [0.62, 0.55], [0.84, 0.7], [0.88, 0.4]]), { duration: 13000 });
+    A('[data-float="1"]', [{ transform: 'translateY(0) rotate(-3deg)' }, { transform: 'translateY(-14px) rotate(-1deg)' }, { transform: 'translateY(0) rotate(-3deg)' }], { duration: 6000 });
+    A('[data-float="2"]', [{ transform: 'translateY(0) rotate(3deg)' }, { transform: 'translateY(12px) rotate(1deg)' }, { transform: 'translateY(0) rotate(3deg)' }], { duration: 7000 });
+    A('[data-marquee]', [{ transform: 'translateX(0)' }, { transform: 'translateX(-50%)' }], { duration: 38000, easing: 'linear' });
+    document.querySelectorAll('[data-drift]').forEach((el, i) => this._anims.push(el.animate([{ translate: '0 0' }, { translate: (i % 2 ? '-' : '') + '10px -12px' }, { translate: '0 0' }], { duration: 5000 + i * 900, iterations: Infinity, easing: 'ease-in-out' })));
+    this._sc = () => { const d = document.documentElement; const p = d.scrollHeight > innerHeight ? scrollY / (d.scrollHeight - innerHeight) : 0; const pb = document.querySelector('[data-progress]'); if (pb) pb.style.transform = 'scaleX(' + p.toFixed(4) + ')'; document.querySelectorAll('[data-parallax]').forEach((el) => {
+      const r = el.parentElement.getBoundingClientRect(); const p = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+      el.style.transform = 'translateY(' + (p * 40).toFixed(1) + 'px) rotate(' + (p * -3).toFixed(2) + 'deg)';
+    }); };
+    window.addEventListener('scroll', this._sc, { passive: true }); this._sc();
+  }
+  pressK() {
+    this.setState({ keys: { cmd: true, k: true }, searchOpen: true, searchStep: 0 });
+    setTimeout(() => this.setState({ keys: { cmd: false, k: false } }), 220);
+    clearInterval(this._typeT);
+    this._typeT = setInterval(() => { if (this.state.searchStep >= 6) { clearInterval(this._typeT); return; } this.setState({ searchStep: this.state.searchStep + 1 }); }, 120);
+  }
+  confetti(colId) {
+    if (!this.motion) return;
+    const col = document.querySelector('[data-col="' + colId + '"]'); if (!col) return;
+    const r = col.getBoundingClientRect(); const colors = ['#FBE77C', '#BEDC8C', '#AED8DC', '#F2AE9F', '#1B1A14'];
+    for (let i = 0; i < 26; i++) {
+      const s = document.createElement('span');
+      Object.assign(s.style, { position: 'fixed', left: (r.left + r.width / 2) + 'px', top: (r.top + 40) + 'px', width: '8px', height: (6 + Math.random() * 8) + 'px', borderRadius: '2px', background: colors[i % colors.length], pointerEvents: 'none', zIndex: 99 });
+      document.body.appendChild(s);
+      const dx = (Math.random() - 0.5) * 320, dy = -80 - Math.random() * 160;
+      s.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + (Math.random() * 540) + 'deg)', opacity: 1, offset: 0.55 }, { transform: 'translate(' + dx * 1.2 + 'px,' + (dy + 260) + 'px) rotate(' + (Math.random() * 900) + 'deg)', opacity: 0 }], { duration: 1300 + Math.random() * 500, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => s.remove();
+    }
+  }
+  moveCard(id, col) {
+    const cards = this.state.cards.map((c) => (c.id === id ? Object.assign({}, c, { col, done: col === 'done' ? true : (c.col === 'done' ? false : c.done) }) : c));
+    const was = this.state.cards.find((c) => c.id === id);
+    this.setState({ cards, drag: null, over: null });
+    if (col === 'done' && was && was.col !== 'done') this.confetti('done');
+  }
+  renderVals() {
+    const s = this.state;
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    const cnt = (n) => Math.round(n * ease(Math.min(1, (s.statT || 0) / 1.2)));
+    const shots = [['board', 'Board view'], ['list', 'List view'], ['table', 'Table view'], ['timeline', 'Timeline view']];
+    const icons = ['columns-3', 'list', 'table-2', 'calendar-days'];
+    const el = Math.max(0, Math.floor((s.now - s.t0) / 1000));
+    const pad = (n) => String(n).padStart(2, '0');
+    const toasts = [
+      { who: 'Priya', initials: 'PR', bg: '#F2AE9F', text: 'moved "Pricing page" to In review' },
+      { who: 'Marco', initials: 'MR', bg: '#AED8DC', text: 'completed "Fix sign-up redirect"' },
+      { who: 'Dana', initials: 'DF', bg: '#FBE77C', text: 'mentioned you on "Launch email"' },
+      { who: 'Amara', initials: 'AC', bg: '#BEDC8C', text: 'logged 1h 30m on "Product tour"' },
+      { who: 'Jun', initials: 'JW', bg: '#ECEAD9', text: 'added 3 subtasks to "Press kit"' },
+    ];
+    const views = [
+      { label: 'Board', icon: 'columns-3', view: 'board', chip: '#FBE77C', bg: '#FBE77C', desc: 'Lists as columns. Drag cards between them and set a completion list that closes tasks for you.' },
+      { label: 'List', icon: 'list', view: 'list', chip: '#BEDC8C', bg: '#BEDC8C', desc: 'Every task in rows, grouped by list, sorted by due date, priority, or title.' },
+      { label: 'Table', icon: 'table-2', view: 'table', chip: '#AED8DC', bg: '#AED8DC', desc: 'Sortable columns for assignees, due dates, time tracked, and your custom fields.' },
+      { label: 'Timeline', icon: 'calendar-days', view: 'timeline', chip: '#F2AE9F', bg: '#F2AE9F', desc: 'Four weeks at a time, with a line for today. See what overlaps before it collides.' },
+      { label: 'My tasks', icon: 'circle-check', view: 'mytasks', chip: '#FBE77C', bg: '#ECEAD9', desc: 'Everything assigned to you across every board, split into overdue, today, and upcoming.' },
+      { label: 'Team activity', icon: 'message-square', view: 'activity', chip: '#BEDC8C', bg: '#ECEAD9', desc: 'A day-by-day record of moves, edits, and comments, filtered by person or board.' },
+    ];
+    const cols = [{ id: 'todo', name: 'To do', dot: '#8A8672' }, { id: 'doing', name: 'In progress', dot: '#7AB5BA' }, { id: 'done', name: 'Done', dot: '#92A96B' }];
+    const doneN = s.cards.filter((c) => c.done).length;
+    const q = 'launch'.slice(0, s.searchStep);
+    const rx = [['agree', 'check', 'Agree'], ['great', 'star', 'Great'], ['seen', 'eye', 'Seen']];
+    const marqueeBase = [
+      ['columns-3', 'Boards', '#FBE77C'], ['list', 'Lists', '#FFFFFF'], ['table-2', 'Tables', '#AED8DC'], ['calendar-days', 'Timelines', '#FFFFFF'],
+      ['repeat', 'Recurring tasks', '#BEDC8C'], ['users', 'Guests', '#FFFFFF'], ['clock', 'Time tracking', '#F2AE9F'], ['sliders-horizontal', 'Custom fields', '#FFFFFF'],
+      ['lock', 'Two-step sign-in', '#FBE77C'], ['bell', 'Reminders', '#FFFFFF'], ['message-square', 'Mentions', '#AED8DC'], ['layout-grid', 'Templates', '#FFFFFF'],
+    ];
+    return {
+      heroTabs: shots.map((x, i) => ({ label: x[1].replace(' view', ''), icon: icons[i], bg: s.heroView === i ? '#FFFFFF' : 'transparent', shadow: s.heroView === i ? '0 1px 3px rgba(27,26,20,.14)' : 'none', onClick: () => this.setState({ heroView: i, heroAuto: false }) })),
+      stats: [
+        { value: '4', unit: 'views', label: 'Board, List, Table, and Timeline on every board, on every plan.' },
+        { value: cnt(60), unit: 'seconds', label: 'From sign-up to your first board with lists, labels, and a template.' },
+        { value: cnt(10), unit: 'built in', label: 'Subtasks, dependencies, time tracking, custom fields, reminders, recurring tasks, templates, saved filters, guests, two-step sign-in.' },
+        { value: '0', unit: 'add-ons', label: 'Nothing to install, license, or keep updated to get the features above.' },
+      ],
+      you: s.you ? { display: 'flex', x: s.you.x + 'px', y: s.you.y + 'px', cursor: 'none' } : { display: 'none', x: '0px', y: '0px', cursor: 'default' },
+      onYouMove: (e) => { const r = e.currentTarget.getBoundingClientRect(); this.setState({ you: { x: Math.round(e.clientX - r.left - 3), y: Math.round(e.clientY - r.top - 3) } }); },
+      onYouLeave: () => this.setState({ you: null }),
+      heroShots: shots.filter((x, i) => i === s.heroView || i === (s.heroView + 1) % 4).map((x) => { const i = shots.indexOf(x); return { view: x[0], alt: 'Taskeni ' + x[1], opacity: s.heroView === i ? 1 : 0, scale: s.heroView === i ? 1 : 1.03 }; }),
+      timer: pad(Math.floor(el / 3600)) + ':' + pad(Math.floor(el / 60) % 60) + ':' + pad(el % 60),
+      toast: toasts[s.toastIdx],
+      marquee: marqueeBase.concat(marqueeBase).map((m) => ({ icon: m[0], label: m[1], bg: m[2] })),
+      views: views.map((v, i) => ({
+        label: v.label, icon: v.icon, chip: v.chip, desc: v.desc,
+        bg: s.viewIdx === i ? '#FFFFFF' : 'transparent', border: s.viewIdx === i ? 'rgba(27,26,20,.1)' : 'transparent',
+        descDisplay: s.viewIdx === i ? 'block' : 'none',
+        progress: s.viewIdx === i ? (s.viewAuto ? ((s.viewT + 1) / 6 * 100) + '%' : '100%') : '0%',
+        onClick: () => this.setState({ viewIdx: i, viewAuto: false, viewT: 0 }),
+      })),
+      viewShots: views.filter((v, i) => i === s.viewIdx || i === (s.viewIdx + 1) % 6).map((v) => { const i = views.indexOf(v); return { view: v.view, alt: 'Taskeni ' + v.label, opacity: s.viewIdx === i ? 1 : 0, y: s.viewIdx === i ? '0px' : '14px' }; }),
+      viewBg: views[s.viewIdx].bg,
+      demo: {
+        summary: s.cards.length + ' tasks · ' + doneN + ' done',
+        pct: (s.cards.length ? doneN / s.cards.length * 100 : 0) + '%', pctLabel: (s.cards.length ? Math.round(doneN / s.cards.length * 100) : 0) + '%',
+        draft: s.draft, onDraft: (e) => this.setState({ draft: e.target.value }),
+        onAdd: (e) => { e.preventDefault(); const t = s.draft.trim(); if (!t) return; const n = s.cards.length + 303; this.setState({ draft: '', cards: s.cards.concat([{ id: 'n' + n, col: 'todo', title: t, tag: 'New', tagBg: '#FBE77C', who: 'YOU', avBg: '#FBE77C', key: 'TSK-' + n, done: false }]) }); },
+        cols: cols.map((c, ci) => {
+          const list = s.cards.filter((x) => x.col === c.id);
+          const over = s.over === c.id;
+          return {
+            id: c.id, name: c.name, dot: c.dot, count: list.length, isFirst: ci === 0,
+            bg: over ? '#FBF6D4' : '#F5F4E9', dash: over ? '#C9B33A' : 'transparent',
+            onOver: (e) => { e.preventDefault(); if (s.over !== c.id) this.setState({ over: c.id }); },
+            onLeave: () => { if (this.state.over === c.id) this.setState({ over: null }); },
+            onDrop: (e) => { e.preventDefault(); const id = this.state.drag || (e.dataTransfer && e.dataTransfer.getData('text/plain')); if (id) this.moveCard(id, c.id); },
+            cards: list.map((x) => ({
+              id: x.id, title: x.title, tag: x.tag, tagBg: x.tagBg, who: x.who, avBg: x.avBg, key: x.key, done: x.done,
+              color: x.done ? '#8A8672' : '#1B1A14', deco: x.done ? 'line-through' : 'none', opacity: s.drag === x.id ? 0.45 : 1,
+              nextDisplay: ci < 2 ? 'inline-flex' : 'none', nextLabel: ci < 2 ? 'Move to ' + cols[ci + 1].name : '',
+              onNext: () => this.moveCard(x.id, cols[ci + 1] ? cols[ci + 1].id : c.id),
+              onDragStart: (e) => { if (e.dataTransfer) { e.dataTransfer.setData('text/plain', x.id); e.dataTransfer.effectAllowed = 'move'; } this.setState({ drag: x.id }); },
+              onDragEnd: () => this.setState({ drag: null, over: null }),
+              onToggle: () => { const nd = !x.done; this.setState({ cards: s.cards.map((y) => (y.id === x.id ? Object.assign({}, y, { done: nd, col: nd ? 'done' : (y.col === 'done' ? 'doing' : y.col) }) : y)) }); if (nd && x.col !== 'done') this.confetti('done'); },
+            })),
+          };
+        }),
+      },
+      keycaps: [['cmd', '⌘'], ['k', 'K']].map((k) => ({ label: k[1], bg: s.keys[k[0]] ? '#FBE77C' : '#2A2921', color: s.keys[k[0]] ? '#1B1A14' : '#F5F4E9', y: s.keys[k[0]] ? '3px' : '0px', shadow: s.keys[k[0]] ? '0 1px 0 #3A382F' : '0 4px 0 #3A382F', onClick: () => this.pressK() })),
+      search: (() => {
+        const typed = s.searchOpen ? q : '';
+        const groups = [
+          { title: 'Boards', items: [{ icon: 'columns-3', title: 'Launch week', meta: '6 tasks' }] },
+          { title: 'Tasks', items: [{ icon: 'circle-check', title: 'Write the launch email', meta: 'TSK-301' }, { icon: 'circle-check', title: 'Launch week checklist', meta: 'TSK-296' }] },
+        ];
+        return { query: typed || 'Search boards and tasks', qColor: typed ? '#1B1A14' : '#8A8672', groups: groups.map((g, gi) => ({ title: g.title, items: g.items.map((it, ii) => Object.assign({}, it, { bg: gi === 1 && ii === 0 ? '#FBF6D4' : 'transparent' })) })) };
+      })(),
+      searchOld: {
+        opacity: s.searchOpen ? 1 : 0.35, y: s.searchOpen ? '0px' : '6px', query: s.searchOpen ? q : 'Search boards and tasks',
+        results: s.searchOpen && s.searchStep >= 6 ? [{ key: 'TSK-301', title: 'Write the launch email' }, { key: 'TSK-296', title: 'Launch week checklist' }] : [],
+      },
+      otp: { code: s.otp, offset: (125.66 * (1 - s.otpLeft / 30)).toFixed(2) },
+      cadences: ['Every Monday', 'Weekdays', '1st of the month', 'Every 2 weeks'].map((l, i) => ({ label: l, bg: s.cad === i ? '#FFFFFF' : 'rgba(255,255,255,.45)' })),
+      reactions: rx.map((r) => {
+        const st = s.react[r[0]];
+        return { icon: r[1], label: r[2], count: st.n, bg: st.on ? '#FBE77C' : '#FFFFFF', border: st.on ? 'rgba(27,26,20,.2)' : 'rgba(27,26,20,.1)', scale: s.bump === r[0] ? 1.12 : 1,
+          onClick: () => { const react = Object.assign({}, s.react, { [r[0]]: { n: st.n + (st.on ? -1 : 1), on: !st.on } }); this.setState({ react, bump: r[0] }); setTimeout(() => this.setState({ bump: null }), 180); } };
+      }),
+      ucTabs: ['Design', 'Development', 'Marketing'].map((l, i) => ({ label: l, on: (s.uc || 0) === i, bg: (s.uc || 0) === i ? '#FFFFFF' : 'transparent', shadow: (s.uc || 0) === i ? '0 1px 3px rgba(27,26,20,.14)' : 'none', onClick: () => this.setState({ uc: i }) })),
+      uc: [
+        { title: 'Design reviews that close', team: 'Product design team of 6', icon: 'layout-grid', bg: '#AED8DC', challenge: 'Feedback arrived in chat, email, and comments on three different files. Nobody knew which version was approved or who still owed a review.', steps: [{ n: 1, title: 'One board per project', body: 'Lists for Exploring, In review, Changes, and Approved, with Approved set as the completion list.' }, { n: 2, title: 'Review on the task', body: 'Designers attach the file, tag reviewers with @mentions, and collect Agree reactions instead of threads.' }, { n: 3, title: 'Share with the client', body: 'Clients join as guests on that one board and see only the work meant for them.' }], tags: ['Board view', 'Attachments', 'Mentions', 'Guests'] },
+        { title: 'Sprints without the spreadsheet', team: 'Engineering team of 12', icon: 'table-2', bg: '#BEDC8C', challenge: 'Standups ran long because nobody could see what was blocked, and estimates lived in a spreadsheet that drifted from the board.', steps: [{ n: 1, title: 'Break work down', body: 'Each feature gets subtasks and blocked-by links, so waiting work is visible before standup.' }, { n: 2, title: 'Estimate and track', body: 'Engineers log time against an estimate with the built-in timer. Table view sorts by tracked hours.' }, { n: 3, title: 'Cap work in progress', body: 'A task limit on In progress turns the count red when the team takes on too much.' }], tags: ['Table view', 'Dependencies', 'Time tracking', 'Task limits'] },
+        { title: 'Launches that land on time', team: 'Marketing team of 8', icon: 'calendar-days', bg: '#F2AE9F', challenge: 'Campaign dates lived in a calendar, tasks lived on a board, and weekly posts had to be recreated by hand every Monday.', steps: [{ n: 1, title: 'Plan on a timeline', body: 'Every campaign task gets a start and due date, so overlaps show up in Timeline view weeks ahead.' }, { n: 2, title: 'Automate the routine', body: 'Weekly posts and monthly reports repeat on their own schedule and land on the board on time.' }, { n: 3, title: 'Never miss a date', body: 'Reminders go out a day or a week before each deadline to whoever owns the task.' }], tags: ['Timeline view', 'Recurring tasks', 'Reminders', 'Custom fields'] },
+      ][s.uc || 0],
+      ucViews: ['board', 'table', 'timeline'].filter((v, i) => i === (s.uc || 0)).map((v) => ({ view: v, alt: 'Taskeni ' + v + ' view', display: 'block' })),
+      teams: [
+        { title: 'Design', body: 'Review rounds, feedback on the file itself, and a clear line between exploring and approved.', tags: ['Reviews', 'Attachments', 'Labels'], view: 'board', alt: 'Board for a design team', bg: '#AED8DC', pos: 'top left' },
+        { title: 'Development', body: 'Blockers, subtasks, estimates, and time logs, in a table you can sort however standup needs.', tags: ['Dependencies', 'Table view', 'Time'], view: 'table', alt: 'Table view for a dev team', bg: '#BEDC8C', pos: 'top left' },
+        { title: 'Marketing', body: 'Campaign calendars, recurring posts, and a timeline that shows launch week before it arrives.', tags: ['Timeline', 'Recurring', 'Reminders'], view: 'timeline', alt: 'Timeline for a marketing team', bg: '#F2AE9F', pos: 'top left' },
+      ],
+      security: [
+        { icon: 'lock', title: 'Two-step verification', body: 'Authenticator codes plus ten single-use backup codes.' },
+        { icon: 'users', title: 'Guest access', body: 'Invite outside people to one board, nothing else.' },
+        { icon: 'eye', title: 'Private boards', body: 'Only the people on the board can open its tasks.' },
+        { icon: 'link', title: 'One-time links', body: 'Invite and reset links use secret tokens that expire.' },
+        { icon: 'triangle-alert', title: 'Sign-in protection', body: 'Repeated wrong passwords pause sign-in for 15 minutes.' },
+        { icon: 'download', title: 'Your data, yours', body: 'Export a workspace or your personal data any time.' },
+      ],
+      changelog: [
+        { date: 'Sep 26', kind: 'New', bg: '#BEDC8C', title: 'Table and Timeline views' },
+        { date: 'Sep 24', kind: 'New', bg: '#BEDC8C', title: 'Subtasks and blocked-by links' },
+        { date: 'Sep 22', kind: 'New', bg: '#BEDC8C', title: 'Time tracking with estimates' },
+        { date: 'Sep 19', kind: 'Improved', bg: '#AED8DC', title: 'Guests can join a single board' },
+        { date: 'Sep 16', kind: 'Security', bg: '#FBE77C', title: 'Backup codes for two-step sign-in' },
+        { date: 'Sep 12', kind: 'New', bg: '#BEDC8C', title: 'Saved filters and task templates' },
+      ],
+      ctaCards: [
+        { i: 0, label: 'Launch email sent', x: '6%', y: '18%', r: '-6deg' },
+        { i: 1, label: 'Pricing page approved', x: '72%', y: '12%', r: '5deg' },
+        { i: 2, label: 'Tour recorded', x: '10%', y: '72%', r: '4deg' },
+        { i: 3, label: 'Press kit shipped', x: '74%', y: '70%', r: '-4deg' },
+      ],
+    };
+  }
+}
+
+</script>
+</body>
+</html>

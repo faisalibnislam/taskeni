@@ -1,0 +1,93 @@
+import React from 'react';
+import { Icon } from '../icon/Icon.jsx';
+import { Spinner } from '../feedback/Spinner.jsx';
+
+const buttonSizes = {
+  sm: { height: 'var(--control-height-sm)', padding: '0 10px', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', radius: 'var(--radius-md)', icon: 14, gap: 5 },
+  md: { height: 'var(--control-height-lg)', padding: '0 14px', font: 'var(--weight-medium) var(--text-md)/1 var(--font-core)', radius: 'var(--radius-lg)', icon: 16, gap: 6 },
+  lg: { height: 'var(--control-height-xl)', padding: '0 18px', font: 'var(--weight-medium) var(--text-base)/1 var(--font-core)', radius: 'var(--radius-xl)', icon: 18, gap: 8 },
+};
+
+const buttonVariants = {
+  primary: {
+    rest: { background: 'var(--surface-accent)', color: 'var(--text-inverse)', border: '1px solid transparent', boxShadow: 'var(--shadow-xs)' },
+    hover: { background: 'var(--surface-accent-hover)' },
+  },
+  secondary: {
+    rest: { background: 'var(--surface-default)', color: 'var(--text-primary)', border: '1px solid var(--border-default)', boxShadow: 'var(--shadow-xs)' },
+    hover: { background: 'var(--surface-subtle)', borderColor: 'var(--border-strong)' },
+  },
+  subtle: {
+    rest: { background: 'transparent', color: 'var(--text-secondary)', border: '1px solid transparent', boxShadow: 'none' },
+    hover: { background: 'var(--surface-hover)', color: 'var(--text-primary)' },
+  },
+  destructive: {
+    rest: { background: 'var(--state-danger)', color: 'var(--text-inverse)', border: '1px solid transparent', boxShadow: 'var(--shadow-xs)' },
+    hover: { background: 'var(--red-600)' },
+  },
+  'destructive-subtle': {
+    rest: { background: 'var(--surface-danger-subtle)', color: 'var(--text-danger)', border: '1px solid transparent', boxShadow: 'none' },
+    hover: { background: 'var(--red-100)' },
+  },
+};
+
+export function Button({
+  children,
+  variant = 'secondary',
+  size = 'md',
+  iconLeft,
+  iconRight,
+  loading = false,
+  disabled = false,
+  fullWidth = false,
+  type = 'button',
+  onClick,
+  style = {},
+  ...rest
+}) {
+  const [hover, setHover] = React.useState(false);
+  const [press, setPress] = React.useState(false);
+  const s = buttonSizes[size] || buttonSizes.md;
+  const v = buttonVariants[variant] || buttonVariants.secondary;
+  const inactive = disabled || loading;
+
+  const composed = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: s.gap,
+    height: s.height,
+    padding: s.padding,
+    width: fullWidth ? '100%' : undefined,
+    borderRadius: s.radius,
+    font: s.font,
+    letterSpacing: 'var(--tracking-normal)',
+    whiteSpace: 'nowrap',
+    cursor: inactive ? 'not-allowed' : 'pointer',
+    transition: 'var(--transition-control), transform var(--duration-instant) var(--ease-standard)',
+    transform: press && !inactive ? 'scale(var(--press-scale))' : 'none',
+    opacity: disabled ? 0.45 : 1,
+    ...v.rest,
+    ...(hover && !inactive ? v.hover : null),
+    ...style,
+  };
+
+  return (
+    <button
+      type={type}
+      disabled={inactive}
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => { setHover(false); setPress(false); }}
+      onMouseDown={() => setPress(true)}
+      onMouseUp={() => setPress(false)}
+      style={composed}
+      aria-busy={loading || undefined}
+      {...rest}
+    >
+      {loading ? <Spinner size={s.icon} /> : iconLeft ? <Icon name={iconLeft} size={s.icon} /> : null}
+      {children ? <span style={{ opacity: loading ? 0.7 : 1 }}>{children}</span> : null}
+      {iconRight && !loading ? <Icon name={iconRight} size={s.icon} /> : null}
+    </button>
+  );
+}

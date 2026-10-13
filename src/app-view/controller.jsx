@@ -1,0 +1,3992 @@
+/*
+ * Taskeni app controller.
+ *
+ * Ported from the design prototype (design-reference/Taskeni Main App.dc.html) by
+ * scripts/port-controller.py: the prototype's state machine and view models are kept as they
+ * were, and everything that touched persistence now goes through Convex:
+ *   - `this.S` is the local store built from Convex queries (see ./sync.js);
+ *   - `touch()` diffs the store and sends the changes to `sync.apply`;
+ *   - accounts, two-step verification, invitations, and uploads call their own Convex functions.
+ * `renderVals()` builds the view model the generated views in ./generated render.
+ */
+import React from 'react';
+import { DS } from '@/ds';
+import * as Store from './store';
+import { buildState, diffState, applyOps, reconcile, clone } from './sync';
+import View from './generated/View';
+
+/** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
+function errorText(err) {
+  if (err && typeof err.data === 'string') return err.data;
+  if (err && err.data && typeof err.data.message === 'string') return err.data.message;
+  return 'Something went wrong. Check your connection and try again.';
+}
+
+export default class TaskeniApp extends React.Component {
+  state = {
+    ready: false, fatal: null, rev: 0,
+    w: typeof window !== 'undefined' ? window.innerWidth : 1440,
+    route: { name: 'home' },
+    ui: { wsTz: 'America/Los_Angeles', boardName: '', tplId: 'sprint', boardsQ: '', boardsFilter: 'active', boardQ: '', composerText: '', listNameDraft: '', newListName: '', boardNameDraft: '', boardDescDraft: '' },
+    toasts: [], dialog: null, drag: null, overList: null, overCard: null, searchQ: '', searchOpen: false,
+  };
+
+  /* ───────── lifecycle ───────── */
+  componentDidMount() {
+    this.T = Store;
+    this._pendingOps = [];
+    this._uploads = {};
+    this._pop = () => this.setState((s) => ({
+      route: this.parseHash(),
+      dialog: null,
+      searchOpen: false,
+      ui: Object.assign({}, s.ui, { openTaskId: null, previewTask: null, previewId: null, previewText: null, recOpen: false, editingTitle: false, taskTab: 'overview', editingComment: null, editingItem: null, editingCl: null, calExpanded: null, dueY: null, dueM: null, stY: null, stM: null }),
+    }));
+    this._resize = () => this.setState({ w: window.innerWidth });
+    this._key = (e) => this.hotkeys(e);
+    this._onMove = (e) => this.dragMove(e);
+    this._onUp = () => { const started = this._press && this._press.started; this.dragEnd(); if (started) { this._justDragged = true; setTimeout(() => { this._justDragged = false; }, 60); } };
+    this._onCancel = () => this.cancelPress();
+    this._onFrame = () => this.dragFrame();
+    window.addEventListener('popstate', this._pop);
+    window.addEventListener('resize', this._resize);
+    window.addEventListener('keydown', this._key);
+    // Keep "today" honest across midnight, and tick running timers.
+    this._minute = setInterval(() => {
+      if (!this.S) return;
+      const today = this.T.todayISO();
+      if (this.S.demoDate !== today) { this.S.demoDate = today; this.forceUpdate(); return; }
+      if (Object.values(this.S.tasks).some((x) => x.timer)) this.forceUpdate();
+    }, 30000);
+    this.setState({ w: window.innerWidth });
+    this.ingest();
+  }
+  componentWillUnmount() {
+    window.removeEventListener('popstate', this._pop);
+    window.removeEventListener('resize', this._resize);
+    window.removeEventListener('keydown', this._key);
+    clearInterval(this._minute);
+    clearTimeout(this._flushT);
+  }
+  /* First snapshot from Convex: build the store and open the app where the person left off. */
+  boot() {
+    const s = this.S;
+    const memberOf = Object.values(s.workspaces).filter((w) => !w.invitedOnly && w.memberIds.indexOf(s.session.userId) >= 0);
+    // Still on step 1 but already in a workspace: they joined by invitation, so there's nothing to set up.
+    if (s.session.onboarding && (s.session.onboarding.step || 1) === 1 && memberOf.length) {
+      delete s.session.onboarding;
+      if (!s.currentWorkspaceId) s.currentWorkspaceId = memberOf[0].id;
+      this.touch();
+    }
+    if (s.session.onboarding) {
+      const u = s.users[s.session.userId] || {};
+      this.setUI({ obName: u.name || '', obTitle: u.title || '', obWs: (u.name || 'My').split(' ')[0] + "'s team", obInvites: '', obTpl: 'blank', obBoard: 'Blank board', obBoardEdited: false, obError: '' });
+    }
+    // Someone with no current workspace (they left it, or it was deleted) lands in their first one.
+    if (!s.session.onboarding && (!s.currentWorkspaceId || !s.workspaces[s.currentWorkspaceId] || s.workspaces[s.currentWorkspaceId].invitedOnly)) {
+      if (memberOf.length) { s.currentWorkspaceId = memberOf[0].id; this.touch(); }
+    }
+    const path = location.pathname.replace(/^\/+/, '');
+    if (!path && s.prefs && s.prefs.startPage && s.prefs.startPage !== 'home') history.replaceState(null, '', '/' + s.prefs.startPage);
+    this.setState({ ready: true, rev: 1, route: this.parseHash() });
+  }
+  /* A team that has been running its recurring work: occurrences dated before the demo
+     date are already complete, so only the current one is still open. */
+  hotkeys(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      const el = document.querySelector('input[placeholder="Search boards and tasks"]');
+      if (el) el.focus();
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (this._press) { this.cancelPress(); return; }
+      if (this.state.searchOpen) this.setState({ searchOpen: false });
+      else if (this.state.dialog) this.closeDialog();
+    }
+  }
+
+  /* ───────── routing ───────── */
+  /* Routes are real paths: /home, /boards, /b/:boardId/t/:taskId?view=list, /settings/:tab, … */
+  parseHash() {
+    const path = (location.pathname || '').replace(/^\/+/, '');
+    const q = new URLSearchParams(location.search || '');
+    const p = path.split('/').filter(Boolean);
+    if (!p.length) return { name: 'home' };
+    if (p[0] === 'b') return { name: 'board', boardId: p[1], taskId: p[2] === 't' ? p[3] : null, view: q.get('view') || 'board' };
+    if (p[0] === 'settings') return { name: 'settings', tab: p[1] || 'account' };
+    return ['home', 'boards', 'my', 'inbox', 'search', 'members', 'activity'].indexOf(p[0]) >= 0 ? { name: p[0] } : { name: 'home' };
+  }
+  go(h) {
+    const target = h.startsWith('/') ? h : '/' + h;
+    if (location.pathname + location.search !== target) history.pushState(null, '', target);
+    this._pop();
+  }
+
+  /* ───────── plumbing ───────── */
+  /* Diff the store against what was last synced and send the changes. Coalesced per tick. */
+  save() {
+    clearTimeout(this._flushT);
+    this._flushT = setTimeout(() => this.flush(), 0);
+  }
+  touch() { this.setState((s) => ({ rev: s.rev + 1 })); this.save(); }
+  setUI(patch) { this.setState((s) => ({ ui: Object.assign({}, s.ui, patch) })); }
+  pushToast(t) {
+    const id = this.T.uid('to');
+    this.setState((s) => ({ toasts: s.toasts.concat([Object.assign({ id, tone: 'default' }, t)]) }));
+    setTimeout(() => this.dismissToast(id), (t.undo || t.actionLabel) ? 9000 : 5000);
+    return id;
+  }
+  dismissToast(id) { this.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })); }
+  openDialog(d) { this.setState({ dialog: d }); }
+  closeDialog() { this.setState({ dialog: null }); }
+  get me() { return this.S && this.S.session.userId ? this.S.users[this.S.session.userId] : null; }
+  nowMs() { return Date.now(); }
+  member(id) { const u = this.S.users[id]; return u ? { id: u.id, name: u.name, color: u.color, role: u.title, src: u.avatar || null } : null; }
+
+  buildBoard(name, tpl, description) {
+    const T = this.T; const id = T.uid('b'); const wsId = this.S.currentWorkspaceId;
+    const listIds = tpl.lists.map((n, i) => {
+      const lid = T.uid('l');
+      this.S.lists[lid] = { id: lid, boardId: id, name: n, order: i, archived: false };
+      return lid;
+    });
+    this.S.boards[id] = {
+      id, wsId, name, description: description || tpl.description || '',
+      visibility: (this.S.workspaces[wsId] || {}).defaultVisibility || 'workspace',
+      creatorId: this.S.session.userId, memberIds: [this.S.session.userId],
+      starred: false, archived: false,
+      icon: this.state.ui.nbIcon || 'columns-3',
+      labels: (tpl.labels || []).map((l) => ({ id: T.uid('lb'), name: l[0], tone: l[1] })),
+      completionListId: listIds[listIds.length - 1], listOrder: listIds, createdAt: Date.now(),
+    };
+    (tpl.tasks || []).forEach(([li, title]) => this.addTask(id, listIds[Math.min(li, listIds.length - 1)], title, true));
+    return id;
+  }
+
+  /* ───────── tasks ───────── */
+  nextKey() {
+    const ws = this.S.workspaces[this.S.currentWorkspaceId];
+    ws.taskSeq = (ws.taskSeq || 100) + 1;
+    return 'TSK-' + ws.taskSeq;
+  }
+  addTask(boardId, listId, title, quiet, extra) {
+    const T = this.T; const id = T.uid('t');
+    const order = Object.values(this.S.tasks).filter((t) => t.listId === listId).length;
+    const meId = this.S.session.userId;
+    this.S.tasks[id] = Object.assign({
+      id, key: this.nextKey(), boardId, listId, order, title: title,
+      description: '', assigneeIds: [], priority: 'none', labelIds: [],
+      startDate: null, dueDate: null, dueTime: null, done: false, completedAt: null,
+      checklists: [], attachments: [], comments: [],
+      activity: [{ id: T.uid('a'), userId: meId, text: 'created this task', at: Date.now() }],
+      coverAttachmentId: null, seriesId: null, occurrenceDate: null, followers: [meId],
+      archived: false, createdAt: Date.now(), createdBy: meId, updatedAt: Date.now(),
+    }, extra || {});
+    if (!quiet) { this.touch(); this.pushToast({ tone: 'success', title: 'Task added to ' + this.S.lists[listId].name }); }
+    return id;
+  }
+  logAct(t, text) {
+    t.activity = (t.activity || []).concat([{ id: this.T.uid('a'), userId: this.S.session.userId, text, at: Date.now() }]);
+    t.updatedAt = Date.now();
+  }
+  patchTask(id, patch, actText) {
+    const t = this.S.tasks[id]; if (!t) return;
+    Object.assign(t, patch);
+    if (actText) this.logAct(t, actText);
+    t.updatedAt = Date.now();
+    this.touch();
+  }
+  moveTask(id, listId, index) {
+    const t = this.S.tasks[id]; if (!t) return;
+    this.wipWarn(listId, id);
+    const board = this.S.boards[t.boardId];
+    const from = this.S.lists[t.listId];
+    const to = this.S.lists[listId];
+    if (!to) return;
+    const siblings = Object.values(this.S.tasks).filter((x) => x.listId === listId && x.id !== id && !x.archived).sort((a, b) => a.order - b.order);
+    const at = index == null ? siblings.length : Math.max(0, Math.min(index, siblings.length));
+    siblings.splice(at, 0, t);
+    t.listId = listId;
+    siblings.forEach((x, i) => { x.order = i; });
+    let why = null;
+    if (board.completionListId === listId && !t.done) {
+      t.done = true; t.completedAt = Date.now();
+      this.logAct(t, 'completed this task by moving it to ' + to.name);
+      why = 'completed';
+    } else if (board.completionListId === from.id && board.completionListId !== listId && t.done) {
+      t.done = false; t.completedAt = null;
+      this.logAct(t, 'reopened this task by moving it to ' + to.name);
+      why = 'reopened';
+    } else if (from.id !== listId) {
+      this.logAct(t, 'moved this from ' + from.name + ' to ' + to.name);
+    }
+    this.touch();
+    if (why) {
+      this.pushToast({
+        tone: 'success',
+        title: why === 'completed' ? 'Task completed' : 'Task reopened',
+        description: why === 'completed'
+          ? to.name + ' is this board\u2019s completion list, so moving a task in completes it.'
+          : from.name + ' is this board\u2019s completion list, so moving a task out reopens it.',
+        actionLabel: 'Change list',
+        onAction: () => this.openCompletionPicker(board),
+      });
+    } else if (from.id !== listId) {
+      this.pushToast({ tone: 'success', title: 'Task moved to ' + to.name });
+    }
+  }
+  toggleDone(id) {
+    const t = this.S.tasks[id]; if (!t) return;
+    const board = this.S.boards[t.boardId];
+    if (!t.done) {
+      t.done = true; t.completedAt = Date.now();
+      this.logAct(t, 'marked this complete');
+      if (board.completionListId && this.S.lists[board.completionListId] && t.listId !== board.completionListId) {
+        const to = this.S.lists[board.completionListId];
+        t.listId = board.completionListId;
+        t.order = Object.values(this.S.tasks).filter((x) => x.listId === to.id).length;
+        this.logAct(t, 'moved this to ' + to.name);
+        this.pushToast({
+          tone: 'success', title: 'Completed and moved to ' + to.name,
+          description: to.name + ' is this board’s completion list.',
+          actionLabel: 'Change list', onAction: () => this.openCompletionPicker(board),
+        });
+      }
+    } else {
+      t.done = false; t.completedAt = null;
+      this.logAct(t, 'reopened this task');
+    }
+    this.touch();
+  }
+  duplicateTask(id) {
+    const T = this.T; const t = this.S.tasks[id]; if (!t) return;
+    const copy = JSON.parse(JSON.stringify(t));
+    copy.id = T.uid('t'); copy.key = this.nextKey();
+    copy.title = t.title + ' (copy)';
+    copy.comments = []; copy.activity = [{ id: T.uid('a'), userId: this.S.session.userId, text: 'duplicated this from ' + t.key, at: Date.now() }];
+    copy.checklists = (t.checklists || []).map((c) => ({ id: T.uid('cl'), title: c.title, items: c.items.map((i) => ({ id: T.uid('ci'), text: i.text, done: false })) }));
+    copy.attachments = (t.attachments || []).map((a) => Object.assign({}, a, { id: T.uid('f') }));
+    copy.coverAttachmentId = null;
+    copy.done = false; copy.completedAt = null;
+    copy.seriesId = null; copy.occurrenceDate = null;
+    copy.order = Object.values(this.S.tasks).filter((x) => x.listId === t.listId).length;
+    this.S.tasks[copy.id] = copy;
+    this.touch();
+    this.pushToast({ tone: 'success', title: 'Task duplicated', description: copy.key + ' created without comments or history.' });
+  }
+  archiveTask(id) {
+    const t = this.S.tasks[id]; if (!t) return;
+    t.archived = true; this.logAct(t, 'archived this task'); this.touch();
+    if (this.state.route.taskId === id) this.go('/b/' + t.boardId);
+    this.pushToast({
+      tone: 'default', title: 'Task archived', description: t.title, undo: true,
+      undoAction: () => { t.archived = false; this.logAct(t, 'restored this task'); this.touch(); this.pushToast({ tone: 'success', title: 'Task restored' }); },
+    });
+  }
+  deleteTask(id) {
+    const t = this.S.tasks[id]; if (!t) return;
+    const boardId = t.boardId;
+    if (t.seriesId && this.S.series[t.seriesId] && t.occurrenceDate) {
+      const s = this.S.series[t.seriesId];
+      delete s.generated[t.occurrenceDate];
+      s.skipped = (s.skipped || []).concat([t.occurrenceDate]);
+    }
+    delete this.S.tasks[id];
+    this.S.notifications = this.S.notifications.filter((n) => n.taskId !== id);
+    this.closeDialog();
+    this.touch();
+    if (this.state.route.taskId === id) this.go('/b/' + boardId);
+    this.pushToast({ title: 'Task deleted', description: 'This one occurrence only. The series itself is unchanged.' });
+  }
+  copyLink(t) {
+    const url = location.href.split('#')[0] + '#/b/' + t.boardId + '/t/' + t.id;
+    if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+    this.pushToast({ title: 'Link copied', description: 'Anyone opening it still needs access to this board.' });
+  }
+  openTask(t) {
+    if (this.state.route.name === 'board' && this.state.route.boardId === t.boardId) { this.go('/b/' + t.boardId + '/t/' + t.id); return; }
+    this.setUI({ openTaskId: t.id });
+  }
+
+  /* ───────── lists ───────── */
+  addList(boardId, name) {
+    const T = this.T; const b = this.S.boards[boardId];
+    const id = T.uid('l');
+    this.S.lists[id] = { id, boardId, name: name || 'New list', order: b.listOrder.length, archived: false };
+    b.listOrder = b.listOrder.concat([id]);
+    this.touch();
+  }
+  renameList(id, name) { this.S.lists[id].name = name; this.touch(); }
+  moveList(boardId, listId, delta) {
+    const b = this.S.boards[boardId];
+    const order = b.listOrder.slice();
+    const i = order.indexOf(listId);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= order.length) return;
+    order.splice(j, 0, order.splice(i, 1)[0]);
+    b.listOrder = order;
+    this.touch();
+  }
+  dropListBefore(boardId, targetId, draggedId) {
+    const b = this.S.boards[boardId];
+    if (!b || !draggedId || draggedId === targetId) return;
+    const order = b.listOrder.filter((x) => x !== draggedId);
+    const at = order.indexOf(targetId);
+    order.splice(at < 0 ? order.length : at, 0, draggedId);
+    b.listOrder = order;
+    this.touch();
+    const moved = this.S.lists[draggedId];
+    if (moved) this.pushToast({ tone: 'success', title: moved.name + ' moved', description: 'Position ' + (order.indexOf(draggedId) + 1) + ' of ' + order.length + '.' });
+  }
+  archiveList(boardId, listId) {
+    const b = this.S.boards[boardId];
+    const l = this.S.lists[listId];
+    const tasks = Object.values(this.S.tasks).filter((t) => t.listId === listId && !t.archived);
+    l.archived = true;
+    b.listOrder = b.listOrder.filter((x) => x !== listId);
+    tasks.forEach((t) => { t.archived = true; t.archivedWithList = listId; });
+    this.touch();
+    this.pushToast({
+      title: 'List archived', description: l.name + ' and ' + tasks.length + ' task' + (tasks.length === 1 ? '' : 's') + ' archived.', undo: true,
+      undoAction: () => {
+        l.archived = false;
+        b.listOrder = b.listOrder.concat([listId]);
+        tasks.forEach((t) => { t.archived = false; delete t.archivedWithList; });
+        this.touch();
+        this.pushToast({ tone: 'success', title: 'List restored' });
+      },
+    });
+  }
+
+  /* ───────── boards ───────── */
+  duplicateBoard(id, withTasks) {
+    const T = this.T; const src = this.S.boards[id];
+    const nid = T.uid('b');
+    const listMap = {};
+    const listIds = src.listOrder.map((lid, i) => {
+      const nl = T.uid('l');
+      listMap[lid] = nl;
+      this.S.lists[nl] = { id: nl, boardId: nid, name: this.S.lists[lid].name, order: i, archived: false };
+      return nl;
+    });
+    const labelMap = {};
+    const labels = src.labels.map((l) => { const nl = { id: T.uid('lb'), name: l.name, tone: l.tone }; labelMap[l.id] = nl.id; return nl; });
+    this.S.boards[nid] = Object.assign({}, src, {
+      id: nid, name: src.name + ' (copy)', starred: false, archived: false,
+      creatorId: this.S.session.userId, memberIds: src.memberIds.slice(),
+      labels, listOrder: listIds, completionListId: listMap[src.completionListId] || listIds[listIds.length - 1],
+      createdAt: Date.now(),
+    });
+    let n = 0;
+    if (withTasks) {
+      Object.values(this.S.tasks).filter((t) => t.boardId === id && !t.archived).forEach((t) => {
+        const c = JSON.parse(JSON.stringify(t));
+        c.id = T.uid('t'); c.key = this.nextKey(); c.boardId = nid; c.listId = listMap[t.listId];
+        c.labelIds = (t.labelIds || []).map((x) => labelMap[x]).filter(Boolean);
+        c.comments = [];
+        c.activity = [{ id: T.uid('a'), userId: this.S.session.userId, text: 'copied this from ' + src.name, at: Date.now() }];
+        c.checklists = (t.checklists || []).map((cc) => ({ id: T.uid('cl'), title: cc.title, items: cc.items.map((i) => ({ id: T.uid('ci'), text: i.text, done: i.done })) }));
+        c.attachments = (t.attachments || []).map((a) => Object.assign({}, a, { id: T.uid('f') }));
+        c.coverAttachmentId = null;
+        c.seriesId = null; c.occurrenceDate = null;
+        this.S.tasks[c.id] = c;
+        n += 1;
+      });
+    }
+    this.closeDialog();
+    this.touch();
+    this.pushToast({ tone: 'success', title: 'Board duplicated', description: withTasks ? n + ' tasks copied with new identifiers. Comment history was not copied.' : 'Lists and labels only.' });
+    this.go('/b/' + nid);
+  }
+  archiveBoard(id) {
+    const b = this.S.boards[id];
+    b.archived = true;
+    this.closeDialog();
+    this.touch();
+    this.go('/boards');
+    this.pushToast({
+      title: 'Board archived', description: b.name, undo: true,
+      undoAction: () => { b.archived = false; this.touch(); this.pushToast({ tone: 'success', title: 'Board restored' }); },
+    });
+  }
+
+  /* ───────── demo controls ───────── */
+  /* ── profile pictures ──
+     The file is read as a data URL, framed in a round stage (pan + zoom), then
+     drawn through a canvas so what gets saved is the visible 192px crop. */
+  avSubject() {
+    const ui = this.state.ui;
+    if (!ui.avUser) return null;
+    return ui.avKind === 'ws' ? this.S.workspaces[ui.avUser] : this.S.users[ui.avUser];
+  }
+  openWsAvatarDialog(wsId) {
+    const w = this.S.workspaces[wsId];
+    if (!w) return;
+    this.setUI({ avKind: 'ws', avUser: wsId, avSrc: w.avatar || null, avZoom: 1, avX: 0, avY: 0, avNat: null });
+    this.openDialog({
+      kind: 'avatar', title: 'Workspace picture',
+      description: 'Shown wherever ' + w.name + ' appears. Without one, Taskeni uses the first letter of the name.',
+      width: 460,
+      fields: [{ type: 'avatar' }],
+      confirmLabel: 'Save picture',
+      onConfirm: () => this.saveAvatar(),
+    });
+  }
+  openAvatarDialog(userId) {
+    const u = this.S.users[userId];
+    if (!u) return;
+    this.setUI({ avKind: 'user', avUser: userId, avSrc: u.avatar || null, avZoom: 1, avX: 0, avY: 0, avNat: null });
+    this.openDialog({
+      kind: 'avatar', title: u.id === this.S.session.userId ? 'Your profile picture' : 'Profile picture for ' + u.name,
+      description: 'Pick a square-ish image, then drag to position and zoom to fit.',
+      width: 460,
+      fields: [{ type: 'avatar' }],
+      confirmLabel: 'Save picture',
+      onConfirm: () => this.saveAvatar(),
+    });
+  }
+  onAvatarFile(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { this.pushToast({ tone: 'error', title: "That file isn't an image", description: 'Pick a PNG, JPEG, or WebP.' }); return; }
+    if (file.size > 6 * 1024 * 1024) { this.pushToast({ tone: 'error', title: 'That image is too large', description: 'Use one under 6 MB.' }); return; }
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => this.setUI({ avSrc: fr.result, avNat: { w: img.naturalWidth, h: img.naturalHeight }, avZoom: 1, avX: 0, avY: 0 });
+      img.onerror = () => this.pushToast({ tone: 'error', title: "Couldn't read that image" });
+      img.src = fr.result;
+    };
+    fr.onerror = () => this.pushToast({ tone: 'error', title: "Couldn't read that file" });
+    fr.readAsDataURL(file);
+  }
+  avatarGeom() {
+    const ui = this.state.ui;
+    const ST = 260;
+    const nat = ui.avNat || { w: 1, h: 1 };
+    const base = ST / Math.min(nat.w, nat.h);
+    const scale = base * (ui.avZoom || 1);
+    const w = nat.w * scale; const h = nat.h * scale;
+    const maxX = Math.max(0, (w - ST) / 2); const maxY = Math.max(0, (h - ST) / 2);
+    const x = Math.max(-maxX, Math.min(maxX, ui.avX || 0));
+    const y = Math.max(-maxY, Math.min(maxY, ui.avY || 0));
+    return { ST, nat, scale, w, h, x, y };
+  }
+  avStart(e) {
+    const g = this.avatarGeom();
+    this._av = { px: e.clientX, py: e.clientY, x: g.x, y: g.y };
+    const move = (ev) => {
+      if (!this._av) return;
+      this.setUI({ avX: this._av.x + (ev.clientX - this._av.px), avY: this._av.y + (ev.clientY - this._av.py) });
+    };
+    const up = () => {
+      this._av = null;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+  saveAvatar() {
+    const ui = this.state.ui;
+    const u = this.avSubject();
+    if (!u) { this.closeDialog(); return; }
+    if (!ui.avSrc) { this.pushToast({ tone: 'error', title: 'Pick an image first' }); return; }
+    if (!ui.avNat) { u.avatar = ui.avSrc; this.closeDialog(); this.touch(); return; }
+    const g = this.avatarGeom();
+    const OUT = 192; const k = OUT / g.ST;
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = OUT; c.height = OUT;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, OUT, OUT);
+        ctx.drawImage(img, (OUT / 2 + g.x * k) - (g.w * k) / 2, (OUT / 2 + g.y * k) - (g.h * k) / 2, g.w * k, g.h * k);
+        u.avatar = c.toDataURL('image/jpeg', 0.82);
+        this.closeDialog();
+        this.touch();
+        this.pushToast({ tone: 'success', title: 'Picture saved', description: 'It shows on cards, comments, and mentions.' });
+      } catch (err) {
+        this.pushToast({ tone: 'error', title: "Couldn't save that crop", description: 'Try a different image.' });
+      }
+    };
+    img.src = ui.avSrc;
+  }
+  removeAvatar(userId, kind) {
+    const k = kind || this.state.ui.avKind || 'user';
+    const id = userId || this.state.ui.avUser;
+    const u = k === 'ws' ? this.S.workspaces[id] : this.S.users[id];
+    if (!u) return;
+    delete u.avatar;
+    this.setUI({ avSrc: null, avNat: null, avZoom: 1, avX: 0, avY: 0 });
+    this.touch();
+    this.pushToast({ title: 'Picture removed', description: k === 'ws' ? 'The workspace shows its first letter again.' : 'Initials are back.' });
+  }
+
+  /* ── workspaces ── */
+  switchWorkspace(id) {
+    if (!this.S.workspaces[id]) return;
+    this.S.currentWorkspaceId = id;
+    this.touch();
+    if (this.props.onWorkspace) this.props.onWorkspace(id);
+    this.go('/home');
+    this.pushToast({ title: 'Now in ' + this.S.workspaces[id].name });
+  }
+  openNewWorkspace() {
+    this.setUI({ nwName: '', nwTz: (this.S.workspaces[this.S.currentWorkspaceId] || {}).timezone || 'America/Los_Angeles' });
+    const build = () => ({
+      kind: 'newws', title: 'New workspace', width: 460,
+      description: 'A workspace holds its own boards, members, and invitations.',
+      fields: [
+        { type: 'text', label: 'Workspace name', value: this.state.ui.nwName || '', placeholder: 'Northlight Studio', onChange: (e) => { this.setUI({ nwName: e.target.value }); this.openDialog(build()); } },
+        { type: 'select', label: 'Time zone', value: this.state.ui.nwTz || 'America/Los_Angeles', options: ['America/Los_Angeles', 'America/Chicago', 'America/New_York', 'Europe/London', 'Europe/Berlin', 'Asia/Singapore', 'Australia/Sydney'].map((z) => ({ value: z, label: z.replace(/_/g, ' ') })), onChange: (v) => { this.setUI({ nwTz: v }); this.openDialog(build()); } },
+      ],
+      confirmLabel: 'Create workspace',
+      onConfirm: () => this.createWorkspace(),
+    });
+    this.openDialog(build());
+  }
+  openJobTitle(userId) {
+    const u = this.S.users[userId];
+    if (!u) return;
+    this.setUI({ jtValue: u.title || '' });
+    const build = () => ({
+      kind: 'jobtitle', title: u.id === this.S.session.userId ? 'Your job title' : u.name + "'s job title", width: 440,
+      description: 'Shown next to their name in pickers, members, and mentions.',
+      fields: [{ type: 'text', label: 'Job title', value: this.state.ui.jtValue || '', placeholder: 'Design lead', onChange: (e) => { this.setUI({ jtValue: e.target.value }); this.openDialog(build()); } }],
+      confirmLabel: 'Save title',
+      onConfirm: () => {
+        u.title = (this.state.ui.jtValue || '').trim();
+        this.closeDialog();
+        this.touch();
+        this.pushToast({ tone: 'success', title: 'Job title saved', description: u.name + ' · ' + (u.title || 'No title') });
+      },
+    });
+    this.openDialog(build());
+  }
+  createWorkspace() {
+    const T = this.T; const name = (this.state.ui.nwName || '').trim();
+    if (!name) { this.pushToast({ tone: 'error', title: 'Give the workspace a name' }); return; }
+    const id = T.uid('ws');
+    const meId = this.S.session.userId;
+    this.S.workspaces[id] = {
+      id, name, icon: name.slice(0, 1).toUpperCase(),
+      timezone: this.state.ui.nwTz || 'America/Los_Angeles',
+      defaultVisibility: 'workspace', ownerId: meId,
+      roles: { [meId]: 'owner' }, memberIds: [meId], taskSeq: 1,
+    };
+    this.S.currentWorkspaceId = id;
+    this.closeDialog();
+    this.touch();
+    this.go('/boards');
+    this.pushToast({ tone: 'success', title: name + ' created', description: 'You are the owner. Add a board to get started.' });
+  }
+  leaveWorkspace(id) {
+    const ws = this.S.workspaces[id]; const meId = this.S.session.userId;
+    if (!ws || ws.ownerId === meId) return;
+    this.openDialog({
+      kind: 'confirm', tone: 'danger', title: 'Leave ' + ws.name + '?',
+      description: 'You lose access to its boards. The owner can invite you back.',
+      confirmLabel: 'Leave workspace',
+      onConfirm: () => {
+        ws.memberIds = ws.memberIds.filter((x) => x !== meId);
+        delete ws.roles[meId];
+        Object.values(this.S.boards).forEach((b) => { if (b.wsId === id) b.memberIds = b.memberIds.filter((x) => x !== meId); });
+        if (this.S.currentWorkspaceId === id) {
+          const mine = Object.values(this.S.workspaces).filter((w) => w.memberIds.indexOf(meId) >= 0);
+          this.S.currentWorkspaceId = mine.length ? mine[0].id : null;
+        }
+        this.closeDialog();
+        this.touch();
+        this.go(this.S.currentWorkspaceId ? '/home' : '/settings/workspaces');
+        this.pushToast({ title: 'You left ' + ws.name });
+      },
+    });
+  }
+  acceptInvitation(invId) {
+    this.props.api.acceptInvitation({ invitationId: invId }).then(({ wsId }) => {
+      this.S.currentWorkspaceId = wsId;
+      if (this.props.onWorkspace) this.props.onWorkspace(wsId);
+      this.go('/home');
+      const ws = this.S.workspaces[wsId];
+      this.pushToast({ tone: 'success', title: 'You joined ' + (ws ? ws.name : 'the workspace') });
+    }).catch((err) => this.pushToast({ tone: 'error', title: "Couldn't join", description: errorText(err) }));
+  }
+  exportData() {
+    try {
+      const blob = new Blob([JSON.stringify(this.S, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'taskeni-' + (this.S.workspaces[this.S.currentWorkspaceId] || {}).name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      this.pushToast({ tone: 'success', title: 'Export downloaded', description: 'A JSON snapshot of this workspace.' });
+    } catch (e) {
+      this.pushToast({ tone: 'error', title: "Couldn't build the export", description: 'The workspace is too large to export in one file.' });
+    }
+  }
+
+  /* ───────── drag and drop ─────────
+     Pointer-driven rather than HTML5 native: native drag gives a pale ghost image,
+     no live reordering, and no control over motion. Here the lifted card is a fixed
+     overlay following the pointer, the gap it will land in is a real placeholder in
+     the column, and the cards it displaces move with a FLIP transition. */
+  reduceMotion() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+  pressStart(e, kind, id, listId) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest && e.target.closest('button, a, input, textarea, [role="menuitem"]')
+      && !e.currentTarget.contains(e.target.closest('[data-card], [data-list-handle]'))) { /* let controls win */ }
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    this._press = {
+      kind, id, listId, started: false, moved: 0,
+      startX: e.clientX, startY: e.clientY,
+      grabDX: e.clientX - r.left, grabDY: e.clientY - r.top,
+      w: r.width, h: r.height, origin: { left: r.left, top: r.top },
+      touch: e.pointerType !== 'mouse',
+    };
+    this._ptr = { x: e.clientX, y: e.clientY };
+    window.addEventListener('pointermove', this._onMove, { passive: false });
+    window.addEventListener('pointerup', this._onUp);
+    window.addEventListener('pointercancel', this._onCancel);
+    if (this._press.touch) {
+      /* Touch: hold before lifting, so a flick still scrolls the board. */
+      this._holdTimer = setTimeout(() => { if (this._press && !this._press.started) this.beginDrag(); }, 240);
+    }
+  }
+  beginDrag() {
+    const p = this._press; if (!p) return;
+    p.started = true;
+    document.body.classList.add('tk-dragging');
+    this.setState({
+      drag: {
+        kind: p.kind, id: p.id, active: true, listId: p.listId, index: null, dateISO: null,
+        x: this._ptr.x - p.grabDX, y: this._ptr.y - p.grabDY,
+        w: p.w, h: p.h, phase: 'drag',
+      },
+    });
+    this._raf = requestAnimationFrame(this._onFrame);
+  }
+  dragMove(e) {
+    const p = this._press; if (!p) return;
+    this._ptr = { x: e.clientX, y: e.clientY };
+    this._ptrMovedAt = Date.now();
+    const dist = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
+    if (!p.started) {
+      if (p.touch) { if (dist > 10) this.cancelPress(); return; }
+      if (dist < 4) return;
+      this.beginDrag();
+    }
+    e.preventDefault();
+    const d = this.state.drag; if (!d) return;
+    const next = { x: e.clientX - p.grabDX, y: e.clientY - p.grabDY };
+    const hit = this.hitTest(e.clientX, e.clientY, p);
+    const changed = hit.listId !== d.listId || hit.index !== d.index || hit.dateISO !== d.dateISO;
+    if (changed) this.snapshotCards();
+    this.setState({ drag: Object.assign({}, d, next, hit) });
+  }
+  hitTest(x, y, p) {
+    const el = document.elementFromPoint(x, y);
+    if (!el || !el.closest) return { listId: p.kind === 'task' ? this.state.drag.listId : null, index: this.state.drag.index, dateISO: null };
+    const dateEl = el.closest('[data-drop-date]');
+    if (dateEl && p.kind === 'task') return { listId: this.state.drag.listId, index: this.state.drag.index, dateISO: dateEl.getAttribute('data-drop-date') };
+    const listEl = el.closest('[data-drop-list]');
+    if (!listEl) return { listId: this.state.drag.listId, index: this.state.drag.index, dateISO: null };
+    const listId = listEl.getAttribute('data-drop-list');
+    if (p.kind === 'list') return { listId, index: null, dateISO: null };
+    const cards = Array.prototype.slice.call(listEl.querySelectorAll('[data-card]'))
+      .filter((c) => c.getAttribute('data-card') !== p.id);
+    let index = cards.length;
+    for (let i = 0; i < cards.length; i++) {
+      const r = cards[i].getBoundingClientRect();
+      if (y < r.top + r.height / 2) { index = i; break; }
+    }
+    return { listId, index, dateISO: null };
+  }
+  /* Edge auto-scroll: the board sideways, the page vertically. */
+  dragFrame() {
+    const p = this._press;
+    if (!p || !p.started) return;
+    if (Date.now() - (this._ptrMovedAt || 0) > 1400) { this._raf = requestAnimationFrame(this._onFrame); return; }
+    const board = document.querySelector('.tkboard');
+    const page = document.querySelector('.tkscroll.tkpage') || document.querySelector('main > .tkscroll');
+    const EDGE = 76; const RATE = 16;
+    if (board) {
+      const r = board.getBoundingClientRect();
+      if (this._ptr.x > r.right - EDGE) board.scrollLeft += RATE;
+      else if (this._ptr.x < r.left + EDGE) board.scrollLeft -= RATE;
+    }
+    const col = document.elementFromPoint(this._ptr.x, this._ptr.y);
+    const scroller = col && col.closest ? col.closest('[data-drop-list] .tkscroll') : null;
+    const vert = scroller || page;
+    if (vert) {
+      const r = vert.getBoundingClientRect();
+      if (this._ptr.y > r.bottom - EDGE) vert.scrollTop += RATE;
+      else if (this._ptr.y < r.top + EDGE) vert.scrollTop -= RATE;
+    }
+    this._raf = requestAnimationFrame(this._onFrame);
+  }
+  dragEnd() {
+    const p = this._press;
+    this.clearPressListeners();
+    if (!p) return;
+    if (!p.started) { this._press = null; return; }
+    const d = this.state.drag;
+    this._press = null;
+    if (!d) { document.body.classList.remove('tk-dragging'); return; }
+    const commit = () => {
+      document.body.classList.remove('tk-dragging');
+      this.setState({ drag: null });
+      if (d.kind === 'list') {
+        if (d.listId && d.listId !== d.id) this.dropListBefore(this.state.route.boardId, d.listId, d.id);
+        return;
+      }
+      const t = this.S.tasks[d.id];
+      if (!t) return;
+      if (d.dateISO) { this.rescheduleTask(t, d.dateISO); return; }
+      if (d.listId) this.moveTask(d.id, d.listId, d.index);
+    };
+    /* Settle: fly the lifted card into the gap it reserved, then commit. */
+    const slot = d.kind === 'task' ? document.querySelector('[data-placeholder="' + d.id + '"]') : null;
+    if (this.reduceMotion() || !slot) { commit(); return; }
+    const r = slot.getBoundingClientRect();
+    this.setState({ drag: Object.assign({}, d, { phase: 'settle', x: r.left, y: r.top }) });
+    setTimeout(commit, 190);
+  }
+  cancelPress() {
+    this.clearPressListeners();
+    if (this._press && this._press.started) document.body.classList.remove('tk-dragging');
+    this._press = null;
+    this.setState({ drag: null });
+  }
+  clearPressListeners() {
+    clearTimeout(this._holdTimer);
+    if (this._raf) cancelAnimationFrame(this._raf);
+    this._raf = null;
+    window.removeEventListener('pointermove', this._onMove);
+    window.removeEventListener('pointerup', this._onUp);
+    window.removeEventListener('pointercancel', this._onCancel);
+  }
+  /* FLIP — measure before the reorder, invert, then release. */
+  snapshotCards() {
+    const rects = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-card], [data-placeholder]'), (el) => {
+      const id = el.getAttribute('data-card') || 'ph:' + el.getAttribute('data-placeholder');
+      rects[id] = el.getBoundingClientRect();
+    });
+    this._rects = rects;
+  }
+  componentDidUpdate(prevProps) {
+    if (prevProps.data !== this.props.data) this.ingest();
+    /* FLIP — measure before the reorder, invert, then release. */
+    const prev = this._rects;
+    if (!prev) return;
+    this._rects = null;
+    if (this.reduceMotion()) return;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-card], [data-placeholder]'), (el) => {
+      const id = el.getAttribute('data-card') || 'ph:' + el.getAttribute('data-placeholder');
+      const was = prev[id];
+      if (!was) return;
+      const now = el.getBoundingClientRect();
+      const dx = was.left - now.left; const dy = was.top - now.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.style.transition = 'none';
+      el.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
+      requestAnimationFrame(() => {
+        el.style.transition = 'transform 230ms var(--ease-standard)';
+        el.style.transform = 'translate3d(0,0,0)';
+      });
+    });
+  }
+  /* A drag just happened, so the click that follows it should not open the task. */
+  guardClick(fn) {
+    return () => {
+      if (this._press && this._press.started) return;
+      if (this._justDragged) return;
+      fn();
+    };
+  }
+
+  /* ───────── view models ───────── */
+  labelsOf(t) {
+    const b = this.S.boards[t.boardId]; if (!b) return [];
+    return (t.labelIds || []).map((id) => b.labels.find((l) => l.id === id)).filter(Boolean).map((l) => ({ label: l.name, tone: l.tone }));
+  }
+  attSrc(a) { return a.url || null; }
+  cardVM(t) {
+    const T = this.T; const today = this.S.demoDate;
+    const items = (t.checklists || []).reduce((acc, c) => acc.concat(c.items), []);
+    const doneN = items.filter((i) => i.done).length;
+    const series = t.seriesId ? this.S.series[t.seriesId] : null;
+    const cover = t.coverAttachmentId ? (t.attachments || []).find((a) => a.id === t.coverAttachmentId) : null;
+    const coverSrc = cover ? this.attSrc(cover) : null;
+    const drag = this.state.drag;
+    return {
+      id: t.id, key: t.key, title: t.title, done: t.done,
+      labels: this.labelsOf(t),
+      assignees: (t.assigneeIds || []).map((id) => this.member(id)).filter(Boolean),
+      assignee: (t.assigneeIds || []).length ? this.member(t.assigneeIds[0]) : null,
+      priority: t.priority === 'none' ? null : t.priority,
+      due: t.dueDate ? T.dueLabel(t.dueDate, today) : null,
+      dueStatus: T.dueStatus(t.dueDate, today, t.done),
+      comments: (t.comments || []).length || null,
+      attachments: (t.attachments || []).length || null,
+      checklist: items.length ? doneN + '/' + items.length : null,
+      recurrence: series ? T.shortCadence(series.rule) : null,
+      cover: coverSrc ? 'url(' + coverSrc + ')' : null,
+      dragging: !!(drag && drag.kind === 'task' && drag.id === t.id),
+      isPlaceholder: !!(drag && drag.kind === 'task' && drag.active && drag.id === t.id),
+      showCard: !(drag && drag.kind === 'task' && drag.active && drag.id === t.id),
+      onOpen: this.guardClick(() => this.openTask(t)),
+      onToggle: () => this.toggleDone(t.id),
+      onPointerDown: (e) => this.pressStart(e, 'task', t.id, t.listId),
+      menu: this.taskMenu(t),
+      menuTrigger: this.el('IconButton', { icon: 'ellipsis', label: 'Task actions for ' + t.title, variant: 'secondary', size: 'sm' }),
+    };
+  }
+  taskMenu(t) {
+    const b = this.S.boards[t.boardId];
+    const lists = b.listOrder.map((id) => this.S.lists[id]).filter(Boolean);
+    return [
+      { section: 'Move to' },
+    ].concat(lists.map((l) => ({
+      label: l.name, icon: l.id === t.listId ? 'check' : 'arrow-right', disabled: l.id === t.listId,
+      onSelect: () => this.moveTask(t.id, l.id),
+    }))).concat([
+      { separator: true },
+      { label: t.done ? 'Mark incomplete' : 'Mark complete', icon: 'circle-check', onSelect: () => this.toggleDone(t.id) },
+      { label: 'Duplicate', icon: 'copy', onSelect: () => this.duplicateTask(t.id) },
+      { label: 'Save as template', icon: 'layout-grid', onSelect: () => this.saveTemplate(t) },
+      { label: 'Copy link', icon: 'link', onSelect: () => this.copyLink(t) },
+      { separator: true },
+      { label: 'Archive', icon: 'folder', onSelect: () => this.archiveTask(t.id) },
+      { label: 'Delete', icon: 'trash', tone: 'danger', onSelect: () => this.confirmDeleteTask(t) },
+    ]);
+  }
+  confirmDeleteTask(t) {
+    this.openDialog({
+      kind: 'confirm', tone: 'danger', title: 'Delete this task?',
+      description: t.key + ' — "' + t.title + '" will be removed for everyone on this board, along with its comments and files.',
+      confirmLabel: 'Delete task', onConfirm: () => this.deleteTask(t.id),
+    });
+  }
+  el(name, props, children) {
+    const NS = DS;
+    const C = NS[name] || (/^[a-z]/.test(name) ? name : null);
+    if (!C) return null;
+    return React.createElement(C, props, children);
+  }
+
+  boardVM() {
+    const T = this.T; const S = this.S; const r = this.state.route; const ui = this.state.ui;
+    const b = S.boards[r.boardId]; if (!b) return null;
+    const f = ui.filters || {};
+    const q = (ui.boardQ || '').trim().toLowerCase();
+    const all = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived && !(t.parentId && S.tasks[t.parentId] && !S.tasks[t.parentId].archived));
+    const pass = (t) => {
+      if (q && !(t.title.toLowerCase().indexOf(q) >= 0 || (t.description || '').toLowerCase().indexOf(q) >= 0 || t.key.toLowerCase().indexOf(q) >= 0)) return false;
+      if (f.assignees && f.assignees.length && !f.assignees.some((a) => (t.assigneeIds || []).indexOf(a) >= 0)) return false;
+      if (f.labels && f.labels.length && !f.labels.some((l) => (t.labelIds || []).indexOf(l) >= 0)) return false;
+      if (f.priority && f.priority.length && f.priority.indexOf(t.priority) < 0) return false;
+      if (f.done === 'open' && t.done) return false;
+      if (f.done === 'done' && !t.done) return false;
+      if (f.due === 'overdue' && !(t.dueDate && t.dueDate < S.demoDate && !t.done)) return false;
+      if (f.due === 'today' && t.dueDate !== S.demoDate) return false;
+      if (f.due === 'week' && !(t.dueDate && t.dueDate >= S.demoDate && t.dueDate <= T.addDays(S.demoDate, 7))) return false;
+      if (f.due === 'none' && t.dueDate) return false;
+      return true;
+    };
+    const shown = all.filter(pass);
+    const activeFilters = [];
+    (f.assignees || []).forEach((a) => activeFilters.push({ label: (S.users[a] || {}).name || a, onRemove: () => this.setFilter('assignees', (f.assignees || []).filter((x) => x !== a)) }));
+    (f.labels || []).forEach((l) => { const lb = b.labels.find((x) => x.id === l); if (lb) activeFilters.push({ label: lb.name, onRemove: () => this.setFilter('labels', (f.labels || []).filter((x) => x !== l)) }); });
+    (f.priority || []).forEach((p) => activeFilters.push({ label: 'Priority: ' + p, onRemove: () => this.setFilter('priority', (f.priority || []).filter((x) => x !== p)) }));
+    if (f.due && f.due !== 'any') activeFilters.push({ label: 'Due: ' + f.due, onRemove: () => this.setFilter('due', 'any') });
+    if (f.done && f.done !== 'any') activeFilters.push({ label: f.done === 'done' ? 'Completed' : 'Open', onRemove: () => this.setFilter('done', 'any') });
+
+    const drag = this.state.drag;
+    const lists = b.listOrder.map((lid) => {
+      const l = S.lists[lid]; if (!l) return null;
+      let inList = shown.filter((t) => t.listId === lid).sort((a, b2) => a.order - b2.order);
+      /* While a card is lifted, show the order it would land in — the placeholder is
+         the dragged card itself, moved to the target slot. */
+      if (drag && drag.kind === 'task' && drag.active && !drag.dateISO) {
+        inList = inList.filter((t) => t.id !== drag.id);
+        if (drag.listId === lid) {
+          const dt = S.tasks[drag.id];
+          if (dt) inList.splice(Math.max(0, Math.min(drag.index == null ? inList.length : drag.index, inList.length)), 0, dt);
+        }
+      }
+      const cards = inList.map((t) => this.cardVM(t));
+      const totalIn = all.filter((t) => t.listId === lid).length;
+      return {
+        id: lid, name: l.name, cards,
+        count: l.wipLimit ? totalIn + ' / ' + l.wipLimit : totalIn,
+        countColor: l.wipLimit && totalIn > l.wipLimit ? 'var(--text-danger)' : 'var(--text-tertiary)',
+        countTip: l.wipLimit ? (totalIn > l.wipLimit ? 'Over the limit of ' + l.wipLimit : 'Limit ' + l.wipLimit + ' tasks') : '',
+        isCompletion: b.completionListId === lid,
+        isOver: !!(drag && drag.active && !drag.dateISO && drag.listId === lid),
+        isListTarget: !!(drag && drag.kind === 'list' && drag.active && drag.listId === lid && drag.id !== lid),
+        editing: ui.editingList === lid,
+        showName: ui.editingList !== lid,
+        composing: ui.composerList === lid,
+        emptyVisible: cards.length === 0 && ui.composerList !== lid,
+        emptyText: totalIn === 0 ? 'No tasks in this list yet. Drag a card over, or create one to get the list started.' : 'No tasks match the current filters.',
+        addLabel: 'Add task to ' + l.name,
+        onAdd: () => this.setUI({ composerList: lid, composerText: '' }),
+        onComposerChange: (e) => this.setUI({ composerText: e.target.value }),
+        onComposerSave: () => {
+          const title = (this.state.ui.composerText || '').trim();
+          if (!title) { this.setUI({ composerList: null }); return; }
+          this.addTask(b.id, lid, title);
+          this.setUI({ composerText: '', composerList: lid });
+        },
+        onComposerCancel: () => this.setUI({ composerList: null, composerText: '' }),
+        onEditName: () => this.setUI({ editingList: lid, listNameDraft: l.name }),
+        onNameDraft: (e) => this.setUI({ listNameDraft: e.target.value }),
+        onSaveName: () => { const v = (this.state.ui.listNameDraft || '').trim(); if (v) this.renameList(lid, v); this.setUI({ editingList: null }); },
+        onCancelName: () => this.setUI({ editingList: null }),
+        onHandleDown: (e) => this.pressStart(e, 'list', lid, lid),
+        menuTrigger: this.el('IconButton', { icon: 'ellipsis', label: 'List options for ' + l.name, variant: 'subtle', size: 'sm' }),
+        menu: [
+          { label: 'Rename list', icon: 'pencil', onSelect: () => this.setUI({ editingList: lid, listNameDraft: l.name }) },
+          { label: 'Add task', icon: 'plus', onSelect: () => this.setUI({ composerList: lid, composerText: '' }) },
+          { label: l.wipLimit ? 'Task limit: ' + l.wipLimit : 'Set a task limit', icon: 'sliders-horizontal', onSelect: () => this.openWipLimit(l) },
+          { separator: true },
+          { label: 'Move list left', icon: 'chevron-left', disabled: b.listOrder.indexOf(lid) === 0, onSelect: () => this.moveList(b.id, lid, -1) },
+          { label: 'Move list right', icon: 'chevron-right', disabled: b.listOrder.indexOf(lid) === b.listOrder.length - 1, onSelect: () => this.moveList(b.id, lid, 1) },
+          { separator: true },
+          { label: b.completionListId === lid ? 'Completion list (current)' : 'Set as completion list', icon: 'circle-check', disabled: b.completionListId === lid, onSelect: () => { b.completionListId = lid; this.touch(); this.pushToast({ tone: 'success', title: 'Completion list set to ' + l.name, description: 'Moving a task here completes it. Moving it out reopens it.' }); } },
+          { separator: true },
+          { label: 'Archive list', icon: 'folder', tone: 'danger', disabled: b.listOrder.length <= 1, onSelect: () => this.archiveList(b.id, lid) },
+        ],
+      };
+    }).filter(Boolean);
+
+    return {
+      id: b.id, name: b.name,
+      description: b.description || 'Add a description so people know what belongs here.',
+      view: r.view, views: [
+        { id: 'board', label: 'Board', icon: 'columns-3' },
+        { id: 'list', label: 'List', icon: 'list' },
+        { id: 'calendar', label: 'Calendar', icon: 'calendar' },
+      ],
+      viewBoard: ['list', 'table', 'timeline'].indexOf(r.view) < 0, viewList: r.view === 'list', viewTable: r.view === 'table', viewTimeline: r.view === 'timeline', viewCalendar: false,
+      showSort: r.view === 'list' || r.view === 'table',
+      viewValue: ['list', 'table', 'timeline'].indexOf(r.view) >= 0 ? r.view : 'board',
+      viewOptions: [{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'table', label: 'Table' }, { value: 'timeline', label: 'Timeline' }],
+      table: r.view === 'table' ? this.tableVM(b, shown) : { columns: [], rows: [] },
+      tl: r.view === 'timeline' ? this.timelineVM(b, shown) : { days: [], rows: [], months: [] },
+      sort: this.sortControl(ui.boardSort || 'manual', [['manual', 'List order'], ['due', 'Due date'], ['priority', 'Priority'], ['title', 'Title'], ['updated', 'Recently updated']], (k) => this.setUI({ boardSort: k })),
+      lists,
+      listEmpty: shown.length === 0,
+      groups: lists.map((l) => ({
+        title: l.name, count: l.cards.length,
+        rows: (ui.boardSort || 'manual') === 'manual' ? l.cards : this.sortTasks(shown.filter((t) => t.listId === l.id), ui.boardSort).map((t) => this.cardVM(t)),
+        empty: l.cards.length === 0, emptyText: l.emptyText, onAdd: l.onAdd,
+      })),
+      members: b.memberIds.map((id) => this.member(id)).filter(Boolean),
+      memberOptions: (S.workspaces[b.wsId] || {}).memberIds.map((id) => this.member(id)).filter(Boolean),
+      labelOptions: b.labels.map((l) => ({ value: l.id, label: l.name })),
+      filterAssignees: f.assignees || [], filterLabels: f.labels || [],
+      filterPriority: f.priority || [], filterDue: f.due || 'any', filterDone: f.done || 'any',
+      activeFilters, hasFilters: activeFilters.length > 0,
+      countLabel: shown.length === all.length ? all.length + ' tasks' : shown.length + ' of ' + all.length + ' tasks',
+      editingName: ui.editingBoardName, showName: !ui.editingBoardName,
+      editingDesc: ui.editingBoardDesc, showDesc: !ui.editingBoardDesc,
+      icon: b.icon || 'columns-3',
+      onIcon: () => this.openBoardIcon(b),
+      onEditName: () => this.setUI({ editingBoardName: true, boardNameDraft: b.name }),
+      onNameDraft: (e) => this.setUI({ boardNameDraft: e.target.value }),
+      onSaveName: () => { const v = (this.state.ui.boardNameDraft || '').trim(); if (v) { b.name = v; this.touch(); } this.setUI({ editingBoardName: false }); },
+      onCancelName: () => this.setUI({ editingBoardName: false }),
+      onEditDesc: () => this.setUI({ editingBoardDesc: true, boardDescDraft: b.description || '' }),
+      onDescDraft: (e) => this.setUI({ boardDescDraft: e.target.value }),
+      onSaveDesc: () => { b.description = (this.state.ui.boardDescDraft || '').trim(); this.touch(); this.setUI({ editingBoardDesc: false }); },
+      onCancelDesc: () => this.setUI({ editingBoardDesc: false }),
+      onView: (v) => this.go('/b/' + b.id + '?view=' + v),
+      onNewTask: () => (r.view === 'list' ? this.openQuickAdd() : this.setUI({ composerList: b.listOrder[0], composerText: '' })),
+      onInvite: () => this.openBoardMembers(b),
+      onQuery: (v) => this.setUI({ boardQ: v }),
+      onClearQuery: () => this.setUI({ boardQ: '' }),
+      onFilterAssignees: (v) => this.setFilter('assignees', v),
+      onFilterLabels: (v) => this.setFilter('labels', v),
+      onFilterPriority: (v) => this.setFilter('priority', v),
+      onFilterDue: (v) => this.setFilter('due', v),
+      onFilterDone: (v) => this.setFilter('done', v),
+      onClearFilters: () => this.setUI({ filters: {} }),
+      hasSaved: (b.savedFilters || []).length > 0,
+      savedTrigger: this.el('Button', { variant: 'secondary', size: 'sm', iconLeft: 'star', iconRight: 'chevron-down' }, 'Saved filters'),
+      savedMenu: [{ section: 'Apply' }].concat((b.savedFilters || []).map((sf) => ({ label: sf.name, icon: 'funnel', onSelect: () => this.setUI({ filters: JSON.parse(JSON.stringify(sf.filters || {})), boardQ: sf.q || '' }) }))).concat([{ separator: true }, { section: 'Remove' }]).concat((b.savedFilters || []).map((sf) => ({ label: sf.name, icon: 'trash', tone: 'danger', onSelect: () => { b.savedFilters = b.savedFilters.filter((x) => x.id !== sf.id); this.touch(); this.pushToast({ title: sf.name + ' removed' }); } }))),
+      onSaveFilter: () => {
+        if (!activeFilters.length && !q) { this.pushToast({ title: 'Pick at least one filter first' }); return; }
+        this.setUI({ sfName: '' });
+        const build = () => ({ kind: 'savefilter', title: 'Save filter', width: 400, description: 'Everyone on this board can apply it from Saved filters.', fields: [{ type: 'text', label: 'Name', placeholder: 'My open bugs', value: this.state.ui.sfName || '', onChange: (e) => { this.setUI({ sfName: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }], confirmLabel: 'Save filter', onConfirm: () => { const n = (this.state.ui.sfName || '').trim(); if (!n) { this.pushToast({ tone: 'error', title: 'Name the filter' }); return; } b.savedFilters = (b.savedFilters || []).concat([{ id: this.T.uid('sf'), name: n, filters: JSON.parse(JSON.stringify(f)), q: ui.boardQ || '', ownerId: this.S.session.userId }]); this.closeDialog(); this.touch(); this.pushToast({ tone: 'success', title: n + ' saved' }); } });
+        this.openDialog(build());
+      },
+      filterTrigger: this.el('Button', { variant: activeFilters.length ? 'primary' : 'secondary', size: 'sm', iconLeft: 'funnel' }, activeFilters.length ? 'Filters · ' + activeFilters.length : 'Filter'),
+      visTrigger: this.el('Tag', { tone: b.visibility === 'private' ? 'gray' : 'teal', size: 'sm', icon: b.visibility === 'private' ? 'lock' : 'users' }, b.visibility === 'private' ? 'Private board' : 'Workspace visible'),
+      visMenu: [
+        { section: 'Who can see this board' },
+        { label: 'Everyone in the workspace', icon: b.visibility === 'workspace' ? 'check' : 'users', onSelect: () => { b.visibility = 'workspace'; this.touch(); this.pushToast({ tone: 'success', title: 'Board is visible to the workspace' }); } },
+        { label: 'Only added members', icon: b.visibility === 'private' ? 'check' : 'lock', onSelect: () => { b.visibility = 'private'; this.touch(); this.pushToast({ tone: 'success', title: 'Board is private', description: 'Only the ' + b.memberIds.length + ' members added here can see its tasks.' }); } },
+      ],
+      settingsTrigger: this.el('IconButton', { icon: 'sliders-horizontal', label: 'Board settings', variant: 'secondary', size: 'sm' }),
+      settingsMenu: [
+        { label: 'Rename board', icon: 'pencil', onSelect: () => this.setUI({ editingBoardName: true, boardNameDraft: b.name }) },
+        { label: 'Edit description', icon: 'pencil', onSelect: () => this.setUI({ editingBoardDesc: true, boardDescDraft: b.description || '' }) },
+        { label: 'Board icon', icon: b.icon || 'columns-3', onSelect: () => this.openBoardIcon(b) },
+        { label: 'Board members', icon: 'users', onSelect: () => this.openBoardMembers(b) },
+        { label: 'Archived items', icon: 'folder', onSelect: () => this.openArchived(b) },
+        { label: 'Labels', icon: 'tag', onSelect: () => this.openLabelEditor(b) },
+        { label: 'Custom fields', icon: 'sliders-horizontal', onSelect: () => this.openCustomFields(b) },
+        { label: 'Task templates' + ((b.templates || []).length ? ' (' + b.templates.length + ')' : ''), icon: 'layout-grid', onSelect: () => this.openTemplates(b) },
+        { label: b.completionListId && S.lists[b.completionListId] ? 'Completion list: ' + S.lists[b.completionListId].name : 'Set a completion list', icon: 'circle-check', onSelect: () => this.openCompletionPicker(b) },
+        { separator: true },
+        { label: 'Add list', icon: 'plus', onSelect: () => this.setUI({ addingList: true, newListName: '' }) },
+        { label: 'Duplicate board', icon: 'copy', onSelect: () => this.openDuplicateBoard(b) },
+        { separator: true },
+        { label: 'Archive board', icon: 'folder', tone: 'danger', onSelect: () => this.openDialog({ kind: 'confirm', tone: 'danger', title: 'Archive this board?', description: b.name + ' leaves the boards list. You can restore it from All boards → Archived.', confirmLabel: 'Archive board', onConfirm: () => this.archiveBoard(b.id) }) },
+      ],
+      addingList: !!ui.addingList, notAddingList: !ui.addingList,
+      onAddList: () => this.setUI({ addingList: true, newListName: '' }),
+      onNewListName: (e) => this.setUI({ newListName: e.target.value }),
+      onAddListSave: () => { const v = (this.state.ui.newListName || '').trim(); if (v) this.addList(b.id, v); this.setUI({ addingList: false, newListName: '' }); },
+      onAddListCancel: () => this.setUI({ addingList: false, newListName: '' }),
+    };
+  }
+  setFilter(key, value) {
+    const f = Object.assign({}, this.state.ui.filters || {});
+    f[key] = value;
+    this.setUI({ filters: f });
+  }
+  openBoardMembers(b) {
+    const T = this.T; const S = this.S; const ws = S.workspaces[b.wsId]; const me = this.me;
+    const myRole = T.roleOf(S, me.id); const canManage = myRole === 'owner' || myRole === 'admin' || b.creatorId === me.id || b.memberIds.indexOf(me.id) >= 0;
+    const isGuest = (id) => (ws.roles || {})[id] === 'guest';
+    const row = (id, extra) => { const u = S.users[id]; return Object.assign({ name: u.name, src: u.avatar || null, color: u.color, meta: (u.title ? u.title + ' · ' : '') + u.email, hasBadge: false, hasAction: false, hasAction2: false, actionVariant: 'secondary' }, extra); };
+    const inviteUrl = (inv) => this.inviteLink(inv);
+    const sendInvite = () => {
+      const email = (this.state.ui.bmEmail || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { this.pushToast({ tone: 'error', title: 'Enter a valid email address' }); return; }
+      const u = Object.values(S.users).find((x) => (x.email || '').toLowerCase() === email);
+      if (u && ws.memberIds.indexOf(u.id) >= 0) {
+        if (b.memberIds.indexOf(u.id) < 0) b.memberIds = b.memberIds.concat([u.id]);
+        this.setUI({ bmEmail: '' }); this.touch(); this.openDialog(build());
+        this.pushToast({ tone: 'success', title: u.name + ' added to ' + b.name }); return;
+      }
+      if (S.invitations.some((i) => i.boardId === b.id && i.email === email && i.status === 'pending')) { this.pushToast({ title: email + ' is already invited' }); return; }
+      this.addInvite({ wsId: ws.id, boardId: b.id, email, role: 'guest' });
+      this.setUI({ bmEmail: '' }); this.touch(); this.openDialog(build());
+      this.pushToast({ tone: 'success', title: 'Invitation sent to ' + email, description: 'They join as a guest with access to ' + b.name + ' only.' });
+    };
+    const build = () => {
+      const on = b.memberIds.filter((id) => S.users[id]);
+      const pending = S.invitations.filter((i) => i.boardId === b.id && i.status === 'pending');
+      const others = ws.memberIds.filter((id) => on.indexOf(id) < 0 && S.users[id] && !isGuest(id));
+      const groups = [{
+        title: 'On this board', count: String(on.length), isEmpty: !on.length, empty: 'No one yet.',
+        rows: on.map((id) => row(id, {
+          hasBadge: isGuest(id) || id === b.creatorId, badge: isGuest(id) ? 'Guest' : 'Creator', badgeTone: isGuest(id) ? 'blue' : 'gray',
+          hasAction: canManage && id !== b.creatorId, action: 'Remove', actionVariant: 'subtle',
+          onAction: () => { b.memberIds = b.memberIds.filter((x) => x !== id); this.touch(); this.openDialog(build()); this.pushToast({ title: S.users[id].name + ' removed from ' + b.name }); },
+        })),
+      }];
+      if (pending.length) groups.push({
+        title: 'Invited', count: String(pending.length), isEmpty: false,
+        rows: pending.map((i) => ({ name: i.email, src: null, color: 'gray', meta: 'Guest · expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))), hasBadge: false, hasAction2: canManage, action2: 'Revoke', onAction2: () => { i.status = 'revoked'; this.touch(); this.openDialog(build()); },
+          hasAction: true, action: 'Copy link', actionVariant: 'secondary',
+          onAction: () => { const done = () => this.pushToast({ tone: 'success', title: 'Invite link copied' }); if (navigator.clipboard) navigator.clipboard.writeText(inviteUrl(i)).then(done, done); else done(); } })),
+      });
+      if (canManage) groups.push({
+        title: 'Add from workspace', count: String(others.length), isEmpty: !others.length, empty: 'Everyone in the workspace is already on this board.',
+        rows: others.map((id) => row(id, { hasAction: true, action: 'Add', actionVariant: 'secondary', onAction: () => { b.memberIds = b.memberIds.concat([id]); this.touch(); this.openDialog(build()); } })),
+      });
+      return {
+        kind: 'members', title: 'Board members', width: 520,
+        description: b.visibility === 'private' ? 'This board is private. Only the people on it can open its tasks.' : 'Everyone in the workspace can open this board. People on it get notified about its tasks.',
+        fields: [{ type: 'people', groups, canInvite: canManage, inviteValue: this.state.ui.bmEmail || '', onInviteInput: (e) => { this.setUI({ bmEmail: e.target.value }); setTimeout(() => this.openDialog(build()), 0); }, onInvite: sendInvite }],
+        confirmLabel: 'Done', onConfirm: () => this.closeDialog(),
+      };
+    };
+    this.setUI({ bmEmail: '' });
+    this.openDialog(build());
+  }
+  openLabelEditor(b) {
+    const build = () => ({
+      kind: 'labels', title: 'Board labels', width: 460,
+      description: 'Labels are shared by every task on this board. Clear a name to delete that label.',
+      fields: b.labels.map((l, i) => ({
+        type: 'text', label: 'Label ' + (i + 1), value: l.name,
+        onChange: (e) => { l.name = e.target.value; this.touch(); this.openDialog(build()); },
+      })).concat([{ type: 'text', label: 'Add a label', value: this.state.ui.newLabel || '', placeholder: 'Label name', onChange: (e) => { this.setUI({ newLabel: e.target.value }); this.openDialog(build()); } }]),
+      confirmLabel: 'Save labels',
+      onConfirm: () => {
+        const v = (this.state.ui.newLabel || '').trim();
+        if (v) b.labels = b.labels.concat([{ id: this.T.uid('lb'), name: v, tone: this.T.LABEL_TONES[b.labels.length % this.T.LABEL_TONES.length] }]);
+        const gone = b.labels.filter((l) => !l.name.trim()).map((l) => l.id);
+        if (gone.length) {
+          b.labels = b.labels.filter((l) => l.name.trim());
+          Object.values(this.S.tasks).forEach((t) => { t.labelIds = (t.labelIds || []).filter((x) => gone.indexOf(x) < 0); });
+        }
+        this.setUI({ newLabel: '' });
+        this.closeDialog();
+        this.touch();
+        this.pushToast({ tone: 'success', title: 'Labels saved' });
+      },
+    });
+    this.openDialog(build());
+  }
+  openCompletionPicker(b) {
+    const build = () => ({
+      kind: 'completion', title: 'Completion list', width: 460,
+      description: 'Moving a task into this list marks it complete. Moving it out reopens it.',
+      fields: [{
+        type: 'select', label: 'Completion list', value: b.completionListId || '',
+        options: b.listOrder.map((id) => ({ value: id, label: this.S.lists[id].name })),
+        onChange: (v) => { b.completionListId = v; this.touch(); this.openDialog(build()); },
+      }],
+      confirmLabel: 'Done', onConfirm: () => this.closeDialog(),
+    });
+    this.openDialog(build());
+  }
+  openDuplicateBoard(b) {
+    this.openDialog({
+      kind: 'duplicate', title: 'Duplicate ' + b.name, width: 480,
+      description: 'Choose what the copy should contain. Copied tasks get new identifiers, and comment history is never copied.',
+      footerButtons: [
+        { label: 'Cancel', variant: 'subtle', onClick: () => this.closeDialog() },
+        { label: 'Structure only', variant: 'secondary', onClick: () => this.duplicateBoard(b.id, false) },
+        { label: 'Include tasks', variant: 'primary', onClick: () => this.duplicateBoard(b.id, true) },
+      ],
+    });
+  }
+  openQuickAdd() {
+    const boards = this.T.visibleBoards(this.S, this.S.session.userId).filter((b) => !b.archived);
+    if (!boards.length) { this.pushToast({ title: 'Create a board first', description: 'Tasks live on a board.' }); return; }
+    const pick = this.S.boards[this.state.route.boardId] || boards[0];
+    this.setUI({ qaBoard: pick.id, qaList: pick.listOrder[0], qaTitle: '', qaAssignees: [], qaDue: '' });
+    const build = () => {
+      const bd = this.S.boards[this.state.ui.qaBoard] || pick;
+      return {
+        kind: 'quickadd', title: 'New task', width: 480,
+        fields: [
+          { type: 'text', label: 'Title', value: this.state.ui.qaTitle || '', placeholder: 'What needs doing?', onChange: (e) => { this.setUI({ qaTitle: e.target.value }); this.openDialog(build()); } },
+          { type: 'select', label: 'Board', value: bd.id, options: boards.map((x) => ({ value: x.id, label: x.name })), onChange: (v) => { this.setUI({ qaBoard: v, qaList: this.S.boards[v].listOrder[0] }); this.openDialog(build()); } },
+          { type: 'select', label: 'List', value: this.state.ui.qaList || bd.listOrder[0], options: bd.listOrder.map((id) => ({ value: id, label: this.S.lists[id].name })), onChange: (v) => { this.setUI({ qaList: v }); this.openDialog(build()); } },
+          { type: 'members', label: 'Assignees', value: this.state.ui.qaAssignees || [], members: bd.memberIds.map((id) => this.member(id)).filter(Boolean), placeholder: 'Nobody yet', onChange: (v) => { this.setUI({ qaAssignees: v }); this.openDialog(build()); } },
+          { type: 'text', label: 'Due date', value: this.state.ui.qaDue || '', placeholder: 'YYYY-MM-DD', hint: 'Optional. Leave empty for no date.', onChange: (e) => { this.setUI({ qaDue: e.target.value }); this.openDialog(build()); } },
+        ],
+        confirmLabel: 'Create task',
+        onConfirm: () => {
+          const title = (this.state.ui.qaTitle || '').trim();
+          if (!title) return;
+          const listId = this.state.ui.qaList || bd.listOrder[0];
+          const due = /^\d{4}-\d{2}-\d{2}$/.test(this.state.ui.qaDue || '') ? this.state.ui.qaDue : null;
+          const id = this.addTask(bd.id, listId, title, true, { assigneeIds: this.state.ui.qaAssignees || [], dueDate: due });
+          this.closeDialog();
+          this.touch();
+          this.pushToast({ tone: 'success', title: 'Task created', description: this.S.tasks[id].key + ' in ' + this.S.lists[listId].name });
+        },
+      };
+    };
+    this.openDialog(build());
+  }
+
+  /* ───────── checklists ───────── */
+  addChecklist(t) {
+    t.checklists = (t.checklists || []).concat([{ id: this.T.uid('cl'), title: 'Checklist ' + ((t.checklists || []).length + 1), items: [] }]);
+    this.logAct(t, 'added a checklist');
+    this.touch();
+  }
+  /* ───────── comments ───────── */
+  mentionsIn(body) {
+    const names = Object.values(this.S.users).map((u) => ({ u, first: u.name.split(' ')[0] }));
+    return names.filter((n) => new RegExp('@' + n.first + '\\b', 'i').test(body)).map((n) => n.u);
+  }
+  postComment(t) {
+    const body = (this.state.ui.newComment || '').trim();
+    if (!body) return;
+    const meId = this.S.session.userId;
+    t.comments = (t.comments || []).concat([{ id: this.T.uid('c'), authorId: meId, body, createdAt: Date.now(), editedAt: null }]);
+    if ((t.followers || []).indexOf(meId) < 0) t.followers = (t.followers || []).concat([meId]);
+    const mentioned = this.mentionsIn(body);
+    mentioned.forEach((u) => { if (u.id !== meId) this.notify(u.id, 'mention', t, 'mentioned you on'); });
+    (t.followers || []).forEach((id) => { if (id !== meId && !mentioned.some((m) => m.id === id)) this.notify(id, 'comment', t, 'commented on'); });
+    t.updatedAt = Date.now();
+    this.setUI({ newComment: '' });
+    this.touch();
+    this.pushToast({ tone: 'success', title: 'Comment posted', description: mentioned.length ? 'Notified ' + mentioned.map((m) => m.name.split(' ')[0]).join(', ') : undefined });
+  }
+  notify(userId, kind, t, text) {
+    this.S.notifications = [{ id: this.T.uid('n'), userId, kind, taskId: t.id, boardId: t.boardId, actorId: this.S.session.userId, text, at: Date.now(), read: false }].concat(this.S.notifications);
+  }
+  /* ───────── attachments ───────── */
+  pickFiles() { const el = document.getElementById('tk-file-input'); if (el) el.click(); }
+  uploadFiles(t, files) {
+    const T = this.T;
+    Array.from(files).forEach((f) => {
+      const id = T.uid('f');
+      const a = { id, name: f.name, mime: f.type, size: f.size, uploaderId: this.S.session.userId, uploadedAt: Date.now(), progress: 5, storage: null, error: null, url: URL.createObjectURL(f) };
+      t.attachments = (t.attachments || []).concat([a]);
+      this._uploads[id] = { taskId: t.id, att: a, file: f };
+      this.setState((s) => ({ rev: s.rev + 1 }));
+      this.readInto(t, a, f);
+    });
+  }
+  /* Upload one file to Convex storage with progress, then attach it to the task. */
+  readInto(t, a, f) {
+    const MAX = 50 * 1024 * 1024;
+    a.error = null; a.progress = 5;
+    if (f.size > MAX) { a.progress = null; a.error = 'Files can be up to 50 MB.'; this.setState((s) => ({ rev: s.rev + 1 })); return; }
+    const bump = () => this.setState((s) => ({ rev: s.rev + 1 }));
+    const fail = (msg) => { a.progress = null; a.error = msg; bump(); };
+    this.props.api.generateUploadUrl().then((url) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+      xhr.setRequestHeader('Content-Type', f.type || 'application/octet-stream');
+      xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) { a.progress = Math.max(5, Math.round((ev.loaded / ev.total) * 92)); bump(); } };
+      xhr.onerror = () => fail("Couldn't upload this file. Check your connection and retry.");
+      xhr.onload = () => {
+        let storageId = null;
+        try { storageId = JSON.parse(xhr.responseText).storageId; } catch (e) { storageId = null; }
+        if (xhr.status >= 300 || !storageId) { fail("Couldn't upload this file."); return; }
+        a.storageId = storageId; a.progress = 100; bump();
+        setTimeout(() => {
+          a.progress = null;
+          delete this._uploads[a.id];
+          const live = this.S.tasks[t.id] || t;
+          if (!(live.attachments || []).some((x) => x.id === a.id)) live.attachments = (live.attachments || []).concat([a]);
+          this.logAct(live, 'attached ' + a.name);
+          this.touch();
+          this.pushToast({ tone: 'success', title: 'Uploaded ' + a.name });
+        }, 260);
+      };
+      xhr.send(f);
+    }).catch((err) => fail(errorText(err)));
+  }
+  removeAttachment(t, a) {
+    t.attachments = (t.attachments || []).filter((x) => x.id !== a.id);
+    if (t.coverAttachmentId === a.id) t.coverAttachmentId = null;
+    delete this._uploads[a.id];
+    this.logAct(t, 'removed ' + a.name);
+    this.touch();
+    this.pushToast({ title: 'Attachment removed', description: a.name });
+  }
+  openPreview(t, a) {
+    this.setUI({ previewTask: t.id, previewId: a.id, zoom: 1, previewText: null });
+    const kind = this.T.fileKind(a.name, a.mime);
+    if (kind === 'text') {
+      const src = this.attSrc(a);
+      if (src && src.indexOf('data:') === 0) {
+        try { this.setUI({ previewText: decodeURIComponent(escape(atob(src.split(',')[1]))) }); } catch (e) { this.setUI({ previewText: null }); }
+      } else if (src) {
+        fetch(src).then((r) => r.text()).then((txt) => this.setUI({ previewText: txt })).catch(() => this.setUI({ previewText: 'Could not read this file.' }));
+      }
+    }
+  }
+  stepPreview(delta) {
+    const t = this.S.tasks[this.state.ui.previewTask]; if (!t) return;
+    const list = t.attachments || [];
+    const i = list.findIndex((a) => a.id === this.state.ui.previewId);
+    const n = list[(i + delta + list.length) % list.length];
+    if (n) this.openPreview(t, n);
+  }
+  downloadAttachment(a) {
+    const src = this.attSrc(a);
+    if (!src) { this.pushToast({ tone: 'error', title: "This file isn't available", description: 'The upload may not have finished.' }); return; }
+    // Storage URLs are cross-origin, so fetch the bytes to keep the original file name.
+    fetch(src).then((r) => r.blob()).then((blob) => {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = a.name;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }).catch(() => window.open(src, '_blank', 'noopener'));
+  }
+  /* ───────── recurrence ───────── */
+  openSeriesEditor(t) {
+    const T = this.T;
+    const s = t.seriesId ? this.S.series[t.seriesId] : null;
+    const rule = s ? JSON.parse(JSON.stringify(s.rule)) : {
+      freq: 'weekly', interval: 1, unit: 'week', weekdays: [T.fromISO(t.dueDate || this.S.demoDate).getDay()],
+      monthDay: T.fromISO(t.dueDate || this.S.demoDate).getDate(),
+      startDate: t.dueDate || this.S.demoDate, time: t.dueTime || '09:00', end: { type: 'never' },
+    };
+    this.setUI({ recOpen: true, recTaskId: t.id, recRule: rule });
+  }
+  recRule() { return this.state.ui.recRule || {}; }
+  setRule(patch) { this.setUI({ recRule: Object.assign({}, this.state.ui.recRule || {}, patch) }); }
+  saveSeries() {
+    const T = this.T;
+    const t = this.S.tasks[this.state.ui.recTaskId]; if (!t) return;
+    const rule = this.state.ui.recRule;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rule.startDate || '')) { this.pushToast({ tone: 'error', title: 'Check the start date', description: 'Use the YYYY-MM-DD format.' }); return; }
+    if (t.seriesId && this.S.series[t.seriesId]) {
+      const s = this.S.series[t.seriesId];
+      s.rule = rule; s.ended = false;
+      this.logAct(t, 'changed the recurring schedule for this and future occurrences');
+      this.setUI({ recOpen: false });
+      this.touch();
+      this.pushToast({ tone: 'success', title: 'Schedule updated', description: T.summarizeRule(rule) });
+      return;
+    }
+    const id = T.uid('s');
+    this.S.series[id] = {
+      id, boardId: t.boardId, listId: t.listId, rule,
+      template: {
+        title: t.title, description: t.description, assigneeIds: (t.assigneeIds || []).slice(),
+        labelIds: (t.labelIds || []).slice(), priority: t.priority,
+        checklists: (t.checklists || []).map((c) => ({ title: c.title, items: c.items.map((i) => ({ text: i.text })) })),
+      },
+      paused: false, ended: false, skipped: [], generated: {}, createdAt: Date.now(), createdBy: this.S.session.userId,
+    };
+    t.seriesId = id;
+    t.occurrenceDate = t.dueDate || rule.startDate;
+    if (!t.dueDate) t.dueDate = rule.startDate;
+    this.S.series[id].generated[t.occurrenceDate] = t.id;
+    this.logAct(t, 'made this task recurring');
+    this.setUI({ recOpen: false });
+    this.touch();
+    this.pushToast({ tone: 'success', title: 'Recurring schedule added', description: T.summarizeRule(rule) + '. Each occurrence is a separate task.' });
+  }
+  /* ───────── scoped edits on an occurrence ───────── */
+  scopedEdit(t, patch, tplPatch, label) {
+    if (!t.seriesId || !this.S.series[t.seriesId]) { this.patchTask(t.id, patch, label); return; }
+    this.openDialog({
+      kind: 'scope', title: 'Change this occurrence or the series?', width: 480,
+      description: 'This task repeats. Choose how far the change should reach.',
+      footerButtons: [
+        { label: 'Cancel', variant: 'subtle', onClick: () => this.closeDialog() },
+        { label: 'This occurrence', variant: 'secondary', onClick: () => { this.closeDialog(); this.patchTask(t.id, patch, label + ' (this occurrence)'); } },
+        { label: 'This and future', variant: 'primary', onClick: () => {
+          const s = this.S.series[t.seriesId];
+          Object.assign(s.template, tplPatch || patch);
+          this.closeDialog();
+          this.patchTask(t.id, patch, label + ' (this and future occurrences)');
+          this.pushToast({ tone: 'success', title: 'Series template updated', description: 'Future occurrences will be created with this change. Existing ones are untouched.' });
+        } },
+      ],
+    });
+  }
+  rescheduleTask(t, iso) {
+    const T = this.T;
+    const span = t.startDate && t.dueDate ? T.fromISO(t.dueDate).getTime() - T.fromISO(t.startDate).getTime() : null;
+    const apply = () => {
+      if (span != null) {
+        t.startDate = iso;
+        t.dueDate = T.toISO(new Date(T.fromISO(iso).getTime() + span));
+      } else {
+        t.dueDate = iso;
+      }
+      this.logAct(t, 'moved the due date to ' + T.fmtLong(t.dueDate));
+      this.touch();
+      this.pushToast({ tone: 'success', title: 'Rescheduled to ' + T.fmtLong(t.dueDate) });
+    };
+    if (t.seriesId && this.S.series[t.seriesId]) {
+      this.openDialog({
+        kind: 'scope', title: 'Reschedule this occurrence or the series?', width: 500,
+        description: 'This task comes from a recurring schedule. Moving one occurrence leaves the rest alone.',
+        footerButtons: [
+          { label: 'Cancel', variant: 'subtle', onClick: () => this.closeDialog() },
+          { label: 'This occurrence', variant: 'secondary', onClick: () => { this.closeDialog(); apply(); } },
+          { label: 'This and future', variant: 'primary', onClick: () => {
+            const s = this.S.series[t.seriesId];
+            s.rule = Object.assign({}, s.rule, { startDate: iso, monthDay: T.fromISO(iso).getDate(), weekdays: s.rule.weekdays && s.rule.weekdays.length ? [T.fromISO(iso).getDay()] : s.rule.weekdays });
+            this.closeDialog();
+            apply();
+                  this.touch();
+            this.pushToast({ tone: 'success', title: 'Series moved', description: this.T.summarizeRule(s.rule) });
+          } },
+        ],
+      });
+      return;
+    }
+    apply();
+  }
+
+  /* ───────── view model: task detail ───────── */
+  taskVM() {
+    const T = this.T; const S = this.S; const r = this.state.route; const ui = this.state.ui;
+    const inPlaceId = ui.openTaskId && S.tasks[ui.openTaskId] ? ui.openTaskId : null;
+    const routeId = r.name === 'board' && r.taskId ? r.taskId : null;
+    const openId = routeId || inPlaceId;
+    const open = !!openId;
+    const t = openId ? S.tasks[openId] : null;
+    const width = this.state.w < 768 ? '100%' : Math.min(760, this.state.w - 120);
+    const base = {
+      open, width, missing: open && !t, exists: !!t, key: t ? t.key : '',
+      crumb: '', title: '', checklists: [], comments: [], attachments: [], activity: [],
+      memberOptions: [], assigneeIds: [], assigneeKey: 'none', assigneeRows: [], labelOptions: [], labelIds: [], tabs: [],
+      onClose: () => { if (routeId) this.go('/b/' + (r.boardId || '')); else this.setUI({ openTaskId: null }); },
+      missingAction: this.el('Button', { variant: 'secondary', onClick: () => { if (routeId) this.go('/b/' + (r.boardId || '')); else this.setUI({ openTaskId: null }); } }, 'Back to the board'),
+      headerActions: null,
+    };
+    if (!t) return base;
+    const b = S.boards[t.boardId];
+    const list = S.lists[t.listId];
+    const ws = S.workspaces[b.wsId];
+    const creator = S.users[t.createdBy] || { name: 'Someone', color: 'gray' };
+    const series = t.seriesId ? S.series[t.seriesId] : null;
+    const tab = ui.taskTab || 'overview';
+    const dueD = t.dueDate ? T.fromISO(t.dueDate) : T.fromISO(S.demoDate);
+    const startD = t.startDate ? T.fromISO(t.startDate) : T.fromISO(S.demoDate);
+    const dueY = ui.dueY != null ? ui.dueY : dueD.getFullYear();
+    const dueM = ui.dueM != null ? ui.dueM : dueD.getMonth();
+    const stY = ui.stY != null ? ui.stY : startD.getFullYear();
+    const stM = ui.stM != null ? ui.stM : startD.getMonth();
+    const inMonth = (iso, y, m) => iso && T.fromISO(iso).getFullYear() === y && T.fromISO(iso).getMonth() === m;
+    const todayD = T.fromISO(S.demoDate);
+
+    return Object.assign(base, {
+      crumb: b.name + ' · ' + (list ? list.name : 'No list'),
+      title: t.title,
+      editingTitle: !!ui.editingTitle, showTitle: !ui.editingTitle,
+      onEditTitle: () => this.setUI({ editingTitle: true, titleDraft: t.title }),
+      onTitleDraft: (e) => this.setUI({ titleDraft: e.target.value }),
+      onSaveTitle: () => {
+        const v = (this.state.ui.titleDraft || '').trim();
+        this.setUI({ editingTitle: false });
+        if (v && v !== t.title) this.scopedEdit(t, { title: v }, { title: v }, 'renamed this task');
+      },
+      onCancelTitle: () => this.setUI({ editingTitle: false }),
+      creatorName: creator.name, creatorColor: creator.color,
+      byline: creator.name + ' created this on ' + T.fmtLong(T.toISO(new Date(t.createdAt))) + ' · updated ' + T.relTime(t.updatedAt, this.nowMs()),
+      isOccurrence: !!series,
+      seriesNote: series ? (series.paused ? 'Paused series · ' : '') + T.summarizeRule(series.rule) + (t.occurrenceDate ? ' · this occurrence is ' + T.fmtLong(t.occurrenceDate) : '') + '. Completing, rescheduling, or deleting this one does not change the rest.' : '',
+      onOpenSeries: () => this.openSeriesEditor(t),
+      memberOptions: ws.memberIds.filter((id) => b.visibility === 'workspace' || b.memberIds.indexOf(id) >= 0).map((id) => this.member(id)).filter(Boolean),
+      assigneeIds: (t.assigneeIds || []).slice(),
+      assigneeKey: t.id,
+      assigneeRows: ws.memberIds
+        .filter((id) => b.visibility === 'workspace' || b.memberIds.indexOf(id) >= 0)
+        .map((id) => this.member(id)).filter(Boolean)
+        .map((m) => {
+          const on = (t.assigneeIds || []).indexOf(m.id) >= 0;
+          return {
+            id: m.id, name: m.name, color: m.color, role: m.role || 'Member', selected: on,
+            bg: on ? 'var(--surface-accent-subtle)' : 'transparent',
+            onToggle: () => {
+              const next = on ? (t.assigneeIds || []).filter((x) => x !== m.id) : (t.assigneeIds || []).concat([m.id]);
+              this.taskVM().onAssignees(next);
+            },
+          };
+        }),
+      assigneeTrigger: (t.assigneeIds || []).length
+        ? this.el('AvatarGroup', { members: (t.assigneeIds || []).map((id) => this.member(id)).filter(Boolean), size: 'sm', max: 4 })
+        : this.el('span', { style: { color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer' } }, 'Nobody yet — add someone'),
+      onAssignees: (ids) => {
+        const added = ids.filter((id) => (t.assigneeIds || []).indexOf(id) < 0);
+        t.assigneeIds = ids;
+        t.followers = (t.followers || []).concat(ids).filter((v, i, a) => a.indexOf(v) === i);
+        added.forEach((id) => { if (id !== S.session.userId) this.notify(id, 'assigned', t, 'assigned you to'); });
+        this.logAct(t, 'changed the assignees');
+        this.touch();
+      },
+      priorityTrigger: this.el('PriorityBadge', { level: t.priority || 'none', showLabel: true, size: 'md' }),
+      priorityMenu: T.PRIORITIES.map((p) => ({
+        label: p.label, icon: t.priority === p.value ? 'check' : 'flag',
+        onSelect: () => this.scopedEdit(t, { priority: p.value }, { priority: p.value }, 'set the priority to ' + p.label),
+      })),
+      labelOptions: b.labels.map((l) => ({ value: l.id, label: l.name })),
+      labelIds: (t.labelIds || []).slice(),
+      labelTrigger: (t.labelIds || []).length
+        ? this.el('span', { style: { display: 'inline-flex', gap: 5, flexWrap: 'wrap', cursor: 'pointer' } }, this.labelsOf(t).map((l, i) => this.el('Tag', { key: i, tone: l.tone, size: 'sm', dot: true }, l.label)))
+        : this.el('span', { style: { color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer' } }, 'No labels'),
+      onLabels: (ids) => this.scopedEdit(t, { labelIds: ids }, { labelIds: ids }, 'changed the labels'),
+      startTrigger: t.startDate
+        ? this.el('span', { style: { font: 'var(--type-body-sm)', cursor: 'pointer' } }, T.fmtLong(t.startDate))
+        : this.el('span', { style: { color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer' } }, 'No start date'),
+      startYear: stY, startMonth: stM,
+      startMonthLabel: T.MON_LONG[stM] + ' ' + stY,
+      startSelected: inMonth(t.startDate, stY, stM) ? T.fromISO(t.startDate).getDate() : null,
+      startToday: todayD.getFullYear() === stY && todayD.getMonth() === stM ? todayD.getDate() : null,
+      onStartPrev: () => { const m = stM - 1; this.setUI({ stY: m < 0 ? stY - 1 : stY, stM: (m + 12) % 12 }); },
+      onStartNext: () => { const m = stM + 1; this.setUI({ stY: m > 11 ? stY + 1 : stY, stM: m % 12 }); },
+      onStartPick: (day) => {
+        const iso = stY + '-' + String(stM + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        if (t.dueDate && iso > t.dueDate) { this.pushToast({ tone: 'error', title: 'Start date is after the due date', description: 'Pick a start date on or before ' + T.fmtLong(t.dueDate) + '.' }); return; }
+        this.patchTask(t.id, { startDate: iso }, 'set the start date to ' + T.fmtLong(iso));
+      },
+      onStartClear: () => this.patchTask(t.id, { startDate: null }, 'removed the start date'),
+      dueTrigger: t.dueDate
+        ? this.el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' } }, [
+          this.el('DueDateBadge', { key: 'd', date: T.fmtLong(t.dueDate), status: T.dueStatus(t.dueDate, S.demoDate, t.done) }),
+          t.dueTime ? this.el('span', { key: 't', style: { font: 'var(--type-meta)', color: 'var(--text-tertiary)' } }, T.fmtTime(t.dueTime)) : null,
+        ])
+        : this.el('span', { style: { color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer' } }, 'No due date'),
+      dueYear: dueY, dueMonth: dueM,
+      dueMonthLabel: T.MON_LONG[dueM] + ' ' + dueY,
+      dueSelected: inMonth(t.dueDate, dueY, dueM) ? T.fromISO(t.dueDate).getDate() : null,
+      dueToday: todayD.getFullYear() === dueY && todayD.getMonth() === dueM ? todayD.getDate() : null,
+      dueTimeLabel: t.dueTime ? T.fmtTime(t.dueTime) : '',
+      onDuePrev: () => { const m = dueM - 1; this.setUI({ dueY: m < 0 ? dueY - 1 : dueY, dueM: (m + 12) % 12 }); },
+      onDueNext: () => { const m = dueM + 1; this.setUI({ dueY: m > 11 ? dueY + 1 : dueY, dueM: m % 12 }); },
+      onDuePick: (day) => {
+        let iso;
+        if (typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)) iso = day;
+        else if (typeof day === 'string') iso = day === 'Today' ? S.demoDate : day === 'Tomorrow' ? T.addDays(S.demoDate, 1) : T.addDays(S.demoDate, 7);
+        else iso = dueY + '-' + String(dueM + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        this.rescheduleTask(t, iso);
+      },
+      onDueClear: () => this.patchTask(t.id, { dueDate: null, dueTime: null }, 'removed the due date'),
+      onDueTime: (label) => {
+        const m = /^(\d+):(\d+)\s*(AM|PM)$/i.exec(label);
+        if (!m) return;
+        let h = parseInt(m[1], 10) % 12;
+        if (/pm/i.test(m[3])) h += 12;
+        this.patchTask(t.id, { dueTime: String(h).padStart(2, '0') + ':' + m[2] }, 'set the due time to ' + label);
+      },
+      cadence: series ? T.summarizeRule(series.rule) + (series.paused ? ' (paused)' : '') : 'Does not repeat',
+      cadenceTone: series ? 'accent' : 'neutral',
+      listTrigger: this.el('span', { style: { font: 'var(--type-body-sm)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 } }, [
+        list ? list.name : 'No list',
+        this.el('Icon', { key: 'c', name: 'chevron-down', size: 13, color: 'var(--text-tertiary)' }),
+      ]),
+      listMenu: [{ section: 'Move to' }].concat(b.listOrder.map((id) => ({
+        label: S.lists[id].name, icon: id === t.listId ? 'check' : 'arrow-right', disabled: id === t.listId,
+        onSelect: () => this.moveTask(t.id, id),
+      }))),
+      createdLabel: T.fmtLong(T.toISO(new Date(t.createdAt))),
+      completeVariant: t.done ? 'secondary' : 'primary',
+      completeLabel: t.done ? 'Reopen task' : b.completionListId && t.listId !== b.completionListId ? 'Mark complete and move to ' + S.lists[b.completionListId].name : 'Mark complete',
+      onToggleDone: () => this.toggleDone(t.id),
+      onCopyLink: () => this.copyLink(t),
+      savedLabel: 'Saved ' + T.relTime(t.updatedAt, this.nowMs()),
+      tab, tabOverview: tab === 'overview', tabActivity: tab === 'activity', tabFiles: tab === 'files',
+      tabs: [
+        { value: 'overview', label: 'Overview' },
+        { value: 'activity', label: 'Activity', count: (t.activity || []).length },
+        { value: 'files', label: 'Files', count: (t.attachments || []).length },
+      ],
+      onTab: (v) => this.setUI({ taskTab: v }),
+    }, this.taskExtrasVM(t, b), {
+      description: t.description || '',
+      onDescription: (v) => this.scopedEdit(t, { description: v }, { description: v }, 'updated the description'),
+      noChecklists: !(t.checklists || []).length,
+      onAddChecklist: () => this.addChecklist(t),
+      checklists: (t.checklists || []).map((cl) => {
+        const doneCount = cl.items.filter((i) => i.done).length;
+        return {
+          id: cl.id, title: cl.title, total: cl.items.length, doneCount,
+          progressLabel: cl.items.length ? doneCount + ' of ' + cl.items.length + ' done' : 'No items yet',
+          editingTitle: ui.editingCl === cl.id, showTitle: ui.editingCl !== cl.id,
+          onEditTitle: () => this.setUI({ editingCl: cl.id, clTitleDraft: cl.title }),
+          onTitleDraft: (e) => this.setUI({ clTitleDraft: e.target.value }),
+          onSaveTitle: () => { const v = (this.state.ui.clTitleDraft || '').trim(); if (v) cl.title = v; this.setUI({ editingCl: null }); this.touch(); },
+          onDelete: () => this.openDialog({
+            kind: 'confirm', tone: 'danger', title: 'Delete this checklist?', description: cl.title + ' and its ' + cl.items.length + ' items will be removed from this task.',
+            confirmLabel: 'Delete checklist',
+            onConfirm: () => { t.checklists = t.checklists.filter((c) => c.id !== cl.id); this.logAct(t, 'deleted the checklist ' + cl.title); this.closeDialog(); this.touch(); },
+          }),
+          newItem: (ui.newItems || {})[cl.id] || '',
+          onNewItem: (e) => this.setUI({ newItems: Object.assign({}, ui.newItems || {}, { [cl.id]: e.target.value }) }),
+          onAddItem: () => {
+            const v = ((this.state.ui.newItems || {})[cl.id] || '').trim();
+            if (!v) return;
+            cl.items = cl.items.concat([{ id: T.uid('ci'), text: v, done: false }]);
+            this.setUI({ newItems: Object.assign({}, this.state.ui.newItems || {}, { [cl.id]: '' }) });
+            this.touch();
+          },
+          items: cl.items.map((it, i) => ({
+            id: it.id, text: it.text, done: it.done, open: !it.done,
+            isFirst: i === 0, isLast: i === cl.items.length - 1,
+            editing: ui.editingItem === it.id, showText: ui.editingItem !== it.id,
+            onToggle: () => { it.done = !it.done; this.logAct(t, (it.done ? 'checked' : 'unchecked') + ' "' + it.text + '"'); this.touch(); },
+            onEdit: () => this.setUI({ editingItem: it.id, itemDraft: it.text }),
+            onDraft: (e) => this.setUI({ itemDraft: e.target.value }),
+            onSave: () => { const v = (this.state.ui.itemDraft || '').trim(); if (v) it.text = v; this.setUI({ editingItem: null }); this.touch(); },
+            onCancel: () => this.setUI({ editingItem: null }),
+            onUp: () => { const a = cl.items.slice(); a.splice(i - 1, 0, a.splice(i, 1)[0]); cl.items = a; this.touch(); },
+            onDown: () => { const a = cl.items.slice(); a.splice(i + 1, 0, a.splice(i, 1)[0]); cl.items = a; this.touch(); },
+            onDelete: () => { cl.items = cl.items.filter((x) => x.id !== it.id); this.touch(); },
+          })),
+        };
+      }),
+      attachCount: (t.attachments || []).length ? (t.attachments || []).length + ' file' + ((t.attachments || []).length === 1 ? '' : 's') : '',
+      dropHint: 'Drop files here, or choose them from your computer. Images, PDFs, video, and text files get a preview.',
+      onPickFiles: () => { this._uploadTarget = t.id; this.pickFiles(); },
+      onFilesPicked: (e) => {
+        const target = this.S.tasks[this._uploadTarget] || t;
+        if (e.target.files && e.target.files.length) this.uploadFiles(target, e.target.files);
+        e.target.value = '';
+      },
+      onDragOverFiles: (e) => { e.preventDefault(); },
+      onDropFiles: (e) => {
+        e.preventDefault();
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) this.uploadFiles(t, e.dataTransfer.files);
+      },
+      noFiles: !(t.attachments || []).length,
+      filesAction: this.el('Button', { variant: 'primary', iconLeft: 'upload', onClick: () => { this._uploadTarget = t.id; this.pickFiles(); } }, 'Choose files'),
+      attachments: (t.attachments || []).map((a) => {
+        const kind = T.fileKind(a.name, a.mime);
+        const up = S.users[a.uploaderId] || { name: 'Someone' };
+        return {
+          id: a.id, name: a.name,
+          meta: [(a.name.split('.').pop() || '').toUpperCase(), T.fmtBytes(a.size), up.name, T.fmtShort(T.toISO(new Date(a.uploadedAt)))].filter(Boolean).join(' · '),
+          kind: T.TILE_KIND[kind] || 'link',
+          uploading: a.progress != null ? a.progress : undefined,
+          failed: !!a.error, errorText: a.error || '',
+          sessionOnly: a.storage === 'session',
+          noPreview: !T.previewable(kind),
+          canCover: kind === 'image' && a.progress == null,
+          coverLabel: t.coverAttachmentId === a.id ? 'Remove as cover' : 'Use as card cover',
+          onCover: () => { t.coverAttachmentId = t.coverAttachmentId === a.id ? null : a.id; this.touch(); },
+          onOpen: () => this.openPreview(t, a),
+          onRemove: () => this.removeAttachment(t, a),
+          onRetry: () => { const f = (this._uploads[a.id] || {}).file; if (f) this.readInto(t, a, f); else this.pushToast({ tone: 'error', title: 'Cannot retry', description: 'Pick the file again — the original selection is gone.' }); },
+        };
+      }),
+      meName: this.me.name, meColor: this.me.color,
+      mentionHint: 'Type @ and a first name to mention a teammate.',
+      onNewComment: (e) => this.setUI({ newComment: e.target.value }),
+      onPostComment: () => this.postComment(t),
+      comments: (t.comments || []).slice().sort((a, b2) => a.createdAt - b2.createdAt).map((c) => {
+        const u = S.users[c.authorId] || { name: 'Someone', color: 'gray' };
+        return {
+          id: c.id, author: { name: u.name, color: u.color }, body: c.body,
+          time: T.relTime(c.createdAt, this.nowMs()), edited: !!c.editedAt,
+          mentions: this.mentionsIn(c.body).map((m) => '@' + m.name.split(' ')[0]),
+          mine: c.authorId === S.session.userId,
+          reactions: [['agree', 'check', 'Agree'], ['great', 'star', 'Great'], ['seen', 'eye', 'Seen']].map((rx) => {
+            const who = ((c.reactions || {})[rx[0]] || []).filter((id) => S.users[id]);
+            const on = who.indexOf(S.session.userId) >= 0;
+            return {
+              icon: rx[1], on, label: who.length ? rx[2] + ' ' + who.length : rx[2],
+              bg: on ? 'var(--tk-hero)' : 'var(--surface-default)', border: on ? 'rgba(28,28,25,.18)' : 'var(--border-subtle)',
+              tip: who.length ? who.map((id) => S.users[id].name.split(' ')[0]).join(', ') : rx[2],
+              onToggle: () => { const r2 = Object.assign({}, c.reactions || {}); const list = (r2[rx[0]] || []).filter((id) => id !== S.session.userId); if (!on) list.push(S.session.userId); r2[rx[0]] = list; c.reactions = r2; this.touch(); },
+            };
+          }),
+          editing: ui.editingComment === c.id, showBody: ui.editingComment !== c.id,
+          onEdit: () => this.setUI({ editingComment: c.id, commentDraft: c.body }),
+          onDraft: (e) => this.setUI({ commentDraft: e.target.value }),
+          onSave: () => { const v = (this.state.ui.commentDraft || '').trim(); if (v) { c.body = v; c.editedAt = Date.now(); } this.setUI({ editingComment: null }); this.touch(); },
+          onCancel: () => this.setUI({ editingComment: null }),
+          onDelete: () => this.openDialog({
+            kind: 'confirm', tone: 'danger', title: 'Delete your comment?', description: 'It will be removed from this task for everyone.',
+            confirmLabel: 'Delete comment',
+            onConfirm: () => { t.comments = t.comments.filter((x) => x.id !== c.id); this.closeDialog(); this.touch(); },
+          }),
+        };
+      }),
+      activity: (t.activity || []).slice().sort((a, b2) => b2.at - a.at).map((a) => {
+        const u = S.users[a.userId] || { name: 'Someone', color: 'gray' };
+        return { id: a.id, name: u.name, color: u.color, text: a.text, when: T.relTime(a.at, this.nowMs()) };
+      }),
+      headerActions: this.el('span', { style: { display: 'inline-flex', gap: 6 } }, [
+        this.el('IconButton', { key: 'l', icon: 'link', label: 'Copy link', variant: 'subtle', size: 'sm', onClick: () => this.copyLink(t) }),
+        this.el('DropdownMenu', { key: 'm', align: 'right', width: 232, onSelect: (it) => { if (it.onSelect) it.onSelect(); }, items: this.taskMenu(t), trigger: this.el('IconButton', { icon: 'ellipsis', label: 'Task actions', variant: 'subtle', size: 'sm' }) }),
+      ]),
+    });
+  }
+
+  previewVM() {
+    const T = this.T; const ui = this.state.ui;
+    const t = ui.previewTask ? this.S.tasks[ui.previewTask] : null;
+    const a = t ? (t.attachments || []).find((x) => x.id === ui.previewId) : null;
+    if (!a) return { open: false, isImage: false, isPdf: false, isVideo: false, isText: false, isOther: false, zoom: 1, name: '', meta: '', text: '', imageNode: null, pdfNode: null, videoNode: null, onClose: () => this.setUI({ previewTask: null }) };
+    const kind = T.fileKind(a.name, a.mime);
+    const list = t.attachments || [];
+    const up = this.S.users[a.uploaderId] || { name: 'Someone' };
+    return {
+      open: true, name: a.name,
+      meta: [(a.name.split('.').pop() || '').toUpperCase(), T.fmtBytes(a.size), 'Added by ' + up.name].filter(Boolean).join(' · '),
+      index: list.findIndex((x) => x.id === a.id) + 1, total: list.length,
+      src: this.attSrc(a) || '',
+      imageNode: kind === 'image' ? this.el('img', { src: this.attSrc(a) || '', alt: a.name, style: { maxWidth: '100%', maxHeight: '62vh', objectFit: 'contain', borderRadius: 'var(--radius-lg)', transform: 'scale(' + (ui.zoom || 1) + ')', transition: 'var(--transition-surface)' } }) : null,
+      pdfNode: kind === 'pdf' ? this.el('iframe', { src: this.attSrc(a) || '', title: a.name, style: { width: '100%', height: '62vh', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: '#fff' } }) : null,
+      videoNode: kind === 'video' ? this.el('video', { src: this.attSrc(a) || '', controls: true, style: { width: '100%', maxHeight: '62vh', borderRadius: 'var(--radius-lg)', background: '#000' } }) : null,
+      isImage: kind === 'image', isPdf: kind === 'pdf', isVideo: kind === 'video', isText: kind === 'text',
+      isOther: !T.previewable(kind),
+      text: ui.previewText || 'Loading…',
+      zoom: ui.zoom || 1,
+      onZoomIn: () => this.setUI({ zoom: Math.min(3, (this.state.ui.zoom || 1) + 0.25) }),
+      onZoomOut: () => this.setUI({ zoom: Math.max(0.25, (this.state.ui.zoom || 1) - 0.25) }),
+      onFit: () => this.setUI({ zoom: 1 }),
+      onDownload: () => this.downloadAttachment(a),
+      onClose: () => this.setUI({ previewTask: null, previewId: null }),
+      onPrev: () => this.stepPreview(-1),
+      onNext: () => this.stepPreview(1),
+    };
+  }
+
+  recVM() {
+    const T = this.T; const ui = this.state.ui;
+    const openFlag = !!ui.recOpen;
+    const t = ui.recTaskId ? this.S.tasks[ui.recTaskId] : null;
+    const rule = ui.recRule || { freq: 'weekly', interval: 1, unit: 'week', weekdays: [], end: { type: 'never' }, startDate: this.S.demoDate, time: '09:00' };
+    const series = t && t.seriesId ? this.S.series[t.seriesId] : null;
+    const dates = openFlag ? T.enumerateOccurrences(rule, { max: 60 }) : [];
+    const upcoming = dates.filter((d) => d >= this.S.demoDate).slice(0, 5);
+    const clamped = upcoming.filter((d) => T.isClampedDate(rule, d));
+    const ws = this.S.workspaces[this.S.currentWorkspaceId] || {};
+    return {
+      open: openFlag,
+      title: series ? 'Recurring schedule' : 'Make this task recurring',
+      description: series ? 'Each occurrence is its own task with its own completion, comments, and activity.' : 'Taskeni creates a separate task for each occurrence. Comments and activity are never copied forward.',
+      hasSeries: !!series,
+      freq: rule.freq || 'weekly',
+      freqOptions: [
+        { value: 'daily', label: 'Daily' }, { value: 'weekdays', label: 'Every weekday' },
+        { value: 'weekly', label: 'Weekly on selected days' }, { value: 'monthly', label: 'Monthly' },
+        { value: 'custom', label: 'Custom interval' },
+      ],
+      onFreq: (v) => this.setRule({ freq: v }),
+      showWeekdays: rule.freq === 'weekly' || (rule.freq === 'custom' && rule.unit === 'week'),
+      weekdays: T.DOW.map((d, i) => ({
+        label: T.DOW_LONG[i].slice(0, 3), on: (rule.weekdays || []).indexOf(i) >= 0,
+        onToggle: () => {
+          const cur = (rule.weekdays || []).slice();
+          const at = cur.indexOf(i);
+          if (at >= 0) cur.splice(at, 1); else cur.push(i);
+          this.setRule({ weekdays: cur });
+        },
+      })),
+      showInterval: rule.freq === 'custom',
+      interval: String(rule.interval || 1),
+      onInterval: (e) => this.setRule({ interval: Math.max(1, parseInt(e.target.value, 10) || 1) }),
+      unit: rule.unit || 'week',
+      unitOptions: [{ value: 'day', label: 'Days' }, { value: 'week', label: 'Weeks' }, { value: 'month', label: 'Months' }],
+      onUnit: (v) => this.setRule({ unit: v }),
+      showMonthDay: rule.freq === 'monthly' || (rule.freq === 'custom' && rule.unit === 'month'),
+      monthDay: String(rule.monthDay || 1),
+      monthDayHint: 'If a month is shorter than this, the occurrence lands on that month\u2019s last day.',
+      onMonthDay: (e) => this.setRule({ monthDay: Math.min(31, Math.max(1, parseInt(e.target.value, 10) || 1)) }),
+      startDate: rule.startDate || this.S.demoDate,
+      onStartDate: (e) => this.setRule({ startDate: e.target.value }),
+      time: rule.time || '09:00',
+      onTime: (e) => this.setRule({ time: e.target.value }),
+      endType: (rule.end || {}).type || 'never',
+      endOptions: [{ value: 'never', label: 'Never ends' }, { value: 'on', label: 'Ends on a date' }, { value: 'after', label: 'Ends after a number of occurrences' }],
+      onEndType: (v) => this.setRule({ end: Object.assign({}, rule.end || {}, { type: v, date: (rule.end || {}).date || T.addDays(this.S.demoDate, 90), count: (rule.end || {}).count || 10 }) }),
+      showEndDate: ((rule.end || {}).type === 'on'),
+      endDate: (rule.end || {}).date || '',
+      onEndDate: (e) => this.setRule({ end: Object.assign({}, rule.end || {}, { date: e.target.value }) }),
+      showEndCount: ((rule.end || {}).type === 'after'),
+      endCount: String((rule.end || {}).count || 10),
+      onEndCount: (e) => this.setRule({ end: Object.assign({}, rule.end || {}, { count: Math.max(1, parseInt(e.target.value, 10) || 1) }) }),
+      summary: T.summarizeRule(rule),
+      nextLabel: series && series.paused ? 'Paused. Resume to generate occurrences again.' : upcoming.length ? 'Next occurrence ' + T.fmtLong(upcoming[0]) + '. Upcoming dates:' : 'No occurrences left in this schedule.',
+      preview: upcoming.map((d, i) => ({ label: T.fmtWeekdayLong(d), tone: i === 0 ? 'orange' : 'gray' })),
+      clampNote: clamped.length > 0,
+      clampText: clamped.length ? 'Day ' + rule.monthDay + ' does not exist in every month, so ' + clamped.map((d) => T.fmtLong(d)).join(' and ') + ' use that month\u2019s last day.' : '',
+      tzNote: 'Scheduled in the workspace time zone: ' + (ws.timezone || 'America/Los_Angeles') + '.',
+      pauseIcon: series && series.paused ? 'arrow-right' : 'clock',
+      pauseLabel: series && series.paused ? 'Resume series' : 'Pause series',
+      onPause: () => {
+        series.paused = !series.paused;
+        this.touch();
+        this.pushToast({ title: series.paused ? 'Series paused' : 'Series resumed', description: series.paused ? 'No new occurrences will be generated until you resume.' : T.summarizeRule(series.rule) });
+      },
+      onSkip: () => {
+        const next = T.nextOccurrence(series, this.S.demoDate);
+        if (!next) { this.pushToast({ title: 'Nothing left to skip' }); return; }
+        series.skipped = (series.skipped || []).concat([next]);
+        if (series.generated[next] && this.S.tasks[series.generated[next]]) { delete this.S.tasks[series.generated[next]]; delete series.generated[next]; }
+        this.touch();
+        this.pushToast({ title: 'Skipped ' + T.fmtLong(next), description: 'The rest of the series is unchanged.' });
+      },
+      onEnd: () => this.openDialog({
+        kind: 'confirm', tone: 'danger', title: 'End this series?',
+        description: 'No further occurrences will be created. Occurrences that already exist stay on the board with their comments and history.',
+        confirmLabel: 'End series',
+        onConfirm: () => { series.ended = true; this.closeDialog(); this.setUI({ recOpen: false }); this.touch(); this.pushToast({ title: 'Series ended' }); },
+      }),
+      onClose: () => this.setUI({ recOpen: false }),
+      footer: [
+        this.el('Button', { key: 'c', variant: 'subtle', onClick: () => this.setUI({ recOpen: false }) }, 'Cancel'),
+        series ? this.el('Button', { key: 'r', variant: 'destructive-subtle', onClick: () => {
+          if (t) { t.seriesId = null; t.occurrenceDate = null; }
+          this.setUI({ recOpen: false });
+          this.touch();
+          this.pushToast({ title: 'This task no longer repeats', description: 'The series itself is untouched.' });
+        } }, 'Detach this task') : null,
+        this.el('Button', { key: 's', variant: 'primary', onClick: () => this.saveSeries() }, series ? 'Save schedule' : 'Add schedule'),
+      ].filter(Boolean),
+    };
+  }
+
+  /* ───────── calendar ───────── */
+  calAnchor() { return this.state.ui.calAnchor || this.S.demoDate; }
+  calMode() { return this.state.ui.calMode || (this.state.w < 768 ? 'agenda' : 'month'); }
+  eventTone(t, projected) {
+    if (projected) return 'gray';
+    if (t.done) return 'gray';
+    if (t.dueDate && t.dueDate < this.S.demoDate) return 'orange';
+    if (t.seriesId) return 'blue';
+    if (t.dueDate === this.S.demoDate) return 'orange';
+    return 'lavender';
+  }
+  tasksOnDate(tasks, iso) {
+    return tasks.filter((t) => {
+      if (t.startDate && t.dueDate) return iso >= t.startDate && iso <= t.dueDate;
+      return t.dueDate === iso;
+    });
+  }
+  projectedOn(boardId, iso) {
+    const T = this.T;
+    if (iso <= T.addDays(this.S.demoDate, T.LOOKAHEAD_DAYS)) return [];
+    const out = [];
+    Object.values(this.S.series).forEach((s) => {
+      if (s.boardId !== boardId || s.ended) return;
+      if ((s.skipped || []).indexOf(iso) >= 0) return;
+      if (s.generated[iso]) return;
+      const dates = T.enumerateOccurrences(s.rule, { until: iso, max: 400 });
+      if (dates.indexOf(iso) >= 0) out.push({ series: s, date: iso, paused: s.paused });
+    });
+    return out;
+  }
+  calVM() {
+    const T = this.T; const S = this.S; const r = this.state.route; const ui = this.state.ui;
+    const b = S.boards[r.boardId];
+    const mode = this.calMode();
+    const anchor = this.calAnchor();
+    const aD = T.fromISO(anchor);
+    const tasks = Object.values(S.tasks).filter((t) => t.boardId === (b ? b.id : null) && !t.archived);
+    const dated = tasks.filter((t) => t.dueDate);
+    const unscheduled = tasks.filter((t) => !t.dueDate && !t.done);
+    const cells = mode === 'week' ? T.weekGrid(anchor) : T.monthGrid(aD.getFullYear(), aD.getMonth());
+    const expanded = ui.calExpanded || null;
+    const limit = mode === 'week' ? 8 : 3;
+    const cellVM = (iso) => {
+      const d = T.fromISO(iso);
+      const outside = mode === 'month' && d.getMonth() !== aD.getMonth();
+      const today = iso === S.demoDate;
+      const selected = ui.calSelected === iso;
+      const real = this.tasksOnDate(dated, iso).map((t) => {
+        const cv = this.cardVM(t);
+        return {
+          title: t.title, tone: this.eventTone(t, false), time: t.dueTime ? T.fmtTime(t.dueTime).replace(':00', '') : '',
+          done: t.done, tooltip: t.title + (t.seriesId ? ' · recurring occurrence' : '') + (t.dueDate < S.demoDate && !t.done ? ' · overdue' : '') + ' · drag to another date to reschedule',
+          onOpen: this.guardClick(() => this.openTask(t)),
+          onPointerDown: (e) => { e.stopPropagation(); this.pressStart(e, 'task', t.id, t.listId); },
+        };
+      });
+      const proj = this.projectedOn(b ? b.id : null, iso).map((p) => ({
+        title: p.series.template.title + ' · projected', tone: 'gray', time: '', done: false,
+        tooltip: 'Projected future occurrence. It becomes a real task when the date comes within ' + T.LOOKAHEAD_DAYS + ' days.',
+        onOpen: () => this.pushToast({ title: 'Projected occurrence', description: 'Not created yet. ' + T.summarizeRule(p.series.rule) + '. It appears as a real task once its date is within ' + T.LOOKAHEAD_DAYS + ' days.' }),
+        onPointerDown: () => {},
+      }));
+      const evs = real.concat(proj);
+      const show = expanded === iso ? evs : evs.slice(0, limit);
+      return {
+        iso, day: d.getDate(), events: show,
+        overflow: Math.max(0, evs.length - show.length), hasOverflow: evs.length > show.length,
+        bg: selected ? 'var(--surface-accent-subtle)' : outside ? 'var(--surface-subtle)' : 'var(--surface-default)',
+        bd: selected ? 'var(--border-accent)' : today ? 'var(--border-accent)' : 'var(--border-subtle)',
+        numBg: today ? 'var(--surface-inverse)' : 'transparent',
+        numColor: today ? 'var(--text-inverse)' : outside ? 'var(--text-disabled)' : 'var(--text-secondary)',
+        addLabel: 'Add a task on ' + T.fmtLong(iso),
+        onSelect: () => this.setUI({ calSelected: iso }),
+        onAdd: () => this.quickTaskOn(b, iso),
+        onExpand: () => this.setUI({ calExpanded: expanded === iso ? null : iso }),
+        isDropTarget: !!(this.state.drag && this.state.drag.active && this.state.drag.dateISO === iso),
+      };
+    };
+    const agendaDays = [];
+    const from = mode === 'week' ? T.weekGrid(anchor)[0] : S.demoDate;
+    for (let i = 0; i < 21; i++) {
+      const iso = T.addDays(from, i);
+      const rows = this.tasksOnDate(dated, iso).map((t) => this.cardVM(t));
+      if (rows.length) agendaDays.push({ iso, label: iso === S.demoDate ? 'Today · ' + T.fmtLong(iso) : T.fmtWeekdayLong(iso), count: rows.length + (rows.length === 1 ? ' task' : ' tasks'), rows });
+    }
+    return {
+      mode, isGrid: mode !== 'agenda', isAgenda: mode === 'agenda',
+      modes: [{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }, { value: 'agenda', label: 'Agenda' }],
+      onMode: (v) => this.setUI({ calMode: v }),
+      label: mode === 'week' ? T.fmtShort(T.weekGrid(anchor)[0]) + ' – ' + T.fmtLong(T.weekGrid(anchor)[6]) : T.MON_LONG[aD.getMonth()] + ' ' + aD.getFullYear(),
+      onPrev: () => this.setUI({ calAnchor: mode === 'week' ? T.addDays(anchor, -7) : T.addMonthsClamped(anchor, -1, 1) }),
+      onNext: () => this.setUI({ calAnchor: mode === 'week' ? T.addDays(anchor, 7) : T.addMonthsClamped(anchor, 1, 1) }),
+      onToday: () => this.setUI({ calAnchor: S.demoDate }),
+      weekdayNames: T.DOW.map((d) => ({ label: d })),
+      cells: cells.map(cellVM),
+      agenda: agendaDays, agendaEmpty: agendaDays.length === 0,
+      unscheduled: unscheduled.map((t) => {
+        const cv = this.cardVM(t);
+        cv.onSchedule = () => this.quickDateFor(t);
+        return cv;
+      }),
+      unscheduledCount: unscheduled.length ? unscheduled.length + ' task' + (unscheduled.length === 1 ? '' : 's') : '',
+      noUnscheduled: unscheduled.length === 0,
+      dragHint: 'Drag a card onto a date, or use "Set a date".',
+    };
+  }
+  quickTaskOn(b, iso) {
+    if (!b) return;
+    this.setUI({ qaTitle: '', qaDate: iso });
+    const build = () => ({
+      kind: 'calendaradd', title: 'New task on ' + this.T.fmtLong(iso), width: 460,
+      fields: [
+        { type: 'text', label: 'Title', value: this.state.ui.qaTitle || '', placeholder: 'What needs doing?', onChange: (e) => { this.setUI({ qaTitle: e.target.value }); this.openDialog(build()); } },
+        { type: 'select', label: 'List', value: this.state.ui.qaList || b.listOrder[0], options: b.listOrder.map((id) => ({ value: id, label: this.S.lists[id].name })), onChange: (v) => { this.setUI({ qaList: v }); this.openDialog(build()); } },
+      ],
+      confirmLabel: 'Create task',
+      onConfirm: () => {
+        const title = (this.state.ui.qaTitle || '').trim();
+        if (!title) return;
+        const listId = this.state.ui.qaList || b.listOrder[0];
+        this.addTask(b.id, listId, title, true, { dueDate: iso });
+        this.closeDialog();
+        this.touch();
+        this.pushToast({ tone: 'success', title: 'Task created on ' + this.T.fmtLong(iso) });
+      },
+    });
+    this.openDialog(build());
+  }
+  quickDateFor(t) {
+    this.setUI({ dtDraft: this.S.demoDate });
+    const build = () => ({
+      kind: 'setdate', title: 'Set a date', width: 420,
+      description: 'A keyboard-friendly alternative to dragging the card onto the calendar.',
+      fields: [{ type: 'text', label: 'Due date', value: this.state.ui.dtDraft || '', placeholder: 'YYYY-MM-DD', onChange: (e) => { this.setUI({ dtDraft: e.target.value }); this.openDialog(build()); } }],
+      confirmLabel: 'Save date',
+      onConfirm: () => {
+        const v = this.state.ui.dtDraft || '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { this.pushToast({ tone: 'error', title: 'Check the date', description: 'Use YYYY-MM-DD.' }); return; }
+        this.closeDialog();
+        this.rescheduleTask(t, v);
+      },
+    });
+    this.openDialog(build());
+  }
+  /* ───────── home infographics ─────────
+     Three chart forms, all drawn from current task data:
+     a dotted stacked column chart, a radial gauge on the featured gradient,
+     and dotted horizontal bars with an average marker. */
+  chartsVM() {
+    const T = this.T; const S = this.S; const ui = this.state.ui; const me = this.me;
+    const boards = T.visibleBoards(S, me.id).filter((b) => !b.archived);
+    const scope = ui.chartScope === 'mine' ? 'mine' : 'all';
+    const scopeLabel = scope === 'mine' ? 'Assigned to you' : 'Across your boards';
+    const all = T.visibleTasks(S, me.id).filter((t) => scope === 'all' || (t.assigneeIds || []).indexOf(me.id) >= 0);
+    const open = all.filter((t) => !t.done);
+    const doneN = all.length - open.length;
+
+    /* ── radial gauge ── */
+    const cx = 120; const cy = 116; const R = 88; const START = 200; const SWEEP = 220;
+    const polar = (t, rr) => {
+      const a = ((START - SWEEP * t) * Math.PI) / 180;
+      const rad = rr == null ? R : rr;
+      return [cx + rad * Math.cos(a), cy - rad * Math.sin(a)];
+    };
+    const arcPath = (t0, t1, rr) => {
+      const p0 = polar(t0, rr); const p1 = polar(t1, rr);
+      const large = Math.abs(SWEEP * (t1 - t0)) > 180 ? 1 : 0;
+      const rad = rr == null ? R : rr;
+      return 'M ' + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + ' A ' + rad + ' ' + rad + ' 0 ' + large + ' 1 ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1);
+    };
+    const mineAll = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0);
+    const mineDone = mineAll.filter((t) => t.done).length;
+    const pct = mineAll.length ? mineDone / mineAll.length : 0;
+    const head = polar(Math.max(0.001, pct));
+    const gauge = {
+      viewBox: '0 0 240 164', startX: polar(0)[0].toFixed(1), startY: polar(0)[1].toFixed(1), endX: polar(1)[0].toFixed(1), endY: polar(1)[1].toFixed(1), doneOf: mineDone + ' of ' + mineAll.length + ' done', openMine: mineAll.length - mineDone,
+      trackPath: arcPath(0, 1),
+      innerPath: arcPath(0, 1, R - 16),
+      valuePath: arcPath(0, Math.max(0.001, pct)),
+      hasValue: pct > 0.004,
+      headX: head[0].toFixed(1), headY: head[1].toFixed(1),
+      /* SVG <text> cannot hold an interpolated span, so the tick labels are built here. */
+      tickNodes: React.createElement('g', { key: 'ticks' }, [0.25, 0.5, 0.75].map((t) => {
+        const p = polar(t, R + 19);
+        return React.createElement('text', {
+          key: t, x: p[0].toFixed(1), y: p[1].toFixed(1),
+          fill: 'var(--tk-hero-soft-ink)', fontSize: 11, textAnchor: 'middle', dominantBaseline: 'middle',
+        }, Math.round(t * 100) + '%');
+      })),
+      pctLabel: Math.round(pct * 100) + '%',
+      value: mineDone, unit: mineDone === 1 ? 'task done' : 'tasks done',
+      ceilingLabel: mineAll.length + ' assigned to you',
+      stats: (() => {
+        const mine = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0 && !t.done);
+        const od = mine.filter((t) => t.dueDate && t.dueDate < S.demoDate).length;
+        const soon = mine.filter((t) => t.dueDate && t.dueDate >= S.demoDate && t.dueDate <= T.addDays(S.demoDate, 7)).length;
+        return [
+          { dot: '#C68577', ring: '#F2AE9F', value: od, unit: od === 1 ? 'task' : 'tasks', label: 'Overdue', onOpen: () => { this.setUI({ dueTab: 'overdue' }); } },
+          { dot: '#7A6400', ring: '#FBE77C', value: soon, unit: soon === 1 ? 'task' : 'tasks', label: 'Due in 7 days', onOpen: () => { this.setUI({ dueTab: 'soon' }); } },
+        ];
+      })(),
+      onOpen: () => this.go('/my'),
+    };
+
+    /* ── dotted stacked columns ── */
+    const win = ui.chartWindow || 14;
+    const groupBy = ui.chartGroup || 'priority';
+    const hidden = ui.chartHidden || [];
+    const days = Array.from({ length: win }, (_, i) => T.addDays(S.demoDate, i));
+    const allSeries = groupBy === 'priority'
+      ? [
+        { key: 'urgent', label: 'Urgent', color: 'var(--priority-urgent)' },
+        { key: 'high', label: 'High', color: 'var(--priority-high)' },
+        { key: 'medium', label: 'Medium', color: 'var(--priority-medium)' },
+        { key: 'rest', label: 'Low or none', color: 'var(--priority-low)' },
+      ]
+      : boards.slice(0, 6).map((b, i) => ({ key: b.id, label: b.name, color: 'var(--data-' + ((i % 6) + 1) + ')' }));
+    const bucket = (t) => (groupBy === 'priority'
+      ? (t.priority === 'urgent' || t.priority === 'high' || t.priority === 'medium' ? t.priority : 'rest')
+      : t.boardId);
+    const shownSeries = allSeries.filter((s) => hidden.indexOf(s.key) < 0);
+    const perDay = days.map((d) => {
+      const ts = open.filter((t) => t.dueDate === d);
+      const m = {};
+      shownSeries.forEach((s) => { m[s.key] = 0; });
+      ts.forEach((t) => { const k = bucket(t); if (m[k] != null) m[k] += 1; });
+      return { d, m, total: shownSeries.reduce((a, s) => a + m[s.key], 0) };
+    });
+    const colMax = Math.max(1, ...perDay.map((x) => x.total));
+    const SEG = 20;
+    const step = Math.max(1, Math.ceil(win / 5));
+    const columns = perDay.map((x, i) => {
+      const dashes = [];
+      shownSeries.forEach((s) => {
+        const n = x.m[s.key] > 0 ? Math.max(1, Math.round((x.m[s.key] / colMax) * SEG)) : 0;
+        for (let k = 0; k < n && dashes.length < SEG; k++) dashes.push({ color: s.color });
+      });
+      while (dashes.length < SEG) dashes.push({ color: 'var(--surface-muted)' });
+      return {
+        key: x.d, dashes,
+        label: i % step === 0 ? T.fmtShort(x.d) : '',
+        tooltip: T.fmtWeekdayLong(x.d) + ' · ' + x.total + (x.total === 1 ? ' task due' : ' tasks due'),
+        isToday: x.d === S.demoDate,
+        onOpen: () => this.go('/my'),
+      };
+    });
+    const overdue = open.filter((t) => t.dueDate && t.dueDate < S.demoDate).length;
+    const windowTotal = perDay.reduce((a, x) => a + x.total, 0);
+
+    /* ── dotted horizontal bars ── */
+    const DOTS = 24;
+    const counts = boards.map((b) => open.filter((t) => t.boardId === b.id).length);
+    const barMax = Math.max(1, ...counts);
+    const avg = boards.length ? open.length / boards.length : 0;
+    const bars = boards.map((b, i) => {
+      const v = counts[i];
+      const n = v > 0 ? Math.max(1, Math.round((v / barMax) * DOTS)) : 0;
+      const color = 'var(--data-' + ((i % 6) + 1) + ')';
+      return {
+        id: b.id, name: b.name, value: v,
+        dots: Array.from({ length: DOTS }, (_, k) => ({ color: k < n ? color : 'var(--surface-muted)' })),
+        onOpen: () => this.go('/b/' + b.id),
+      };
+    });
+
+    return {
+      gauge,
+      colTitle: 'Due in the next ' + win + ' days',
+      colMetric: windowTotal, colUnit: windowTotal === 1 ? 'task due' : 'tasks due',
+      scopeLabel,
+      overdueNote: overdue
+        ? overdue + (overdue === 1 ? ' task is overdue ' : ' tasks are overdue ') + (scope === 'mine' ? 'and assigned to you' : 'across your boards')
+        : (scope === 'mine' ? 'Nothing of yours is overdue' : 'Nothing overdue on your boards'),
+      hasOverdue: overdue > 0,
+      legend: allSeries.map((s) => ({
+        label: s.label, color: hidden.indexOf(s.key) < 0 ? s.color : 'var(--sage-300)',
+        dim: hidden.indexOf(s.key) >= 0,
+        onToggle: () => {
+          const cur = (this.state.ui.chartHidden || []).slice();
+          const at = cur.indexOf(s.key);
+          if (at >= 0) cur.splice(at, 1); else cur.push(s.key);
+          this.setUI({ chartHidden: cur });
+        },
+      })),
+      columns,
+      yLabels: [{ label: String(colMax) }, { label: String(Math.round(colMax / 2)) }, { label: '0' }],
+      groupTrigger: this.el('IconButton', { icon: 'sliders-horizontal', label: 'Group the chart', variant: 'subtle', size: 'sm' }),
+      groupMenu: [
+        { section: 'Stack by' },
+        { label: 'Priority', icon: groupBy === 'priority' ? 'check' : 'flag', onSelect: () => this.setUI({ chartGroup: 'priority', chartHidden: [] }) },
+        { label: 'Board', icon: groupBy === 'board' ? 'check' : 'columns-3', onSelect: () => this.setUI({ chartGroup: 'board', chartHidden: [] }) },
+        { separator: true },
+        { section: 'Count' },
+        { label: 'Across your boards', icon: scope === 'all' ? 'check' : 'users', onSelect: () => this.setUI({ chartScope: 'all' }) },
+        { label: 'Assigned to you', icon: scope === 'mine' ? 'check' : 'user', onSelect: () => this.setUI({ chartScope: 'mine' }) },
+      ],
+      windowTrigger: this.el('IconButton', { icon: 'calendar', label: 'Change the date range', variant: 'subtle', size: 'sm' }),
+      windowMenu: [
+        { section: 'Range' },
+        { label: 'Next 7 days', icon: win === 7 ? 'check' : 'calendar', onSelect: () => this.setUI({ chartWindow: 7 }) },
+        { label: 'Next 14 days', icon: win === 14 ? 'check' : 'calendar', onSelect: () => this.setUI({ chartWindow: 14 }) },
+        { label: 'Next 30 days', icon: win === 30 ? 'check' : 'calendar', onSelect: () => this.setUI({ chartWindow: 30 }) },
+      ],
+      onExpandColumns: () => this.go('/my'),
+      barTitle: 'Open tasks by board',
+      barMetric: open.length, barUnit: open.length === 1 ? 'task open' : 'tasks open',
+      bars, barsEmpty: bars.length === 0,
+      markerLeft: ((avg / barMax) * 100).toFixed(1) + '%',
+      markerLabel: avg.toFixed(avg % 1 ? 1 : 0) + ' avg',
+      scaleLabels: [{ label: '0' }, { label: String(Math.round(barMax / 2)) }, { label: String(barMax) }],
+      onExpandBars: () => this.go('/boards'),
+    };
+  }
+
+  /* ───────── my tasks ───────── */
+  myVM() {
+    const T = this.T; const S = this.S; const ui = this.state.ui; const me = this.me;
+    const boards = T.visibleBoards(S, me.id).filter((b) => !b.archived);
+    const bf = ui.myBoards || []; const pf = ui.myPriority || [];
+    let mine = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0);
+    if (bf.length) mine = mine.filter((t) => bf.indexOf(t.boardId) >= 0);
+    if (pf.length) mine = mine.filter((t) => pf.indexOf(t.priority) >= 0);
+    const open = mine.filter((t) => !t.done);
+    const ms = ui.mySort || 'due';
+    const srt = (arr) => this.sortTasks(arr, ms);
+    const groups = [
+      { title: 'Overdue', rows: srt(open.filter((t) => t.dueDate && t.dueDate < S.demoDate)) },
+      { title: 'Today', rows: srt(open.filter((t) => t.dueDate === S.demoDate)) },
+      { title: 'Upcoming', rows: srt(open.filter((t) => t.dueDate && t.dueDate > S.demoDate)) },
+      { title: 'No due date', rows: srt(open.filter((t) => !t.dueDate)) },
+      { title: 'Completed', rows: mine.filter((t) => t.done).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0)) },
+    ].filter((g) => g.rows.length).map((g) => ({ title: g.title, count: g.rows.length, rows: g.rows.map((t) => this.cardVM(t)) }));
+    const agendaDays = [];
+    for (let i = -7; i < 28; i++) {
+      const iso = T.addDays(S.demoDate, i);
+      const rows = this.tasksOnDate(mine.filter((t) => t.dueDate), iso);
+      if (rows.length) agendaDays.push({ iso, label: iso === S.demoDate ? 'Today · ' + T.fmtLong(iso) : T.fmtWeekdayLong(iso), count: rows.length + (rows.length === 1 ? ' task' : ' tasks'), rows: rows.map((t) => this.cardVM(t)) });
+    }
+    return {
+      eyebrow: 'Assigned to you across ' + boards.length + (boards.length === 1 ? ' board' : ' boards'),
+      sort: this.sortControl(ms, [['due', 'Due date'], ['priority', 'Priority'], ['title', 'Title'], ['updated', 'Recently updated'], ['created', 'Newest first']], (k) => this.setUI({ mySort: k })),
+      view: ui.myView || 'list', isList: (ui.myView || 'list') === 'list', isCalendar: ui.myView === 'calendar',
+      views: [{ value: 'list', label: 'List' }, { value: 'calendar', label: 'Calendar' }],
+      onView: (v) => this.setUI({ myView: v }),
+      boardOptions: boards.map((b) => ({ value: b.id, label: b.name })),
+      boardFilter: bf, priorityFilter: pf,
+      onBoardFilter: (v) => this.setUI({ myBoards: v }),
+      onPriorityFilter: (v) => this.setUI({ myPriority: v }),
+      hasFilters: bf.length > 0 || pf.length > 0,
+      onClear: () => this.setUI({ myBoards: [], myPriority: [] }),
+      countLabel: open.length + ' open · ' + (mine.length - open.length) + ' completed',
+      groups, empty: groups.length === 0,
+      emptyTitle: (bf.length || pf.length) ? 'No tasks match those filters' : 'Nothing is assigned to you',
+      emptyBody: (bf.length || pf.length) ? 'Clear a filter to widen the results.' : 'When a teammate assigns you a task it shows up here, grouped by when it is due.',
+      agenda: agendaDays,
+    };
+  }
+  /* ───────── notifications ───────── */
+  sortHeads(uiKey, keys) {
+    const cur = this.state.ui[uiKey] || {};
+    const out = {};
+    keys.forEach((k) => {
+      const on = cur.key === k;
+      out[k] = {
+        icon: on && cur.dir === 'asc' ? 'chevron-up' : 'chevron-down', op: on ? 1 : 0.35,
+        color: on ? 'var(--text-primary)' : 'var(--text-tertiary)',
+        onSort: () => this.setUI({ [uiKey]: on ? (cur.dir === 'desc' ? { key: k, dir: 'asc' } : {}) : { key: k, dir: k === 'name' ? 'asc' : 'desc' } }),
+      };
+    });
+    return out;
+  }
+  sortRows(uiKey, rows) {
+    const s = this.state.ui[uiKey] || {}; if (!s.key) return rows;
+    const f = { name: 'name', pct: 'pctN', load: 'loadN', open: 'open', done: 'done', overdue: 'overdue' }[s.key];
+    const m = s.dir === 'asc' ? 1 : -1;
+    return rows.slice().sort((x, y) => (typeof x[f] === 'string' ? x[f].localeCompare(y[f]) : (x[f] - y[f])) * m || x.name.localeCompare(y.name));
+  }
+  activityVM() {
+    const T = this.T; const S = this.S; const ui = this.state.ui; const me = this.me;
+    const ws = S.workspaces[S.currentWorkspaceId];
+    const boards = T.visibleBoards(S, me.id).filter((b) => !b.archived);
+    const person = ui.actPerson || 'all'; const board = ui.actBoard || 'all';
+    const tasks = T.visibleTasks(S, me.id).filter((t) => board === 'all' || t.boardId === board);
+    const acts = [];
+    tasks.forEach((t) => (t.activity || []).forEach((x) => acts.push({ a: x, t })));
+    tasks.forEach((t) => (t.comments || []).forEach((c) => acts.push({ a: { id: c.id, userId: c.authorId, text: 'commented on', at: c.createdAt }, t })));
+    const list = acts.filter((x) => person === 'all' || x.a.userId === person).sort((x, y) => y.a.at - x.a.at);
+    const limit = ui.actLimit || 60;
+    const days = [];
+    list.slice(0, limit).forEach(({ a, t }) => {
+      const iso = T.toISO(new Date(a.at));
+      let d = days[days.length - 1];
+      if (!d || d.iso !== iso) { d = { iso, label: iso === T.todayISO() ? 'Today' : iso === T.addDays(T.todayISO(), -1) ? 'Yesterday' : T.fmtWeekdayLong(iso), items: [] }; days.push(d); }
+      const u = S.users[a.userId] || { name: 'Someone', color: 'gray' };
+      d.items.push({ name: u.name, color: u.color, src: u.avatar || null, text: a.text, target: t.title, context: t.key + ' · ' + ((S.boards[t.boardId] || {}).name || '') + ' · ' + ((S.lists[t.listId] || {}).name || ''), when: new Date(a.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), onOpen: () => this.openTask(t) });
+    });
+    days.forEach((d) => { d.count = d.items.length + (d.items.length === 1 ? ' update' : ' updates'); });
+    return {
+      subtitle: list.length + (list.length === 1 ? ' update' : ' updates') + ' across ' + (board === 'all' ? 'the boards you can open in ' + ws.name : (S.boards[board] || {}).name),
+      days, empty: !list.length, hasMore: list.length > limit,
+      onMore: () => this.setUI({ actLimit: limit + 60 }),
+      person, board,
+      people: [{ value: 'all', label: 'Everyone' }].concat(ws.memberIds.filter((id) => S.users[id]).map((id) => ({ value: id, label: S.users[id].name }))),
+      boards: [{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name }))),
+      onPerson: (v) => this.setUI({ actPerson: v, actLimit: 60 }),
+      onBoard: (v) => this.setUI({ actBoard: v, actLimit: 60 }),
+    };
+  }
+  inboxVM() {
+    const T = this.T; const S = this.S; const me = this.me;
+    const prefs = S.prefs.notify || {};
+    const kindOn = { assigned: prefs.assigned !== false, mention: prefs.mentions !== false, comment: prefs.comments !== false, deadline: prefs.deadlines !== false };
+    const items = S.notifications
+      .filter((n) => n.userId === me.id && kindOn[n.kind] !== false)
+      .filter((n) => {
+        const t = S.tasks[n.taskId];
+        return t && !t.archived && T.canSeeBoard(S, S.boards[t.boardId], me.id);
+      })
+      .sort((a, b) => b.at - a.at);
+    return {
+      items: items.map((n) => {
+        const t = S.tasks[n.taskId];
+        const actor = n.actorId ? S.users[n.actorId] : null;
+        return {
+          id: n.id, unread: !n.read,
+          icon: n.kind === 'mention' ? 'message-square' : n.kind === 'assigned' ? 'user' : n.kind === 'deadline' ? 'clock' : 'message-square',
+          iconColor: n.kind === 'deadline' ? 'var(--state-warning)' : n.read ? 'var(--text-tertiary)' : 'var(--accent-primary)',
+          bg: n.read ? 'var(--surface-default)' : 'var(--melon-25)',
+          text: actor ? actor.name + ' ' + n.text + ' "' + t.title + '"' : '"' + t.title + '" ' + n.text,
+          context: S.boards[t.boardId].name + ' · ' + S.lists[t.listId].name,
+          when: T.relTime(n.at, this.nowMs()),
+          onOpen: () => { n.read = true; this.touch(); this.openTask(t); },
+        };
+      }),
+      empty: items.length === 0,
+      noUnread: !items.some((n) => !n.read),
+      onMarkAll: () => { items.forEach((n) => { n.read = true; }); this.touch(); this.pushToast({ title: 'All notifications marked read' }); },
+    };
+  }
+  /* ───────── search page ───────── */
+  findVM() {
+    const T = this.T; const S = this.S; const me = this.me;
+    const q = (this.state.searchQ || '').trim().toLowerCase();
+    const ws = S.workspaces[S.currentWorkspaceId];
+    if (!q) return { empty: true, groups: [], emptyTitle: 'Search your workspace', emptyBody: 'Type a board name, a task title, or a task key such as TSK-214.' };
+    const has = (v) => String(v || '').toLowerCase().indexOf(q) >= 0;
+    const boards = T.visibleBoards(S, me.id).filter((b) => !b.archived && (has(b.name) || has(b.description)));
+    const tasks = T.visibleTasks(S, me.id).filter((t) => S.boards[t.boardId] && (has(t.title) || has(t.description) || has(t.key)));
+    const groups = [];
+    if (boards.length) groups.push({ title: 'Boards', count: boards.length, items: boards.map((b) => ({ id: b.id, icon: b.icon || 'columns-3', title: b.name || 'Untitled board', context: ws.name + (b.visibility === 'private' ? ' · private board' : ''), onOpen: () => this.go('/b/' + b.id) })) });
+    if (tasks.length) groups.push({ title: 'Tasks', count: tasks.length, items: tasks.map((t) => ({ id: t.id, icon: t.done ? 'circle-check' : 'list', title: t.title || 'Untitled task', context: [ws.name, S.boards[t.boardId].name, (S.lists[t.listId] || {}).name].filter(Boolean).join(' · ') + (t.dueDate ? ' · due ' + T.fmtLong(t.dueDate) : ''), onOpen: () => this.openTask(t) })) });
+    return {
+      groups, empty: groups.length === 0,
+      emptyTitle: 'No results for "' + this.state.searchQ + '"',
+      emptyBody: 'Nothing in the boards you can access matches. Private boards you are not a member of are never searched.',
+    };
+  }
+  /* ───────── members ───────── */
+  openInvite() {
+    this.setUI({ invEmails: '', invRole: 'member' });
+    const build = () => ({
+      kind: 'invite', title: 'Invite people', width: 480,
+      description: 'Each person gets an email with a link to join.',
+      fields: [
+        { type: 'area', label: 'Email addresses', value: this.state.ui.invEmails || '', placeholder: 'one@company.com\ntwo@company.com', hint: 'One per line.', onChange: (e) => { this.setUI({ invEmails: e.target.value }); this.openDialog(build()); } },
+        { type: 'select', label: 'Role', value: this.state.ui.invRole || 'member', options: [{ value: 'member', label: 'Member' }, { value: 'admin', label: 'Admin' }], onChange: (v) => { this.setUI({ invRole: v }); this.openDialog(build()); } },
+      ],
+      confirmLabel: 'Send invitations',
+      onConfirm: () => {
+        const T = this.T;
+        const emails = (this.state.ui.invEmails || '').split(/[\n,;]+/).map((e) => e.trim()).filter(Boolean);
+        const bad = emails.filter((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+        if (!emails.length || bad.length) { this.pushToast({ tone: 'error', title: 'Check the addresses', description: bad.length ? bad.join(', ') : 'Add at least one email address.' }); return; }
+        emails.forEach((email) => this.addInvite({ wsId: this.S.currentWorkspaceId, email, role: this.state.ui.invRole || 'member' }));
+        this.closeDialog();
+        this.touch();
+        this.pushToast({ tone: 'success', title: emails.length + ' invitation' + (emails.length === 1 ? '' : 's') + ' sent', description: 'They show as pending until accepted.' });
+      },
+    });
+    this.openDialog(build());
+  }
+  teamVM() {
+    const T = this.T; const S = this.S; const me = this.me;
+    const ws = S.workspaces[S.currentWorkspaceId];
+    const myRole = T.roleOf(S, me.id);
+    const canAdmin = myRole === 'owner' || myRole === 'admin';
+    const roleTone = { owner: 'orange', admin: 'blue', member: 'gray', guest: 'leaf' };
+    return {
+      subtitle: ws.memberIds.length + ' people · you are ' + (myRole === 'owner' ? 'the owner' : 'an ' + myRole).replace('an member', 'a member') + '. ' + (canAdmin ? 'You can change roles and invite people.' : 'Only owners and admins can change roles.'),
+      onInvite: () => this.openInvite(),
+      roleOptions: [{ value: 'admin', label: 'Admin' }, { value: 'member', label: 'Member' }, { value: 'guest', label: 'Guest' }],
+      members: ws.memberIds.map((id) => {
+        const u = S.users[id];
+        const role = ws.roles[id] || 'member';
+        const editable = canAdmin && role !== 'owner' && id !== me.id;
+        return {
+          id, name: u.name, email: u.email, color: u.color, src: u.avatar || null, title: u.title || '—',
+          role, roleLabel: role.charAt(0).toUpperCase() + role.slice(1), roleTone: roleTone[role] || 'gray',
+          canEditRole: editable, fixedRole: !editable,
+          onRole: (v) => { ws.roles[id] = v; this.touch(); this.pushToast({ tone: 'success', title: u.name + ' is now ' + (v === 'admin' ? 'an admin' : v === 'guest' ? 'a guest' : 'a member') }); },
+          menuTrigger: this.el('IconButton', { icon: 'ellipsis', label: 'Actions for ' + u.name, variant: 'subtle', size: 'sm' }),
+          menu: [
+            { label: 'View their tasks', icon: 'circle-check', onSelect: () => { this.setState({ searchQ: u.name }); this.go('/search'); } },
+            { label: 'Edit job title', icon: 'pencil', disabled: !(canAdmin || id === me.id), onSelect: () => this.openJobTitle(id) },
+            { label: u.avatar ? 'Change profile picture' : 'Add a profile picture', icon: 'user', disabled: !(canAdmin || id === me.id), onSelect: () => this.openAvatarDialog(id) },
+            { separator: true },
+            {
+              label: id === me.id ? 'Leave workspace' : 'Remove from workspace', icon: 'trash', tone: 'danger',
+              disabled: role === 'owner' || (!canAdmin && id !== me.id),
+              onSelect: () => this.openDialog({
+                kind: 'confirm', tone: 'danger',
+                title: id === me.id ? 'Leave this workspace?' : 'Remove ' + u.name + '?',
+                description: 'They lose access to every board in ' + ws.name + '. Tasks they were assigned to stay, without them as an assignee.',
+                confirmLabel: id === me.id ? 'Leave workspace' : 'Remove member',
+                onConfirm: () => {
+                  ws.memberIds = ws.memberIds.filter((x) => x !== id);
+                  delete ws.roles[id];
+                  Object.values(S.boards).forEach((b) => { b.memberIds = b.memberIds.filter((x) => x !== id); });
+                  Object.values(S.tasks).forEach((t) => { t.assigneeIds = (t.assigneeIds || []).filter((x) => x !== id); });
+                  this.closeDialog();
+                  this.touch();
+                  if (id === me.id) { this.go('/home'); return; }
+                  this.pushToast({ title: u.name + ' removed' });
+                },
+              }),
+            },
+          ],
+        };
+      }),
+      invites: S.invitations.filter((i) => i.wsId === ws.id).map((i) => ({
+        id: i.id, email: i.email, role: i.boardId ? 'Guest · ' + ((S.boards[i.boardId] || {}).name || 'a board') : i.role.charAt(0).toUpperCase() + i.role.slice(1),
+        status: i.status.charAt(0).toUpperCase() + i.status.slice(1),
+        tone: i.status === 'pending' ? 'amber' : i.status === 'accepted' ? 'teal' : i.status === 'expired' ? 'gray' : 'danger',
+        expiry: i.status === 'pending' ? 'Expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : i.status === 'expired' ? 'Expired ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : 'Sent ' + T.fmtLong(T.toISO(new Date(i.sentAt))),
+        canResend: canAdmin && (i.status === 'expired' || i.status === 'revoked'),
+        canRevoke: canAdmin && i.status === 'pending',
+        canAccept: canAdmin && i.status === 'pending',
+        onResend: () => { i.status = 'pending'; i.sentAt = Date.now(); i.expiresAt = Date.now() + 7 * 86400e3; i.token = T.randomToken(); T.queueEmail(S, i.email, 'invite', 'You are invited to ' + ws.name + ' on Taskeni', this.inviteLink(i)); this.touch(); this.pushToast({ tone: 'success', title: 'Invitation resent', description: 'Sent again to ' + i.email + '.' }); },
+        onRevoke: () => { i.status = 'revoked'; this.touch(); this.pushToast({ title: 'Invitation revoked', description: i.email + ' can no longer use that link.' }); },
+        onAccept: () => {
+          const url = this.inviteLink(i);
+          const done = () => this.pushToast({ tone: 'success', title: 'Invite link copied', description: 'Anyone with this link can join as ' + i.email + ' until ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) + '.' });
+          if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, done); else done();
+        },
+      })),
+      noInvites: S.invitations.filter((i) => i.wsId === ws.id).length === 0,
+    };
+  }
+  /* ───────── settings ───────── */
+  setVM() {
+    const T = this.T; const S = this.S; const ui = this.state.ui; const me = this.me; const r = this.state.route;
+    const ws = S.workspaces[S.currentWorkspaceId];
+    const myRole = T.roleOf(S, me.id);
+    const tab = r.tab || 'account';
+    const others = ws.memberIds.filter((id) => id !== me.id);
+    const prefs = S.prefs.notify || {};
+    const acctDirty = (ui.setName != null && ui.setName !== me.name)
+      || (ui.setTitle != null && ui.setTitle !== (me.title || ''))
+      || (ui.setEmail != null && ui.setEmail !== me.email)
+      || (ui.setTz != null && ui.setTz !== (me.timezone || 'America/Los_Angeles'));
+    const wsDirty = (ui.setWsName != null && ui.setWsName !== ws.name)
+      || (ui.setWsTz != null && ui.setWsTz !== ws.timezone)
+      || (ui.setWsVis != null && ui.setWsVis !== ws.defaultVisibility);
+    const unreadN = S.notifications.filter((n) => n.userId === me.id && !n.read).length;
+    let storeKb = 0;
+    try { storeKb = Math.max(1, Math.round(JSON.stringify(S).length / 1024)); } catch (e) { storeKb = 0; }
+    const acctMe = (S.accounts || []).find((x) => x.userId === me.id) || {};
+    const tfaOn = !!(acctMe.tfa && acctMe.tfa.enabled);
+    return {
+      tab, isAccount: tab === 'account', isWorkspace: tab === 'workspace', isNotifications: tab === 'notifications', isData: tab === 'data', isWorkspaces: tab === 'workspaces',
+      tabs: [{ value: 'account', label: 'Account' }, { value: 'workspace', label: 'This workspace' }, { value: 'workspaces', label: 'All workspaces', count: Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).length }, { value: 'notifications', label: 'Notifications' }, { value: 'data', label: 'Data' }],
+      onTab: (v) => this.go('/settings/' + v),
+      tabProps: { style: { margin: '22px 0 20px' } },
+      subtitle: 'Your profile, workspaces, notifications, and data.',
+      roleLine: (myRole === 'owner' ? 'Owner' : myRole === 'admin' ? 'Admin' : myRole === 'guest' ? 'Guest' : 'Member') + (me.title ? ' · ' + me.title : ''),
+      accountDirty: acctDirty, accountClean: !acctDirty,
+      accountState: acctDirty ? 'Unsaved changes' : 'All changes saved',
+      onResetAccount: () => this.setUI({ setName: null, setTitle: null, setEmail: null, setTz: null }),
+      startValue: S.prefs.startPage || 'home',
+      startOptions: [{ value: 'home', label: 'Home' }, { value: 'my', label: 'My tasks' }, { value: 'boards', label: 'All boards' }, { value: 'inbox', label: 'Notifications' }],
+      onStart: (v) => { S.prefs.startPage = v; this.touch(); this.pushToast({ title: 'Start page set', description: 'Taskeni opens there next time.' }); },
+      densityValue: S.prefs.density || 'roomy',
+      densityOptions: [{ value: 'roomy', label: 'Roomy' }, { value: 'compact', label: 'Compact' }],
+      onDensity: (v) => { S.prefs.density = v; this.touch(); },
+      railValue: !!S.prefs.sidebarCollapsed,
+      onRail: (v) => { S.prefs.sidebarCollapsed = v; S.prefs.sidebarTouched = true; this.touch(); },
+      wsReadOnly: myRole === 'member',
+      wsReadOnlyNote: 'Ask an owner or admin to change workspace settings. Workspace owner: ' + ((S.users[ws.ownerId] || {}).name || '—') + '.',
+      wsDirty: wsDirty, wsClean: !wsDirty,
+      onResetWs: () => this.setUI({ setWsName: null, setWsIcon: null, setWsTz: null, setWsVis: null }),
+      wsStats: [
+        { value: ws.memberIds.length, unit: ws.memberIds.length === 1 ? 'person' : 'people', label: 'Members' },
+        { value: S.invitations.filter((i) => i.wsId === ws.id && i.status === 'pending').length, unit: 'sent', label: 'Pending invitations' },
+        { value: Object.values(S.boards).filter((b) => b.wsId === ws.id && !b.archived).length, unit: 'active', label: 'Boards' },
+        { value: Object.values(S.boards).filter((b) => b.wsId === ws.id && b.visibility === 'private').length, unit: 'private', label: 'Restricted boards' },
+      ],
+      onOpenMembers: () => this.go('/members'),
+      noUnread: unreadN === 0,
+      unreadLabel: unreadN ? unreadN + (unreadN === 1 ? ' unread notification' : ' unread notifications') : 'Nothing unread',
+      onMarkAll: () => { S.notifications.filter((n) => n.userId === me.id).forEach((n) => { n.read = true; }); this.touch(); this.pushToast({ title: 'All notifications marked read' }); },
+      onOpenInbox: () => this.go('/inbox'),
+      dataStats: [
+        { value: Object.values(S.boards).length, unit: 'total', label: 'Boards' },
+        { value: Object.values(S.tasks).length, unit: 'total', label: 'Tasks' },
+        { value: Object.values(S.tasks).reduce((n, t) => n + (t.attachments || []).length, 0), unit: 'files', label: 'Attachments' },
+        { value: Object.values(S.series).length, unit: 'active', label: 'Recurring schedules' },
+      ],
+      onExport: () => this.exportData(),
+      onImport: () => this.importData(),
+      onReset: () => {},
+      meName: ui.setName != null ? ui.setName : me.name, meColor: me.color,
+      meAvatar: me.avatar || null,
+      hasAvatar: !!me.avatar,
+      avatarLabel: me.avatar ? 'Change picture' : 'Upload a picture',
+      onAvatar: () => this.openAvatarDialog(me.id),
+      onAvatarRemove: () => this.removeAvatar(me.id),
+      wsCountLabel: (() => {
+        const n = Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).length;
+        const owned = Object.values(S.workspaces).filter((w) => w.ownerId === me.id).length;
+        return n + (n === 1 ? ' workspace' : ' workspaces') + ' · you own ' + owned;
+      })(),
+      onNewWs: () => this.openNewWorkspace(),
+      canLeaveWs: ws.ownerId !== me.id,
+      wsTile: this.wsTile(ws, 48),
+      wsHasAvatar: !!ws.avatar,
+      wsCanEditPic: myRole !== 'member',
+      wsAvatarLabel: ws.avatar ? 'Change picture' : 'Upload a picture',
+      wsPicNote: ws.avatar ? 'Shown in the sidebar and the workspace switcher.' : 'Without a picture, Taskeni uses the first letter of the name.',
+      onWsAvatar: () => this.openWsAvatarDialog(ws.id),
+      onWsAvatarRemove: () => this.removeAvatar(ws.id, 'ws'),
+      onLeaveWs: () => this.leaveWorkspace(ws.id),
+      myWorkspaces: Object.values(S.workspaces)
+        .filter((w) => w.memberIds.indexOf(me.id) >= 0)
+        .map((w) => {
+          const role = (w.roles || {})[me.id] || 'member';
+          const bs = Object.values(S.boards).filter((b) => b.wsId === w.id && !b.archived).length;
+          const cur = w.id === S.currentWorkspaceId;
+          return {
+            id: w.id, name: w.name, tile: this.wsTile(w, 32),
+            meta: w.memberIds.length + (w.memberIds.length === 1 ? ' person' : ' people') + ' · ' + bs + (bs === 1 ? ' board' : ' boards') + ' · ' + w.timezone.replace(/_/g, ' '),
+            roleLabel: role === 'owner' ? 'Owner' : role === 'admin' ? 'Admin' : 'Member',
+            roleTone: role === 'owner' ? 'orange' : role === 'admin' ? 'teal' : 'gray',
+            isCurrent: cur, canOpen: !cur, canLeave: role !== 'owner',
+            bg: cur ? 'var(--surface-accent-subtle)' : 'var(--surface-subtle)',
+            border: cur ? 'var(--border-accent)' : 'var(--border-subtle)',
+            onOpen: () => this.switchWorkspace(w.id),
+            onLeave: () => this.leaveWorkspace(w.id),
+          };
+        }),
+      myInvites: S.invitations
+        .filter((i) => i.status === 'pending' && i.email.toLowerCase() === (me.email || '').toLowerCase() && S.workspaces[i.wsId] && S.workspaces[i.wsId].memberIds.indexOf(me.id) < 0)
+        .map((i) => ({
+          id: i.id, wsName: S.workspaces[i.wsId].name,
+          meta: 'As ' + i.role + ' · invited by ' + ((S.users[S.workspaces[i.wsId].ownerId] || {}).name || 'the owner') + ' · expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))),
+          onAccept: () => this.acceptInvitation(i.id),
+          onDecline: () => this.declineInvitation(i),
+        })),
+      noMyInvites: !S.invitations.some((i) => i.status === 'pending' && i.email.toLowerCase() === (me.email || '').toLowerCase() && S.workspaces[i.wsId] && S.workspaces[i.wsId].memberIds.indexOf(me.id) < 0),
+      nameValue: ui.setName != null ? ui.setName : me.name,
+      titleValue: ui.setTitle != null ? ui.setTitle : (me.title || ''),
+      emailValue: ui.setEmail != null ? ui.setEmail : me.email,
+      tzValue: ui.setTz != null ? ui.setTz : (me.timezone || 'America/Los_Angeles'),
+      onName: (e) => this.setUI({ setName: e.target.value }),
+      onTitle: (e) => this.setUI({ setTitle: e.target.value }),
+      onEmail: () => {},
+      onTz: (v) => this.setUI({ setTz: v }),
+      saveLabel: 'Save profile',
+      onSaveAccount: () => {
+        const name = (ui.setName != null ? ui.setName : me.name).trim();
+        if (!name) { this.pushToast({ tone: 'error', title: 'Name cannot be empty' }); return; }
+        me.name = name;
+        me.title = ui.setTitle != null ? ui.setTitle : me.title;
+        me.timezone = ui.setTz != null ? ui.setTz : me.timezone;
+        this.setUI({ setName: null, setTitle: null, setEmail: null, setTz: null });
+        this.touch();
+        this.pushToast({ tone: 'success', title: 'Profile saved' });
+      },
+      onPassword: () => {
+        this.setUI({ pwCur: '', pwNew: '', pwNew2: '' });
+        const pf = (k, label, ph) => ({ type: 'text', inputType: 'password', label, placeholder: ph, value: this.state.ui[k] || '', onChange: (e) => { this.setUI({ [k]: e.target.value }); this.openDialog(build()); } });
+        const build = () => ({
+          kind: 'password', title: 'Change password', width: 440,
+          description: 'Use 8 or more characters.',
+          fields: [pf('pwCur', 'Current password', 'Your current password'), pf('pwNew', 'New password', 'At least 8 characters'), pf('pwNew2', 'Confirm new password', 'Type it again')],
+          confirmLabel: 'Update password',
+          onConfirm: () => this.changePassword(),
+        });
+        this.openDialog(build());
+      },
+      tfaStatus: tfaOn ? 'On' : 'Off', tfaTone: tfaOn ? 'teal' : 'gray',
+      tfaAction: tfaOn ? 'Turn off' : 'Set up authenticator app', tfaVariant: tfaOn ? 'secondary' : 'primary',
+      tfaText: tfaOn ? 'Signing in asks for a 6-digit code from your authenticator app. ' + ((acctMe.tfa.backup || []).length) + ' backup codes left.' : 'Add a second step to sign in: a 6-digit code from an authenticator app such as 1Password, Google Authenticator, or Authy.',
+      onTfa: () => (tfaOn ? this.openTfaDisable() : this.openTfaSetup()),
+      tfaOnNow: tfaOn,
+      onBackupCodes: () => this.showBackupCodes(acctMe, false),
+      sessionText: 'Signed in on this device since ' + T.fmtLong(T.toISO(new Date(S.session.startedAt || Date.now()))) + '. Sessions end after 30 days. Signing out everywhere ends every session, including this one.',
+      onSignOutAll: () => this.openDialog({ kind: 'confirm', title: 'Sign out everywhere?', description: 'Every device signed in to your account, including this one, is signed out.', confirmLabel: 'Sign out everywhere', onConfirm: () => this.signOutEverywhere() }),
+      onMyData: () => this.downloadMyData(),
+      onDeleteAccount: () => this.openDeleteAccount(),
+      wsNameValue: ui.setWsName != null ? ui.setWsName : ws.name,
+      wsIconValue: ui.setWsIcon != null ? ui.setWsIcon : (ws.icon || ws.name.slice(0, 1)),
+      wsTzValue: ui.setWsTz != null ? ui.setWsTz : ws.timezone,
+      wsVisValue: ui.setWsVis != null ? ui.setWsVis : ws.defaultVisibility,
+      visOptions: [{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'private', label: 'Only members I add' }],
+      onWsName: (e) => this.setUI({ setWsName: e.target.value }),
+      onWsIcon: (e) => this.setUI({ setWsIcon: e.target.value.slice(0, 1) }),
+      onWsTz: (v) => this.setUI({ setWsTz: v }),
+      onWsVis: (v) => this.setUI({ setWsVis: v }),
+      onSaveWs: () => {
+        if (myRole === 'member') { this.pushToast({ tone: 'error', title: 'Only owners and admins can change workspace settings' }); return; }
+        const n = (ui.setWsName != null ? ui.setWsName : ws.name).trim();
+        if (!n) { this.pushToast({ tone: 'error', title: 'Workspace name cannot be empty' }); return; }
+        ws.name = n;
+        ws.icon = n.slice(0, 1).toUpperCase();
+        ws.timezone = ui.setWsTz != null ? ui.setWsTz : ws.timezone;
+        ws.defaultVisibility = ui.setWsVis != null ? ui.setWsVis : ws.defaultVisibility;
+        this.setUI({ setWsName: null, setWsIcon: null, setWsTz: null, setWsVis: null });
+        this.touch();
+        this.pushToast({ tone: 'success', title: 'Workspace saved' });
+      },
+      ownerName: (S.users[ws.ownerId] || {}).name || '—',
+      transferTo: ui.setTransfer || '',
+      transferOptions: others.map((id) => ({ value: id, label: S.users[id].name })),
+      transferDisabled: myRole !== 'owner' || !ui.setTransfer,
+      onTransferTo: (v) => this.setUI({ setTransfer: v }),
+      onTransfer: () => {
+        const to = ui.setTransfer;
+        if (!to) return;
+        this.openDialog({
+          kind: 'confirm', tone: 'danger', title: 'Transfer ownership to ' + S.users[to].name + '?',
+          description: 'They become the workspace owner and can delete the workspace. You stay on as an admin.',
+          confirmLabel: 'Transfer ownership',
+          onConfirm: () => {
+            ws.roles[ws.ownerId] = 'admin';
+            ws.ownerId = to;
+            ws.roles[to] = 'owner';
+            this.setUI({ setTransfer: '' });
+            this.closeDialog();
+            this.touch();
+            this.pushToast({ tone: 'success', title: 'Ownership transferred to ' + S.users[to].name });
+          },
+        });
+      },
+      deleteDisabled: myRole !== 'owner' || Object.values(S.workspaces).filter((w) => !w.invitedOnly).length < 2,
+      onDeleteWs: () => this.openDialog({
+        kind: 'confirm', tone: 'danger', title: 'Delete ' + ws.name + '?',
+        description: 'Every board, list, and task in this workspace is removed for everyone. This cannot be undone.',
+        confirmLabel: 'Delete workspace',
+        onConfirm: () => {
+          const ids = Object.values(S.boards).filter((b) => b.wsId === ws.id).map((b) => b.id);
+          ids.forEach((bid) => {
+            Object.values(S.tasks).filter((t) => t.boardId === bid).forEach((t) => { delete S.tasks[t.id]; });
+            Object.values(S.lists).filter((l) => l.boardId === bid).forEach((l) => { delete S.lists[l.id]; });
+            Object.values(S.series).filter((s) => s.boardId === bid).forEach((s) => { delete S.series[s.id]; });
+            delete S.boards[bid];
+          });
+          delete S.workspaces[ws.id];
+          const left = Object.values(S.workspaces).filter((w) => !w.invitedOnly).map((w) => w.id);
+          this.closeDialog();
+          if (left.length) { S.currentWorkspaceId = left[0]; this.touch(); this.go('/home'); }
+          else { return; }
+          this.pushToast({ title: 'Workspace deleted' });
+        },
+      }),
+      permNote: myRole === 'owner'
+        ? 'You own this workspace. Only you can transfer ownership or delete it.'
+        : myRole === 'admin'
+          ? 'Admins can manage members and workspace settings. Only the owner can transfer ownership or delete the workspace.'
+          : 'Members can create boards and collaborate. Workspace administration is limited to owners and admins.',
+      prefs: [
+        { key: 'assigned', label: 'Assignments', description: 'Tell me when someone assigns me a task.' },
+        { key: 'mentions', label: 'Mentions', description: 'Tell me when someone types my name in a comment.' },
+        { key: 'comments', label: 'Comments on tasks I follow', description: 'Following happens automatically when you comment or get assigned.' },
+        { key: 'deadlines', label: 'Deadlines', description: 'Tell me on the day a task assigned to me is due.' },
+      ].map((p) => ({
+        label: p.label, description: p.description, on: prefs[p.key] !== false,
+        onChange: (v) => { S.prefs.notify = Object.assign({}, prefs, { [p.key]: v }); this.touch(); },
+      })),
+    };
+  }
+
+  /* The lifted card: a fixed layer that follows the pointer, tilted and shadowed on
+     pickup, flying into its reserved gap on release. */
+  liftVM() {
+    const d = this.state.drag;
+    if (!d || !d.active || !this.S) return { on: false, isCard: false, isList: false, card: {}, showHint: false };
+    const settling = d.phase === 'settle';
+    const tilt = settling ? 'rotate(0deg) scale(1)' : 'rotate(-2deg) scale(1.03)';
+    const t = d.kind === 'task' ? this.S.tasks[d.id] : null;
+    const list = d.kind === 'list' ? this.S.lists[d.id] : null;
+    const board = this.S.boards[this.state.route.boardId];
+    let hint = '';
+    if (d.kind === 'task') {
+      if (d.dateISO) hint = 'Reschedule to ' + this.T.fmtWeekdayLong(d.dateISO);
+      else if (d.listId && this.S.lists[d.listId]) {
+        const dest = this.S.lists[d.listId];
+        hint = 'Drop in ' + dest.name + (board && board.completionListId === d.listId ? ' — completes this task' : '');
+      }
+    } else if (d.kind === 'list' && d.listId && this.S.lists[d.listId] && d.listId !== d.id) {
+      hint = 'Move before ' + this.S.lists[d.listId].name;
+    }
+    return {
+      on: true,
+      isCard: d.kind === 'task', isList: d.kind === 'list',
+      w: Math.round(d.w) + 'px',
+      transform: 'translate3d(' + Math.round(d.x) + 'px,' + Math.round(d.y) + 'px,0) ' + tilt,
+      transition: settling ? 'transform 190ms var(--ease-standard)' : 'none',
+      card: t ? this.cardVM(t) : {},
+      listName: list ? list.name : '',
+      listCount: list ? String(Object.values(this.S.tasks).filter((x) => x.listId === list.id && !x.archived).length) : '',
+      showHint: !settling && !!hint,
+      hint: hint + '  ·  Esc to cancel',
+    };
+  }
+
+  /* Shared by the top-bar avatar and the sidebar profile row. */
+  profileItems() {
+    const me = this.me;
+    const ws = this.S.workspaces[this.S.currentWorkspaceId] || {};
+    const role = this.T.roleOf(this.S, me.id);
+    return [
+      { section: me.name },
+      { label: 'Account settings', icon: 'user', onSelect: () => this.go('/settings/account') },
+      { label: 'Notification preferences', icon: 'bell', onSelect: () => this.go('/settings/notifications') },
+      { label: 'My tasks', icon: 'circle-check', onSelect: () => this.go('/my') },
+      { separator: true },
+      { section: ws.name || 'Workspace' },
+      { label: 'Workspace settings', icon: 'settings', disabled: role === 'member', onSelect: () => this.go('/settings/workspace') },
+      { label: 'Members and invitations', icon: 'users', onSelect: () => this.go('/members') },
+      { label: 'Switch or create a workspace', icon: 'folder', onSelect: () => this.go('/settings/workspaces') },
+      { separator: true },
+      { label: 'Sign out', icon: 'arrow-right', onSelect: () => this.signOut() },
+    ];
+  }
+
+  /* ───────── render values ───────── */
+  renderVals() {
+    const NS = DS;
+    if (NS && NS.ICONS && !NS.ICONS.rocket) Object.assign(NS.ICONS, {
+      'palette': '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"></path> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>',
+      'calculator': '<rect width="16" height="20" x="4" y="2" rx="2"></rect> <line x1="8" x2="16" y1="6" y2="6"></line> <line x1="16" x2="16" y1="14" y2="18"></line> <path d="M16 10h.01"></path> <path d="M12 10h.01"></path> <path d="M8 10h.01"></path> <path d="M12 14h.01"></path> <path d="M8 14h.01"></path> <path d="M12 18h.01"></path> <path d="M8 18h.01"></path>',
+      'megaphone': '<path d="m3 11 18-5v12L3 14v-3z"></path> <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>',
+      'briefcase': '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path> <rect width="20" height="14" x="2" y="6" rx="2"></rect>',
+      'code': '<path d="m16 18 6-6-6-6"></path> <path d="m8 6-6 6 6 6"></path>',
+      'rocket': '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path> <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"></path> <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path>',
+      'shopping-cart': '<circle cx="8" cy="21" r="1"></circle> <circle cx="19" cy="21" r="1"></circle> <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>',
+      'headphones': '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"></path>',
+      'graduation-cap': '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path> <path d="M22 10v6"></path> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path>',
+      'chart-column': '<path d="M3 3v16a2 2 0 0 0 2 2h16"></path> <path d="M18 17V9"></path> <path d="M13 17V5"></path> <path d="M8 17v-3"></path>',
+    });
+    const T = this.T;
+    const signedOutNow = !!(this.state.ready && this.S && this.S.session.signedOut);
+    const onboardingNow = !!(this.state.ready && this.S && !signedOutNow && this.S.session.onboarding && this.me);
+    if (!this.state.ready || !T || !this.S || signedOutNow || onboardingNow) {
+      return {
+        booting: !this.state.fatal && !onboardingNow, showApp: false,
+        onboarding: onboardingNow,
+        ob: onboardingNow ? this.onboardVM() : { fields: [], steps: [], templates: [] },
+        toasts: [], dialog: { open: false },
+        due: { tasks: [], empty: false, hasMore: false, count: '', subtitle: '', views: [], focus: { upNext: [] }, tickets: [], showFocus: false, showList: false },
+        skeletonColumns: [1, 2, 3, 4], menuSelect: () => {},
+        ov: { kpis: [], boards: [], people: [], subtitle: '', avgNote: '', loadNote: '', comp: { segments: [], boardSpark: [], mineSegments: [], riskDots: [] } },
+        bb: { boards: [], legend: [], scale: [], subtitle: '', empty: false },
+        lift: { on: false, isCard: false, isList: false, card: {}, showHint: false },
+        task: { open: false, exists: false, missing: false, checklists: [], comments: [], attachments: [], activity: [], tabs: [] },
+        preview: { open: false, isImage: false, isPdf: false, isVideo: false, isText: false, isOther: false, name: '', meta: '', text: '', zoom: 1, imageNode: null, pdfNode: null, videoNode: null },
+        rec: { open: false, weekdays: [], preview: [], freqOptions: [], unitOptions: [], endOptions: [], title: '', description: '', summary: '', nextLabel: '', tzNote: '', clampText: '', monthDayHint: '', freq: 'weekly', unit: 'week', interval: '1', monthDay: '1', startDate: '', time: '', endType: 'never', endDate: '', endCount: '10', pauseLabel: '', pauseIcon: 'clock', footer: null },
+      };
+    }
+    const S = this.S; const r = this.state.route; const ui = this.state.ui;
+    const signedIn = !!S.session.userId;
+    const me = this.me;
+    const isMobile = this.state.w < 768;
+    const isTablet = this.state.w >= 768 && this.state.w < 1024;
+    const showApp = signedIn;
+
+    const rowH = (S.prefs && S.prefs.density === 'compact') ? 44 : 54;
+    const vals = {
+      booting: false, showApp, skeletonColumns: [1, 2, 3, 4],
+      menuSelect: (it) => { if (it && it.onSelect) it.onSelect(); },
+      ui, searchQ: this.state.searchQ,
+      rowProps: { style: { background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-2xl)', height: rowH, flex: '0 0 ' + rowH + 'px', padding: '0 14px' } },
+      priorityOptions: T.PRIORITIES.map((p) => ({ value: p.value, label: p.label })),
+      dueFilterOptions: [{ value: 'any', label: 'Any due date' }, { value: 'overdue', label: 'Overdue' }, { value: 'today', label: 'Due today' }, { value: 'week', label: 'Due in 7 days' }, { value: 'none', label: 'No due date' }],
+      doneFilterOptions: [{ value: 'any', label: 'All tasks' }, { value: 'open', label: 'Open only' }, { value: 'done', label: 'Completed only' }],
+      tzOptions: ['America/Los_Angeles', 'America/Chicago', 'America/New_York', 'Europe/London', 'Europe/Berlin', 'Asia/Singapore', 'Australia/Sydney'].map((z) => ({ value: z, label: z.replace(/_/g, ' ') })),
+      toasts: this.state.toasts.map((t) => ({
+        id: t.id, tone: t.tone, title: t.title, description: t.description,
+        onDismiss: () => this.dismissToast(t.id),
+        actionNode: t.undo && t.undoAction
+          ? this.el('Button', { variant: 'subtle', size: 'sm', onClick: () => { t.undoAction(); this.dismissToast(t.id); } }, 'Undo')
+          : t.actionLabel && t.onAction
+            ? this.el('Button', { variant: 'subtle', size: 'sm', onClick: () => { t.onAction(); this.dismissToast(t.id); } }, t.actionLabel)
+            : null,
+      })),
+    };
+
+    /* app shell */
+    if (showApp) {
+      const ws = S.workspaces[S.currentWorkspaceId];
+      const boards = T.visibleBoards(S, me.id);
+      const myTasks = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0);
+      const unread = S.notifications.filter((n) => n.userId === me.id && !n.read).length;
+      const board = r.name === 'board' ? S.boards[r.boardId] : null;
+      const canSee = board ? T.canSeeBoard(S, board, me.id) : true;
+
+      const collapsed = S.prefs.sidebarTouched ? !!S.prefs.sidebarCollapsed : isTablet;
+      const myRole = T.roleOf(S, me.id);
+      const myRoleLabel = (myRole === 'owner' ? 'Owner' : myRole === 'admin' ? 'Admin' : myRole === 'guest' ? 'Guest' : 'Member') + (me.title ? ' · ' + me.title : '');
+      const navBoards = boards.filter((b) => !b.archived).slice(0, 6).map((b) => ({ id: 'b:' + b.id, label: b.name, icon: b.icon || 'columns-3', count: Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived && !t.done).length }));
+      const q = (this.state.searchQ || '').trim().toLowerCase();
+      const hits = q ? {
+        boards: boards.filter((b) => b.name.toLowerCase().indexOf(q) >= 0).slice(0, 4),
+        tasks: T.visibleTasks(S, me.id).filter((t) => S.boards[t.boardId] && (String(t.title || '').toLowerCase().indexOf(q) >= 0 || String(t.key || '').toLowerCase().indexOf(q) >= 0)).slice(0, 8),
+      } : { boards: [], tasks: [] };
+      const searchGroups = [];
+      if (hits.boards.length) searchGroups.push({ title: 'Boards', items: hits.boards.map((b) => ({ icon: b.icon || 'columns-3', title: b.name, context: ws.name, onOpen: () => { this.setState({ searchOpen: false }); this.go('/b/' + b.id); } })) });
+      if (hits.tasks.length) searchGroups.push({ title: 'Tasks', items: hits.tasks.map((t) => ({ icon: 'circle-check', title: t.title, context: ws.name + ' · ' + S.boards[t.boardId].name + ' · ' + S.lists[t.listId].name, onOpen: () => { this.setState({ searchOpen: false }); this.openTask(t); } })) });
+
+      vals.app = {
+        isMobile, showSidebar: !isMobile, collapsed: collapsed,
+        railWidth: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
+        navProps: { style: { width: '100%', height: 'auto', flex: '1 1 auto', minHeight: 0, border: 'none', borderRight: 'none', overflowY: 'auto' } },
+        wsInitial: (ws.name || 'T').slice(0, 1).toUpperCase(),
+        navActive: r.name === 'board' && board ? 'b:' + board.id : r.name,
+        navSections: [
+          { title: ws.name, items: [
+            { id: 'home', label: 'Home', icon: 'house' },
+            { id: 'my', label: 'My tasks', icon: 'circle-check', count: myTasks.filter((t) => !t.done).length },
+            { id: 'inbox', label: 'Notifications', icon: 'bell', count: unread },
+            { id: 'activity', label: 'Team activity', icon: 'message-square' },
+          ] },
+          { title: 'Boards', items: navBoards.concat([{ id: 'boards', label: 'All boards', icon: 'layout-grid' }]) },
+          { title: 'Workspace', items: [
+            { id: 'members', label: 'Members', icon: 'users', count: ws.memberIds.length },
+          ] },
+        ],
+        onNav: (id) => {
+          if (id.indexOf('b:') === 0) this.go('/b/' + id.slice(2));
+          else if (id === 'settings') this.go('/settings/account');
+          else this.go('/' + id);
+        },
+        brand: collapsed ? this.el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 } }, [
+          this.el('img', { key: 'mk', src: '/brand/taskeni-mark.svg', alt: 'Taskeni', style: { display: 'block', width: 28, height: 28, flex: '0 0 auto' } }),
+          this.el('span', { key: 'i', style: { display: 'inline-flex' } }, this.wsTile(ws, 28)),
+          this.el('IconButton', { key: 'x', icon: 'chevron-right', label: 'Expand sidebar', variant: 'subtle', size: 'sm', onClick: () => { S.prefs.sidebarCollapsed = false; S.prefs.sidebarTouched = true; this.touch(); } }),
+        ]) : this.el('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, width: '100%' } }, [
+          this.el('div', { key: 'logo', style: { display: 'flex', alignItems: 'center', gap: 9, padding: '2px 0 0 4px' } }, [
+            this.el('img', { key: 'mk', src: '/brand/taskeni-mark.svg', alt: '', style: { display: 'block', width: 26, height: 26, flex: '0 0 auto' } }),
+            this.el('span', { key: 'wm', style: { font: "500 19px/1 'Geist', sans-serif", letterSpacing: '-.03em', color: '#1B1A14' } }, 'Taskeni'),
+            this.el('span', { key: 'col', style: { marginLeft: 'auto', display: 'inline-flex', flex: '0 0 auto' } },
+              this.el('IconButton', { icon: 'chevron-left', label: 'Collapse sidebar', variant: 'subtle', size: 'sm', onClick: () => { S.prefs.sidebarCollapsed = true; S.prefs.sidebarTouched = true; this.touch(); } })),
+          ]),
+          this.el('DropdownMenu', {
+            key: 'ws', align: 'left', width: 240, style: { display: 'block', width: '100%' }, onSelect: (it) => { if (it.onSelect) it.onSelect(); },
+            trigger: this.el('button', {
+              type: 'button',
+              style: { display: 'flex', alignItems: 'center', gap: 9, width: '100%', minWidth: 0, padding: '6px 8px', border: '1px solid var(--border-subtle)', borderRadius: 5, background: 'var(--surface-subtle)', cursor: 'pointer', textAlign: 'left' },
+            }, [
+              this.el('span', { key: 'i', style: { display: 'inline-flex', flex: '0 0 auto' } }, this.wsTile(ws, 24)),
+              this.el('span', { key: 'n', style: { flex: 1, minWidth: 0, font: 'var(--weight-medium) 14px/24px var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, ws.name),
+              this.el('span', { key: 'c', style: { marginLeft: 'auto', display: 'inline-flex' } }, this.el('Icon', { name: 'chevron-down', size: 14, color: 'var(--text-tertiary)' })),
+            ]),
+            items: [{ section: 'Switch workspace' }].concat(Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).map((w) => {
+              const rl = (w.roles || {})[me.id] || 'member';
+              const rlLabel = rl === 'owner' ? 'Owner' : rl === 'admin' ? 'Admin' : 'Member';
+              return {
+                label: this.el('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, [
+                  this.el('span', { key: 'n', style: { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, w.name),
+                  this.el('span', { key: 'r', style: { display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)' } }, rlLabel),
+                ]),
+                icon: w.id === S.currentWorkspaceId ? 'check' : 'folder',
+                onSelect: () => { if (w.id !== S.currentWorkspaceId) this.switchWorkspace(w.id); },
+              };
+            }), [
+              { separator: true },
+              { label: 'New workspace', icon: 'plus', onSelect: () => this.openNewWorkspace() },
+              { label: 'Manage workspaces', icon: 'folder', onSelect: () => this.go('/settings/workspaces') },
+              { label: 'Workspace settings', icon: 'settings', onSelect: () => this.go('/settings/workspace') },
+            ]),
+          }),
+        ]),
+        navFooter: null,
+        profileMenuProps: { style: collapsed ? { display: 'flex', justifyContent: 'center', width: '100%' } : { display: 'block', width: '100%' } },
+        profileOpen: !!this.state.ui.profileOpen,
+        onProfileOpen: (v) => this.setUI({ profileOpen: v }),
+        profileRows: this.profileItems().map((it) => ({
+          isSection: !!it.section, isSeparator: !!it.separator, isItem: !it.section && !it.separator,
+          label: it.section || it.label, icon: it.icon || 'chevron-right',
+          disabled: !!it.disabled,
+          color: it.disabled ? 'var(--text-disabled)' : 'var(--text-primary)',
+          onClick: () => { this.setUI({ profileOpen: false }); if (!it.disabled && it.onSelect) it.onSelect(); },
+        })),
+        profileTrigger: collapsed
+          ? this.el('button', { type: 'button', title: me.name + ' — ' + myRoleLabel, style: { border: 'none', background: 'none', padding: 2, cursor: 'pointer', borderRadius: '50%' } },
+            this.el('Avatar', { name: me.name, src: me.avatar || null, color: me.color, size: 'md' }))
+          : this.el('button', {
+            type: 'button', title: 'Account and workspace',
+            style: {
+              display: 'flex', alignItems: 'center', gap: 9, width: 'calc(var(--sidebar-width) - 18px)', maxWidth: '100%', minWidth: 0,
+              boxSizing: 'border-box', overflow: 'hidden', padding: '7px 8px',
+              border: 'none', borderRadius: 'var(--radius-lg)', background: 'transparent', cursor: 'pointer', textAlign: 'left',
+            },
+          }, [
+            this.el('Avatar', { key: 'a', name: me.name, src: me.avatar || null, color: me.color, size: 'md' }),
+            this.el('span', { key: 't', style: { flex: 1, minWidth: 0, display: 'block' } }, [
+              this.el('span', { key: 'n', style: { display: 'block', font: 'var(--weight-medium) var(--text-sm)/1.25 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, me.name),
+              this.el('span', { key: 'r', style: { display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, myRoleLabel),
+            ]),
+            this.el('span', { key: 'c', style: { display: 'inline-flex' } }, this.el('Icon', { name: 'chevron-up', size: 14, color: 'var(--text-tertiary)' })),
+          ]),
+        darkBtn: { style: { background: 'var(--surface-inverse)', borderColor: 'var(--surface-inverse)', color: 'var(--text-inverse)' } },
+        showSearchField: !isMobile,
+        onSearch: (e) => { const v = e && e.target ? e.target.value : String(e || ''); this.setState({ searchQ: v, searchOpen: !!v && this.state.route.name !== 'search' }); },
+        onSearchClear: () => this.setState({ searchQ: '', searchOpen: false }),
+        onSearchAll: () => { this.setState({ searchOpen: false }); this.go('/search'); },
+        needsVerify: false,
+        meEmail: me.email,
+        onResendVerify: () => { const ac = S.accounts.find((x) => x.userId === me.id); if (!ac) return; ac.verifyToken = T.randomToken(); T.queueEmail(S, ac.email, 'verify', 'Confirm your email for Taskeni', new URL(encodeURI('Taskeni Auth.dc.html') + '?verify=' + ac.verifyToken, location.href).href); this.touch(); this.pushToast({ tone: 'success', title: 'Confirmation link sent', description: 'Sent to ' + ac.email + '.' }); },
+        searchOpen: this.state.searchOpen && !!q,
+        searchGroups, searchEmpty: !!q && !searchGroups.length,
+        unread: unread || null,
+        onInbox: () => this.go('/inbox'),
+        onQuickAdd: () => this.openQuickAdd(),
+        avatarTrigger: this.el('button', { type: 'button', style: { border: 'none', background: 'none', padding: 0, cursor: 'pointer', borderRadius: '50%' } }, this.el('Avatar', { name: me.name, color: me.color, size: 'md' })),
+        profileMenu: this.profileItems(),
+        mobileItems: [
+          { id: 'home', label: 'Home', icon: 'house' },
+          { id: 'my', label: 'My tasks', icon: 'circle-check' },
+          { id: 'boards', label: 'Boards', icon: 'columns-3' },
+          { id: 'inbox', label: 'Alerts', icon: 'bell', badge: unread > 0 },
+          { id: 'more', label: 'More', icon: 'ellipsis' },
+        ],
+        mobileActive: r.name === 'board' ? 'boards' : r.name,
+        onMobileNav: (id) => {
+          if (id === 'more') this.openDialog({
+            kind: 'more', title: 'More', width: 380,
+            fields: [{ type: 'note', label: 'Members, settings, and search live here on small screens.' }],
+            footerButtons: [
+              { label: 'Members', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/members'); } },
+              { label: 'Settings', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/settings/account'); } },
+              { label: 'Search', variant: 'primary', onClick: () => { this.closeDialog(); this.go('/search'); } },
+            ],
+          });
+          else this.go('/' + id);
+        },
+        demoBar: false,
+      };
+
+      vals.demo = {
+        dateLabel: T.fmtLong(S.demoDate),
+        note: 'Occurrences are generated on open, ' + T.LOOKAHEAD_DAYS + ' days ahead. No server scheduler.',
+        onDay: () => {},
+        onWeek: () => {},
+        onReset: () => {},
+      };
+
+      vals.scr = {
+        home: r.name === 'home', boards: r.name === 'boards',
+        board: r.name === 'board' && canSee, noAccess: r.name === 'board' && !canSee,
+        my: r.name === 'my', inbox: r.name === 'inbox', search: r.name === 'search', activity: r.name === 'activity',
+        members: r.name === 'members', settings: r.name === 'settings',
+      };
+
+      if (!canSee && board) {
+        vals.noAccess = {
+          title: "You don't have access to this board",
+          body: board.name + ' is private. Only the members added to it can see its tasks, even workspace admins.',
+          from: (S.users[board.creatorId] || {}).name || 'the board creator',
+          action: this.el('Button', { variant: 'secondary', iconLeft: 'arrow-left', onClick: () => this.go('/boards') }, 'Back to all boards'),
+        };
+      } else if (!canSee) {
+        vals.noAccess = { title: 'This board no longer exists', body: 'It may have been deleted. Ask a workspace admin if you think that is wrong.', from: (S.users[ws.ownerId] || {}).name, action: this.el('Button', { variant: 'secondary', onClick: () => this.go('/boards') }, 'Back to all boards') };
+      } else {
+        vals.noAccess = { title: '', body: '', from: '', action: null };
+      }
+
+      /* home */
+      const open = T.visibleTasks(S, me.id).filter((t) => !t.done);
+      const all = T.visibleTasks(S, me.id);
+      const overdue = myTasks.filter((t) => !t.done && t.dueDate && t.dueDate < S.demoDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      const upcoming = myTasks.filter((t) => !t.done && t.dueDate && t.dueDate >= S.demoDate && t.dueDate <= T.addDays(S.demoDate, 7)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      const recent = boards.filter((b) => !b.archived).slice(0, 8);
+      const acts = [];
+      all.forEach((t) => (t.activity || []).forEach((a) => acts.push({ a, t })));
+      all.forEach((t) => (t.comments || []).forEach((c) => acts.push({ a: { id: c.id, userId: c.authorId, text: 'commented on', at: c.createdAt }, t })));
+      acts.sort((x, y) => y.a.at - x.a.at);
+      const boardMeta = (b) => {
+        const n = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived);
+        const d = n.filter((t) => t.done).length;
+        return n.length + ' tasks · ' + d + ' done' + (b.visibility === 'private' ? ' · private' : '');
+      };
+      vals.home = {
+        eyebrow: T.fmtWeekdayLong(S.demoDate) + ' · ' + ws.name,
+        greeting: 'Hello, ' + me.name.split(' ')[0], greetHi: 'Hello,', greetName: me.name.split(' ')[0],
+        openCount: open.length, doneCount: all.length - open.length, totalCount: all.length,
+        pct: (all.length ? Math.round(((all.length - open.length) / all.length) * 100) : 0) + '%',
+        stats: [
+          { icon: 'user', label: 'Assigned to you', value: myTasks.filter((t) => !t.done).length, unit: 'open', hint: myTasks.length + ' total including completed', onOpen: () => this.go('/my') },
+          { icon: 'triangle-alert', label: 'Overdue', value: overdue.length, unit: 'tasks', hint: overdue.length ? 'Oldest: ' + T.fmtShort(overdue[0].dueDate) : 'Nothing past its date', onOpen: () => this.go('/my') },
+          { icon: 'calendar', label: 'Due in 7 days', value: upcoming.length, unit: 'tasks', hint: 'Through ' + T.fmtShort(T.addDays(S.demoDate, 7)), onOpen: () => this.go('/my') },
+        ],
+        sections: [
+          { title: 'Recent boards', count: recent.length, boards: recent.map((b, ri) => { const bt = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived); const bp = bt.length ? Math.round(bt.filter((t) => t.done).length / bt.length * 100) : 0; return { pct: bp + '%', fill: ['#FBE77C', '#AED8DC', '#BEDC8C', '#F2AE9F'][ri % 4], name: b.name, icon: b.icon || 'columns-3', meta: boardMeta(b), members: b.memberIds.map((id) => this.member(id)).filter(Boolean), onOpen: () => this.go('/b/' + b.id) }; }), tasks: [], activity: [], hasMore: true, moreLabel: 'All boards', onMore: () => this.go('/boards'), empty: !recent.length, emptyIcon: 'columns-3', emptyTitle: 'No boards yet', emptyBody: 'Create your first board to start adding tasks.' },
+          { title: 'Team activity', count: acts.length, boards: [], tasks: [], activity: acts.slice(0, 20).map(({ a, t }) => { const u = S.users[a.userId] || { name: 'Someone', color: 'gray' }; const tx = (a.text || '').toLowerCase(); const k = /complet|marked .*done|checked/.test(tx) ? ['check', '#BEDC8C'] : /comment|replied|mention/.test(tx) ? ['message-square', '#AED8DC'] : /moved/.test(tx) ? ['arrow-right', '#FBE77C'] : /creat|added/.test(tx) ? ['plus', '#D2CBEA'] : /overdue|due/.test(tx) ? ['calendar', '#F2AE9F'] : ['pencil', '#EEECDD']; return { name: u.name, first: (u.name || '').split(' ')[0], color: u.color, src: u.avatar || null, text: a.text, target: t.title, board: ((S.boards[t.boardId] || {}).name || ''), icon: k[0], iconBg: k[1], when: T.relTime(a.at, this.nowMs()), onOpen: () => this.openTask(t) }; }), hasMore: acts.length > 0, moreLabel: 'See all', onMore: () => this.go('/activity'), empty: !acts.length, emptyIcon: 'inbox', emptyTitle: 'No activity yet', emptyBody: 'Comments, moves, and edits show up here as your team works.' },
+        ],
+      };
+
+      const noDue = myTasks.filter((t) => !t.done && !t.dueDate);
+      /* Team overview: totals, per-board progress, per-person load. */
+      const DATA = ['var(--data-1)', 'var(--data-2)', 'var(--data-3)', 'var(--data-4)', 'var(--data-5)', 'var(--data-6)'];
+      const tasksOf = (bid) => Object.values(S.tasks).filter((t) => t.boardId === bid && !t.archived);
+      const allOpen = all.filter((t) => !t.done);
+      const allDone = all.filter((t) => t.done);
+      const allOverdue = allOpen.filter((t) => t.dueDate && t.dueDate < S.demoDate);
+      const allSoon = allOpen.filter((t) => t.dueDate && t.dueDate >= S.demoDate && t.dueDate <= T.addDays(S.demoDate, 7));
+      const avgOpen = boards.length ? allOpen.length / boards.length : 0;
+      const people = ws.memberIds.map((id) => {
+        const u = S.users[id] || {};
+        const mine = all.filter((t) => (t.assigneeIds || []).indexOf(id) >= 0);
+        const mOpen = mine.filter((t) => !t.done);
+        const mOver = mOpen.filter((t) => t.dueDate && t.dueDate < S.demoDate);
+        return { id, name: u.name || 'Someone', role: u.title || 'Member', color: u.color || 'gray', src: u.avatar || null, open: mOpen.length, done: mine.length - mOpen.length, overdue: mOver.length };
+      }).sort((a, b) => b.open - a.open);
+      const peopleMax = Math.max(1, ...people.map((p) => p.open + p.done));
+      const peakLoad = Math.max(1, ...people.map((p) => p.open));
+      vals.ov = {
+        subtitle: boards.length + (boards.length === 1 ? ' board' : ' boards') + ' · ' + ws.memberIds.length + ' people · as of ' + T.fmtLong(S.demoDate),
+        onBoards: () => this.go('/boards'),
+        onMembers: () => this.go('/members'),
+        bh: this.sortHeads('ovBS', ['name', 'pct', 'open', 'done', 'overdue']),
+        ph: this.sortHeads('ovPS', ['name', 'load', 'open', 'done', 'overdue']),
+        avgNote: 'Average ' + avgOpen.toFixed(1) + ' open per board',
+        loadNote: 'Open · done · overdue',
+        comp: (() => {
+          const laterN = Math.max(0, allOpen.length - allOverdue.length - allSoon.length);
+          const total = all.length || 1;
+          const mk = (label, value, color, ink, numColor) => {
+            const pct = (value / total) * 100;
+            return {
+              label, value, color, ink, numColor,
+              pct: pct + '%',
+              pctLabel: Math.round(pct) + '%',
+              title: value + ' ' + label.toLowerCase(),
+            };
+          };
+          const riskN = allOverdue.length + allSoon.length;
+          const boardOpen = boards.map((bd) => ({
+            name: bd.name,
+            open: Object.values(S.tasks).filter((t) => t.boardId === bd.id && !t.archived && !t.done).length,
+          }));
+          const peak = Math.max(1, ...boardOpen.map((x) => x.open));
+          const toTicks = (segs, N) => { const tot = segs.reduce((a, b) => a + b[0], 0); const out = []; let acc = 0; if (tot) segs.forEach(([v, c, l]) => { acc += v; const upto = Math.round((acc / tot) * N); while (out.length < upto) out.push({ color: c, title: v + ' ' + l }); }); while (out.length < N) out.push({ color: 'var(--surface-sunken)', title: '' }); return out; };
+          return {
+            total: all.length,
+            totalUnit: 'tasks across ' + boards.length + (boards.length === 1 ? ' board' : ' boards'),
+            donePct: (all.length ? Math.round((allDone.length / all.length) * 100) : 0) + '%',
+            ticks: toTicks([[allDone.length, 'var(--leaf-500)', 'done'], [laterN, 'var(--state-info)', 'open'], [allSoon.length, 'var(--amber-500)', 'due soon'], [allOverdue.length, 'var(--state-danger)', 'overdue']], 200),
+            mineTicks: (() => { const mo = myTasks.filter((t) => !t.done).length; return toTicks([[overdue.length, 'var(--state-danger)', 'overdue'], [upcoming.length, 'var(--amber-500)', 'due soon'], [Math.max(0, mo - overdue.length - upcoming.length), 'var(--state-info)', 'later']], 100); })(),
+            segments: [
+              mk('Done', allDone.length, 'var(--leaf-500)', '#fff', 'var(--text-success)'),
+              mk('Open', laterN, 'var(--state-info)', '#fff', 'var(--text-info)'),
+              mk('Due soon', allSoon.length, 'var(--amber-500)', '#fff', 'var(--text-warning)'),
+              mk('Overdue', allOverdue.length, 'var(--state-danger)', '#fff', 'var(--text-danger)'),
+            ].filter((sg) => sg.value > 0),
+            avgValue: avgOpen.toFixed(1),
+            avgHint: boards.length ? 'Busiest: ' + boardOpen.slice().sort((x, y) => y.open - x.open)[0].name : 'No boards yet',
+            boardSpark: boardOpen.map((x) => ({
+              title: x.name + ' · ' + x.open + ' open',
+              h: Math.max(14, Math.round((x.open / peak) * 100)) + '%',
+              color: x.open >= avgOpen ? 'var(--accent-primary)' : 'var(--sage-300)',
+            })),
+            mineValue: myTasks.filter((t) => !t.done).length,
+            mineHint: overdue.length + ' overdue · ' + upcoming.length + ' due in 7 days',
+            mineSegments: (() => {
+              const mineOpen = myTasks.filter((t) => !t.done).length || 1;
+              const rest = Math.max(0, mineOpen - overdue.length - upcoming.length);
+              return [
+                { color: 'var(--state-danger)', width: (overdue.length / mineOpen) * 100 + '%', title: overdue.length + ' overdue' },
+                { color: 'var(--amber-500)', width: (upcoming.length / mineOpen) * 100 + '%', title: upcoming.length + ' due soon' },
+                { color: 'var(--state-info)', width: (rest / mineOpen) * 100 + '%', title: rest + ' later' },
+              ].filter((x) => parseFloat(x.width) > 0);
+            })(),
+            riskValue: riskN,
+            riskColor: allOverdue.length ? 'var(--text-danger)' : 'var(--text-primary)',
+            riskHint: allOverdue.length ? 'Oldest overdue ' + T.fmtShort(allOverdue.map((t) => t.dueDate).sort()[0]) : 'Nothing past its date',
+            riskDots: Array.from({ length: 100 }, (_, i) => {
+              const filled = Math.round((riskN / Math.max(1, allOpen.length)) * 100);
+              return { color: i < filled ? (i < Math.round((allOverdue.length / Math.max(1, allOpen.length)) * 100) ? 'var(--state-danger)' : 'var(--amber-500)') : 'var(--surface-sunken)' };
+            }),
+          };
+        })(),
+        kpis: [
+          { value: allOpen.length, unit: 'open', label: 'Open tasks', hint: 'Across ' + boards.length + ' boards', color: 'var(--text-primary)' },
+          { value: allDone.length, unit: 'done', label: 'Completed', hint: all.length ? Math.round((allDone.length / all.length) * 100) + '% of all tasks' : 'Nothing yet', color: 'var(--text-success)' },
+          { value: allOverdue.length, unit: 'late', label: 'Overdue', hint: allOverdue.length ? 'Oldest ' + T.fmtShort(allOverdue.map((t) => t.dueDate).sort()[0]) : 'Nothing past its date', color: allOverdue.length ? 'var(--text-danger)' : 'var(--text-primary)' },
+          { value: allSoon.length, unit: 'soon', label: 'Due in 7 days', hint: 'Through ' + T.fmtShort(T.addDays(S.demoDate, 7)), color: 'var(--text-primary)' },
+          { value: avgOpen.toFixed(1), unit: 'avg', label: 'Open per board', hint: boards.length + ' active boards', color: 'var(--text-primary)' },
+          { value: myTasks.filter((t) => !t.done).length, unit: 'yours', label: 'Assigned to you', hint: overdue.length + ' overdue · ' + upcoming.length + ' soon', color: 'var(--text-primary)' },
+        ],
+        boards: this.sortRows('ovBS', boards.map((b, i) => {
+          const ts = tasksOf(b.id);
+          const done = ts.filter((t) => t.done).length;
+          const op = ts.length - done;
+          const over = ts.filter((t) => !t.done && t.dueDate && t.dueDate < S.demoDate).length;
+          const pct = ts.length ? Math.round((done / ts.length) * 100) : 0;
+          return {
+            name: b.name, color: DATA[i % DATA.length],
+            open: op, done, overdue: over, pctN: pct,
+            pct: pct + '%', pctLabel: pct + '%',
+            totalLabel: ts.length + (ts.length === 1 ? ' task' : ' tasks'),
+            tileFlex: Math.max(1, ts.length) + ' 1 ' + (60 + Math.max(1, ts.length) * 12) + 'px',
+            tileH: ts.length >= 10 ? '132px' : '96px',
+            tileBg: !ts.length ? '#EEECDD' : over / ts.length > 0.4 ? '#F2AE9F' : pct >= 35 ? '#BEDC8C' : over ? '#FBE77C' : '#AED8DC',
+            tileNote: over ? over + ' overdue · ' + op + ' open' : op + ' open',
+            tileTitle: b.name + ' · ' + (over ? over + ' overdue · ' : '') + op + ' open',
+            dots: [].concat(Array(done).fill('#BEDC8C'), Array(Math.max(0, op - over)).fill('#AED8DC'), Array(over).fill('#F2AE9F')).map((c) => ({ c })),
+            overdueColor: over ? 'var(--text-danger)' : 'var(--text-tertiary)',
+            onOpen: () => this.go('/b/' + b.id),
+          };
+        })),
+        people: this.sortRows('ovPS', people.map((p) => ({
+          name: p.name, role: p.role, color: p.color, src: p.src, loadN: p.open + p.done,
+          first: p.name.split(' ')[0], total: p.open + p.done,
+          fOver: p.overdue + ' 1 0px', fOpen: Math.max(0, p.open - p.overdue) + ' 1 0px', fDone: p.done + ' 1 0px', fSpace: (peopleMax - p.open - p.done) + ' 1 0px',
+          open: p.open, done: p.done, overdue: p.overdue,
+          overdueColor: p.overdue ? 'var(--text-danger)' : 'var(--text-tertiary)',
+          segments: (() => {
+            const total = p.open + p.done;
+            if (!total) return [{ color: 'var(--surface-sunken)', width: '100%', title: 'Nothing assigned' }];
+            const onTrack = Math.max(0, p.open - p.overdue);
+            return [
+              { color: 'var(--state-danger)', width: (p.overdue / total) * 100 + '%', title: p.overdue + ' overdue' },
+              { color: 'var(--state-info)', width: (onTrack / total) * 100 + '%', title: onTrack + ' open' },
+              { color: 'var(--leaf-500)', width: (p.done / total) * 100 + '%', title: p.done + ' done' },
+            ].filter((sg) => parseFloat(sg.width) > 0);
+          })(),
+          shareLabel: (p.open + p.done) ? Math.round((p.done / (p.open + p.done)) * 100) + '%' : '—',
+        }))),
+      };
+
+      /* Fourteen-day history per board: done, open, and overdue each as their own
+         sparkline, all drawn on one shared scale so boards compare directly. */
+      const SPAN = 14;
+      const days = Array.from({ length: SPAN }, (_, i) => T.addDays(S.demoDate, i - (SPAN - 1)));
+      const dayEnd = days.map((d) => T.fromISO(d).getTime() + 86399999);
+      const bbRows = boards.map((b) => {
+        const ts = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived);
+        const done = [], open = [], over = [];
+        for (let i = 0; i < SPAN; i++) {
+          let d = 0, o = 0, v = 0;
+          for (const t of ts) {
+            if ((t.createdAt || 0) > dayEnd[i]) continue;
+            const closed = t.done && (t.completedAt || t.updatedAt || 0) <= dayEnd[i];
+            if (closed) { d++; continue; }
+            o++;
+            if (t.dueDate && t.dueDate < days[i]) v++;
+          }
+          done.push(d); open.push(o); over.push(v);
+        }
+        return { b, done, open, over, total: ts.length };
+      });
+      const bbMax = Math.max(1, ...bbRows.flatMap((r) => r.done.concat(r.open, r.over)));
+      const CW = 76, CH = 30;
+      const spark = (vals2, color, numColor, label) => {
+        const pts = vals2.map((v, i) => [(i / (SPAN - 1)) * CW, CH - 1 - (v / bbMax) * (CH - 5)]);
+        const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+        const e = pts[pts.length - 1];
+        return {
+          value: vals2[SPAN - 1], label, color, numColor,
+          line, area: line + ' L' + CW + ' ' + (CH - 1) + ' L0 ' + (CH - 1) + ' Z',
+          ex: +e[0].toFixed(1), ey: +e[1].toFixed(1),
+        };
+      };
+      const lastOf = (k) => bbRows.reduce((n, r) => n + r[k][SPAN - 1], 0);
+      vals.bb = {
+        subtitle: 'Done, open, and overdue over the last ' + SPAN + ' days · as of ' + T.fmtLong(S.demoDate),
+        rangeLabel: T.fmtShort(days[0]) + ' → ' + T.fmtShort(days[SPAN - 1]),
+        onBoards: () => this.go('/boards'),
+        empty: !bbRows.length,
+        legend: [
+          { label: 'Done', color: 'var(--leaf-500)', total: lastOf('done') },
+          { label: 'Open', color: 'var(--state-info)', total: lastOf('open') },
+          { label: 'Overdue', color: 'var(--state-danger)', total: lastOf('over') },
+        ],
+        boards: bbRows.map((r, i) => {
+          const d = r.done[SPAN - 1];
+          return {
+            rowBorder: i < bbRows.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+            name: r.b.name,
+            total: r.total + (r.total === 1 ? ' task' : ' tasks'),
+            pctLabel: (r.total ? Math.round((d / r.total) * 100) : 0) + '%',
+            onOpen: () => this.go('/b/' + r.b.id),
+            charts: [
+              spark(r.done, 'var(--leaf-500)', 'var(--text-success)', 'done'),
+              spark(r.open, 'var(--state-info)', 'var(--text-info)', 'open'),
+              spark(r.over, 'var(--state-danger)', r.over[SPAN - 1] ? 'var(--text-danger)' : 'var(--text-tertiary)', 'overdue'),
+            ],
+          };
+        }),
+      };
+
+      const dueTab = ui.dueTab || 'all';
+      const dueGroupDefs = [
+        { key: 'overdue', label: 'Overdue', dot: 'var(--state-danger)', items: overdue },
+        { key: 'soon', label: 'Due soon', dot: 'var(--amber-500)', items: upcoming },
+        { key: 'none', label: 'No due date', dot: 'var(--sage-400)', items: noDue },
+      ];
+      const shownGroups = dueTab === 'all' ? dueGroupDefs : dueGroupDefs.filter((g) => g.key === dueTab);
+      const dueList = shownGroups.reduce((acc, g) => acc.concat(g.items), []);
+      vals.due = {
+        groups: shownGroups.filter((g) => g.items.length).map((g) => ({
+          label: g.label, dot: g.dot, count: g.items.length,
+          show: dueTab === 'all',
+          tasks: g.items.slice(0, 20).map((t) => this.cardVM(t)),
+        })),
+        tab: dueTab,
+        tabs: [{ value: 'all', label: 'All' }, { value: 'overdue', label: 'Overdue' }, { value: 'soon', label: 'Due soon' }, { value: 'none', label: 'No date' }],
+        onTab: (v) => this.setUI({ dueTab: v, dueIdx: 0 }),
+        emptyTitle: dueTab === 'overdue' ? 'Nothing overdue' : dueTab === 'soon' ? 'Nothing due this week' : dueTab === 'none' ? 'Everything has a date' : 'Nothing assigned to you',
+        emptyBody: dueTab === 'overdue'
+          ? 'Every task assigned to you is still inside its due date.'
+          : dueTab === 'none'
+            ? 'Every open task assigned to you carries a due date.'
+            : 'Tasks assigned to you show up here, overdue first.',
+        count: dueList.length,
+        subtitle: overdue.length
+          ? overdue.length + (overdue.length === 1 ? ' overdue' : ' overdue') + ' · through ' + T.fmtShort(T.addDays(S.demoDate, 7))
+          : 'Through ' + T.fmtShort(T.addDays(S.demoDate, 7)),
+        tasks: dueList.slice(0, 20).map((t) => this.cardVM(t)),
+        empty: !dueList.length,
+        hasMore: dueList.length > 20,
+        onMore: () => this.go('/my'),
+      };
+      {
+        const view = ui.dueView || 'focus';
+        const today = S.demoDate;
+        const look = (t) => {
+          if (!t.dueDate) return { fill: '#EEECDD', ink: '#AEAC96', chip: 'No due date' };
+          const diff = Math.round((Date.parse(today) - Date.parse(t.dueDate)) / 864e5);
+          if (diff > 0) return { fill: '#F2AE9F', ink: '#C68577', chip: 'Overdue · ' + diff + (diff === 1 ? ' day' : ' days') };
+          if (diff === 0) return { fill: '#FBE77C', ink: '#7A6400', chip: 'Due today' };
+          return { fill: '#AED8DC', ink: '#7AB5BA', chip: 'Due in ' + (-diff) + (diff === -1 ? ' day' : ' days') };
+        };
+        const boardName = (t) => ((S.boards[t.boardId] || {}).name || '');
+        const initials = (t) => { const u = S.users[(t.assigneeIds || [])[0]]; return u ? u.name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase() : '—'; };
+        const n = dueList.length;
+        const idx = Math.max(0, Math.min(ui.dueIdx || 0, n - 1));
+        const cur = dueList[idx];
+        const setIdx = (i) => this.setUI({ dueIdx: i });
+        Object.assign(vals.due, {
+          showFocus: view === 'focus' && n > 0, showList: view === 'list' && n > 0,
+          views: [{ key: 'focus', label: 'Cards', icon: 'layout-grid' }, { key: 'list', label: 'List', icon: 'list' }].map((v) => ({
+            label: v.label, icon: v.icon, on: view === v.key,
+            bg: view === v.key ? '#FFFFFF' : 'transparent', fg: view === v.key ? '#1B1A14' : '#5A5847',
+            onClick: () => this.setUI({ dueView: v.key }),
+          })),
+          focus: cur ? Object.assign({
+            title: cur.title,
+            meta: [boardName(cur), cur.dueDate ? 'due ' + T.fmtShort(cur.dueDate) : ''].filter(Boolean).join(' · '),
+            pos: (idx + 1) + ' of ' + n,
+            atStart: idx === 0, atEnd: idx >= n - 1, prevOp: idx === 0 ? 0.4 : 1, nextOp: idx >= n - 1 ? 0.4 : 1,
+            onPrev: () => setIdx(idx - 1), onNext: () => setIdx(idx + 1),
+            onOpen: () => this.openTask(cur), onDone: () => this.toggleDone(cur.id),
+            back1: dueList[idx + 1] ? look(dueList[idx + 1]).fill : null,
+            back2: dueList[idx + 2] ? look(dueList[idx + 2]).fill : null,
+            upNext: dueList.slice(idx + 1, idx + 3).map((t, k) => ({ title: t.title, ink: look(t).ink, dueText: t.dueDate ? T.fmtShort(t.dueDate) : 'No date', onJump: () => setIdx(idx + 1 + k) })),
+          }, look(cur)) : { upNext: [] },
+          tickets: dueList.slice(0, 20).map((t) => {
+            const parts = t.dueDate ? T.fmtShort(t.dueDate).split(' ') : ['—', 'No date'];
+            const lk = look(t);
+            return { title: t.title, day: parts[1] || parts[0], mon: parts[0] === '—' ? 'No date' : parts[0], fill: lk.fill, meta: boardName(t) + ' · ' + lk.chip, initials: initials(t), onOpen: () => this.openTask(t), onToggle: () => this.toggleDone(t.id) };
+          }),
+        });
+      }
+
+      /* boards directory */
+      const dq = (ui.boardsQ || '').trim().toLowerCase();
+      const filter = ui.boardsFilter || 'active';
+      let dirBoards = boards.filter((b) => (dq ? b.name.toLowerCase().indexOf(dq) >= 0 || (b.description || '').toLowerCase().indexOf(dq) >= 0 : true));
+      if (filter === 'active') dirBoards = dirBoards.filter((b) => !b.archived);
+      if (filter === 'archived') dirBoards = dirBoards.filter((b) => b.archived);
+      vals.dir = {
+        filters: [{ value: 'active', label: 'Active' }, { value: 'archived', label: 'Archived' }],
+        onFilter: (v) => this.setUI({ boardsFilter: v }),
+        onQuery: (v) => this.setUI({ boardsQ: v }),
+        onClearQuery: () => this.setUI({ boardsQ: '' }),
+        onNew: () => this.openNewBoard(),
+        empty: dirBoards.length === 0,
+        emptyTitle: dq ? 'No boards match "' + ui.boardsQ + '"' : filter === 'archived' ? 'No archived boards' : 'No boards yet',
+        emptyBody: dq ? 'Try a shorter search, or clear it to see everything you can access.' : filter === 'archived' ? 'Archived boards keep their tasks and can be restored at any time.' : 'A board holds lists, and lists hold tasks. Create one to get started.',
+        emptyAction: dq ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsQ: '' }) }, 'Clear search') : this.el('Button', { variant: 'primary', iconLeft: 'plus', onClick: () => this.openNewBoard() }, 'New board'),
+        boards: dirBoards.map((b) => ({
+          id: b.id, name: b.name, description: b.description || 'No description yet.',
+          icon: b.icon || 'columns-3', isPrivate: b.visibility === 'private', archived: b.archived,
+          meta: boardMeta(b),
+          members: b.memberIds.map((id) => this.member(id)).filter(Boolean),
+          onOpen: () => this.go('/b/' + b.id),
+          menuTrigger: this.el('IconButton', { icon: 'ellipsis', label: 'Board actions for ' + b.name, variant: 'subtle', size: 'sm' }),
+          menu: [
+            { label: 'Open board', icon: 'arrow-right', onSelect: () => this.go('/b/' + b.id) },
+            { label: 'Rename', icon: 'pencil', onSelect: () => this.openRenameBoard(b) },
+            { label: 'Board icon', icon: b.icon || 'columns-3', onSelect: () => this.openBoardIcon(b) },
+            { label: 'Duplicate', icon: 'copy', onSelect: () => this.openDuplicateBoard(b) },
+            { separator: true },
+            b.archived
+              ? { label: 'Restore board', icon: 'arrow-up-right', onSelect: () => { b.archived = false; this.touch(); this.pushToast({ tone: 'success', title: 'Board restored' }); } }
+              : { label: 'Archive board', icon: 'folder', tone: 'danger', onSelect: () => this.openDialog({ kind: 'confirm', tone: 'danger', title: 'Archive this board?', description: b.name + ' leaves the boards list. You can restore it from the Archived filter.', confirmLabel: 'Archive board', onConfirm: () => this.archiveBoard(b.id) }) },
+          ],
+        })),
+      };
+
+      vals.board = canSee && board ? this.boardVM() : null;
+      if (!vals.board) vals.board = { lists: [], groups: [], views: [], activeFilters: [], members: [], memberOptions: [], labelOptions: [], filterAssignees: [], filterLabels: [], filterPriority: [] };
+      vals.cal = canSee && board ? this.calVM() : { cells: [], modes: [], weekdayNames: [], agenda: [], unscheduled: [] };
+      if (!vals.ov) vals.ov = { kpis: [], boards: [], people: [], subtitle: '', avgNote: '', loadNote: '', comp: { segments: [], boardSpark: [], mineSegments: [], riskDots: [] } };
+      if (!vals.bb) vals.bb = { boards: [], legend: [], scale: [], subtitle: '', empty: false };
+      vals.charts = r.name === 'home' ? this.chartsVM() : { gauge: { stats: [], tickNodes: null, viewBox: '0 0 240 164', startX: '0', startY: '0', endX: '0', endY: '0', doneOf: '', openMine: 0, trackPath: '', innerPath: '', valuePath: '', headX: '0', headY: '0', pctLabel: '', value: 0, unit: '', ceilingLabel: '' }, legend: [], columns: [], yLabels: [], bars: [], scaleLabels: [], scopeLabel: '', colTitle: '', barTitle: '', overdueNote: '', colMetric: 0, colUnit: '', barMetric: 0, barUnit: '', markerLeft: '0%', markerLabel: '' };
+      vals.my = r.name === 'my' ? this.myVM() : { groups: [], views: [], boardOptions: [], boardFilter: [], priorityFilter: [], agenda: [] };
+      vals.inbox = r.name === 'inbox' ? this.inboxVM() : { items: [], empty: true, noUnread: true };
+      vals.act = r.name === 'activity' ? this.activityVM() : { days: [], people: [], boards: [], empty: true };
+      vals.find = r.name === 'search' ? this.findVM() : { groups: [], empty: true };
+      vals.team = r.name === 'members' ? this.teamVM() : { members: [], invites: [], roleOptions: [], noInvites: true };
+      vals.set = r.name === 'settings' ? this.setVM() : { tabs: [], prefs: [], visOptions: [], transferOptions: [], tabProps: {}, wsStats: [], dataStats: [], startOptions: [], densityOptions: [], myWorkspaces: [], myInvites: [], noMyInvites: true };
+    }
+
+    vals.lift = this.liftVM();
+    vals.task = showApp ? this.taskVM() : { open: false, exists: false, missing: false, checklists: [], comments: [], attachments: [], activity: [], tabs: [], memberOptions: [], assigneeIds: [], labelOptions: [], labelIds: [] };
+    vals.preview = showApp ? this.previewVM() : { open: false, isImage: false, isPdf: false, isVideo: false, isText: false, isOther: false, zoom: 1 };
+    vals.rec = showApp ? this.recVM() : { open: false, weekdays: [], preview: [], freqOptions: [], unitOptions: [], endOptions: [], title: '', description: '', summary: '', nextLabel: '', tzNote: '', clampText: '', monthDayHint: '', freq: 'weekly', unit: 'week', interval: '1', monthDay: '1', startDate: '', time: '', endType: 'never', endDate: '', endCount: '10', pauseLabel: '', pauseIcon: 'clock', footer: null };
+
+    /* dialog */
+    const d = this.state.dialog;
+    vals.dialog = {
+      open: !!d, title: d ? d.title : '', description: d ? d.description : '',
+      tone: d ? (d.tone || 'default') : 'default', width: d ? (d.width || 440) : 440,
+      hasBody: !!(d && d.fields && d.fields.length),
+      fields: d && d.fields ? d.fields.map((f) => ({
+        isText: f.type === 'text', isArea: f.type === 'area', isSelect: f.type === 'select',
+        isMembers: f.type === 'members', isPeople: f.type === 'people', groups: f.groups || [], canInvite: !!f.canInvite, inviteValue: f.inviteValue || '', onInviteInput: f.onInviteInput, onInvite: f.onInvite, isSwitch: f.type === 'switch', isNote: f.type === 'note',
+        isAvatar: f.type === 'avatar', isQr: f.type === 'qr', src: f.src || '', isIcons: f.type === 'icons', isArchive: f.type === 'archive', sections: f.sections || [], inputType: f.inputType || 'text',
+        label: f.label, value: f.value, placeholder: f.placeholder || '', hint: f.hint || '',
+        options: f.options || [], members: f.members || [], onChange: f.onChange,
+      })) : [],
+      av: this.avatarEditorVM(),
+      onClose: () => this.closeDialog(),
+      footer: d ? this.dialogFooter(d) : null,
+    };
+    return vals;
+  }
+  wsTile(w, size) {
+    const px = size || 32;
+    const style = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: px, height: px, flex: '0 0 auto', borderRadius: Math.min(5, Math.round(px / 4)), overflow: 'hidden', background: 'var(--accent-primary)', color: '#fff', font: 'var(--weight-medium) ' + Math.round(px / 2.1) + 'px/1 var(--font-display)' };
+    if (w && w.avatar) return this.el('span', { style }, this.el('img', { src: w.avatar, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover' } }));
+    return this.el('span', { style }, ((w && (w.icon || w.name)) || 'T').slice(0, 1).toUpperCase());
+  }
+  avatarEditorVM() {
+    const ui = this.state.ui;
+    const u = this.avSubject();
+    const g = this.avatarGeom();
+    return {
+      hasImage: !!ui.avSrc,
+      empty: !ui.avSrc,
+      src: ui.avSrc || '',
+      name: u ? u.name : '',
+      color: u && u.color ? u.color : 'orange',
+      canRemove: !!(u && u.avatar),
+      zoom: String(ui.avZoom || 1),
+      zoomLabel: Math.round((ui.avZoom || 1) * 100) + '%',
+      stage: g.ST + 'px',
+      imgNode: ui.avSrc ? React.createElement('img', {
+        src: ui.avSrc, alt: '',
+        style: {
+          position: 'absolute', left: '50%', top: '50%',
+          width: g.w.toFixed(1) + 'px', height: g.h.toFixed(1) + 'px',
+          transform: 'translate(' + (g.x - g.w / 2).toFixed(1) + 'px, ' + (g.y - g.h / 2).toFixed(1) + 'px)',
+          userSelect: 'none', pointerEvents: 'none',
+        },
+      }) : null,
+      onFile: (e) => { const f = e.target.files && e.target.files[0]; this.onAvatarFile(f); e.target.value = ''; },
+      onZoom: (e) => this.setUI({ avZoom: parseFloat(e.target.value) }),
+      onDown: (e) => this.avStart(e),
+      onRemove: () => this.removeAvatar(),
+      onRecenter: () => this.setUI({ avZoom: 1, avX: 0, avY: 0 }),
+    };
+  }
+  dialogFooter(d) {
+    if (d.footerButtons) {
+      return d.footerButtons.map((b, i) => this.el('Button', { key: i, variant: b.variant || 'secondary', onClick: b.onClick }, b.label));
+    }
+    return [
+      this.el('Button', { key: 'c', variant: 'subtle', onClick: () => this.closeDialog() }, d.cancelLabel || 'Cancel'),
+      this.el('Button', { key: 'o', variant: d.tone === 'danger' ? 'destructive' : 'primary', onClick: d.onConfirm || (() => this.closeDialog()) }, d.confirmLabel || 'Done'),
+    ];
+  }
+  pwHash(p) { let h = 2166136261; const s = 'tk:' + p; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return 'f' + h.toString(16); }
+  b32(bytes) { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0, val = 0, out = ''; for (let i = 0; i < bytes.length; i++) { val = ((val << 8) | bytes[i]) & 0xffff; bits += 8; while (bits >= 5) { out += A[(val >>> (bits - 5)) & 31]; bits -= 5; } } if (bits > 0) out += A[(val << (5 - bits)) & 31]; return out; }
+  unb32(s) { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0, val = 0; const out = []; const c = String(s).replace(/[\s=-]/g, '').toUpperCase(); for (let i = 0; i < c.length; i++) { const v = A.indexOf(c[i]); if (v < 0) continue; val = ((val << 5) | v) & 0xffff; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); }
+  async totp(secret, step) {
+    const key = await crypto.subtle.importKey('raw', this.unb32(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const msg = new ArrayBuffer(8); const dv = new DataView(msg);
+    dv.setUint32(0, Math.floor(step / 4294967296)); dv.setUint32(4, step >>> 0);
+    const h = new Uint8Array(await crypto.subtle.sign('HMAC', key, msg));
+    const o = h[h.length - 1] & 15;
+    const n = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+    return String(n % 1000000).padStart(6, '0');
+  }
+  async checkTotp(secret, code) {
+    const c = String(code || '').replace(/\D/g, ''); if (c.length !== 6) return false;
+    const now = Math.floor(Date.now() / 30000);
+    for (const d of [-1, 0, 1]) { if ((await this.totp(secret, now + d)) === c) return true; }
+    return false;
+  }
+  /* The token is minted on the server; a brand-new invitation gets its link a moment after it's created. */
+  inviteLink(i) { return i.token ? location.origin + '/invite/' + i.token : ''; }
+  addInvite(o) {
+    const T = this.T; const S = this.S;
+    const inv = Object.assign({ id: T.uid('inv'), status: 'pending', invitedBy: S.session.userId, sentAt: Date.now(), expiresAt: Date.now() + 7 * 86400e3 }, o);
+    S.invitations.push(inv);
+    return inv;
+  }
+  /* `codes` comes straight from turning 2FA on; otherwise a fresh set is minted (old ones stop working). */
+  showBackupCodes(codes, first) {
+    const show = (list) => {
+      const me = this.me;
+      const text = 'Taskeni backup codes for ' + (me ? me.email : '') + '\n\n' + list.join('\n') + '\n\nEach code works once.';
+      this.openDialog({
+        kind: 'backup', title: first ? 'Two-step verification is on' : 'New backup codes', width: 460,
+        description: 'Save these backup codes somewhere safe. Each one works once if you lose access to your authenticator app. You won\'t see them again.' + (first ? '' : ' Your old codes no longer work.'),
+        fields: [{ type: 'note', label: list.join('   ') }],
+        confirmLabel: 'Download codes',
+        onConfirm: () => { const u = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); const l = document.createElement('a'); l.href = u; l.download = 'taskeni-backup-codes.txt'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); this.closeDialog(); },
+      });
+    };
+    if (Array.isArray(codes)) { show(codes); return; }
+    this.props.api.regenerateBackupCodes().then((r) => show(r.codes))
+      .catch((err) => this.pushToast({ tone: 'error', title: "Couldn't make new codes", description: errorText(err) }));
+  }
+  downloadMyData() {
+    const S = this.S; const me = this.me;
+    const out = {
+      exportedAt: new Date().toISOString(), profile: me,
+      workspaces: Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).map((w) => ({ id: w.id, name: w.name, role: w.roles[me.id] })),
+      assignedTasks: Object.values(S.tasks).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0).map((t) => ({ key: t.key, title: t.title, board: (S.boards[t.boardId] || {}).name, dueDate: t.dueDate || null, done: !!t.done })),
+      comments: Object.values(S.tasks).reduce((acc, t) => acc.concat((t.comments || []).filter((c) => c.authorId === me.id).map((c) => ({ task: t.key, body: c.body || c.text, at: c.at || c.createdAt }))), []),
+      notifications: S.notifications.filter((n) => n.userId === me.id),
+    };
+    const u = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
+    const l = document.createElement('a'); l.href = u; l.download = 'taskeni-my-data.json'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+    this.pushToast({ tone: 'success', title: 'Your data is downloading' });
+  }
+  openDeleteAccount() {
+    const S = this.S; const me = this.me;
+    const blocking = Object.values(S.workspaces).filter((w) => !w.invitedOnly && w.ownerId === me.id && w.memberIds.length > 1);
+    if (blocking.length) {
+      this.openDialog({ kind: 'confirm', title: 'Transfer ownership first', description: 'You own ' + blocking.map((w) => w.name).join(', ') + '. Make someone else the owner in Settings → This workspace, then delete your account.', confirmLabel: 'Open workspace settings', onConfirm: () => { this.closeDialog(); this.go('/settings/workspace'); } });
+      return;
+    }
+    this.setUI({ delConfirm: '' });
+    const build = () => ({
+      kind: 'delacct', tone: 'danger', title: 'Delete your account?', width: 460,
+      description: 'This cannot be undone. Workspaces where you are the only member are deleted with it. Type your email address to confirm.',
+      fields: [{ type: 'text', label: 'Email address', placeholder: me.email, value: this.state.ui.delConfirm || '', onChange: (e) => { this.setUI({ delConfirm: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }],
+      confirmLabel: 'Delete account',
+      onConfirm: () => {
+        if ((this.state.ui.delConfirm || '').trim().toLowerCase() !== (me.email || '').toLowerCase()) { this.pushToast({ tone: 'error', title: "That email doesn't match your account" }); return; }
+        this.props.api.deleteAccount({ confirmEmail: this.state.ui.delConfirm || '' })
+          .then(() => this.props.api.signOut())
+          .then(() => { location.href = '/signin'; })
+          .catch((err) => this.pushToast({ tone: 'error', title: "Couldn't delete your account", description: errorText(err) }));
+      },
+    });
+    this.openDialog(build());
+  }
+  openTfaSetup() {
+    const me = this.me;
+    this.setUI({ tfaCode: '' });
+    this.props.api.startTotpSetup().then(({ secret, otpauthUrl }) => {
+      this.setUI({ tfaSetupSecret: secret, tfaQr: null });
+      this.qrFor(otpauthUrl).then((qr) => { this.setUI({ tfaQr: qr }); if (this.state.dialog && this.state.dialog.kind === 'tfa-setup') this.openDialog(build()); });
+      const build = () => ({
+        kind: 'tfa-setup', title: 'Set up two-step verification', width: 480,
+        description: 'Scan the code with your authenticator app, or add an account, choose to enter a setup key, and paste the key below. Use ' + me.email + ' as the account name and pick time-based.',
+        fields: [
+          ...(this.state.ui.tfaQr ? [{ type: 'qr', src: this.state.ui.tfaQr, label: 'QR code for your authenticator app' }] : []),
+          { type: 'text', label: 'Setup key', value: secret.match(/.{1,4}/g).join(' '), hint: 'Time-based · 6 digits · 30 seconds', onChange: () => {} },
+          { type: 'text', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: 'Enter the 6-digit code.', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } },
+        ],
+        confirmLabel: 'Turn on',
+        onConfirm: () => {
+          this.props.api.confirmTotpSetup({ code: this.state.ui.tfaCode || '' }).then(({ codes }) => {
+            this._tfaBuild = null; this.setUI({ tfaSetupSecret: null, tfaCode: '', tfaQr: null });
+            this.showBackupCodes(codes, true);
+          }).catch((err) => this.pushToast({ tone: 'error', title: "That code didn't work", description: errorText(err) }));
+        },
+        onCancel: () => { this._tfaBuild = null; this.setUI({ tfaSetupSecret: null, tfaQr: null }); this.closeDialog(); },
+      });
+      this._tfaBuild = build;
+      this.openDialog(build());
+    }).catch((err) => this.pushToast({ tone: 'error', title: "Couldn't start the setup", description: errorText(err) }));
+  }
+  openTfaDisable() {
+    this.setUI({ tfaCode: '' });
+    const build = () => ({
+      kind: 'tfa-off', tone: 'danger', title: 'Turn off two-step verification?', width: 440,
+      description: 'Signing in will only need your password. Enter a current code to confirm.',
+      fields: [{ type: 'text', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: '', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }],
+      confirmLabel: 'Turn off',
+      onConfirm: () => {
+        this.props.api.disableTotp({ code: this.state.ui.tfaCode || '' }).then(() => {
+          this._tfaBuild = null; this.closeDialog();
+          this.pushToast({ title: 'Two-step verification is off' });
+        }).catch((err) => this.pushToast({ tone: 'error', title: "That code didn't work", description: errorText(err) }));
+      },
+    });
+    this._tfaBuild = build;
+    this.openDialog(build());
+  }
+  onboardVM() {
+    const S = this.S; const ui = this.state.ui; const T = this.T;
+    const ob = S.session.onboarding; const step = ob.step || 1;
+    const F = (key, label, placeholder, hint, extra) => ({ key, label, type: 'text', placeholder, hint: hint || '', value: ui[key] != null ? ui[key] : '', onChange: (e) => this.setUI(Object.assign({ [key]: e.target.value, obError: '' }, extra || {})) });
+    const tplId = ui.obTpl || 'blank';
+    const V = {
+      1: { title: 'Tell your team who you are', subtitle: 'Your name and title show on cards, comments, and mentions.', fields: [F('obName', 'Full name', 'Alex Morgan'), F('obTitle', 'Job title', 'Product designer', 'Optional.')], next: 'Continue' },
+      2: { title: 'Create your workspace', subtitle: 'A workspace holds your team, boards, and tasks. You can add more later.', fields: [F('obWs', 'Workspace name', 'Acme design team')], next: 'Create workspace' },
+      3: { title: 'Invite your team', subtitle: 'Separate addresses with commas or new lines. They join as members.', fields: [], isInvite: true, canSkip: true, next: 'Send invitations' },
+      4: { title: 'Start your first board', subtitle: 'Pick a starting point. Lists, labels, and the name can all change later.', fields: [F('obBoard', 'Board name', 'Product launch', '', { obBoardEdited: true })], isBoard: true, next: 'Create board and finish' },
+    }[step];
+    return Object.assign({ isInvite: false, isBoard: false, canSkip: false }, V, {
+      stepLabel: 'Step ' + step + ' of 4',
+      steps: [1, 2, 3, 4].map((n) => ({ bg: n <= step ? 'var(--text-primary)' : 'var(--surface-active)' })),
+      canBack: step === 2 || step === 4,
+      error: ui.obError || '', hasError: !!ui.obError,
+      invites: ui.obInvites || '', onInvites: (e) => this.setUI({ obInvites: e.target.value, obError: '' }),
+      templates: T.BOARD_TEMPLATES.map((t) => ({
+        id: t.id, name: t.name, description: t.description, selected: t.id === tplId,
+        bg: t.id === tplId ? 'var(--surface-accent-subtle)' : 'var(--surface-default)',
+        border: t.id === tplId ? 'var(--border-accent)' : 'var(--border-subtle)',
+        onSelect: () => this.setUI(Object.assign({ obTpl: t.id }, ui.obBoardEdited ? {} : { obBoard: t.name })),
+      })),
+      onBack: () => { ob.step = step - 1; this.setUI({ obError: '' }); this.touch(); },
+      onSkip: () => { ob.step = step + 1; this.setUI({ obError: '' }); this.touch(); },
+      onNext: (e) => { if (e && e.preventDefault) e.preventDefault(); this.onboardNext(step); },
+    });
+  }
+  onboardNext(step) {
+    const S = this.S; const ui = this.state.ui; const T = this.T; const me = this.me; const ob = S.session.onboarding;
+    const err = (m) => this.setUI({ obError: m });
+    if (step === 1) {
+      const n = (ui.obName || '').trim(); if (!n) return err('Add your name.');
+      me.name = n; me.title = (ui.obTitle || '').trim(); ob.step = 2; this.setUI({ obError: '' }); return this.touch();
+    }
+    if (step === 2) {
+      const n = (ui.obWs || '').trim(); if (!n) return err('Give the workspace a name.');
+      const id = T.uid('ws');
+      S.workspaces[id] = { id, name: n, icon: n.slice(0, 1).toUpperCase(), timezone: me.timezone || 'America/Los_Angeles', defaultVisibility: 'workspace', ownerId: me.id, roles: { [me.id]: 'owner' }, memberIds: [me.id], taskSeq: 1 };
+      S.currentWorkspaceId = id; ob.step = 3; this.setUI({ obError: '' }); return this.touch();
+    }
+    if (step === 3) {
+      const emails = (ui.obInvites || '').split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+      const bad = emails.filter((x) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+      if (bad.length) return err('Check these addresses: ' + bad.join(', '));
+      emails.forEach((email) => this.addInvite({ wsId: S.currentWorkspaceId, email, role: 'member' }));
+      ob.step = 4; this.setUI({ obError: '' });
+      if (emails.length) this.pushToast({ tone: 'success', title: emails.length + (emails.length === 1 ? ' invitation' : ' invitations') + ' sent' });
+      return this.touch();
+    }
+    if (step === 4) {
+      const tpl = T.BOARD_TEMPLATES.find((t) => t.id === (ui.obTpl || 'blank')) || T.BOARD_TEMPLATES[0];
+      const name = (ui.obBoard || '').trim() || tpl.name;
+      const bid = this.buildBoard(name, tpl);
+      S.boards[bid].icon = tpl.icon || 'columns-3';
+      delete S.session.onboarding;
+      this.touch(); this.go('/b/' + bid);
+      this.pushToast({ tone: 'success', title: 'Welcome to Taskeni', description: name + ' is ready. Add your first task.' });
+    }
+  }
+  trig(label, lead) {
+    return this.el('span', { style: { font: 'var(--type-body-sm)', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 26 } }, [
+      lead ? this.el('Icon', { key: 'l', name: lead, size: 14, color: 'var(--text-secondary)' }) : null,
+      this.el('span', { key: 't' }, String(label)),
+      lead ? null : this.el('Icon', { key: 'c', name: 'chevron-down', size: 13, color: 'var(--text-tertiary)' }),
+    ]);
+  }
+  parseDuration(s) {
+    const str = String(s || '').trim().toLowerCase(); if (!str) return 0;
+    if (/^\d+(\.\d+)?$/.test(str)) return Math.round(Number(str));
+    let m = 0; const h = str.match(/(\d+(?:\.\d+)?)\s*h/); const mi = str.match(/(\d+)\s*m/);
+    if (h) m += Math.round(Number(h[1]) * 60); if (mi) m += Number(mi[1]);
+    return m;
+  }
+  fmtMins(m) { m = Math.round(m || 0); if (!m) return '0m'; const h = Math.floor(m / 60), r = m % 60; return (h ? h + 'h' : '') + (h && r ? ' ' : '') + (r ? r + 'm' : ''); }
+  taskExtrasVM(t, b) {
+    const T = this.T; const S = this.S; const ui = this.state.ui; const me = this.me;
+    const subs = Object.values(S.tasks).filter((x) => x.parentId === t.id && !x.archived).sort((x, y) => x.createdAt - y.createdAt);
+    const parent = t.parentId && S.tasks[t.parentId];
+    const blockers = (t.blockedBy || []).map((id) => S.tasks[id]).filter((x) => x && !x.archived);
+    const blocking = Object.values(S.tasks).filter((x) => !x.archived && (x.blockedBy || []).indexOf(t.id) >= 0);
+    const cand = Object.values(S.tasks).filter((x) => x.boardId === t.boardId && !x.archived && x.id !== t.id && (t.blockedBy || []).indexOf(x.id) < 0 && blocking.indexOf(x) < 0).sort((x, y) => (x.done - y.done) || x.title.localeCompare(y.title)).slice(0, 40);
+    const logs = (t.timeLogs || []).slice().sort((x, y) => y.at - x.at);
+    const tracked = logs.reduce((s2, l) => s2 + (l.minutes || 0), 0);
+    const run = t.timer && t.timer.userId === me.id ? t.timer : null;
+    const runMin = run ? Math.max(0, Math.round((Date.now() - run.startedAt) / 60000)) : 0;
+    const remOpts = [['none', 'No reminder'], ['0', 'On the due date'], ['1', '1 day before'], ['2', '2 days before'], ['7', '1 week before']];
+    const rem = t.reminder || 'none';
+    const cfIcon = { text: 'pencil', number: 'sliders-horizontal', select: 'list', date: 'calendar', checkbox: 'circle-check', url: 'link' };
+    return {
+      reminderTrigger: this.trig(t.dueDate ? (remOpts.find((o) => o[0] === rem) || remOpts[0])[1] : 'Set a due date first'),
+      reminderMenu: t.dueDate ? remOpts.map((o) => ({ label: o[1], icon: o[0] === rem ? 'check' : undefined, onSelect: () => { this.patchTask(t.id, { reminder: o[0], remindedFor: null }, o[0] === 'none' ? 'removed the reminder' : 'set a reminder ' + o[1].toLowerCase()); if (o[0] !== 'none' && typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } })) : [{ label: 'Add a due date to set a reminder', disabled: true }],
+      customFields: (b.fields || []).map((fd) => {
+        const v = (t.custom || {})[fd.id];
+        const set = (val) => { t.custom = Object.assign({}, t.custom || {}, { [fd.id]: val }); this.patchTask(t.id, {}, 'set ' + fd.name + (val === '' || val == null ? ' to empty' : '')); };
+        return {
+          key: t.id + ':' + fd.id, name: fd.name, icon: cfIcon[fd.type] || 'tag',
+          isSelect: fd.type === 'select', isCheck: fd.type === 'checkbox', isInput: ['text', 'number', 'date', 'url'].indexOf(fd.type) >= 0,
+          inputType: fd.type === 'number' ? 'number' : fd.type === 'date' ? 'date' : fd.type === 'url' ? 'url' : 'text',
+          value: v == null ? '' : String(v), placeholder: 'Empty', display: v ? 'Yes' : 'No',
+          onToggle: () => set(!v),
+          onCommit: (e) => { const nv = e.target.value; if (nv !== (v == null ? '' : String(v))) set(fd.type === 'number' && nv !== '' ? Number(nv) : nv); },
+          onKey: (e) => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = v == null ? '' : String(v); e.target.blur(); } },
+          trigger: this.trig(v || 'Empty'),
+          menu: [{ label: 'Empty', onSelect: () => set('') }].concat((fd.options || []).map((o) => ({ label: o, icon: o === v ? 'check' : undefined, onSelect: () => set(o) }))),
+        };
+      }),
+      subtasks: subs.map((x) => ({ title: x.title, done: !!x.done, deco: x.done ? 'line-through' : 'none', color: x.done ? 'var(--text-tertiary)' : 'var(--text-primary)', meta: [(x.assigneeIds || []).map((id) => ((S.users[id] || {}).name || '').split(' ')[0]).join(', '), x.dueDate ? T.fmtShort(x.dueDate) : ''].filter(Boolean).join(' · '), onToggle: () => this.toggleDone(x.id), onOpen: () => this.openTask(x) })),
+      subCount: subs.length ? subs.filter((x) => x.done).length + ' of ' + subs.length : '',
+      subDraft: ui.subDraft || '', hasSubDraft: !!(ui.subDraft || '').trim(),
+      onSubDraft: (e) => this.setUI({ subDraft: e.target.value }),
+      onAddSub: (e) => { if (e && e.preventDefault) e.preventDefault(); const title = (this.state.ui.subDraft || '').trim(); if (!title) return; this.addTask(t.boardId, t.listId, title, true, { parentId: t.id }); this.logAct(t, 'added subtask "' + title + '"'); this.setUI({ subDraft: '' }); this.touch(); },
+      hasParent: !!parent, parentTitle: parent ? parent.title : '', onOpenParent: () => parent && this.openTask(parent),
+      noDeps: !blockers.length && !blocking.length,
+      deps: blockers.map((x) => ({ rel: 'Blocked by', x, rm: true })).concat(blocking.map((x) => ({ rel: 'Blocking', x, rm: false }))).map((d) => ({
+        rel: d.rel, title: d.x.key + '  ' + d.x.title, status: d.x.done ? 'Done' : 'Open', tone: d.x.done ? 'leaf' : d.rel === 'Blocked by' ? 'amber' : 'gray',
+        canRemove: d.rm, onOpen: () => this.openTask(d.x),
+        onRemove: () => this.patchTask(t.id, { blockedBy: (t.blockedBy || []).filter((id) => id !== d.x.id) }, 'removed blocker ' + d.x.key),
+      })),
+      blockerTrigger: this.trig('Add blocker', 'plus'),
+      blockerMenu: cand.length ? cand.map((x) => ({ label: x.key + ' · ' + x.title, icon: x.done ? 'circle-check' : 'list', onSelect: () => this.patchTask(t.id, { blockedBy: (t.blockedBy || []).concat([x.id]) }, 'marked this blocked by ' + x.key) })) : [{ label: 'No other tasks on this board', disabled: true }],
+      timeSummary: this.fmtMins(tracked) + ' tracked' + (t.estimate ? ' of ' + this.fmtMins(t.estimate) + ' estimated' : ''),
+      hasEstimate: !!t.estimate, timePct: t.estimate ? Math.min(100, Math.round(tracked / t.estimate * 100)) : 0,
+      estimateLabel: t.estimate ? 'Estimate ' + this.fmtMins(t.estimate) : 'Add estimate',
+      timerLabel: run ? 'Stop · ' + this.fmtMins(runMin) : 'Start timer', timerVariant: run ? 'primary' : 'secondary',
+      onTimer: () => {
+        if (run) { const mins = Math.max(1, Math.round((Date.now() - run.startedAt) / 60000)); t.timeLogs = (t.timeLogs || []).concat([{ id: T.uid('tl'), userId: me.id, minutes: mins, at: Date.now() }]); t.timer = null; this.patchTask(t.id, {}, 'logged ' + this.fmtMins(mins)); this.pushToast({ tone: 'success', title: this.fmtMins(mins) + ' logged' }); return; }
+        Object.values(S.tasks).forEach((x) => { if (x.timer && x.timer.userId === me.id && x.id !== t.id) { const mins = Math.max(1, Math.round((Date.now() - x.timer.startedAt) / 60000)); x.timeLogs = (x.timeLogs || []).concat([{ id: T.uid('tl'), userId: me.id, minutes: mins, at: Date.now() }]); x.timer = null; } });
+        t.timer = { userId: me.id, startedAt: Date.now() }; this.touch();
+      },
+      onLogTime: () => this.openDurationDialog('Log time', 'How long did you spend? For example 45m, 1h 30m, or 2h.', '', 'Log time', (m) => { t.timeLogs = (t.timeLogs || []).concat([{ id: T.uid('tl'), userId: me.id, minutes: m, at: Date.now() }]); this.patchTask(t.id, {}, 'logged ' + this.fmtMins(m)); }),
+      onEstimate: () => this.openDurationDialog('Estimate', 'How long should this take? Leave empty to clear it.', t.estimate ? this.fmtMins(t.estimate) : '', 'Save estimate', (m) => this.patchTask(t.id, { estimate: m || null }, m ? 'estimated ' + this.fmtMins(m) : 'cleared the estimate'), true),
+      timeLogs: logs.slice(0, 6).map((l) => ({ amount: this.fmtMins(l.minutes), who: ((S.users[l.userId] || {}).name || 'Someone') + ' · ' + T.relTime(l.at, Date.now()), canRemove: l.userId === me.id, onRemove: () => { t.timeLogs = (t.timeLogs || []).filter((x) => x.id !== l.id); this.patchTask(t.id, {}, 'removed a time entry'); } })),
+    };
+  }
+  openDurationDialog(title, description, initial, confirmLabel, done, allowEmpty) {
+    this.setUI({ durDraft: initial });
+    const build = () => ({
+      kind: 'duration', title, description, width: 400,
+      fields: [{ type: 'text', label: 'Duration', placeholder: '1h 30m', value: this.state.ui.durDraft || '', onChange: (e) => { this.setUI({ durDraft: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }],
+      confirmLabel,
+      onConfirm: () => { const m = this.parseDuration(this.state.ui.durDraft); if (!m && !allowEmpty) { this.pushToast({ tone: 'error', title: 'Enter a duration such as 45m or 1h 30m' }); return; } this.closeDialog(); done(m); },
+    });
+    this.openDialog(build());
+  }
+  openCustomFields(b) {
+    const T = this.T;
+    this.setUI({ cfName: '', cfType: 'text', cfOpts: '' });
+    const types = [{ value: 'text', label: 'Text' }, { value: 'number', label: 'Number' }, { value: 'select', label: 'Dropdown' }, { value: 'date', label: 'Date' }, { value: 'checkbox', label: 'Checkbox' }, { value: 'url', label: 'Link' }];
+    const build = () => {
+      const ui = this.state.ui; const fields = b.fields || [];
+      return {
+        kind: 'fields', title: 'Custom fields', width: 480,
+        description: 'Fields show on every task in ' + b.name + ' and as columns in Table view.',
+        fields: [
+          { type: 'people', groups: [{ title: 'Fields', count: String(fields.length), isEmpty: !fields.length, empty: 'No custom fields yet.', rows: fields.map((fd) => ({ name: fd.name, src: null, color: 'gray', meta: (types.find((x) => x.value === fd.type) || {}).label + (fd.options && fd.options.length ? ' · ' + fd.options.join(', ') : ''), hasBadge: false, hasAction2: false, hasAction: true, action: 'Remove', actionVariant: 'subtle', onAction: () => { b.fields = fields.filter((x) => x.id !== fd.id); this.touch(); this.openDialog(build()); } })) }] },
+          { type: 'text', label: 'New field name', placeholder: 'Story points', value: ui.cfName || '', onChange: (e) => { this.setUI({ cfName: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } },
+          { type: 'select', label: 'Type', value: ui.cfType || 'text', options: types, onChange: (v) => { this.setUI({ cfType: v }); setTimeout(() => this.openDialog(build()), 0); } },
+        ].concat((ui.cfType === 'select') ? [{ type: 'text', label: 'Options', placeholder: 'Small, Medium, Large', hint: 'Separate options with commas.', value: ui.cfOpts || '', onChange: (e) => { this.setUI({ cfOpts: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }] : []),
+        confirmLabel: 'Add field',
+        onConfirm: () => {
+          const name = (this.state.ui.cfName || '').trim(); if (!name) { this.pushToast({ tone: 'error', title: 'Name the field first' }); return; }
+          const type = this.state.ui.cfType || 'text';
+          const options = type === 'select' ? (this.state.ui.cfOpts || '').split(',').map((x) => x.trim()).filter(Boolean) : [];
+          if (type === 'select' && !options.length) { this.pushToast({ tone: 'error', title: 'Add at least one option' }); return; }
+          b.fields = (b.fields || []).concat([{ id: T.uid('cf'), name, type, options }]);
+          this.setUI({ cfName: '', cfOpts: '' }); this.touch(); this.openDialog(build());
+          this.pushToast({ tone: 'success', title: name + ' added' });
+        },
+      };
+    };
+    this.openDialog(build());
+  }
+  wipWarn(listId, taskId) {
+    const l = this.S.lists[listId]; if (!l || !l.wipLimit) return;
+    const t = this.S.tasks[taskId]; if (t && t.listId === listId) return;
+    const n = Object.values(this.S.tasks).filter((x) => x.listId === listId && !x.archived && !x.parentId).length;
+    if (n >= l.wipLimit) this.pushToast({ tone: 'error', title: l.name + ' is over its limit', description: 'It now has ' + (n + 1) + ' tasks. The limit is ' + l.wipLimit + '.' });
+  }
+  openWipLimit(l) {
+    this.setUI({ wipDraft: l.wipLimit ? String(l.wipLimit) : '' });
+    const build = () => ({ kind: 'wip', title: 'Task limit for ' + l.name, width: 400, description: 'The count turns red when the list holds more tasks than this. Leave empty for no limit.', fields: [{ type: 'text', inputType: 'number', label: 'Maximum tasks', placeholder: '5', value: this.state.ui.wipDraft || '', onChange: (e) => { this.setUI({ wipDraft: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }], confirmLabel: 'Save limit', onConfirm: () => { const n = parseInt(this.state.ui.wipDraft, 10); l.wipLimit = n > 0 ? n : null; this.closeDialog(); this.touch(); this.pushToast({ tone: 'success', title: l.wipLimit ? 'Limit set to ' + l.wipLimit : 'Limit removed' }); } });
+    this.openDialog(build());
+  }
+  saveTemplate(t) {
+    const b = this.S.boards[t.boardId];
+    const tpl = { id: this.T.uid('tt'), name: t.title, title: t.title, description: t.description || '', priority: t.priority || 'none', labelIds: (t.labelIds || []).slice(), estimate: t.estimate || null, custom: Object.assign({}, t.custom || {}), checklists: (t.checklists || []).map((c) => ({ title: c.title, items: (c.items || []).map((i) => i.text || i.title || '') })), subtasks: Object.values(this.S.tasks).filter((x) => x.parentId === t.id && !x.archived).map((x) => x.title) };
+    b.templates = (b.templates || []).concat([tpl]); this.touch();
+    this.pushToast({ tone: 'success', title: 'Template saved', description: 'Use it from Board settings → Task templates.' });
+  }
+  useTemplate(b, tpl) {
+    const T = this.T; const listId = b.listOrder[0]; if (!listId) return;
+    const id = this.addTask(b.id, listId, tpl.title, true, {
+      description: tpl.description, priority: tpl.priority, labelIds: tpl.labelIds.slice(), estimate: tpl.estimate, custom: Object.assign({}, tpl.custom),
+      checklists: (tpl.checklists || []).map((c) => ({ id: T.uid('cl'), title: c.title, items: c.items.map((x) => ({ id: T.uid('ci'), text: x, done: false })) })),
+    });
+    (tpl.subtasks || []).forEach((s2) => this.addTask(b.id, listId, s2, true, { parentId: id }));
+    this.closeDialog(); this.touch(); this.openTask(this.S.tasks[id]);
+    this.pushToast({ tone: 'success', title: 'Task created from ' + tpl.name });
+  }
+  openTemplates(b) {
+    const build = () => {
+      const list = b.templates || [];
+      return { kind: 'templates', title: 'Task templates', width: 480, description: 'Start a task with its description, checklists, subtasks, labels, and fields filled in. Save any task as a template from its menu.',
+        fields: [{ type: 'people', groups: [{ title: 'Templates', count: String(list.length), isEmpty: !list.length, empty: 'No templates yet. Open a task menu and choose Save as template.', rows: list.map((tp) => ({ name: tp.name, src: null, color: 'gray', meta: [(tp.checklists || []).length ? tp.checklists.length + ' checklists' : '', (tp.subtasks || []).length ? tp.subtasks.length + ' subtasks' : '', tp.estimate ? this.fmtMins(tp.estimate) + ' estimate' : ''].filter(Boolean).join(' · ') || 'Title and description', hasBadge: false, hasAction2: true, action2: 'Remove', onAction2: () => { b.templates = list.filter((x) => x.id !== tp.id); this.touch(); this.openDialog(build()); }, hasAction: true, action: 'Use', actionVariant: 'primary', onAction: () => this.useTemplate(b, tp) })) }] }],
+        confirmLabel: 'Done', onConfirm: () => this.closeDialog() };
+    };
+    this.openDialog(build());
+  }
+  tableVM(b, shown) {
+    const T = this.T; const S = this.S; const ui = this.state.ui; const h = React.createElement;
+    const key = ui.boardSort || 'manual';
+    const rows = (key === 'manual' ? shown.slice().sort((x, y) => (b.listOrder.indexOf(x.listId) - b.listOrder.indexOf(y.listId)) || (x.order - y.order)) : this.sortTasks(shown.slice(), key));
+    const pr = { urgent: 'Urgent', high: 'High', medium: 'Medium', low: 'Low', none: '—' };
+    const mins = (m) => (m ? (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm') : '—');
+    const fields = b.fields || [];
+    const cols = [
+      { key: 'done', label: '', width: 44, render: (r) => h('input', { type: 'checkbox', checked: r.done, 'aria-label': 'Mark complete', onClick: (e) => e.stopPropagation(), onChange: () => this.toggleDone(r.id), style: { width: 16, height: 16, accentColor: 'var(--text-primary)', cursor: 'pointer' } }) },
+      { key: 'key', label: 'Key', width: 96, render: (r) => h('span', { style: { font: '12px/1 var(--font-mono)', color: 'var(--text-tertiary)' } }, r.key) },
+      { key: 'title', label: 'Title', sortable: true, render: (r) => h('span', { style: { textDecoration: r.done ? 'line-through' : 'none', color: r.done ? 'var(--text-tertiary)' : 'var(--text-primary)' } }, r.title) },
+      { key: 'list', label: 'List', width: 130 },
+      { key: 'assignees', label: 'Assignees', width: 150 },
+      { key: 'priorityLabel', label: 'Priority', width: 100, sortable: true },
+      { key: 'dueLabel', label: 'Due', width: 110, sortable: true, render: (r) => h('span', { style: { color: r.overdue ? 'var(--text-danger)' : 'inherit' } }, r.dueLabel) },
+      { key: 'tracked', label: 'Tracked', width: 100, align: 'right' },
+    ].concat(fields.map((fd) => ({ key: 'cf_' + fd.id, label: fd.name, width: 130 })));
+    return {
+      columns: cols,
+      sort: { key: key === 'due' ? 'dueLabel' : key === 'priority' ? 'priorityLabel' : key, dir: 'asc' },
+      onSort: (k) => this.setUI({ boardSort: k === 'dueLabel' ? 'due' : k === 'priorityLabel' ? 'priority' : k }),
+      onRow: (r) => this.openTask(S.tasks[r.id]),
+      empty: h('div', { style: { padding: '28px 16px', textAlign: 'center', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' } }, 'No tasks match. Clear the filters or add a task.'),
+      rows: rows.map((t) => {
+        const row = {
+          id: t.id, key: t.key, title: t.title, done: !!t.done,
+          list: (S.lists[t.listId] || {}).name || '',
+          assignees: (t.assigneeIds || []).map((id) => (S.users[id] || {}).name).filter(Boolean).map((n) => n.split(' ')[0]).join(', ') || '—',
+          priorityLabel: pr[t.priority || 'none'] || '—',
+          dueLabel: t.dueDate ? T.fmtShort(t.dueDate) : '—', overdue: !!(t.dueDate && t.dueDate < S.demoDate && !t.done),
+          tracked: mins((t.timeLogs || []).reduce((s2, l) => s2 + (l.minutes || 0), 0)) + (t.estimate ? ' / ' + mins(t.estimate) : ''),
+        };
+        fields.forEach((fd) => { const v = (t.custom || {})[fd.id]; row['cf_' + fd.id] = v == null || v === '' ? '—' : fd.type === 'checkbox' ? (v ? 'Yes' : 'No') : String(v); });
+        return row;
+      }),
+    };
+  }
+  timelineVM(b, shown) {
+    const T = this.T; const S = this.S; const ui = this.state.ui;
+    const N = 28; const start = ui.tlStart || T.addDays(S.demoDate, -7);
+    const days = Array.from({ length: N }, (_, i) => T.addDays(start, i));
+    const end = days[N - 1];
+    const dated = shown.filter((t) => t.dueDate || t.startDate);
+    const inRange = dated.filter((t) => { const s0 = t.startDate || t.dueDate; const e0 = t.dueDate || t.startDate; return e0 >= start && s0 <= end; })
+      .sort((x, y) => (x.startDate || x.dueDate).localeCompare(y.startDate || y.dueDate));
+    const idx = (iso) => Math.round((T.fromISO(iso) - T.fromISO(start)) / 864e5);
+    const ti = idx(S.demoDate);
+    const wd = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    return {
+      range: T.fmtLong(start) + ' – ' + T.fmtLong(end),
+      undated: (shown.length - dated.length) ? (shown.length - dated.length) + ' without dates not shown' : '',
+      isEmpty: !inRange.length,
+      onPrev: () => this.setUI({ tlStart: T.addDays(start, -14) }),
+      onNext: () => this.setUI({ tlStart: T.addDays(start, 14) }),
+      onToday: () => this.setUI({ tlStart: T.addDays(S.demoDate, -7) }),
+      days: days.map((d) => { const dt = T.fromISO(d); const today = d === S.demoDate; const we = dt.getDay() === 0 || dt.getDay() === 6; return { wd: wd[dt.getDay()], n: String(dt.getDate()), color: today ? 'var(--text-danger)' : 'var(--text-primary)', bg: we ? 'var(--surface-muted)' : 'transparent' }; }),
+      rows: inRange.map((t) => {
+        const s0 = Math.max(0, idx(t.startDate || t.dueDate)); const e0 = Math.min(N - 1, idx(t.dueDate || t.startDate));
+        const overdue = t.dueDate && t.dueDate < S.demoDate && !t.done;
+        return {
+          title: t.title, meta: t.key + ' · ' + ((S.lists[t.listId] || {}).name || ''),
+          left: (s0 / N * 100) + '%', width: ((e0 - s0 + 1) / N * 100) + '%',
+          bg: t.done ? 'var(--tk-soft-green, #BEDC8C)' : overdue ? '#F2AE9F' : 'var(--tk-hero)',
+          border: t.done ? '#92A96B' : overdue ? '#C68577' : 'rgba(28,28,25,.14)',
+          barLabel: (t.assigneeIds || []).map((id) => ((S.users[id] || {}).name || '').split(' ')[0]).filter(Boolean).join(', '),
+          tip: t.title + ' · ' + (t.startDate ? T.fmtShort(t.startDate) + ' – ' : '') + (t.dueDate ? T.fmtShort(t.dueDate) : ''),
+          todayLeft: 'calc(' + (ti / N * 100) + '% + ' + (100 / N / 2) + '% )', todayOpacity: ti >= 0 && ti < N ? 0.5 : 0,
+          onOpen: () => this.openTask(t),
+        };
+      }),
+    };
+  }
+  sortTasks(arr, key) {
+    const P = { urgent: 0, high: 1, medium: 2, low: 3 };
+    const rank = (t) => (P[t.priority] != null ? P[t.priority] : 4);
+    const byDue = (x, y) => (x.dueDate || '9999').localeCompare(y.dueDate || '9999') || (x.dueTime || '').localeCompare(y.dueTime || '');
+    const fn = {
+      due: byDue,
+      priority: (x, y) => rank(x) - rank(y) || byDue(x, y),
+      title: (x, y) => x.title.localeCompare(y.title),
+      updated: (x, y) => (y.updatedAt || 0) - (x.updatedAt || 0),
+      created: (x, y) => (y.createdAt || 0) - (x.createdAt || 0),
+    }[key];
+    return fn ? arr.slice().sort(fn) : arr;
+  }
+  sortControl(current, options, onPick) {
+    const cur = options.find((o) => o[0] === current) || options[0];
+    return {
+      trigger: this.el('Button', { variant: 'secondary', size: 'sm', iconLeft: 'sliders-horizontal' }, 'Sort: ' + cur[1]),
+      menu: [{ section: 'Sort by' }].concat(options.map(([k, l]) => ({ label: l, icon: k === cur[0] ? 'check' : undefined, onSelect: () => onPick(k) }))),
+    };
+  }
+  openArchived(b) {
+    const S = this.S; const T = this.T;
+    const build = () => {
+      const lists = Object.values(S.lists).filter((l) => l.boardId === b.id && l.archived);
+      const tasks = Object.values(S.tasks).filter((t) => t.boardId === b.id && t.archived && !(t.archivedWithList && S.lists[t.archivedWithList] && S.lists[t.archivedWithList].archived))
+        .sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0));
+      const rowsOf = (arr, map) => arr.map((x, i) => Object.assign({ border: i ? '1px solid var(--border-subtle)' : 'none' }, map(x)));
+      return {
+        kind: 'archived', title: 'Archived items', width: 520,
+        description: 'Restore anything archived from ' + b.name + '. Restored tasks go back to their list.',
+        fields: [{
+          type: 'archive',
+          sections: [
+            { title: 'Lists', count: lists.length, empty: !lists.length, hasRows: !!lists.length, emptyText: 'No archived lists.',
+              rows: rowsOf(lists, (l) => {
+                const n = Object.values(S.tasks).filter((t) => t.archivedWithList === l.id && t.archived).length;
+                return { title: l.name, meta: n + (n === 1 ? ' task comes back with it' : ' tasks come back with it'), onRestore: () => {
+                  l.archived = false; b.listOrder = b.listOrder.concat([l.id]);
+                  Object.values(S.tasks).forEach((t) => { if (t.archivedWithList === l.id) { t.archived = false; delete t.archivedWithList; } });
+                  this.touch(); this.pushToast({ tone: 'success', title: l.name + ' restored' }); this.openDialog(build());
+                } };
+              }) },
+            { title: 'Tasks', count: tasks.length, empty: !tasks.length, hasRows: !!tasks.length, emptyText: 'No archived tasks.',
+              rows: rowsOf(tasks, (t) => {
+                const l = S.lists[t.listId];
+                const back = l && !l.archived && b.listOrder.indexOf(l.id) >= 0 ? l : S.lists[b.listOrder[0]];
+                return { title: t.title, meta: t.key + ' · returns to ' + (back ? back.name : 'the first list'), onRestore: () => {
+                  t.archived = false; delete t.archivedWithList; if (back) t.listId = back.id;
+                  t.updatedAt = Date.now(); this.logAct(t, 'restored this task');
+                  this.touch(); this.pushToast({ tone: 'success', title: 'Task restored', description: t.title }); this.openDialog(build());
+                } };
+              }) },
+          ],
+        }],
+        confirmLabel: 'Done', onConfirm: () => this.closeDialog(),
+      };
+    };
+    this.openDialog(build());
+  }
+  signOut() {
+    this.props.api.signOut().finally(() => { location.href = '/signin'; });
+  }
+  signIn() { this.go('/home'); }
+  /* Import copies the boards in a Taskeni JSON export into this workspace, with new ids.
+     People, comments, history, and files stay behind. */
+  importData() {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = '.json,application/json';
+    input.onchange = () => {
+      const file = input.files && input.files[0]; if (!file) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        let s;
+        try { s = JSON.parse(rd.result); } catch (e) { s = null; }
+        const ok = s && s.boards && s.tasks && s.lists;
+        if (!ok) { this.pushToast({ tone: 'error', title: "Couldn't import " + file.name, description: "It isn't a Taskeni export. Use a file made with Export JSON." }); return; }
+        const boards = Object.values(s.boards).filter((b) => !b.archived);
+        const nt = Object.values(s.tasks).filter((t) => !t.archived && boards.some((b) => b.id === t.boardId)).length;
+        this.openDialog({
+          kind: 'confirm', title: 'Import ' + boards.length + (boards.length === 1 ? ' board?' : ' boards?'),
+          description: file.name + ' has ' + boards.length + (boards.length === 1 ? ' board' : ' boards') + ' and ' + nt + (nt === 1 ? ' task' : ' tasks') + '. They are added to this workspace as new boards. Comments, history, and files are not part of an export.',
+          confirmLabel: 'Import boards',
+          onConfirm: () => {
+            const T = this.T; const S = this.S; const meId = S.session.userId;
+            let made = 0;
+            boards.forEach((src) => {
+              const nid = T.uid('b'); const listMap = {}; const labelMap = {};
+              const listIds = (src.listOrder || []).filter((lid) => s.lists[lid]).map((lid, i) => {
+                const nl = T.uid('l'); listMap[lid] = nl;
+                S.lists[nl] = { id: nl, boardId: nid, name: s.lists[lid].name, order: i, archived: false, wipLimit: s.lists[lid].wipLimit || null };
+                return nl;
+              });
+              if (!listIds.length) return;
+              const labels = (src.labels || []).map((l) => { const id = T.uid('lb'); labelMap[l.id] = id; return { id, name: l.name, tone: l.tone }; });
+              S.boards[nid] = {
+                id: nid, wsId: S.currentWorkspaceId, name: src.name, description: src.description || '', visibility: 'workspace',
+                creatorId: meId, memberIds: [meId], starred: false, archived: false, icon: src.icon || 'columns-3', labels,
+                completionListId: listMap[src.completionListId] || listIds[listIds.length - 1], listOrder: listIds,
+                savedFilters: [], templates: [], fields: [], createdAt: Date.now(),
+              };
+              Object.values(s.tasks).filter((t) => t.boardId === src.id && !t.archived && listMap[t.listId]).forEach((t) => {
+                this.addTask(nid, listMap[t.listId], t.title, true, {
+                  description: t.description || '', priority: t.priority || 'none',
+                  labelIds: (t.labelIds || []).map((x) => labelMap[x]).filter(Boolean),
+                  startDate: t.startDate || null, dueDate: t.dueDate || null, dueTime: t.dueTime || null, done: !!t.done, completedAt: t.done ? (t.completedAt || Date.now()) : null,
+                  checklists: (t.checklists || []).map((c) => ({ id: T.uid('cl'), title: c.title, items: (c.items || []).map((i) => ({ id: T.uid('ci'), text: i.text, done: !!i.done })) })),
+                  estimate: t.estimate || null,
+                });
+                made += 1;
+              });
+            });
+            this.closeDialog();
+            this.touch();
+            this.go('/boards');
+            this.pushToast({ tone: 'success', title: 'Import complete', description: boards.length + ' boards and ' + made + ' tasks added from ' + file.name + '.' });
+          },
+        });
+      };
+      rd.readAsText(file);
+    };
+    input.click();
+  }
+  /* Thirty board icons, all from the design system's Lucide set. */
+  boardIcons() {
+    return [
+      ['columns-3', 'Columns'], ['layout-grid', 'Grid'], ['list', 'List'], ['table-2', 'Table'], ['calendar', 'Calendar'],
+      ['calendar-days', 'Schedule'], ['clock', 'Clock'], ['repeat', 'Recurring'], ['star', 'Star'], ['flag', 'Flag'],
+      ['folder', 'Folder'], ['inbox', 'Inbox'], ['tag', 'Tag'], ['users', 'Team'], ['user', 'Person'],
+      ['house', 'Home'], ['settings', 'Settings'], ['sliders-horizontal', 'Controls'], ['message-square', 'Messages'], ['paperclip', 'Files'],
+      ['link', 'Link'], ['lock', 'Lock'], ['eye', 'Review'], ['bell', 'Alerts'], ['search', 'Research'],
+      ['pencil', 'Writing'], ['copy', 'Copies'], ['upload', 'Upload'], ['download', 'Download'], ['circle-check', 'Checklist'],
+      ['palette', 'Design'], ['calculator', 'Accounting'], ['megaphone', 'Marketing'], ['briefcase', 'Business'], ['code', 'Engineering'],
+      ['rocket', 'Launch'], ['shopping-cart', 'Sales'], ['headphones', 'Support'], ['graduation-cap', 'Hiring'], ['chart-column', 'Analytics'],
+    ];
+  }
+  iconField(current, onPick) {
+    return {
+      type: 'icons', label: 'Board icon',
+      options: this.boardIcons().map(([name, label]) => {
+        const on = name === current;
+        return {
+          name, label, selected: on,
+          bg: on ? 'var(--tk-hero)' : 'var(--surface-muted)',
+          border: on ? 'var(--border-accent)' : 'transparent',
+          color: on ? 'var(--text-primary)' : 'var(--text-secondary)',
+          onSelect: () => onPick(name),
+        };
+      }),
+    };
+  }
+  openBoardIcon(b) {
+    const build = () => ({
+      kind: 'boardicon', title: 'Board icon', width: 460,
+      description: 'Shows next to ' + b.name + ' in the sidebar, search, and board lists.',
+      fields: [this.iconField(b.icon || 'columns-3', (name) => { b.icon = name; this.touch(); this.openDialog(build()); })],
+      confirmLabel: 'Done', onConfirm: () => this.closeDialog(),
+    });
+    this.openDialog(build());
+  }
+  openNewBoard() {
+    this.setUI({ nbName: '', nbTpl: 'blank', nbIcon: 'columns-3', nbVis: (this.S.workspaces[this.S.currentWorkspaceId] || {}).defaultVisibility || 'workspace' });
+    const build = () => ({
+      kind: 'newboard', title: 'New board', width: 480,
+      fields: [
+        { type: 'text', label: 'Board name', value: this.state.ui.nbName || '', placeholder: 'Product development', onChange: (e) => { this.setUI({ nbName: e.target.value }); this.openDialog(build()); } },
+        { type: 'select', label: 'Start from', value: this.state.ui.nbTpl || 'blank', options: this.T.BOARD_TEMPLATES.map((t) => ({ value: t.id, label: t.name, hint: t.description })), onChange: (v) => { this.setUI({ nbTpl: v }); this.openDialog(build()); } },
+        { type: 'select', label: 'Visibility', value: this.state.ui.nbVis || 'workspace', options: [{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'private', label: 'Only members I add' }], onChange: (v) => { this.setUI({ nbVis: v }); this.openDialog(build()); } },
+        this.iconField(this.state.ui.nbIcon || 'columns-3', (name) => { this.setUI({ nbIcon: name }); this.openDialog(build()); }),
+      ],
+      confirmLabel: 'Create board',
+      onConfirm: () => {
+        const name = (this.state.ui.nbName || '').trim();
+        if (!name) return;
+        const tpl = this.T.BOARD_TEMPLATES.find((t) => t.id === (this.state.ui.nbTpl || 'blank'));
+        const id = this.buildBoard(name, tpl, '');
+        this.S.boards[id].visibility = this.state.ui.nbVis || 'workspace';
+        this.closeDialog();
+        this.touch();
+        this.go('/b/' + id);
+        this.pushToast({ tone: 'success', title: 'Board created', description: name });
+      },
+    });
+    this.openDialog(build());
+  }
+  openRenameBoard(b) {
+    this.setUI({ rnName: b.name });
+    const build = () => ({
+      kind: 'rename', title: 'Rename board', width: 440,
+      fields: [{ type: 'text', label: 'Board name', value: this.state.ui.rnName || '', onChange: (e) => { this.setUI({ rnName: e.target.value }); this.openDialog(build()); } }],
+      confirmLabel: 'Save',
+      onConfirm: () => { const v = (this.state.ui.rnName || '').trim(); if (v) { b.name = v; this.touch(); } this.closeDialog(); },
+    });
+    this.openDialog(build());
+  }
+
+  /* ───────── added for the Convex-backed app ───────── */
+  changePassword() {
+    const u = this.state.ui;
+    if (!/^(?=.*[a-z])(?=.*\d).{8,}$/i.test(u.pwNew || '')) { this.pushToast({ tone: 'error', title: 'Use 8 or more characters, with a letter and a number' }); return; }
+    if (u.pwNew !== u.pwNew2) { this.pushToast({ tone: 'error', title: "The new passwords don't match" }); return; }
+    this.props.api.changePassword({ current: u.pwCur || '', next: u.pwNew }).then(() => {
+      this.setUI({ pwCur: '', pwNew: '', pwNew2: '' });
+      this.closeDialog();
+      this.pushToast({ tone: 'success', title: 'Password updated', description: 'Other devices were signed out.' });
+    }).catch((err) => this.pushToast({ tone: 'error', title: "Couldn't update your password", description: errorText(err) }));
+  }
+
+  declineInvitation(i) {
+    this.props.api.declineInvitation({ invitationId: i.id })
+      .then(() => this.pushToast({ title: 'Invitation declined' }))
+      .catch((err) => this.pushToast({ tone: 'error', title: "Couldn't decline", description: errorText(err) }));
+  }
+
+  async flush() {
+    clearTimeout(this._flushT);
+    this._flushT = null;
+    if (!this.S || !this._shadow) return;
+    const ops = diffState(this._shadow, this.S);
+    this._shadow = clone(this.S);
+    if (this.S.currentWorkspaceId !== this.props.data.wsId && this.props.onWorkspace) this.props.onWorkspace(this.S.currentWorkspaceId);
+    if (!ops.length) return;
+    const batch = { ops };
+    this._pendingOps.push(batch);
+    try {
+      const res = await this.props.api.apply({ ops });
+      if (res && res.generated) {
+        this.pushToast({ title: res.generated === 1 ? '1 recurring occurrence generated' : res.generated + ' recurring occurrences generated' });
+      }
+    } catch (err) {
+      // The server said no: drop the change and show the server's state again.
+      this.pushToast({ tone: 'error', title: "Couldn't save your changes", description: errorText(err) });
+      this._pendingOps = this._pendingOps.filter((b) => b !== batch);
+      this.ingest();
+      return;
+    } finally {
+      this._pendingOps = this._pendingOps.filter((b) => b !== batch);
+    }
+  }
+
+  /* Merge the latest Convex snapshot into the store, replaying changes the server hasn't confirmed yet. */
+  ingest() {
+    const d = this.props.data;
+    if (!d || !d.boot || !d.boot.signedIn || d.boot.mfaRequired) return;
+    const wsId = d.wsId;
+    if (wsId && (!d.core || !d.tasks || !d.threads)) return; // the workspace is still loading
+    if (!d.notes) return;
+    if (this.S && this._flushT) this.flush(); // never drop an edit that hasn't been diffed yet
+    const fresh = buildState({ boot: d.boot, core: wsId ? d.core : null, tasks: wsId ? d.tasks : [], threads: wsId ? d.threads : null, notes: d.notes });
+    for (const batch of this._pendingOps) applyOps(fresh, batch.ops);
+    for (const up of Object.values(this._uploads)) {
+      const t = fresh.tasks[up.taskId];
+      if (t && !(t.attachments || []).some((a) => a.id === up.att.id)) t.attachments = (t.attachments || []).concat([up.att]);
+    }
+    if (!this.S) {
+      this.S = fresh;
+      this._shadow = clone(fresh);
+      this.boot();
+      return;
+    }
+    fresh.demoDate = this.S.demoDate;
+    reconcile(this.S, fresh);
+    this._shadow = clone(this.S);
+    this.setState((s) => ({ rev: s.rev + 1 }));
+  }
+
+  qrFor(text) {
+    return import('qrcode').then((QR) => QR.toDataURL(text, { margin: 1, width: 176, color: { dark: '#1B1A14', light: '#FFFFFF' } })).catch(() => null);
+  }
+
+  render() {
+    return <View v={this.renderVals()} />;
+  }
+
+  signOutEverywhere() {
+    this.props.api.signOutOtherSessions().catch(() => {}).finally(() => this.signOut());
+  }
+}

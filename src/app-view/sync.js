@@ -1,0 +1,340 @@
+/*
+ * Client side of Taskeni's sync layer.
+ *
+ * The app logic (ported from the design prototype) reads and mutates one in-memory store `S`.
+ * This module:
+ *   1. builds `S` from the Convex query results (`buildState`),
+ *   2. turns local edits into field-level ops by diffing `S` against a shadow copy (`diffState`),
+ *   3. replays not-yet-confirmed ops on top of fresh server data (`applyOps`), and
+ *   4. merges a new snapshot into the live store in place (`reconcile`), so objects the UI
+ *      captured in closures (an open dialog's task, a checklist) stay the live objects.
+ *
+ * Server counterpart: convex/sync.ts.
+ */
+import { todayISO } from '@/shared/core';
+
+const COLLS = ['boards', 'lists', 'series', 'tasks'];
+const WS_FIELDS = ['name', 'icon', 'avatar', 'timezone', 'defaultVisibility', 'ownerId'];
+const PROFILE_FIELDS = ['name', 'title', 'color', 'avatar', 'timezone'];
+// Fields the server owns. Local values are provisional and never sent.
+const SERVER_OWNED = {
+  tasks: new Set(['id', 'key', 'comments', 'activity', 'wsId', 'createdAt', 'createdBy', 'updatedAt']),
+  boards: new Set(['id', 'creatorId', 'createdAt']),
+  lists: new Set(['id', 'wsId']),
+  series: new Set(['id', 'wsId', 'createdAt', 'createdBy']),
+};
+
+const byId = (rows) => {
+  const out = {};
+  for (const r of rows || []) out[r.id] = r;
+  return out;
+};
+export const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+
+export function deepEqual(a, b) {
+  if (a === b) return true;
+  if (a == null || b == null) return a == b; // null and undefined are the same "empty" to the server
+  if (typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!deepEqual(a[i], b[i])) return false;
+    return true;
+  }
+  const ka = Object.keys(a).filter((k) => a[k] !== undefined);
+  const kb = Object.keys(b).filter((k) => b[k] !== undefined);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) if (!deepEqual(a[k], b[k])) return false;
+  return true;
+}
+
+/* ───────── 1. server snapshot → store ───────── */
+
+export function buildState(parts) {
+  const { boot, core, tasks, threads, notes } = parts;
+  const S = {
+    version: 4,
+    demoDate: todayISO(),
+    session: {
+      userId: boot.userId,
+      startedAt: boot.account.sessionStartedAt || Date.now(),
+      ...(boot.onboarding ? { onboarding: { ...boot.onboarding } } : {}),
+    },
+    users: clone(boot.users),
+    workspaces: clone(boot.workspaces),
+    currentWorkspaceId: boot.currentWorkspaceId,
+    boards: byId(clone(core ? core.boards : [])),
+    lists: byId(clone(core ? core.lists : [])),
+    series: byId(clone(core ? core.series : [])),
+    tasks: {},
+    invitations: clone((core ? core.invitations : []).concat((boot.myInvitations || []).map((i) => ({ ...i, mine: true })))),
+    notifications: clone(notes || []),
+    archive: [],
+    prefs: Object.assign({ sidebarCollapsed: false, notify: { assigned: true, mentions: true, comments: true, deadlines: true } }, clone(boot.prefs || {})),
+    accounts: [{
+      email: boot.account.email, userId: boot.userId, verified: true,
+      tfa: boot.account.tfa ? { enabled: true, enabledAt: boot.account.tfa.enabledAt, backup: new Array(boot.account.tfa.backupLeft).fill('•') } : null,
+    }],
+  };
+  for (const t of clone(tasks || [])) {
+    t.comments = [];
+    t.activity = [];
+    S.tasks[t.id] = t;
+  }
+  if (threads) {
+    for (const c of threads.comments) {
+      const t = S.tasks[c.taskId];
+      if (t) t.comments.push({ id: c.id, authorId: c.authorId, body: c.body, createdAt: c.createdAt, editedAt: c.editedAt ?? null, reactions: c.reactions || {} });
+    }
+    for (const a of threads.activity) {
+      const t = S.tasks[a.taskId];
+      if (t) t.activity.push({ id: a.id, userId: a.userId, text: a.text, at: a.at });
+    }
+    for (const t of Object.values(S.tasks)) {
+      t.comments.sort((x, y) => x.createdAt - y.createdAt);
+      t.activity.sort((x, y) => x.at - y.at);
+    }
+  }
+  return S;
+}
+
+/* ───────── 2. store diff → ops ───────── */
+
+function syncableAttachments(list) {
+  // Uploads still in flight have no storage id; they join the synced state once they finish.
+  return (list || []).filter((a) => a && a.storageId).map((a) => ({
+    id: a.id, name: a.name, mime: a.mime, size: a.size, storageId: a.storageId, uploaderId: a.uploaderId, uploadedAt: a.uploadedAt,
+  }));
+}
+function syncFields(coll, doc) {
+  const skip = SERVER_OWNED[coll];
+  const out = {};
+  for (const k of Object.keys(doc)) {
+    if (skip.has(k)) continue;
+    out[k] = k === 'attachments' ? syncableAttachments(doc[k]) : doc[k];
+  }
+  return out;
+}
+function diffDoc(prev, next) {
+  const f = {};
+  const keys = new Set([...Object.keys(prev), ...Object.keys(next)]);
+  for (const k of keys) if (!deepEqual(prev[k], next[k])) f[k] = next[k] === undefined ? null : next[k];
+  return f;
+}
+
+export function diffState(prev, next) {
+  const puts = { workspaces: [], members: [], users: [], boards: [], lists: [], series: [], tasks: [], comments: [], activity: [], notifications: [], invitations: [] };
+  const dels = { workspaces: [], members: [], boards: [], lists: [], series: [], tasks: [], comments: [], notifications: [], invitations: [] };
+  const me = next.session.userId;
+
+  // Workspaces and their membership.
+  const memberWs = (S) => Object.values(S.workspaces || {}).filter((w) => !w.invitedOnly);
+  const prevWs = byId(memberWs(prev));
+  for (const w of memberWs(next)) {
+    const p = prevWs[w.id];
+    if (!p) {
+      puts.workspaces.push({ c: 'workspaces', id: w.id, op: 'put', f: pickKeys(w, WS_FIELDS) });
+      continue;
+    }
+    const f = diffDoc(pickKeys(p, WS_FIELDS), pickKeys(w, WS_FIELDS));
+    if (Object.keys(f).length) puts.workspaces.push({ c: 'workspaces', id: w.id, op: 'put', f });
+    const pr = p.roles || {};
+    const nr = w.roles || {};
+    for (const uid of p.memberIds || []) {
+      if ((w.memberIds || []).indexOf(uid) < 0) dels.members.push({ c: 'members', id: w.id + ':' + uid, op: 'del' });
+      else if (nr[uid] && nr[uid] !== pr[uid] && nr[uid] !== 'owner') puts.members.push({ c: 'members', id: w.id + ':' + uid, op: 'put', f: { role: nr[uid] } });
+    }
+  }
+  for (const id of Object.keys(prevWs)) if (!next.workspaces[id]) dels.workspaces.push({ c: 'workspaces', id, op: 'del' });
+
+  // People: profile fields for anyone (the server decides what's allowed), plus my own settings.
+  for (const u of Object.values(next.users || {})) {
+    const p = (prev.users || {})[u.id];
+    if (!p) continue;
+    const f = diffDoc(pickKeys(p, PROFILE_FIELDS), pickKeys(u, PROFILE_FIELDS));
+    if (u.id === me) {
+      if (!deepEqual(prev.prefs, next.prefs)) f.prefs = clone(next.prefs);
+      if ((prev.currentWorkspaceId || null) !== (next.currentWorkspaceId || null)) f.currentWorkspaceId = next.currentWorkspaceId || null;
+      const po = prev.session.onboarding || null;
+      const no = next.session.onboarding || null;
+      if (!deepEqual(po, no)) f.onboarding = no ? { step: no.step || 1 } : null;
+    }
+    if (Object.keys(f).length) puts.users.push({ c: 'users', id: u.id, op: 'put', f });
+  }
+
+  // Boards, lists, series, tasks.
+  for (const coll of COLLS) {
+    const pm = prev[coll] || {};
+    const nm = next[coll] || {};
+    for (const id of Object.keys(nm)) {
+      const n = syncFields(coll, nm[id]);
+      if (!pm[id]) { puts[coll].push({ c: coll, id, op: 'put', f: n }); continue; }
+      const f = diffDoc(syncFields(coll, pm[id]), n);
+      if (Object.keys(f).length) {
+        // Inserts need their parent; updates only send what changed.
+        puts[coll].push({ c: coll, id, op: 'put', f });
+      }
+    }
+    for (const id of Object.keys(pm)) if (!nm[id]) dels[coll].push({ c: coll, id, op: 'del' });
+  }
+  // Boards created locally carry their workspace.
+  for (const o of puts.boards) if (!(prev.boards || {})[o.id]) o.f.wsId = next.boards[o.id].wsId;
+
+  // Comments and activity live on tasks locally but are their own rows on the server.
+  const tasksPrev = prev.tasks || {};
+  for (const t of Object.values(next.tasks || {})) {
+    const pt = tasksPrev[t.id];
+    const pc = byId(pt ? pt.comments : []);
+    for (const c of t.comments || []) {
+      const p = pc[c.id];
+      if (!p) puts.comments.push({ c: 'comments', id: c.id, op: 'put', f: { taskId: t.id, body: c.body || c.text || '', reactions: c.reactions || {} } });
+      else {
+        const f = {};
+        if ((p.body || '') !== (c.body || '')) f.body = c.body || '';
+        if (!deepEqual(p.reactions || {}, c.reactions || {})) f.reactions = c.reactions || {};
+        if (Object.keys(f).length) puts.comments.push({ c: 'comments', id: c.id, op: 'put', f });
+      }
+    }
+    if (pt) {
+      const nc = byId(t.comments);
+      for (const c of pt.comments || []) if (!nc[c.id]) dels.comments.push({ c: 'comments', id: c.id, op: 'del' });
+    }
+    const pa = byId(pt ? pt.activity : []);
+    for (const a of t.activity || []) if (!pa[a.id]) puts.activity.push({ c: 'activity', id: a.id, op: 'put', f: { taskId: t.id, text: a.text } });
+  }
+
+  // Inbox rows (mine to mark read; new ones for teammates).
+  const pn = byId(prev.notifications);
+  const nn = byId(next.notifications);
+  for (const n of next.notifications || []) {
+    const p = pn[n.id];
+    if (!p) puts.notifications.push({ c: 'notifications', id: n.id, op: 'put', f: { userId: n.userId, kind: n.kind, taskId: n.taskId || null, text: n.text, read: !!n.read } });
+    else if (!!p.read !== !!n.read) puts.notifications.push({ c: 'notifications', id: n.id, op: 'put', f: { read: !!n.read } });
+  }
+  for (const n of prev.notifications || []) if (!nn[n.id] && n.userId === me) dels.notifications.push({ c: 'notifications', id: n.id, op: 'del' });
+
+  // Invitations the workspace sends (invitations addressed to me go through their own mutations).
+  const inviteFields = ['role', 'status', 'boardId', 'sentAt', 'expiresAt'];
+  const pi = byId((prev.invitations || []).filter((i) => !i.mine));
+  const ni = byId((next.invitations || []).filter((i) => !i.mine));
+  for (const i of Object.values(ni)) {
+    const p = pi[i.id];
+    if (!p) puts.invitations.push({ c: 'invitations', id: i.id, op: 'put', f: { wsId: i.wsId, email: i.email, role: i.role, boardId: i.boardId || null } });
+    else {
+      const f = diffDoc(pickKeys(p, inviteFields), pickKeys(i, inviteFields));
+      if (Object.keys(f).length) puts.invitations.push({ c: 'invitations', id: i.id, op: 'put', f });
+    }
+  }
+  for (const id of Object.keys(pi)) if (!ni[id]) dels.invitations.push({ c: 'invitations', id, op: 'del' });
+
+  return [
+    ...puts.workspaces, ...puts.users, ...puts.boards, ...puts.lists, ...puts.series, ...puts.tasks,
+    ...puts.comments, ...puts.activity, ...puts.notifications, ...puts.invitations, ...puts.members,
+    ...dels.notifications, ...dels.comments, ...dels.tasks, ...dels.series, ...dels.lists, ...dels.boards,
+    ...dels.invitations, ...dels.members, ...dels.workspaces,
+  ];
+}
+
+function pickKeys(o, keys) {
+  const out = {};
+  for (const k of keys) if (o[k] !== undefined) out[k] = o[k];
+  return out;
+}
+
+/* ───────── 3. replay unconfirmed ops on a fresh snapshot ───────── */
+
+export function applyOps(S, ops) {
+  for (const o of ops) {
+    const f = o.f || {};
+    switch (o.c) {
+      case 'boards': case 'lists': case 'series': case 'tasks': {
+        const m = S[o.c];
+        if (o.op === 'del') { delete m[o.id]; break; }
+        if (!m[o.id]) m[o.id] = o.c === 'tasks' ? { id: o.id, key: '', comments: [], activity: [], attachments: [] } : { id: o.id };
+        Object.assign(m[o.id], clone(f));
+        break;
+      }
+      case 'comments': {
+        if (o.op === 'del') {
+          for (const t of Object.values(S.tasks)) t.comments = (t.comments || []).filter((c) => c.id !== o.id);
+          break;
+        }
+        const owner = f.taskId ? S.tasks[f.taskId] : Object.values(S.tasks).find((t) => (t.comments || []).some((c) => c.id === o.id));
+        if (!owner) break;
+        const c = owner.comments.find((x) => x.id === o.id);
+        if (c) Object.assign(c, clone(f));
+        else owner.comments.push({ id: o.id, authorId: S.session.userId, body: f.body, createdAt: Date.now(), editedAt: null, reactions: f.reactions || {} });
+        break;
+      }
+      case 'activity': {
+        const t = S.tasks[f.taskId];
+        if (t && !t.activity.some((a) => a.id === o.id)) t.activity.push({ id: o.id, userId: S.session.userId, text: f.text, at: Date.now() });
+        break;
+      }
+      case 'notifications': {
+        const n = S.notifications.find((x) => x.id === o.id);
+        if (o.op === 'del') { S.notifications = S.notifications.filter((x) => x.id !== o.id); break; }
+        if (n) Object.assign(n, clone(f));
+        else if (f.userId === S.session.userId) S.notifications.unshift({ id: o.id, at: Date.now(), ...clone(f) });
+        break;
+      }
+      case 'invitations': {
+        const i = S.invitations.find((x) => x.id === o.id);
+        if (o.op === 'del') { S.invitations = S.invitations.filter((x) => x.id !== o.id); break; }
+        if (i) Object.assign(i, clone(f));
+        else S.invitations.push({ id: o.id, status: 'pending', sentAt: Date.now(), expiresAt: Date.now() + 7 * 86400e3, ...clone(f) });
+        break;
+      }
+      case 'workspaces': {
+        if (o.op === 'del') { delete S.workspaces[o.id]; break; }
+        const w = S.workspaces[o.id];
+        if (w) Object.assign(w, clone(f));
+        else S.workspaces[o.id] = { id: o.id, taskSeq: 0, ownerId: S.session.userId, roles: { [S.session.userId]: 'owner' }, memberIds: [S.session.userId], ...clone(f) };
+        break;
+      }
+      case 'members': {
+        const [wsId, uid] = o.id.split(':');
+        const w = S.workspaces[wsId];
+        if (!w) break;
+        if (o.op === 'del') { w.memberIds = w.memberIds.filter((x) => x !== uid); delete w.roles[uid]; }
+        else w.roles[uid] = f.role;
+        break;
+      }
+      case 'users': {
+        const u = S.users[o.id];
+        if (!u) break;
+        for (const k of PROFILE_FIELDS) if (k in f) u[k] = f[k] ?? undefined;
+        if (o.id === S.session.userId) {
+          if ('prefs' in f) S.prefs = clone(f.prefs);
+          if ('currentWorkspaceId' in f) S.currentWorkspaceId = f.currentWorkspaceId;
+          if ('onboarding' in f) { if (f.onboarding) S.session.onboarding = clone(f.onboarding); else delete S.session.onboarding; }
+        }
+        break;
+      }
+    }
+  }
+  return S;
+}
+
+/* ───────── 4. merge a snapshot into the live store in place ───────── */
+
+function isObj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
+
+/** Makes `target` deep-equal to `source`, reusing nested objects (by id for arrays of records). */
+export function reconcile(target, source) {
+  for (const k of Object.keys(target)) if (!(k in source)) delete target[k];
+  for (const k of Object.keys(source)) {
+    const sv = source[k];
+    const tv = target[k];
+    if (Array.isArray(sv) && Array.isArray(tv)) target[k] = reconcileArray(tv, sv);
+    else if (isObj(sv) && isObj(tv)) reconcile(tv, sv);
+    else target[k] = sv;
+  }
+  return target;
+}
+function reconcileArray(tv, sv) {
+  const keyed = sv.every((x) => isObj(x) && x.id != null) && tv.every((x) => isObj(x) && x.id != null);
+  if (!keyed) return sv;
+  const old = byId(tv);
+  return sv.map((x) => (old[x.id] ? reconcile(old[x.id], x) : x));
+}

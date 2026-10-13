@@ -1,0 +1,54 @@
+/* Taskeni layout — control sizing, icon sizing, layering, and breakpoints. */
+:root {
+  /* Control heights */
+  --control-height-xs: 24px;
+  --control-height-sm: 28px;
+  --control-height-md: 32px;  /* dense toolbar default */
+  --control-height-lg: 36px;  /* default button / input */
+  --control-height-xl: 44px;  /* prominent input, mobile tap target */
+  --control-height-2xl: 48px;
+  --tap-target-min: 44px;
+
+  /* Icon sizes — thin outline icons, 1.5px stroke at every size */
+  --icon-xs: 12px;
+  --icon-sm: 14px;
+  --icon-md: 16px;  /* default */
+  --icon-lg: 18px;
+  --icon-xl: 20px;
+  --icon-2xl: 24px;
+  --icon-stroke: 1.5; /* @kind other */
+  --icon-stroke-heavy: 1.75; /* @kind other */
+
+  /* Structural widths */
+  --sidebar-width: 248px;
+  --sidebar-width-collapsed: 64px;
+  --board-column-width: 296px;
+  --detail-pane-width: 420px;
+  --drawer-width: 520px;
+  --container-max: 1440px;
+  --content-measure: 68ch; /* @kind spacing */
+  --avatar-xs: 20px;
+  --avatar-sm: 24px;
+  --avatar-md: 28px;
+  --avatar-lg: 36px;
+  --avatar-xl: 48px;
+
+  /* Layering */
+  --z-base: 0; /* @kind other */
+  --z-raised: 10; /* @kind other */
+  --z-sticky: 100; /* @kind other */
+  --z-nav: 200; /* @kind other */
+  --z-dropdown: 300; /* @kind other */
+  --z-popover: 400; /* @kind other */
+  --z-drawer: 500; /* @kind other */
+  --z-dialog: 600; /* @kind other */
+  --z-toast: 700; /* @kind other */
+  --z-tooltip: 800; /* @kind other */
+
+  /* Breakpoints (documented; use in media queries) */
+  --bp-sm: 480px;
+  --bp-md: 768px;
+  --bp-lg: 1024px;
+  --bp-xl: 1280px;
+  --bp-2xl: 1600px;
+}

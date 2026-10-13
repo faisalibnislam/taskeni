@@ -1,0 +1,1 @@
+signIn() { this.go('/home'); }

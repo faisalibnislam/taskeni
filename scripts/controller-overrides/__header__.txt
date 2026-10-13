@@ -1,0 +1,24 @@
+/*
+ * Taskeni app controller.
+ *
+ * Ported from the design prototype (design-reference/Taskeni Main App.dc.html) by
+ * scripts/port-controller.py: the prototype's state machine and view models are kept as they
+ * were, and everything that touched persistence now goes through Convex:
+ *   - `this.S` is the local store built from Convex queries (see ./sync.js);
+ *   - `touch()` diffs the store and sends the changes to `sync.apply`;
+ *   - accounts, two-step verification, invitations, and uploads call their own Convex functions.
+ * `renderVals()` builds the view model the generated views in ./generated render.
+ */
+import React from 'react';
+import { DS } from '@/ds';
+import * as Store from './store';
+import { buildState, diffState, applyOps, reconcile, clone } from './sync';
+import View from './generated/View';
+
+/** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
+function errorText(err) {
+  if (err && typeof err.data === 'string') return err.data;
+  if (err && err.data && typeof err.data.message === 'string') return err.data.message;
+  return 'Something went wrong. Check your connection and try again.';
+}
+
