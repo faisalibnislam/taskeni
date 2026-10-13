@@ -1,5 +1,4 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
-/* eslint-disable */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
 import ScrHome from './ScrHome';
@@ -93,11 +92,13 @@ export default function ShowApp({ v }) {
                         ))}
                       </Fragment>
                     ))}
-                    <div style={{ padding: "8px 10px 4px", borderTop: "1px solid var(--border-subtle)", marginTop: "6px" }}>
+                    {!v.app?.searchEmpty ? (
+                  <div style={{ padding: "8px 10px 4px", borderTop: "1px solid var(--border-subtle)", marginTop: "6px" }}>
                       <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={v.app?.onSearchAll}>
                         See all results
                       </DS.Button>
                     </div>
+                ) : null}
                   </div>
                 ) : null}
               </div>

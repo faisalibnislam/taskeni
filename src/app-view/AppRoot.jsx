@@ -41,9 +41,8 @@ export default function AppRoot() {
   }), [apply, generateUploadUrl, acceptInvitation, declineInvitation, startTotpSetup, confirmTotpSetup, disableTotp, regenerateBackupCodes, deleteAccount, changePassword, signOutOtherSessions, signOut]);
 
   // A workspace that disappears (deleted, or you were removed) falls back to the server's choice.
-  useEffect(() => {
-    if (wsOverride && core === null) setWsOverride(null);
-  }, [wsOverride, core]);
+  // Adjusting state during render is React's pattern for resets derived from new data.
+  if (wsOverride && core === null) setWsOverride(null);
 
   const data = useMemo(() => ({ boot, core, tasks, threads, notes, wsId }), [boot, core, tasks, threads, notes, wsId]);
 

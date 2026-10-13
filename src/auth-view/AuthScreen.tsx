@@ -9,7 +9,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
 import AuthView from "./generated/AuthView";
 
@@ -39,45 +39,49 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
   const verifySecondStep = useMutation(api.account.verifySecondStep);
   const acceptInvitation = useMutation(api.account.acceptInvitation);
 
-  const [step, setStep] = useState<Step>(initialStep);
+  const [chosenStep, setStep] = useState<Step>(initialStep);
   const [form, setForm] = useState({ auName: "", auEmail: "", auPw: "", auCode: "", auTerms: false });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [accepting, setAccepting] = useState(false);
+  // Guards against accepting the same invite twice while the first request is in flight.
+  const accepting = useRef(false);
 
   const inviteOk = !!invite && invite.status === "pending";
-
-  // Prefill the invited address.
-  useEffect(() => {
-    if (invite?.email) setForm((f) => (f.auEmail ? f : { ...f, auEmail: invite.email }));
-    if (invite && invite.status !== "pending") setError("That invitation is no longer valid. Ask the workspace owner to send a new one.");
-  }, [invite]);
+  // A signed-in session that still owes its second step always shows the code screen.
+  const step: Step = boot && boot.signedIn && boot.mfaRequired ? "twofa" : chosenStep;
+  // The invited address fills in until the person types their own.
+  const emailValue = form.auEmail || invite?.email || "";
+  const inviteError = invite && invite.status !== "pending" ? "That invitation is no longer valid. Ask the workspace owner to send a new one." : "";
 
   // Once signed in: the second step if the account has one, then the invite, then the app.
   useEffect(() => {
-    if (!isAuthenticated || !boot || !boot.signedIn) return;
-    if (boot.mfaRequired) {
-      setStep("twofa");
-      return;
-    }
-    if (inviteToken && inviteOk && !accepting) {
-      setAccepting(true);
+    if (!isAuthenticated || !boot || !boot.signedIn || boot.mfaRequired) return;
+    if (inviteToken && inviteOk && !accepting.current) {
+      accepting.current = true;
       acceptInvitation({ token: inviteToken })
         .then(() => router.replace("/home"))
-        .catch((e) => { setError(messageFor(e, "signin")); setAccepting(false); });
+        .catch((e) => { setError(messageFor(e, "signin")); accepting.current = false; });
       return;
     }
     if (!inviteToken || (invite !== undefined && !inviteOk)) router.replace("/home");
-  }, [isAuthenticated, boot, inviteToken, inviteOk, invite, accepting, acceptInvitation, router]);
+  }, [isAuthenticated, boot, inviteToken, inviteOk, invite, acceptInvitation, router]);
 
   const v = useMemo(() => {
     const set = (key: keyof typeof form) => (e: { target: { value: string } }) => {
       setForm((f) => ({ ...f, [key]: e.target.value }));
       setError("");
     };
+    // Autocomplete hints let password managers and one-time-code autofill do their job.
+    const AUTOCOMPLETE: Record<string, string> = {
+      auName: "name",
+      auEmail: "email",
+      auPw: step === "signup" ? "new-password" : "current-password",
+      auCode: "one-time-code",
+    };
     const F = (key: keyof typeof form, label: string, type: string, placeholder: string, hint = "") => ({
-      key, label, type, placeholder, hint, value: String(form[key] || ""), onChange: set(key),
+      key, label, type, placeholder, hint, value: key === "auEmail" ? emailValue : String(form[key] || ""), onChange: set(key),
+      autoComplete: AUTOCOMPLETE[key], inputMode: key === "auCode" ? "text" : undefined,
     });
     const go = (s: Step) => { setStep(s); setError(""); setNotice(""); };
     const wsName = inviteOk ? invite!.workspaceName : null;
@@ -120,7 +124,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
     };
 
     const submit = async () => {
-      const email = form.auEmail.trim().toLowerCase();
+      const email = emailValue.trim().toLowerCase();
       if (step === "forgot") { go("signin"); return; }
       if (step === "signin") {
         if (!EMAIL_RE.test(email)) return setError("Enter the email address you sign in with.");
@@ -158,7 +162,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         termsBg: termsOn ? "var(--text-primary)" : "var(--surface-default)",
         termsBorder: termsOn ? "var(--text-primary)" : "var(--border-strong)",
         onTerms: () => { setForm((f) => ({ ...f, auTerms: !termsOn })); setError(""); },
-        error, hasError: !!error, notice, hasNotice: !!notice,
+        error: error || inviteError, hasError: !!(error || inviteError), notice, hasNotice: !!notice,
         onForgot: () => go("forgot"),
         onSubmit: (e?: FormEvent) => {
           if (e && e.preventDefault) e.preventDefault();
@@ -168,7 +172,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         },
       }),
     };
-  }, [form, step, busy, error, notice, isLoading, invite, inviteOk, signIn, signOut, verifySecondStep]);
+  }, [form, step, busy, error, notice, isLoading, invite, inviteOk, emailValue, inviteError, signIn, signOut, verifySecondStep]);
 
   return <AuthView v={v} />;
 }

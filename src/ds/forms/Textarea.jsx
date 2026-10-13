@@ -19,7 +19,8 @@ export function Textarea({
   const [focused, setFocused] = React.useState(false);
   const [hover, setHover] = React.useState(false);
   const [count, setCount] = React.useState((value || defaultValue || '').length);
-  const fieldId = id || React.useId();
+  const autoId = React.useId();
+  const fieldId = id || autoId;
 
   return (
     <div style={{ width: '100%', ...style }}>

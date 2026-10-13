@@ -11,7 +11,7 @@ openTfaSetup() {
       fields: [
         ...(qrSrc ? [{ type: 'qr', src: qrSrc, label: 'QR code for your authenticator app' }] : []),
         { type: 'text', label: 'Setup key', value: secret.match(/.{1,4}/g).join(' '), hint: 'Time-based · 6 digits · 30 seconds', onChange: () => {} },
-        { type: 'text', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: 'Enter the 6-digit code.', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } },
+        { type: 'text', autoComplete: 'one-time-code', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: 'Enter the 6-digit code.', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } },
       ],
       confirmLabel: 'Turn on',
       onConfirm: () => {

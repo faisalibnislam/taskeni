@@ -1,5 +1,4 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
-/* eslint-disable */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
 
@@ -369,7 +368,7 @@ export default function ScrSettings({ v }) {
                       </DS.Button>
                     </div>
                     <p style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", margin: "14px 0 0", textWrap: "pretty" }}>
-                      Mentions, assignments, and due dates you turn off here won't appear in your inbox.
+                      Mentions, assignments, and due dates you turn off here won’t appear in your inbox.
                     </p>
                   </section>
                 ) : null}
@@ -380,7 +379,7 @@ export default function ScrSettings({ v }) {
                         Your data
                       </h2>
                       <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "6px 0 18px", textWrap: "pretty" }}>
-                        What this workspace holds right now. Export a copy any time, or import one to restore it.
+                        What this workspace holds right now. Export a copy any time, or import boards from a Taskeni export.
                       </p>
                       <div style={{ display: "grid", gap: "10px", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))" }}>
                         {(v.set?.dataStats || []).map((st, i0) => (
@@ -409,7 +408,7 @@ export default function ScrSettings({ v }) {
                           Import JSON
                         </DS.Button>
                         <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", alignSelf: "center" }}>
-                          Attachments aren't included in exports.
+                          Attachments aren’t included in exports.
                         </span>
                       </div>
                     </section>

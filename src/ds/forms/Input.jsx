@@ -48,7 +48,8 @@ export function Input({
   const [focused, setFocused] = React.useState(false);
   const [hover, setHover] = React.useState(false);
   const s = fieldShellSizes[size] || fieldShellSizes.md;
-  const fieldId = id || React.useId();
+  const autoId = React.useId();
+  const fieldId = id || autoId;
 
   return (
     <div style={{ width: '100%', ...style }}>

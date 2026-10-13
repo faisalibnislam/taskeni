@@ -1,5 +1,4 @@
 /* Generated from Taskeni Auth.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
-/* eslint-disable */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
 
@@ -30,7 +29,7 @@ export default function AuthReady({ v }) {
             <form onSubmit={v.auth?.onSubmit} style={{ display: "flex", flexDirection: "column", gap: "14px", margin: "0" }}>
               {(v.auth?.fields || []).map((fl, i0) => (
                 <Fragment key={fl != null && typeof fl === 'object' && (fl.id ?? fl.key) != null ? String(fl.id ?? fl.key) + ':' + i0 : i0}>
-                  <DS.Input label={fl.label} type={fl.type} value={fl.value} placeholder={fl.placeholder} hint={fl.hint} onChange={fl.onChange} size="lg" />
+                  <DS.Input label={fl.label} type={fl.type} value={fl.value} placeholder={fl.placeholder} hint={fl.hint} onChange={fl.onChange} size="lg" autoComplete={fl.autoComplete} inputMode={fl.inputMode} name={fl.key} />
                 </Fragment>
               ))}
               {v.auth?.showTerms ? (

@@ -1,5 +1,4 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
-/* eslint-disable */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
 import Booting from './Booting';
@@ -41,7 +40,7 @@ export default function View({ v }) {
         <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "10px" }}>
           {" "}{v.preview?.pdfNode}{" "}
           <span style={{ font: "var(--type-meta)", color: "var(--text-inverse-secondary)" }}>
-            Document navigation comes from your browser's built-in PDF viewer.
+            Document navigation comes from your browser’s built-in PDF viewer.
           </span>
         </div>
       ) : null}
@@ -185,7 +184,7 @@ export default function View({ v }) {
                 </div>
               ) : null}
               {f.isText ? (
-                <DS.Input label={f.label} type={f.inputType} value={f.value} placeholder={f.placeholder} hint={f.hint} onChange={f.onChange} />
+                <DS.Input label={f.label} type={f.inputType} value={f.value} placeholder={f.placeholder} hint={f.hint} onChange={f.onChange} autoComplete={f.autoComplete} />
               ) : null}
               {f.isArea ? (
                 <DS.Textarea label={f.label} value={f.value} rows={3} placeholder={f.placeholder} hint={f.hint} onChange={f.onChange} />

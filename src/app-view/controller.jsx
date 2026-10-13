@@ -2507,7 +2507,7 @@ export default class TaskeniApp extends React.Component {
       },
       onPassword: () => {
         this.setUI({ pwCur: '', pwNew: '', pwNew2: '' });
-        const pf = (k, label, ph) => ({ type: 'text', inputType: 'password', label, placeholder: ph, value: this.state.ui[k] || '', onChange: (e) => { this.setUI({ [k]: e.target.value }); this.openDialog(build()); } });
+        const pf = (k, label, ph) => ({ type: 'text', inputType: 'password', autoComplete: k === 'pwCur' ? 'current-password' : 'new-password', label, placeholder: ph, value: this.state.ui[k] || '', onChange: (e) => { this.setUI({ [k]: e.target.value }); this.openDialog(build()); } });
         const build = () => ({
           kind: 'password', title: 'Change password', width: 440,
           description: 'Use 8 or more characters.',
@@ -3219,7 +3219,7 @@ export default class TaskeniApp extends React.Component {
         empty: dirBoards.length === 0,
         emptyTitle: dq ? 'No boards match "' + ui.boardsQ + '"' : filter === 'archived' ? 'No archived boards' : 'No boards yet',
         emptyBody: dq ? 'Try a shorter search, or clear it to see everything you can access.' : filter === 'archived' ? 'Archived boards keep their tasks and can be restored at any time.' : 'A board holds lists, and lists hold tasks. Create one to get started.',
-        emptyAction: dq ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsQ: '' }) }, 'Clear search') : this.el('Button', { variant: 'primary', iconLeft: 'plus', onClick: () => this.openNewBoard() }, 'New board'),
+        emptyAction: dq ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsQ: '' }) }, 'Clear search') : filter === 'archived' ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsFilter: 'active' }) }, 'Show active boards') : this.el('Button', { variant: 'primary', iconLeft: 'plus', onClick: () => this.openNewBoard() }, 'New board'),
         boards: dirBoards.map((b) => ({
           id: b.id, name: b.name, description: b.description || 'No description yet.',
           icon: b.icon || 'columns-3', isPrivate: b.visibility === 'private', archived: b.archived,
@@ -3269,7 +3269,7 @@ export default class TaskeniApp extends React.Component {
         isText: f.type === 'text', isArea: f.type === 'area', isSelect: f.type === 'select',
         isMembers: f.type === 'members', isPeople: f.type === 'people', groups: f.groups || [], canInvite: !!f.canInvite, inviteValue: f.inviteValue || '', onInviteInput: f.onInviteInput, onInvite: f.onInvite, isSwitch: f.type === 'switch', isNote: f.type === 'note',
         isAvatar: f.type === 'avatar', isQr: f.type === 'qr', src: f.src || '', isIcons: f.type === 'icons', isArchive: f.type === 'archive', sections: f.sections || [], inputType: f.inputType || 'text',
-        label: f.label, value: f.value, placeholder: f.placeholder || '', hint: f.hint || '',
+        label: f.label, value: f.value, placeholder: f.placeholder || '', hint: f.hint || '', autoComplete: f.autoComplete,
         options: f.options || [], members: f.members || [], onChange: f.onChange,
       })) : [],
       av: this.avatarEditorVM(),
@@ -3415,7 +3415,7 @@ export default class TaskeniApp extends React.Component {
         fields: [
           ...(qrSrc ? [{ type: 'qr', src: qrSrc, label: 'QR code for your authenticator app' }] : []),
           { type: 'text', label: 'Setup key', value: secret.match(/.{1,4}/g).join(' '), hint: 'Time-based · 6 digits · 30 seconds', onChange: () => {} },
-          { type: 'text', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: 'Enter the 6-digit code.', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } },
+          { type: 'text', autoComplete: 'one-time-code', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: 'Enter the 6-digit code.', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } },
         ],
         confirmLabel: 'Turn on',
         onConfirm: () => {
@@ -3435,7 +3435,7 @@ export default class TaskeniApp extends React.Component {
     const build = () => ({
       kind: 'tfa-off', tone: 'danger', title: 'Turn off two-step verification?', width: 440,
       description: 'Signing in will only need your password. Enter a current code to confirm.',
-      fields: [{ type: 'text', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: '', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }],
+      fields: [{ type: 'text', autoComplete: 'one-time-code', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: '', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }],
       confirmLabel: 'Turn off',
       onConfirm: () => {
         this.props.api.disableTotp({ code: this.state.ui.tfaCode || '' }).then(() => {

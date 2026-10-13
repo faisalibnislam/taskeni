@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Reference material downloaded from the Claude Design project, not app code.
+    "design-reference/**",
+    // Method bodies spliced into src/app-view/controller.jsx by scripts/port-controller.py.
+    "scripts/controller-overrides/**",
+    "convex/_generated/**",
   ]),
 ]);
 
