@@ -40,6 +40,7 @@ export function DataTable({ columns = [], rows = [], sort, onSort, onRowClick, s
             const isSel = selectable && selected.includes(r.id);
             return (
               <tr
+                data-row-id={r.id}
                 key={r.id || ri}
                 onClick={() => onRowClick && onRowClick(r)}
                 onMouseEnter={() => setHoverRow(ri)}

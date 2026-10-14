@@ -82,3 +82,98 @@
 
 /* Page and board titles: wrap long words instead of overflowing narrow screens. */
 h1, [title="Rename board"] { overflow-wrap: anywhere; }
+
+/* ================= Dark Pastel =================
+   Not an inversion: warm near-black grounds (#14130F page, #1D1C17 cards, #100F0C wells), cream
+   text, and the signature yellow #FBE77C promoted to the accent (dark ink on yellow buttons).
+   Pastel hues become deep tinted fills with light inks. Applies with <html data-theme="dark">, or
+   when the OS prefers dark and the user hasn't chosen light. The two blocks below must stay
+   identical (src/styles/theme.test.ts checks this, and every pair's contrast). Light values above
+   are untouched. */
+:root { color-scheme: light; }
+:root[data-theme="dark"], :root[data-theme="dark"] .sc-host {
+  color-scheme: dark;
+  /* Neutral ramp, flipped: low steps are the dark grounds, high steps the cream inks. */
+  --sage-25: #0C0B09; --sage-50: #14130F; --sage-100: #24231D; --sage-150: #2B2A23; --sage-200: #35342B; --sage-300: #46443A; --sage-400: #646253; --sage-500: #858372; --sage-600: #A3A190; --sage-700: #C4C2B0; --sage-800: #DEDCCB; --sage-900: #F2F0E4;
+  --white: #1D1C17;
+  /* Hue ramps: 25-100 become deep tinted fills, 500-700 become light inks. */
+  --melon-25: #1C1A10; --melon-50: #2E2A14; --melon-100: #3D3718; --melon-200: #FBE77C; --melon-300: #F8DF63; --melon-400: #F5D94A; --melon-500: #FBE77C; --melon-600: #FDEFA0; --melon-700: #FDEFA0;
+  --leaf-50: #1F2618; --leaf-100: #2A3420; --leaf-200: #3C4A2C; --leaf-400: #8DAF5E; --leaf-500: #A9C77C; --leaf-600: #92A96B; --leaf-700: #C1DB95;
+  --blue-50: #172628; --blue-100: #20363A; --blue-500: #9CC6CA; --blue-600: #7AB5BA; --blue-700: #A6D6DA;
+  --amber-50: #29250F; --amber-100: #3D3718; --amber-500: #E9D66E; --amber-600: #EBD56A;
+  --red-50: #2E1B17; --red-100: #40251F; --red-500: #E09A8B; --red-600: #EFAA9B;
+  --text-primary: #F2F0E4; --text-secondary: #C4C2B0; --text-tertiary: #A6A491; --text-placeholder: #959382; --text-disabled: #646253;
+  --text-accent: #FBE77C; --text-link: #F2F0E4; --text-link-hover: #FBE77C; --text-success: #B9D68B; --text-info: #9FD0D5; --text-warning: #EBD56A; --text-danger: #F2AE9F;
+  --text-inverse: #1B1A14; --text-inverse-secondary: rgba(27, 26, 20, .7);
+  --surface-page: #14130F; --surface-default: #1D1C17; --surface-raised: #1D1C17; --surface-subtle: #191814; --surface-muted: #26251F; --surface-sunken: #100F0C; --surface-hover: #2A2923; --surface-active: #33322A; --surface-disabled: #2A2923; --surface-inverse: #F2F0E4; --surface-inverse-hover: #DEDCCB;
+  --surface-success-subtle: #1F2618; --surface-info-subtle: #172628; --surface-warning-subtle: #29250F; --surface-danger-subtle: #2E1B17; --surface-danger: #E09A8B;
+  --surface-scrim: rgba(6, 6, 4, .62); --surface-translucent: rgba(29, 28, 23, .84); --surface-translucent-dark: rgba(242, 240, 228, .9);
+  --border-subtle: rgba(242, 240, 228, .08); --border-default: rgba(242, 240, 228, .15); --border-strong: rgba(242, 240, 228, .26); --border-danger: #E09A8B; --border-inverse: rgba(27, 26, 20, .16);
+  --accent-primary: #FBE77C; --accent-primary-hover: #FDEFA0; --accent-primary-active: #F5D94A;
+  --surface-accent: #FBE77C; --surface-accent-hover: #FDEFA0; --surface-accent-active: #F5D94A; --surface-accent-subtle: #2E2A14;
+  --border-accent: #F2F0E4; --border-focus: #FBE77C;
+  --focus-ring: 0 0 0 3px rgba(251, 231, 124, .45); --focus-ring-danger: 0 0 0 3px rgba(242, 174, 159, .42); --focus-ring-inverse: 0 0 0 3px rgba(27, 26, 20, .4);
+  --gradient-featured: #FBE77C; --gradient-featured-soft: linear-gradient(168deg, #2E2A14 0%, #3D3718 54%, #1F2618 100%); --gradient-accent-fade: linear-gradient(90deg, #2E2A14 0%, rgba(46, 42, 20, 0) 100%); --gradient-info-fade: linear-gradient(90deg, #172628 0%, rgba(23, 38, 40, 0) 100%);
+  --state-success: #A9C77C; --state-info: #9CC6CA; --state-warning: #E9D66E; --state-danger: #E59E8F; --state-neutral: #646253;
+  --priority-urgent: #E58C79; --priority-high: #EC9C5F; --priority-medium: #7FBDC3; --priority-low: #A3C27A; --priority-none: #858372;
+  --priority-urgent-ink: #F4AE9F; --priority-high-ink: #F2B585; --priority-medium-ink: #9FD0D5; --priority-low-ink: #B9D68B; --priority-none-ink: #C4C2B0;
+  --data-1: #E9D66E; --data-2: #9CC6CA; --data-3: #A9C77C; --data-4: #E3B188; --data-5: #DDA9B6; --data-6: #B9B1D8;
+  /* The hero keeps its yellow identity as a deep gold card, so cream text stays readable on it. */
+  --tk-page-bg: #14130F; --tk-hero: #3A3418; --tk-column: #100F0C; --tk-accent-deep: #FBE77C; --tk-on-accent: #1B1A14; --tk-hero-soft-ink: rgba(242, 240, 228, .7); --tk-hero-track: rgba(242, 240, 228, .16); --tk-hero-track-soft: rgba(242, 240, 228, .10); --tk-soft-green: #2A3420;
+  /* Elevation: a faint cream hairline does the lifting; shadows go darker and tighter. */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .36);
+  --shadow-sm: 0 0 0 1px rgba(242, 240, 228, .05), 0 4px 14px rgba(0, 0, 0, .4);
+  --shadow-md: 0 0 0 1px rgba(242, 240, 228, .05), 0 8px 20px rgba(0, 0, 0, .42);
+  --shadow-card: 0 0 0 1px rgba(242, 240, 228, .06), 0 10px 30px rgba(0, 0, 0, .42);
+  --shadow-lg: 0 0 0 1px rgba(242, 240, 228, .06), 0 16px 36px rgba(0, 0, 0, .5);
+  --shadow-popover: 0 0 0 1px rgba(242, 240, 228, .08), 0 14px 34px rgba(0, 0, 0, .55);
+  --shadow-dialog: 0 0 0 1px rgba(242, 240, 228, .08), 0 32px 72px rgba(0, 0, 0, .6);
+  --shadow-drag: 0 0 0 1px rgba(242, 240, 228, .1), 0 20px 44px rgba(0, 0, 0, .55);
+  --shadow-nav-float: 0 0 0 1px rgba(242, 240, 228, .08), 0 16px 40px rgba(0, 0, 0, .5);
+  --shadow-inset-track: inset 0 1px 2px rgba(0, 0, 0, .4);
+}
+:root[data-theme="dark"] body { background: var(--surface-page); color: var(--text-primary); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]), :root:not([data-theme="light"]) .sc-host {
+    color-scheme: dark;
+    /* Neutral ramp, flipped: low steps are the dark grounds, high steps the cream inks. */
+    --sage-25: #0C0B09; --sage-50: #14130F; --sage-100: #24231D; --sage-150: #2B2A23; --sage-200: #35342B; --sage-300: #46443A; --sage-400: #646253; --sage-500: #858372; --sage-600: #A3A190; --sage-700: #C4C2B0; --sage-800: #DEDCCB; --sage-900: #F2F0E4;
+    --white: #1D1C17;
+    /* Hue ramps: 25-100 become deep tinted fills, 500-700 become light inks. */
+    --melon-25: #1C1A10; --melon-50: #2E2A14; --melon-100: #3D3718; --melon-200: #FBE77C; --melon-300: #F8DF63; --melon-400: #F5D94A; --melon-500: #FBE77C; --melon-600: #FDEFA0; --melon-700: #FDEFA0;
+    --leaf-50: #1F2618; --leaf-100: #2A3420; --leaf-200: #3C4A2C; --leaf-400: #8DAF5E; --leaf-500: #A9C77C; --leaf-600: #92A96B; --leaf-700: #C1DB95;
+    --blue-50: #172628; --blue-100: #20363A; --blue-500: #9CC6CA; --blue-600: #7AB5BA; --blue-700: #A6D6DA;
+    --amber-50: #29250F; --amber-100: #3D3718; --amber-500: #E9D66E; --amber-600: #EBD56A;
+    --red-50: #2E1B17; --red-100: #40251F; --red-500: #E09A8B; --red-600: #EFAA9B;
+    --text-primary: #F2F0E4; --text-secondary: #C4C2B0; --text-tertiary: #A6A491; --text-placeholder: #959382; --text-disabled: #646253;
+    --text-accent: #FBE77C; --text-link: #F2F0E4; --text-link-hover: #FBE77C; --text-success: #B9D68B; --text-info: #9FD0D5; --text-warning: #EBD56A; --text-danger: #F2AE9F;
+    --text-inverse: #1B1A14; --text-inverse-secondary: rgba(27, 26, 20, .7);
+    --surface-page: #14130F; --surface-default: #1D1C17; --surface-raised: #1D1C17; --surface-subtle: #191814; --surface-muted: #26251F; --surface-sunken: #100F0C; --surface-hover: #2A2923; --surface-active: #33322A; --surface-disabled: #2A2923; --surface-inverse: #F2F0E4; --surface-inverse-hover: #DEDCCB;
+    --surface-success-subtle: #1F2618; --surface-info-subtle: #172628; --surface-warning-subtle: #29250F; --surface-danger-subtle: #2E1B17; --surface-danger: #E09A8B;
+    --surface-scrim: rgba(6, 6, 4, .62); --surface-translucent: rgba(29, 28, 23, .84); --surface-translucent-dark: rgba(242, 240, 228, .9);
+    --border-subtle: rgba(242, 240, 228, .08); --border-default: rgba(242, 240, 228, .15); --border-strong: rgba(242, 240, 228, .26); --border-danger: #E09A8B; --border-inverse: rgba(27, 26, 20, .16);
+    --accent-primary: #FBE77C; --accent-primary-hover: #FDEFA0; --accent-primary-active: #F5D94A;
+    --surface-accent: #FBE77C; --surface-accent-hover: #FDEFA0; --surface-accent-active: #F5D94A; --surface-accent-subtle: #2E2A14;
+    --border-accent: #F2F0E4; --border-focus: #FBE77C;
+    --focus-ring: 0 0 0 3px rgba(251, 231, 124, .45); --focus-ring-danger: 0 0 0 3px rgba(242, 174, 159, .42); --focus-ring-inverse: 0 0 0 3px rgba(27, 26, 20, .4);
+    --gradient-featured: #FBE77C; --gradient-featured-soft: linear-gradient(168deg, #2E2A14 0%, #3D3718 54%, #1F2618 100%); --gradient-accent-fade: linear-gradient(90deg, #2E2A14 0%, rgba(46, 42, 20, 0) 100%); --gradient-info-fade: linear-gradient(90deg, #172628 0%, rgba(23, 38, 40, 0) 100%);
+    --state-success: #A9C77C; --state-info: #9CC6CA; --state-warning: #E9D66E; --state-danger: #E59E8F; --state-neutral: #646253;
+    --priority-urgent: #E58C79; --priority-high: #EC9C5F; --priority-medium: #7FBDC3; --priority-low: #A3C27A; --priority-none: #858372;
+    --priority-urgent-ink: #F4AE9F; --priority-high-ink: #F2B585; --priority-medium-ink: #9FD0D5; --priority-low-ink: #B9D68B; --priority-none-ink: #C4C2B0;
+    --data-1: #E9D66E; --data-2: #9CC6CA; --data-3: #A9C77C; --data-4: #E3B188; --data-5: #DDA9B6; --data-6: #B9B1D8;
+    /* The hero keeps its yellow identity as a deep gold card, so cream text stays readable on it. */
+    --tk-page-bg: #14130F; --tk-hero: #3A3418; --tk-column: #100F0C; --tk-accent-deep: #FBE77C; --tk-on-accent: #1B1A14; --tk-hero-soft-ink: rgba(242, 240, 228, .7); --tk-hero-track: rgba(242, 240, 228, .16); --tk-hero-track-soft: rgba(242, 240, 228, .10); --tk-soft-green: #2A3420;
+    /* Elevation: a faint cream hairline does the lifting; shadows go darker and tighter. */
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, .36);
+    --shadow-sm: 0 0 0 1px rgba(242, 240, 228, .05), 0 4px 14px rgba(0, 0, 0, .4);
+    --shadow-md: 0 0 0 1px rgba(242, 240, 228, .05), 0 8px 20px rgba(0, 0, 0, .42);
+    --shadow-card: 0 0 0 1px rgba(242, 240, 228, .06), 0 10px 30px rgba(0, 0, 0, .42);
+    --shadow-lg: 0 0 0 1px rgba(242, 240, 228, .06), 0 16px 36px rgba(0, 0, 0, .5);
+    --shadow-popover: 0 0 0 1px rgba(242, 240, 228, .08), 0 14px 34px rgba(0, 0, 0, .55);
+    --shadow-dialog: 0 0 0 1px rgba(242, 240, 228, .08), 0 32px 72px rgba(0, 0, 0, .6);
+    --shadow-drag: 0 0 0 1px rgba(242, 240, 228, .1), 0 20px 44px rgba(0, 0, 0, .55);
+    --shadow-nav-float: 0 0 0 1px rgba(242, 240, 228, .08), 0 16px 40px rgba(0, 0, 0, .5);
+    --shadow-inset-track: inset 0 1px 2px rgba(0, 0, 0, .4);
+  }
+  :root:not([data-theme="light"]) body { background: var(--surface-page); color: var(--text-primary); }
+}

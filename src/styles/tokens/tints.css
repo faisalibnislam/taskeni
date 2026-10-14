@@ -12,3 +12,29 @@
   --tint-red-bg: #FBEBE6;      --tint-red-fg: #963B2B;      --tint-red-dot: #C68577;      --tint-red-solid: #F2AE9F;
   --tint-ink: #3A392D;
 }
+/* Dark Pastel tints: deep, desaturated fills with light inks; avatars keep a muted pastel solid
+   with dark ink. Mirrors the dark blocks in skin.css. */
+:root[data-theme="dark"] {
+  --tint-gray-bg: #2A2923;     --tint-gray-fg: #C9C7B5;     --tint-gray-dot: #6E6C5D;     --tint-gray-solid: #B7B5A2;
+  --tint-yellow-bg: #2E2A14;   --tint-yellow-fg: #EBD56A;   --tint-yellow-dot: #C9AE33;   --tint-yellow-solid: #DCCB6C;
+  --tint-green-bg: #1F2818;    --tint-green-fg: #B9D68B;    --tint-green-dot: #7E9A55;    --tint-green-solid: #A9C77C;
+  --tint-blue-bg: #172628;     --tint-blue-fg: #9FD0D5;     --tint-blue-dot: #5E9AA0;     --tint-blue-solid: #9CC6CA;
+  --tint-peach-bg: #2E2017;    --tint-peach-fg: #F0B587;    --tint-peach-dot: #C98552;    --tint-peach-solid: #E3B188;
+  --tint-pink-bg: #2E1A21;     --tint-pink-fg: #EDAFC0;     --tint-pink-dot: #C07A8D;     --tint-pink-solid: #DDA9B6;
+  --tint-lavender-bg: #221F31; --tint-lavender-fg: #C3BAE8; --tint-lavender-dot: #8C80BE; --tint-lavender-solid: #B9B1D8;
+  --tint-red-bg: #2E1B17;      --tint-red-fg: #F2AE9F;      --tint-red-dot: #B5705F;      --tint-red-solid: #E09A8B;
+  --tint-ink: #1B1A14;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --tint-gray-bg: #2A2923;     --tint-gray-fg: #C9C7B5;     --tint-gray-dot: #6E6C5D;     --tint-gray-solid: #B7B5A2;
+    --tint-yellow-bg: #2E2A14;   --tint-yellow-fg: #EBD56A;   --tint-yellow-dot: #C9AE33;   --tint-yellow-solid: #DCCB6C;
+    --tint-green-bg: #1F2818;    --tint-green-fg: #B9D68B;    --tint-green-dot: #7E9A55;    --tint-green-solid: #A9C77C;
+    --tint-blue-bg: #172628;     --tint-blue-fg: #9FD0D5;     --tint-blue-dot: #5E9AA0;     --tint-blue-solid: #9CC6CA;
+    --tint-peach-bg: #2E2017;    --tint-peach-fg: #F0B587;    --tint-peach-dot: #C98552;    --tint-peach-solid: #E3B188;
+    --tint-pink-bg: #2E1A21;     --tint-pink-fg: #EDAFC0;     --tint-pink-dot: #C07A8D;     --tint-pink-solid: #DDA9B6;
+    --tint-lavender-bg: #221F31; --tint-lavender-fg: #C3BAE8; --tint-lavender-dot: #8C80BE; --tint-lavender-solid: #B9B1D8;
+    --tint-red-bg: #2E1B17;      --tint-red-fg: #F2AE9F;      --tint-red-dot: #B5705F;      --tint-red-solid: #E09A8B;
+    --tint-ink: #1B1A14;
+  }
+}

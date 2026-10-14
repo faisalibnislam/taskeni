@@ -38,7 +38,9 @@ export function Switch({
           position: 'absolute', top: (dims.h - dims.knob) / 2,
           left: on ? dims.w - dims.knob - (dims.h - dims.knob) / 2 : (dims.h - dims.knob) / 2,
           width: dims.knob, height: dims.knob, borderRadius: '50%',
-          background: 'var(--surface-default)', boxShadow: '0 1px 2px rgba(26,22,20,.2)',
+          // Off, the dark theme's track is mid-grey, so the knob turns cream there to keep 3:1.
+          background: on ? 'var(--surface-default)' : 'light-dark(var(--surface-default), var(--sage-800))',
+          boxShadow: '0 1px 2px rgba(26,22,20,.2)',
           transition: 'left var(--duration-normal) var(--ease-standard)',
         }} />
       </span>

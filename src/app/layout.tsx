@@ -1,17 +1,28 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ConvexClientProvider } from "./ConvexClientProvider";
+import { THEME_BOOT_SCRIPT } from "@/app-view/features/theme";
 
 export const metadata: Metadata = {
   title: "Taskeni",
   description: "Task management for teams that work across development, design, and marketing.",
-  icons: { icon: "/brand/taskeni-mark.svg" },
+  icons: { icon: "/brand/taskeni-mark.svg", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Taskeni", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F5F4E9" },
+    { media: "(prefers-color-scheme: dark)", color: "#14130F" },
+  ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Applies the saved theme before first paint (no light flash in dark mode). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* The design sets 'Geist' by name in inline styles, so the real family name has to be registered. */}

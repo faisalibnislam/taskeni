@@ -27,3 +27,16 @@
 .tkhq:hover { border-color: var(--border-strong) !important; }
 .tkhr:hover { background: var(--surface-hover) !important; }
 .tkhs:hover { border-color: var(--border-strong) !important; }
+/* Dark Pastel: the generated hovers above hard-code light fills; swap them for dark ones. */
+:root[data-theme="dark"] .tkh4:hover { background: rgba(242, 240, 228, .10) !important; }
+:root[data-theme="dark"] .tkh5:hover, :root[data-theme="dark"] .tkh6:hover, :root[data-theme="dark"] .tkh8:hover { background: rgba(242, 240, 228, .14) !important; }
+:root[data-theme="dark"] .tkh7:hover { background: var(--surface-inverse-hover) !important; }
+:root[data-theme="dark"] .tkh9:hover, :root[data-theme="dark"] .tkhb:hover, :root[data-theme="dark"] .tkhc:hover, :root[data-theme="dark"] .tkhd:hover { background: var(--surface-hover) !important; }
+:root[data-theme="dark"] .tkha:hover { background: var(--leaf-200) !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tkh4:hover { background: rgba(242, 240, 228, .10) !important; }
+  :root:not([data-theme="light"]) .tkh5:hover, :root:not([data-theme="light"]) .tkh6:hover, :root:not([data-theme="light"]) .tkh8:hover { background: rgba(242, 240, 228, .14) !important; }
+  :root:not([data-theme="light"]) .tkh7:hover { background: var(--surface-inverse-hover) !important; }
+  :root:not([data-theme="light"]) .tkh9:hover, :root:not([data-theme="light"]) .tkhb:hover, :root:not([data-theme="light"]) .tkhc:hover, :root:not([data-theme="light"]) .tkhd:hover { background: var(--surface-hover) !important; }
+  :root:not([data-theme="light"]) .tkha:hover { background: var(--leaf-200) !important; }
+}

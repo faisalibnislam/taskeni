@@ -27,7 +27,7 @@ function NavRow({ item, active, collapsed, onSelect }) {
       {!collapsed && item.count != null ? (
         <span style={{
           minWidth: 20, padding: '1px 6px', borderRadius: 'var(--radius-pill)', textAlign: 'center',
-          background: on ? 'rgba(255,255,255,.16)' : 'var(--surface-muted)',
+          background: on ? 'color-mix(in srgb, var(--text-inverse) 16%, transparent)' : 'var(--surface-muted)',
           color: on ? 'var(--text-inverse)' : 'var(--text-tertiary)',
           font: 'var(--weight-medium) var(--text-2xs)/18px var(--font-core)',
         }}>{item.count}</span>

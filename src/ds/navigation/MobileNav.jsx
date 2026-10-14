@@ -9,7 +9,7 @@ export function MobileNav({ items = [], active, onSelect, style = {} }) {
       borderRadius: 'var(--radius-3xl)',
       background: 'var(--surface-translucent)',
       backdropFilter: 'var(--blur-nav)', WebkitBackdropFilter: 'var(--blur-nav)',
-      border: '1px solid rgba(255,255,255,.6)',
+      border: '1px solid color-mix(in srgb, var(--surface-default) 60%, transparent)',
       boxShadow: 'var(--shadow-nav-float)', ...style,
     }}>
       {items.map((it) => {

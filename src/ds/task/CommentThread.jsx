@@ -1,10 +1,9 @@
 import React from 'react';
 import { Avatar } from '../people/Avatar.jsx';
 import { Button } from '../buttons/Button.jsx';
-import { IconButton } from '../buttons/IconButton.jsx';
 
 /** One comment. Body may contain @mention spans rendered via `mentions`. */
-export function Comment({ author, time, body, mentions = [], edited = false, style = {} }) {
+export function Comment({ author, time, body, bodyNode, mentions = [], edited = false, actions, style = {} }) {
   const [hover, setHover] = React.useState(false);
   let rendered = [body];
   mentions.forEach((m) => {
@@ -25,12 +24,13 @@ export function Comment({ author, time, body, mentions = [], edited = false, sty
           <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.4 var(--font-core)', color: 'var(--text-primary)' }}>{author.name}</span>
           <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{time}{edited ? ' · edited' : ''}</span>
           <div style={{ flex: 1 }} />
-          <div style={{ display: 'flex', gap: 2, opacity: hover ? 1 : 0, transition: 'opacity var(--duration-fast) var(--ease-standard)' }}>
-            <IconButton icon="pencil" label="Edit comment" size="sm" />
-            <IconButton icon="ellipsis" label="More" size="sm" />
-          </div>
+          {actions ? (
+            <div style={{ display: 'flex', gap: 2, opacity: hover ? 1 : 0, transition: 'opacity var(--duration-fast) var(--ease-standard)' }}>
+              {actions}
+            </div>
+          ) : null}
         </div>
-        <div style={{ marginTop: 3, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{rendered}</div>
+        <div style={{ marginTop: 3, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{bodyNode || rendered}</div>
       </div>
     </div>
   );

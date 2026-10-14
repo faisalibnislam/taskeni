@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '../buttons/Button.jsx';
 
 /** Click-to-edit rich description block. Reads as plain prose until focused. */
-export function EditableDescription({ value = '', placeholder = 'Add a description…', editing: controlled, onSave, onCancel, style = {} }) {
+export function EditableDescription({ value = '', placeholder = 'Add a description…', editing: controlled, onSave, onCancel, render, style = {} }) {
   const [internal, setInternal] = React.useState(false);
   const [draft, setDraft] = React.useState(value);
   const [hover, setHover] = React.useState(false);
@@ -11,7 +11,11 @@ export function EditableDescription({ value = '', placeholder = 'Add a descripti
   if (!editing) {
     return (
       <div
-        onClick={() => { setDraft(value); setInternal(true); }}
+        onClick={(e) => { if (e.target.closest && e.target.closest('a, input, button')) return; setDraft(value); setInternal(true); }}
+        role="button"
+        tabIndex={0}
+        aria-label={value ? 'Edit description' : placeholder}
+        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setDraft(value); setInternal(true); } }}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         style={{
@@ -19,10 +23,10 @@ export function EditableDescription({ value = '', placeholder = 'Add a descripti
           background: hover ? 'var(--surface-hover)' : 'transparent',
           cursor: 'text', transition: 'var(--transition-control)',
           font: 'var(--type-body)', color: value ? 'var(--text-secondary)' : 'var(--text-placeholder)',
-          textWrap: 'pretty', whiteSpace: 'pre-wrap', maxWidth: 'var(--content-measure)', ...style,
+          textWrap: 'pretty', whiteSpace: value && render ? 'normal' : 'pre-wrap', maxWidth: 'var(--content-measure)', ...style,
         }}
       >
-        {value || placeholder}
+        {value ? (render ? render(value) : value) : placeholder}
       </div>
     );
   }
