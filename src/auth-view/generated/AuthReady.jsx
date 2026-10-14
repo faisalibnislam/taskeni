@@ -27,9 +27,13 @@ export default function AuthReady({ v }) {
               </div>
             ) : null}
             <form onSubmit={v.auth?.onSubmit} style={{ display: "flex", flexDirection: "column", gap: "14px", margin: "0" }}>
+              {v.auth?.usernameHint ? (
+                /* Tells password managers which account a new password belongs to. */
+                <input type="email" name="username" autoComplete="username" value={v.auth.usernameHint} readOnly tabIndex={-1} aria-hidden="true" style={{ display: "none" }} />
+              ) : null}
               {(v.auth?.fields || []).map((fl, i0) => (
                 <Fragment key={fl != null && typeof fl === 'object' && (fl.id ?? fl.key) != null ? String(fl.id ?? fl.key) + ':' + i0 : i0}>
-                  <DS.Input label={fl.label} type={fl.type} value={fl.value} placeholder={fl.placeholder} hint={fl.hint} onChange={fl.onChange} size="lg" autoComplete={fl.autoComplete} inputMode={fl.inputMode} name={fl.key} />
+                  <DS.Input label={fl.label} type={fl.type} value={fl.value} placeholder={fl.placeholder} hint={fl.hint} onChange={fl.onChange} size="lg" autoComplete={fl.autoComplete} inputMode={fl.inputMode} maxLength={fl.maxLength} name={fl.key} />
                 </Fragment>
               ))}
               {v.auth?.showTerms ? (
@@ -55,6 +59,11 @@ export default function AuthReady({ v }) {
               {v.auth?.showForgot ? (
                 <button type="button" onClick={v.auth?.onForgot} style={{ alignSelf: "flex-end", marginTop: "-4px", border: "none", background: "none", padding: "0", cursor: "pointer", font: "var(--type-label)", color: "var(--text-secondary)", textDecoration: "underline", textUnderlineOffset: "3px" }}>
                   Forgot password?
+                </button>
+              ) : null}
+              {v.auth?.link ? (
+                <button type="button" onClick={v.auth.link.onClick} disabled={v.auth.link.disabled} style={{ alignSelf: "flex-end", marginTop: "-4px", border: "none", background: "none", padding: "0", cursor: v.auth.link.disabled ? "default" : "pointer", font: "var(--type-label)", color: v.auth.link.disabled ? "var(--text-tertiary)" : "var(--text-secondary)", textDecoration: v.auth.link.disabled ? "none" : "underline", textUnderlineOffset: "3px" }}>
+                  {v.auth.link.label}
                 </button>
               ) : null}
               <button type="submit" tabIndex="-1" aria-hidden="true" style={{ position: "absolute", width: "1px", height: "1px", opacity: "0", pointerEvents: "none" }} />

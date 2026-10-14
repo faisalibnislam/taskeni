@@ -13,14 +13,29 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
 import AuthView from "./generated/AuthView";
 
-type Step = "signin" | "signup" | "forgot" | "twofa";
+type Step = "signin" | "signup" | "forgot" | "reset" | "twofa";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const strongEnough = (pw: string) => pw.length >= 8 && /[a-z]/i.test(pw) && /\d/.test(pw);
+const PASSWORD_RULE = "Use 8 or more characters, with at least one letter and one number.";
+const RESEND_SECONDS = 30;
+
+/** Where to go after signing in: a same-origin path from ?next=, otherwise the app home. */
+function afterSignIn(): string {
+  if (typeof window === "undefined") return "/home";
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")) return next;
+  return "/home";
+}
 
 function messageFor(err: unknown, step: Step): string {
   if (err instanceof ConvexError && typeof err.data === "string") return err.data;
   const raw = err instanceof Error ? err.message : String(err);
+  if (step === "reset") {
+    if (/TooManyFailedAttempts|rate/i.test(raw)) return "Too many attempts. Wait a few minutes, then try again.";
+    // Convex Auth reports a wrong, used, or expired code (or an unknown address) as a plain error.
+    return "That code didn't work or has expired.";
+  }
   if (/InvalidSecret|InvalidAccountId|Invalid credentials/i.test(raw)) {
     return "That email and password don't match. Try again or reset your password.";
   }
@@ -40,10 +55,12 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
   const acceptInvitation = useMutation(api.account.acceptInvitation);
 
   const [chosenStep, setStep] = useState<Step>(initialStep);
-  const [form, setForm] = useState({ auName: "", auEmail: "", auPw: "", auCode: "", auTerms: false });
+  const [form, setForm] = useState({ auName: "", auEmail: "", auPw: "", auPw2: "", auCode: "", auResetCode: "", auTerms: false });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  // Seconds until "Resend code" can be used again.
+  const [cooldown, setCooldown] = useState(0);
   // Guards against accepting the same invite twice while the first request is in flight.
   const accepting = useRef(false);
 
@@ -54,17 +71,23 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
   const emailValue = form.auEmail || invite?.email || "";
   const inviteError = invite && invite.status !== "pending" ? "That invitation is no longer valid. Ask the workspace owner to send a new one." : "";
 
-  // Once signed in: the second step if the account has one, then the invite, then the app.
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  // Once signed in: the second step if the account has one, then the invite, then ?next= or the app.
   useEffect(() => {
     if (!isAuthenticated || !boot || !boot.signedIn || boot.mfaRequired) return;
     if (inviteToken && inviteOk && !accepting.current) {
       accepting.current = true;
       acceptInvitation({ token: inviteToken })
-        .then(() => router.replace("/home"))
+        .then(() => router.replace(afterSignIn()))
         .catch((e) => { setError(messageFor(e, "signin")); accepting.current = false; });
       return;
     }
-    if (!inviteToken || (invite !== undefined && !inviteOk)) router.replace("/home");
+    if (!inviteToken || (invite !== undefined && !inviteOk)) router.replace(afterSignIn());
   }, [isAuthenticated, boot, inviteToken, inviteOk, invite, acceptInvitation, router]);
 
   const v = useMemo(() => {
@@ -76,14 +99,39 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
     const AUTOCOMPLETE: Record<string, string> = {
       auName: "name",
       auEmail: "email",
-      auPw: step === "signup" ? "new-password" : "current-password",
+      auPw: step === "signup" || step === "reset" ? "new-password" : "current-password",
+      auPw2: "new-password",
       auCode: "one-time-code",
+      auResetCode: "one-time-code",
     };
     const F = (key: keyof typeof form, label: string, type: string, placeholder: string, hint = "") => ({
       key, label, type, placeholder, hint, value: key === "auEmail" ? emailValue : String(form[key] || ""), onChange: set(key),
-      autoComplete: AUTOCOMPLETE[key], inputMode: key === "auCode" ? "text" : undefined,
+      autoComplete: AUTOCOMPLETE[key], inputMode: key === "auCode" ? "text" : key === "auResetCode" ? "numeric" : undefined,
+      maxLength: key === "auResetCode" ? 12 : undefined,
     });
     const go = (s: Step) => { setStep(s); setError(""); setNotice(""); };
+    const shownEmail = emailValue.trim().toLowerCase();
+
+    // Asks for a reset code. An unknown address looks exactly like a known one, so nobody can use
+    // this to find out who has an account; only friendly (ConvexError) problems are shown.
+    const sendResetCode = async (email: string) => {
+      try {
+        await signIn("password", { flow: "reset", email });
+      } catch (err) {
+        if (err instanceof ConvexError) throw err;
+      }
+      setCooldown(RESEND_SECONDS);
+    };
+    const resend = () => {
+      if (busy || cooldown > 0) return;
+      setBusy(true);
+      setError("");
+      setNotice("");
+      sendResetCode(shownEmail)
+        .then(() => setNotice("We sent a new code. Use the newest one."))
+        .catch((err) => setError(messageFor(err, "forgot")))
+        .finally(() => setBusy(false));
+    };
     const wsName = inviteOk ? invite!.workspaceName : null;
     const V: Record<Step, Record<string, unknown>> = {
       signin: {
@@ -100,7 +148,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         fields: [
           F("auName", "Full name", "text", "Alex Morgan"),
           F("auEmail", "Work email", "email", "you@company.com"),
-          F("auPw", "Password", "password", "At least 8 characters", "Use 8 or more characters, with at least one letter and one number."),
+          F("auPw", "Password", "password", "At least 8 characters", PASSWORD_RULE),
         ],
         showTerms: true,
         submitLabel: busy ? "Creating account…" : "Create account",
@@ -108,10 +156,23 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
       },
       forgot: {
         title: "Reset your password",
-        subtitle: "Password reset by email isn't switched on for this Taskeni yet. Ask your workspace owner for help, or sign in on a device where you're still signed in and change it in Settings.",
-        fields: [],
-        submitLabel: "Back to sign in",
+        subtitle: "Enter the email you sign in with and we'll send you a code.",
+        fields: [F("auEmail", "Email", "email", "you@company.com")],
+        submitLabel: busy ? "Sending…" : "Send code",
         altText: "Remembered it?", altLabel: "Back to sign in", onAlt: () => go("signin"),
+      },
+      reset: {
+        title: "Check your email",
+        subtitle: "If " + (shownEmail || "that address") + " has a Taskeni account, we sent it an 8-digit code. It expires in 15 minutes. Then choose a new password.",
+        usernameHint: shownEmail,
+        fields: [
+          F("auResetCode", "Code from the email", "text", "12345678"),
+          F("auPw", "New password", "password", "At least 8 characters", PASSWORD_RULE),
+          F("auPw2", "Confirm new password", "password", "Type it again"),
+        ],
+        link: { label: cooldown > 0 ? "Resend code in " + cooldown + " s" : "Resend code", onClick: resend, disabled: busy || cooldown > 0 },
+        submitLabel: busy ? "Saving…" : "Save password",
+        altText: "Wrong address?", altLabel: "Use a different email", onAlt: () => go("forgot"),
       },
       twofa: {
         title: "Two-step verification",
@@ -125,7 +186,24 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
 
     const submit = async () => {
       const email = emailValue.trim().toLowerCase();
-      if (step === "forgot") { go("signin"); return; }
+      if (step === "forgot") {
+        if (!EMAIL_RE.test(email)) return setError("Enter the email address you sign in with.");
+        await sendResetCode(email);
+        setForm((f) => ({ ...f, auEmail: email, auResetCode: "", auPw: "", auPw2: "" }));
+        go("reset");
+        return;
+      }
+      if (step === "reset") {
+        const code = form.auResetCode.replace(/\s/g, "");
+        if (!/^\d{8}$/.test(code)) return setError("Enter the 8-digit code from the email.");
+        if (!strongEnough(form.auPw)) return setError(PASSWORD_RULE);
+        if (form.auPw !== form.auPw2) return setError("The two passwords don't match.");
+        // Success signs this browser in (the server signs out every other session); the effect
+        // above then moves on to the app.
+        await signIn("password", { flow: "reset-verification", email, code, newPassword: form.auPw });
+        setForm((f) => ({ ...f, auPw: "", auPw2: "", auResetCode: "" }));
+        return;
+      }
       if (step === "signin") {
         if (!EMAIL_RE.test(email)) return setError("Enter the email address you sign in with.");
         if (!form.auPw) return setError("Enter your password.");
@@ -137,7 +215,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         const name = form.auName.trim();
         if (!name) return setError("Add your name so teammates know who you are.");
         if (!EMAIL_RE.test(email)) return setError("Enter a valid work email.");
-        if (!strongEnough(form.auPw)) return setError("Use 8 or more characters, with at least one letter and one number.");
+        if (!strongEnough(form.auPw)) return setError(PASSWORD_RULE);
         if (!form.auTerms) return setError("Agree to the Terms of Service and Privacy Policy to continue.");
         await signIn("password", { email, password: form.auPw, name, flow: "signUp" });
         setForm((f) => ({ ...f, auPw: "" }));
@@ -163,7 +241,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         termsBorder: termsOn ? "var(--text-primary)" : "var(--border-strong)",
         onTerms: () => { setForm((f) => ({ ...f, auTerms: !termsOn })); setError(""); },
         error: error || inviteError, hasError: !!(error || inviteError), notice, hasNotice: !!notice,
-        onForgot: () => go("forgot"),
+        onForgot: () => { setForm((f) => ({ ...f, auPw: "" })); go("forgot"); },
         onSubmit: (e?: FormEvent) => {
           if (e && e.preventDefault) e.preventDefault();
           if (busy) return;
@@ -172,7 +250,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         },
       }),
     };
-  }, [form, step, busy, error, notice, isLoading, invite, inviteOk, emailValue, inviteError, signIn, signOut, verifySecondStep]);
+  }, [form, step, busy, error, notice, cooldown, isLoading, invite, inviteOk, emailValue, inviteError, signIn, signOut, verifySecondStep]);
 
   return <AuthView v={v} />;
 }
