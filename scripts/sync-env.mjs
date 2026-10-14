@@ -4,17 +4,20 @@
  * creates Web Push (VAPID) keys the first time. Values are never printed.
  *
  *   node scripts/sync-env.mjs            # the deployment in .env.local (local or cloud dev)
- *   node scripts/sync-env.mjs --prod     # the production deployment (npx convex env --prod)
+ *   node scripts/sync-env.mjs --cloud    # the cloud deployment behind the linked Vercel project
+ *                                        # (uses its Convex deploy key via `vercel env pull`)
  *
  * Keys copied when present in .env.local: GEMINI_API_KEY, GEMINI_MODEL, GEMINI_MODEL_FAST,
  * SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET, RESEND_WEBHOOK_SECRET.
  */
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import webpush from "web-push";
 
 const SYNC = ["GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_MODEL_FAST", "SLACK_CLIENT_ID", "SLACK_CLIENT_SECRET", "SLACK_SIGNING_SECRET", "RESEND_WEBHOOK_SECRET"];
-const prod = process.argv.includes("--prod");
+const cloud = process.argv.includes("--cloud");
 
 function readEnvFile(path) {
   if (!existsSync(path)) return {};
@@ -31,8 +34,20 @@ function readEnvFile(path) {
 
 const env = { ...process.env, TMPDIR: "/tmp" }; // the local backend's Node executor needs a short TMPDIR
 const local = readEnvFile(".env.local");
-if (!prod && (local.CONVEX_DEPLOYMENT || "").startsWith("anonymous:")) env.CONVEX_AGENT_MODE = "anonymous";
-const base = prod ? ["convex", "env", "--prod"] : ["convex", "env"];
+if (cloud) {
+  // The deploy key comes from the Vercel project (set by the Convex Marketplace integration).
+  const dir = mkdtempSync(join(tmpdir(), "taskeni-env-"));
+  try {
+    const r = spawnSync("vercel", ["env", "pull", join(dir, "prod.env"), "--environment", "production", "--yes"], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error("vercel env pull failed — is the project linked (vercel link)?");
+    env.CONVEX_DEPLOY_KEY = readEnvFile(join(dir, "prod.env")).CONVEX_DEPLOY_KEY;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  if (!env.CONVEX_DEPLOY_KEY) throw new Error("No CONVEX_DEPLOY_KEY on the Vercel project.");
+  delete env.CONVEX_AGENT_MODE;
+} else if ((local.CONVEX_DEPLOYMENT || "").startsWith("anonymous:")) env.CONVEX_AGENT_MODE = "anonymous";
+const base = ["convex", "env"];
 
 function convex(args, input) {
   const r = spawnSync("npx", [...base, ...args], { env, encoding: "utf8", input });
@@ -44,18 +59,18 @@ const existing = new Set(convex(["list"]).split("\n").map((l) => l.split("=")[0]
 let set = 0;
 for (const key of SYNC) {
   if (!local[key]) continue;
-  convex(["set", key, local[key]]);
+  convex(["set", key, "--", local[key]]);
   console.log(`✔ ${key}`);
   set++;
 }
 if (!existing.has("VAPID_PUBLIC_KEY") || !existing.has("VAPID_PRIVATE_KEY")) {
   const keys = webpush.generateVAPIDKeys();
-  convex(["set", "VAPID_PUBLIC_KEY", keys.publicKey]);
-  convex(["set", "VAPID_PRIVATE_KEY", keys.privateKey]);
+  convex(["set", "VAPID_PUBLIC_KEY", "--", keys.publicKey]);
+  convex(["set", "VAPID_PRIVATE_KEY", "--", keys.privateKey]);
   if (!existing.has("VAPID_SUBJECT")) convex(["set", "VAPID_SUBJECT", "mailto:hello@taskeni.app"]);
   console.log("✔ VAPID keys created for Web Push");
   set++;
 }
 const missing = SYNC.filter((k) => !local[k] && !existing.has(k));
-console.log(set ? `Done (${set} updated).` : "Nothing to update.");
+console.log((cloud ? "Cloud: " : "Local: ") + (set ? `done (${set} updated).` : "nothing to update."));
 if (missing.includes("GEMINI_API_KEY")) console.log("Note: add GEMINI_API_KEY to .env.local to turn on the AI helpers, then run this again.");
