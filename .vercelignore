@@ -1,0 +1,8 @@
+# Never upload local secrets or local backend data.
+.env*
+.convex
+scripts/dev-test-accounts.json
+.claude
+.agents
+design-reference
+*.log
