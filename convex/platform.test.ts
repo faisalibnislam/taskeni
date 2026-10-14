@@ -355,3 +355,64 @@ describe("forms and calendar feed", () => {
     expect((await t.fetch(path)).status).toBe(404);
   });
 });
+
+describe("email", () => {
+  test("a failed invitation email marks it and notifies the sender", async () => {
+    const { t, owner } = await setup();
+    await apply(owner, [{ c: "invitations", id: "inv_1", op: "put", f: { wsId: "ws_a", email: "new@example.com", role: "member" } }]);
+    expect((await t.run((ctx) => ctx.db.query("invitations").collect()))[0].emailStatus).toBe("queued");
+    await t.mutation(internal.emails.markInvite, { invitationCid: "inv_1", ok: false, error: "The address bounced." });
+    const inv = (await t.run((ctx) => ctx.db.query("invitations").collect()))[0];
+    expect(inv).toMatchObject({ emailStatus: "failed", emailError: "The address bounced." });
+    const notes = await t.run((ctx) => ctx.db.query("notifications").collect());
+    expect(notes.find((n) => n.userId === owner.userId && n.kind === "system")?.text).toContain("new@example.com");
+  });
+
+  test("verification links confirm once and expire", async () => {
+    const { t, owner } = await setup();
+    const token = "tok_" + "x".repeat(30);
+    await t.run(async (ctx) => {
+      const { sha256Hex } = await import("./lib/random");
+      await ctx.db.insert("userSecrets", { userId: owner.userId, verifyTokenHash: await sha256Hex(token), verifyExpiresAt: Date.now() + 1000 });
+    });
+    await t.mutation(api.emails.confirmEmail, { token });
+    expect((await t.run((ctx) => ctx.db.get(owner.userId)))?.emailVerificationTime).toBeGreaterThan(0);
+    await expect(t.mutation(api.emails.confirmEmail, { token })).rejects.toThrow(/expired/);
+  });
+
+  test("the digest lists my overdue and due-today work and nothing from private boards I can't see", async () => {
+    const { t, owner, member } = await setup();
+    await apply(owner, [
+      task("t_over", { title: "Overdue thing", dueDate: "2020-01-01", assigneeIds: [member.userId] }),
+      task("t_none", { title: "No date", assigneeIds: [member.userId] }),
+      { c: "tasks", id: "t_priv", op: "put", f: { boardId: "b_secret", listId: "l_s", order: 0, title: "Secret", dueDate: "2020-01-01", assigneeIds: [member.userId], followers: [] } },
+    ]);
+    const content = await t.run(async (ctx) => {
+      const { buildDigest } = await import("./emails");
+      const user = (await ctx.db.get(member.userId))!;
+      return await buildDigest(ctx, user, Date.now(), "UTC");
+    });
+    expect(content?.overdue.map((x) => x.title)).toEqual(["Overdue thing"]);
+    expect(JSON.stringify(content)).not.toContain("Secret");
+  });
+
+  test("one-click unsubscribe turns email off", async () => {
+    const { t, member } = await setup();
+    await t.run((ctx) => ctx.db.insert("userSecrets", { userId: member.userId, unsubToken: "unsub_abc" }));
+    expect(await t.mutation(api.emails.unsubscribe, { token: "unsub_abc" })).toBe(true);
+    expect(((await t.run((ctx) => ctx.db.get(member.userId)))?.prefs as { email?: string }).email).toBe("off");
+    expect(await t.mutation(api.emails.unsubscribe, { token: "nope" })).toBe(false);
+  });
+});
+
+describe("AI opt-in", () => {
+  test("AI is off until an owner or admin turns it on; members can't", async () => {
+    const { t, owner, member } = await setup();
+    const status = await member.as.query(api.ai.status, { wsId: "ws_a", now: Date.now() });
+    expect(status).toMatchObject({ enabled: false, canManage: false, used: null });
+    await expect(member.as.mutation(api.ai.setEnabled, { wsId: "ws_a", enabled: true })).rejects.toThrow(/owner or an admin/);
+    await expect(t.query(internal.ai.breakdownContext, { userId: member.userId, wsId: "ws_a", taskId: "x", now: Date.now() })).rejects.toThrow(/AI/);
+    await owner.as.mutation(api.ai.setEnabled, { wsId: "ws_a", enabled: true, monthlyTokenCap: 50_000 });
+    expect((await owner.as.query(api.ai.status, { wsId: "ws_a", now: Date.now() })).enabled).toBe(true);
+  });
+});

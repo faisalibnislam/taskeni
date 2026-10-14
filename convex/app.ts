@@ -9,9 +9,13 @@ import { canSeeBoardWith, type Role } from "../src/shared/core";
  * Read side of the app. The client mirrors these results into one in-memory store with the
  * same shape the design prototype used (S.boards, S.tasks, …), keyed by each document's cid.
  *
- * Limits: a workspace is loaded whole (up to the caps below), which suits teams with a few
- * thousand tasks. Larger workspaces would need paging per board.
+ * Hot and cold data: the live workspace subscription carries open work and anything that
+ * changed recently. Tasks completed (or archived) before `cutoff` (the client passes "60 days
+ * ago", rounded to the day) are cold: they stay out of the always-on queries, which keeps
+ * payloads small for big workspaces, and boards load them on demand (coldTasks).
  */
+const isCold = (t: { done: boolean; completedAt?: number | null; archived?: boolean; updatedAt: number }, cutoff?: number) =>
+  !!cutoff && ((t.done && (t.completedAt ?? t.updatedAt) < cutoff) || (!!t.archived && t.updatedAt < cutoff));
 const MAX_BOARDS = 500;
 const MAX_LISTS = 3000;
 const MAX_TASKS = 8000;
@@ -181,10 +185,16 @@ export const workspaceCore = query({
   },
 });
 
-/** Every task on the boards the viewer can see, with signed URLs for uploaded files. */
+async function withUrls(ctx: QueryCtx, t: Doc<"tasks">) {
+  const attachments = [];
+  for (const a of t.attachments) attachments.push({ ...a, url: a.storageId ? await ctx.storage.getUrl(a.storageId) : null });
+  return { ...strip(t), attachments };
+}
+
+/** Every hot task on the boards the viewer can see, with signed URLs for uploaded files. */
 export const workspaceTasks = query({
-  args: { wsId: v.string() },
-  handler: async (ctx, { wsId }) => {
+  args: { wsId: v.string(), cutoff: v.optional(v.number()) },
+  handler: async (ctx, { wsId, cutoff }) => {
     const scope = await visibleBoards(ctx, wsId);
     if (!scope) return null;
     const tasks = await ctx.db
@@ -193,35 +203,71 @@ export const workspaceTasks = query({
       .take(MAX_TASKS);
     const out = [];
     for (const t of tasks) {
-      if (!scope.ids.has(t.boardId) || t.deletedAt) continue;
-      const attachments = [];
-      for (const a of t.attachments) {
-        attachments.push({ ...a, url: a.storageId ? await ctx.storage.getUrl(a.storageId) : null });
-      }
-      out.push({ ...strip(t), attachments });
+      if (!scope.ids.has(t.boardId) || t.deletedAt || isCold(t, cutoff)) continue;
+      out.push(await withUrls(ctx, t));
     }
     return out;
   },
 });
 
-/** Comments and activity history for the visible boards. */
+/** How many cold tasks each board has (for "Show older completed tasks"). */
+export const coldCounts = query({
+  args: { wsId: v.string(), cutoff: v.number() },
+  handler: async (ctx, { wsId, cutoff }) => {
+    const scope = await visibleBoards(ctx, wsId);
+    if (!scope) return {};
+    const counts: Record<string, number> = {};
+    const tasks = await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_TASKS);
+    for (const t of tasks) if (scope.ids.has(t.boardId) && !t.deletedAt && isCold(t, cutoff)) counts[t.boardId] = (counts[t.boardId] ?? 0) + 1;
+    return counts;
+  },
+});
+
+/** Cold tasks of the boards someone opened "older" on, with their comments and history. */
+export const coldTasks = query({
+  args: { wsId: v.string(), boardIds: v.array(v.string()), cutoff: v.number() },
+  handler: async (ctx, { wsId, boardIds, cutoff }) => {
+    const scope = await visibleBoards(ctx, wsId);
+    if (!scope) return { tasks: [], comments: [], activity: [] };
+    const tasks = [];
+    const comments = [];
+    const activity = [];
+    for (const boardId of boardIds.slice(0, 20)) {
+      if (!scope.ids.has(boardId)) continue;
+      const rows = await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(4000);
+      for (const t of rows) {
+        if (t.deletedAt || !isCold(t, cutoff)) continue;
+        tasks.push(await withUrls(ctx, t));
+        for (const c of await ctx.db.query("comments").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(500)) comments.push(strip(c));
+        for (const a of await ctx.db.query("activity").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(500)) activity.push(strip(a));
+      }
+    }
+    return { tasks, comments, activity };
+  },
+});
+
+/** Comments and activity history for the hot tasks on the visible boards. */
 export const workspaceThreads = query({
-  args: { wsId: v.string() },
-  handler: async (ctx, { wsId }) => {
+  args: { wsId: v.string(), cutoff: v.optional(v.number()) },
+  handler: async (ctx, { wsId, cutoff }) => {
     const scope = await visibleBoards(ctx, wsId);
     if (!scope) return null;
+    const cold = new Set<string>();
+    if (cutoff) {
+      for (const t of await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_TASKS)) if (isCold(t, cutoff)) cold.add(t.cid);
+    }
     const comments = (
       await ctx.db
         .query("comments")
         .withIndex("by_ws", (q) => q.eq("wsId", wsId))
         .take(MAX_THREAD_ROWS)
-    ).filter((c) => scope.ids.has(c.boardId));
+    ).filter((c) => scope.ids.has(c.boardId) && !cold.has(c.taskId));
     const activity = (
       await ctx.db
         .query("activity")
         .withIndex("by_ws", (q) => q.eq("wsId", wsId))
         .take(MAX_THREAD_ROWS)
-    ).filter((a) => scope.ids.has(a.boardId));
+    ).filter((a) => scope.ids.has(a.boardId) && !cold.has(a.taskId));
     return { comments: comments.map(strip), activity: activity.map(strip) };
   },
 });

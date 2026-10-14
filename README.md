@@ -1,25 +1,40 @@
 # Taskeni
 
 Task management for teams that work across development, design, and marketing: boards with
-list, table, and timeline views, task detail with checklists, comments, files, subtasks,
-dependencies, time tracking, reminders, and recurring work; a home dashboard, My tasks,
-notifications, team activity, members and invitations, and two-step sign-in.
+board, list, table, calendar, and timeline views; task detail with checklists, comments (Markdown,
+@mentions), files and image feedback pins, subtasks, dependencies, time tracking, reminders, and
+recurring work; a home dashboard with a weekly review, My tasks, workload, notifications (in-app,
+browser push, email digest), team activity, members and invitations, and two-step sign-in.
 
-Built from the Taskeni design in Claude Design (`design-reference/`).
+It also connects outward: an MCP server for AI assistants, a REST API with personal tokens,
+signed webhooks, Slack, GitHub pull requests, request forms, email-to-task, and a calendar feed.
+
+Built from the Taskeni design in Claude Design (`design-reference/`). The roadmap behind the
+features is in `docs/strategy.md`.
 
 ## Stack
 
-- **Next.js 16** (App Router) with Tailwind v4 (theme + utilities; no preflight)
-- **Convex** for data, live queries, file storage, scheduled jobs, and auth (**Convex Auth**, email + password)
-- The **Taskeni Design System 2.0** components in `src/ds` (inline-styled React, driven by CSS tokens)
+- **Next.js 16** (App Router) with Tailwind v4 (theme + utilities; no preflight); installable PWA
+- **Convex** for data, live queries, file storage, scheduled jobs, HTTP endpoints, and auth
+  (**Convex Auth**, email + password, password reset by emailed code); components
+  `@convex-dev/mcp`, `@convex-dev/rate-limiter`, `@convex-dev/presence`
+- **Resend** for all email (sending, inbound email-to-task, delivery webhooks)
+- **Google Gemini** (Google AI Studio key) for the optional AI helpers
+- The **Taskeni Design System 2.0** components in `src/ds` (inline-styled React, driven by CSS
+  tokens), with light and dark Pastel themes
 
 ## Run it locally
 
 ```bash
 npm install
-npx convex dev            # first run creates a local backend and writes .env.local
+TMPDIR=/tmp npx convex dev   # first run creates a local backend and writes .env.local
 npm run dev -- --port 3100
+npm run env:sync             # copies AI/Slack keys from .env.local to Convex, creates Web Push keys
 ```
+
+`TMPDIR=/tmp` matters: the backend runs Node actions (Web Push) through a Unix socket under
+`$TMPDIR`, and some environments use paths longer than a socket allows (pushes then fail with
+a generic 500).
 
 Convex Auth needs `JWT_PRIVATE_KEY`, `JWKS`, and `SITE_URL` on the deployment. For a new
 deployment, generate them as described in `.claude/skills/convex-auth/SKILL.md` and set them
@@ -32,24 +47,83 @@ npm run lint
 npm run build
 ```
 
+### Server settings (Convex environment)
+
+| Variable | Used for |
+| --- | --- |
+| `APP_URL` | Links in emails, the MCP consent page, iCal (e.g. `http://localhost:3100`) |
+| `RESEND_API_KEY` | Sending email (a send-only Resend key) |
+| `RESEND_INBOUND_KEY` | Reading received mail for email-to-task (a full-access Resend key) |
+| `RESEND_WEBHOOK_SECRET` | Verifying Resend webhooks (`/resend/webhook`) |
+| `EMAIL_FROM` | Sender, e.g. `Taskeni <hello@taskeni.app>` once the domain is verified |
+| `EMAIL_DEV_TO` | While testing: every email goes to this one inbox (real recipient in the subject) |
+| `EMAIL_DEV_LOG` | `1` writes email text (reset codes) to the Convex logs; local only |
+| `INBOUND_EMAIL_DOMAIN` | Board addresses, e.g. `in.taskeni.app` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_MODEL_FAST` | AI helpers (defaults `gemini-3.8-flash` / `gemini-3.5-flash-lite`) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push (created by `npm run env:sync`) |
+| `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` | The Slack app |
+
+Every integration is optional; without its settings the feature says it isn't configured.
+
+### Email (Resend)
+
+Domains: `taskeni.app` sends, `in.taskeni.app` receives (MX on the subdomain only, so the root
+domain's mail is untouched). After the DNS records from Resend are in place and verified, set
+`EMAIL_FROM` to an address on `taskeni.app`, add a Resend webhook to
+`https://<deployment>.convex.site/resend/webhook` for `email.received`, `email.bounced`,
+`email.failed`, `email.complained`, and `email.suppressed`, and put its signing secret in
+`RESEND_WEBHOOK_SECRET`. The Resend account also receives mail for other domains; the handler
+ignores anything not addressed to `INBOUND_EMAIL_DOMAIN`.
+
+### Slack app
+
+Create an app at api.slack.com/apps → *From scratch*:
+- **OAuth & Permissions** → Redirect URL `https://<deployment>.convex.site/slack/oauth`; bot
+  scopes `incoming-webhook`, `chat:write`, `links:read`, `links:write`, `users:read`,
+  `users:read.email`, `commands`.
+- **Event Subscriptions** → Request URL `https://<deployment>.convex.site/slack/events`; bot
+  event `link_shared`; App unfurl domain = your app's domain.
+- **Interactivity & Shortcuts** → Request URL `https://<deployment>.convex.site/slack/interactivity`;
+  add a *message* shortcut with callback ID `create_task` ("Create task in Taskeni").
+- Copy the client ID, client secret, and signing secret into `.env.local` and run `npm run env:sync`.
+  Then Settings → Integrations → Connect Slack.
+
+### GitHub
+
+Settings → Integrations → Connect GitHub shows a webhook URL and secret once. In the repository:
+Settings → Webhooks → Add webhook, paste both, content type `application/json`, events *Pull
+requests*. Mention a task key (TSK-12) in a PR's title, branch, or description.
+
+### AI assistants (MCP)
+
+The MCP server is `https://<deployment>.convex.site/mcp` (OAuth 2.1 with a consent page at
+`/connect`, or an API key from Settings → API & AI agents). Ten tools: five reads and five
+non-destructive writes; nothing can delete.
+
 ## How it fits together
 
 | Path | What it is |
 | --- | --- |
 | `convex/schema.ts` | Data model. Workspace-scoped rows carry a client-generated `cid` and their workspace id. |
-| `convex/app.ts` | Read side: `bootstrap`, `workspaceCore`, `workspaceTasks`, `workspaceThreads`, `myNotifications`. |
-| `convex/sync.ts` | Write side: one `apply` mutation that checks membership, board visibility, and roles per change. |
-| `convex/account.ts` | Two-step verification, password changes, invitations, uploads, account deletion. |
-| `convex/jobs.ts`, `crons.ts` | Recurring-task generation and reminder delivery. |
+| `convex/app.ts` | Read side: `bootstrap`, `workspaceCore`, `workspaceTasks` (hot tasks), `workspaceThreads`, `coldTasks`, `myNotifications`. |
+| `convex/lib/service.ts` | The one write path: membership, board visibility, role checks, field whitelists, change events, Trash. Used by `sync.apply`, MCP, REST, Slack, GitHub, forms, and email-to-task. |
+| `convex/lib/automations.ts`, `automations.ts` | Board rules that run after each change (never trigger each other). |
+| `convex/lib/outbox.ts`, `webhooks.ts`, `slack.ts`, `github.ts` | Outgoing webhooks (HMAC-signed, retried), Slack, GitHub PR linking. |
+| `convex/emails.ts`, `lib/email.ts`, `inbound.ts` | Email through Resend: invitations, verification, notifications, the daily digest, email-to-task, bounces. |
+| `convex/mcp.ts`, `agent.ts`, `rest.ts` | MCP server, the acting-user functions behind it, and the REST API. |
+| `convex/ai.ts`, `lib/gemini.ts` | Opt-in AI helpers with a per-workspace monthly cap. |
+| `convex/platform.ts`, `forms.ts`, `push.ts`, `presence.ts` | iCal feed, Trash and storage cleanup, full-text search, request forms, Web Push, presence. |
 | `src/app-view/controller.jsx` | The app's state machine and view models, ported from the design prototype. |
+| `src/app-view/features/` | Everything added on top of the design's screens: shortcuts, palette, bulk actions, quick add, calendar, settings tabs, task extras, home review, workload. |
 | `src/app-view/sync.js` | Client sync: builds the local store from queries, diffs edits into ops, replays unconfirmed ops. |
-| `src/app-view/generated/*` | Screen markup, converted from the design's template by `scripts/convert-dc.mjs` and maintained by hand since. |
-| `src/ds` | Design system components; `src/styles` holds tokens, the Pastel skin, and tints. |
+| `src/shared/` | Pure logic shared by client and server (dates, recurrence, quick-add parser, Markdown, CSV, iCal, weekly review). |
+| `src/ds` | Design system components; `src/styles` holds tokens, the Pastel skin (light and dark), and tints. |
 
 The controller keeps the prototype's structure: it edits a local store and calls `touch()`.
 `touch()` diffs the store against what was last synced and sends field-level ops to
-`sync.apply`. Live query results are merged back in place, so edits made by teammates
-appear without a reload, and edits made offline are sent when the connection returns.
+`sync.apply` (in chunks); the inverse of each local change is kept for Undo (⌘Z). Live query
+results are merged back in place, so edits made by teammates appear without a reload, and edits
+made offline are sent when the connection returns.
 
 `src/app-view/controller.jsx` is generated by `scripts/port-controller.py` from
 `scripts/port/controller.raw.js` plus the method overrides in `scripts/controller-overrides/`.
@@ -57,9 +131,10 @@ Change those inputs and rerun the script rather than editing the output.
 
 ## Known limits
 
-- **Email isn't connected yet.** Invitations are shared by link (Members → Copy invite link).
-  Password reset by email and email verification are off until a provider is chosen.
-- **Workspaces load whole.** Each workspace's boards, tasks, and comments load into the browser,
-  which suits teams with a few thousand tasks. Larger workspaces would need paging per board.
-- **No dark theme.** The design defines one light (Pastel) theme.
-- Files removed from tasks stay in storage; there is no cleanup job yet.
+- **Completed history is loaded per board.** Tasks finished or archived more than 60 days ago
+  stay on the server until a board's "Show older" is used; workspace-wide caps (8,000 tasks,
+  20,000 comment/history rows) still apply to the live data.
+- **Email to task** accepts mail only from workspace members whose mail passes DMARC (or SPF and
+  DKIM); there's no allow-list for outside domains yet.
+- **Sign in with Google** isn't set up (skipped for now).
+- The GitHub integration is a repository webhook rather than a GitHub App.
