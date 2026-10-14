@@ -62,10 +62,10 @@ export default function ShowApp({ v }) {
               </span>
             ) : null}
             {v.app?.showSearchField ? (
-              <div style={{ width: "300px", maxWidth: "100%", position: "relative" }}>
+              <div style={{ width: "300px", maxWidth: "100%", position: "relative", marginRight: "auto" }}>
                 <DS.SearchField value={v.searchQ} size="sm" placeholder="Search boards and tasks" shortcut="⌘K" onChange={v.app?.onSearch} onClear={v.app?.onSearchClear} />
                 {v.app?.searchOpen ? (
-                  <div style={{ position: "absolute", zIndex: "60", top: "46px", right: "0", width: "420px", maxHeight: "420px", overflowY: "auto", padding: "8px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", boxShadow: "var(--shadow-popover)", border: "1px solid var(--border-subtle)" }} className={"tkscroll"}>
+                  <div style={{ position: "absolute", zIndex: "60", top: "46px", left: "0", width: "420px", maxWidth: "calc(100vw - 32px)", maxHeight: "420px", overflowY: "auto", padding: "8px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", boxShadow: "var(--shadow-popover)", border: "1px solid var(--border-subtle)" }} className={"tkscroll"}>
                     {v.app?.searchEmpty ? (
                       <div style={{ padding: "18px 10px" }}>
                         <DS.EmptyState icon="search" title="No results" description="Nothing in the boards you can access matches that." />
