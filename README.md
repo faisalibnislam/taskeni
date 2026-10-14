@@ -32,6 +32,14 @@ npm run dev -- --port 3100
 npm run env:sync             # copies AI/Slack keys from .env.local to Convex, creates Web Push keys
 ```
 
+Live: **https://app.taskeni.app** (also taskeni.vercel.app), backend `intent-heron-742` (Convex,
+provisioned through the Vercel Marketplace). Vercel builds only from `main` and runs
+`npx convex deploy --cmd 'npm run build'`; push in batches, since every push to `main` is a build.
+Backend-only changes can ship without a Vercel build: `npx convex deploy` with the project's
+deploy key (`vercel env pull` gives it). `node scripts/sync-env.mjs --cloud` copies settings to the
+cloud deployment; `bash scripts/set-gemini-key.sh` asks for a Gemini key (hidden) and sets it on
+both deployments.
+
 `TMPDIR=/tmp` matters: the backend runs Node actions (Web Push) through a Unix socket under
 `$TMPDIR`, and some environments use paths longer than a socket allows (pushes then fail with
 a generic 500).
@@ -90,9 +98,10 @@ Create an app at api.slack.com/apps → *From scratch*:
 
 ### GitHub
 
-Settings → Integrations → Connect GitHub shows a webhook URL and secret once. In the repository:
-Settings → Webhooks → Add webhook, paste both, content type `application/json`, events *Pull
-requests*. Mention a task key (TSK-12) in a PR's title, branch, or description.
+Settings → Integrations → Connect GitHub shows a webhook URL and secret once. Run
+`bash scripts/add-github-webhook.sh owner/repo` and paste both (the secret is hidden), or add it
+by hand: repository Settings → Webhooks → Add webhook, content type `application/json`, events
+*Pull requests*. Mention a task key (TSK-12) in a PR's title, branch, or description.
 
 ### AI assistants (MCP)
 
