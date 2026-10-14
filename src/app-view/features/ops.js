@@ -1,0 +1,218 @@
+/*
+ * Task operations shared by keyboard shortcuts, the command palette, and bulk actions.
+ * They edit the local store and call `app.touch()` once, so every action — however many tasks it
+ * touches — goes to the server as one batch and can be undone in one step (⌘Z / toast Undo).
+ */
+import { mapLabelsByName, taskBrief } from '@/shared/brief';
+
+export const tasksOf = (app, ids) => ids.map((id) => app.S.tasks[id]).filter(Boolean);
+
+/** Task ids visible in the current view, in screen order (cards, list rows, table rows). */
+export function idsInView(app) {
+  if (typeof document === 'undefined') return [];
+  const out = [];
+  const seen = new Set();
+  document.querySelectorAll('[data-task-id], tr[data-row-id]').forEach((el) => {
+    const id = el.getAttribute('data-task-id') || el.getAttribute('data-row-id');
+    if (id && app.S.tasks[id] && !seen.has(id) && el.offsetParent !== null) { seen.add(id); out.push(id); }
+  });
+  return out;
+}
+
+export function openTaskId(app) {
+  const r = app.state.route || {};
+  return (r.name === 'board' && r.taskId) || (app.state.ui && app.state.ui.openTaskId) || null;
+}
+
+function finish(app, label, ids, description) {
+  app.markUndo(label);
+  app.touch();
+  app.pushToast({
+    tone: 'success', title: label, description: description || (ids.length > 1 ? ids.length + ' tasks' : undefined),
+    actionLabel: 'Undo', onAction: () => app.undoLast(),
+  });
+}
+
+function stamp(app, t, text) {
+  t.updatedAt = Date.now();
+  if (text) app.logAct(t, text);
+}
+
+export function assignToMe(app, ids) {
+  const me = app.S.session.userId;
+  const ts = tasksOf(app, ids);
+  if (!ts.length) return;
+  const allMine = ts.every((t) => (t.assigneeIds || []).includes(me));
+  for (const t of ts) {
+    if (allMine) t.assigneeIds = (t.assigneeIds || []).filter((x) => x !== me);
+    else if (!(t.assigneeIds || []).includes(me)) {
+      t.assigneeIds = (t.assigneeIds || []).concat([me]);
+      if (!(t.followers || []).includes(me)) t.followers = (t.followers || []).concat([me]);
+    }
+    stamp(app, t, allMine ? 'unassigned themselves' : 'assigned this to themselves');
+  }
+  finish(app, allMine ? 'Unassigned you' : 'Assigned to you', ids);
+}
+
+export function setAssignees(app, ids, userIds, mode = 'set') {
+  const ts = tasksOf(app, ids);
+  for (const t of ts) {
+    const cur = t.assigneeIds || [];
+    const next = mode === 'add' ? Array.from(new Set(cur.concat(userIds))) : mode === 'remove' ? cur.filter((x) => !userIds.includes(x)) : userIds.slice();
+    const added = next.filter((x) => !cur.includes(x));
+    t.assigneeIds = next;
+    t.followers = Array.from(new Set((t.followers || []).concat(added)));
+    for (const uid of added) if (uid !== app.S.session.userId) app.notify(uid, 'assigned', t, 'assigned you to');
+    stamp(app, t, 'changed the assignees');
+  }
+  finish(app, 'Assignees updated', ids);
+}
+
+export function setDue(app, ids, iso) {
+  const ts = tasksOf(app, ids);
+  for (const t of ts) {
+    t.dueDate = iso || null;
+    if (!iso) t.dueTime = null;
+    stamp(app, t, iso ? 'set the due date to ' + app.T.fmtLong(iso) : 'removed the due date');
+  }
+  finish(app, iso ? 'Due ' + app.T.fmtShort(iso) : 'Due date removed', ids);
+}
+
+export function setPriority(app, ids, priority) {
+  for (const t of tasksOf(app, ids)) { t.priority = priority; stamp(app, t, 'set priority to ' + priority); }
+  finish(app, 'Priority set to ' + (priority === 'none' ? 'none' : priority), ids);
+}
+
+export function toggleLabel(app, ids, labelId, on) {
+  for (const t of tasksOf(app, ids)) {
+    const cur = t.labelIds || [];
+    t.labelIds = on ? Array.from(new Set(cur.concat([labelId]))) : cur.filter((x) => x !== labelId);
+    stamp(app, t, null);
+  }
+  finish(app, on ? 'Label added' : 'Label removed', ids);
+}
+
+export function moveToList(app, ids, listId) {
+  const to = app.S.lists[listId];
+  if (!to) return;
+  const board = app.S.boards[to.boardId];
+  let order = Object.values(app.S.tasks).filter((x) => x.listId === listId && !x.archived).length;
+  for (const t of tasksOf(app, ids)) {
+    if (t.boardId !== to.boardId || t.listId === listId) continue;
+    const from = app.S.lists[t.listId];
+    t.listId = listId;
+    t.order = order++;
+    if (board.completionListId === listId && !t.done) { t.done = true; t.completedAt = Date.now(); }
+    else if (from && board.completionListId === from.id && t.done) { t.done = false; t.completedAt = null; }
+    stamp(app, t, 'moved this to ' + to.name);
+  }
+  finish(app, 'Moved to ' + to.name, ids);
+}
+
+export function setDone(app, ids, done) {
+  const ts = tasksOf(app, ids);
+  const target = done === undefined ? !ts.every((t) => t.done) : done;
+  for (const t of ts) {
+    if (!!t.done === target) continue;
+    const board = app.S.boards[t.boardId];
+    t.done = target;
+    t.completedAt = target ? Date.now() : null;
+    if (target && board && board.completionListId && app.S.lists[board.completionListId] && t.listId !== board.completionListId) {
+      t.listId = board.completionListId;
+      t.order = Object.values(app.S.tasks).filter((x) => x.listId === board.completionListId).length;
+    }
+    stamp(app, t, target ? 'marked this complete' : 'reopened this task');
+  }
+  finish(app, target ? (ts.length > 1 ? 'Marked done' : 'Task completed') : 'Reopened', ids);
+}
+
+export function archive(app, ids) {
+  for (const t of tasksOf(app, ids)) { t.archived = true; stamp(app, t, 'archived this task'); }
+  finish(app, ids.length > 1 ? 'Archived' : 'Task archived', ids);
+}
+
+/** Deleting moves tasks to Trash (30 days); Undo puts them straight back. */
+export function trash(app, ids) {
+  const ts = tasksOf(app, ids);
+  for (const t of ts) {
+    if (t.seriesId && app.S.series[t.seriesId] && t.occurrenceDate) {
+      const s = app.S.series[t.seriesId];
+      delete s.generated[t.occurrenceDate];
+      s.skipped = (s.skipped || []).concat([t.occurrenceDate]);
+    }
+    delete app.S.tasks[t.id];
+  }
+  const open = openTaskId(app);
+  if (open && ids.includes(open)) { const b = ts[0] && ts[0].boardId; if (b) app.go('/b/' + b); else app.setUI({ openTaskId: null }); }
+  finish(app, ts.length > 1 ? ts.length + ' tasks moved to Trash' : 'Moved to Trash', [], 'Restore any time in Settings → Data → Trash for 30 days.');
+}
+
+/** Moves tasks to another board's list. Comments, files, history, and the task key stay. */
+export function moveToBoard(app, ids, boardId, listId) {
+  const to = app.S.boards[boardId];
+  const list = app.S.lists[listId];
+  if (!to || !list) return;
+  const dropped = new Set();
+  let order = Object.values(app.S.tasks).filter((x) => x.listId === listId).length;
+  for (const t of tasksOf(app, ids)) {
+    const from = app.S.boards[t.boardId];
+    const { ids: labelIds, dropped: lost } = mapLabelsByName(from, to, t.labelIds || []);
+    lost.forEach((n) => dropped.add(n));
+    t.boardId = boardId;
+    t.listId = listId;
+    t.order = order++;
+    t.labelIds = labelIds;
+    t.parentId = null; // subtasks stay with their parent's board
+    if (to.visibility === 'private') t.assigneeIds = (t.assigneeIds || []).filter((u) => to.memberIds.includes(u));
+    stamp(app, t, 'moved this from ' + (from ? from.name : 'another board') + ' to ' + to.name);
+  }
+  finish(app, 'Moved to ' + to.name, ids, dropped.size ? 'Labels not on that board were dropped: ' + Array.from(dropped).join(', ') : undefined);
+}
+
+/** Copies tasks to another board's list as new tasks (new keys); comments and history don't come along. */
+export function copyToBoard(app, ids, boardId, listId) {
+  const to = app.S.boards[boardId];
+  if (!to || !app.S.lists[listId]) return [];
+  const dropped = new Set();
+  const made = [];
+  for (const t of tasksOf(app, ids)) {
+    const { ids: labelIds, dropped: lost } = mapLabelsByName(app.S.boards[t.boardId], to, t.labelIds || []);
+    lost.forEach((n) => dropped.add(n));
+    const nid = app.addTask(boardId, listId, t.title, true, {
+      description: t.description || '', priority: t.priority || 'none', labelIds,
+      assigneeIds: to.visibility === 'private' ? (t.assigneeIds || []).filter((u) => to.memberIds.includes(u)) : (t.assigneeIds || []).slice(),
+      startDate: t.startDate || null, dueDate: t.dueDate || null, dueTime: t.dueTime || null,
+      checklists: JSON.parse(JSON.stringify(t.checklists || [])).map((c) => ({ ...c, id: app.T.uid('cl'), items: c.items.map((i) => ({ ...i, id: app.T.uid('ci') })) })),
+      attachments: (t.attachments || []).filter((a) => a.storageId).map((a) => ({ ...a })),
+      estimate: t.estimate || null,
+    });
+    app.logAct(app.S.tasks[nid], 'copied this from ' + t.key);
+    made.push(nid);
+  }
+  finish(app, made.length > 1 ? made.length + ' tasks copied to ' + to.name : 'Copied to ' + to.name, made, dropped.size ? 'Labels not on that board were dropped: ' + Array.from(dropped).join(', ') : undefined);
+  return made;
+}
+
+export function copyForAI(app, id) {
+  const S = app.S;
+  const store = { tasks: {}, boards: S.boards, lists: S.lists, users: S.users };
+  for (const t of Object.values(S.tasks)) store.tasks[t.id] = { ...t, comments: (S.comments && S.comments[t.id]) || t.comments || [] };
+  const t = S.tasks[id];
+  if (!t) return;
+  const md = taskBrief(store, id, { url: location.origin + '/b/' + t.boardId + '/t/' + t.id });
+  const done = () => app.pushToast({ tone: 'success', title: 'Copied for AI', description: 'A Markdown brief of ' + t.key + ' is on your clipboard.' });
+  if (navigator.clipboard) navigator.clipboard.writeText(md).then(done, () => app.pushToast({ tone: 'error', title: "Couldn't copy", description: 'Your browser blocked clipboard access.' }));
+}
+
+/** Accepted AI step suggestions: a "Steps" checklist, or subtasks in the same list. */
+export function addSteps(app, taskId, texts, asSubtasks) {
+  const t = app.S.tasks[taskId];
+  if (!t || !texts.length) return;
+  if (asSubtasks) {
+    for (const text of texts) { const id = app.addTask(t.boardId, t.listId, text, true, { parentId: t.id }); app.logAct(app.S.tasks[id], 'created this from suggested steps'); }
+  } else {
+    t.checklists = (t.checklists || []).concat([{ id: app.T.uid('cl'), title: 'Steps', items: texts.map((text) => ({ id: app.T.uid('ci'), text, done: false })) }]);
+    app.logAct(t, 'added ' + texts.length + ' suggested steps');
+  }
+  finish(app, 'Add suggested steps', [], texts.length + (asSubtasks ? ' subtasks added' : ' checklist items added'));
+}

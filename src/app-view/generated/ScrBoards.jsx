@@ -10,6 +10,9 @@ export default function ScrBoards({ v }) {
                     All boards
                   </h1>
                   <DS.SegmentedControl value={v.ui?.boardsFilter} options={v.dir?.filters} onChange={v.dir?.onFilter} />
+                  <DS.Button variant="secondary" iconLeft="upload" onClick={() => v.ctrl?.importTrello()}>
+                    Import from Trello
+                  </DS.Button>
                   <DS.Button variant="primary" iconLeft="plus" onClick={v.dir?.onNew}>
                     New board
                   </DS.Button>

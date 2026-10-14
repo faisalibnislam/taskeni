@@ -56,7 +56,7 @@ export default function ScrMy({ v }) {
                           <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
                             {(g.rows || []).map((row, i1) => (
                               <Fragment key={row != null && typeof row === 'object' && (row.id ?? row.key) != null ? String(row.id ?? row.key) + ':' + i1 : i1}>
-                                <DS.TaskListRow title={row.title} id={row.key} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} onToggle={row.onToggle} onClick={row.onOpen} />
+                                <div data-task-id={row.id}><DS.TaskListRow title={row.title} id={row.key} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} onToggle={row.onToggle} onClick={row.onOpen} /></div>
                               </Fragment>
                             ))}
                           </div>
@@ -82,7 +82,7 @@ export default function ScrMy({ v }) {
                           <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
                             {(day.rows || []).map((row, i1) => (
                               <Fragment key={row != null && typeof row === 'object' && (row.id ?? row.key) != null ? String(row.id ?? row.key) + ':' + i1 : i1}>
-                                <DS.TaskListRow title={row.title} id={row.key} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} onToggle={row.onToggle} onClick={row.onOpen} />
+                                <div data-task-id={row.id}><DS.TaskListRow title={row.title} id={row.key} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} onToggle={row.onToggle} onClick={row.onOpen} /></div>
                               </Fragment>
                             ))}
                           </div>

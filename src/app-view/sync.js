@@ -72,7 +72,7 @@ export function buildState(parts) {
     archive: [],
     prefs: Object.assign({ sidebarCollapsed: false, notify: { assigned: true, mentions: true, comments: true, deadlines: true } }, clone(boot.prefs || {})),
     accounts: [{
-      email: boot.account.email, userId: boot.userId, verified: true,
+      email: boot.account.email, userId: boot.userId, verified: boot.account.verified !== false,
       tfa: boot.account.tfa ? { enabled: true, enabledAt: boot.account.tfa.enabledAt, backup: new Array(boot.account.tfa.backupLeft).fill('•') } : null,
     }],
   };
@@ -84,7 +84,7 @@ export function buildState(parts) {
   if (threads) {
     for (const c of threads.comments) {
       const t = S.tasks[c.taskId];
-      if (t) t.comments.push({ id: c.id, authorId: c.authorId, body: c.body, createdAt: c.createdAt, editedAt: c.editedAt ?? null, reactions: c.reactions || {} });
+      if (t) t.comments.push({ id: c.id, authorId: c.authorId, body: c.body, createdAt: c.createdAt, editedAt: c.editedAt ?? null, reactions: c.reactions || {}, pin: c.pin || null });
     }
     for (const a of threads.activity) {
       const t = S.tasks[a.taskId];
@@ -187,11 +187,12 @@ export function diffState(prev, next) {
     const pc = byId(pt ? pt.comments : []);
     for (const c of t.comments || []) {
       const p = pc[c.id];
-      if (!p) puts.comments.push({ c: 'comments', id: c.id, op: 'put', f: { taskId: t.id, body: c.body || c.text || '', reactions: c.reactions || {} } });
+      if (!p) puts.comments.push({ c: 'comments', id: c.id, op: 'put', f: { taskId: t.id, body: c.body || c.text || '', reactions: c.reactions || {}, ...(c.pin ? { pin: c.pin } : {}) } });
       else {
         const f = {};
         if ((p.body || '') !== (c.body || '')) f.body = c.body || '';
         if (!deepEqual(p.reactions || {}, c.reactions || {})) f.reactions = c.reactions || {};
+        if (c.pin && !deepEqual(p.pin || null, c.pin)) f.pin = c.pin;
         if (Object.keys(f).length) puts.comments.push({ c: 'comments', id: c.id, op: 'put', f });
       }
     }
@@ -263,7 +264,7 @@ export function applyOps(S, ops) {
         if (!owner) break;
         const c = owner.comments.find((x) => x.id === o.id);
         if (c) Object.assign(c, clone(f));
-        else owner.comments.push({ id: o.id, authorId: S.session.userId, body: f.body, createdAt: Date.now(), editedAt: null, reactions: f.reactions || {} });
+        else owner.comments.push({ id: o.id, authorId: S.session.userId, body: f.body, createdAt: Date.now(), editedAt: null, reactions: f.reactions || {}, pin: f.pin || null });
         break;
       }
       case 'activity': {

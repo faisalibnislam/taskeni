@@ -1,6 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
+import { TaskExtras, TaskMarkdown, CommentComposer, PinTag } from '../features';
 
 export default function TaskOpen({ v }) {
   return (
@@ -165,11 +166,12 @@ export default function TaskOpen({ v }) {
                 <DS.Tabs value={v.task?.tab} items={v.task?.tabs} onChange={v.task?.onTab} />
                 {v.task?.tabOverview ? (
                   <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
+                    <TaskExtras v={v} />
                     <div>
                       <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "10px" }}>
                         Description
                       </div>
-                      <DS.EditableDescription value={v.task?.description} placeholder="Add a description. What does done look like?" onSave={v.task?.onDescription} />
+                      <DS.EditableDescription value={v.task?.description} placeholder="Add a description. What does done look like? Markdown works." onSave={v.task?.onDescription} render={(text) => <TaskMarkdown v={v} text={text} editable />} />
                     </div>
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
@@ -430,7 +432,7 @@ export default function TaskOpen({ v }) {
                       <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                         {(v.task?.comments || []).map((cm, i0) => (
                           <Fragment key={cm != null && typeof cm === 'object' && (cm.id ?? cm.key) != null ? String(cm.id ?? cm.key) + ':' + i0 : i0}>
-                            <div>
+                            <div id={'c-' + cm.id}>
                               {cm.editing ? (
                                 <>
                                 <DS.Textarea value={v.ui?.commentDraft} rows={3} onChange={cm.onDraft} />
@@ -446,7 +448,7 @@ export default function TaskOpen({ v }) {
                               ) : null}
                               {cm.showBody ? (
                                 <>
-                                <DS.Comment author={cm.author} time={cm.time} body={cm.body} mentions={cm.mentions} edited={cm.edited} />
+                                <DS.Comment author={cm.author} time={cm.time} body={cm.body} bodyNode={<><PinTag v={v} commentId={cm.id} /><TaskMarkdown v={v} text={cm.body} compact /></>} mentions={cm.mentions} edited={cm.edited} />
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", padding: "6px 0 0 34px" }}>
                                   {(cm.reactions || []).map((rx, i1) => (
                                     <Fragment key={rx != null && typeof rx === 'object' && (rx.id ?? rx.key) != null ? String(rx.id ?? rx.key) + ':' + i1 : i1}>
@@ -475,17 +477,7 @@ export default function TaskOpen({ v }) {
                           </Fragment>
                         ))}
                       </div>
-                      <div style={{ display: "flex", gap: "10px", marginTop: "18px" }}>
-                        <DS.Avatar name={v.task?.meName} color={v.task?.meColor} size="sm" />
-                        <div style={{ flex: "1", minWidth: "0" }}>
-                          <DS.Textarea value={v.ui?.newComment} rows={3} placeholder="Write a comment…" onChange={v.task?.onNewComment} hint={v.task?.mentionHint} />
-                          <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
-                            <DS.Button variant="primary" size="sm" onClick={v.task?.onPostComment}>
-                              Comment
-                            </DS.Button>
-                          </div>
-                        </div>
-                      </div>
+                      <CommentComposer v={v} />
                     </div>
                   </div>
                 ) : null}

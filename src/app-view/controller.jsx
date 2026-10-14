@@ -14,6 +14,10 @@ import { DS } from '@/ds';
 import * as Store from './store';
 import { buildState, diffState, applyOps, reconcile, clone } from './sync';
 import View from './generated/View';
+import { GlobalLayer } from './features';
+import * as FX from './features/ops';
+import { isTrelloExport, mapTrelloExport } from './importers/trello';
+import { tasksToCsv, csvToTaskDrafts } from '@/shared/csv';
 
 /** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
 function errorText(err) {
@@ -22,10 +26,13 @@ function errorText(err) {
   return 'Something went wrong. Check your connection and try again.';
 }
 
-/** The locked Pastel palette as literal values, for chart and card colors that also feed SVG
-    attributes (which can't resolve CSS variables). Mirrors the tokens in src/styles/skin.css. */
+/** The locked Pastel palette for chart and card colors. Neutrals that land on page surfaces
+    (text, tab fills) are theme tokens so they flip in dark mode; the pastel fills stay literal
+    because they read as light chips in both themes, with ink drawn on them. Places that need a
+    real hex (the QR code) keep their literals; scripts/port-controller.py skips them.
+    Light values mirror src/styles/skin.css. */
 const PALETTE = {
-  ink: '#1B1A14', inkSoft: '#5A5847', white: '#FFFFFF', muted: '#EEECDD', stone: '#AEAC96',
+  ink: 'var(--text-primary)', inkSoft: 'var(--text-secondary)', white: 'var(--surface-default)', muted: '#EEECDD', stone: '#AEAC96',
   yellow: '#FBE77C', blue: '#AED8DC', green: '#BEDC8C', coral: '#F2AE9F', lavender: '#D2CBEA',
   coralInk: '#C68577', greenInk: '#92A96B', blueInk: '#7AB5BA', yellowInk: '#7A6400',
 };
@@ -98,15 +105,9 @@ export default class TaskeniApp extends React.Component {
     if (!path && s.prefs && s.prefs.startPage && s.prefs.startPage !== 'home') history.replaceState(null, '', '/' + s.prefs.startPage);
     this.setState({ ready: true, rev: 1, route: this.parseHash() });
   }
-  /* ⌘K / Ctrl+K focuses search. Escape backs out one layer at a time:
-     drag → search results → dialog → file preview → open task. */
+  /* Escape backs out one layer at a time: drag → search results → dialog → file preview → open task.
+     Everything else (⌘K, J/K, X, …) lives in features/GlobalLayer. */
   hotkeys(e) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      const el = document.querySelector('input[placeholder="Search boards and tasks"]');
-      if (el) el.focus();
-      return;
-    }
     if (e.key !== 'Escape') return;
     const ui = this.state.ui || {};
     const r = this.state.route || {};
@@ -299,10 +300,12 @@ export default class TaskeniApp extends React.Component {
       undoAction: () => { t.archived = false; this.logAct(t, 'restored this task'); this.touch(); this.pushToast({ tone: 'success', title: 'Task restored' }); },
     });
   }
+  /* Deleting moves a task to Trash for 30 days; Undo (or Settings → Data → Trash) brings it back. */
   deleteTask(id) {
     const t = this.S.tasks[id]; if (!t) return;
     const boardId = t.boardId;
-    if (t.seriesId && this.S.series[t.seriesId] && t.occurrenceDate) {
+    const occurrence = !!(t.seriesId && this.S.series[t.seriesId] && t.occurrenceDate);
+    if (occurrence) {
       const s = this.S.series[t.seriesId];
       delete s.generated[t.occurrenceDate];
       s.skipped = (s.skipped || []).concat([t.occurrenceDate]);
@@ -310,12 +313,17 @@ export default class TaskeniApp extends React.Component {
     delete this.S.tasks[id];
     this.S.notifications = this.S.notifications.filter((n) => n.taskId !== id);
     this.closeDialog();
+    this._undoLabel = 'Delete ' + t.key;
     this.touch();
     if (this.state.route.taskId === id) this.go('/b/' + boardId);
-    this.pushToast({ title: 'Task deleted', description: 'This one occurrence only. The series itself is unchanged.' });
+    this.pushToast({
+      title: 'Moved to Trash',
+      description: occurrence ? 'This one occurrence only; the schedule is unchanged. Restore it from Settings → Data → Trash for 30 days.' : t.key + ' can be restored from Settings → Data → Trash for 30 days.',
+      actionLabel: 'Undo', onAction: () => this.undoLast(),
+    });
   }
   copyLink(t) {
-    const url = location.href.split('#')[0] + '#/b/' + t.boardId + '/t/' + t.id;
+    const url = location.origin + '/b/' + t.boardId + '/t/' + t.id;
     if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
     this.pushToast({ title: 'Link copied', description: 'Anyone opening it still needs access to this board.' });
   }
@@ -868,17 +876,20 @@ export default class TaskeniApp extends React.Component {
   taskMenu(t) {
     const b = this.S.boards[t.boardId];
     const lists = b.listOrder.map((id) => this.S.lists[id]).filter(Boolean);
+    const fx = (kind) => () => { if (this._fx) this._fx.open(kind, { ids: [t.id] }); };
     return [
       { section: 'Move to' },
     ].concat(lists.map((l) => ({
       label: l.name, icon: l.id === t.listId ? 'check' : 'arrow-right', disabled: l.id === t.listId,
       onSelect: () => this.moveTask(t.id, l.id),
     }))).concat([
+      { label: 'Move or copy to another board…', icon: 'columns-3', onSelect: fx('move') },
       { separator: true },
       { label: t.done ? 'Mark incomplete' : 'Mark complete', icon: 'circle-check', onSelect: () => this.toggleDone(t.id) },
       { label: 'Duplicate', icon: 'copy', onSelect: () => this.duplicateTask(t.id) },
       { label: 'Save as template', icon: 'layout-grid', onSelect: () => this.saveTemplate(t) },
       { label: 'Copy link', icon: 'link', onSelect: () => this.copyLink(t) },
+      { label: 'Copy for AI', icon: 'sparkles', onSelect: () => FX.copyForAI(this, t.id) },
       { separator: true },
       { label: 'Archive', icon: 'folder', onSelect: () => this.archiveTask(t.id) },
       { label: 'Delete', icon: 'trash', tone: 'danger', onSelect: () => this.confirmDeleteTask(t) },
@@ -887,8 +898,8 @@ export default class TaskeniApp extends React.Component {
   confirmDeleteTask(t) {
     this.openDialog({
       kind: 'confirm', tone: 'danger', title: 'Delete this task?',
-      description: t.key + ' — "' + t.title + '" will be removed for everyone on this board, along with its comments and files.',
-      confirmLabel: 'Delete task', onConfirm: () => this.deleteTask(t.id),
+      description: t.key + ' — "' + t.title + '" moves to Trash for everyone on this board. You can restore it, with its comments and files, for 30 days.',
+      confirmLabel: 'Move to Trash', onConfirm: () => this.deleteTask(t.id),
     });
   }
   el(name, props, children) {
@@ -992,10 +1003,11 @@ export default class TaskeniApp extends React.Component {
         { id: 'list', label: 'List', icon: 'list' },
         { id: 'calendar', label: 'Calendar', icon: 'calendar' },
       ],
-      viewBoard: ['list', 'table', 'timeline'].indexOf(r.view) < 0, viewList: r.view === 'list', viewTable: r.view === 'table', viewTimeline: r.view === 'timeline', viewCalendar: false,
+      viewBoard: ['list', 'table', 'timeline', 'calendar'].indexOf(r.view) < 0, viewList: r.view === 'list', viewTable: r.view === 'table', viewTimeline: r.view === 'timeline', viewCalendar: r.view === 'calendar',
+      cal: r.view === 'calendar' ? this.calVM() : null,
       showSort: r.view === 'list' || r.view === 'table',
-      viewValue: ['list', 'table', 'timeline'].indexOf(r.view) >= 0 ? r.view : 'board',
-      viewOptions: [{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'table', label: 'Table' }, { value: 'timeline', label: 'Timeline' }],
+      viewValue: ['list', 'table', 'timeline', 'calendar'].indexOf(r.view) >= 0 ? r.view : 'board',
+      viewOptions: [{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'table', label: 'Table' }, { value: 'calendar', label: 'Calendar' }, { value: 'timeline', label: 'Timeline' }],
       table: r.view === 'table' ? this.tableVM(b, shown) : { columns: [], rows: [] },
       tl: r.view === 'timeline' ? this.timelineVM(b, shown) : { days: [], rows: [], months: [] },
       sort: this.sortControl(ui.boardSort || 'manual', [['manual', 'List order'], ['due', 'Due date'], ['priority', 'Priority'], ['title', 'Title'], ['updated', 'Recently updated']], (k) => this.setUI({ boardSort: k })),
@@ -1063,6 +1075,11 @@ export default class TaskeniApp extends React.Component {
         { label: 'Custom fields', icon: 'sliders-horizontal', onSelect: () => this.openCustomFields(b) },
         { label: 'Task templates' + ((b.templates || []).length ? ' (' + b.templates.length + ')' : ''), icon: 'layout-grid', onSelect: () => this.openTemplates(b) },
         { label: b.completionListId && S.lists[b.completionListId] ? 'Completion list: ' + S.lists[b.completionListId].name : 'Set a completion list', icon: 'circle-check', onSelect: () => this.openCompletionPicker(b) },
+        { label: 'Automations', icon: 'zap', onSelect: () => this._fx && this._fx.open('automations', { boardId: b.id }) },
+        { label: 'Request form', icon: 'file-text', onSelect: () => this._fx && this._fx.open('form', { boardId: b.id }) },
+        { label: 'Email to this board', icon: 'mail', onSelect: () => this._fx && this._fx.open('inbox', { boardId: b.id }) },
+        { label: 'Export CSV', icon: 'download', onSelect: () => this.exportCsv() },
+        { label: 'Import CSV', icon: 'upload', onSelect: () => this.importCsv(b.id) },
         { separator: true },
         { label: 'Add list', icon: 'plus', onSelect: () => this.setUI({ addingList: true, newListName: '' }) },
         { label: 'Duplicate board', icon: 'copy', onSelect: () => this.openDuplicateBoard(b) },
@@ -1182,36 +1199,9 @@ export default class TaskeniApp extends React.Component {
       ],
     });
   }
-  openQuickAdd() {
-    const boards = this.T.visibleBoards(this.S, this.S.session.userId).filter((b) => !b.archived);
-    if (!boards.length) { this.pushToast({ title: 'Create a board first', description: 'Tasks live on a board.' }); return; }
-    const pick = this.S.boards[this.state.route.boardId] || boards[0];
-    this.setUI({ qaBoard: pick.id, qaList: pick.listOrder[0], qaTitle: '', qaAssignees: [], qaDue: '' });
-    const build = () => {
-      const bd = this.S.boards[this.state.ui.qaBoard] || pick;
-      return {
-        kind: 'quickadd', title: 'New task', width: 480,
-        fields: [
-          { type: 'text', label: 'Title', value: this.state.ui.qaTitle || '', placeholder: 'What needs doing?', onChange: (e) => { this.setUI({ qaTitle: e.target.value }); this.openDialog(build()); } },
-          { type: 'select', label: 'Board', value: bd.id, options: boards.map((x) => ({ value: x.id, label: x.name })), onChange: (v) => { this.setUI({ qaBoard: v, qaList: this.S.boards[v].listOrder[0] }); this.openDialog(build()); } },
-          { type: 'select', label: 'List', value: this.state.ui.qaList || bd.listOrder[0], options: bd.listOrder.map((id) => ({ value: id, label: this.S.lists[id].name })), onChange: (v) => { this.setUI({ qaList: v }); this.openDialog(build()); } },
-          { type: 'members', label: 'Assignees', value: this.state.ui.qaAssignees || [], members: bd.memberIds.map((id) => this.member(id)).filter(Boolean), placeholder: 'Nobody yet', onChange: (v) => { this.setUI({ qaAssignees: v }); this.openDialog(build()); } },
-          { type: 'text', label: 'Due date', value: this.state.ui.qaDue || '', placeholder: 'YYYY-MM-DD', hint: 'Optional. Leave empty for no date.', onChange: (e) => { this.setUI({ qaDue: e.target.value }); this.openDialog(build()); } },
-        ],
-        confirmLabel: 'Create task',
-        onConfirm: () => {
-          const title = (this.state.ui.qaTitle || '').trim();
-          if (!title) return;
-          const listId = this.state.ui.qaList || bd.listOrder[0];
-          const due = /^\d{4}-\d{2}-\d{2}$/.test(this.state.ui.qaDue || '') ? this.state.ui.qaDue : null;
-          const id = this.addTask(bd.id, listId, title, true, { assigneeIds: this.state.ui.qaAssignees || [], dueDate: due });
-          this.closeDialog();
-          this.touch();
-          this.pushToast({ tone: 'success', title: 'Task created', description: this.S.tasks[id].key + ' in ' + this.S.lists[listId].name });
-        },
-      };
-    };
-    this.openDialog(build());
+  /* "Add a task", Q, and N outside a board: the smart quick add dialog (features/QuickAdd). */
+  openQuickAdd(opts) {
+    if (this._fx) this._fx.open('quickadd', opts || {});
   }
 
   /* ───────── checklists ───────── */
@@ -2240,26 +2230,28 @@ export default class TaskeniApp extends React.Component {
     const T = this.T; const S = this.S; const me = this.me;
     const prefs = S.prefs.notify || {};
     const kindOn = { assigned: prefs.assigned !== false, mention: prefs.mentions !== false, comment: prefs.comments !== false, deadline: prefs.deadlines !== false };
+    const ICON = { mention: 'message-square', assigned: 'user', deadline: 'clock', comment: 'message-square', automation: 'zap', form: 'file-text', system: 'mail' };
     const items = S.notifications
       .filter((n) => n.userId === me.id && kindOn[n.kind] !== false)
       .filter((n) => {
+        if (!n.taskId) return n.kind === 'system'; // account messages (e.g. an invitation email bounced)
         const t = S.tasks[n.taskId];
         return t && !t.archived && T.canSeeBoard(S, S.boards[t.boardId], me.id);
       })
       .sort((a, b) => b.at - a.at);
     return {
       items: items.map((n) => {
-        const t = S.tasks[n.taskId];
+        const t = n.taskId ? S.tasks[n.taskId] : null;
         const actor = n.actorId ? S.users[n.actorId] : null;
         return {
           id: n.id, unread: !n.read,
-          icon: n.kind === 'mention' ? 'message-square' : n.kind === 'assigned' ? 'user' : n.kind === 'deadline' ? 'clock' : 'message-square',
-          iconColor: n.kind === 'deadline' ? 'var(--state-warning)' : n.read ? 'var(--text-tertiary)' : 'var(--accent-primary)',
+          icon: ICON[n.kind] || 'message-square',
+          iconColor: n.kind === 'deadline' || n.kind === 'system' ? 'var(--state-warning)' : n.read ? 'var(--text-tertiary)' : 'var(--accent-primary)',
           bg: n.read ? 'var(--surface-default)' : 'var(--melon-25)',
-          text: actor ? actor.name + ' ' + n.text + ' "' + t.title + '"' : '"' + t.title + '" ' + n.text,
-          context: S.boards[t.boardId].name + ' · ' + S.lists[t.listId].name,
+          text: !t ? n.text : actor ? actor.name + ' ' + n.text + ' "' + t.title + '"' : '"' + t.title + '" ' + n.text,
+          context: t ? S.boards[t.boardId].name + ' · ' + (S.lists[t.listId] || {}).name : 'Taskeni',
           when: T.relTime(n.at, this.nowMs()),
-          onOpen: () => { n.read = true; this.touch(); this.openTask(t); },
+          onOpen: () => { n.read = true; this.touch(); if (t) this.openTask(t); else this.go('/members'); },
         };
       }),
       empty: items.length === 0,
@@ -2361,7 +2353,7 @@ export default class TaskeniApp extends React.Component {
         id: i.id, email: i.email, role: i.boardId ? 'Guest · ' + ((S.boards[i.boardId] || {}).name || 'a board') : i.role.charAt(0).toUpperCase() + i.role.slice(1),
         status: i.status.charAt(0).toUpperCase() + i.status.slice(1),
         tone: i.status === 'pending' ? 'amber' : i.status === 'accepted' ? 'teal' : i.status === 'expired' ? 'gray' : 'danger',
-        expiry: i.status === 'pending' ? 'Expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : i.status === 'expired' ? 'Expired ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : 'Sent ' + T.fmtLong(T.toISO(new Date(i.sentAt))),
+        expiry: (i.status === 'pending' ? 'Expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : i.status === 'expired' ? 'Expired ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : 'Sent ' + T.fmtLong(T.toISO(new Date(i.sentAt)))) + (i.status !== 'pending' ? '' : i.emailStatus === 'failed' ? ' · email not delivered' + (i.emailError ? ' (' + i.emailError + ')' : '') : i.emailStatus === 'sent' ? ' · email sent' : i.emailStatus === 'queued' ? ' · sending email…' : ''),
         canResend: canAdmin && (i.status === 'expired' || i.status === 'revoked'),
         canRevoke: canAdmin && i.status === 'pending',
         canAccept: canAdmin && i.status === 'pending',
@@ -2398,10 +2390,10 @@ export default class TaskeniApp extends React.Component {
     const tfaOn = !!(acctMe.tfa && acctMe.tfa.enabled);
     return {
       tab, isAccount: tab === 'account', isWorkspace: tab === 'workspace', isNotifications: tab === 'notifications', isData: tab === 'data', isWorkspaces: tab === 'workspaces',
-      tabs: [{ value: 'account', label: 'Account' }, { value: 'workspace', label: 'This workspace' }, { value: 'workspaces', label: 'All workspaces', count: Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).length }, { value: 'notifications', label: 'Notifications' }, { value: 'data', label: 'Data' }],
+      tabs: [{ value: 'account', label: 'Account' }, { value: 'workspace', label: 'This workspace' }, { value: 'workspaces', label: 'All workspaces', count: Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).length }, { value: 'notifications', label: 'Notifications' }, { value: 'data', label: 'Data' }, { value: 'integrations', label: 'Integrations' }, { value: 'developers', label: 'API & AI agents' }],
       onTab: (v) => this.go('/settings/' + v),
       tabProps: { style: { margin: '22px 0 20px' } },
-      subtitle: 'Your profile, workspaces, notifications, and data.',
+      subtitle: 'Your profile, workspaces, notifications, data, and connected apps.',
       roleLine: (myRole === 'owner' ? 'Owner' : myRole === 'admin' ? 'Admin' : myRole === 'guest' ? 'Guest' : 'Member') + (me.title ? ' · ' + me.title : ''),
       accountDirty: acctDirty, accountClean: !acctDirty,
       accountState: acctDirty ? 'Unsaved changes' : 'All changes saved',
@@ -2844,9 +2836,9 @@ export default class TaskeniApp extends React.Component {
         onSearch: (e) => { const v = e && e.target ? e.target.value : String(e || ''); this.setState({ searchQ: v, searchOpen: !!v && this.state.route.name !== 'search' }); },
         onSearchClear: () => this.setState({ searchQ: '', searchOpen: false }),
         onSearchAll: () => { this.setState({ searchOpen: false }); this.go('/search'); },
-        needsVerify: false,
+        needsVerify: !!(S.accounts[0] && S.accounts[0].verified === false) && !this.state.verifySent,
         meEmail: me.email,
-        onResendVerify: () => { const ac = S.accounts.find((x) => x.userId === me.id); if (!ac) return; ac.verifyToken = T.randomToken(); T.queueEmail(S, ac.email, 'verify', 'Confirm your email for Taskeni', new URL(encodeURI('Taskeni Auth.dc.html') + '?verify=' + ac.verifyToken, location.href).href); this.touch(); this.pushToast({ tone: 'success', title: 'Confirmation link sent', description: 'Sent to ' + ac.email + '.' }); },
+        onResendVerify: () => this.resendVerification(),
         searchOpen: this.state.searchOpen && !!q,
         searchGroups, searchEmpty: !!q && !searchGroups.length,
         unread: unread || null,
@@ -3280,7 +3272,7 @@ export default class TaskeniApp extends React.Component {
   }
   wsTile(w, size) {
     const px = size || 32;
-    const style = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: px, height: px, flex: '0 0 auto', borderRadius: Math.min(5, Math.round(px / 4)), overflow: 'hidden', background: 'var(--accent-primary)', color: '#fff', font: 'var(--weight-medium) ' + Math.round(px / 2.1) + 'px/1 var(--font-display)' };
+    const style = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: px, height: px, flex: '0 0 auto', borderRadius: Math.min(5, Math.round(px / 4)), overflow: 'hidden', background: 'var(--accent-primary)', color: 'var(--text-inverse)', font: 'var(--weight-medium) ' + Math.round(px / 2.1) + 'px/1 var(--font-display)' };
     if (w && w.avatar) return this.el('span', { style }, this.el('img', { src: w.avatar, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover' } }));
     return this.el('span', { style }, ((w && (w.icon || w.name)) || 'T').slice(0, 1).toUpperCase());
   }
@@ -3718,7 +3710,7 @@ export default class TaskeniApp extends React.Component {
         return {
           title: t.title, meta: t.key + ' · ' + ((S.lists[t.listId] || {}).name || ''),
           left: (s0 / N * 100) + '%', width: ((e0 - s0 + 1) / N * 100) + '%',
-          bg: t.done ? 'var(--tk-soft-green, #BEDC8C)' : overdue ? PALETTE.coral : 'var(--tk-hero)',
+          bg: t.done ? 'var(--tk-soft-green, #BEDC8C)' : overdue ? 'light-dark(' + PALETTE.coral + ', var(--red-100))' : 'var(--tk-hero)',
           border: t.done ? PALETTE.greenInk : overdue ? PALETTE.coralInk : 'rgba(28,28,25,.14)',
           barLabel: (t.assigneeIds || []).map((id) => ((S.users[id] || {}).name || '').split(' ')[0]).filter(Boolean).join(', '),
           tip: t.title + ' · ' + (t.startDate ? T.fmtShort(t.startDate) + ' – ' : '') + (t.dueDate ? T.fmtShort(t.dueDate) : ''),
@@ -3924,6 +3916,20 @@ export default class TaskeniApp extends React.Component {
   }
 
   /* ───────── added for the Convex-backed app ───────── */
+  /* A feedback pin on an image: a comment with its position on the attachment. */
+  addPinComment(taskId, pin, body) {
+    const t = this.S.tasks[taskId]; if (!t) return;
+    const meId = this.S.session.userId;
+    t.comments = (t.comments || []).concat([{ id: this.T.uid('c'), authorId: meId, body, createdAt: Date.now(), editedAt: null, reactions: {}, pin }]);
+    if ((t.followers || []).indexOf(meId) < 0) t.followers = (t.followers || []).concat([meId]);
+    const mentioned = this.mentionsIn(body);
+    mentioned.forEach((u) => { if (u.id !== meId) this.notify(u.id, 'mention', t, 'mentioned you on'); });
+    (t.followers || []).forEach((id) => { if (id !== meId && !mentioned.some((m) => m.id === id)) this.notify(id, 'comment', t, 'left feedback on'); });
+    t.updatedAt = Date.now();
+    this.touch();
+    this.pushToast({ tone: 'success', title: 'Pin ' + pin.n + ' posted' });
+  }
+
   changePassword() {
     const u = this.state.ui;
     if (!/^(?=.*[a-z])(?=.*\d).{8,}$/i.test(u.pwNew || '')) { this.pushToast({ tone: 'error', title: 'Use 8 or more characters, with a letter and a number' }); return; }
@@ -3941,30 +3947,147 @@ export default class TaskeniApp extends React.Component {
       .catch((err) => this.pushToast({ tone: 'error', title: "Couldn't decline", description: errorText(err) }));
   }
 
+  /* Table view and Settings → Data: the tasks you're looking at (or the whole workspace) as a CSV
+     that opens cleanly in Excel, Numbers, and Google Sheets. */
+  exportCsv(scope) {
+    const S = this.S; const me = S.session.userId;
+    const r = this.state.route || {};
+    let tasks;
+    let name;
+    if (scope && scope.taskIds) { tasks = scope.taskIds.map((id) => S.tasks[id]).filter(Boolean); name = scope.name || 'tasks'; }
+    else if (r.name === 'board' && S.boards[r.boardId]) { tasks = this.T.visibleTasks(S, me).filter((t) => t.boardId === r.boardId && !t.archived); name = S.boards[r.boardId].name; }
+    else if (r.name === 'my') { tasks = this.T.visibleTasks(S, me).filter((t) => (t.assigneeIds || []).indexOf(me) >= 0 && !t.archived); name = 'My tasks'; }
+    else { tasks = this.T.visibleTasks(S, me).filter((t) => !t.archived); name = S.workspaces[S.currentWorkspaceId].name; }
+    const csv = tasksToCsv({ tasks, boards: S.boards, lists: S.lists, users: S.users });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name.replace(/[\\/:*?"<>|]+/g, '-') + ' ' + S.demoDate + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    this.pushToast({ tone: 'success', title: 'Exported ' + tasks.length + (tasks.length === 1 ? ' task' : ' tasks'), description: a.download });
+  }
+
+  /* Diff the store against what was last synced and send the changes, in order, in chunks the
+     server can take in one transaction. Each local batch keeps its inverse for Undo (⌘Z). */
   async flush() {
     clearTimeout(this._flushT);
     this._flushT = null;
     if (!this.S || !this._shadow) return;
     const ops = diffState(this._shadow, this.S);
+    // Undo covers what people edit (tasks, lists, boards, schedules, comments) — not inbox reads or preferences.
+    const inverse = this._undoing ? [] : diffState(this.S, this._shadow).filter((o) => ['tasks', 'lists', 'boards', 'series', 'comments'].indexOf(o.c) >= 0);
+    this._undoing = false;
+    const label = this._undoLabel || null;
+    this._undoLabel = null;
     this._shadow = clone(this.S);
     if (this.S.currentWorkspaceId !== this.props.data.wsId && this.props.onWorkspace) this.props.onWorkspace(this.S.currentWorkspaceId);
     if (!ops.length) return;
-    const batch = { ops };
-    this._pendingOps.push(batch);
+    if (inverse.length) {
+      this._undo = (this._undo || []).concat([{ label, inverse, at: Date.now() }]).slice(-30);
+    }
+    const CHUNK = 400;
+    const chunks = [];
+    for (let i = 0; i < ops.length; i += CHUNK) chunks.push(ops.slice(i, i + CHUNK));
+    const batches = chunks.map((c) => ({ ops: c }));
+    this._pendingOps.push(...batches);
+    this.setState({ saving: this._pendingOps.length });
+    let generated = 0;
     try {
-      const res = await this.props.api.apply({ ops });
-      if (res && res.generated) {
-        this.pushToast({ title: res.generated === 1 ? '1 recurring occurrence generated' : res.generated + ' recurring occurrences generated' });
+      for (const batch of batches) {
+        const res = await this.props.api.apply({ ops: batch.ops });
+        if (res && res.generated) generated += res.generated;
+        this._pendingOps = this._pendingOps.filter((b) => b !== batch);
+        this.setState({ saving: this._pendingOps.length });
       }
+      if (generated) this.pushToast({ title: generated === 1 ? '1 recurring occurrence generated' : generated + ' recurring occurrences generated' });
+      this.setState({ savedAt: Date.now() });
     } catch (err) {
       // The server said no: drop the change and show the server's state again.
       this.pushToast({ tone: 'error', title: "Couldn't save your changes", description: errorText(err) });
-      this._pendingOps = this._pendingOps.filter((b) => b !== batch);
+      this._pendingOps = this._pendingOps.filter((b) => batches.indexOf(b) < 0);
+      this._undo = (this._undo || []).filter((u) => u.inverse !== inverse);
+      this.setState({ saving: this._pendingOps.length, saveError: Date.now() });
       this.ingest();
-      return;
-    } finally {
-      this._pendingOps = this._pendingOps.filter((b) => b !== batch);
     }
+  }
+
+  /* Settings → Data and the board menu: create tasks from a spreadsheet (CSV) on one board. */
+  async importCsv(boardId) {
+    const S = this.S;
+    const boards = this.T.visibleBoards(S, S.session.userId).filter((b) => !b.archived && b.wsId === S.currentWorkspaceId);
+    const board = S.boards[boardId] || S.boards[(this.state.route || {}).boardId] || boards[0];
+    if (!board) { this.pushToast({ title: 'Create a board first', description: 'Imported tasks need a board.' }); return; }
+    const file = await this.pickFile('.csv,text/csv');
+    if (!file) return;
+    const text = await file.text();
+    const lists = board.listOrder.map((id) => S.lists[id]).filter(Boolean);
+    const users = Object.values(S.users);
+    const { drafts, warnings } = csvToTaskDrafts(text, { board, lists, users });
+    if (!drafts.length) { this.pushToast({ tone: 'error', title: 'No tasks found in ' + file.name, description: warnings[0] || 'The file needs a header row with a Title (or Name/Task) column.' }); return; }
+    this.openDialog({
+      kind: 'confirm', title: 'Import ' + drafts.length + (drafts.length === 1 ? ' task' : ' tasks') + ' into ' + board.name + '?',
+      description: (warnings.length ? warnings.slice(0, 4).join(' ') + (warnings.length > 4 ? ' (+' + (warnings.length - 4) + ' more)' : '') : 'Columns were matched by name.'),
+      confirmLabel: 'Import tasks',
+      onConfirm: () => {
+        drafts.forEach((d) => {
+          this.addTask(board.id, d.listId || lists[0].id, d.title, true, {
+            description: d.description || '', assigneeIds: d.assigneeIds || [], labelIds: d.labelIds || [], priority: d.priority || 'none',
+            startDate: d.startDate || null, dueDate: d.dueDate || null, dueTime: d.dueTime || null,
+          });
+        });
+        this.closeDialog();
+        this._undoLabel = 'CSV import';
+        this.touch();
+        this.pushToast({ tone: 'success', title: drafts.length + ' tasks imported', description: 'Into ' + board.name, actionLabel: 'Undo', onAction: () => this.undoLast() });
+      },
+    });
+  }
+
+  /* Settings → Data, onboarding, and Boards: import a Trello board export (JSON) as a new board. */
+  async importTrello() {
+    const file = await this.pickFile('.json,application/json');
+    if (!file) return;
+    let json;
+    try { json = JSON.parse(await file.text()); } catch (e) { json = null; }
+    const S = this.S; const T = this.T; const meId = S.session.userId;
+    const ws = S.workspaces[S.currentWorkspaceId];
+    const members = ws.memberIds.map((id) => S.users[id]).filter(Boolean).map((u) => ({ id: u.id, email: u.email, name: u.name }));
+    let res;
+    try {
+      if (!json || !isTrelloExport(json)) throw new Error("That file isn't a Trello board export. In Trello, open the board menu → Print, export and share → Export as JSON.");
+      res = mapTrelloExport(json, { wsId: ws.id, meId, uid: T.uid, members, nextKey: () => this.nextKey(), today: S.demoDate });
+    } catch (err) {
+      this.pushToast({ tone: 'error', title: "Couldn't import " + file.name, description: err && err.message ? err.message : String(err) });
+      return;
+    }
+    const { board, lists, tasks, summary } = res;
+    const apply = () => {
+      S.boards[board.id] = board;
+      lists.forEach((l) => { S.lists[l.id] = l; });
+      tasks.forEach((t) => { S.tasks[t.id] = t; });
+    };
+    if (S.session.onboarding) {
+      // Last onboarding step: the imported board is the first board.
+      apply();
+      delete S.session.onboarding;
+      this.touch();
+      this.go('/b/' + board.id);
+      this.pushToast({ tone: 'success', title: 'Welcome to Taskeni', description: summary });
+      return;
+    }
+    this.openDialog({
+      kind: 'confirm', title: 'Import “' + board.name + '” from Trello?',
+      description: summary,
+      confirmLabel: 'Import board',
+      onConfirm: () => {
+        apply();
+        this.closeDialog();
+        this._undoLabel = 'Import ' + board.name;
+        this.touch();
+        this.pushToast({ tone: 'success', title: 'Imported ' + board.name, description: summary, actionLabel: 'Open board', onAction: () => this.go('/b/' + board.id) });
+      },
+    });
   }
 
   /* Merge the latest Convex snapshot into the store, replaying changes the server hasn't confirmed yet. */
@@ -3988,10 +4111,35 @@ export default class TaskeniApp extends React.Component {
       return;
     }
     fresh.demoDate = this.S.demoDate;
+    // A teammate changing the task I have open gets a quiet notice instead of a silent swap.
+    const r = this.state.route || {};
+    const openId = (r.name === 'board' && r.taskId) || (this.state.ui && this.state.ui.openTaskId) || null;
+    const watch = (t) => (t ? JSON.stringify([t.title, t.description, t.dueDate, t.dueTime, t.assigneeIds, t.listId, t.done, t.priority, t.labelIds, t.checklists]) : null);
+    const before = openId ? watch(this.S.tasks[openId]) : null;
     reconcile(this.S, fresh);
+    if (openId && before && before !== watch(this.S.tasks[openId]) && !this._flushT) {
+      const me = this.S.session.userId;
+      const t = this.S.tasks[openId];
+      const last = (t.activity || []).filter((a) => a.userId !== me).sort((a, b) => b.at - a.at)[0];
+      const who = last && Date.now() - last.at < 120000 && this.S.users[last.userId] ? this.S.users[last.userId].name.split(' ')[0] : 'A teammate';
+      this.setUI({ remoteNote: { taskId: openId, name: who, at: Date.now() } });
+    }
     this._shadow = clone(this.S);
     this.setState((s) => ({ rev: s.rev + 1 }));
   }
+
+  /* When I last looked at a task (for "Catch me up"); the newest 200 are kept with my preferences. */
+  markSeen(taskId) {
+    if (!this.S || !this.S.tasks[taskId]) return;
+    const seen = Object.assign({}, this.S.prefs.seen || {});
+    seen[taskId] = Date.now();
+    const keys = Object.keys(seen).sort((a, b) => seen[b] - seen[a]).slice(0, 200);
+    this.S.prefs.seen = Object.fromEntries(keys.map((k) => [k, seen[k]]));
+    this.touch();
+  }
+
+  /* Names the next saved change for its Undo toast ("Undone: …"). */
+  markUndo(label) { this._undoLabel = label; }
 
   /* Browser tab title for the current screen, e.g. "TSK-6 · Product development · Taskeni". */
   pageTitle() {
@@ -4008,17 +4156,83 @@ export default class TaskeniApp extends React.Component {
     return (unread ? '(' + unread + ') ' : '') + (names[r.name] || 'Home') + ' · Taskeni';
   }
 
+  /* Opens a file picker and resolves with the chosen File (or null). */
+  pickFile(accept) {
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = accept;
+      input.onchange = () => resolve((input.files && input.files[0]) || null);
+      input.click();
+    });
+  }
+
   qrFor(text) {
-    return import('qrcode').then((QR) => QR.toDataURL(text, { margin: 1, width: 176, color: { dark: PALETTE.ink, light: PALETTE.white } })).catch(() => null);
+    return import('qrcode').then((QR) => QR.toDataURL(text, { margin: 1, width: 176, color: { dark: '#1B1A14', light: '#FFFFFF' } })).catch(() => null);
+  }
+
+  /* The feature layer (features/GlobalLayer) registers how to open its overlays. */
+  registerFx(fx) { this._fx = fx; }
+
+  /* Recent boards and tasks for the command palette, kept to ten in my preferences. */
+  rememberRecent(kind, id) {
+    const cur = this.S.prefs.recent || [];
+    if (cur[0] && cur[0].kind === kind && cur[0].id === id) return;
+    this.S.prefs.recent = [{ kind, id }].concat(cur.filter((x) => !(x.kind === kind && x.id === id))).slice(0, 10);
+    this.touch();
   }
 
   render() {
     const vals = this.renderVals();
+    // Feature screens (settings tabs, board calendar, task extras, overlays) read the controller directly.
+    vals.ctrl = this;
     if (typeof document !== 'undefined') document.title = this.pageTitle();
-    return <View v={vals} />;
+    return (
+      <>
+        <View v={vals} />
+        {vals.showApp ? <GlobalLayer app={this} rev={this.state.rev} /> : null}
+      </>
+    );
+  }
+
+  /* "Resend link" on the confirm-your-email banner. */
+  async resendVerification() {
+    try {
+      const res = await this.props.api.requestVerification();
+      if (res && res.already) { this.pushToast({ tone: 'success', title: 'Your email is already confirmed' }); return; }
+      this.setState({ verifySent: true });
+      this.pushToast({ tone: 'success', title: 'Confirmation link sent', description: 'Check ' + (this.me ? this.me.email : 'your inbox') + '. The link works for 3 days.' });
+    } catch (err) {
+      this.pushToast({ tone: 'error', title: "Couldn't send the link", description: errorText(err) });
+    }
+  }
+
+  setPinResolved(taskId, commentId, resolved) {
+    const t = this.S.tasks[taskId]; if (!t) return;
+    const c = (t.comments || []).find((x) => x.id === commentId);
+    if (!c || !c.pin) return;
+    c.pin = Object.assign({}, c.pin, { resolved: !!resolved });
+    this.logAct(t, (resolved ? 'resolved' : 'reopened') + ' pin ' + c.pin.n);
+    this.touch();
+  }
+
+  /* One of my preferences (synced with my account). */
+  setPref(key, value) {
+    if (!this.S) return;
+    this.S.prefs[key] = value;
+    this.touch();
   }
 
   signOutEverywhere() {
     this.props.api.signOutOtherSessions().catch(() => {}).finally(() => this.signOut());
+  }
+
+  /* ⌘Z and the Undo buttons: apply the inverse of the most recent local change as a new change. */
+  undoLast() {
+    const entry = (this._undo || []).pop();
+    if (!entry || !this.S) { this.pushToast({ title: 'Nothing to undo' }); return; }
+    applyOps(this.S, entry.inverse);
+    this._undoing = true;
+    this.touch();
+    this.pushToast({ title: entry.label ? 'Undone: ' + entry.label : 'Undone' });
   }
 }

@@ -1,0 +1,16 @@
+/*
+ * Feature layer: screens and overlays added on top of the design's views. Each export is a slot
+ * the views (or the controller's render) mount; the components read the controller passed as
+ * `v.ctrl` / `app` and call Convex directly where they need server data.
+ */
+export { GlobalLayer } from './GlobalLayer';
+export { SettingsExtras } from './settings/SettingsExtras';
+export { BoardCalendar } from './board/BoardCalendar';
+export { QuickFilters } from './board/QuickFilters';
+export { PresenceFaces } from './Presence';
+export { TaskExtras, TaskMarkdown, CommentComposer } from './task/TaskExtras';
+export { SyncStatus } from './SyncStatus';
+export { HomeExtras } from './home/HomeExtras';
+export { Workload } from './people/Workload';
+export { ServerSearch } from './people/ServerSearch';
+export { ProofImage, PinTag } from './task/ProofImage';

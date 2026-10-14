@@ -19,7 +19,19 @@ ingest() {
     return;
   }
   fresh.demoDate = this.S.demoDate;
+  // A teammate changing the task I have open gets a quiet notice instead of a silent swap.
+  const r = this.state.route || {};
+  const openId = (r.name === 'board' && r.taskId) || (this.state.ui && this.state.ui.openTaskId) || null;
+  const watch = (t) => (t ? JSON.stringify([t.title, t.description, t.dueDate, t.dueTime, t.assigneeIds, t.listId, t.done, t.priority, t.labelIds, t.checklists]) : null);
+  const before = openId ? watch(this.S.tasks[openId]) : null;
   reconcile(this.S, fresh);
+  if (openId && before && before !== watch(this.S.tasks[openId]) && !this._flushT) {
+    const me = this.S.session.userId;
+    const t = this.S.tasks[openId];
+    const last = (t.activity || []).filter((a) => a.userId !== me).sort((a, b) => b.at - a.at)[0];
+    const who = last && Date.now() - last.at < 120000 && this.S.users[last.userId] ? this.S.users[last.userId].name.split(' ')[0] : 'A teammate';
+    this.setUI({ remoteNote: { taskId: openId, name: who, at: Date.now() } });
+  }
   this._shadow = clone(this.S);
   this.setState((s) => ({ rev: s.rev + 1 }));
 }

@@ -1,6 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
+import { SettingsExtras } from '../features';
 
 export default function ScrSettings({ v }) {
   return (
@@ -411,9 +412,10 @@ export default function ScrSettings({ v }) {
                           Attachments aren’t included in exports.
                         </span>
                       </div>
-                    </section>
+                                        </section>
                   </div>
                 ) : null}
+                <SettingsExtras v={v} />
               </div>
   );
 }

@@ -2,7 +2,7 @@
 
 /* Connects the ported app controller to Convex: live queries in, mutations out. */
 import { useAuthActions } from '@convex-dev/auth/react';
-import { useAction, useConvexAuth, useMutation, useQuery } from 'convex/react';
+import { useAction, useConvex, useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../convex/_generated/api';
 import AuthScreen from '@/auth-view/AuthScreen';
@@ -18,9 +18,23 @@ export default function AppRoot() {
   const signedIn = !!(boot && boot.signedIn && !boot.mfaRequired);
   const wsId = signedIn ? (wsOverride ?? boot.currentWorkspaceId ?? null) : null;
   const wsArgs = wsId ? { wsId } : 'skip';
+  // Tasks finished or archived more than 60 days ago are "cold": loaded per board on request.
+  const [cutoff] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() - 60 * 86400e3; });
+  const [coldBoards, setColdBoards] = useState([]);
   const core = useQuery(api.app.workspaceCore, wsArgs);
-  const tasks = useQuery(api.app.workspaceTasks, wsArgs);
-  const threads = useQuery(api.app.workspaceThreads, wsArgs);
+  const hotTasks = useQuery(api.app.workspaceTasks, wsId ? { wsId, cutoff } : 'skip');
+  const hotThreads = useQuery(api.app.workspaceThreads, wsId ? { wsId, cutoff } : 'skip');
+  const coldCounts = useQuery(api.app.coldCounts, wsId ? { wsId, cutoff } : 'skip');
+  const cold = useQuery(api.app.coldTasks, wsId && coldBoards.length ? { wsId, boardIds: coldBoards, cutoff } : 'skip');
+  const tasks = useMemo(() => {
+    if (!hotTasks || !cold || !cold.tasks.length) return hotTasks;
+    const seen = new Set(hotTasks.map((t) => t.id));
+    return hotTasks.concat(cold.tasks.filter((t) => !seen.has(t.id)));
+  }, [hotTasks, cold]);
+  const threads = useMemo(() => {
+    if (!hotThreads || !cold || (!cold.comments.length && !cold.activity.length)) return hotThreads;
+    return { comments: hotThreads.comments.concat(cold.comments), activity: hotThreads.activity.concat(cold.activity) };
+  }, [hotThreads, cold]);
   const notes = useQuery(api.app.myNotifications, signedIn ? {} : 'skip');
 
   const apply = useMutation(api.sync.apply);
@@ -34,17 +48,22 @@ export default function AppRoot() {
   const deleteAccount = useMutation(api.account.deleteAccount);
   const changePassword = useAction(api.account.changePassword);
   const signOutOtherSessions = useAction(api.account.signOutOtherSessions);
+  const requestVerification = useMutation(api.emails.requestVerification);
+  // Feature code calls any other function through the client: convex.query/mutation/action(api.x.y, args).
+  const convex = useConvex();
 
   const apiProps = useMemo(() => ({
     apply, generateUploadUrl, acceptInvitation, declineInvitation, startTotpSetup, confirmTotpSetup,
     disableTotp, regenerateBackupCodes, deleteAccount, changePassword, signOutOtherSessions, signOut,
-  }), [apply, generateUploadUrl, acceptInvitation, declineInvitation, startTotpSetup, confirmTotpSetup, disableTotp, regenerateBackupCodes, deleteAccount, changePassword, signOutOtherSessions, signOut]);
+    requestVerification, convex,
+  }), [apply, generateUploadUrl, acceptInvitation, declineInvitation, startTotpSetup, confirmTotpSetup, disableTotp, regenerateBackupCodes, deleteAccount, changePassword, signOutOtherSessions, signOut, requestVerification, convex]);
 
   // A workspace that disappears (deleted, or you were removed) falls back to the server's choice.
   // Adjusting state during render is React's pattern for resets derived from new data.
   if (wsOverride && core === null) setWsOverride(null);
 
-  const data = useMemo(() => ({ boot, core, tasks, threads, notes, wsId }), [boot, core, tasks, threads, notes, wsId]);
+  const coldInfo = useMemo(() => ({ counts: coldCounts || {}, loaded: coldBoards, loading: coldBoards.length > 0 && cold === undefined }), [coldCounts, coldBoards, cold]);
+  const data = useMemo(() => ({ boot, core, tasks, threads, notes, wsId, cold: coldInfo }), [boot, core, tasks, threads, notes, wsId, coldInfo]);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) window.location.replace('/signin');
@@ -55,7 +74,7 @@ export default function AppRoot() {
   if (!boot.signedIn) return <Booting v={{ skeletonColumns: [1, 2, 3, 4] }} />;
   return (
     <>
-      <TaskeniApp data={data} api={apiProps} onWorkspace={setWsOverride} />
+      <TaskeniApp data={data} api={apiProps} onWorkspace={(id) => { setColdBoards([]); setWsOverride(id); }} onColdBoard={(boardId, on) => setColdBoards((cur) => (on ? (cur.includes(boardId) ? cur : cur.concat([boardId])) : cur.filter((b) => b !== boardId)))} />
       <ConnectionBanner />
     </>
   );

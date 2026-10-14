@@ -14,6 +14,10 @@ import { DS } from '@/ds';
 import * as Store from './store';
 import { buildState, diffState, applyOps, reconcile, clone } from './sync';
 import View from './generated/View';
+import { GlobalLayer } from './features';
+import * as FX from './features/ops';
+import { isTrelloExport, mapTrelloExport } from './importers/trello';
+import { tasksToCsv, csvToTaskDrafts } from '@/shared/csv';
 
 /** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
 function errorText(err) {
@@ -22,10 +26,13 @@ function errorText(err) {
   return 'Something went wrong. Check your connection and try again.';
 }
 
-/** The locked Pastel palette as literal values, for chart and card colors that also feed SVG
-    attributes (which can't resolve CSS variables). Mirrors the tokens in src/styles/skin.css. */
+/** The locked Pastel palette for chart and card colors. Neutrals that land on page surfaces
+    (text, tab fills) are theme tokens so they flip in dark mode; the pastel fills stay literal
+    because they read as light chips in both themes, with ink drawn on them. Places that need a
+    real hex (the QR code) keep their literals; scripts/port-controller.py skips them.
+    Light values mirror src/styles/skin.css. */
 const PALETTE = {
-  ink: '#1B1A14', inkSoft: '#5A5847', white: '#FFFFFF', muted: '#EEECDD', stone: '#AEAC96',
+  ink: 'var(--text-primary)', inkSoft: 'var(--text-secondary)', white: 'var(--surface-default)', muted: '#EEECDD', stone: '#AEAC96',
   yellow: '#FBE77C', blue: '#AED8DC', green: '#BEDC8C', coral: '#F2AE9F', lavender: '#D2CBEA',
   coralInk: '#C68577', greenInk: '#92A96B', blueInk: '#7AB5BA', yellowInk: '#7A6400',
 };

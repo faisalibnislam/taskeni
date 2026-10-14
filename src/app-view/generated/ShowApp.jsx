@@ -1,6 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
+import { SyncStatus } from '../features';
 import ScrHome from './ScrHome';
 import ScrBoards from './ScrBoards';
 import ScrNoAccess from './ScrNoAccess';
@@ -103,6 +104,7 @@ export default function ShowApp({ v }) {
                 ) : null}
               </div>
             ) : null}
+            <SyncStatus v={v} />
             <DS.Button iconLeft="plus" size="sm" variant="secondary" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
               Add a task
             </DS.Button>

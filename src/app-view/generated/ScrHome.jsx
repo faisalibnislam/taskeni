@@ -1,10 +1,12 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
+import { HomeExtras } from '../features';
 
 export default function ScrHome({ v }) {
   return (
     <div style={{ flex: "1", minHeight: "0", overflowY: "auto", padding: "92px var(--pad-page-x) 60px" }} className={"tkscroll tkpage"}>
+                <HomeExtras v={v} />
                 <div style={{ display: "flex", flexDirection: "column", gap: "14px", marginBottom: "16px" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "stretch" }}>
                     <div style={{ flex: "1 1 270px", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px", padding: "12px 10px 10px", borderRadius: "8px", background: "var(--tk-hero)", border: "1px solid var(--tk-hero)" }}>
@@ -12,21 +14,21 @@ export default function ScrHome({ v }) {
                         At a glance
                       </span>
                       <button type="button" onClick={v.charts?.gauge?.onOpen} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", padding: "12px 10px 10px", border: "none", borderRadius: "7px", background: "transparent", color: "var(--text-primary)", cursor: "pointer", textAlign: "center" }}>
-                        <span style={{ font: "var(--type-chip)", textTransform: "uppercase", background: "rgba(255,255,255,.4)", borderRadius: "4px", padding: "5px 8px" }}>
+                        <span style={{ font: "var(--type-chip)", textTransform: "uppercase", background: "color-mix(in srgb, var(--surface-default) 40%, transparent)", borderRadius: "4px", padding: "5px 8px" }}>
                           Assigned to you
                         </span>
                         <span style={{ position: "relative", display: "block", width: "100%", maxWidth: "320px", marginTop: "2px" }}>
                           <svg viewBox={v.charts?.gauge?.viewBox} style={{ display: "block", width: "100%", height: "auto" }}>
                             <defs>
                               <linearGradient id="tkGaugeFill" x1="0" y1="0" x2="1" y2="0">
-                                <stop offset="0" stopColor="#1B1A14" />
-                                <stop offset="1" stopColor="#1B1A14" />
+                                <stop offset="0" style={{ stopColor: "var(--text-primary)" }} />
+                                <stop offset="1" style={{ stopColor: "var(--text-primary)" }} />
                               </linearGradient>
                             </defs>
-                            <path d={v.charts?.gauge?.trackPath} fill="none" stroke="rgba(27,26,20,.14)" strokeWidth="22" strokeLinecap="round" />
+                            <path d={v.charts?.gauge?.trackPath} fill="none" style={{ stroke: "color-mix(in srgb, var(--text-primary) 14%, transparent)" }} strokeWidth="22" strokeLinecap="round" />
                             <path d={v.charts?.gauge?.valuePath} fill="none" stroke="url(#tkGaugeFill)" strokeWidth="22" strokeLinecap="round" />
-                            <circle cx={v.charts?.gauge?.startX} cy={v.charts?.gauge?.startY} r="7.5" fill="#FFFFFF" />
-                            <circle cx={v.charts?.gauge?.headX} cy={v.charts?.gauge?.headY} r="7.5" fill="#FFFFFF" />
+                            <circle cx={v.charts?.gauge?.startX} cy={v.charts?.gauge?.startY} r="7.5" style={{ fill: "var(--surface-default)" }} />
+                            <circle cx={v.charts?.gauge?.headX} cy={v.charts?.gauge?.headY} r="7.5" style={{ fill: "var(--surface-default)" }} />
                           </svg>
                           <span style={{ position: "absolute", left: "0", right: "0", top: "40%", display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
                             <span style={{ font: "300 60px/1 var(--font-core)", letterSpacing: "-.05em" }}>
@@ -49,9 +51,9 @@ export default function ScrHome({ v }) {
                       <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                         {(v.home?.stats || []).map((st, i0) => (
                           <Fragment key={st != null && typeof st === 'object' && (st.id ?? st.key) != null ? String(st.id ?? st.key) + ':' + i0 : i0}>
-                            <button type="button" onClick={st.onOpen} title={st.hint} style={{ minWidth: "0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", padding: "10px", border: "none", borderRadius: "7px", background: "rgba(255,255,255,.4)", color: "var(--text-primary)", textAlign: "left", cursor: "pointer" }} className={"tkh4"}>
+                            <button type="button" onClick={st.onOpen} title={st.hint} style={{ minWidth: "0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", padding: "10px", border: "none", borderRadius: "7px", background: "color-mix(in srgb, var(--surface-default) 40%, transparent)", color: "var(--text-primary)", textAlign: "left", cursor: "pointer" }} className={"tkh4"}>
                               <span style={{ flex: "1 1 auto", minWidth: "0", display: "flex", alignItems: "center", gap: "8px", font: "var(--type-chip)", textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                <DS.Icon name={st.icon} size={13} color="#1B1A14" />
+                                <DS.Icon name={st.icon} size={13} color="currentColor" />
                                 {st.label}
                               </span>
                               <span style={{ flex: "0 0 auto", whiteSpace: "nowrap", font: "400 15px/1 var(--font-core)" }}>
@@ -62,7 +64,7 @@ export default function ScrHome({ v }) {
                         ))}
                       </div>
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", flex: "2 1 340px", minWidth: "0", minHeight: "340px", maxHeight: "440px", overflow: "hidden", padding: "16px 18px 0", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid rgba(27,26,20,.08)" }}>
+                    <div style={{ display: "flex", flexDirection: "column", flex: "2 1 340px", minWidth: "0", minHeight: "340px", maxHeight: "440px", overflow: "hidden", padding: "16px 18px 0", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "4px", marginBottom: "14px", minHeight: "30px" }}>
                         <span style={{ display: "block", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", whiteSpace: "nowrap" }}>
                           Your tasks
@@ -97,7 +99,7 @@ export default function ScrHome({ v }) {
                             {v.due?.focus?.back1 ? (
                               <div style={{ position: "absolute", left: "14px", right: "14px", top: "12px", height: "200px", borderRadius: "10px", background: v.due?.focus?.back1 }} />
                             ) : null}
-                            <div style={{ position: "absolute", left: "0", right: "0", top: "24px", bottom: "0", boxSizing: "border-box", display: "flex", flexDirection: "column", padding: "14px 14px 14px 16px", borderRadius: "10px", background: v.due?.focus?.fill, boxShadow: "0 10px 24px rgba(27,26,20,.1)" }}>
+                            <div style={{ position: "absolute", left: "0", right: "0", top: "24px", bottom: "0", boxSizing: "border-box", display: "flex", flexDirection: "column", padding: "14px 14px 14px 16px", borderRadius: "10px", background: v.due?.focus?.fill, color: "#1B1A14", boxShadow: "0 10px 24px rgba(27,26,20,.1)" }}>
                               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                                 <span style={{ font: "var(--type-chip)", textTransform: "uppercase", background: "rgba(255,255,255,.55)", padding: "5px 8px", borderRadius: "4px" }}>
                                   {v.due?.focus?.chip}
@@ -106,25 +108,25 @@ export default function ScrHome({ v }) {
                                 <span style={{ font: "var(--type-chip)", textTransform: "uppercase", marginRight: "4px" }}>
                                   {v.due?.focus?.pos}
                                 </span>
-                                <button type="button" onClick={v.due?.focus?.onPrev} disabled={v.due?.focus?.atStart} aria-label="Previous task" style={{ width: "28px", height: "28px", display: "inline-flex", alignItems: "center", justifyContent: "center", border: "none", borderRadius: "6px", background: "rgba(255,255,255,.55)", color: "var(--text-primary)", cursor: "pointer", opacity: v.due?.focus?.prevOp }} className={"tkh5"}>
+                                <button type="button" onClick={v.due?.focus?.onPrev} disabled={v.due?.focus?.atStart} aria-label="Previous task" style={{ width: "28px", height: "28px", display: "inline-flex", alignItems: "center", justifyContent: "center", border: "none", borderRadius: "6px", background: "rgba(255,255,255,.55)", color: "#1B1A14", cursor: "pointer", opacity: v.due?.focus?.prevOp }} className={"tkh5"}>
                                   <DS.Icon name="chevron-left" size={15} color="#1B1A14" />
                                 </button>
-                                <button type="button" onClick={v.due?.focus?.onNext} disabled={v.due?.focus?.atEnd} aria-label="Next task" style={{ width: "28px", height: "28px", display: "inline-flex", alignItems: "center", justifyContent: "center", border: "none", borderRadius: "6px", background: "rgba(255,255,255,.55)", color: "var(--text-primary)", cursor: "pointer", opacity: v.due?.focus?.nextOp }} className={"tkh6"}>
+                                <button type="button" onClick={v.due?.focus?.onNext} disabled={v.due?.focus?.atEnd} aria-label="Next task" style={{ width: "28px", height: "28px", display: "inline-flex", alignItems: "center", justifyContent: "center", border: "none", borderRadius: "6px", background: "rgba(255,255,255,.55)", color: "#1B1A14", cursor: "pointer", opacity: v.due?.focus?.nextOp }} className={"tkh6"}>
                                   <DS.Icon name="chevron-right" size={15} color="#1B1A14" />
                                 </button>
                               </div>
-                              <button type="button" onClick={v.due?.focus?.onOpen} style={{ marginTop: "auto", padding: "0", border: "none", background: "none", textAlign: "left", cursor: "pointer", color: "var(--text-primary)", font: "300 28px/1.05 var(--font-core)", letterSpacing: "-.04em", textWrap: "balance", display: "-webkit-box", WebkitLineClamp: "2", WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                              <button type="button" onClick={v.due?.focus?.onOpen} style={{ marginTop: "auto", padding: "0", border: "none", background: "none", textAlign: "left", cursor: "pointer", color: "#1B1A14", font: "300 28px/1.05 var(--font-core)", letterSpacing: "-.04em", textWrap: "balance", display: "-webkit-box", WebkitLineClamp: "2", WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                                 {v.due?.focus?.title}
                               </button>
-                              <span style={{ marginTop: "6px", font: "400 13px/1.2 var(--font-core)", color: "var(--sage-800)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              <span style={{ marginTop: "6px", font: "400 13px/1.2 var(--font-core)", color: "#3A392D", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                 {v.due?.focus?.meta}
                               </span>
                               <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-                                <button type="button" onClick={v.due?.focus?.onDone} style={{ flex: "1", height: "36px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", border: "none", borderRadius: "6px", background: "var(--text-primary)", color: "var(--surface-default)", cursor: "pointer", font: "500 12px/1 var(--font-core)", textTransform: "uppercase" }} className={"tkh7"}>
+                                <button type="button" onClick={v.due?.focus?.onDone} style={{ flex: "1", height: "36px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", border: "none", borderRadius: "6px", background: "#1B1A14", color: "#FFFFFF", cursor: "pointer", font: "500 12px/1 var(--font-core)", textTransform: "uppercase" }} className={"tkh7"}>
                                   <DS.Icon name="check" size={14} color="#FFFFFF" />
                                   Mark done
                                 </button>
-                                <button type="button" onClick={v.due?.focus?.onOpen} style={{ flex: "0 0 auto", height: "36px", padding: "0 14px", border: "none", borderRadius: "6px", background: "rgba(255,255,255,.55)", color: "var(--text-primary)", cursor: "pointer", font: "500 12px/1 var(--font-core)", textTransform: "uppercase" }} className={"tkh8"}>
+                                <button type="button" onClick={v.due?.focus?.onOpen} style={{ flex: "0 0 auto", height: "36px", padding: "0 14px", border: "none", borderRadius: "6px", background: "rgba(255,255,255,.55)", color: "#1B1A14", cursor: "pointer", font: "500 12px/1 var(--font-core)", textTransform: "uppercase" }} className={"tkh8"}>
                                   Open
                                 </button>
                               </div>
@@ -152,7 +154,7 @@ export default function ScrHome({ v }) {
                           {(v.due?.tickets || []).map((t, i0) => (
                             <Fragment key={t != null && typeof t === 'object' && (t.id ?? t.key) != null ? String(t.id ?? t.key) + ':' + i0 : i0}>
                               <div style={{ flex: "0 0 auto", display: "flex", alignItems: "stretch", borderRadius: "7px", background: "var(--surface-page)", overflow: "hidden" }}>
-                                <button type="button" onClick={t.onOpen} style={{ flex: "0 0 58px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "3px", padding: "8px 0", border: "none", background: t.fill, color: "var(--text-primary)", cursor: "pointer" }}>
+                                <button type="button" onClick={t.onOpen} style={{ flex: "0 0 58px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "3px", padding: "8px 0", border: "none", background: t.fill, color: "#1B1A14", cursor: "pointer" }}>
                                   <span style={{ font: "300 24px/1 var(--font-core)", letterSpacing: "-.04em" }}>
                                     {t.day}
                                   </span>
@@ -160,7 +162,7 @@ export default function ScrHome({ v }) {
                                     {t.mon}
                                   </span>
                                 </button>
-                                <button type="button" onClick={t.onOpen} style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column", justifyContent: "center", gap: "4px", padding: "8px 12px", border: "none", borderLeft: "1px dashed rgba(27,26,20,.2)", background: "none", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }}>
+                                <button type="button" onClick={t.onOpen} style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column", justifyContent: "center", gap: "4px", padding: "8px 12px", border: "none", borderLeft: "1px dashed color-mix(in srgb, var(--text-primary) 20%, transparent)", background: "none", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }}>
                                   <span style={{ maxWidth: "100%", font: "500 13.5px/1.2 var(--font-core)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                     {t.title}
                                   </span>
@@ -169,8 +171,8 @@ export default function ScrHome({ v }) {
                                   </span>
                                 </button>
                                 <div style={{ flex: "0 0 auto", display: "flex", alignItems: "center", gap: "6px", paddingRight: "10px" }}>
-                                  <button type="button" onClick={t.onToggle} aria-label="Mark done" title="Mark done" style={{ width: "26px", height: "26px", display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(27,26,20,.2)", borderRadius: "6px", background: "var(--surface-default)", cursor: "pointer" }} className={"tkha"}>
-                                    <DS.Icon name="check" size={13} color="#1B1A14" />
+                                  <button type="button" onClick={t.onToggle} aria-label="Mark done" title="Mark done" style={{ width: "26px", height: "26px", display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px solid color-mix(in srgb, var(--text-primary) 20%, transparent)", borderRadius: "6px", background: "var(--surface-default)", color: "var(--text-primary)", cursor: "pointer" }} className={"tkha"}>
+                                    <DS.Icon name="check" size={13} color="currentColor" />
                                   </button>
                                   <span style={{ width: "26px", height: "26px", borderRadius: "50%", background: "var(--surface-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center", font: "500 10px/1 var(--font-core)" }}>
                                     {t.initials}
@@ -221,9 +223,9 @@ export default function ScrHome({ v }) {
                                         </span>
                                       </span>
                                       <svg viewBox="0 0 76 30" preserveAspectRatio="none" style={{ display: "block", width: "100%", height: "30px", overflow: "visible" }}>
-                                        <line x1="0" y1="29" x2="76" y2="29" stroke="rgba(28,28,25,.18)" vectorEffect="non-scaling-stroke" />
-                                        <path d={c.area} fill={c.color} opacity="0.22" />
-                                        <path d={c.line} fill="none" stroke={c.color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                                        <line x1="0" y1="29" x2="76" y2="29" style={{ stroke: "color-mix(in srgb, var(--text-primary) 18%, transparent)" }} vectorEffect="non-scaling-stroke" />
+                                        <path d={c.area} style={{ fill: c.color }} opacity="0.22" />
+                                        <path d={c.line} fill="none" style={{ stroke: c.color }} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
                                       </svg>
                                     </span>
                                   </Fragment>
@@ -486,7 +488,7 @@ export default function ScrHome({ v }) {
                           {(sec.boards || []).map((b, i1) => (
                             <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i1 : i1}>
                               <button type="button" onClick={b.onOpen} style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flex: "0 0 auto", padding: "14px", border: "none", borderRadius: "7px", background: "var(--surface-page)", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkhd"}>
-                                <span style={{ position: "absolute", left: "0", top: "0", bottom: "0", width: b.pct, background: b.fill }} />
+                                <span style={{ position: "absolute", left: "0", top: "0", bottom: "0", width: b.pct, background: b.fill ? `light-dark(${b.fill}, color-mix(in srgb, ${b.fill} 28%, var(--surface-page)))` : undefined }} />
                                 <span style={{ position: "relative", minWidth: "0", display: "flex", flexDirection: "column", gap: "4px" }}>
                                   <span style={{ font: "500 14px/1.2 var(--font-core)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                     {b.name}

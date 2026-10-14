@@ -186,6 +186,30 @@ subs += [
     ("label, value: f.value, placeholder: f.placeholder || '', hint: f.hint || '',", "label, value: f.value, placeholder: f.placeholder || '', hint: f.hint || '', autoComplete: f.autoComplete,"),
     ("const pf = (k, label, ph) => ({ type: 'text', inputType: 'password', label, placeholder: ph,", "const pf = (k, label, ph) => ({ type: 'text', inputType: 'password', autoComplete: k === 'pwCur' ? 'current-password' : 'new-password', label, placeholder: ph,"),
 ]
+subs += [
+    # Settings: two more tabs for the platform features (rendered by features/settings).
+    ("{ value: 'notifications', label: 'Notifications' }, { value: 'data', label: 'Data' }],", "{ value: 'notifications', label: 'Notifications' }, { value: 'data', label: 'Data' }, { value: 'integrations', label: 'Integrations' }, { value: 'developers', label: 'API & AI agents' }],"),
+    ("subtitle: 'Your profile, workspaces, notifications, and data.',", "subtitle: 'Your profile, workspaces, notifications, data, and connected apps.',"),
+    # Email verification is real now: the banner shows until the link in the email is used.
+    ("        needsVerify: false,\n", "        needsVerify: !!(S.accounts[0] && S.accounts[0].verified === false) && !this.state.verifySent,\n"),
+    ("        onResendVerify: () => { const ac = S.accounts.find((x) => x.userId === me.id); if (!ac) return; ac.verifyToken = T.randomToken(); T.queueEmail(S, ac.email, 'verify', 'Confirm your email for Taskeni', new URL(encodeURI('Taskeni Auth.dc.html') + '?verify=' + ac.verifyToken, location.href).href); this.touch(); this.pushToast({ tone: 'success', title: 'Confirmation link sent', description: 'Sent to ' + ac.email + '.' }); },",
+     "        onResendVerify: () => this.resendVerification(),"),
+]
+subs += [
+    # Board → Calendar view (calVM existed in the design but was never rendered).
+    ("      viewBoard: ['list', 'table', 'timeline'].indexOf(r.view) < 0, viewList: r.view === 'list', viewTable: r.view === 'table', viewTimeline: r.view === 'timeline', viewCalendar: false,",
+     "      viewBoard: ['list', 'table', 'timeline', 'calendar'].indexOf(r.view) < 0, viewList: r.view === 'list', viewTable: r.view === 'table', viewTimeline: r.view === 'timeline', viewCalendar: r.view === 'calendar',\n      cal: r.view === 'calendar' ? this.calVM() : null,"),
+    ("      viewValue: ['list', 'table', 'timeline'].indexOf(r.view) >= 0 ? r.view : 'board',\n      viewOptions: [{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'table', label: 'Table' }, { value: 'timeline', label: 'Timeline' }],",
+     "      viewValue: ['list', 'table', 'timeline', 'calendar'].indexOf(r.view) >= 0 ? r.view : 'board',\n      viewOptions: [{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'table', label: 'Table' }, { value: 'calendar', label: 'Calendar' }, { value: 'timeline', label: 'Timeline' }],"),
+    # Board menu: automations, intake form, email address, CSV.
+    ("        { separator: true },\n        { label: 'Add list', icon: 'plus', onSelect: () => this.setUI({ addingList: true, newListName: '' }) },",
+     "        { label: 'Automations', icon: 'zap', onSelect: () => this._fx && this._fx.open('automations', { boardId: b.id }) },\n        { label: 'Request form', icon: 'file-text', onSelect: () => this._fx && this._fx.open('form', { boardId: b.id }) },\n        { label: 'Email to this board', icon: 'mail', onSelect: () => this._fx && this._fx.open('inbox', { boardId: b.id }) },\n        { label: 'Export CSV', icon: 'download', onSelect: () => this.exportCsv() },\n        { label: 'Import CSV', icon: 'upload', onSelect: () => this.importCsv(b.id) },\n        { separator: true },\n        { label: 'Add list', icon: 'plus', onSelect: () => this.setUI({ addingList: true, newListName: '' }) },"),
+]
+subs += [
+    # Members → invitations: whether the invitation email went out.
+    ("        expiry: i.status === 'pending' ? 'Expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : i.status === 'expired' ? 'Expired ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : 'Sent ' + T.fmtLong(T.toISO(new Date(i.sentAt))),",
+     "        expiry: (i.status === 'pending' ? 'Expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : i.status === 'expired' ? 'Expired ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : 'Sent ' + T.fmtLong(T.toISO(new Date(i.sentAt)))) + (i.status !== 'pending' ? '' : i.emailStatus === 'failed' ? ' · email not delivered' + (i.emailError ? ' (' + i.emailError + ')' : '') : i.emailStatus === 'sent' ? ' · email sent' : i.emailStatus === 'queued' ? ' · sending email…' : ''),"),
+]
 for a, b in subs:
     if a not in text:
         print('warning: substitution target not found:', a[:60], file=sys.stderr)
@@ -194,7 +218,20 @@ for a, b in subs:
 # Named palette instead of scattered hex literals (see PALETTE in the header).
 PAL = {'#1B1A14':'ink','#5A5847':'inkSoft','#FFFFFF':'white','#EEECDD':'muted','#AEAC96':'stone','#FBE77C':'yellow','#AED8DC':'blue',
        '#BEDC8C':'green','#F2AE9F':'coral','#D2CBEA':'lavender','#C68577':'coralInk','#92A96B':'greenInk','#7AB5BA':'blueInk','#7A6400':'yellowInk'}
-text = re.sub(r"'(#[0-9A-Fa-f]{6})'", lambda m: 'PALETTE.' + PAL[m.group(1).upper()] if m.group(1).upper() in PAL else m.group(0), text)
+# Lines that hand colors to a non-CSS consumer (the QR encoder) keep their hex literals, since
+# some PALETTE entries are CSS variables.
+HEX_ONLY = ('toDataURL(',)
+text = '\n'.join(l if any(k in l for k in HEX_ONLY) else re.sub(r"'(#[0-9A-Fa-f]{6})'", lambda m: 'PALETTE.' + PAL[m.group(1).upper()] if m.group(1).upper() in PAL else m.group(0), l)
+                 for l in text.split('\n'))
+# Colors on fills that flip in the dark theme: ink-on-accent text, and the overdue timeline bar
+# (a light coral under cream text in dark, so it takes the deep red tint there).
+for a, b in [
+    ("background: 'var(--accent-primary)', color: '#fff',", "background: 'var(--accent-primary)', color: 'var(--text-inverse)',"),
+    ("overdue ? PALETTE.coral : 'var(--tk-hero)',", "overdue ? 'light-dark(' + PALETTE.coral + ', var(--red-100))' : 'var(--tk-hero)',"),
+]:
+    if a not in text:
+        print('warning: palette substitution target not found:', a[:60], file=sys.stderr)
+    text = text.replace(a, b)
 
 header = open(os.path.join(OVR, '__header__.txt')).read() if os.path.exists(os.path.join(OVR, '__header__.txt')) else ''
 open(OUT, 'w').write(header + text.lstrip('\n'))

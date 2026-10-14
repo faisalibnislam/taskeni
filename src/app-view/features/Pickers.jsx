@@ -1,0 +1,140 @@
+/*
+ * Small pickers used by shortcuts (D, L, M) and the bulk action bar: due date, labels, list
+ * (on this board or another), people, and priority. Each applies to one or many tasks at once.
+ */
+import { useMemo, useState } from 'react';
+import { DS } from '@/ds';
+import * as ops from './ops';
+
+const PRIORITIES = [
+  { value: 'urgent', label: 'Urgent' }, { value: 'high', label: 'High' }, { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' }, { value: 'none', label: 'No priority' },
+];
+
+function Choice({ label, meta, selected, onClick, icon }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={selected} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', border: 'none', borderRadius: 'var(--radius-md)', background: selected ? 'var(--surface-accent-subtle)' : 'transparent', color: 'var(--text-primary)', font: 'var(--type-body-sm)', textAlign: 'left', cursor: 'pointer' }}>
+      <DS.Icon name={selected ? 'check' : icon || 'circle'} size={15} color={selected ? 'var(--text-primary)' : 'var(--text-tertiary)'} />
+      <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
+      {meta ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{meta}</span> : null}
+    </button>
+  );
+}
+
+export function Picker({ app, kind, ids, onClose }) {
+  const S = app.S;
+  const tasks = ops.tasksOf(app, ids);
+  const boardIds = Array.from(new Set(tasks.map((t) => t.boardId)));
+  const board = boardIds.length === 1 ? S.boards[boardIds[0]] : null;
+  const many = tasks.length > 1;
+  const subject = many ? tasks.length + ' tasks' : tasks[0] ? tasks[0].key : '';
+  const [due, setDue] = useState(!many && tasks[0] ? tasks[0].dueDate || '' : '');
+  const [toBoard, setToBoard] = useState(board ? board.id : '');
+  const [copy, setCopy] = useState(false);
+  const me = S.session.userId;
+
+  const people = useMemo(() => {
+    const ws = S.workspaces[S.currentWorkspaceId];
+    const ids2 = board && board.visibility === 'private' ? board.memberIds : (ws ? ws.memberIds : []);
+    return ids2.map((id) => S.users[id]).filter((u) => u && !u.deleted);
+  }, [S, board]);
+
+  if (!tasks.length) return null;
+  const done = (fn) => { fn(); onClose(); };
+  let title = '';
+  let body = null;
+
+  if (kind === 'due') {
+    title = 'Due date for ' + subject;
+    const today = app.T.todayISO();
+    const quick = [
+      { label: 'Today', v: today }, { label: 'Tomorrow', v: app.T.addDays(today, 1) },
+      { label: 'In 3 days', v: app.T.addDays(today, 3) }, { label: 'Next week', v: app.T.addDays(today, 7) },
+    ];
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {quick.map((q) => <DS.Button key={q.label} variant="secondary" size="sm" onClick={() => done(() => ops.setDue(app, ids, q.v))}>{q.label}</DS.Button>)}
+        </div>
+        <DS.Input label="Date" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <DS.Button variant="subtle" size="sm" onClick={() => done(() => ops.setDue(app, ids, null))}>Remove date</DS.Button>
+          <DS.Button variant="primary" size="sm" disabled={!/^\d{4}-\d{2}-\d{2}$/.test(due)} onClick={() => done(() => ops.setDue(app, ids, due))}>Set date</DS.Button>
+        </div>
+      </div>
+    );
+  } else if (kind === 'labels') {
+    title = 'Labels for ' + subject;
+    body = !board ? (
+      <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>These tasks are on different boards, and labels belong to a board. Select tasks from one board.</p>
+    ) : !board.labels.length ? (
+      <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{board.name} has no labels yet. Add them from the board’s Labels menu.</p>
+    ) : (
+      <div role="group" aria-label="Labels" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {board.labels.map((l) => {
+          const on = tasks.every((t) => (t.labelIds || []).includes(l.id));
+          return (
+            <button key={l.id} type="button" aria-pressed={on} onClick={() => ops.toggleLabel(app, ids, l.id, !on)} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', border: 'none', borderRadius: 'var(--radius-md)', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
+              <DS.Icon name={on ? 'check' : 'tag'} size={15} color="var(--text-tertiary)" />
+              <DS.Tag tone={l.tone} size="sm">{l.name}</DS.Tag>
+            </button>
+          );
+        })}
+      </div>
+    );
+  } else if (kind === 'priority') {
+    title = 'Priority for ' + subject;
+    body = PRIORITIES.map((p) => <Choice key={p.value} label={p.label} selected={tasks.every((t) => (t.priority || 'none') === p.value)} onClick={() => done(() => ops.setPriority(app, ids, p.value))} icon="flag" />);
+  } else if (kind === 'assign') {
+    title = 'Assign ' + subject;
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 340, overflowY: 'auto' }}>
+        {people.map((u) => {
+          const on = tasks.every((t) => (t.assigneeIds || []).includes(u.id));
+          return (
+            <button key={u.id} type="button" aria-pressed={on} onClick={() => ops.setAssignees(app, ids, [u.id], on ? 'remove' : 'add')} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', border: 'none', borderRadius: 'var(--radius-md)', background: on ? 'var(--surface-accent-subtle)' : 'transparent', cursor: 'pointer', textAlign: 'left', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
+              <DS.Avatar name={u.name} src={u.avatar} color={u.color} size="sm" />
+              <span style={{ flex: 1 }}>{u.name}{u.id === me ? ' (you)' : ''}</span>
+              {on ? <DS.Icon name="check" size={15} /> : null}
+            </button>
+          );
+        })}
+      </div>
+    );
+  } else if (kind === 'move') {
+    title = (copy ? 'Copy ' : 'Move ') + subject;
+    const boards = app.T.visibleBoards(S, me).filter((b) => !b.archived && b.wsId === S.currentWorkspaceId);
+    const target = S.boards[toBoard] || board || boards[0];
+    const lists = target ? target.listOrder.map((id) => S.lists[id]).filter((l) => l && !l.archived) : [];
+    const sameBoard = board && target && board.id === target.id;
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+          <div style={{ flex: '1 1 200px' }}>
+            <DS.Select label="Board" value={target ? target.id : ''} options={boards.map((b) => ({ value: b.id, label: b.name }))} onChange={(v) => setToBoard(v)} />
+          </div>
+          <DS.Checkbox checked={copy} label="Copy instead of move" size="sm" onChange={() => setCopy(!copy)} />
+        </div>
+        <div role="group" aria-label="Lists" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {lists.map((l) => (
+            <Choice key={l.id} label={l.name} icon="arrow-right" meta={target.completionListId === l.id ? 'Completes tasks' : null}
+              selected={!copy && sameBoard && tasks.every((t) => t.listId === l.id)}
+              onClick={() => done(() => {
+                if (copy) ops.copyToBoard(app, ids, target.id, l.id);
+                else if (sameBoard) ops.moveToList(app, ids, l.id);
+                else ops.moveToBoard(app, ids, target.id, l.id);
+              })} />
+          ))}
+        </div>
+        {!sameBoard && !copy ? <p style={{ margin: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Comments, files, and history move with the task, and its key stays the same. Labels are matched by name.</p> : null}
+        {copy ? <p style={{ margin: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Copies get new keys and keep the description, checklists, files, dates, and matching labels — not comments.</p> : null}
+      </div>
+    );
+  }
+
+  return (
+    <DS.Dialog open title={title} width={kind === 'move' ? 520 : 420} onClose={onClose}>
+      {body}
+    </DS.Dialog>
+  );
+}

@@ -1,12 +1,6 @@
-/* ⌘K / Ctrl+K focuses search. Escape backs out one layer at a time:
-   drag → search results → dialog → file preview → open task. */
+/* Escape backs out one layer at a time: drag → search results → dialog → file preview → open task.
+   Everything else (⌘K, J/K, X, …) lives in features/GlobalLayer. */
 hotkeys(e) {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-    e.preventDefault();
-    const el = document.querySelector('input[placeholder="Search boards and tasks"]');
-    if (el) el.focus();
-    return;
-  }
   if (e.key !== 'Escape') return;
   const ui = this.state.ui || {};
   const r = this.state.route || {};

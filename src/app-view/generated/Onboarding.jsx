@@ -48,6 +48,14 @@ export default function Onboarding({ v }) {
                       </button>
                     </Fragment>
                   ))}
+                  <button type="button" onClick={() => v.ctrl?.importTrello()} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "12px 14px", borderRadius: "6px", border: "1.5px dashed var(--border-default)", background: "transparent", textAlign: "left", cursor: "pointer" }}>
+                    <span style={{ font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)", color: "var(--text-primary)" }}>
+                      Import from Trello
+                    </span>
+                    <span style={{ font: "var(--type-meta)", color: "var(--text-secondary)", textWrap: "pretty" }}>
+                      Bring a board over from its JSON export (board menu → Print, export and share → Export as JSON).
+                    </span>
+                  </button>
                 </div>
               ) : null}
               {(v.ob?.fields || []).map((fl, i0) => (

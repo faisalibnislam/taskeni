@@ -1,6 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
+import { BoardCalendar, QuickFilters, PresenceFaces } from '../features';
 
 export default function ScrBoard({ v }) {
   return (
@@ -54,6 +55,7 @@ export default function ScrBoard({ v }) {
                     ) : null}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: "0 0 auto", flexWrap: "nowrap", height: "44px" }}>
+                    <PresenceFaces v={v} room={'board:' + v.board?.id} />
                     <DS.AvatarGroup members={v.board?.members} size="md" max={4} />
                     <DS.Button variant="secondary" size="sm" iconLeft="users" onClick={v.board?.onInvite}>
                       Invite
@@ -69,6 +71,7 @@ export default function ScrBoard({ v }) {
                   <div style={{ width: "240px" }}>
                     <DS.SearchField value={v.ui?.boardQ} size="sm" placeholder="Search this board" onChange={v.board?.onQuery} onClear={v.board?.onClearQuery} />
                   </div>
+                  <QuickFilters v={v} />
                   <DS.Popover width="300px" align="start" title="Filters" trigger={v.board?.filterTrigger}>
                     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                       <div>
@@ -156,7 +159,7 @@ export default function ScrBoard({ v }) {
                           ) : null}
                           {(g.rows || []).map((row, i1) => (
                             <Fragment key={row != null && typeof row === 'object' && (row.id ?? row.key) != null ? String(row.id ?? row.key) + ':' + i1 : i1}>
-                              <DS.TaskListRow title={row.title} id={row.key} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} onToggle={row.onToggle} onClick={row.onOpen} />
+                              <div data-task-id={row.id}><DS.TaskListRow title={row.title} id={row.key} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} onToggle={row.onToggle} onClick={row.onOpen} /></div>
                             </Fragment>
                           ))}
                         </div>
@@ -174,6 +177,7 @@ export default function ScrBoard({ v }) {
                   </div>
                 </div>
               ) : null}
+    {v.board?.viewCalendar ? <BoardCalendar v={v} /> : null}
     {v.board?.viewTimeline ? (
                 <div style={{ padding: "4px var(--pad-page-x) 60px", display: "flex", flexDirection: "column", gap: "12px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
@@ -290,7 +294,7 @@ export default function ScrBoard({ v }) {
                           ) : null}
                           {(col.cards || []).map((c, i1) => (
                             <Fragment key={c != null && typeof c === 'object' && (c.id ?? c.key) != null ? String(c.id ?? c.key) + ':' + i1 : i1}>
-                              <div data-card={c.id} onPointerDown={c.onPointerDown} style={{ position: "relative", touchAction: "manipulation" }}>
+                              <div data-card={c.id} data-task-id={c.isPlaceholder ? undefined : c.id} onPointerDown={c.onPointerDown} style={{ position: "relative", touchAction: "manipulation" }}>
                                 {c.isPlaceholder ? (
                                   <div data-placeholder={c.id} style={{ borderRadius: "var(--radius-xl)", border: "1px dashed var(--border-strong)", background: "var(--surface-muted)" }}>
                                     <span style={{ display: "block", padding: "var(--pad-card-compact)", font: "var(--type-body-sm)", color: "var(--text-tertiary)", opacity: ".5" }}>

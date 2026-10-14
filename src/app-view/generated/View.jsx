@@ -6,6 +6,7 @@ import Onboarding from './Onboarding';
 import ShowApp from './ShowApp';
 import LiftOn from './LiftOn';
 import TaskOpen from './TaskOpen';
+import { ProofImage } from '../features';
 
 export default function View({ v }) {
   return (
@@ -19,8 +20,8 @@ export default function View({ v }) {
     <DS.FilePreviewOverlay open={v.preview?.open} name={v.preview?.name} meta={v.preview?.meta} index={v.preview?.index} total={v.preview?.total} onClose={v.preview?.onClose} onPrev={v.preview?.onPrev} onNext={v.preview?.onNext}>
       {v.preview?.isImage ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "12px" }}>
-          {" "}{v.preview?.imageNode}{" "}
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <ProofImage v={v} />
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
             <DS.Button variant="secondary" size="sm" onClick={v.preview?.onZoomOut}>
               Zoom out
             </DS.Button>

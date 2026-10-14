@@ -1,0 +1,79 @@
+/*
+ * Small building blocks for the feature screens, matching the settings and home cards of the
+ * design (Pastel skin tokens only; no literal colors).
+ */
+import { DS } from '@/ds';
+
+export function Section({ title, description, actions, children, id }) {
+  return (
+    <section id={id} style={{ padding: '22px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+          <h2 style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', margin: 0 }}>{title}</h2>
+          {description ? <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0', textWrap: 'pretty' }}>{description}</p> : null}
+        </div>
+        {actions ? <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>{actions}</div> : null}
+      </div>
+      {children ? <div style={{ marginTop: '16px' }}>{children}</div> : null}
+    </section>
+  );
+}
+
+export function Stack({ gap = 16, children, style }) {
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: gap + 'px', ...style }}>{children}</div>;
+}
+
+/** One row in a settings list: title + meta on the left, controls on the right. */
+export function Row({ title, meta, children, first }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '12px 0', borderTop: first ? 'none' : '1px solid var(--border-subtle)' }}>
+      <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+        <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{title}</div>
+        {meta ? <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: '2px', overflowWrap: 'anywhere' }}>{meta}</div> : null}
+      </div>
+      {children ? <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>{children}</div> : null}
+    </div>
+  );
+}
+
+export function Note({ children, tone }) {
+  const warn = tone === 'warning';
+  return (
+    <div role={warn ? 'status' : undefined} style={{ padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: warn ? 'var(--surface-warning-subtle)' : 'var(--surface-subtle)', border: '1px solid ' + (warn ? 'var(--border-warning, var(--border-subtle))' : 'var(--border-subtle)'), font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+      {children}
+    </div>
+  );
+}
+
+/** A secret shown once (API token, webhook secret): monospace, selectable, with a copy button. */
+export function SecretBox({ label, value, onCopied }) {
+  return (
+    <div>
+      {label ? <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: '6px' }}>{label}</div> : null}
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <code style={{ flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken, var(--surface-muted))', border: '1px solid var(--border-subtle)', font: 'var(--type-mono, 13px ui-monospace, Menlo, monospace)', overflowWrap: 'anywhere', userSelect: 'all' }}>{value}</code>
+        <DS.Button variant="secondary" size="sm" iconLeft="copy" onClick={() => { navigator.clipboard?.writeText(value); if (onCopied) onCopied(); }}>Copy</DS.Button>
+      </div>
+    </div>
+  );
+}
+
+export function Eyebrow({ children }) {
+  return <div style={{ font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)', margin: '4px 0 6px' }}>{children}</div>;
+}
+
+/** The message a Convex function threw with ConvexError("…"), or a generic fallback. */
+export function errorText(err) {
+  if (err && typeof err.data === 'string') return err.data;
+  if (err && err.data && typeof err.data.message === 'string') return err.data.message;
+  return 'Something went wrong. Check your connection and try again.';
+}
+
+export const relDate = (at) => {
+  if (!at) return 'never';
+  const d = Date.now() - at;
+  if (d < 60e3) return 'just now';
+  if (d < 3600e3) return Math.round(d / 60e3) + ' min ago';
+  if (d < 86400e3) return Math.round(d / 3600e3) + ' h ago';
+  return new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: new Date(at).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+};

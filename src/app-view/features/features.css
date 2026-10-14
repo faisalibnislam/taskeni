@@ -1,0 +1,53 @@
+/* Focus and selection marks on task cards, list rows, and table rows (set by the feature layer). */
+[data-task-id][data-tk-focus="true"] > *:first-child,
+tr[data-row-id][data-tk-focus="true"] {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xl);
+}
+tr[data-row-id][data-tk-focus="true"] { outline-offset: -2px; }
+[data-task-id][data-tk-selected="true"] > *:first-child,
+tr[data-row-id][data-tk-selected="true"] {
+  box-shadow: 0 0 0 2px var(--accent-primary), var(--shadow-sm);
+  border-radius: var(--radius-xl);
+}
+tr[data-row-id][data-tk-selected="true"] { background: var(--surface-accent-subtle) !important; }
+[data-task-id][data-tk-selected="true"] { position: relative; }
+[data-task-id][data-tk-selected="true"]::after {
+  content: "✓";
+  position: absolute; top: -6px; left: -6px; z-index: 2;
+  width: 18px; height: 18px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-primary); color: var(--tk-on-accent);
+  font: 600 11px/1 var(--font-core);
+  box-shadow: var(--shadow-xs);
+}
+
+.tk-kbd {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; padding: 0 6px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-default);
+  background: var(--surface-subtle); color: var(--text-secondary);
+  font: var(--weight-medium) var(--text-2xs, 11px)/1 var(--font-core);
+  white-space: nowrap;
+}
+
+.tk-palette-item[aria-selected="true"] { background: var(--surface-accent-subtle); }
+
+.tk-bulkbar {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  z-index: 70; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+  max-width: calc(100vw - 32px); padding: 8px 10px;
+  border-radius: var(--radius-3xl); background: var(--surface-inverse); color: var(--text-inverse);
+  box-shadow: var(--shadow-popover);
+}
+@media (max-width: 767px) { .tk-bulkbar { bottom: 92px; } }
+
+.tk-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* A card or list that will receive dropped files. */
+[data-tk-drop="true"] { outline: 2px dashed var(--border-focus); outline-offset: 3px; border-radius: var(--radius-xl); }
+
+/* Task keys inside descriptions and comments link to the task. */
+.tk-markdown a[data-task-key] { text-decoration: underline dotted; text-underline-offset: 3px; }
+.tk-markdown a[data-task-key]:hover { text-decoration-style: solid; }
