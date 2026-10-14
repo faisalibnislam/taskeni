@@ -121,7 +121,7 @@ export const bootstrap = query({
       onboarding: user.onboarding ?? null,
       account: {
         email: user.email || "",
-        verified: true,
+        verified: !!user.emailVerificationTime,
         tfa: secrets?.totpSecret
           ? { enabled: true, enabledAt: secrets.totpEnabledAt ?? null, backupLeft: (secrets.backupCodes || []).length }
           : null,
@@ -193,7 +193,7 @@ export const workspaceTasks = query({
       .take(MAX_TASKS);
     const out = [];
     for (const t of tasks) {
-      if (!scope.ids.has(t.boardId)) continue;
+      if (!scope.ids.has(t.boardId) || t.deletedAt) continue;
       const attachments = [];
       for (const a of t.attachments) {
         attachments.push({ ...a, url: a.storageId ? await ctx.storage.getUrl(a.storageId) : null });

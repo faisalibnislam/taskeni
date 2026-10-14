@@ -1,0 +1,357 @@
+// @vitest-environment edge-runtime
+/// <reference types="vite/client" />
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import rateLimiterTest from "@convex-dev/rate-limiter/test";
+import mcpTest from "@convex-dev/mcp/test";
+import presenceTest from "@convex-dev/presence/test";
+import { api, internal } from "./_generated/api";
+import schema from "./schema";
+import { mcp } from "./mcp";
+import { sign } from "./webhooks";
+import { keysIn } from "./github";
+import { verifySvix, parseAddress } from "./inbound";
+
+const modules = import.meta.glob("./**/*.ts");
+
+function makeT() {
+  const t = convexTest(schema, modules);
+  rateLimiterTest.register(t);
+  mcpTest.register(t);
+  presenceTest.register(t);
+  return t;
+}
+type T = ReturnType<typeof makeT>;
+
+async function person(t: T, name: string) {
+  const { userId, sessionId } = await t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", { name, email: name.toLowerCase() + "@taskeni.test" });
+    const sessionId = await ctx.db.insert("authSessions", { userId, expirationTime: Date.now() + 86400e3 });
+    return { userId, sessionId };
+  });
+  return { userId, as: t.withIdentity({ subject: `${userId}|${sessionId}` }) };
+}
+type Person = Awaited<ReturnType<typeof person>>;
+type Op = { c: string; id: string; op: "put" | "del"; f?: Record<string, unknown> };
+const apply = (who: Person, ops: Op[]) => who.as.mutation(api.sync.apply, { ops: ops as never });
+
+const task = (id: string, extra: Record<string, unknown> = {}): Op => ({
+  c: "tasks", id, op: "put",
+  f: { boardId: "b_a", listId: "l_todo", order: 0, title: "Task " + id, assigneeIds: [], labelIds: [], checklists: [], attachments: [], followers: [], done: false, ...extra },
+});
+
+/** Owner + member in one workspace; a shared board (To do / Review / Done) and a private board only the owner is on. */
+async function setup() {
+  const t = makeT();
+  const owner = await person(t, "Dana");
+  const member = await person(t, "Priya");
+  await apply(owner, [
+    { c: "workspaces", id: "ws_a", op: "put", f: { name: "Team", timezone: "UTC" } },
+    {
+      c: "boards", id: "b_a", op: "put",
+      f: { wsId: "ws_a", name: "Sprint", visibility: "workspace", memberIds: [owner.userId], labels: [{ id: "lb_bug", name: "Bug", tone: "danger" }], listOrder: ["l_todo", "l_review", "l_done"], completionListId: "l_done" },
+    },
+    { c: "lists", id: "l_todo", op: "put", f: { boardId: "b_a", name: "To do", order: 0 } },
+    { c: "lists", id: "l_review", op: "put", f: { boardId: "b_a", name: "Review", order: 1 } },
+    { c: "lists", id: "l_done", op: "put", f: { boardId: "b_a", name: "Done", order: 2 } },
+    { c: "boards", id: "b_secret", op: "put", f: { wsId: "ws_a", name: "Hiring", visibility: "private", memberIds: [owner.userId], labels: [], listOrder: ["l_s"] } },
+    { c: "lists", id: "l_s", op: "put", f: { boardId: "b_secret", name: "Applied", order: 0 } },
+  ]);
+  await t.run((ctx) => ctx.db.insert("members", { wsId: "ws_a", userId: member.userId, role: "member", joinedAt: Date.now() }));
+  return { t, owner, member };
+}
+
+const getTask = (t: T, cid: string) => t.run((ctx) => ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", cid)).unique());
+
+describe("trash", () => {
+  test("deleting a task moves it to Trash; comments and history stay until purge", async () => {
+    const { t, owner } = await setup();
+    await apply(owner, [task("t_1"), { c: "comments", id: "c_1", op: "put", f: { taskId: "t_1", body: "Hi" } }]);
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "del" }]);
+    expect((await getTask(t, "t_1"))?.deletedAt).toBeGreaterThan(0);
+    expect(await owner.as.query(api.app.workspaceTasks, { wsId: "ws_a" })).toHaveLength(0);
+    expect(await owner.as.query(api.platform.trash, { wsId: "ws_a" })).toHaveLength(1);
+    expect(await t.run((ctx) => ctx.db.query("comments").collect())).toHaveLength(1);
+  });
+
+  test("restoring brings the task back; re-creating it (Undo) does too", async () => {
+    const { t, owner } = await setup();
+    await apply(owner, [task("t_1")]);
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "del" }]);
+    await owner.as.mutation(api.platform.restore, { taskId: "t_1" });
+    expect((await getTask(t, "t_1"))?.deletedAt).toBeNull();
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "del" }]);
+    await apply(owner, [task("t_1")]);
+    expect((await getTask(t, "t_1"))?.deletedAt).toBeNull();
+    expect((await getTask(t, "t_1"))?.key).toBe("TSK-1");
+  });
+
+  test("purge removes tasks trashed more than 30 days ago with their comments", async () => {
+    const { t, owner } = await setup();
+    await apply(owner, [task("t_old"), task("t_new"), { c: "comments", id: "c_1", op: "put", f: { taskId: "t_old", body: "x" } }]);
+    await apply(owner, [{ c: "tasks", id: "t_old", op: "del" }, { c: "tasks", id: "t_new", op: "del" }]);
+    await t.run(async (ctx) => {
+      const old = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", "t_old")).unique();
+      await ctx.db.patch(old!._id, { deletedAt: Date.now() - 31 * 86400e3 });
+    });
+    await t.mutation(internal.platform.purge, {});
+    expect(await getTask(t, "t_old")).toBeNull();
+    expect(await getTask(t, "t_new")).not.toBeNull();
+    expect(await t.run((ctx) => ctx.db.query("comments").collect())).toHaveLength(0);
+  });
+});
+
+describe("automations", () => {
+  async function rule(who: Person, trigger: unknown, actions: unknown[], name = "Rule") {
+    return await who.as.mutation(api.automations.save, { boardId: "b_a", name, enabled: true, trigger, actions });
+  }
+
+  test("moving to a list fires once, applies every action, and logs it", async () => {
+    const { t, owner, member } = await setup();
+    await rule(owner, { type: "moved_to_list", listId: "l_review" }, [
+      { type: "assign", userId: member.userId }, { type: "set_priority", priority: "high" }, { type: "set_due", days: 2 },
+    ], "Review handoff");
+    await apply(owner, [task("t_1")]);
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { listId: "l_review" } }]);
+    const t1 = await getTask(t, "t_1");
+    expect(t1?.assigneeIds).toEqual([member.userId]);
+    expect(t1?.priority).toBe("high");
+    expect(t1?.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const logs = await t.run((ctx) => ctx.db.query("activity").collect());
+    expect(logs.filter((a) => a.text.startsWith("Automation “Review handoff”"))).toHaveLength(1);
+    const notes = await t.run((ctx) => ctx.db.query("notifications").collect());
+    expect(notes.some((n) => n.userId === member.userId && n.kind === "assigned")).toBe(true);
+    // An unrelated edit doesn't fire it again.
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { title: "Renamed" } }]);
+    const rows = await owner.as.query(api.automations.list, { boardId: "b_a" });
+    expect(rows[0].runs).toBe(1);
+  });
+
+  test("rules can't trigger rules (no loops)", async () => {
+    const { t, owner } = await setup();
+    await rule(owner, { type: "moved_to_list", listId: "l_review" }, [{ type: "move_to_list", listId: "l_todo" }], "A");
+    await rule(owner, { type: "moved_to_list", listId: "l_todo" }, [{ type: "move_to_list", listId: "l_review" }], "B");
+    await apply(owner, [task("t_1")]);
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { listId: "l_review" } }]);
+    expect((await getTask(t, "t_1"))?.listId).toBe("l_todo");
+    const rows = await owner.as.query(api.automations.list, { boardId: "b_a" });
+    expect(rows.find((r) => r.name === "B")?.runs ?? 0).toBe(0);
+  });
+
+  test("disabled rules don't run; failing rules never block the change", async () => {
+    const { t, owner } = await setup();
+    const { id } = await rule(owner, { type: "created_in_list", listId: "l_todo" }, [{ type: "add_label", labelId: "lb_bug" }]);
+    await owner.as.mutation(api.automations.setEnabled, { id, enabled: false });
+    await apply(owner, [task("t_1")]);
+    expect((await getTask(t, "t_1"))?.labelIds).toEqual([]);
+    await owner.as.mutation(api.automations.setEnabled, { id, enabled: true });
+    // Break the rule: its list disappears.
+    await rule(owner, { type: "label_added", labelId: "lb_bug" }, [{ type: "move_to_list", listId: "l_review" }], "Broken");
+    await t.run(async (ctx) => {
+      const l = await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", "l_review")).unique();
+      await ctx.db.delete(l!._id);
+    });
+    await apply(owner, [task("t_2")]);
+    expect((await getTask(t, "t_2"))?.labelIds).toEqual(["lb_bug"]); // the first rule still ran
+    await apply(owner, [task("t_3", { listId: "l_done" })]);
+    await apply(owner, [{ c: "tasks", id: "t_3", op: "put", f: { labelIds: ["lb_bug"], title: "Labelled by hand" } }]);
+    expect((await getTask(t, "t_3"))?.title).toBe("Labelled by hand"); // the person's change saved
+    const broken = (await owner.as.query(api.automations.list, { boardId: "b_a" })).find((r) => r.name === "Broken");
+    expect(broken?.lastError).toMatch(/list/i);
+  });
+
+  test("due date passed fires once per due date", async () => {
+    const { t, owner } = await setup();
+    await rule(owner, { type: "due_passed" }, [{ type: "set_priority", priority: "urgent" }]);
+    await apply(owner, [task("t_1", { dueDate: "2020-01-01" })]);
+    await t.mutation(internal.automations.dueSweep, {});
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { priority: "low" } }]);
+    await t.mutation(internal.automations.dueSweep, {});
+    expect((await getTask(t, "t_1"))?.priority).toBe("low");
+  });
+
+  test("guests can't create rules", async () => {
+    const { t } = await setup();
+    const guest = await person(t, "Gus");
+    await t.run((ctx) => ctx.db.insert("members", { wsId: "ws_a", userId: guest.userId, role: "guest", joinedAt: Date.now() }));
+    await t.run(async (ctx) => {
+      const b = await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_a")).unique();
+      await ctx.db.patch(b!._id, { memberIds: [...b!.memberIds, guest.userId] });
+    });
+    await expect(guest.as.mutation(api.automations.save, { boardId: "b_a", name: "x", enabled: true, trigger: { type: "completed" }, actions: [{ type: "mark_done" }] })).rejects.toThrow(/guests/i);
+  });
+});
+
+describe("agent tools (MCP and REST share these)", () => {
+  test("a member never sees private-board tasks, by search, key, or listing", async () => {
+    const { t, owner, member } = await setup();
+    await apply(owner, [
+      task("t_pub", { title: "Launch email", assigneeIds: [member.userId] }),
+      { c: "tasks", id: "t_priv", op: "put", f: { boardId: "b_secret", listId: "l_s", order: 0, title: "Launch candidate offer", assigneeIds: [member.userId], followers: [] } },
+    ]);
+    const mine = await t.query(internal.agent.listMyTasks, { userId: member.userId, now: Date.now() });
+    expect(mine.tasks.map((x) => x.id)).toEqual(["t_pub"]);
+    const found = await t.query(internal.agent.search, { userId: member.userId, query: "launch" });
+    expect(found.results.map((x) => x.id)).toEqual(["t_pub"]);
+    await expect(t.query(internal.agent.getTask, { userId: member.userId, task: "TSK-2" })).rejects.toThrow(/No task/);
+    const boards = await t.query(internal.agent.listBoards, { userId: member.userId });
+    expect(boards.boards.map((b) => b.name)).toEqual(["Sprint"]);
+    await expect(t.mutation(internal.agent.createTask, { userId: member.userId, source: "mcp", board: "Hiring", title: "x" })).rejects.toThrow(/No board/);
+  });
+
+  test("create, comment with mention, move to the completion list", async () => {
+    const { t, owner, member } = await setup();
+    const created = await t.mutation(internal.agent.createTask, { userId: member.userId, source: "mcp", board: "sprint", title: "Fix redirect", assignees: ["Dana"], priority: "high", labels: ["bug"], due_date: "2026-10-20" });
+    expect(created).toMatchObject({ key: "TSK-1", list: "To do", assignees: ["Dana"], priority: "high", labels: ["Bug"], due_date: "2026-10-20" });
+    expect((await getTask(t, created.id))?.createdBy).toBe(member.userId);
+    await t.mutation(internal.agent.addComment, { userId: member.userId, source: "mcp", task: "TSK-1", body: "@Dana can you look?" });
+    const notes = await t.run((ctx) => ctx.db.query("notifications").collect());
+    expect(notes.some((n) => n.userId === owner.userId && n.kind === "mention")).toBe(true);
+    const done = await t.mutation(internal.agent.completeTask, { userId: member.userId, source: "mcp", task: "TSK-1", done: true });
+    expect(done).toMatchObject({ done: true, list: "Done" });
+  });
+
+  test("the injected-instruction task can't delete anything (no destructive tools)", () => {
+    const names = Object.keys((mcp as unknown as { options: { tools: Record<string, unknown> } }).options.tools);
+    expect(names.sort()).toEqual(["add_comment", "complete_task", "create_task", "get_board_summary", "get_task", "list_boards", "list_my_tasks", "move_task", "search_tasks", "update_task"]);
+    expect(names.some((n) => /delete|archive|remove/.test(n))).toBe(false);
+    expect(mcp.lint()).toEqual([]);
+  });
+
+  test("server search finds a phrase that only appears in a comment, with a snippet", async () => {
+    const { owner } = await setup();
+    await apply(owner, [task("t_1", { title: "Homepage" }), { c: "comments", id: "c_1", op: "put", f: { taskId: "t_1", body: "The reset link lands on sign-in instead of the form" } }]);
+    const hits = await owner.as.query(api.platform.search, { wsId: "ws_a", q: "reset link" });
+    expect(hits[0]).toMatchObject({ id: "t_1", match: "comment" });
+    expect(hits[0].snippet).toContain("reset link");
+  });
+});
+
+describe("REST API", () => {
+  test("tokens authenticate, respect scope, and stop working when revoked", async () => {
+    const { t, member } = await setup();
+    const { token } = await member.as.mutation(api.rest.createToken, { wsId: "ws_a", name: "Zapier", scope: "read" });
+    const auth = { Authorization: `Bearer ${token}` };
+    const me = await t.fetch("/api/v1/me", { headers: auth });
+    expect(me.status).toBe(200);
+    expect((await me.json()).workspace.name).toBe("Team");
+    const post = await t.fetch("/api/v1/tasks", { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify({ board: "Sprint", title: "x" }) });
+    expect(post.status).toBe(403);
+    expect((await t.fetch("/api/v1/me")).status).toBe(401);
+    const [row] = await member.as.query(api.rest.listTokens, {});
+    expect(row.prefix).toBe(token.slice(0, 9));
+    expect(JSON.stringify(row)).not.toContain(token);
+    await member.as.mutation(api.rest.revokeToken, { id: row.id });
+    expect((await t.fetch("/api/v1/me", { headers: auth })).status).toBe(401);
+  });
+
+  test("write tokens create tasks; private boards stay hidden", async () => {
+    const { t, member } = await setup();
+    const { token } = await member.as.mutation(api.rest.createToken, { wsId: "ws_a", name: "CLI", scope: "write" });
+    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    const res = await t.fetch("/api/v1/tasks", { method: "POST", headers, body: JSON.stringify({ board: "Sprint", title: "From the API" }) });
+    expect(res.status).toBe(201);
+    expect((await res.json()).key).toBe("TSK-1");
+    const hidden = await t.fetch("/api/v1/tasks", { method: "POST", headers, body: JSON.stringify({ board: "Hiring", title: "x" }) });
+    expect(hidden.status).toBe(404);
+  });
+});
+
+describe("webhooks, GitHub, inbound email", () => {
+  test("webhook signatures are HMAC-SHA256 over t.body", async () => {
+    const sig = await sign("whsec_test", 1700000000, '{"a":1}');
+    expect(sig).toMatch(/^[0-9a-f]{64}$/);
+    expect(await sign("whsec_test", 1700000000, '{"a":1}')).toBe(sig);
+    expect(await sign("whsec_other", 1700000000, '{"a":1}')).not.toBe(sig);
+  });
+
+  test("subscribed events queue one delivery each", async () => {
+    const { t, owner } = await setup();
+    await owner.as.mutation(api.webhooks.create, { wsId: "ws_a", url: "https://example.com/hook", events: ["task.created", "task.completed"] });
+    await apply(owner, [task("t_1")]);
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { done: true, listId: "l_done" } }]);
+    const rows = await t.run((ctx) => ctx.db.query("webhookDeliveries").collect());
+    expect(rows.map((r) => r.event).sort()).toEqual(["task.completed", "task.created"]);
+    expect(JSON.parse(rows[0].payload).data.task.key).toBe("TSK-1");
+    await expect(owner.as.mutation(api.webhooks.create, { wsId: "ws_a", url: "http://example.com", events: ["task.created"] })).rejects.toThrow(/https/);
+  });
+
+  test("task keys in PR titles, branches, and bodies", () => {
+    expect(keysIn("TSK-42 fix redirect", "feature/tsk-7-login", "Closes TSK-42")).toEqual(["TSK-42", "TSK-7"]);
+    expect(keysIn("no keys here")).toEqual([]);
+  });
+
+  test("merging a linked PR completes the task when the rule is on", async () => {
+    const { t, owner } = await setup();
+    await owner.as.mutation(api.github.connect, { wsId: "ws_a" });
+    await apply(owner, [task("t_1")]);
+    const pr = { repo: "acme/web", number: 12, title: "TSK-1 fix redirect", url: "https://github.com/acme/web/pull/12", state: "merged", at: Date.now(), author: "dana" };
+    const res = await t.mutation(internal.github.applyPullRequest, { wsId: "ws_a", keys: ["TSK-1", "TSK-99"], pr, merged: true });
+    expect(res.linked).toEqual(["TSK-1"]);
+    const t1 = await getTask(t, "t_1");
+    expect(t1).toMatchObject({ done: true, listId: "l_done" });
+    expect((t1?.prs as { number: number }[])[0].number).toBe(12);
+  });
+
+  test("Resend (Svix) signatures verify, and tampering fails", async () => {
+    const secret = "whsec_" + btoa("0123456789abcdef0123456789abcdef");
+    const body = '{"type":"email.received"}';
+    const ts = String(Math.floor(Date.now() / 1000));
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("0123456789abcdef0123456789abcdef"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`msg_1.${ts}.${body}`)));
+    const headers = new Headers({ "svix-id": "msg_1", "svix-timestamp": ts, "svix-signature": "v1," + btoa(String.fromCharCode(...mac)) });
+    expect(await verifySvix(secret, headers, body)).toBe(true);
+    expect(await verifySvix(secret, headers, body + " ")).toBe(false);
+    expect(parseAddress("Dana <DANA@taskeni.test>")).toBe("dana@taskeni.test");
+  });
+
+  test("email to a board creates a task only for authenticated members who can see it", async () => {
+    const { t, owner, member } = await setup();
+    await owner.as.mutation(api.inbound.setAddress, { boardId: "b_secret", enabled: true });
+    const token = (await t.run((ctx) => ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_secret")).unique()))!.inboundToken!;
+    const spoofed = await t.mutation(internal.inbound.createFromEmail, { token, from: "dana@taskeni.test", subject: "x", text: "", authPassed: false });
+    expect(spoofed).toEqual({ error: "sender not authenticated" });
+    const outsider = await t.mutation(internal.inbound.createFromEmail, { token, from: "priya@taskeni.test", subject: "x", text: "", authPassed: true });
+    expect(outsider).toEqual({ error: "sender can't see this board" });
+    void member;
+    const ok = await t.mutation(internal.inbound.createFromEmail, { token, from: "dana@taskeni.test", subject: "Fwd: Contract for Ana", text: "See attached", authPassed: true });
+    expect(ok).toMatchObject({ key: "TSK-1", title: "Contract for Ana", boardName: "Hiring" });
+  });
+});
+
+describe("forms and calendar feed", () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
+
+  test("a form submission creates a task with the requester's email; bots create nothing", async () => {
+    const { t, owner } = await setup();
+    const { token } = await owner.as.mutation(api.forms.save, { boardId: "b_a", enabled: true, title: "Design request", intro: "", listId: "l_todo", fieldIds: [] });
+    const pub = await t.query(api.forms.publicForm, { token });
+    expect(pub?.title).toBe("Design request");
+    await t.mutation(api.forms.submit, { token, email: "client@example.com", title: "Bot", details: "", website: "http://spam", elapsedMs: 9000 });
+    await t.mutation(api.forms.submit, { token, email: "client@example.com", title: "Too fast", details: "", elapsedMs: 300 });
+    expect(await t.run((ctx) => ctx.db.query("tasks").collect())).toHaveLength(0);
+    const res = await t.mutation(api.forms.submit, { token, email: "Client@Example.com", title: "New banner", details: "For the fall sale", elapsedMs: 9000 });
+    expect(res).toMatchObject({ ok: true, key: "TSK-1" });
+    const [row] = await t.run((ctx) => ctx.db.query("tasks").collect());
+    expect(Object.values(row.custom as object)).toContain("client@example.com");
+    const board = await t.run((ctx) => ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_a")).unique());
+    expect((board!.fields as { name: string }[]).map((f) => f.name)).toContain("Requester email");
+    await owner.as.mutation(api.forms.save, { boardId: "b_a", enabled: false, title: "Design request", intro: "", listId: "l_todo", fieldIds: [] });
+    expect(await t.query(api.forms.publicForm, { token })).toBeNull();
+  });
+
+  test("calendar feed lists my due tasks and 404s once revoked", async () => {
+    const { t, owner } = await setup();
+    await apply(owner, [task("t_1", { title: "Ship it", dueDate: "2026-10-20", dueTime: "15:00", assigneeIds: [owner.userId] }), task("t_2", { dueDate: "2026-10-21" })]);
+    const { url } = await owner.as.mutation(api.platform.createIcalFeed, {});
+    const path = new URL(url, "https://x.test").pathname;
+    const res = await t.fetch(path);
+    expect(res.status).toBe(200);
+    const ics = await res.text();
+    expect(ics).toContain("SUMMARY:TSK-1 Ship it");
+    expect(ics).not.toContain("TSK-2");
+    await owner.as.mutation(api.platform.revokeIcalFeed, {});
+    expect((await t.fetch(path)).status).toBe(404);
+  });
+});

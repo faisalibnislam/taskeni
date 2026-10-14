@@ -30,6 +30,23 @@ import type { DataModel } from "./dataModel.js";
 type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
+  readonly APP_URL: string | undefined;
+  readonly EMAIL_DEV_LOG: string | undefined;
+  readonly EMAIL_DEV_TO: string | undefined;
+  readonly EMAIL_FROM: string | undefined;
+  readonly GEMINI_API_KEY: string | undefined;
+  readonly GEMINI_MODEL: string | undefined;
+  readonly GEMINI_MODEL_FAST: string | undefined;
+  readonly INBOUND_EMAIL_DOMAIN: string | undefined;
+  readonly RESEND_API_KEY: string | undefined;
+  readonly RESEND_INBOUND_KEY: string | undefined;
+  readonly RESEND_WEBHOOK_SECRET: string | undefined;
+  readonly SLACK_CLIENT_ID: string | undefined;
+  readonly SLACK_CLIENT_SECRET: string | undefined;
+  readonly SLACK_SIGNING_SECRET: string | undefined;
+  readonly VAPID_PRIVATE_KEY: string | undefined;
+  readonly VAPID_PUBLIC_KEY: string | undefined;
+  readonly VAPID_SUBJECT: string | undefined;
 };
 
 /**

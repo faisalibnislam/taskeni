@@ -1,0 +1,342 @@
+import { ConvexError, v } from "convex/values";
+import { internalMutation, internalQuery } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
+import { actorFor, applyOps, type Op } from "./lib/service";
+import { boardSummary, findBoard, findTask, listsOf, resolveWorkspace, scopeFor, searchTasks, taskSummary, userNames, workspaceTasks, type Scope } from "./lib/reads";
+import { addDays, PRIORITIES, todayInZone, uid } from "../src/shared/core";
+
+/*
+ * The task service as seen by agents (MCP tools) and the REST API. Every function takes the
+ * verified acting user (from the MCP connection or API token) — never from tool arguments —
+ * and goes through the same checks as the web app: reads are scoped to boards the person can
+ * see, writes go through applyOps (membership, board access, field whitelists, automations).
+ * Text that came from other people (titles, descriptions, comments) is returned as data only.
+ */
+
+const ws = v.optional(v.union(v.string(), v.null()));
+
+async function scope(ctx: QueryCtx, userId: Id<"users">, workspace?: string | null, tokenWs?: string | null): Promise<Scope> {
+  // API tokens are tied to one workspace; MCP connections can name any workspace the person is in.
+  const wsId = tokenWs ?? (await resolveWorkspace(ctx, userId, workspace));
+  return await scopeFor(ctx, userId, wsId);
+}
+
+/* ───────── reads ───────── */
+
+export const listBoards = internalQuery({
+  args: { userId: v.id("users"), workspace: ws, tokenWs: ws },
+  handler: async (ctx, { userId, workspace, tokenWs }) => {
+    const memberships = await ctx.db.query("members").withIndex("by_user", (q) => q.eq("userId", userId)).take(100);
+    const workspaces = [];
+    for (const m of memberships) {
+      if (tokenWs && m.wsId !== tokenWs) continue;
+      const w = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", m.wsId)).unique();
+      if (w) workspaces.push({ id: w.cid, name: w.name, role: m.role });
+    }
+    const s = await scope(ctx, userId, workspace, tokenWs);
+    const boards = [];
+    for (const b of s.boards.values()) {
+      if (b.archived) continue;
+      boards.push({ id: b.cid, name: b.name, private: b.visibility === "private", lists: (await listsOf(ctx, b)).map((l) => ({ id: l.cid, name: l.name })) });
+    }
+    return { workspace: { id: s.wsId, name: s.ws.name }, workspaces, boards };
+  },
+});
+
+export const listMyTasks = internalQuery({
+  args: { userId: v.id("users"), workspace: ws, tokenWs: ws, due: v.optional(v.string()), board: v.optional(v.string()), includeDone: v.optional(v.boolean()), now: v.number() },
+  handler: async (ctx, a) => {
+    const s = await scope(ctx, a.userId, a.workspace, a.tokenWs);
+    const today = todayInZone(s.ws.timezone, a.now);
+    const boardId = a.board ? findBoard(s, a.board).cid : null;
+    const until = a.due === "today" ? today : a.due === "week" ? addDays(today, 7) : a.due === "overdue" ? addDays(today, -1) : null;
+    const tasks = (await workspaceTasks(ctx, s))
+      .filter((t) => t.assigneeIds.includes(a.userId) && !t.archived && (a.includeDone || !t.done))
+      .filter((t) => !boardId || t.boardId === boardId)
+      .filter((t) => !until || (t.dueDate && t.dueDate <= until))
+      .sort((x, y) => (x.dueDate ?? "9999").localeCompare(y.dueDate ?? "9999"))
+      .slice(0, 100);
+    return { today, tasks: await Promise.all(tasks.map((t) => taskSummary(ctx, s, t))) };
+  },
+});
+
+export const search = internalQuery({
+  args: { userId: v.id("users"), workspace: ws, tokenWs: ws, query: v.string(), limit: v.optional(v.number()) },
+  handler: async (ctx, a) => {
+    const s = await scope(ctx, a.userId, a.workspace, a.tokenWs);
+    const hits = await searchTasks(ctx, s, a.query, Math.min(50, a.limit ?? 20));
+    return { results: await Promise.all(hits.map(async (h) => ({ ...(await taskSummary(ctx, s, h.task)), match: h.match, snippet: h.snippet }))) };
+  },
+});
+
+export const getTask = internalQuery({
+  args: { userId: v.id("users"), workspace: ws, tokenWs: ws, task: v.string() },
+  handler: async (ctx, a) => {
+    const s = await scope(ctx, a.userId, a.workspace, a.tokenWs);
+    const t = await findTask(ctx, s, a.task);
+    const comments = (await ctx.db.query("comments").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(500)).slice(-15);
+    const authors = new Map((await userNames(ctx, [...new Set(comments.map((c) => c.authorId))])).map((u) => [u.id, u.name]));
+    const all = await workspaceTasks(ctx, s);
+    const subtasks = all.filter((x) => x.parentId === t.cid);
+    const blockers = all.filter((x) => (t.blockedBy ?? []).includes(x.cid));
+    return {
+      ...(await taskSummary(ctx, s, t)),
+      description: t.description ?? "",
+      start_date: t.startDate ?? null,
+      checklists: t.checklists.map((c) => ({ title: c.title, items: c.items.map((i) => ({ text: i.text, done: i.done })) })),
+      subtasks: subtasks.map((x) => ({ key: x.key, title: x.title, done: x.done })),
+      blocked_by: blockers.map((x) => ({ key: x.key, title: x.title, done: x.done })),
+      files: t.attachments.map((f) => f.name),
+      pull_requests: ((t.prs as { repo: string; number: number; state: string; url: string }[] | undefined) ?? []).map((p) => ({ repo: p.repo, number: p.number, state: p.state, url: p.url })),
+      recent_comments: comments.map((c) => ({ author: authors.get(c.authorId) ?? "Someone", body: c.body, at: new Date(c.createdAt).toISOString() })),
+    };
+  },
+});
+
+export const getBoardSummary = internalQuery({
+  args: { userId: v.id("users"), workspace: ws, tokenWs: ws, board: v.string(), now: v.number() },
+  handler: async (ctx, a) => {
+    const s = await scope(ctx, a.userId, a.workspace, a.tokenWs);
+    return await boardSummary(ctx, s, findBoard(s, a.board), a.now);
+  },
+});
+
+/* ───────── writes ───────── */
+
+async function writeScope(ctx: MutationCtx, userId: Id<"users">, workspace?: string | null, tokenWs?: string | null) {
+  const s = await scope(ctx, userId, workspace, tokenWs);
+  if (s.role === "guest") {
+    // Guests can work on boards they were added to, same as in the app.
+  }
+  return s;
+}
+
+async function resolvePeople(ctx: QueryCtx, s: Scope, refs: string[], board: Doc<"boards">) {
+  const members = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", s.wsId)).take(1000);
+  const people: { id: string; name: string; email: string; role: string }[] = [];
+  for (const m of members) {
+    const u = await ctx.db.get(m.userId);
+    if (u && !u.deleted) people.push({ id: m.userId, name: u.name ?? "", email: (u.email ?? "").toLowerCase(), role: m.role });
+  }
+  const out: string[] = [];
+  for (const raw of refs) {
+    const r = raw.trim().replace(/^@/, "").toLowerCase();
+    if (!r) continue;
+    if (r === "me") { out.push(s.userId); continue; }
+    const hit = people.filter((p) => p.email === r || p.name.toLowerCase() === r || p.name.split(" ")[0].toLowerCase() === r);
+    if (hit.length !== 1) throw new ConvexError(hit.length ? `"${raw}" matches more than one person; use their email.` : `No one called "${raw}" in this workspace.`);
+    const p = hit[0];
+    if (board.visibility === "private" && !board.memberIds.includes(p.id)) throw new ConvexError(`${p.name} can't see the ${board.name} board.`);
+    out.push(p.id);
+  }
+  return [...new Set(out)];
+}
+
+function resolveLabels(board: Doc<"boards">, names: string[]) {
+  return names.map((n) => {
+    const l = board.labels.find((x) => x.name.toLowerCase() === n.trim().toLowerCase());
+    if (!l) throw new ConvexError(`The ${board.name} board has no label "${n}". Its labels: ${board.labels.map((x) => x.name).join(", ") || "none"}.`);
+    return l.id;
+  });
+}
+
+function checkDate(d: string | null | undefined) {
+  if (d == null || d === "") return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new ConvexError("Dates use YYYY-MM-DD.");
+  return d;
+}
+function checkTime(t: string | null | undefined) {
+  if (t == null || t === "") return null;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) throw new ConvexError("Times use 24-hour HH:MM.");
+  return t;
+}
+function checkPriority(p: string | undefined) {
+  if (p === undefined) return undefined;
+  if (!PRIORITIES.some((x) => x.value === p)) throw new ConvexError("Priority is one of none, low, medium, high, urgent.");
+  return p;
+}
+
+async function apply(ctx: MutationCtx, userId: Id<"users">, ops: Op[], source: string) {
+  await applyOps(ctx, await actorFor(ctx, userId), ops, { source });
+}
+
+async function notifyOps(ctx: MutationCtx, s: Scope, t: { cid: string; boardId: string }, userIds: string[], kind: string, text: string): Promise<Op[]> {
+  return userIds.filter((id) => id !== s.userId).map((id) => ({ c: "notifications", id: uid("n"), op: "put" as const, f: { userId: id, kind, taskId: t.cid, text } }));
+}
+
+const taskFields = {
+  description: v.optional(v.string()),
+  assignees: v.optional(v.array(v.string())),
+  due_date: v.optional(v.union(v.string(), v.null())),
+  due_time: v.optional(v.union(v.string(), v.null())),
+  priority: v.optional(v.string()),
+  labels: v.optional(v.array(v.string())),
+};
+
+export const createTask = internalMutation({
+  args: { userId: v.id("users"), workspace: ws, tokenWs: ws, source: v.string(), board: v.string(), list: v.optional(v.string()), title: v.string(), ...taskFields },
+  handler: async (ctx, a) => {
+    const s = await writeScope(ctx, a.userId, a.workspace, a.tokenWs);
+    const board = findBoard(s, a.board);
+    const lists = await listsOf(ctx, board);
+    const list = a.list ? lists.find((l) => l.cid === a.list || l.name.toLowerCase() === a.list!.trim().toLowerCase()) : lists[0];
+    if (!list) throw new ConvexError(a.list ? `The ${board.name} board has no list "${a.list}". Lists: ${lists.map((l) => l.name).join(", ")}.` : `The ${board.name} board has no lists.`);
+    const title = a.title.trim().slice(0, 500);
+    if (!title) throw new ConvexError("Give the task a title.");
+    const assigneeIds = await resolvePeople(ctx, s, a.assignees ?? [], board);
+    const id = uid("t");
+    const order = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((t) => t.listId === list.cid).length;
+    const ops: Op[] = [
+      {
+        c: "tasks", id, op: "put",
+        f: {
+          boardId: board.cid, listId: list.cid, order, title, description: a.description ?? "",
+          assigneeIds, priority: checkPriority(a.priority) ?? "none", labelIds: resolveLabels(board, a.labels ?? []),
+          dueDate: checkDate(a.due_date), dueTime: checkTime(a.due_time), followers: [...new Set([a.userId, ...assigneeIds])],
+          done: board.completionListId === list.cid, completedAt: board.completionListId === list.cid ? Date.now() : null,
+        },
+      },
+      { c: "activity", id: uid("a"), op: "put", f: { taskId: id, text: a.source === "mcp" ? "created this task (via AI assistant)" : "created this task (via API)" } },
+    ];
+    ops.push(...(await notifyOps(ctx, s, { cid: id, boardId: board.cid }, assigneeIds, "assigned", "assigned you to")));
+    await apply(ctx, a.userId, ops, a.source);
+    const t = (await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", id)).unique())!;
+    return await taskSummary(ctx, s, t);
+  },
+});
+
+export const updateTask = internalMutation({
+  args: {
+    userId: v.id("users"), workspace: ws, tokenWs: ws, source: v.string(), task: v.string(),
+    title: v.optional(v.string()), ...taskFields,
+    add_checklist_items: v.optional(v.array(v.string())), check_items: v.optional(v.array(v.string())),
+  },
+  handler: async (ctx, a) => {
+    const s = await writeScope(ctx, a.userId, a.workspace, a.tokenWs);
+    const t = await findTask(ctx, s, a.task);
+    const board = s.boards.get(t.boardId)!;
+    const f: Record<string, unknown> = {};
+    const did: string[] = [];
+    if (a.title !== undefined) { const title = a.title.trim().slice(0, 500); if (!title) throw new ConvexError("The title can't be empty."); f.title = title; did.push("renamed this"); }
+    if (a.description !== undefined) { f.description = a.description; did.push("edited the description"); }
+    let added: string[] = [];
+    if (a.assignees !== undefined) {
+      const ids = await resolvePeople(ctx, s, a.assignees, board);
+      added = ids.filter((x) => !t.assigneeIds.includes(x));
+      f.assigneeIds = ids;
+      f.followers = [...new Set([...t.followers, ...ids])];
+      did.push("changed the assignees");
+    }
+    if (a.due_date !== undefined) { f.dueDate = checkDate(a.due_date); did.push(f.dueDate ? `set the due date to ${f.dueDate}` : "removed the due date"); }
+    if (a.due_time !== undefined) f.dueTime = checkTime(a.due_time);
+    if (a.priority !== undefined) { f.priority = checkPriority(a.priority); did.push(`set priority to ${a.priority}`); }
+    if (a.labels !== undefined) { f.labelIds = resolveLabels(board, a.labels); did.push("changed the labels"); }
+    if (a.add_checklist_items?.length || a.check_items?.length) {
+      const cls = t.checklists.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i })) }));
+      if (a.add_checklist_items?.length) {
+        const target = cls[0] ?? { id: uid("cl"), title: "Checklist", items: [] };
+        if (!cls.length) cls.push(target);
+        for (const text of a.add_checklist_items) if (text.trim()) target.items.push({ id: uid("ci"), text: text.trim().slice(0, 500), done: false });
+        did.push(`added ${a.add_checklist_items.length} checklist item${a.add_checklist_items.length === 1 ? "" : "s"}`);
+      }
+      for (const text of a.check_items ?? []) {
+        const item = cls.flatMap((c) => c.items).find((i) => i.text.toLowerCase() === text.trim().toLowerCase());
+        if (!item) throw new ConvexError(`No checklist item "${text}" on ${t.key}.`);
+        item.done = true;
+      }
+      if (a.check_items?.length) did.push("checked off checklist items");
+      f.checklists = cls;
+    }
+    if (!Object.keys(f).length) throw new ConvexError("Nothing to change.");
+    const ops: Op[] = [{ c: "tasks", id: t.cid, op: "put", f }];
+    if (did.length) ops.push({ c: "activity", id: uid("a"), op: "put", f: { taskId: t.cid, text: did.join(", ") } });
+    ops.push(...(await notifyOps(ctx, s, t, added, "assigned", "assigned you to")));
+    await apply(ctx, a.userId, ops, a.source);
+    return await taskSummary(ctx, s, (await ctx.db.get(t._id))!);
+  },
+});
+
+export const moveTask = internalMutation({
+  args: { userId: v.id("users"), workspace: ws, tokenWs: ws, source: v.string(), task: v.string(), list: v.string(), board: v.optional(v.string()) },
+  handler: async (ctx, a) => {
+    const s = await writeScope(ctx, a.userId, a.workspace, a.tokenWs);
+    const t = await findTask(ctx, s, a.task);
+    const board = a.board ? findBoard(s, a.board) : s.boards.get(t.boardId)!;
+    const lists = await listsOf(ctx, board);
+    const list = lists.find((l) => l.cid === a.list || l.name.toLowerCase() === a.list.trim().toLowerCase());
+    if (!list) throw new ConvexError(`The ${board.name} board has no list "${a.list}". Lists: ${lists.map((l) => l.name).join(", ")}.`);
+    const order = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((x) => x.listId === list.cid).length;
+    const f: Record<string, unknown> = { listId: list.cid, order };
+    if (board.cid !== t.boardId) {
+      f.boardId = board.cid;
+      // Labels follow by name; ones the other board doesn't have are dropped.
+      const from = s.boards.get(t.boardId)!;
+      f.labelIds = t.labelIds.map((id) => from.labels.find((l) => l.id === id)?.name).map((n) => board.labels.find((l) => l.name === n)?.id).filter(Boolean);
+    }
+    if (board.completionListId === list.cid && !t.done) { f.done = true; f.completedAt = Date.now(); }
+    await apply(ctx, a.userId, [
+      { c: "tasks", id: t.cid, op: "put", f },
+      { c: "activity", id: uid("a"), op: "put", f: { taskId: t.cid, text: `moved this to ${list.name}${board.cid !== t.boardId ? " on " + board.name : ""}` } },
+    ], a.source);
+    return await taskSummary(ctx, s, (await ctx.db.get(t._id))!);
+  },
+});
+
+export const completeTask = internalMutation({
+  args: { userId: v.id("users"), workspace: ws, tokenWs: ws, source: v.string(), task: v.string(), done: v.boolean() },
+  handler: async (ctx, a) => {
+    const s = await writeScope(ctx, a.userId, a.workspace, a.tokenWs);
+    const t = await findTask(ctx, s, a.task);
+    if (t.done === a.done) return await taskSummary(ctx, s, t);
+    const board = s.boards.get(t.boardId)!;
+    const f: Record<string, unknown> = { done: a.done, completedAt: a.done ? Date.now() : null };
+    const ops: Op[] = [];
+    if (a.done && board.completionListId && board.completionListId !== t.listId) {
+      f.listId = board.completionListId;
+      f.order = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((x) => x.listId === board.completionListId).length;
+    }
+    ops.push({ c: "tasks", id: t.cid, op: "put", f }, { c: "activity", id: uid("a"), op: "put", f: { taskId: t.cid, text: a.done ? "marked this complete" : "reopened this task" } });
+    await apply(ctx, a.userId, ops, a.source);
+    return await taskSummary(ctx, s, (await ctx.db.get(t._id))!);
+  },
+});
+
+export const addComment = internalMutation({
+  args: { userId: v.id("users"), workspace: ws, tokenWs: ws, source: v.string(), task: v.string(), body: v.string() },
+  handler: async (ctx, a) => {
+    const s = await writeScope(ctx, a.userId, a.workspace, a.tokenWs);
+    const t = await findTask(ctx, s, a.task);
+    const body = a.body.trim().slice(0, 20000);
+    if (!body) throw new ConvexError("The comment is empty.");
+    const board = s.boards.get(t.boardId)!;
+    // Mentions notify like in the app: @First for people who can see this board.
+    const members = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", s.wsId)).take(1000);
+    const mentioned: string[] = [];
+    for (const m of members) {
+      if (board.visibility === "private" && !board.memberIds.includes(m.userId)) continue;
+      const u = await ctx.db.get(m.userId);
+      const first = (u?.name ?? "").split(" ")[0];
+      if (first && new RegExp("@" + first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(body)) mentioned.push(m.userId);
+    }
+    const followers = [...new Set([...t.followers, a.userId])];
+    const cid = uid("c");
+    const ops: Op[] = [
+      { c: "comments", id: cid, op: "put", f: { taskId: t.cid, body } },
+      { c: "tasks", id: t.cid, op: "put", f: { followers } },
+      ...(await notifyOps(ctx, s, t, mentioned, "mention", "mentioned you on")),
+      ...(await notifyOps(ctx, s, t, followers.filter((id) => !mentioned.includes(id)), "comment", "commented on")),
+    ];
+    await apply(ctx, a.userId, ops, a.source);
+    return { task: t.key, comment_id: cid, posted: true };
+  },
+});
+
+/* For the REST API: day-to-day helpers that read the current time from the caller. */
+export const today = internalQuery({
+  args: { userId: v.id("users"), tokenWs: v.string(), now: v.number() },
+  handler: async (ctx, { userId, tokenWs, now }) => {
+    const s = await scopeFor(ctx, userId, tokenWs);
+    return todayInZone(s.ws.timezone, now);
+  },
+});

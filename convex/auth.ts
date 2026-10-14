@@ -1,6 +1,27 @@
 import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
+import { Email } from "@convex-dev/auth/providers/Email";
 import { ConvexError } from "convex/values";
+import { sendEmail } from "./lib/email";
+import { resetCodeEmail } from "./lib/emailTemplates";
+import { issueVerification } from "./emails";
+
+const RESET_MINUTES = 15;
+
+/** "Forgot password": an 8-digit code by email; the reset-verification flow signs other sessions out. */
+const PasswordReset = Email({
+  id: "password-reset",
+  maxAge: RESET_MINUTES * 60,
+  async generateVerificationToken() {
+    const bytes = new Uint32Array(1);
+    crypto.getRandomValues(bytes);
+    return String(bytes[0] % 100_000_000).padStart(8, "0");
+  },
+  async sendVerificationRequest({ identifier, token }) {
+    const res = await sendEmail({ to: identifier, ...resetCodeEmail({ code: token, minutes: RESET_MINUTES }), tags: { kind: "reset" } });
+    if (!res.ok) throw new ConvexError("We couldn't send the reset email. Try again in a minute.");
+  },
+});
 
 const AVATAR_TINTS = ["orange", "teal", "lavender", "amber", "blue", "pink"];
 
@@ -24,6 +45,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
           throw new ConvexError("Use 8 or more characters, with at least one letter and one number.");
         }
       },
+      reset: PasswordReset,
     }),
   ],
   callbacks: {
@@ -38,6 +60,8 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         prefs: { sidebarCollapsed: false, notify: { assigned: true, mentions: true, comments: true, deadlines: true } },
         currentWorkspaceId: null,
       });
+      // Confirm-your-email message; the app shows a banner until the link is used.
+      await issueVerification(ctx as never, userId);
     },
   },
 });

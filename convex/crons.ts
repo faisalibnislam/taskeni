@@ -6,4 +6,14 @@ const crons = cronJobs();
 // Recurring work: keep a week of upcoming occurrences on every board.
 crons.interval("materialize recurring series", { hours: 1 }, internal.jobs.runSchedules, {});
 
+// Daily digest emails go out at 8:00 in each person's time zone.
+crons.cron("daily digest", "0 * * * *", internal.emails.planDigests, {});
+
+// "Due date passed" automations.
+crons.cron("due date automations", "5 * * * *", internal.automations.dueSweep, {});
+
+// Trash older than 30 days, unreferenced files, and old webhook logs.
+crons.cron("purge trash and files", "30 3 * * *", internal.platform.purge, {});
+crons.cron("prune webhook deliveries", "45 3 * * *", internal.webhooks.pruneDeliveries, {});
+
 export default crons;

@@ -1,0 +1,185 @@
+import { ConvexError, v } from "convex/values";
+import { httpAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import type { ActionCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { requireRole, requireViewer } from "./lib/viewer";
+import { randomToken, sha256Hex } from "./lib/random";
+import { limits } from "./lib/limits";
+
+/*
+ * Public REST API v1 with personal access tokens.
+ *
+ * Tokens: "tk_…", shown once, stored as SHA-256, scoped to one workspace and to read or write,
+ * revocable, rate-limited per token. Requests: `Authorization: Bearer tk_…`.
+ *
+ *   GET    /api/v1/me
+ *   GET    /api/v1/boards
+ *   GET    /api/v1/boards/:board/summary
+ *   GET    /api/v1/tasks?mine=1&due=today|week|overdue&board=…&q=search
+ *   GET    /api/v1/tasks/:task               (:task is a key like TSK-12 or an id)
+ *   POST   /api/v1/tasks                     { board, list?, title, description?, assignees?, due_date?, due_time?, priority?, labels? }
+ *   PATCH  /api/v1/tasks/:task               { title?, description?, assignees?, due_date?, due_time?, priority?, labels?, done?, list?, board? }
+ *   POST   /api/v1/tasks/:task/comments      { body }
+ *
+ * Every call runs through convex/agent.ts — the same permission checks as the web app.
+ */
+
+/* ───────── token management (Settings → Account → API tokens) ───────── */
+
+export const listTokens = query({
+  args: {},
+  handler: async (ctx) => {
+    const me = await requireViewer(ctx);
+    const rows = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(100);
+    return rows
+      .filter((r) => !r.revokedAt)
+      .map((r) => ({ id: r._id, name: r.name, wsId: r.wsId, scope: r.scope, prefix: r.prefix, createdAt: r.createdAt, lastUsedAt: r.lastUsedAt ?? null }));
+  },
+});
+
+export const createToken = mutation({
+  args: { wsId: v.string(), name: v.string(), scope: v.union(v.literal("read"), v.literal("write")) },
+  handler: async (ctx, { wsId, name, scope }) => {
+    const me = await requireViewer(ctx);
+    await requireRole(ctx, wsId, me.userId);
+    const mine = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(101);
+    if (mine.filter((t) => !t.revokedAt).length >= 25) throw new ConvexError("You can have up to 25 API tokens. Revoke one first.");
+    const token = "tk_" + randomToken() + randomToken().slice(0, 8);
+    await ctx.db.insert("apiTokens", {
+      userId: me.userId, wsId, name: name.trim().slice(0, 80) || "API token", hash: await sha256Hex(token),
+      prefix: token.slice(0, 9), scope, createdAt: Date.now(),
+    });
+    return { token };
+  },
+});
+
+export const revokeToken = mutation({
+  args: { id: v.id("apiTokens") },
+  handler: async (ctx, { id }) => {
+    const me = await requireViewer(ctx);
+    const row = await ctx.db.get(id);
+    if (!row || row.userId !== me.userId) return null;
+    await ctx.db.patch(id, { revokedAt: Date.now() });
+    return null;
+  },
+});
+
+export const authenticate = internalMutation({
+  args: { hash: v.string() },
+  handler: async (ctx, { hash }) => {
+    const row = await ctx.db.query("apiTokens").withIndex("by_hash", (q) => q.eq("hash", hash)).unique();
+    if (!row || row.revokedAt) return null;
+    const user = await ctx.db.get(row.userId);
+    if (!user || user.deleted) return null;
+    const member = await ctx.db.query("members").withIndex("by_ws_and_user", (q) => q.eq("wsId", row.wsId).eq("userId", row.userId)).unique();
+    if (!member) return null;
+    if (!row.lastUsedAt || Date.now() - row.lastUsedAt > 60_000) await ctx.db.patch(row._id, { lastUsedAt: Date.now() });
+    return { tokenId: row._id as string, userId: row.userId, wsId: row.wsId, scope: row.scope };
+  },
+});
+
+export const me = internalQuery({
+  args: { userId: v.id("users"), wsId: v.string() },
+  handler: async (ctx, { userId, wsId }) => {
+    const u = await ctx.db.get(userId);
+    const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", wsId)).unique();
+    return { id: userId, name: u?.name ?? "", email: u?.email ?? "", workspace: ws ? { id: ws.cid, name: ws.name } : null };
+  },
+});
+
+/* ───────── HTTP ───────── */
+
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra } });
+const fail = (status: number, message: string, extra?: Record<string, string>) => json({ error: { message } }, status, extra);
+
+type Auth = { tokenId: string; userId: Id<"users">; wsId: string; scope: "read" | "write" };
+
+async function auth(ctx: ActionCtx, req: Request): Promise<Auth | Response> {
+  const header = req.headers.get("authorization") || "";
+  const m = /^Bearer\s+(tk_[A-Za-z0-9_-]+)$/.exec(header.trim());
+  if (!m) return fail(401, "Send a personal access token: Authorization: Bearer tk_…", { "WWW-Authenticate": "Bearer" });
+  const who = await ctx.runMutation(internal.rest.authenticate, { hash: await sha256Hex(m[1]) });
+  if (!who) return fail(401, "That token is invalid or was revoked.", { "WWW-Authenticate": "Bearer" });
+  return who as Auth;
+}
+
+async function body(req: Request): Promise<Record<string, unknown>> {
+  try {
+    const b = await req.json();
+    if (b && typeof b === "object" && !Array.isArray(b)) return b as Record<string, unknown>;
+  } catch {
+    /* fall through */
+  }
+  throw new ConvexError("Send a JSON object body.");
+}
+
+const str = (x: unknown) => (typeof x === "string" ? x : undefined);
+const strs = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : undefined);
+const nstr = (x: unknown) => (x === null ? null : typeof x === "string" ? x : undefined);
+
+export const handle = httpAction(async (ctx, req) => {
+  const url = new URL(req.url);
+  const parts = url.pathname.replace(/^\/api\/v1\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  const who = await auth(ctx, req);
+  if (who instanceof Response) return who;
+  const write = req.method !== "GET";
+  if (write && who.scope !== "write") return fail(403, "This token is read-only.");
+  const rl = await limits.limit(ctx, write ? "apiWrite" : "apiRead", { key: who.tokenId });
+  if (!rl.ok) return fail(429, "Too many requests.", { "Retry-After": String(Math.ceil((rl.retryAfter ?? 1000) / 1000)) });
+  const base = { userId: who.userId, tokenWs: who.wsId };
+  try {
+    const [a, b, c] = parts;
+    if (req.method === "GET" && a === "me" && !b) return json(await ctx.runQuery(internal.rest.me, { userId: who.userId, wsId: who.wsId }));
+    if (req.method === "GET" && a === "boards" && !b) return json(await ctx.runQuery(internal.agent.listBoards, base));
+    if (req.method === "GET" && a === "boards" && b && c === "summary") return json(await ctx.runQuery(internal.agent.getBoardSummary, { ...base, board: b, now: Date.now() }));
+    if (a === "tasks" && !b) {
+      if (req.method === "GET") {
+        const q = url.searchParams.get("q");
+        if (q) return json(await ctx.runQuery(internal.agent.search, { ...base, query: q, limit: Number(url.searchParams.get("limit")) || 25 }));
+        const due = url.searchParams.get("due") ?? undefined;
+        return json(await ctx.runQuery(internal.agent.listMyTasks, {
+          ...base, due, board: url.searchParams.get("board") ?? undefined, includeDone: url.searchParams.get("include_done") === "1", now: Date.now(),
+        }));
+      }
+      if (req.method === "POST") {
+        const p = await body(req);
+        const created = await ctx.runMutation(internal.agent.createTask, {
+          ...base, source: "api", board: str(p.board) ?? "", list: str(p.list), title: str(p.title) ?? "",
+          description: str(p.description), assignees: strs(p.assignees), due_date: nstr(p.due_date), due_time: nstr(p.due_time),
+          priority: str(p.priority), labels: strs(p.labels),
+        });
+        return json(created, 201);
+      }
+    }
+    if (a === "tasks" && b && !c) {
+      if (req.method === "GET") return json(await ctx.runQuery(internal.agent.getTask, { ...base, task: b }));
+      if (req.method === "PATCH") {
+        const p = await body(req);
+        let out: unknown = null;
+        const fields = ["title", "description", "assignees", "due_date", "due_time", "priority", "labels"];
+        if (fields.some((k) => k in p)) {
+          out = await ctx.runMutation(internal.agent.updateTask, {
+            ...base, source: "api", task: b, title: str(p.title), description: str(p.description), assignees: strs(p.assignees),
+            due_date: "due_date" in p ? nstr(p.due_date) : undefined, due_time: "due_time" in p ? nstr(p.due_time) : undefined,
+            priority: str(p.priority), labels: strs(p.labels),
+          });
+        }
+        if (str(p.list)) out = await ctx.runMutation(internal.agent.moveTask, { ...base, source: "api", task: b, list: str(p.list)!, board: str(p.board) });
+        if (typeof p.done === "boolean") out = await ctx.runMutation(internal.agent.completeTask, { ...base, source: "api", task: b, done: p.done });
+        if (out === null) return fail(400, "Nothing to change.");
+        return json(out);
+      }
+    }
+    if (a === "tasks" && b && c === "comments" && req.method === "POST") {
+      const p = await body(req);
+      return json(await ctx.runMutation(internal.agent.addComment, { ...base, source: "api", task: b, body: str(p.body) ?? "" }), 201);
+    }
+    return fail(404, "No such endpoint. See /api/v1 in the Taskeni docs (Settings → Account → API tokens).");
+  } catch (e) {
+    const msg = e instanceof ConvexError ? (typeof e.data === "string" ? e.data : "Request failed.") : "Something went wrong.";
+    if (!(e instanceof ConvexError)) console.error(e);
+    return fail(e instanceof ConvexError ? (/^No (task|board|one)/.test(msg) ? 404 : 400) : 500, msg);
+  }
+});

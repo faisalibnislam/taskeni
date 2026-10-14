@@ -9,17 +9,41 @@
  */
 
 import type * as account from "../account.js";
+import type * as agent from "../agent.js";
+import type * as ai from "../ai.js";
 import type * as app from "../app.js";
 import type * as auth from "../auth.js";
+import type * as automations from "../automations.js";
 import type * as crons from "../crons.js";
+import type * as emails from "../emails.js";
+import type * as forms from "../forms.js";
+import type * as github from "../github.js";
 import type * as http from "../http.js";
+import type * as inbound from "../inbound.js";
 import type * as jobs from "../jobs.js";
+import type * as lib_automations from "../lib/automations.js";
+import type * as lib_email from "../lib/email.js";
+import type * as lib_emailTemplates from "../lib/emailTemplates.js";
+import type * as lib_gemini from "../lib/gemini.js";
+import type * as lib_limits from "../lib/limits.js";
+import type * as lib_notify from "../lib/notify.js";
+import type * as lib_outbox from "../lib/outbox.js";
 import type * as lib_random from "../lib/random.js";
+import type * as lib_reads from "../lib/reads.js";
 import type * as lib_scheduler from "../lib/scheduler.js";
+import type * as lib_service from "../lib/service.js";
 import type * as lib_time from "../lib/time.js";
 import type * as lib_totp from "../lib/totp.js";
 import type * as lib_viewer from "../lib/viewer.js";
+import type * as mcp from "../mcp.js";
+import type * as platform from "../platform.js";
+import type * as presence from "../presence.js";
+import type * as push from "../push.js";
+import type * as pushNode from "../pushNode.js";
+import type * as rest from "../rest.js";
+import type * as slack from "../slack.js";
 import type * as sync from "../sync.js";
+import type * as webhooks from "../webhooks.js";
 
 import type {
   ApiFromModules,
@@ -29,17 +53,41 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   account: typeof account;
+  agent: typeof agent;
+  ai: typeof ai;
   app: typeof app;
   auth: typeof auth;
+  automations: typeof automations;
   crons: typeof crons;
+  emails: typeof emails;
+  forms: typeof forms;
+  github: typeof github;
   http: typeof http;
+  inbound: typeof inbound;
   jobs: typeof jobs;
+  "lib/automations": typeof lib_automations;
+  "lib/email": typeof lib_email;
+  "lib/emailTemplates": typeof lib_emailTemplates;
+  "lib/gemini": typeof lib_gemini;
+  "lib/limits": typeof lib_limits;
+  "lib/notify": typeof lib_notify;
+  "lib/outbox": typeof lib_outbox;
   "lib/random": typeof lib_random;
+  "lib/reads": typeof lib_reads;
   "lib/scheduler": typeof lib_scheduler;
+  "lib/service": typeof lib_service;
   "lib/time": typeof lib_time;
   "lib/totp": typeof lib_totp;
   "lib/viewer": typeof lib_viewer;
+  mcp: typeof mcp;
+  platform: typeof platform;
+  presence: typeof presence;
+  push: typeof push;
+  pushNode: typeof pushNode;
+  rest: typeof rest;
+  slack: typeof slack;
   sync: typeof sync;
+  webhooks: typeof webhooks;
 }>;
 
 /**
@@ -68,4 +116,8 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  mcp: import("@convex-dev/mcp/_generated/component.js").ComponentApi<"mcp">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+  presence: import("@convex-dev/presence/_generated/component.js").ComponentApi<"presence">;
+};

@@ -60,7 +60,16 @@ export default defineSchema({
     totpEnabledAt: v.optional(v.number()),
     backupCodes: v.optional(v.array(v.string())), // sha-256 hashes, each usable once
     sessionsRevokedAt: v.optional(v.number()),
-  }).index("by_user", ["userId"]),
+    verifyTokenHash: v.optional(v.string()), // email verification link, sha-256
+    verifyExpiresAt: v.optional(v.number()),
+    icalTokenHash: v.optional(v.string()), // calendar feed URL secret, sha-256
+    unsubToken: v.optional(v.string()), // one-click unsubscribe from emails (only allows unsubscribing)
+    lastDigestDate: v.optional(v.string()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_ical", ["icalTokenHash"])
+    .index("by_verify", ["verifyTokenHash"])
+    .index("by_unsub", ["unsubToken"]),
 
   /* A session that belongs to a 2FA user stays locked until it has passed the second step. */
   sessionMfa: defineTable({
@@ -77,6 +86,10 @@ export default defineSchema({
     defaultVisibility: v.optional(v.string()),
     ownerId: v.string(),
     taskSeq: v.number(),
+    // AI helpers are off until an owner or admin turns them on (no workspace data leaves Convex before that).
+    ai: v.optional(v.object({ enabled: v.boolean(), monthlyTokenCap: v.optional(v.number()) })),
+    // Integrations settings, keyed by kind. Secrets live in `integrations`, never here.
+    githubAutoComplete: v.optional(v.boolean()),
   }).index("by_cid", ["cid"]),
 
   members: defineTable({
@@ -100,6 +113,8 @@ export default defineSchema({
     boardId: v.optional(v.union(v.string(), v.null())),
     sentAt: v.number(),
     expiresAt: v.number(),
+    emailStatus: v.optional(v.string()), // queued | sent | failed
+    emailError: v.optional(v.string()),
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])
@@ -124,9 +139,11 @@ export default defineSchema({
     templates: v.optional(v.any()),
     fields: v.optional(v.any()),
     createdAt: v.optional(v.number()),
+    inboundToken: v.optional(v.string()), // email-to-task address local part
   })
     .index("by_cid", ["cid"])
-    .index("by_ws", ["wsId"]),
+    .index("by_ws", ["wsId"])
+    .index("by_inbound", ["inboundToken"]),
 
   lists: defineTable({
     cid: v.string(),
@@ -177,11 +194,19 @@ export default defineSchema({
     blockedBy: v.optional(v.array(v.string())),
     reminder: v.optional(v.any()),
     remindedFor: v.optional(v.union(v.string(), v.null())),
+    prs: v.optional(v.any()), // linked GitHub pull requests [{ repo, number, title, url, state, merged, at }]
+    overdueFiredFor: v.optional(v.union(v.string(), v.null())), // automation "due date passed" bookkeeping
+    deletedAt: v.optional(v.union(v.number(), v.null())), // in Trash since; purged after 30 days
+    deletedBy: v.optional(v.union(v.string(), v.null())),
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])
     .index("by_board", ["boardId"])
-    .index("by_series", ["seriesId"]),
+    .index("by_series", ["seriesId"])
+    .index("by_ws_and_key", ["wsId", "key"])
+    .index("by_deleted", ["deletedAt"])
+    .searchIndex("search_title", { searchField: "title", filterFields: ["wsId"] })
+    .searchIndex("search_description", { searchField: "description", filterFields: ["wsId"] }),
 
   comments: defineTable({
     cid: v.string(),
@@ -193,10 +218,13 @@ export default defineSchema({
     createdAt: v.number(),
     editedAt: v.optional(v.union(v.number(), v.null())),
     reactions: v.optional(v.any()),
+    // Feedback pin on an image attachment: position in 0..1 of the image's width and height.
+    pin: v.optional(v.union(v.object({ attachmentId: v.string(), x: v.number(), y: v.number(), n: v.number(), resolved: v.boolean() }), v.null())),
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])
-    .index("by_task", ["taskId"]),
+    .index("by_task", ["taskId"])
+    .searchIndex("search_body", { searchField: "body", filterFields: ["wsId"] }),
 
   activity: defineTable({
     cid: v.string(),
@@ -243,4 +271,132 @@ export default defineSchema({
     .index("by_cid", ["cid"])
     .index("by_user", ["userId"])
     .index("by_task", ["taskId"]),
+
+  /* ───────── platform: tokens, integrations, automations ───────── */
+
+  /* Personal access tokens for the REST API and CLI MCP clients. Only the sha-256 is stored. */
+  apiTokens: defineTable({
+    userId: v.id("users"),
+    wsId: v.string(),
+    name: v.string(),
+    hash: v.string(),
+    prefix: v.string(), // first characters, to recognise a token in the list
+    scope: v.union(v.literal("read"), v.literal("write")),
+    createdAt: v.number(),
+    lastUsedAt: v.optional(v.number()),
+    revokedAt: v.optional(v.number()),
+  })
+    .index("by_hash", ["hash"])
+    .index("by_user", ["userId"]),
+
+  /* Outgoing webhooks per workspace, signed with HMAC-SHA256. */
+  webhooks: defineTable({
+    wsId: v.string(),
+    url: v.string(),
+    secret: v.string(),
+    events: v.array(v.string()),
+    active: v.boolean(),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  }).index("by_ws", ["wsId"]),
+
+  webhookDeliveries: defineTable({
+    wsId: v.string(),
+    webhookId: v.id("webhooks"),
+    event: v.string(),
+    payload: v.string(),
+    status: v.string(), // pending | ok | failed
+    attempts: v.number(),
+    responseCode: v.optional(v.number()),
+    lastError: v.optional(v.string()),
+    at: v.number(),
+  })
+    .index("by_webhook", ["webhookId"])
+    .index("by_ws", ["wsId"]),
+
+  /* Slack and GitHub connections. `secret` holds the bot token / webhook secret; never sent to clients. */
+  integrations: defineTable({
+    wsId: v.string(),
+    kind: v.union(v.literal("slack"), v.literal("github")),
+    secret: v.string(),
+    config: v.any(), // slack: { teamId, teamName, channelId, channelName, events[] } · github: { autoComplete }
+    createdBy: v.string(),
+    createdAt: v.number(),
+    externalId: v.optional(v.string()), // slack team id
+  })
+    .index("by_ws_and_kind", ["wsId", "kind"])
+    .index("by_external", ["externalId"]),
+
+  /* Short-lived state for "Add to Slack" installs (CSRF protection on the OAuth callback). */
+  oauthStates: defineTable({
+    state: v.string(),
+    kind: v.string(),
+    wsId: v.string(),
+    userId: v.id("users"),
+    expiresAt: v.number(),
+  }).index("by_state", ["state"]),
+
+  /* Board automation rules: one trigger, up to three actions. Rules never trigger other rules. */
+  automations: defineTable({
+    cid: v.string(),
+    wsId: v.string(),
+    boardId: v.string(),
+    name: v.string(),
+    enabled: v.boolean(),
+    trigger: v.any(), // { type: moved_to_list|created_in_list|label_added|due_passed|checklist_completed, listId?, labelId? }
+    actions: v.any(), // [{ type, ... }]
+    createdBy: v.string(),
+    createdAt: v.number(),
+    runs: v.optional(v.number()),
+    lastRunAt: v.optional(v.number()),
+    lastError: v.optional(v.union(v.string(), v.null())),
+  })
+    .index("by_cid", ["cid"])
+    .index("by_board", ["boardId"])
+    .index("by_ws", ["wsId"]),
+
+  /* Public request forms, one per board at most. */
+  forms: defineTable({
+    wsId: v.string(),
+    boardId: v.string(),
+    token: v.string(),
+    enabled: v.boolean(),
+    title: v.string(),
+    intro: v.string(),
+    listId: v.string(),
+    fieldIds: v.array(v.string()), // board custom fields shown on the form
+    createdBy: v.string(),
+  })
+    .index("by_token", ["token"])
+    .index("by_board", ["boardId"]),
+
+  /* Web Push subscriptions (one per browser). */
+  pushSubscriptions: defineTable({
+    userId: v.id("users"),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_endpoint", ["endpoint"]),
+
+  /* AI calls, for the per-workspace monthly cap. */
+  aiUsage: defineTable({
+    wsId: v.string(),
+    userId: v.string(),
+    month: v.string(), // YYYY-MM
+    feature: v.string(),
+    model: v.string(),
+    tokens: v.number(),
+    at: v.number(),
+  }).index("by_ws_and_month", ["wsId", "month"]),
+
+  /* Files removed from tasks wait here until no task references them, then leave storage. */
+  storageGc: defineTable({
+    storageId: v.id("_storage"),
+    wsId: v.string(),
+    at: v.number(),
+  }).index("by_at", ["at"]),
 });
+

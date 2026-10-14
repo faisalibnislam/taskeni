@@ -1,0 +1,207 @@
+import { ConvexError, v } from "convex/values";
+import { env, httpAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import { requireViewer, roleIn, workspaceByCid } from "./lib/viewer";
+import { randomToken, sha256Hex } from "./lib/random";
+import { scopeFor, searchTasks, taskSummary } from "./lib/reads";
+import { appUrl } from "./lib/email";
+import { buildCalendar, type CalendarEvent } from "../src/shared/ical";
+import { addDays, canSeeBoardWith, todayInZone, type Role } from "../src/shared/core";
+
+/* ───────── calendar subscription feed (iCal) ───────── */
+
+const siteUrl = () => (env.CONVEX_SITE_URL || "").replace(/\/$/, "");
+
+export const icalStatus = query({
+  args: {},
+  handler: async (ctx) => {
+    const me = await requireViewer(ctx);
+    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).unique();
+    return { enabled: !!row?.icalTokenHash };
+  },
+});
+
+/** Creates (or replaces) my secret feed URL. The URL is shown once; only its hash is stored. */
+export const createIcalFeed = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const me = await requireViewer(ctx);
+    const token = randomToken() + randomToken();
+    const hash = await sha256Hex(token);
+    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).unique();
+    if (row) await ctx.db.patch(row._id, { icalTokenHash: hash });
+    else await ctx.db.insert("userSecrets", { userId: me.userId, icalTokenHash: hash });
+    return { url: `${siteUrl()}/ical/${token}.ics` };
+  },
+});
+
+export const revokeIcalFeed = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const me = await requireViewer(ctx);
+    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).unique();
+    if (row) await ctx.db.patch(row._id, { icalTokenHash: undefined });
+    return null;
+  },
+});
+
+export const icalEvents = internalQuery({
+  args: { hash: v.string(), board: v.optional(v.string()), now: v.number() },
+  handler: async (ctx, { hash, board, now }) => {
+    const row = await ctx.db.query("userSecrets").withIndex("by_ical", (q) => q.eq("icalTokenHash", hash)).unique();
+    if (!row) return null;
+    const user = await ctx.db.get(row.userId);
+    if (!user || user.deleted) return null;
+    const events: CalendarEvent[] = [];
+    const memberships = await ctx.db.query("members").withIndex("by_user", (q) => q.eq("userId", user._id)).take(50);
+    for (const m of memberships) {
+      const ws = await workspaceByCid(ctx, m.wsId);
+      const boards = new Map((await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", m.wsId)).take(500))
+        .filter((b) => !b.archived && canSeeBoardWith(b, m.role as Role, user._id) && (!board || b.cid === board))
+        .map((b) => [b.cid, b]));
+      // Assigned to me, due from 60 days ago onwards (open or done, so calendars show completed work too).
+      const from = addDays(todayInZone(ws?.timezone, now), -60);
+      const tasks = await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", m.wsId)).take(8000);
+      for (const t of tasks) {
+        if (!t.dueDate || t.dueDate < from || t.deletedAt || t.archived || !t.assigneeIds.includes(user._id)) continue;
+        const b = boards.get(t.boardId);
+        if (!b) continue;
+        events.push({
+          uid: `${t.cid}@taskeni.app`,
+          title: `${t.key} ${t.title}`,
+          description: `${b.name}${t.description ? "\n\n" + t.description.slice(0, 2000) : ""}`,
+          url: appUrl(`/b/${t.boardId}/t/${t.cid}`),
+          date: t.dueDate,
+          time: t.dueTime ?? undefined,
+          timeZone: ws?.timezone ?? undefined,
+          durationMinutes: typeof t.estimate === "number" && t.estimate > 0 ? Math.min(480, t.estimate) : 30,
+          done: t.done,
+          updatedAt: t.updatedAt,
+        });
+      }
+    }
+    return { name: `Taskeni — ${user.name || "my tasks"}`, events };
+  },
+});
+
+export const icalFeed = httpAction(async (ctx, req) => {
+  const url = new URL(req.url);
+  const m = /^\/ical\/([A-Za-z0-9_-]{20,})\.ics$/.exec(url.pathname);
+  if (!m) return new Response("Not found", { status: 404 });
+  const data = await ctx.runQuery(internal.platform.icalEvents, { hash: await sha256Hex(m[1]), board: url.searchParams.get("board") ?? undefined, now: Date.now() });
+  if (!data) return new Response("Not found", { status: 404 });
+  return new Response(buildCalendar({ name: data.name, events: data.events, now: Date.now() }), {
+    headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=300", "Content-Disposition": 'inline; filename="taskeni.ics"' },
+  });
+});
+
+/* ───────── Trash (soft-deleted tasks, kept 30 days) ───────── */
+
+const TRASH_DAYS = 30;
+
+export const trash = query({
+  args: { wsId: v.string() },
+  handler: async (ctx, { wsId }) => {
+    const me = await requireViewer(ctx);
+    const s = await scopeFor(ctx, me.userId, wsId);
+    const rows = await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(8000);
+    const out = [];
+    for (const t of rows) {
+      if (!t.deletedAt || !s.boards.has(t.boardId)) continue;
+      const by = t.deletedBy ? await ctx.db.get(t.deletedBy as Id<"users">) : null;
+      out.push({ id: t.cid, key: t.key, title: t.title, board: s.boards.get(t.boardId)!.name, deletedAt: t.deletedAt, deletedBy: by?.name ?? "", purgeAt: t.deletedAt + TRASH_DAYS * 86400e3, files: t.attachments.length });
+    }
+    return out.sort((a, b) => b.deletedAt - a.deletedAt).slice(0, 300);
+  },
+});
+
+export const restore = mutation({
+  args: { taskId: v.string() },
+  handler: async (ctx, { taskId }) => {
+    const me = await requireViewer(ctx);
+    const t = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", taskId)).unique();
+    if (!t || !t.deletedAt) return null;
+    const s = await scopeFor(ctx, me.userId, t.wsId);
+    if (!s.boards.has(t.boardId)) throw new ConvexError("You don't have access to this board.");
+    // If its list was deleted meanwhile, it comes back to the board's first list.
+    const list = await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", t.listId)).unique();
+    const board = s.boards.get(t.boardId)!;
+    await ctx.db.patch(t._id, { deletedAt: null, deletedBy: null, ...(list ? {} : { listId: board.listOrder[0] ?? t.listId }) });
+    await ctx.db.insert("activity", { cid: "a_" + randomToken().slice(0, 12), wsId: t.wsId, boardId: t.boardId, taskId: t.cid, userId: me.userId, text: "restored this from Trash", at: Date.now() });
+    return null;
+  },
+});
+
+async function purgeTask(ctx: MutationCtx, t: Doc<"tasks">) {
+  for (const table of ["comments", "activity"] as const) {
+    const rows = await ctx.db.query(table).withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(4000);
+    for (const r of rows) await ctx.db.delete(r._id);
+  }
+  const notes = await ctx.db.query("notifications").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(4000);
+  for (const n of notes) await ctx.db.delete(n._id);
+  for (const a of t.attachments) if (a.storageId) await ctx.db.insert("storageGc", { storageId: a.storageId, wsId: t.wsId, at: Date.now() - TRASH_DAYS * 86400e3 });
+  await ctx.db.delete(t._id);
+}
+
+export const deleteForever = mutation({
+  args: { taskId: v.string() },
+  handler: async (ctx, { taskId }) => {
+    const me = await requireViewer(ctx);
+    const t = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", taskId)).unique();
+    if (!t || !t.deletedAt) return null;
+    const role = await roleIn(ctx, t.wsId, me.userId);
+    if (role !== "owner" && role !== "admin" && t.deletedBy !== me.userId) throw new ConvexError("Only an owner, an admin, or the person who deleted it can delete it forever.");
+    await purgeTask(ctx, t);
+    return null;
+  },
+});
+
+/** Daily: tasks in Trash for 30 days are purged; then files no task references leave storage. */
+export const purge = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - TRASH_DAYS * 86400e3;
+    const old = await ctx.db.query("tasks").withIndex("by_deleted", (q) => q.gt("deletedAt", 0).lt("deletedAt", cutoff)).take(200);
+    for (const t of old) await purgeTask(ctx, t);
+    // Files dropped from tasks: deleted once they've waited out the Trash window and nothing points at them.
+    const candidates = await ctx.db.query("storageGc").withIndex("by_at", (q) => q.lt("at", cutoff)).take(200);
+    const referenced = new Map<string, Set<string>>();
+    for (const c of candidates) {
+      if (!referenced.has(c.wsId)) {
+        const ids = new Set<string>();
+        for (const t of await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", c.wsId)).take(8000)) for (const a of t.attachments) if (a.storageId) ids.add(a.storageId);
+        referenced.set(c.wsId, ids);
+      }
+      if (!referenced.get(c.wsId)!.has(c.storageId) && (await ctx.db.system.get("_storage", c.storageId))) await ctx.storage.delete(c.storageId);
+      await ctx.db.delete(c._id);
+    }
+    if (old.length === 200 || candidates.length === 200) await ctx.scheduler.runAfter(0, internal.platform.purge, {});
+    return null;
+  },
+});
+
+/* ───────── server full-text search (tasks and comments) ───────── */
+
+export const search = query({
+  args: { wsId: v.string(), q: v.string() },
+  handler: async (ctx, { wsId, q }) => {
+    const me = await requireViewer(ctx);
+    const s = await scopeFor(ctx, me.userId, wsId);
+    const hits = await searchTasks(ctx, s, q, 30);
+    return await Promise.all(hits.map(async (h) => ({ ...(await taskSummary(ctx, s, h.task)), match: h.match, snippet: h.snippet, commentId: h.commentId ?? null })));
+  },
+});
+
+/** Which workspace a board belongs to, so links to another workspace's task can switch to it. */
+export const locateBoard = query({
+  args: { boardId: v.string() },
+  handler: async (ctx, { boardId }) => {
+    const me = await requireViewer(ctx);
+    const b = await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", boardId)).unique();
+    if (!b) return null;
+    const role = await roleIn(ctx, b.wsId, me.userId);
+    return role && canSeeBoardWith(b, role, me.userId) ? { wsId: b.wsId } : null;
+  },
+});

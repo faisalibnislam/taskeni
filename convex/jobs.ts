@@ -3,6 +3,7 @@ import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { materializeSeries } from "./lib/scheduler";
 import { uid } from "../src/shared/core";
+import { insertNotification } from "./lib/notify";
 
 /** Daily: top up every active recurring series to the look-ahead window. */
 export const runSchedules = internalMutation({
@@ -35,7 +36,7 @@ export const fireReminder = internalMutation({
       const user = await ctx.db.get(userId as never);
       const pref = (user as { prefs?: { notify?: { deadlines?: boolean } } } | null)?.prefs?.notify;
       if (pref && pref.deadlines === false) continue;
-      await ctx.db.insert("notifications", {
+      await insertNotification(ctx, {
         cid: uid("n"), userId, wsId: t.wsId, kind: "deadline", taskId: t.cid, boardId: t.boardId,
         actorId: null, text, at: now, read: false,
       });

@@ -78,13 +78,6 @@ describe("workspaces and tasks", () => {
     await expect(apply(member, [{ c: "lists", id: "l_s", op: "put", f: { boardId: "b_secret", name: "Applied" } }])).rejects.toThrow(/access/i);
   });
 
-  test("deleting a task removes its comments and history", async () => {
-    const { t, owner } = await setup();
-    await apply(owner, [task("t_1"), { c: "comments", id: "c_1", op: "put", f: { taskId: "t_1", body: "Hi" } }, { c: "activity", id: "a_1", op: "put", f: { taskId: "t_1", text: "created this task" } }]);
-    await apply(owner, [{ c: "tasks", id: "t_1", op: "del" }]);
-    const left = await t.run(async (ctx) => [(await ctx.db.query("comments").collect()).length, (await ctx.db.query("activity").collect()).length]);
-    expect(left).toEqual([0, 0]);
-  });
 });
 
 describe("comments", () => {
