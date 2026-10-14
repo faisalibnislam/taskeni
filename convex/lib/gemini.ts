@@ -30,8 +30,8 @@ export async function generateJson<T>(opts: { tier: "fast" | "main"; system: str
   if (!key) throw new ConvexError("AI isn't set up on this server yet.");
   const model = MODELS[opts.tier]();
   let res: Response;
-  try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+  const call = () =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
@@ -42,10 +42,19 @@ export async function generateJson<T>(opts: { tier: "fast" | "main"; system: str
           responseSchema: opts.schema,
           temperature: 0.2,
           maxOutputTokens: opts.maxOutputTokens ?? 2048,
+          // Short, structured answers: low thinking keeps latency down and the output budget for the answer.
+          thinkingConfig: { thinkingLevel: "low" },
         },
       }),
       signal: AbortSignal.timeout(opts.timeoutMs ?? 25_000),
     });
+  try {
+    res = await call();
+    // Free-tier keys are rate-limited per minute: one short retry smooths over a burst.
+    if (res.status === 429) {
+      await new Promise((r) => setTimeout(r, 1500));
+      res = await call();
+    }
   } catch {
     throw new ConvexError("The AI service didn't answer in time. Try again.");
   }
