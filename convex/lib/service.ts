@@ -12,6 +12,7 @@ import { internal } from "../_generated/api";
 import { addDays } from "../../src/shared/core";
 import { settledAtOf } from "./settled";
 import { assertGuestRoom, assertSeatFree } from "./plan";
+import { dropEmbedding, dropTaskEmbeddings, markDirty, requeueTask } from "./embed";
 import type { Role } from "../../src/shared/core";
 
 /*
@@ -41,7 +42,7 @@ export type AppEvent = {
   data?: Record<string, unknown>;
 };
 
-type Run = { me: Viewer; events: AppEvent[]; touchedSeries: Set<string> };
+type Run = { me: Viewer; events: AppEvent[]; touchedSeries: Set<string>; ai: Map<string, boolean> };
 
 type Fields = Record<string, unknown>;
 
@@ -377,7 +378,10 @@ async function applySeries(ctx: MutationCtx, me: Viewer, o: Op, touched: Set<str
   touched.add(o.id);
 }
 
-async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[]) {
+/** Work starts when a task is outside its board's first list (Reports → cycle time). */
+const startsWork = (board: Doc<"boards">, listId: string) => !!listId && board.listOrder.length > 0 && board.listOrder[0] !== listId;
+
+async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai: Map<string, boolean>) {
   const task = await byCid(ctx, "tasks", o.id);
   const now = Date.now();
   const base = task ? { wsId: task.wsId, boardId: task.boardId, taskId: task.cid, actorId: me.userId, at: now } : null;
@@ -386,6 +390,7 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[]) {
     await requireBoard(ctx, task.boardId, me.userId);
     // Deleting moves the task to Trash for 30 days (Settings → Data → Trash); a daily job purges it.
     await ctx.db.patch(task._id, { deletedAt: now, deletedBy: me.userId });
+    await dropTaskEmbeddings(ctx, task.cid);
     ev.push({ ...base!, type: "task.deleted" });
     return;
   }
@@ -395,6 +400,7 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[]) {
     if (!("boardId" in f)) return;
     await requireBoard(ctx, task.boardId, me.userId);
     await ctx.db.patch(task._id, { deletedAt: null, deletedBy: null });
+    await requeueTask(ctx, task.wsId, task.cid);
   }
   if (f.parentId && typeof f.parentId === "string") {
     // Subtasks stay on their parent's board.
@@ -445,22 +451,26 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[]) {
       reminder: f.reminder ?? null,
       remindedFor: nullable(f.remindedFor as string | null),
       settledAt: settledAtOf({ done: !!f.done, completedAt: nullable(f.completedAt as number | null), archived: !!f.archived, updatedAt: now }),
+      startedAt: startsWork(board, str(f.listId, 200)) ? now : null,
     });
+    await markDirty(ctx, board.wsId, "task", o.id, ai);
     if (f.reminder != null) await scheduleReminder(ctx, o.id);
     ev.push({ type: "task.created", wsId: board.wsId, boardId, taskId: o.id, actorId: me.userId, at: now, data: { listId: str(f.listId, 200) } });
     if (f.done) ev.push({ type: "task.completed", wsId: board.wsId, boardId, taskId: o.id, actorId: me.userId, at: now });
     return;
   }
-  await requireBoard(ctx, task.boardId, me.userId);
+  let { board } = await requireBoard(ctx, task.boardId, me.userId);
   if ("boardId" in f && f.boardId !== task.boardId) {
     // Moving a task to another board: the viewer needs that board too, and it must be in the same workspace.
-    const { board } = await requireBoard(ctx, String(f.boardId), me.userId);
+    ({ board } = await requireBoard(ctx, String(f.boardId), me.userId));
     if (board.wsId !== task.wsId) throw new ConvexError("Tasks can only move between boards in the same workspace.");
   }
   const changed = Object.keys(f).filter((k) => JSON.stringify(f[k]) !== JSON.stringify((task as Fields)[k] ?? null));
   if (!changed.length) return;
   const next = { ...task, ...f, updatedAt: now } as Doc<"tasks">;
-  await ctx.db.patch(task._id, { ...f, updatedAt: now, settledAt: settledAtOf(next) } as Partial<Doc<"tasks">>);
+  const started = !task.startedAt && (changed.includes("listId") || changed.includes("boardId")) && startsWork(board, next.listId) ? { startedAt: now } : {};
+  await ctx.db.patch(task._id, { ...f, updatedAt: now, settledAt: settledAtOf(next), ...started } as Partial<Doc<"tasks">>);
+  if (changed.includes("title") || changed.includes("description")) await markDirty(ctx, task.wsId, "task", task.cid, ai);
   if ("reminder" in f || "dueDate" in f || "dueTime" in f) await scheduleReminder(ctx, o.id);
   if ("attachments" in f) await collectRemovedFiles(ctx, task, f.attachments as Doc<"tasks">["attachments"]);
   emitTaskChanges(ev, base!, task, f, changed);
@@ -507,13 +517,14 @@ async function taskScope(ctx: MutationCtx, me: Viewer, taskCid: string) {
   return { task, role };
 }
 
-async function applyComment(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[]) {
+async function applyComment(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai: Map<string, boolean>) {
   const c = await byCid(ctx, "comments", o.id);
   if (o.op === "del") {
     if (!c) return;
     const { role } = await taskScope(ctx, me, c.taskId);
     if (c.authorId !== me.userId && !isManager(role)) throw new ConvexError("You can only delete your own comments.");
     await ctx.db.delete(c._id);
+    await dropEmbedding(ctx, c.cid);
     return;
   }
   if (!c) {
@@ -533,6 +544,7 @@ async function applyComment(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[])
       reactions: o.f?.reactions ?? {},
       pin: cleanPin(o.f?.pin, task),
     });
+    await markDirty(ctx, task.wsId, "comment", o.id, ai);
     ev.push({ type: "comment.created", wsId: task.wsId, boardId: task.boardId, taskId, actorId: me.userId, at: Date.now(), data: { commentId: o.id, body } });
     return;
   }
@@ -550,6 +562,7 @@ async function applyComment(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[])
     patch.editedAt = Date.now();
   }
   if (Object.keys(patch).length) await ctx.db.patch(c._id, patch as Partial<Doc<"comments">>);
+  if ("body" in patch && patch.body !== c.body) await markDirty(ctx, c.wsId, "comment", c.cid, ai);
 }
 
 async function applyActivity(ctx: MutationCtx, me: Viewer, o: Op) {
@@ -678,11 +691,12 @@ async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
     // Uploaded files leave storage on the next daily purge (back-dated so they don't wait out the Trash period).
     for (const a of t.attachments) if (a.storageId) await ctx.db.insert("storageGc", { storageId: a.storageId, wsId: t.wsId, at: 0 });
     await deleteTaskRows(ctx, t.cid);
+    await dropTaskEmbeddings(ctx, t.cid);
     await ctx.db.delete(t._id);
   }
   const lists = await ctx.db.query("lists").withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(1000);
   for (const l of lists) await ctx.db.delete(l._id);
-  for (const table of ["automations", "forms"] as const) {
+  for (const table of ["automations", "forms", "shareLinks"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(500);
     for (const r of rows) await ctx.db.delete(r._id);
   }
@@ -694,7 +708,7 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     await deleteBoardContents(ctx, b.cid);
     await ctx.db.delete(b._id);
   }
-  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks"] as const) {
+  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000);
     for (const r of rows) await ctx.db.delete(r._id);
   }
@@ -720,7 +734,7 @@ export type Op = { c: string; id: string; op: "put" | "del"; f?: Record<string, 
 /** Applies a batch of ops as `me`, then runs automations and queues outgoing events. */
 export async function applyOps(ctx: MutationCtx, me: Viewer, ops: Op[], opts: { source?: string } = {}) {
   if (ops.length > 2000) throw new ConvexError("Too many changes in one save.");
-  const run: Run = { me, events: [], touchedSeries: new Set() };
+  const run: Run = { me, events: [], touchedSeries: new Set(), ai: new Map() };
   for (const o of ops) {
     switch (o.c) {
       case "workspaces": await applyWorkspace(ctx, me, o); break;
@@ -729,8 +743,8 @@ export async function applyOps(ctx: MutationCtx, me: Viewer, ops: Op[], opts: { 
       case "boards": await applyBoard(ctx, me, o); break;
       case "lists": await applyList(ctx, me, o); break;
       case "series": await applySeries(ctx, me, o, run.touchedSeries); break;
-      case "tasks": await applyTask(ctx, me, o, run.events); break;
-      case "comments": await applyComment(ctx, me, o, run.events); break;
+      case "tasks": await applyTask(ctx, me, o, run.events, run.ai); break;
+      case "comments": await applyComment(ctx, me, o, run.events, run.ai); break;
       case "activity": await applyActivity(ctx, me, o); break;
       case "notifications": await applyNotification(ctx, me, o); break;
       case "invitations": await applyInvitation(ctx, me, o); break;

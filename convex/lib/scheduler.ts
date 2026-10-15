@@ -1,5 +1,6 @@
 import type { MutationCtx } from "../_generated/server";
 import { OPEN } from "./settled";
+import { markDirty } from "./embed";
 import { addDays, enumerateOccurrences, LOOKAHEAD_DAYS, todayInZone, uid, type RecurrenceRule } from "../../src/shared/core";
 
 type Template = {
@@ -60,7 +61,9 @@ export async function materializeSeries(ctx: MutationCtx, seriesCid: string): Pr
       followers: (tpl.assigneeIds || []).slice(),
       archived: false, createdAt: at, createdBy: s.createdBy, updatedAt: at,
       timeLogs: [], custom: {}, blockedBy: [], settledAt: OPEN,
+      startedAt: board.listOrder[0] && board.listOrder[0] !== listId ? at : null,
     });
+    await markDirty(ctx, board.wsId, "task", cid);
     await ctx.db.insert("activity", {
       cid: uid("a"), wsId: board.wsId, boardId: board.cid, taskId: cid,
       userId: s.createdBy || ws.ownerId, text: "generated this occurrence from the recurring schedule", at,

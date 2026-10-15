@@ -9,6 +9,11 @@ export const limits = new RateLimiter(components.rateLimiter, {
   formSubmitGlobal: { kind: "token bucket", rate: 200, period: HOUR, capacity: 50 },
   inboundEmail: { kind: "token bucket", rate: 60, period: HOUR, capacity: 20 },
   aiCall: { kind: "token bucket", rate: 30, period: MINUTE, capacity: 10 },
+  // Smart search queries (embedding the query costs no credits, so it's capped per person instead).
+  smartSearch: { kind: "token bucket", rate: 20, period: MINUTE, capacity: 8 },
+  // Client share link views: once per visitor session per link, and a ceiling per link.
+  shareViewVisitor: { kind: "fixed window", rate: 1, period: 12 * HOUR },
+  shareViewLink: { kind: "token bucket", rate: 120, period: HOUR, capacity: 30 },
   // The website's contact form and mail to support@ (convex/support.ts).
   contactForm: { kind: "token bucket", rate: 5, period: HOUR, capacity: 3 },
   contactGlobal: { kind: "token bucket", rate: 100, period: HOUR, capacity: 30 },

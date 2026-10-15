@@ -203,6 +203,9 @@ export default defineSchema({
     deletedAt: v.optional(v.union(v.number(), v.null())), // in Trash since; purged after 30 days
     deletedBy: v.optional(v.union(v.string(), v.null())),
     settledAt: v.optional(v.number()), // hot/cold index key, see convex/lib/settled.ts
+    // When work started: the first time the task left its board's first list (or was created
+    // outside it). Set by the service layer; Reports measure cycle time from here.
+    startedAt: v.optional(v.union(v.number(), v.null())),
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])
@@ -419,6 +422,50 @@ export default defineSchema({
     credits: v.optional(v.number()), // cost in AI credits (src/shared/plans.ts); old rows: tokens / 1000
     at: v.number(),
   }).index("by_ws_and_month", ["wsId", "month"]),
+
+  /* Read-only client share links for a board (/s/<token>). Only the token's sha-256 is stored. */
+  shareLinks: defineTable({
+    wsId: v.string(),
+    boardId: v.string(),
+    tokenHash: v.string(),
+    prefix: v.string(), // first characters of the token, to recognise a link in the list
+    createdBy: v.string(),
+    createdAt: v.number(),
+    expiresAt: v.union(v.number(), v.null()), // null = never
+    expired: v.optional(v.boolean()), // set by a scheduled job at expiresAt
+    showPeople: v.boolean(),
+    views: v.number(),
+    revokedAt: v.union(v.number(), v.null()),
+  })
+    .index("by_hash", ["tokenHash"])
+    .index("by_board", ["boardId"]),
+
+  /*
+   * Smart search: tasks (title + description) and comments waiting to be embedded, and their
+   * embeddings (Gemini, 768 dimensions). Kept only while a workspace's AI helpers are on.
+   */
+  embedQueue: defineTable({
+    wsId: v.string(),
+    kind: v.union(v.literal("task"), v.literal("comment")),
+    refId: v.string(), // task or comment cid
+    at: v.number(),
+  })
+    .index("by_ref", ["refId"])
+    .index("by_at", ["at"])
+    .index("by_ws", ["wsId"]),
+
+  embeddings: defineTable({
+    wsId: v.string(),
+    kind: v.union(v.literal("task"), v.literal("comment")),
+    refId: v.string(),
+    taskId: v.string(),
+    embedding: v.array(v.float64()),
+    at: v.number(),
+  })
+    .index("by_ref", ["refId"])
+    .index("by_task", ["taskId"])
+    .index("by_ws", ["wsId"])
+    .vectorIndex("by_embedding", { vectorField: "embedding", dimensions: 768, filterFields: ["wsId"] }),
 
   /* Files removed from tasks wait here until no task references them, then leave storage. */
   storageGc: defineTable({

@@ -12,5 +12,6 @@ export { TaskExtras, TaskMarkdown, CommentComposer } from './task/TaskExtras';
 export { SyncStatus } from './SyncStatus';
 export { HomeExtras } from './home/HomeExtras';
 export { Workload } from './people/Workload';
-export { ServerSearch } from './people/ServerSearch';
+export { ServerSearch, SmartResults } from './people/ServerSearch';
+export { Reports } from './reports/Reports';
 export { ProofImage, PinTag } from './task/ProofImage';

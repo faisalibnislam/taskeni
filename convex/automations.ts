@@ -6,6 +6,7 @@ import { requireBoard, requireViewer, roleIn, workspaceByCid } from "./lib/viewe
 import { ACTION_TYPES, TRIGGER_TYPES, runRuleSafely, type Action, type Trigger } from "./lib/automations";
 import { insertNotification } from "./lib/notify";
 import { settledAtOf } from "./lib/settled";
+import { markDirty } from "./lib/embed";
 import { planFor, requireFeature } from "./lib/plan";
 import { addDays, PRIORITIES, todayInZone, uid } from "../src/shared/core";
 
@@ -213,6 +214,7 @@ export const execute = internalMutation({
             const inList = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((t) => t.listId === a.listId);
             patch.listId = cur.listId = a.listId;
             patch.order = inList.length;
+            if (!task.startedAt && board.listOrder[0] !== a.listId) patch.startedAt = now;
             if (board.completionListId === a.listId && !cur.done) {
               patch.done = cur.done = true;
               patch.completedAt = now;
@@ -227,13 +229,16 @@ export const execute = internalMutation({
             did.push("marked it done");
           }
           break;
-        case "comment":
+        case "comment": {
+          const commentId = uid("c");
           await ctx.db.insert("comments", {
-            cid: uid("c"), wsId: task.wsId, boardId: task.boardId, taskId: task.cid, authorId: rule.createdBy,
+            cid: commentId, wsId: task.wsId, boardId: task.boardId, taskId: task.cid, authorId: rule.createdBy,
             body: a.text, createdAt: now, editedAt: null, reactions: {},
           });
+          await markDirty(ctx, task.wsId, "comment", commentId);
           did.push("posted a comment");
           break;
+        }
         case "notify": {
           const who = a.who === "assignees" ? cur.assigneeIds : a.who === "followers" ? cur.followers : a.who === "creator" ? [task.createdBy ?? ""] : [a.who];
           for (const userId of new Set(who.filter(Boolean))) toNotify.push({ userId, kind: "automation", text: a.text || `“${rule.name}” ran on this task` });

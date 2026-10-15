@@ -131,7 +131,7 @@ export default class TaskeniApp extends React.Component {
     if (!p.length) return { name: 'home' };
     if (p[0] === 'b') return { name: 'board', boardId: p[1], taskId: p[2] === 't' ? p[3] : null, view: q.get('view') || 'board' };
     if (p[0] === 'settings') return { name: 'settings', tab: p[1] || 'account' };
-    return ['home', 'boards', 'my', 'inbox', 'search', 'members', 'activity'].indexOf(p[0]) >= 0 ? { name: p[0] } : { name: 'home' };
+    return ['home', 'boards', 'my', 'inbox', 'search', 'members', 'activity', 'reports'].indexOf(p[0]) >= 0 ? { name: p[0] } : { name: 'home' };
   }
   go(h) {
     const target = h.startsWith('/') ? h : '/' + h;
@@ -1075,6 +1075,7 @@ export default class TaskeniApp extends React.Component {
         { label: 'Custom fields', icon: 'sliders-horizontal', onSelect: () => this.openCustomFields(b) },
         { label: 'Task templates' + ((b.templates || []).length ? ' (' + b.templates.length + ')' : ''), icon: 'layout-grid', onSelect: () => this.openTemplates(b) },
         { label: b.completionListId && S.lists[b.completionListId] ? 'Completion list: ' + S.lists[b.completionListId].name : 'Set a completion list', icon: 'circle-check', onSelect: () => this.openCompletionPicker(b) },
+        ...(T.roleOf(S, S.session.userId) !== 'guest' ? [{ label: 'Share with clients', icon: 'share-2', onSelect: () => this._fx && this._fx.open('share', { boardId: b.id }) }] : []),
         { label: 'Automations', icon: 'zap', onSelect: () => this._fx && this._fx.open('automations', { boardId: b.id }) },
         { label: 'Request form', icon: 'file-text', onSelect: () => this._fx && this._fx.open('form', { boardId: b.id }) },
         { label: 'Email to this board', icon: 'mail', onSelect: () => this._fx && this._fx.open('inbox', { boardId: b.id }) },
@@ -2751,6 +2752,7 @@ export default class TaskeniApp extends React.Component {
             { id: 'my', label: 'My tasks', icon: 'circle-check', count: myTasks.filter((t) => !t.done).length },
             { id: 'inbox', label: 'Notifications', icon: 'bell', count: unread },
             { id: 'activity', label: 'Team activity', icon: 'message-square' },
+            { id: 'reports', label: 'Reports', icon: 'chart-column' },
           ] },
           { title: 'Boards', items: navBoards.concat([{ id: 'boards', label: 'All boards', icon: 'layout-grid' }]) },
           { title: 'Workspace', items: [
@@ -2844,6 +2846,7 @@ export default class TaskeniApp extends React.Component {
         unread: unread || null,
         onInbox: () => this.go('/inbox'),
         onQuickAdd: () => this.openQuickAdd(),
+        onAssistant: () => this._fx && this._fx.open('assistant'),
         avatarTrigger: this.el('button', { type: 'button', style: { border: 'none', background: 'none', padding: 0, cursor: 'pointer', borderRadius: '50%' } }, this.el('Avatar', { name: me.name, color: me.color, size: 'md' })),
         profileMenu: this.profileItems(),
         mobileItems: [
@@ -2857,10 +2860,11 @@ export default class TaskeniApp extends React.Component {
         onMobileNav: (id) => {
           if (id === 'more') this.openDialog({
             kind: 'more', title: 'More', width: 380,
-            fields: [{ type: 'note', label: 'Members, settings, and search live here on small screens.' }],
+            fields: [{ type: 'note', label: 'Members, reports, settings, and search live here on small screens.' }],
             footerButtons: [
               { label: 'Members', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/members'); } },
               { label: 'Settings', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/settings/account'); } },
+              { label: 'Reports', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/reports'); } },
               { label: 'Search', variant: 'primary', onClick: () => { this.closeDialog(); this.go('/search'); } },
             ],
           });
@@ -2881,7 +2885,7 @@ export default class TaskeniApp extends React.Component {
         home: r.name === 'home', boards: r.name === 'boards',
         board: r.name === 'board' && canSee, noAccess: r.name === 'board' && !canSee,
         my: r.name === 'my', inbox: r.name === 'inbox', search: r.name === 'search', activity: r.name === 'activity',
-        members: r.name === 'members', settings: r.name === 'settings',
+        members: r.name === 'members', settings: r.name === 'settings', reports: r.name === 'reports',
       };
 
       if (!canSee && board) {
@@ -4146,7 +4150,7 @@ export default class TaskeniApp extends React.Component {
     const S = this.S; const r = this.state.route || {};
     if (!this.state.ready || !S) return 'Taskeni';
     if (S.session.onboarding) return 'Welcome · Taskeni';
-    const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Notifications', search: 'Search', members: 'Members', activity: 'Team activity', settings: 'Settings' };
+    const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Notifications', search: 'Search', members: 'Members', activity: 'Team activity', reports: 'Reports', settings: 'Settings' };
     if (r.name === 'board') {
       const b = S.boards[r.boardId];
       const t = r.taskId ? S.tasks[r.taskId] : null;

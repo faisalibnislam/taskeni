@@ -52,7 +52,11 @@ export const setEnabled = mutation({
     await requireRole(ctx, wsId, me.userId, ["owner", "admin"]);
     const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", wsId)).unique();
     if (!ws) return null;
+    const was = !!ws.ai?.enabled;
     await ctx.db.patch(ws._id, { ai: { enabled } });
+    // Smart search: index the workspace when AI comes on; forget every embedding when it goes off.
+    if (enabled && !was) await ctx.scheduler.runAfter(0, internal.smartSearch.backfill, { wsId, phase: "tasks", cursor: null });
+    if (!enabled && was) await ctx.scheduler.runAfter(0, internal.smartSearch.clearWorkspace, { wsId });
     return null;
   },
 });
@@ -78,7 +82,7 @@ export const recordUsage = internalMutation({
 });
 
 /** Throws unless AI is on for the workspace, under its cap, and the person is a member. */
-async function gate(ctx: QueryCtx, userId: Id<"users">, wsId: string, now: number): Promise<Scope> {
+export async function gate(ctx: QueryCtx, userId: Id<"users">, wsId: string, now: number): Promise<Scope> {
   const s = await scopeFor(ctx, userId, wsId);
   if (!aiConfigured()) throw new ConvexError("AI isn't set up on this server yet.");
   if (!s.ws.ai?.enabled) throw new ConvexError("AI helpers are off for this workspace. An owner or admin can turn them on in Settings → This workspace.");
@@ -86,7 +90,7 @@ async function gate(ctx: QueryCtx, userId: Id<"users">, wsId: string, now: numbe
   return s;
 }
 
-async function caller(ctx: ActionCtx) {
+export async function caller(ctx: ActionCtx) {
   const me = await ctx.runQuery(internal.account.viewerForAction, {});
   if (!me) throw new ConvexError("Sign in to continue.");
   const rl = await limits.limit(ctx, "aiCall", { key: me.userId });

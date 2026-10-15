@@ -21,8 +21,8 @@ This page explains what leaves Taskeni when someone uses an AI helper, so you ca
 - **Suggest steps**: the task's title, description, board name, and any checklist steps it already has.
 - **Find action items with AI**: the notes you pasted, the names of people who can see the board, the board's labels, and today's date.
 - **Summarise (weekly review)**: the review's counts and the titles of the tasks in it.
-- **Smart search**: task and comment text, turned into embeddings so search can compare meaning, and the words you search for.
-- **Ask Taskeni**: your question and the work it needs to answer it, limited to what you can see.
+- **Smart search**: task titles and descriptions and comment text, turned into embeddings so search can compare meaning, and the words you search for.
+- **Ask Taskeni**: your question and the work it needs to answer it, limited to what you can see: open and recently completed tasks (key, title, board, list, assignees, due date, labels, priority), the names of your boards, lists, and labels, and people's names. Descriptions, comments, and files aren't sent.
 
 ## Good to know
 

@@ -203,12 +203,24 @@ subs += [
      "      viewValue: ['list', 'table', 'timeline', 'calendar'].indexOf(r.view) >= 0 ? r.view : 'board',\n      viewOptions: [{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'table', label: 'Table' }, { value: 'calendar', label: 'Calendar' }, { value: 'timeline', label: 'Timeline' }],"),
     # Board menu: automations, intake form, email address, CSV.
     ("        { separator: true },\n        { label: 'Add list', icon: 'plus', onSelect: () => this.setUI({ addingList: true, newListName: '' }) },",
-     "        { label: 'Automations', icon: 'zap', onSelect: () => this._fx && this._fx.open('automations', { boardId: b.id }) },\n        { label: 'Request form', icon: 'file-text', onSelect: () => this._fx && this._fx.open('form', { boardId: b.id }) },\n        { label: 'Email to this board', icon: 'mail', onSelect: () => this._fx && this._fx.open('inbox', { boardId: b.id }) },\n        { label: 'Export CSV', icon: 'download', onSelect: () => this.exportCsv() },\n        { label: 'Import CSV', icon: 'upload', onSelect: () => this.importCsv(b.id) },\n        { separator: true },\n        { label: 'Add list', icon: 'plus', onSelect: () => this.setUI({ addingList: true, newListName: '' }) },"),
+     "        ...(T.roleOf(S, S.session.userId) !== 'guest' ? [{ label: 'Share with clients', icon: 'share-2', onSelect: () => this._fx && this._fx.open('share', { boardId: b.id }) }] : []),\n        { label: 'Automations', icon: 'zap', onSelect: () => this._fx && this._fx.open('automations', { boardId: b.id }) },\n        { label: 'Request form', icon: 'file-text', onSelect: () => this._fx && this._fx.open('form', { boardId: b.id }) },\n        { label: 'Email to this board', icon: 'mail', onSelect: () => this._fx && this._fx.open('inbox', { boardId: b.id }) },\n        { label: 'Export CSV', icon: 'download', onSelect: () => this.exportCsv() },\n        { label: 'Import CSV', icon: 'upload', onSelect: () => this.importCsv(b.id) },\n        { separator: true },\n        { label: 'Add list', icon: 'plus', onSelect: () => this.setUI({ addingList: true, newListName: '' }) },"),
 ]
 subs += [
     # Members → invitations: whether the invitation email went out.
     ("        expiry: i.status === 'pending' ? 'Expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : i.status === 'expired' ? 'Expired ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : 'Sent ' + T.fmtLong(T.toISO(new Date(i.sentAt))),",
      "        expiry: (i.status === 'pending' ? 'Expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : i.status === 'expired' ? 'Expired ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) : 'Sent ' + T.fmtLong(T.toISO(new Date(i.sentAt)))) + (i.status !== 'pending' ? '' : i.emailStatus === 'failed' ? ' · email not delivered' + (i.emailError ? ' (' + i.emailError + ')' : '') : i.emailStatus === 'sent' ? ' · email sent' : i.emailStatus === 'queued' ? ' · sending email…' : ''),"),
+]
+subs += [
+    # Reports (sidebar, route, mobile "More"), and Ask Taskeni from the top bar's sparkle button.
+    ("            { id: 'activity', label: 'Team activity', icon: 'message-square' },\n",
+     "            { id: 'activity', label: 'Team activity', icon: 'message-square' },\n            { id: 'reports', label: 'Reports', icon: 'chart-column' },\n"),
+    ("        members: r.name === 'members', settings: r.name === 'settings',",
+     "        members: r.name === 'members', settings: r.name === 'settings', reports: r.name === 'reports',"),
+    ("        onQuickAdd: () => this.openQuickAdd(),",
+     "        onQuickAdd: () => this.openQuickAdd(),\n        onAssistant: () => this._fx && this._fx.open('assistant'),"),
+    ("              { label: 'Search', variant: 'primary', onClick: () => { this.closeDialog(); this.go('/search'); } },",
+     "              { label: 'Reports', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/reports'); } },\n              { label: 'Search', variant: 'primary', onClick: () => { this.closeDialog(); this.go('/search'); } },"),
+    ("label: 'Members, settings, and search live here on small screens.' }", "label: 'Members, reports, settings, and search live here on small screens.' }"),
 ]
 for a, b in subs:
     if a not in text:

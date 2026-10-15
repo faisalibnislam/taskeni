@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { ServerSearch } from '../features';
+import { ServerSearch, SmartResults } from '../features';
 
 export default function ScrSearch({ v }) {
   return (
@@ -51,6 +51,7 @@ export default function ScrSearch({ v }) {
                   ))}
                 </div>
                 <ServerSearch v={v} />
+                <SmartResults v={v} />
               </div>
   );
 }

@@ -122,9 +122,13 @@ non-destructive writes; nothing can delete.
 | `convex/emails.ts`, `lib/email.ts`, `inbound.ts` | Email through Resend: invitations, verification, notifications, the daily digest, email-to-task, bounces. |
 | `convex/mcp.ts`, `agent.ts`, `rest.ts` | MCP server, the acting-user functions behind it, and the REST API. |
 | `convex/ai.ts`, `lib/gemini.ts` | Opt-in AI helpers with a per-workspace monthly cap. |
+| `convex/assistant.ts`, `lib/assistant.ts` | Ask Taskeni (⌘J): gathers the work the viewer can see, asks Gemini for an answer plus proposed changes, and validates every change server-side (never deletes or touches settings). The app applies accepted changes as one batch and one Undo (`features/assistant/`). |
+| `convex/smartSearch.ts`, `lib/embed.ts` | Smart search: writes mark tasks/comments dirty (`embedQueue`), a cron embeds them (`gemini-embedding-2`, 768 dims) into `embeddings` (vector index), only while AI is on; turning AI off deletes them. Queries re-check board visibility and skip keyword hits. |
+| `convex/reports.ts`, `src/shared/reports.ts` | Reports (Pro): cycle time from `tasks.startedAt` (set by the service layer when a task leaves its board's first list), throughput, overdue trend; read from the `by_ws_and_settledAt` index while the page is open. |
+| `convex/share.ts`, `src/app/(app)/s/[token]` | Client share links (Pro): hashed tokens, a public read-only board page (no descriptions, comments, files, or private boards), expiry, revoke, and view counts. |
 | `convex/platform.ts`, `forms.ts`, `push.ts`, `presence.ts` | iCal feed, Trash and storage cleanup, full-text search, request forms, Web Push, presence. |
 | `src/app-view/controller.jsx` | The app's state machine and view models, ported from the design prototype. |
-| `src/app-view/features/` | Everything added on top of the design's screens: shortcuts, palette, bulk actions, quick add, calendar, settings tabs, task extras, home review, workload. |
+| `src/app-view/features/` | Everything added on top of the design's screens: shortcuts, palette, bulk actions, quick add, calendar, settings tabs, task extras, home review, workload, Reports, Ask Taskeni, share dialog, smart results. |
 | `src/app-view/sync.js` | Client sync: builds the local store from queries, diffs edits into ops, replays unconfirmed ops. |
 | `src/shared/` | Pure logic shared by client and server (dates, recurrence, quick-add parser, Markdown, CSV, iCal, weekly review). |
 | `src/ds` | Design system components; `src/styles` holds tokens, the Pastel skin (light and dark), and tints. |

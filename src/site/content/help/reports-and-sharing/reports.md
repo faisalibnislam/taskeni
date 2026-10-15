@@ -19,6 +19,7 @@ Reports show how work is flowing: how long tasks take, how many get done, and wh
 
 ## Good to know
 
+- Reports only count boards you can open. Private boards you aren't on never appear.
 - Reports are included on Pro and Business. See [Plans and limits](/help/plans-and-billing/plans-and-limits).
 - The median shows a typical task. The 85th percentile shows how long the slower tasks take, which is useful for setting expectations.
 - For a quick weekly snapshot on any plan, use the **This week** review on Home. See [My tasks, Home, and workload](/help/planning-and-time/my-tasks-home-and-workload).

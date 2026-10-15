@@ -20,6 +20,8 @@ import { NativeBridge } from './NativeBridge';
 import { FileDrop } from './FileDrop';
 import { AutomationsDialog } from './board/Automations';
 import { FormDialog, InboxDialog } from './board/FormAndInbox';
+import { ShareDialog } from './board/ShareDialog';
+import { AssistantPanel } from './assistant/AssistantPanel';
 
 function ShortcutSheet({ onClose }) {
   const groups = [];
@@ -138,6 +140,7 @@ export function GlobalLayer({ app }) {
     const r = app.state.route || {};
     switch (id) {
       case 'palette': setOverlay({ kind: 'palette' }); return true;
+      case 'assistant': setOverlay({ kind: 'assistant' }); return true;
       case 'search': app.go('/search'); setTimeout(() => document.querySelector('main input[type="search"], main input')?.focus(), 50); return true;
       case 'help': setOverlay({ kind: 'help' }); return true;
       case 'undo': app.undoLast(); return true;
@@ -188,12 +191,14 @@ export function GlobalLayer({ app }) {
         if (selected.length && !isTypingTarget(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); setSelected([]); return; }
         return; // the controller handles the rest of the Escape layers
       }
+      // ⌘J again closes Ask Taskeni.
+      if (overlay && overlay.kind === 'assistant' && (e.metaKey || e.ctrlKey) && !e.altKey && (e.key || '').toLowerCase() === 'j') { e.preventDefault(); e.stopImmediatePropagation(); setOverlay(null); return; }
       if (overlay) return;
       const typing = isTypingTarget(e.target);
       const id = matcher.feed(e);
       if (!id || id === 'pending') return;
-      if (typing && id !== 'palette') return;
-      if (app.state.dialog && id !== 'palette') return;
+      if (typing && id !== 'palette' && id !== 'assistant') return;
+      if (app.state.dialog && id !== 'palette' && id !== 'assistant') return;
       if (id === 'undo' && typing) return;
       if (run(id)) { e.preventDefault(); e.stopImmediatePropagation(); }
     };
@@ -259,6 +264,8 @@ export function GlobalLayer({ app }) {
       { id: 'a:inbox', label: 'Open notifications', icon: 'bell', keys: ['g i'], run: () => app.go('/inbox') },
       { id: 'a:boards', label: 'Go to board…', icon: 'columns-3', keywords: 'boards', keys: ['g b'], run: () => app.go('/boards') },
       { id: 'a:settings', label: 'Open settings', icon: 'settings', keys: ['g s'], run: () => app.go('/settings') },
+      { id: 'a:ask', label: 'Ask Taskeni', icon: 'sparkles', keywords: 'assistant ai ask', keys: ['mod+j'], run: () => setOverlay({ kind: 'assistant' }) },
+      { id: 'a:reports', label: 'Open Reports', icon: 'chart-column', keywords: 'cycle time throughput overdue', run: () => app.go('/reports') },
       { id: 'a:help', label: 'Keyboard shortcuts', icon: 'keyboard', keys: ['?'], run: () => setOverlay({ kind: 'help' }) },
     ];
     if (T.length) {
@@ -297,6 +304,8 @@ export function GlobalLayer({ app }) {
       {overlay && overlay.kind === 'automations' ? <AutomationsDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
       {overlay && overlay.kind === 'form' ? <FormDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
       {overlay && overlay.kind === 'inbox' ? <InboxDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
+      {overlay && overlay.kind === 'share' ? <ShareDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
+      {overlay && overlay.kind === 'assistant' ? <AssistantPanel app={app} onClose={close} /> : null}
     </>
   );
 }

@@ -29,7 +29,7 @@ const PRECACHE = [
 ];
 
 // Routes that are not the app shell (separate pages), so they never stand in for it.
-const NON_APP_ROUTES = /^\/(signin|signup|invite|api|oauth|auth|mcp|\.well-known)(\/|$)/;
+const NON_APP_ROUTES = /^\/(signin|signup|invite|f|s|api|oauth|auth|mcp|\.well-known)(\/|$)/;
 
 /* ---------- lifecycle ---------- */
 

@@ -53,6 +53,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Client share links: never indexed, and the token never leaks through Referer.
+        source: "/s/:token*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+      {
         // The service worker must always be fresh so app updates reach installed copies.
         source: "/sw.js",
         headers: [

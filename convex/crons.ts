@@ -12,6 +12,9 @@ crons.cron("daily digest", "0 * * * *", internal.emails.planDigests, {});
 // "Due date passed" automations.
 crons.cron("due date automations", "5 * * * *", internal.automations.dueSweep, {});
 
+// Smart search: embed tasks and comments changed since the last run (only workspaces with AI on).
+crons.interval("embed changed tasks and comments", { minutes: 2 }, internal.smartSearch.processQueue, {});
+
 // Trash older than 30 days, unreferenced files, and old webhook logs.
 crons.cron("purge trash and files", "30 3 * * *", internal.platform.purge, {});
 crons.cron("prune webhook deliveries", "45 3 * * *", internal.webhooks.pruneDeliveries, {});
