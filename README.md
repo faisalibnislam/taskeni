@@ -66,7 +66,7 @@ npm run build
 | `EMAIL_FROM` | Sender, e.g. `Taskeni <hello@taskeni.app>` once the domain is verified |
 | `EMAIL_DEV_TO` | While testing: every email goes to this one inbox (real recipient in the subject) |
 | `EMAIL_DEV_LOG` | `1` writes email text (reset codes) to the Convex logs; local only |
-| `INBOUND_EMAIL_DOMAIN` | Board addresses, e.g. `in.taskeni.app` |
+| `INBOUND_EMAIL_DOMAIN` | Board addresses, e.g. `taskeni.app` (`b-…@taskeni.app`) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_MODEL_FAST` | AI helpers (defaults `gemini-3.8-flash` / `gemini-3.5-flash-lite`) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push (created by `npm run env:sync`) |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` | The Slack app |
@@ -75,9 +75,10 @@ Every integration is optional; without its settings the feature says it isn't co
 
 ### Email (Resend)
 
-Domains: `taskeni.app` sends, `in.taskeni.app` receives (MX on the subdomain only, so the root
-domain's mail is untouched). After the DNS records from Resend are in place and verified, set
-`EMAIL_FROM` to an address on `taskeni.app`, add a Resend webhook to
+One Resend domain, `taskeni.app`, both sends (`hello@taskeni.app`) and receives: the root MX
+points to Resend, so all mail to `@taskeni.app` arrives there and Taskeni keeps only board
+addresses (`b-…@taskeni.app`). A regular mailbox provider on taskeni.app would need inbound moved
+to a subdomain. DNS is at Namecheap (Custom MX mode). Setup: add a Resend webhook to
 `https://<deployment>.convex.site/resend/webhook` for `email.received`, `email.bounced`,
 `email.failed`, `email.complained`, and `email.suppressed`, and put its signing secret in
 `RESEND_WEBHOOK_SECRET`. The Resend account also receives mail for other domains; the handler
