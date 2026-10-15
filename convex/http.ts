@@ -6,6 +6,7 @@ import { icalFeed } from "./platform";
 import { webhook as githubWebhook } from "./github";
 import { events as slackEvents, interactivity as slackInteractivity, oauthCallback as slackOAuth } from "./slack";
 import { webhook as resendWebhook } from "./inbound";
+import { contact } from "./support";
 
 const http = httpRouter();
 
@@ -25,6 +26,9 @@ http.route({ path: "/github/webhook", method: "POST", handler: githubWebhook });
 http.route({ path: "/slack/oauth", method: "GET", handler: slackOAuth });
 http.route({ path: "/slack/events", method: "POST", handler: slackEvents });
 http.route({ path: "/slack/interactivity", method: "POST", handler: slackInteractivity });
+
+// The website's contact form (taskeni.app/contact).
+for (const method of ["POST", "OPTIONS"] as const) http.route({ path: "/contact", method, handler: contact });
 
 // Resend: inbound email-to-task and delivery events.
 http.route({ path: "/resend/webhook", method: "POST", handler: resendWebhook });

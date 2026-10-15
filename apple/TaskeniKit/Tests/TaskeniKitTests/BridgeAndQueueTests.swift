@@ -1,0 +1,162 @@
+import Foundation
+import Testing
+@testable import TaskeniKit
+
+@Suite("Web bridge")
+struct BridgeTests {
+    @Test func parsesLink() {
+        let m = BridgeMessage(body: [
+            "type": "link", "token": "tk_abc123", "apiBase": "https://intent-heron-742.convex.site/",
+            "workspaceId": "ws_1", "workspaceName": "Airly", "userName": "Priya",
+        ] as [String: Any])
+        guard case .link(let l) = m else { Issue.record("not a link"); return }
+        #expect(l.token == "tk_abc123")
+        #expect(l.apiBase.absoluteString == "https://intent-heron-742.convex.site")
+        #expect(l.workspaceId == "ws_1")
+        #expect(l.workspaceName == "Airly")
+    }
+
+    @Test func rejectsBadLinks() {
+        #expect(BridgeMessage(body: ["type": "link", "token": "nope", "apiBase": "https://x.site", "workspaceId": "w"]) == nil)
+        #expect(BridgeMessage(body: ["type": "link", "token": "tk_a", "apiBase": "http://evil.example", "workspaceId": "w"]) == nil)
+        #expect(BridgeMessage(body: ["type": "link", "token": "tk_a", "apiBase": "https://x.site"]) == nil)
+        #expect(BridgeMessage(body: ["type": "link", "token": "tk_a", "apiBase": "http://127.0.0.1:3213", "workspaceId": "w"]) != nil)
+        #expect(BridgeMessage(body: ["type": "mystery"]) == nil)
+        #expect(BridgeMessage(body: 42) == nil)
+    }
+
+    @Test func parsesTimerBadgeUnlinked() {
+        let started = BridgeMessage(body: ["type": "timer", "state": "started", "taskKey": "TSK-12", "taskTitle": "Write brief",
+                                           "boardName": "Design", "startedAt": NSNumber(value: 1_760_000_000_000.0)] as [String: Any])
+        #expect(started == .timerStarted(TimerInfo(taskKey: "TSK-12", taskTitle: "Write brief", boardName: "Design",
+                                                   startedAt: Date(timeIntervalSince1970: 1_760_000_000))))
+        #expect(BridgeMessage(body: ["type": "timer", "state": "stopped", "taskKey": "TSK-12"]) == .timerStopped(taskKey: "TSK-12"))
+        #expect(BridgeMessage(body: ["type": "badge", "count": NSNumber(value: 3)] as [String: Any]) == .badge(3))
+        #expect(BridgeMessage(body: ["type": "badge", "count": NSNumber(value: -2)] as [String: Any]) == .badge(0))
+        #expect(BridgeMessage(body: #"{"type":"unlinked"}"#) == .unlinked)
+    }
+
+    @Test func scripts() {
+        let s = NativeBridge.bootstrapScript(platform: .ios, deviceId: "D-1", deviceName: "Priya's \"iPhone\"", linkedWorkspaceId: nil)
+        #expect(s.hasPrefix("window.TaskeniNative = Object.freeze({"))
+        #expect(s.contains(#""platform":"ios""#))
+        #expect(s.contains(#""linkedWorkspaceId":null"#))
+        #expect(s.contains(#"Priya's \"iPhone\""#))
+        #expect(NativeBridge.userAgentSuffix(.macos) == " TaskeniApp/1.0 (macOS)")
+        #expect(NativeBridge.userAgentSuffix(.ios) == " TaskeniApp/1.0 (iOS)")
+        #expect(NativeBridge.eventScript(.stopTimer(taskKey: "TSK-1")) ==
+                #"window.dispatchEvent(new CustomEvent("taskeni-native", { detail: {"taskKey":"TSK-1","type":"stopTimer"} }));"#)
+        #expect(NativeBridge.eventScript(.requestLink).contains(#"{"type":"requestLink"}"#))
+    }
+
+    @Test func pushPayload() {
+        let info: [AnyHashable: Any] = ["aps": ["category": "TASK"], "path": "/b/b_1/t/t_1", "taskKey": "TSK-12"]
+        #expect(PushPayload.path(from: info) == "/b/b_1/t/t_1")
+        #expect(PushPayload.taskKey(from: info) == "TSK-12")
+        #expect(PushPayload.path(from: ["path": "//evil.example"]) == nil)
+        #expect(PushPayload.path(from: ["path": "https://evil.example"]) == nil)
+    }
+}
+
+@Suite("Server config and links")
+struct ServerConfigTests {
+    @Test func internalHostsAndRoutes() {
+        let p = ServerConfig.production
+        #expect(p.isInternal(URL(string: "https://app.taskeni.app/b/x")!))
+        #expect(p.isInternal(URL(string: "https://intent-heron-742.convex.site/f/abc")!))
+        #expect(!p.isInternal(URL(string: "https://github.com/x")!))
+        #expect(p.isInternal(URL(string: "blob:https://app.taskeni.app/123")!))
+        #expect(p.taskURL(boardId: "b_1", taskId: "t_1").absoluteString == "https://app.taskeni.app/b/b_1/t/t_1")
+        #expect(ServerConfig.localDev.isInternal(URL(string: "http://127.0.0.1:3100/")!))
+        #expect(p.isAppOrigin(URL(string: "https://app.taskeni.app:443/settings")!))
+        #expect(!p.isAppOrigin(URL(string: "https://evil.example/")!))
+        #expect(ServerConfig.parseBaseURL("app.example.com/")?.absoluteString == "https://app.example.com")
+        #expect(ServerConfig.parseBaseURL("ftp://x") == nil)
+    }
+
+    @Test func linkStoresAPIBaseForOrigin() throws {
+        let defaults = UserDefaults(suiteName: "taskeni-tests-\(UUID().uuidString)")!
+        let prefs = Preferences(defaults: defaults)
+        let info = LinkInfo(apiBase: URL(string: "https://other.convex.site")!, workspaceId: "ws_1", workspaceName: "Airly", userName: "Priya")
+        prefs.setLink(info, for: ServerConfig.production.appURL)
+        #expect(prefs.server.apiURL.absoluteString == "https://other.convex.site")
+        #expect(prefs.linkInfo(for: ServerConfig.production.appURL)?.workspaceName == "Airly")
+        prefs.serverMode = .local
+        #expect(prefs.server.apiURL == ServerConfig.localDev.apiURL)
+    }
+
+    @Test func deepLinksRoundTrip() {
+        for link in [DeepLink.addTask(title: "Read this & that", description: "https://x.com/?a=1"), .openTask("TSK-4"), .openPath("/b/1/t/2"), .quickAdd] {
+            #expect(DeepLink(url: link.url) == link)
+        }
+        #expect(DeepLink(url: URL(string: "taskeni://open?path=//evil")!) == nil)
+        #expect(DeepLink(url: URL(string: "https://x.com")!) == nil)
+    }
+
+    @Test func sharedContentDrafts() {
+        let a = SharedContent.draft(title: "Great article", text: nil, url: URL(string: "https://x.com/a"))
+        #expect(a.title == "Great article")
+        #expect(a.description == "https://x.com/a")
+        let b = SharedContent.draft(title: nil, text: "\nFirst line\nmore detail", url: nil)
+        #expect(b.title == "First line")
+        #expect(b.description == "more detail")
+        let c = SharedContent.draft(title: nil, text: nil, url: URL(string: "https://example.com/x"))
+        #expect(c.title == "Read example.com")
+    }
+}
+
+@Suite("Offline queue")
+struct OfflineQueueTests {
+    private func tempURL() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("taskeni-queue-\(UUID().uuidString).json")
+    }
+
+    private let task = """
+    {"id":"t_1","key":"TSK-7","title":"Ship","board":"B","board_id":"b_1","list":"","list_id":"l","assignees":[],"priority":"none","labels":[],"due_date":null,"due_time":null,"done":false}
+    """
+
+    @Test func persistsAndFlushes() async throws {
+        let url = tempURL()
+        let q = OfflineQueue(fileURL: url)
+        await q.enqueue("Ship tomorrow", boardID: "b_1", boardName: "B", today: "2026-10-14")
+        await q.enqueue("Call vendor", boardID: "b_1", boardName: "B", today: "2026-10-14")
+        // A second instance reads the same file.
+        let reopened = OfflineQueue(fileURL: url)
+        #expect(await reopened.all().count == 2)
+        #expect(await reopened.all().first?.title == "Ship")
+
+        let mock = MockTransport()
+        mock.responses = [(201, task, [:]), (201, task, [:])]
+        let api = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { try await mock($0) }
+        let result = await reopened.flush(using: api)
+        #expect(result.created.count == 2)
+        #expect(result.remaining == 0)
+        // "tomorrow" is relative to the day it was typed.
+        let body = try JSONSerialization.jsonObject(with: mock.requests[0].httpBody!) as? [String: Any]
+        #expect(body?["due_date"] as? String == "2026-10-15")
+    }
+
+    @Test func stopsWhenOfflineAndMarksRefusals() async {
+        let q = OfflineQueue(fileURL: tempURL())
+        await q.enqueue("A", boardID: "b_1", boardName: nil)
+        await q.enqueue("B", boardID: "gone", boardName: nil)
+
+        let offline = MockTransport()
+        offline.error = URLError(.notConnectedToInternet)
+        let api1 = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { try await offline($0) }
+        let r1 = await q.flush(using: api1)
+        #expect(r1.stoppedBy == .offline)
+        #expect(r1.remaining == 2)
+        #expect(offline.requests.count == 1)
+
+        let mock = MockTransport()
+        mock.responses = [(201, task, [:]), (404, #"{"error":{"message":"No board gone."}}"#, [:])]
+        let api2 = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { try await mock($0) }
+        let r2 = await q.flush(using: api2)
+        #expect(r2.created.count == 1)
+        #expect(r2.failed == 1)
+        let left = await q.all()
+        #expect(left.count == 1)
+        #expect(left.first?.failure == "No board gone.")
+    }
+}

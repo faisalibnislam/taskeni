@@ -1,5 +1,14 @@
 import type { NextConfig } from "next";
 
+/*
+ * One project, two hosts. The marketing site (taskeni.app, and taskeni.localhost in development)
+ * is served from the internal /site/* routes; everything else is the app (app.taskeni.app).
+ * These are routing rules, applied before any function runs.
+ */
+const SITE_HOST = "(?:www\\.)?taskeni\\.app|taskeni\\.localhost";
+const onSite = [{ type: "host" as const, value: SITE_HOST }];
+const APP_URL = "https://app.taskeni.app";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -11,8 +20,28 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // Lets a second signed-in session run on 127.0.0.1 next to localhost during development.
-  allowedDevOrigins: ["127.0.0.1"],
+  // Lets a second signed-in session run on 127.0.0.1 next to localhost during development, and the
+  // marketing site run on taskeni.localhost.
+  allowedDevOrigins: ["127.0.0.1", "taskeni.localhost"],
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", has: onSite, destination: "/site" },
+        // Static files (_next, brand, icons) stay where they are.
+        { source: "/:path((?!_next/|site(?:/|$)|brand/|icons/|og/).*)", has: onSite, destination: "/site/:path" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
+  async redirects() {
+    return [
+      { source: "/:path*", has: [{ type: "host", value: "www\\.taskeni\\.app" }], destination: "https://taskeni.app/:path*", permanent: true },
+      { source: "/:page(signin|signup)", has: onSite, destination: `${APP_URL}/:page`, permanent: false },
+      // The site's internal paths, reached on the app's host, go to the real site.
+      { source: "/site/:path*", has: [{ type: "host", value: "app\\.taskeni\\.app" }], destination: "https://taskeni.app/:path*", permanent: true },
+    ];
+  },
   // The agent consent page must never be framed (clickjacking on the Allow button).
   async headers() {
     return [

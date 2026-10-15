@@ -47,6 +47,7 @@ type Env = {
   readonly SLACK_CLIENT_ID: string | undefined;
   readonly SLACK_CLIENT_SECRET: string | undefined;
   readonly SLACK_SIGNING_SECRET: string | undefined;
+  readonly SUPPORT_EMAIL_TO: string | undefined;
   readonly VAPID_PRIVATE_KEY: string | undefined;
   readonly VAPID_PUBLIC_KEY: string | undefined;
   readonly VAPID_SUBJECT: string | undefined;

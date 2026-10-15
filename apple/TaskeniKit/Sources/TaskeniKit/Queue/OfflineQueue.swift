@@ -1,0 +1,128 @@
+import Foundation
+
+/// A task typed while offline (or while the server was unreachable), waiting to be sent.
+public struct PendingTask: Codable, Sendable, Identifiable, Equatable {
+    public var id: UUID
+    /// What the person typed (shown in the pending list; re-parsed strictly if a person/label fails).
+    public var line: String
+    public var boardID: String
+    public var boardName: String?
+    /// "YYYY-MM-DD" when it was typed, so "tomorrow" keeps meaning the day after that.
+    public var parsedOn: String
+    public var createdAt: Date
+    public var attempts: Int
+    /// Set when the server refused it (not a connectivity problem); the item stays until removed.
+    public var failure: String?
+
+    public init(id: UUID = UUID(), line: String, boardID: String, boardName: String?, parsedOn: String, createdAt: Date = Date()) {
+        self.id = id
+        self.line = line
+        self.boardID = boardID
+        self.boardName = boardName
+        self.parsedOn = parsedOn
+        self.createdAt = createdAt
+        self.attempts = 0
+        self.failure = nil
+    }
+
+    public var title: String {
+        QuickAdd.parse(line, context: QuickAddContext(today: parsedOn)).title
+    }
+}
+
+/// Persistent FIFO of pending quick-add tasks. Flushed when connectivity returns or on demand.
+public actor OfflineQueue {
+    public struct FlushResult: Sendable, Equatable {
+        public var created: [TaskSummary] = []
+        public var failed: Int = 0
+        public var remaining: Int = 0
+        /// Stopped early because the network or auth isn't working.
+        public var stoppedBy: APIError?
+    }
+
+    private let fileURL: URL
+    private var items: [PendingTask]
+
+    public init(fileURL: URL = SharedStore.directory.appendingPathComponent("pending-tasks.json")) {
+        self.fileURL = fileURL
+        if let data = try? Data(contentsOf: fileURL), let decoded = try? JSONDecoder().decode([PendingTask].self, from: data) {
+            items = decoded
+        } else {
+            items = []
+        }
+    }
+
+    public func all() -> [PendingTask] { items }
+
+    @discardableResult
+    public func enqueue(_ line: String, boardID: String, boardName: String?, today: String = QuickAdd.today()) -> PendingTask {
+        let item = PendingTask(line: line, boardID: boardID, boardName: boardName, parsedOn: today)
+        items.append(item)
+        save()
+        return item
+    }
+
+    public func remove(_ id: UUID) {
+        items.removeAll { $0.id == id }
+        save()
+    }
+
+    /// Clears a refused item's error so the next flush tries it again.
+    public func retry(_ id: UUID) {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        items[i].failure = nil
+        save()
+    }
+
+    /// Sends pending items in order. Connectivity/auth/rate-limit problems stop the flush and keep
+    /// the rest; a refusal (400/403/404) marks that item failed and moves on.
+    public func flush(using api: TaskeniAPI) async -> FlushResult {
+        var result = FlushResult()
+        for item in items where item.failure == nil {
+            do {
+                let outcome = try await QuickAddService.create(item.line, boardID: item.boardID, api: api, today: item.parsedOn)
+                result.created.append(outcome.task)
+                items.removeAll { $0.id == item.id }
+            } catch let error as APIError {
+                if let i = items.firstIndex(where: { $0.id == item.id }) { items[i].attempts += 1 }
+                switch error {
+                case .offline, .timedOut, .rateLimited, .unauthorized, .missingToken, .server, .invalidResponse, .invalidURL:
+                    result.stoppedBy = error
+                    save()
+                    result.remaining = items.count
+                    result.failed = items.filter { $0.failure != nil }.count
+                    return result
+                case .badRequest, .forbidden, .notFound:
+                    if let i = items.firstIndex(where: { $0.id == item.id }) { items[i].failure = error.localizedDescription }
+                }
+            } catch {
+                result.stoppedBy = .offline
+                break
+            }
+        }
+        save()
+        result.remaining = items.count
+        result.failed = items.filter { $0.failure != nil }.count
+        return result
+    }
+
+    private func save() {
+        do {
+            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(items).write(to: fileURL, options: [.atomic])
+        } catch {
+            // Best effort; the in-memory queue still works this session.
+        }
+    }
+}
+
+public extension APIError {
+    /// Errors where queueing for later makes sense.
+    var isConnectivity: Bool {
+        switch self {
+        case .offline, .timedOut, .rateLimited: return true
+        case .server(let status, _): return status >= 500
+        default: return false
+        }
+    }
+}

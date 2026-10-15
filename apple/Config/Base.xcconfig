@@ -1,0 +1,13 @@
+// Signing defaults that work without a paid Apple Developer account:
+// macOS builds are ad-hoc signed ("Sign to Run Locally"), iOS builds target the Simulator.
+// App Groups, the shared Keychain group, push and widget data sharing stay off.
+//
+// To enable them, copy Team.xcconfig.example to Team.xcconfig (git-ignored) and fill in your team.
+TASKENI_TEAM =
+TASKENI_SIGN_STYLE = Manual
+TASKENI_SIGN_IDENTITY = -
+TASKENI_APP_GROUP =
+TASKENI_KEYCHAIN_GROUP =
+TASKENI_ENTITLEMENTS_SUFFIX =
+
+#include? "Team.xcconfig"

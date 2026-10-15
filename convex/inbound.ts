@@ -129,13 +129,13 @@ export const attachFile = internalMutation({
   },
 });
 
-type Received = {
+export type Received = {
   from: string; subject: string; text: string | null; html: string | null;
   authentication?: { spf?: string; dkim?: string; dmarc?: string };
   attachments?: { id: string; filename: string; content_type?: string; size?: number; content_disposition?: string | null }[];
 };
 
-function htmlToText(html: string) {
+export function htmlToText(html: string) {
   return html
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, "")
     .replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|h\d|tr)>/gi, "\n")
@@ -207,6 +207,11 @@ export const webhook = httpAction(async (ctx, req) => {
     const domain = (env.INBOUND_EMAIL_DOMAIN || "").toLowerCase();
     const to = (Array.isArray(data.to) ? data.to : []).map((x) => parseAddress(String(x)));
     const mine = to.find((addr) => domain && addr.endsWith("@" + domain) && /^b-[a-z0-9]+@/.test(addr));
+    const support = to.find((addr) => domain && (addr === "support@" + domain || addr === "hello@" + domain));
+    if (!mine && support) {
+      await ctx.scheduler.runAfter(0, internal.support.forwardReceived, { emailId: String(data.email_id ?? data.id ?? ""), to: support });
+      return new Response("forwarding");
+    }
     if (!mine) return new Response("ignored"); // another domain on the same Resend account
     const token = mine.slice(2, mine.indexOf("@"));
     await ctx.scheduler.runAfter(0, internal.inbound.processEmail, { emailId: String(data.email_id ?? data.id ?? ""), token });

@@ -1,0 +1,173 @@
+import type { Metadata } from "next";
+import { CREDIT_USD, PLANS, PLAN_ORDER, TOPUP, type Plan } from "@/shared/plans";
+import { ButtonLink, CtaBand, Divider, Faq, Icon, JsonLd, PageHeader, Section, SectionHead, SIGNUP, SUPPORT_EMAIL, T } from "@/site/ui";
+
+export const metadata: Metadata = {
+  title: "Pricing",
+  description: "Taskeni is free for teams of up to 10. Pro is $6 and Business $12 per member a month, billed yearly, with AI credits included and top-ups at a fixed price.",
+  alternates: { canonical: "/pricing" },
+  openGraph: { title: "Taskeni pricing", url: "/pricing" },
+};
+
+const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
+const fmt = (n: number) => n.toLocaleString("en-US");
+const FILL: Record<string, string> = { free: "#FFFFFF", pro: "#FBE77C", business: "#1B1A14" };
+
+function PlanCard({ plan }: { plan: Plan }) {
+  const dark = plan.id === "business";
+  const ink = dark ? "#F5F4E9" : "#1B1A14";
+  const soft = dark ? "#CFCAB3" : "#5B5847";
+  return (
+    <article style={{ display: "flex", flexDirection: "column", gap: 18, padding: 28, borderRadius: 24, background: FILL[plan.id], color: ink, border: plan.id === "free" ? "1px solid rgba(27,26,20,.08)" : "none" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
+        <h2 style={{ margin: 0, font: "400 26px/1.1 var(--font-display)", letterSpacing: "-0.02em" }}>{plan.name}</h2>
+        {!plan.available ? <span style={{ padding: "4px 10px", borderRadius: 999, background: dark ? "#2A2921" : "rgba(255,255,255,.6)", font: "var(--weight-medium) 12px/1.3 var(--font-core)", color: ink }}>Coming soon</span> : null}
+      </div>
+      <p style={{ margin: 0, font: "var(--type-body-sm)", color: soft }}>{plan.tagline}</p>
+      <div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+          <span style={{ font: "300 52px/1 var(--font-display)", letterSpacing: "-0.03em" }}>{plan.priceYearly ? money(plan.priceYearly) : "$0"}</span>
+          <span style={{ font: "var(--type-body-sm)", color: soft }}>{plan.priceYearly ? "per member / month" : "forever"}</span>
+        </div>
+        <div style={{ marginTop: 6, font: "var(--type-meta)", color: soft }}>
+          {plan.priceYearly ? `Billed yearly, or ${money(plan.priceMonthly!)} month to month` : plan.memberLimit ? `Up to ${plan.memberLimit} members` : ""}
+        </div>
+      </div>
+      {plan.available ? (
+        <a href={SIGNUP} className="site-btn site-btn-dark" style={{ width: "100%" }}>Start free</a>
+      ) : (
+        <a href={`/contact?topic=${plan.id}`} className={`site-btn ${dark ? "site-btn-light" : "site-btn-dark"}`} style={{ width: "100%" }}>Ask about {plan.name}</a>
+      )}
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+        {plan.highlights.map((h) => (
+          <li key={h} style={{ display: "flex", gap: 10, font: "var(--type-body-sm)", color: ink }}>
+            <Icon name="check" size={16} color={dark ? "#FBE77C" : "#5E7A2E"} style={{ marginTop: 2 }} />{h}
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+type Row = { label: string; values: (p: Plan) => string | boolean };
+const ROWS: { group: string; rows: Row[] }[] = [
+  { group: "People", rows: [
+    { label: "Members", values: (p) => (p.memberLimit ? `Up to ${p.memberLimit}` : "Unlimited") },
+    { label: "Guests (clients, freelancers)", values: (p) => (p.guestsPerBoard ? `${p.guestsPerBoard} per board` : "Unlimited") },
+    { label: "Private boards and roles", values: () => true },
+  ] },
+  { group: "Planning", rows: [
+    { label: "Boards and tasks", values: () => "Unlimited" },
+    { label: "Board, List, Table, Calendar, Timeline", values: () => true },
+    { label: "Subtasks, dependencies, checklists", values: () => true },
+    { label: "Custom fields and templates", values: () => true },
+    { label: "Time tracking with estimates", values: () => true },
+    { label: "Recurring tasks and reminders", values: () => true },
+    { label: "Board automations", values: (p) => p.features.automations },
+    { label: "Reports: cycle time, throughput, overdue trend", values: (p) => p.features.reports },
+    { label: "Read-only share links for clients", values: (p) => p.features.shareLinks },
+  ] },
+  { group: "AI", rows: [
+    { label: "AI credits each month", values: (p) => (p.aiCreditsPerMember ? `${fmt(p.aiCreditsPerMember)} per member, pooled` : `${fmt(p.aiCreditsPerWorkspace)} per workspace`) },
+    { label: "Ask Taskeni (the assistant)", values: (p) => p.features.assistant },
+    { label: "Smart search", values: (p) => p.features.semanticSearch },
+    { label: "Top-ups", values: (p) => p.id !== "free" },
+  ] },
+  { group: "Connect", rows: [
+    { label: "MCP server for AI assistants", values: () => true },
+    { label: "REST API and webhooks", values: () => true },
+    { label: "Slack, GitHub, email to task, forms, calendar feed", values: () => true },
+  ] },
+  { group: "Security and support", rows: [
+    { label: "Two-step verification", values: () => true },
+    { label: "Data export any time", values: () => true },
+    { label: "Audit log", values: (p) => (p.features.auditLog ? "Coming soon" : false) },
+    { label: "Single sign-on", values: (p) => (p.id === "business" ? "Coming soon" : false) },
+    { label: "Support", values: (p) => (p.features.prioritySupport ? "Priority email" : "Email") },
+  ] },
+];
+
+function Cell({ v }: { v: string | boolean }) {
+  if (v === true) return <><Icon name="check" size={17} color="#5E7A2E" /><span className="sr-only">Included</span></>;
+  if (v === false) return <span aria-label="Not included" style={{ color: "#AEAC96" }}>—</span>;
+  return <>{v}</>;
+}
+
+const quickHelper = 0.4;
+const longRecap = 6;
+
+const FAQ = [
+  { q: "Is the Free plan really free?", a: "Yes. Up to 10 members, unlimited boards and tasks, every view, and the integrations. No card needed, and there's no trial clock." },
+  { q: "When can I buy Pro or Business?", a: `Paid plans are coming soon. If your team needs more than 10 members or the Pro features now, email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}) and we'll sort it out.` },
+  { q: "What are AI credits?", a: `AI helpers run on Google Gemini, and each request has a real cost. We measure it in credits: one credit is about $${CREDIT_USD} of model cost. A quick helper, like turning notes into tasks, uses a fraction of a credit; a long recap or an assistant request with lots of context uses several. The allowance renews on the 1st of each month.` },
+  { q: "What happens when we run out of AI credits?", a: `AI helpers pause until the 1st, and everything else keeps working. On paid plans an owner can add a top-up: ${fmt(TOPUP.credits)} credits for ${money(TOPUP.priceUsd)}, used after the monthly allowance, and they don't expire.` },
+  { q: "Is AI on by default?", a: "No. AI helpers are off until a workspace owner or admin turns them on. While they're off, nothing from your workspace is sent to the model provider." },
+  { q: "Do guests count as members?", a: "No. Guests see only the boards you add them to and don't count toward the Free plan's 10 members." },
+  { q: "Can I leave with my data?", a: "Yes, on every plan. Export a workspace or your personal data whenever you like." },
+];
+
+export default function PricingPage() {
+  const plans = PLAN_ORDER.map((id) => PLANS[id]);
+  return (
+    <>
+      <JsonLd data={{
+        "@context": "https://schema.org", "@type": "Product", name: "Taskeni", description: "Task management for teams.", brand: { "@type": "Brand", name: "Taskeni" },
+        offers: plans.map((p) => ({ "@type": "Offer", name: p.name, price: String(p.priceYearly ?? 0), priceCurrency: "USD", url: "https://taskeni.app/pricing", availability: p.available ? "https://schema.org/InStock" : "https://schema.org/PreOrder" })),
+      }} />
+      <PageHeader eyebrow="Pricing" title="Free for small teams. Simple when you grow." intro="Every view, unlimited boards, and the integrations are on every plan. Paid plans add room for more people, automations, reports, client links, and more AI." />
+
+      <Section style={{ paddingTop: 48 }}>
+        <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", alignItems: "start" }}>
+          {plans.map((p) => <PlanCard key={p.id} plan={p} />)}
+        </div>
+        <p style={{ ...T.meta, marginTop: 16 }}>Prices in US dollars, per member per month. Guests are free. Taxes may apply where you are.</p>
+      </Section>
+
+      <Divider />
+      <Section labelledBy="compare-h">
+        <SectionHead id="compare-h" eyebrow="Compare plans" title="Everything in each plan." />
+        <div className="site-table-wrap" style={{ marginTop: 32 }}>
+          <table className="site-table">
+            <thead>
+              <tr><th scope="col" style={{ width: "40%" }}>Feature</th>{plans.map((p) => <th key={p.id} scope="col">{p.name}</th>)}</tr>
+            </thead>
+            {ROWS.map((g) => (
+              <tbody key={g.group}>
+                <tr><th scope="rowgroup" colSpan={4} style={{ background: "#F5F4E9", font: "var(--weight-medium) 13px/1 var(--font-core)", letterSpacing: ".04em", textTransform: "uppercase", color: "#7A6400" }}>{g.group}</th></tr>
+                {g.rows.map((r) => (
+                  <tr key={r.label}><th scope="row">{r.label}</th>{plans.map((p) => <td key={p.id}><Cell v={r.values(p)} /></td>)}</tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      </Section>
+
+      <Divider />
+      <Section labelledBy="ai-h">
+        <div className="site-two">
+          <div>
+            <SectionHead id="ai-h" eyebrow="AI, priced in the open" title="Credits that follow what AI actually costs." intro="AI helpers use Google Gemini. Instead of a vague limit, every request uses credits in line with its real cost, so a quick helper costs little and a long recap costs more." />
+            <div style={{ marginTop: 22 }}><ButtonLink href="/blog/how-we-price-ai" tone="light" icon="arrow-right">How we price AI</ButtonLink></div>
+          </div>
+          <div style={{ display: "grid", gap: 10 }}>
+            {[
+              ["sparkles", "Quick helpers", `About ${quickHelper} credits: turn notes into tasks, catch up on a task.`, "#FBE77C"],
+              ["file-text", "Recaps and the assistant", `About ${longRecap} credits for a long weekly recap or a request with lots of context.`, "#AED8DC"],
+              ["repeat", "Monthly allowance", `Free: ${fmt(PLANS.free.aiCreditsPerWorkspace)} per workspace. Pro: ${fmt(PLANS.pro.aiCreditsPerMember)} per member. Business: ${fmt(PLANS.business.aiCreditsPerMember)} per member. Pooled across the workspace.`, "#BEDC8C"],
+              ["zap", "Top-ups", `${fmt(TOPUP.credits)} credits for ${money(TOPUP.priceUsd)}, used after the allowance. They don't expire.`, "#F2AE9F"],
+            ].map(([icon, title, body, bg]) => (
+              <div key={title} className="site-card" style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: bg, flex: "0 0 auto" }}><Icon name={icon} size={16} color="#1B1A14" /></span>
+                <div><h3 style={{ margin: 0, font: "var(--weight-medium) 16px/1.3 var(--font-core)" }}>{title}</h3><p style={{ ...T.body, marginTop: 4 }}>{body}</p></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      <Faq items={FAQ} />
+      <CtaBand />
+    </>
+  );
+}

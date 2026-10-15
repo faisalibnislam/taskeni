@@ -1,0 +1,226 @@
+# XcodeGen spec for the Taskeni Apple apps. Regenerate the project with:  cd apple && xcodegen
+name: Taskeni
+options:
+  bundleIdPrefix: app.taskeni
+  deploymentTarget:
+    macOS: "15.0"
+    iOS: "18.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: $(TASKENI_TEAM)
+    CODE_SIGN_STYLE: $(TASKENI_SIGN_STYLE)
+    CODE_SIGN_IDENTITY: $(TASKENI_SIGN_IDENTITY)
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+
+packages:
+  TaskeniKit:
+    path: TaskeniKit
+
+targets:
+  # ───────────────────────── macOS ─────────────────────────
+  Taskeni-macOS:
+    type: application
+    platform: macOS
+    sources:
+      - path: macOS/Taskeni
+        excludes: ["*.entitlements"]
+      - path: Shared
+    dependencies:
+      - package: TaskeniKit
+      - target: TaskeniShare-macOS
+    info:
+      path: macOS/Taskeni/Info.plist
+      properties:
+        CFBundleDisplayName: Taskeni
+        LSApplicationCategoryType: public.app-category.productivity
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSHumanReadableCopyright: © Airly Studio
+        NSPrincipalClass: NSApplication
+        CFBundleURLTypes:
+          - CFBundleURLName: app.taskeni.link
+            CFBundleURLSchemes: [taskeni]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        TaskeniAppGroup: $(TASKENI_APP_GROUP)
+        TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
+    settings:
+      base:
+        PRODUCT_NAME: Taskeni
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.mac
+        PRODUCT_MODULE_NAME: Taskeni
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: macOS/Taskeni/Taskeni$(TASKENI_ENTITLEMENTS_SUFFIX).entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+
+  TaskeniShare-macOS:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: macOS/TaskeniShare
+        excludes: ["*.entitlements"]
+    dependencies:
+      - package: TaskeniKit
+    info:
+      path: macOS/TaskeniShare/Info.plist
+      properties:
+        CFBundleDisplayName: Taskeni
+        NSHumanReadableCopyright: © Airly Studio
+        TaskeniAppGroup: $(TASKENI_APP_GROUP)
+        TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    settings:
+      base:
+        PRODUCT_NAME: TaskeniShare
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.mac.share
+        CODE_SIGN_ENTITLEMENTS: macOS/TaskeniShare/TaskeniShare$(TASKENI_ENTITLEMENTS_SUFFIX).entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks"
+
+  # ───────────────────────── iOS ─────────────────────────
+  Taskeni-iOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOS/Taskeni
+        excludes: ["*.entitlements"]
+      - path: iOS/Common
+      - path: Shared
+    dependencies:
+      - package: TaskeniKit
+      - target: TaskeniShare-iOS
+      - target: TaskeniWidgets
+    info:
+      path: iOS/Taskeni/Info.plist
+      properties:
+        CFBundleDisplayName: Taskeni
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [remote-notification]
+        NSSupportsLiveActivities: true
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: app.taskeni.link
+            CFBundleURLSchemes: [taskeni]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent]
+        TaskeniAppGroup: $(TASKENI_APP_GROUP)
+        TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
+    settings:
+      base:
+        PRODUCT_NAME: Taskeni
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.ios
+        PRODUCT_MODULE_NAME: Taskeni
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: iOS/Taskeni/Taskeni$(TASKENI_ENTITLEMENTS_SUFFIX).entitlements
+        SUPPORTS_MACCATALYST: NO
+
+  TaskeniShare-iOS:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: iOS/TaskeniShare
+        excludes: ["*.entitlements"]
+    dependencies:
+      - package: TaskeniKit
+    info:
+      path: iOS/TaskeniShare/Info.plist
+      properties:
+        CFBundleDisplayName: Taskeni
+        TaskeniAppGroup: $(TASKENI_APP_GROUP)
+        TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    settings:
+      base:
+        PRODUCT_NAME: TaskeniShare
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.ios.share
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS: iOS/TaskeniShare/TaskeniShare$(TASKENI_ENTITLEMENTS_SUFFIX).entitlements
+
+  TaskeniWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: iOS/TaskeniWidgets
+        excludes: ["*.entitlements"]
+      - path: iOS/Common
+    dependencies:
+      - package: TaskeniKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: iOS/TaskeniWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Taskeni
+        TaskeniAppGroup: $(TASKENI_APP_GROUP)
+        TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_NAME: TaskeniWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.ios.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: WidgetBackground
+        CODE_SIGN_ENTITLEMENTS: iOS/TaskeniWidgets/TaskeniWidgets$(TASKENI_ENTITLEMENTS_SUFFIX).entitlements
+
+schemes:
+  Taskeni-macOS:
+    build:
+      targets:
+        Taskeni-macOS: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: TaskeniKit/TaskeniKitTests
+    archive:
+      config: Release
+  Taskeni-iOS:
+    build:
+      targets:
+        Taskeni-iOS: all
+    run:
+      config: Debug
+    archive:
+      config: Release

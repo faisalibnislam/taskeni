@@ -675,11 +675,17 @@ async function deleteTaskRows(ctx: MutationCtx, taskCid: string) {
 async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
   const tasks = await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(4000);
   for (const t of tasks) {
+    // Uploaded files leave storage on the next daily purge (back-dated so they don't wait out the Trash period).
+    for (const a of t.attachments) if (a.storageId) await ctx.db.insert("storageGc", { storageId: a.storageId, wsId: t.wsId, at: 0 });
     await deleteTaskRows(ctx, t.cid);
     await ctx.db.delete(t._id);
   }
   const lists = await ctx.db.query("lists").withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(1000);
   for (const l of lists) await ctx.db.delete(l._id);
+  for (const table of ["automations", "forms"] as const) {
+    const rows = await ctx.db.query(table).withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(500);
+    for (const r of rows) await ctx.db.delete(r._id);
+  }
 }
 
 export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
@@ -688,12 +694,23 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     await deleteBoardContents(ctx, b.cid);
     await ctx.db.delete(b._id);
   }
-  for (const table of ["series", "invitations"] as const) {
-    const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(2000);
+  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks"] as const) {
+    const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000);
     for (const r of rows) await ctx.db.delete(r._id);
   }
+  // Integration secrets (Slack, GitHub) and the AI usage ledger.
+  for (const r of await ctx.db.query("integrations").withIndex("by_ws_and_kind", (q) => q.eq("wsId", wsId)).take(100)) await ctx.db.delete(r._id);
+  for (const r of await ctx.db.query("aiUsage").withIndex("by_ws_and_month", (q) => q.eq("wsId", wsId)).take(8000)) await ctx.db.delete(r._id);
   const members = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(2000);
-  for (const m of members) await ctx.db.delete(m._id);
+  for (const m of members) {
+    // API and device tokens scoped to this workspace stop working with it.
+    for (const t of await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", m.userId)).take(200)) {
+      if (t.wsId !== wsId) continue;
+      for (const d of await ctx.db.query("apnsDevices").withIndex("by_api_token", (q) => q.eq("apiTokenId", t._id)).take(20)) await ctx.db.delete(d._id);
+      await ctx.db.delete(t._id);
+    }
+    await ctx.db.delete(m._id);
+  }
 }
 
 /* ───────── entry points ───────── */

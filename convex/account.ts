@@ -285,6 +285,10 @@ export const deleteAccount = mutation({
     }
     const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(4000);
     for (const n of notes) await ctx.db.delete(n._id);
+    // API and device tokens, browser push, and Apple push registrations.
+    for (const t of await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(200)) await ctx.db.delete(t._id);
+    for (const p of await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(50)) await ctx.db.delete(p._id);
+    for (const d of await ctx.db.query("apnsDevices").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(50)) await ctx.db.delete(d._id);
     const secrets = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).first();
     if (secrets) await ctx.db.delete(secrets._id);
     // Sign-in records go; the user row stays as "Deleted user" so old comments still have an author.

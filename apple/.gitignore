@@ -1,0 +1,7 @@
+build/
+DerivedData/
+.build/
+.swiftpm/
+Config/Team.xcconfig
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/

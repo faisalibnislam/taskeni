@@ -1,0 +1,11 @@
+// Copy to Config/Team.xcconfig (git-ignored) to build with a paid Apple Developer account.
+// Turns on: App Group group.app.taskeni + shared Keychain group (share extensions and widgets can
+// read the token), push notifications (aps-environment), and real code signing.
+// Register the App Group and the bundle ids (app.taskeni.mac, app.taskeni.ios, .share, .widgets)
+// in the developer portal first, or let Xcode's automatic signing create them.
+TASKENI_TEAM = ABCDE12345
+TASKENI_SIGN_STYLE = Automatic
+TASKENI_SIGN_IDENTITY = Apple Development
+TASKENI_APP_GROUP = group.app.taskeni
+TASKENI_KEYCHAIN_GROUP = $(AppIdentifierPrefix)app.taskeni.shared
+TASKENI_ENTITLEMENTS_SUFFIX = -Team

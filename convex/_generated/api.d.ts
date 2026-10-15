@@ -47,6 +47,7 @@ import type * as push from "../push.js";
 import type * as pushNode from "../pushNode.js";
 import type * as rest from "../rest.js";
 import type * as slack from "../slack.js";
+import type * as support from "../support.js";
 import type * as sync from "../sync.js";
 import type * as webhooks from "../webhooks.js";
 
@@ -96,6 +97,7 @@ declare const fullApi: ApiFromModules<{
   pushNode: typeof pushNode;
   rest: typeof rest;
   slack: typeof slack;
+  support: typeof support;
   sync: typeof sync;
   webhooks: typeof webhooks;
 }>;

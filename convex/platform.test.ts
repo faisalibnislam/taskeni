@@ -531,3 +531,15 @@ describe("iOS and Mac apps", () => {
     await expect(eve.mutation(api.devices.link, { wsId: "ws_a", deviceId: device, deviceName: "x", platform: "ios" })).rejects.toThrow();
   });
 });
+
+describe("deleting things removes what hangs off them", () => {
+  test("deleting an account removes its API tokens and push registrations", async () => {
+    const { t, member } = await setup();
+    const { token } = await member.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: "3F2504E0-4F89-11D3-9A0C-0305E82C3301", deviceName: "Phone", platform: "ios" });
+    await t.fetch("/api/v1/devices/push", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ platform: "ios", token: "b".repeat(64), environment: "sandbox", bundleId: "app.taskeni.ios" }) });
+    const email = (await t.run((ctx) => ctx.db.get(member.userId)))!.email!;
+    await member.as.mutation(api.account.deleteAccount, { confirmEmail: email });
+    expect(await t.run((ctx) => ctx.db.query("apiTokens").collect())).toHaveLength(0);
+    expect(await t.run((ctx) => ctx.db.query("apnsDevices").collect())).toHaveLength(0);
+  });
+});

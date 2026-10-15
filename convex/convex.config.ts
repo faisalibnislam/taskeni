@@ -22,6 +22,8 @@ const app = defineApp({
     EMAIL_DEV_TO: v.optional(v.string()),
     EMAIL_DEV_LOG: v.optional(v.string()),
     INBOUND_EMAIL_DOMAIN: v.optional(v.string()),
+    // Where the website's contact form and mail to support@/hello@ <INBOUND_EMAIL_DOMAIN> are forwarded.
+    SUPPORT_EMAIL_TO: v.optional(v.string()),
     // AI (Google Gemini through Google AI Studio).
     GEMINI_API_KEY: v.optional(v.string()),
     GEMINI_MODEL: v.optional(v.string()),

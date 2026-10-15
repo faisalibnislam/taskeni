@@ -62,7 +62,7 @@ export const PLANS: Record<PlanId, Plan> = {
   free: {
     id: "free",
     name: "Free",
-    tagline: "For small teams getting organised.",
+    tagline: "For small teams getting organized.",
     priceYearly: null,
     priceMonthly: null,
     available: true,
