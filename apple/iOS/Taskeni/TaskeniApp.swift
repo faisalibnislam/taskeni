@@ -138,9 +138,23 @@ struct PhoneShell: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory {
+        .tabViewBottomAccessory(isEnabled: showsQuickAddBar) {
             QuickAddBar(state: state)
         }
+    }
+
+    /// The "Add a task" bar steps aside on task screens (their comment box owns the bottom edge).
+    private var showsQuickAddBar: Bool {
+        let path: [Route]
+        switch phoneSection {
+        case .home: path = state.homePath
+        case .boards: path = state.boardsPath
+        case .inbox: path = state.inboxPath
+        case .search: path = state.searchPath
+        default: path = []
+        }
+        if case .task = path.last { return false }
+        return true
     }
 
     private var phoneSection: AppSection {
@@ -368,13 +382,24 @@ final class PushRegistrar {
     static let shared = PushRegistrar()
     private var deviceToken: String?
 
+    /// Registers when notifications are already allowed. Never shows the system prompt by itself:
+    /// people are asked from the "Get notified" card on Home, at a moment that makes sense.
     func registerIfPossible() async {
         let session = TaskeniSession()
         guard session.prefs.notificationsEnabled, session.isLinked else { return }
-        let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
-        guard granted else { return }
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        guard status == .authorized || status == .provisional || status == .ephemeral else { return }
         UIApplication.shared.registerForRemoteNotifications()
         if deviceToken != nil { await send() }
+    }
+
+    /// Asks for permission (the system prompt), then registers. Returns whether it was allowed.
+    @discardableResult
+    func enable() async -> Bool {
+        TaskeniSession().prefs.notificationsEnabled = true
+        let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        if granted { await registerIfPossible() }
+        return granted
     }
 
     func didRegister(_ hex: String) async {

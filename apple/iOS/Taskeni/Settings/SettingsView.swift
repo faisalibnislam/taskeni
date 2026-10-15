@@ -46,7 +46,7 @@ struct SettingsView: View {
                     .onChange(of: notifications) { _, on in
                         state.prefs.notificationsEnabled = on
                         Task {
-                            if on { await PushRegistrar.shared.registerIfPossible() } else { await PushRegistrar.shared.unregister() }
+                            if on { await PushRegistrar.shared.enable() } else { await PushRegistrar.shared.unregister() }
                             await refreshNotificationStatus()
                         }
                     }

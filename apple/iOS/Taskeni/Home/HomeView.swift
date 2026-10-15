@@ -1,5 +1,6 @@
 import SwiftUI
 import TaskeniKit
+import UserNotifications
 
 /// Home: what's overdue, due today, and coming up for me, and how my boards are moving.
 struct HomeView: View {
@@ -7,6 +8,8 @@ struct HomeView: View {
     var showsAccountButton = true
     @State private var showSettings = false
     @State private var showAllLater = false
+    @State private var notifStatus: UNAuthorizationStatus?
+    @AppStorage("notifCardDismissed") private var notifCardDismissed = false
 
     private var h: HomeData? { state.home }
 
@@ -53,6 +56,7 @@ struct HomeView: View {
             NavigationStack { SettingsView(state: state, isSheet: true) }
         }
         .task { if state.home == nil { await state.refreshHome() } }
+        .task { notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
     }
 
     private var greeting: String {
@@ -100,6 +104,16 @@ struct HomeView: View {
                 Label(done == 1 ? "1 task done today" : "\(done) tasks done today", systemImage: "checkmark.seal.fill")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(Theme.success)
+            }
+            if notifStatus == .notDetermined && !notifCardDismissed && h != nil {
+                NotificationsCard {
+                    Task {
+                        await PushRegistrar.shared.enable()
+                        notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+                    }
+                } dismiss: {
+                    withAnimation { notifCardDismissed = true }
+                }
             }
             if !state.isOnline {
                 Label("Offline. Showing what was last loaded.", systemImage: "wifi.slash")
@@ -279,5 +293,41 @@ struct SkeletonRow: View {
         .padding(.vertical, 6)
         .redacted(reason: .placeholder)
         .accessibilityHidden(true)
+    }
+}
+
+/// Asks for notifications in context, before the system prompt.
+struct NotificationsCard: View {
+    let enable: () -> Void
+    let dismiss: () -> Void
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "bell.badge.fill")
+                .font(.title3)
+                .foregroundStyle(Tone.of("peach").fg)
+                .frame(width: 40, height: 40)
+                .background(Tone.of("peach").bg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Know when someone needs you").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text("Get a notification for mentions, new assignments, and reminders. Nothing else.")
+                    .font(.footnote).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button("Turn on", action: enable)
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .frame(height: 32)
+                        .background(Theme.action, in: Capsule())
+                        .foregroundStyle(Theme.onAction)
+                    Button("Not now", action: dismiss)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(Theme.ink2)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .card()
     }
 }

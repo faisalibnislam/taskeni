@@ -1,6 +1,7 @@
 import SwiftUI
 import TaskeniKit
 import UIKit
+import UserNotifications
 
 // MARK: - Haptics
 
@@ -174,6 +175,8 @@ struct DueChip: View {
         }
         .font(.caption.weight(overdue || soon ? .semibold : .regular))
         .foregroundStyle(overdue ? Theme.danger : soon ? Theme.warning : Theme.ink3)
+        .lineLimit(1)
+        .fixedSize()
         .accessibilityLabel((overdue ? "Overdue, due " : "Due ") + DueText.label(due, today: today))
     }
 }
@@ -258,6 +261,8 @@ struct TaskRow: View {
                     Text(task.key)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(Theme.ink3.opacity(0.8))
+                        .lineLimit(1)
+                        .fixedSize()
                     Spacer(minLength: 0)
                     if !task.assignees.isEmpty { AvatarStack(names: task.assignees, size: 20) }
                 }
@@ -440,5 +445,16 @@ struct FlowLayout: Layout {
             x += s.width + spacing
             lineHeight = max(lineHeight, s.height)
         }
+    }
+}
+
+// MARK: - App badge
+
+/// The app icon badge, only when notifications are allowed (never triggers a permission prompt).
+enum AppBadge {
+    static func set(_ count: Int) async {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        guard status == .authorized || status == .provisional || status == .ephemeral else { return }
+        try? await UNUserNotificationCenter.current().setBadgeCount(count)
     }
 }

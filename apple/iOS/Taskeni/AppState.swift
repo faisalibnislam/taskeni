@@ -162,7 +162,7 @@ final class AppState {
         WidgetCenter.shared.reloadAllTimelines()
         Task {
             await TimerActivityController.shared.endAll()
-            try? await UNUserNotificationCenter.current().setBadgeCount(0)
+            await AppBadge.set(0)
         }
     }
 
@@ -212,7 +212,7 @@ final class AppState {
             homeError = nil
             saveCache()
             publishWidgets()
-            try? await UNUserNotificationCenter.current().setBadgeCount(h.unread)
+            await AppBadge.set(h.unread)
         } catch {
             homeError = message(for: error)
             if case APIError.unauthorized = error { await webSignedOut() }
@@ -347,7 +347,7 @@ final class AppState {
         inbox = box
         Task {
             _ = try? await session.api()?.markRead(ids: ids, all: all, read: read)
-            try? await UNUserNotificationCenter.current().setBadgeCount(box.unread)
+            await AppBadge.set(box.unread)
         }
     }
 
@@ -525,6 +525,11 @@ final class AppState {
             case "quickadd": showQuickAdd = true
             default: break
             }
+        }
+        // `--open /b/<id>` or `--open /b/<id>/t/<task>`: same routing as a tapped link.
+        if let i = args.firstIndex(of: "--open"), i + 1 < args.count {
+            let path = args[i + 1]
+            DispatchQueue.main.async { AppState.shared.openWebPath(path) }
         }
     }
 

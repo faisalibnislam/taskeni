@@ -168,7 +168,7 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         case .timerStopped(let key):
             Task { await TimerActivityController.shared.stop(taskKey: key) }
         case .badge(let count):
-            Task { try? await UNUserNotificationCenter.current().setBadgeCount(count) }
+            Task { await AppBadge.set(count) }
         }
     }
 
