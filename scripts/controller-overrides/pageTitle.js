@@ -3,7 +3,7 @@ pageTitle() {
   const S = this.S; const r = this.state.route || {};
   if (!this.state.ready || !S) return 'Taskeni';
   if (S.session.onboarding) return 'Welcome · Taskeni';
-  const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Notifications', search: 'Search', members: 'Members', activity: 'Team activity', settings: 'Settings' };
+  const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Notifications', search: 'Search', members: 'Members', activity: 'Team activity', reports: 'Reports', settings: 'Settings' };
   if (r.name === 'board') {
     const b = S.boards[r.boardId];
     const t = r.taskId ? S.tasks[r.taskId] : null;

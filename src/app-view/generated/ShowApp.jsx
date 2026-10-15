@@ -1,7 +1,8 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { SyncStatus } from '../features';
+import { SyncStatus, Reports } from '../features';
+import { keyLabel } from '../features/keys';
 import ScrHome from './ScrHome';
 import ScrBoards from './ScrBoards';
 import ScrNoAccess from './ScrNoAccess';
@@ -105,6 +106,7 @@ export default function ShowApp({ v }) {
               </div>
             ) : null}
             <SyncStatus v={v} />
+            <DS.IconButton icon="sparkles" size="sm" label={'Ask Taskeni (' + keyLabel('mod+j') + ')'} variant="secondary" onClick={v.app?.onAssistant} />
             <DS.Button iconLeft="plus" size="sm" variant="secondary" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
               Add a task
             </DS.Button>
@@ -137,6 +139,7 @@ export default function ShowApp({ v }) {
             {v.scr?.inbox ? <ScrInbox v={v} /> : null}
             {v.scr?.search ? <ScrSearch v={v} /> : null}
             {v.scr?.members ? <ScrMembers v={v} /> : null}
+            {v.scr?.reports ? <Reports v={v} /> : null}
             {v.scr?.settings ? <ScrSettings v={v} /> : null}
           </div>
           {v.app?.isMobile ? (

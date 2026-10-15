@@ -6,6 +6,7 @@
 
 export const SHORTCUTS = [
   { id: 'palette', keys: ['mod+k'], label: 'Command palette', group: 'General' },
+  { id: 'assistant', keys: ['mod+j'], label: 'Ask Taskeni', group: 'General' },
   { id: 'search', keys: ['/'], label: 'Search', group: 'General' },
   { id: 'help', keys: ['?'], label: 'Keyboard shortcuts', group: 'General' },
   { id: 'undo', keys: ['mod+z'], label: 'Undo the last change', group: 'General' },

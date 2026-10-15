@@ -18,7 +18,7 @@ const WS_FIELDS = ['name', 'icon', 'avatar', 'timezone', 'defaultVisibility', 'o
 const PROFILE_FIELDS = ['name', 'title', 'color', 'avatar', 'timezone'];
 // Fields the server owns. Local values are provisional and never sent.
 const SERVER_OWNED = {
-  tasks: new Set(['id', 'key', 'comments', 'activity', 'wsId', 'createdAt', 'createdBy', 'updatedAt']),
+  tasks: new Set(['id', 'key', 'comments', 'activity', 'wsId', 'createdAt', 'createdBy', 'updatedAt', 'startedAt', 'settledAt']),
   boards: new Set(['id', 'creatorId', 'createdAt']),
   lists: new Set(['id', 'wsId']),
   series: new Set(['id', 'wsId', 'createdAt', 'createdBy']),

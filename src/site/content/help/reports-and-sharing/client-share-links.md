@@ -9,8 +9,10 @@ A client share link lets people outside your workspace follow a board's progress
 1. Open the board and open the board settings menu → **Share with clients**.
 2. Choose how long the link lasts: 7, 30, or 90 days, or never.
 3. Choose whether to show assignee names.
-4. Create the link and copy it. It looks like `app.taskeni.app/s/…`.
+4. Click **Create link** and copy it. It looks like `app.taskeni.app/s/…`.
 5. Send it to your client.
+
+Visitors can switch between a **Board** and a **List** view.
 
 ## What visitors see
 
@@ -21,7 +23,10 @@ Visitors see the board's lists and tasks as a board or a list, with task titles,
 - Comments
 - Files
 - Time logs
+- Task descriptions
 - Private boards
+
+If a board becomes private, is archived, or is deleted, its links stop working.
 
 ## Manage a link
 
@@ -32,6 +37,7 @@ Visitors see the board's lists and tasks as a board or a list, with task titles,
 ## Good to know
 
 - Client share links are included on Pro and Business. See [Plans and limits](/help/plans-and-billing/plans-and-limits).
-- Anyone who can edit the board can create a link.
+- Anyone who can edit the board can create a link. Guests can't.
 - Share links are hidden from search engines.
+- Taskeni stores only a fingerprint of each link, not the link itself. You can copy a link again from the browser you created it in; elsewhere, create a new one.
 - To let a client comment or work on tasks, invite them as a guest instead. See [Guests and private boards](/help/team-and-permissions/guests-and-private-boards).
