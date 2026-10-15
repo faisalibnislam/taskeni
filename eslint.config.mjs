@@ -24,6 +24,7 @@ const eslintConfig = defineConfig([
     "scripts/controller-overrides/**",
     "convex/_generated/**",
     "apple/**",
+    ".claude/**",
   ]),
 ]);
 
