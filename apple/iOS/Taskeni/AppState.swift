@@ -429,6 +429,13 @@ final class AppState {
         if parts.count >= 4, parts[0] == "b", parts[2] == "t" { openTask(parts[3]); return }
         if parts.count >= 2, parts[0] == "b" { openBoard(parts[1]); return }
         if parts.first == "inbox" { section = .inbox; return }
+        if parts.isEmpty || parts.first == "home" || parts.first == "my" {
+            showQuickAdd = false
+            showFullWebApp = false
+            section = .home
+            homePath = []
+            return
+        }
         openFullWeb(server.appURL(path: path))
     }
 

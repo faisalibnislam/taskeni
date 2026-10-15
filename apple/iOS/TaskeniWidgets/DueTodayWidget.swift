@@ -50,6 +50,7 @@ struct DueProvider: TimelineProvider {
 }
 
 private func taskLink(_ t: TaskSummary) -> URL { DeepLink.openPath("/b/\(t.boardId)/t/\(t.id)").url }
+private let homeLink = DeepLink.openPath("/home").url
 
 struct DueTodayView: View {
     @Environment(\.widgetFamily) private var family
@@ -59,68 +60,107 @@ struct DueTodayView: View {
         if let snap = entry.snapshot {
             switch family {
             case .systemSmall: small(snap)
-            default: medium(snap)
+            case .systemLarge: list(snap, limit: 8)
+            default: list(snap, limit: 4)
             }
         } else {
-            VStack(alignment: .leading, spacing: 6) {
-                Image("Mark").resizable().frame(width: 20, height: 20).accessibilityHidden(true)
-                Text("Open Taskeni to link your account").font(.caption)
+            VStack(alignment: .leading, spacing: 8) {
+                Image("Mark").resizable().frame(width: 24, height: 24).clipShape(RoundedRectangle(cornerRadius: 6)).accessibilityHidden(true)
+                Text("Sign in to Taskeni to see what's due.").font(.caption).foregroundStyle(Theme.ink2)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .widgetURL(homeLink)
+        }
+    }
+
+    private func header(_ snap: WidgetSnapshot) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text("\(snap.open.count)")
+                .font(.system(size: 30, weight: .light))
+                .monospacedDigit()
+                .foregroundStyle(Theme.ink)
+            Text(snap.open.count == 1 ? "due" : "due")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Theme.ink2)
+            if snap.overdueCount > 0 {
+                Text("· \(snap.overdueCount) overdue")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.danger)
+            }
+            Spacer(minLength: 0)
+            Image("Mark").resizable().frame(width: 18, height: 18).clipShape(RoundedRectangle(cornerRadius: 5)).accessibilityHidden(true)
         }
     }
 
     private func small(_ snap: WidgetSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("\(snap.open.count)").font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top) {
+                Text("\(snap.open.count)")
+                    .font(.system(size: 40, weight: .light))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.ink)
                 Spacer()
-                Image("Mark").resizable().frame(width: 16, height: 16).accessibilityHidden(true)
+                Image("Mark").resizable().frame(width: 18, height: 18).clipShape(RoundedRectangle(cornerRadius: 5)).accessibilityHidden(true)
             }
-            Text(snap.open.count == 1 ? "task due" : "tasks due").font(.caption).foregroundStyle(.secondary)
-            if snap.overdueCount > 0 {
-                Text("\(snap.overdueCount) overdue").font(.caption2.weight(.semibold)).foregroundStyle(.red)
-            }
+            Text(snap.overdueCount > 0 ? "\(snap.overdueCount) overdue" : "due today")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(snap.overdueCount > 0 ? Theme.danger : Theme.ink2)
             Spacer(minLength: 0)
             if let first = snap.open.first {
-                Text(first.title).font(.caption.weight(.medium)).lineLimit(2)
+                Text(first.title)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(2)
+            } else {
+                Text("All clear").font(.footnote.weight(.medium)).foregroundStyle(Theme.success)
             }
         }
-        .widgetURL(snap.open.first.map(taskLink) ?? DeepLink.openPath("/my").url)
+        .widgetURL(snap.open.first.map(taskLink) ?? homeLink)
         .accessibilityElement(children: .combine)
     }
 
-    private func medium(_ snap: WidgetSnapshot) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(snap.open.count)").font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
-                Text("due today").font(.caption).foregroundStyle(.secondary)
-                if snap.overdueCount > 0 {
-                    Text("\(snap.overdueCount) overdue").font(.caption2.weight(.semibold)).foregroundStyle(.red)
-                }
-                Spacer()
-                Image("Mark").resizable().frame(width: 16, height: 16).accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                if snap.open.isEmpty {
-                    Text("Nothing due today 🎉").font(.subheadline)
-                }
-                ForEach(snap.open.prefix(4)) { task in
-                    Link(destination: taskLink(task)) {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill((task.dueDate ?? snap.today) < snap.today ? Color.red : Color.primary.opacity(0.35))
-                                .frame(width: 6, height: 6)
-                            Text(task.title).font(.caption).lineLimit(1)
-                            Spacer(minLength: 0)
-                            Text(task.key).font(.caption2).foregroundStyle(.secondary)
+    private func list(_ snap: WidgetSnapshot, limit: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            header(snap)
+            if snap.open.isEmpty {
+                Spacer(minLength: 0)
+                Label("Nothing due today", systemImage: "checkmark.circle")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.success)
+                Spacer(minLength: 0)
+            } else {
+                ForEach(snap.open.prefix(limit)) { task in
+                    HStack(spacing: 8) {
+                        Button(intent: WidgetCompleteTaskIntent(key: task.key)) {
+                            Image(systemName: "circle")
+                                .font(.body)
+                                .foregroundStyle(Theme.ink3)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Mark \(task.title) done")
+                        Link(destination: taskLink(task)) {
+                            HStack(spacing: 6) {
+                                Text(task.title)
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.ink)
+                                    .lineLimit(1)
+                                Spacer(minLength: 4)
+                                if (task.dueDate ?? snap.today) < snap.today {
+                                    Text("Late").font(.caption2.weight(.semibold)).foregroundStyle(Theme.danger)
+                                } else if let t = task.dueTime {
+                                    Text(t).font(.caption2.monospacedDigit()).foregroundStyle(Theme.ink3)
+                                }
+                            }
                         }
                     }
+                }
+                if snap.open.count > limit {
+                    Text("+\(snap.open.count - limit) more").font(.caption2).foregroundStyle(Theme.ink3)
                 }
                 Spacer(minLength: 0)
             }
         }
-        .widgetURL(DeepLink.openPath("/my").url)
+        .widgetURL(homeLink)
     }
 }
 
@@ -128,11 +168,11 @@ struct DueTodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "DueToday", provider: DueProvider()) { entry in
             DueTodayView(entry: entry)
-                .containerBackground(Color("WidgetBackground"), for: .widget)
+                .containerBackground(Theme.background, for: .widget)
         }
         .configurationDisplayName("Due Today")
-        .description("Your Taskeni tasks due today and overdue.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("Your tasks due today and overdue. Tick them off right here.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
@@ -176,7 +216,7 @@ struct DueCountsView: View {
                 }
             }
         }
-        .widgetURL(DeepLink.openPath("/my").url)
+        .widgetURL(homeLink)
         .accessibilityLabel("\(due) tasks due today, \(overdue) overdue")
     }
 }

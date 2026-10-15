@@ -1,6 +1,7 @@
 import AppIntents
 import Foundation
 import TaskeniKit
+import WidgetKit
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -41,6 +42,30 @@ struct StopTimerIntent: LiveActivityIntent {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
         #endif
+        return .result()
+    }
+}
+
+/// Interactive widgets: tick a task done right on the Home Screen. Runs in the widget's process
+/// with the shared token (App Group keychain), then refreshes every Taskeni widget.
+struct WidgetCompleteTaskIntent: AppIntent {
+    static let title: LocalizedStringResource = "Complete Task"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Task Key")
+    var key: String
+
+    init() {}
+    init(key: String) { self.key = key }
+
+    func perform() async throws -> some IntentResult {
+        // Show it done straight away, then confirm with the server.
+        if var snap = SharedStore.loadSnapshot(), let i = snap.tasks.firstIndex(where: { $0.key == key }) {
+            snap.tasks[i].done = true
+            SharedStore.saveSnapshot(snap)
+        }
+        _ = try await TaskeniSession().requireAPI().setDone(key, true)
+        WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }
 }

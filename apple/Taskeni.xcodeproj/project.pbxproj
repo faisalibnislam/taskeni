@@ -30,7 +30,6 @@
 		4D04EFDEF076A507BB4AFEAB /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE927240CE452A4064D4349A /* WelcomeView.swift */; };
 		4E2C74E59085599F6C1A9983 /* WebController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98B39D0775906E90AA30C510 /* WebController.swift */; };
 		5BBA23CD614D2BEE5FEC829F /* DueTodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9AF356741B81A062BF02B33 /* DueTodayWidget.swift */; };
-		5E28468B62A2A71A0F7EC1C1 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAE48633F8E7F61E361DE224 /* Theme.swift */; };
 		5F06F2B2F6647C7DD6EB61C8 /* TaskeniKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7F4756EA626419CA8F625FB0 /* TaskeniKit */; };
 		61C67472EF1D74E61AD2D35F /* TaskeniKit in Frameworks */ = {isa = PBXBuildFile; productRef = D969F9225037B332001AF4CD /* TaskeniKit */; };
 		61E51EF29C7EEE3BC296E379 /* HotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2108EF3FC434C062D88DDA /* HotKey.swift */; };
@@ -43,6 +42,7 @@
 		8EC1FA1EFF209DE21C413631 /* StatusItemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9C0B336C4C377776268A13A /* StatusItemController.swift */; };
 		93EE2BAC0EBAF9F008896E8F /* WebBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1601023FB1909F114EC2719B /* WebBridge.swift */; };
 		962032BB955F578D9502E06F /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D99853C1AE683877A6EB6C /* Components.swift */; };
+		9A5787A8C163DBCB98EA4D08 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92FE2E2945697295FA38A26 /* Theme.swift */; };
 		A1C8B3C28328224C7F8F7693 /* Pickers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD619BD600DC42F52F85245 /* Pickers.swift */; };
 		B022C8948C8BE2CB04580F22 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3661D3CA0A0E60EA662F6D9 /* SearchView.swift */; };
 		B1FE47F066E28DD440AAA466 /* QuickAddView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCAE6FB507D205200154924A /* QuickAddView.swift */; };
@@ -57,6 +57,7 @@
 		D79FC2AA11D33D1DF48D1189 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 63BF77E7C80E20C66CBA2BFA /* Assets.xcassets */; };
 		D7DCB96E5F6504A597F12710 /* TaskeniKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3259B10A4CA41404A0500EC9 /* TaskeniKit */; };
 		DB46EAB55ECE07D6D8343231 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BEA6BD42EF41C7256835842 /* ShareViewController.swift */; };
+		DD8EC3066B1B898B34C9E606 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92FE2E2945697295FA38A26 /* Theme.swift */; };
 		E187B7521A6626F027D61121 /* TaskeniIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37BA7BDA665DFC3F0C3B0D46 /* TaskeniIntents.swift */; };
 		EB29D6EA16ADD56CE30EF791 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9882911496F21AED8433F723 /* SwiftUI.framework */; };
 		F4C453C8315D5E1703D88217 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98783AB634F2288416B3BDF1 /* SettingsView.swift */; };
@@ -158,12 +159,12 @@
 		A1CEBBBE45B257661D51B1E8 /* Taskeni-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Taskeni-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3661D3CA0A0E60EA662F6D9 /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
 		A8E978538594DE6C62D62F57 /* MainMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenu.swift; sourceTree = "<group>"; };
+		A92FE2E2945697295FA38A26 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		B97E7C431A4C200298A97346 /* MainWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowController.swift; sourceTree = "<group>"; };
 		B9C0B336C4C377776268A13A /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
 		BB2108EF3FC434C062D88DDA /* HotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKey.swift; sourceTree = "<group>"; };
 		C4EA13A87B4AE3A3D18C733D /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		C7C3D3146B6D6A0E7C65B600 /* BrowserDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserDelegate.swift; sourceTree = "<group>"; };
-		CAE48633F8E7F61E361DE224 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		CC004F7FC18DF35ADF960F67 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CE927240CE452A4064D4349A /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		D3C3389A5B98EC9C091F8628 /* TaskDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskDetailView.swift; sourceTree = "<group>"; };
@@ -243,6 +244,7 @@
 			isa = PBXGroup;
 			children = (
 				02F7FA1C49576C8DB0BB22A3 /* SharedIntents.swift */,
+				A92FE2E2945697295FA38A26 /* Theme.swift */,
 			);
 			path = Common;
 			sourceTree = "<group>";
@@ -496,7 +498,6 @@
 			children = (
 				29D99853C1AE683877A6EB6C /* Components.swift */,
 				64040D07A4E214263B557AA9 /* TaskActions.swift */,
-				CAE48633F8E7F61E361DE224 /* Theme.swift */,
 			);
 			path = Design;
 			sourceTree = "<group>";
@@ -748,6 +749,7 @@
 				21E2E48DD8B165898A7C3496 /* QuickAddWidget.swift in Sources */,
 				C4068317502233379FB4911F /* SharedIntents.swift in Sources */,
 				1227D86DC1451535E475F756 /* TaskeniWidgetsBundle.swift in Sources */,
+				9A5787A8C163DBCB98EA4D08 /* Theme.swift in Sources */,
 				CA5D614D3BC86F927A96D7F1 /* TimerLiveActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -787,7 +789,7 @@
 				333EA8338A288183716A6CFB /* TaskDetailView.swift in Sources */,
 				0DFCA72BAE34C73C60D6A2F2 /* TaskeniApp.swift in Sources */,
 				E187B7521A6626F027D61121 /* TaskeniIntents.swift in Sources */,
-				5E28468B62A2A71A0F7EC1C1 /* Theme.swift in Sources */,
+				DD8EC3066B1B898B34C9E606 /* Theme.swift in Sources */,
 				C36C079EB0EBD8CD21B2C3B3 /* TimerActivityController.swift in Sources */,
 				4E2C74E59085599F6C1A9983 /* WebController.swift in Sources */,
 				7EC81DC0167669D015A0AED0 /* WebScreen.swift in Sources */,
