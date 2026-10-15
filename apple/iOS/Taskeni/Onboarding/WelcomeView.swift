@@ -14,18 +14,13 @@ struct WelcomeView: View {
     }
 
     var body: some View {
+        GeometryReader { geo in
         ZStack {
             Theme.background.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    Spacer(minLength: hSize == .regular ? 80 : 40)
                     HStack(spacing: 12) {
-                        Image("Mark")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 52, height: 52)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .accessibilityHidden(true)
+                        BrandMark(size: 52)
                         Text("Taskeni").font(.title.weight(.bold)).foregroundStyle(Theme.ink)
                     }
                     Text("Your team's work, on one board everyone reads.")
@@ -56,10 +51,12 @@ struct WelcomeView: View {
                     }
                 }
                 .padding(.horizontal, 24)
+                .padding(.top, 40)
                 .padding(.bottom, 32)
                 .frame(maxWidth: 560, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: hSize == .regular ? .center : .top)
             }
+        }
         }
         .sheet(item: $auth) { mode in
             AuthSheet(state: state, mode: mode)
@@ -110,5 +107,21 @@ struct AuthSheet: View {
         }
         .onAppear { controller.load(state.server.appURL(path: mode.rawValue)) }
         .onChange(of: state.isLinked) { _, linked in if linked { dismiss() } }
+    }
+}
+
+/// The Taskeni mark on its yellow tile, as in the logo.
+struct BrandMark: View {
+    var size: CGFloat = 40
+    var body: some View {
+        Image("Mark")
+            .resizable()
+            .renderingMode(.template)
+            .scaledToFit()
+            .foregroundStyle(Theme.inkFixed)
+            .padding(size * 0.2)
+            .frame(width: size, height: size)
+            .background(Theme.yellow, in: RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+            .accessibilityHidden(true)
     }
 }

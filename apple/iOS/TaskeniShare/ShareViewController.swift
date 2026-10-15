@@ -39,7 +39,42 @@ final class ShareModel {
     var isError = false
     var isSending = false
     var loaded = false
+    var link: URL?
+    var boards: [Board] = []
+    var boardID: String?
+    var due: Due = .none
     let session = TaskeniSession()
+
+    enum Due: String, CaseIterable, Identifiable {
+        case none = "No date", today = "Today", tomorrow = "Tomorrow", nextWeek = "Next week"
+        var id: String { rawValue }
+        var icon: String {
+            switch self {
+            case .none: "calendar.badge.minus"
+            case .today: "sun.max"
+            case .tomorrow: "sunrise"
+            case .nextWeek: "calendar"
+            }
+        }
+        /// YYYY-MM-DD in the device's time zone, like the rest of the app.
+        var date: String? {
+            let cal = Calendar.current
+            let now = Date()
+            let day: Date?
+            switch self {
+            case .none: return nil
+            case .today: day = now
+            case .tomorrow: day = cal.date(byAdding: .day, value: 1, to: now)
+            case .nextWeek:
+                // The coming Monday (a week from today when it is Monday).
+                let weekday = cal.component(.weekday, from: now) // 1 = Sunday
+                day = cal.date(byAdding: .day, value: weekday == 2 ? 7 : (9 - weekday) % 7, to: now)
+            }
+            guard let day else { return nil }
+            let c = cal.dateComponents([.year, .month, .day], from: day)
+            return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+        }
+    }
     let finish: () -> Void
     let cancel: () -> Void
 
@@ -48,7 +83,10 @@ final class ShareModel {
         self.cancel = cancel
     }
 
-    var canSend: Bool { session.isLinked && session.prefs.defaultBoardID != nil }
+    var canSend: Bool { session.isLinked && (boardID ?? session.prefs.defaultBoardID) != nil }
+    var boardName: String {
+        boards.first { $0.id == boardID }?.name ?? session.prefs.defaultBoardName ?? "Board"
+    }
 
     func load(from items: [NSExtensionItem]) async {
         var pageTitle: String?
@@ -71,7 +109,12 @@ final class ShareModel {
         let draft = SharedContent.draft(title: pageTitle, text: text, url: url)
         title = draft.title
         details = draft.description
+        link = url
+        boardID = session.prefs.defaultBoardID
         loaded = true
+        if session.isLinked, let api = session.api() {
+            boards = (try? await api.boards().boards) ?? []
+        }
         if !canSend {
             status = SharedStore.isShared
                 ? "Open Taskeni and link your account first, then share again."
@@ -82,14 +125,14 @@ final class ShareModel {
 
     func send() {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, !isSending, let board = session.prefs.defaultBoardID, let api = session.api() else { return }
+        guard !t.isEmpty, !isSending, let board = boardID ?? session.prefs.defaultBoardID, let api = session.api() else { return }
         isSending = true
         status = "Adding…"
         let description = details.isEmpty ? nil : details
         Task {
             defer { isSending = false }
             do {
-                let task = try await api.createTask(NewTask(board: board, title: t, description: description))
+                let task = try await api.createTask(NewTask(board: board, title: t, description: description, dueDate: due.date))
                 status = "Added \(task.key)"
                 isError = false
                 try? await Task.sleep(for: .milliseconds(600))
@@ -114,32 +157,119 @@ struct ShareView: View {
     @Bindable var model: ShareModel
     @FocusState private var focused: Bool
 
+    private var canAdd: Bool {
+        model.canSend && model.loaded && !model.isSending && !model.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Task title", text: $model.title, axis: .vertical)
-                        .focused($focused)
-                } footer: {
-                    if let board = model.session.prefs.defaultBoardName { Text("Adds to \(board)") }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        TextField("Task title", text: $model.title, axis: .vertical)
+                            .font(.title3)
+                            .lineLimit(1...5)
+                            .focused($focused)
+                            .foregroundStyle(Theme.ink)
+                        if let link = model.link {
+                            HStack(spacing: 8) {
+                                Image(systemName: "link")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Tone.of("blue").fg)
+                                    .frame(width: 24, height: 24)
+                                    .background(Tone.of("blue").bg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                Text(link.host() ?? link.absoluteString)
+                                    .font(.footnote.weight(.medium))
+                                    .foregroundStyle(Theme.ink2)
+                                    .lineLimit(1)
+                            }
+                        } else if !model.details.isEmpty {
+                            Text(model.details)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.ink2)
+                                .lineLimit(4)
+                        }
+                    }
+                    .padding(16)
+                    .card(radius: 20)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        label("Due")
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(ShareModel.Due.allCases) { d in
+                                    chip(d.rawValue, icon: d.icon, on: model.due == d) { model.due = d }
+                                }
+                            }
+                        }
+                    }
+
+                    if model.boards.count > 1 {
+                        VStack(alignment: .leading, spacing: 8) {
+                            label("Board")
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(model.boards) { b in
+                                        chip(b.name, icon: b.private ? "lock.fill" : nil, on: b.id == model.boardID) { model.boardID = b.id }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if let status = model.status {
+                        Label(status, systemImage: model.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(model.isError ? Theme.danger : Theme.success)
+                    }
+
+                    Button(action: model.send) {
+                        HStack {
+                            if model.isSending { ProgressView().tint(Theme.onAction) }
+                            Text(model.isSending ? "Adding…" : "Add to \(model.boardName)")
+                        }
+                        .font(.body.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(Theme.action, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .foregroundStyle(Theme.onAction)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canAdd)
+                    .opacity(canAdd ? 1 : 0.5)
                 }
-                if !model.details.isEmpty {
-                    Section("Notes") { Text(model.details).font(.footnote).foregroundStyle(.secondary) }
-                }
-                if let status = model.status {
-                    Section { Text(status).foregroundStyle(model.isError ? .red : .primary) }
-                }
+                .padding(16)
             }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.background)
             .navigationTitle("Add to Taskeni")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: model.cancel) }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Add", action: model.send)
-                        .disabled(!model.canSend || !model.loaded || model.isSending || model.title.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
             }
             .onAppear { focused = true }
         }
+        .tint(Theme.ink)
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
+    }
+
+    private func chip(_ title: String, icon: String?, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let icon { Image(systemName: icon).font(.caption) }
+                Text(title)
+            }
+            .font(.subheadline.weight(.medium))
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .background(on ? Theme.action : Theme.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+            .foregroundStyle(on ? Theme.onAction : Theme.ink)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

@@ -152,6 +152,7 @@ targets:
     sources:
       - path: iOS/TaskeniShare
         excludes: ["*.entitlements"]
+      - path: iOS/Common/Theme.swift
     dependencies:
       - package: TaskeniKit
     info:
@@ -205,6 +206,20 @@ targets:
         ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: WidgetBackground
         CODE_SIGN_ENTITLEMENTS: iOS/TaskeniWidgets/TaskeniWidgets$(TASKENI_ENTITLEMENTS_SUFFIX).entitlements
 
+  Taskeni-iOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: iOS/TaskeniUITests
+    dependencies:
+      - target: Taskeni-iOS
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Taskeni-iOS
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.ios.uitests
+        TARGETED_DEVICE_FAMILY: "1,2"
+
 schemes:
   Taskeni-macOS:
     build:
@@ -224,5 +239,9 @@ schemes:
         Taskeni-iOS: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - Taskeni-iOSUITests
     archive:
       config: Release

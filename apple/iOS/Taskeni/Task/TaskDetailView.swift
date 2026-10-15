@@ -149,14 +149,11 @@ struct TaskDetailView: View {
 
     private func properties(_ d: TaskDetail) -> some View {
         VStack(spacing: 0) {
-            propertyRow("Due", icon: "calendar") {
-                Button { sheet = .due } label: {
-                    if let due = d.dueDate { DueChip(due: due, time: d.dueTime, today: state.today, done: d.done) } else { placeholder("Add a date") }
-                }
+            propertyRow("Due", icon: "calendar", action: { sheet = .due }) {
+                if let due = d.dueDate { DueChip(due: due, time: d.dueTime, today: state.today, done: d.done) } else { placeholder("Add a date") }
             }
             Divider().overlay(Theme.line)
-            propertyRow("Priority", icon: "flag") {
-                Menu {
+            Menu {
                     ForEach(Theme.priorities, id: \.value) { p in
                         Button {
                             var e = TaskEdit()
@@ -167,30 +164,30 @@ struct TaskDetailView: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: 6) {
-                        if d.priority != "none" { Circle().fill(Theme.priority(d.priority)).frame(width: 8, height: 8) }
-                        Text(Theme.priorities.first { $0.value == d.priority }?.label ?? "No priority")
-                            .foregroundStyle(d.priority == "none" ? Theme.ink3 : Theme.ink)
-                    }
-                }
-            }
-            Divider().overlay(Theme.line)
-            propertyRow("Assignees", icon: "person.2") {
-                Button { sheet = .people } label: {
-                    if d.people.isEmpty { placeholder("Assign") } else {
+                    rowContent("Priority", icon: "flag") {
                         HStack(spacing: 6) {
-                            AvatarStack(names: d.people.map(\.name), people: d.people, size: 24)
-                            Text(d.people.count == 1 ? d.people[0].firstName : "\(d.people.count) people").foregroundStyle(Theme.ink)
+                            if d.priority != "none" { Circle().fill(Theme.priority(d.priority)).frame(width: 8, height: 8) }
+                            Text(Theme.priorities.first { $0.value == d.priority }?.label ?? "No priority")
+                                .foregroundStyle(d.priority == "none" ? Theme.ink3 : Theme.ink)
                         }
                     }
                 }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("property.priority")
+            Divider().overlay(Theme.line)
+            propertyRow("Assignees", icon: "person.2", action: { sheet = .people }) {
+                if d.people.isEmpty { placeholder("Assign") } else {
+                    HStack(spacing: 6) {
+                        AvatarStack(names: d.people.map(\.name), people: d.people, size: 24)
+                        Text(d.people.count == 1 ? d.people[0].firstName : "\(d.people.count) people").foregroundStyle(Theme.ink)
+                    }
+                }
             }
             Divider().overlay(Theme.line)
-            propertyRow("Labels", icon: "tag") {
-                Button { sheet = .labels } label: {
-                    if d.labelTags.isEmpty { placeholder("Add labels") } else {
-                        HStack(spacing: 4) { ForEach(d.labelTags.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) } }
-                    }
+            propertyRow("Labels", icon: "tag", action: { sheet = .labels }) {
+                if d.labelTags.isEmpty { placeholder("Add labels") } else {
+                    HStack(spacing: 4) { ForEach(d.labelTags.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) } }
                 }
             }
             if d.estimateMinutes != nil || d.trackedMinutes > 0 {
@@ -205,7 +202,22 @@ struct TaskDetailView: View {
         .disabled(!d.canEdit)
     }
 
-    private func propertyRow<V: View>(_ label: String, icon: String, @ViewBuilder value: () -> V) -> some View {
+    /// One property: the whole row is the tap target, and VoiceOver reads "Due, Oct 9" as one.
+    @ViewBuilder
+    private func propertyRow<V: View>(_ label: String, icon: String, action: (() -> Void)? = nil, @ViewBuilder value: () -> V) -> some View {
+        Group {
+            if let action {
+                Button(action: action) { rowContent(label, icon: icon, value: value) }
+                    .buttonStyle(.plain)
+            } else {
+                rowContent(label, icon: icon, value: value)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("property.\(label.lowercased())")
+    }
+
+    private func rowContent<V: View>(_ label: String, icon: String, @ViewBuilder value: () -> V) -> some View {
         HStack {
             Label(label, systemImage: icon)
                 .font(.subheadline)
@@ -214,9 +226,9 @@ struct TaskDetailView: View {
             Spacer(minLength: 8)
             value()
                 .font(.subheadline)
-                .buttonStyle(.plain)
         }
         .frame(minHeight: 48)
+        .contentShape(Rectangle())
     }
 
     private func placeholder(_ s: String) -> some View {

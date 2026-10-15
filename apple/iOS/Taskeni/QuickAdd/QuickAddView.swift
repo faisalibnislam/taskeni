@@ -44,7 +44,7 @@ struct QuickAddView: View {
                                             .frame(height: 26)
                                             .background(Theme.yellow, in: Capsule())
                                             .foregroundStyle(Theme.inkFixed)
-                                            .accessibilityLabel("\(token.kind.rawValue): \(token.display)")
+                                            .accessibilityLabel(spoken(token))
                                     }
                             }
                             .transition(.opacity.combined(with: .move(edge: .top)))
@@ -164,6 +164,17 @@ struct QuickAddView: View {
                 .padding(12)
                 .card(radius: 14)
             }
+        }
+    }
+
+    private func spoken(_ token: QuickAddToken) -> String {
+        switch token.kind {
+        case .date: return "Due \(token.display)"
+        case .time: return "At \(token.display)"
+        case .priority: return "Priority \(token.display)"
+        case .label: return "Label \(token.display)"
+        case .assignee: return "Assign to \(token.display)"
+        case .repeat: return "Repeats \(token.display)"
         }
     }
 

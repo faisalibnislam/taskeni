@@ -32,10 +32,11 @@ apple/
   Shared/                  App Intents compiled into both apps (Add / Due today / Open / Complete task)
   macOS/Taskeni/           Mac app: WKWebView window, menu bar, Settings, hotkey, notifications
   macOS/TaskeniShare/      Mac share extension
-  iOS/Taskeni/             iOS app: tabs Boards (web) · Today · Quick Add · Settings
+  iOS/Taskeni/             iOS/iPadOS app: Home, task detail, Inbox, Search, Boards (web), Quick add, Settings
+  iOS/TaskeniUITests/      end-to-end UI tests against the local backend
   iOS/TaskeniShare/        iOS share extension
   iOS/TaskeniWidgets/      Due today (Home + Lock Screen), Quick add widget + Control, timer Live Activity
-  iOS/Common/              intents shared by the app and widgets (open quick add, stop timer)
+  iOS/Common/              Theme + intents shared by the app, widgets and share extension
   scripts/                 make-icons.sh, render-icon.swift, notarize.sh
 ```
 
@@ -58,7 +59,7 @@ open build/DerivedData/Build/Products/Debug/Taskeni.app
 xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-iOS -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData build
 xcrun simctl install booted build/DerivedData/Build/Products/Debug-iphonesimulator/Taskeni.app
-xcrun simctl launch booted app.taskeni.ios            # add --demo-data --tab today for sample data
+xcrun simctl launch booted app.taskeni.ios            # add --demo-data for sample data (see below)
 
 # Tests (TaskeniKit) — either:
 (cd TaskeniKit && swift test)
@@ -135,26 +136,59 @@ Tokens are stored per API host, so Production and Local dev keep separate tokens
 
 ## iPhone and iPad app
 
-- **Boards**: the web app (persistent store, pull to refresh, safe areas, external links in
-  SFSafariViewController, file uploads, downloads offered in the share sheet so they can be saved to
-  Files). A banner offers linking when the device isn't linked yet.
-- **Today**: my tasks due today and overdue (`GET tasks?mine=1&due=today`), swipe to complete or
-  reopen, pull to refresh, tap to open in Boards. Badge on the tab.
-- **Quick Add** (tab and sheet): natural-language line with chips, board picker. If the network is
-  down, tasks go into a persistent **offline queue** shown under "Pending" and are sent when the
-  connection returns (relative dates keep the day they were typed); refused items stay with the error
-  until retried or removed.
-- **Settings**: linked name/workspace, unlink, default board, push toggle, server, about.
-- **Widgets**: Due today (small/medium, tap opens the task), Lock Screen counts (circular,
-  rectangular, inline), Quick add (Home Screen button and a Control Center control).
-- **Live Activity**: the web app's timer (`timer` messages) shows task key, title and an elapsed
-  timer on the Lock Screen and in the Dynamic Island, with a **Stop** button.
-- **Push**: registers for APNs and sends the token to `POST devices/push`. Taps open the payload's
-  `path`; category `TASK` has **Mark done** (`PATCH tasks/<taskKey> {done:true}`). Badge from the
-  payload or the web app's `badge` message.
-- **Shortcuts / Siri / Spotlight**: Add Task (quick-add syntax, optional board/due/priority), Show
-  Tasks Due Today, Open Task, Complete Task, with "Add a task in Taskeni"-style phrases.
-- Dynamic Type, dark mode (cream ↔ #14130F), SF Symbols and VoiceOver labels/actions throughout.
+Native screens over the app API (`convex/mobile.ts`, `/api/v1/home`, `/boards/:id`, `/people`,
+`/notifications`, `/tasks/:id/detail`), with the web app embedded for boards and settings. iPhone uses
+a tab bar (Home · Boards · Inbox · Search) with a quick-add bar above it; iPad uses a sidebar with
+every board listed, and supports multiple windows (open a task in its own window).
+
+- **Home**: greeting, overdue / today / next 7 days counts (tap to jump), my tasks grouped by when
+  they're due, a glance at each board, and an in-context ask for notifications (never at launch).
+  Swipe right to complete, left to move to tomorrow or next week; long-press for reschedule,
+  priority, open board, copy link, share. Every change is optimistic with an Undo toast.
+- **Task detail**: title, status, due date and time, priority, assignees, labels, description
+  (Markdown), checklists, subtasks, blockers, files, comments with a composer, and history. Edits go
+  straight to the API; the tab bar hides so the composer has room.
+- **Inbox**: mentions, assignments, comments and reminders grouped by day, unread filter, mark all
+  read, tap to open the task.
+- **Search**: across every board as you type.
+- **Boards**: each board in the embedded web app (Board, List, Table, Calendar, Timeline), with
+  in-app navigation; links to tasks open the native task screen.
+- **Quick add**: the natural-language line with live chips (dates, times, priority, labels from the
+  chosen board, people from the workspace), a board picker, "add another", and the **offline queue**
+  (tasks typed offline are sent when the connection returns; refused ones stay with the error).
+- **Settings**: profile and plan, web settings (account, members, workspace, notifications,
+  integrations) opened inside the app, default board, push toggle, help, sign out. Tap the version
+  five times for server and token options.
+- **Share extension**: shared links and text become a task, with a due date and board picker.
+- **Widgets**: Due today (small, medium, large) with tick-to-complete, Lock Screen counts, Quick add
+  (Home Screen button and Control Center control).
+- **Live Activity**: the running timer on the Lock Screen and in the Dynamic Island, with Stop.
+- **Push**: APNs; taps open the task, and **Mark done** works from the notification.
+- **Shortcuts / Siri / Spotlight**: Add Task, Show Tasks Due Today, Open Task, Complete Task.
+- Keyboard shortcuts on iPad (⌘N new task, ⌘1–3 sections, ⌘F search, ⌘R refresh), drag and drop,
+  Dynamic Type, dark mode, VoiceOver labels and actions throughout.
+
+### Debug launch options (Debug builds only)
+
+| Option | Effect |
+| --- | --- |
+| `--demo-data [--section home\|inbox\|search\|boards\|settings\|task\|quickadd]` | Sample workspace, no server; for screenshots |
+| `--server local` | Local dev servers (`localhost:3100` web, `127.0.0.1:3213` API) |
+| `--token tk_…` | Link with a device token (as minted by `devices:link`), skipping sign-in |
+| `--open /b/<board>[/t/<task>]` | Route as if that link was tapped |
+
+### UI tests
+
+`Taskeni-iOSUITests` runs real flows against the local backend (`npx convex dev`): open a task and
+come back, the due-date sheet, quick add, swipe to complete, search, Inbox and Settings. It needs a
+device token for a local account and skips without one:
+
+```sh
+TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -scheme Taskeni-iOS \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -derivedDataPath build/DerivedData
+```
+
+Tests create their own tasks and mark them done afterwards.
 
 ## What needs a paid Apple Developer account
 
@@ -195,5 +229,6 @@ The script reads credentials only from that keychain profile; nothing secret liv
   may ask once per build to let Taskeni read its Keychain item. Choose "Always Allow".
 - Repeat rules typed in quick add ("every monday") can't be sent through the REST API; the first
   occurrence becomes the due date and the UI says so.
-- `@person` and `#label` are sent as names (the API has no member/label lists). If the server can't
-  match one, the task is created again with those words left in the title, and the UI says why.
+- `@person` and `#label` are sent as names, and the server matches them to members and the board's
+  labels. If it can't match one, the task is created again with those words left in the title, and
+  the UI says why.

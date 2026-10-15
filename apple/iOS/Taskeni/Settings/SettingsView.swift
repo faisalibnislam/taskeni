@@ -24,12 +24,12 @@ struct SettingsView: View {
         Form {
             profile
             Section {
-                Button { open("/settings/account") } label: { row("Account, profile, and security", icon: "person.crop.circle") }
-                Button { open("/members") } label: { row("Members and invitations", icon: "person.3") }
-                Button { open("/settings/workspace") } label: { row("Workspace settings", icon: "building.2") }
-                Button { open("/settings/notifications") } label: { row("Notification settings", icon: "bell.badge") }
-                Button { open("/settings/integrations") } label: { row("Integrations", icon: "puzzlepiece.extension") }
-                Button { open("/home") } label: { row("Open the full web app", icon: "safari") }
+                Button { open("/settings/account") } label: { row("Account, profile, and security", icon: "person.crop.circle", tone: "blue") }
+                Button { open("/members") } label: { row("Members and invitations", icon: "person.2.fill", tone: "green") }
+                Button { open("/settings/workspace") } label: { row("Workspace settings", icon: "building.2.fill", tone: "lavender") }
+                Button { open("/settings/notifications") } label: { row("Notification settings", icon: "bell.badge.fill", tone: "red") }
+                Button { open("/settings/integrations") } label: { row("Integrations", icon: "puzzlepiece.extension.fill", tone: "peach") }
+                Button { open("/home") } label: { row("Open the full web app", icon: "safari.fill", tone: "yellow") }
             } footer: {
                 Text("These open Taskeni's web app inside the app, signed in as you.")
             }
@@ -61,10 +61,10 @@ struct SettingsView: View {
                 Text("Assignments, mentions, comments on tasks you follow, and reminders. Choose which ones in Notification settings.")
             }
             Section("Help") {
-                Link(destination: URL(string: "https://taskeni.app/help")!) { row("Help center", icon: "questionmark.circle") }
-                Link(destination: URL(string: "mailto:support@taskeni.app")!) { row("Contact support", icon: "envelope") }
-                Link(destination: URL(string: "https://taskeni.app/legal/privacy")!) { row("Privacy", icon: "hand.raised") }
-                Link(destination: URL(string: "https://taskeni.app/legal/terms")!) { row("Terms", icon: "doc.text") }
+                Link(destination: URL(string: "https://taskeni.app/help")!) { row("Help center", icon: "questionmark.circle.fill", tone: "blue", external: true) }
+                Link(destination: URL(string: "mailto:support@taskeni.app")!) { row("Contact support", icon: "envelope.fill", tone: "green", external: true) }
+                Link(destination: URL(string: "https://taskeni.app/legal/privacy")!) { row("Privacy", icon: "hand.raised.fill", tone: "gray", external: true) }
+                Link(destination: URL(string: "https://taskeni.app/legal/terms")!) { row("Terms", icon: "doc.text.fill", tone: "gray", external: true) }
             }
             if showAdvanced {
                 server
@@ -129,8 +129,23 @@ struct SettingsView: View {
         }
     }
 
-    private func row(_ title: String, icon: String) -> some View {
-        Label(title, systemImage: icon).foregroundStyle(Theme.ink)
+    private func row(_ title: String, icon: String, tone: String, external: Bool = false) -> some View {
+        let t = Tone.of(tone)
+        return HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(t.fg)
+                .frame(width: 30, height: 30)
+                .background(t.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .accessibilityHidden(true)
+            Text(title).foregroundStyle(Theme.ink)
+            Spacer(minLength: 8)
+            Image(systemName: external ? "arrow.up.right" : "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.ink3)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
     }
 
     private func open(_ path: String) {
