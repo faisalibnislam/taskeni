@@ -9,10 +9,13 @@ import AuthScreen from '@/auth-view/AuthScreen';
 import TaskeniApp from './controller';
 import Booting from './generated/Booting';
 import ConnectionBanner from './ConnectionBanner';
+import { postNative } from './features/NativeBridge';
 
 export default function AppRoot() {
   const { isLoading, isAuthenticated } = useConvexAuth();
-  const { signOut } = useAuthActions();
+  const { signOut: authSignOut } = useAuthActions();
+  // Signing out inside the iOS/Mac app also disconnects the app's own screens and widgets.
+  const signOut = useMemo(() => async (...args) => { postNative({ type: 'unlinked' }); return authSignOut(...args); }, [authSignOut]);
   const boot = useQuery(api.app.bootstrap, isAuthenticated ? {} : 'skip');
   const [wsOverride, setWsOverride] = useState(null);
   const signedIn = !!(boot && boot.signedIn && !boot.mfaRequired);

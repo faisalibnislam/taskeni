@@ -1,0 +1,116 @@
+import { ConvexError, v } from "convex/values";
+import { internalMutation, internalQuery, mutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { requireRole, requireViewer } from "./lib/viewer";
+import { randomToken, sha256Hex } from "./lib/random";
+
+/*
+ * The iOS and Mac apps. People sign in inside the app's web view as usual; the web app then asks
+ * once ("Allow this iPhone…") and hands the app a device token over the native bridge
+ * (src/app-view/features/NativeBridge.jsx). The token is an ordinary write-scope API token
+ * marked with the device id, so it shows up (and can be revoked) in Settings → API tokens, and
+ * the native screens, widgets and extensions use the REST API with it. One live token per device:
+ * linking again (another workspace, or after a reinstall) revokes the previous one.
+ */
+
+const PLATFORM_NAMES: Record<string, string> = { ios: "iPhone/iPad app", macos: "Mac app" };
+
+export const link = mutation({
+  args: { wsId: v.string(), deviceId: v.string(), deviceName: v.string(), platform: v.union(v.literal("ios"), v.literal("macos")) },
+  handler: async (ctx, { wsId, deviceId, deviceName, platform }) => {
+    const me = await requireViewer(ctx);
+    await requireRole(ctx, wsId, me.userId);
+    const id = deviceId.trim().slice(0, 80);
+    if (!/^[A-Za-z0-9-]{8,80}$/.test(id)) throw new ConvexError("That device id isn't valid.");
+    const now = Date.now();
+    const mine = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(200);
+    for (const old of mine) {
+      if (old.deviceId === id && !old.revokedAt) await revokeWithDevices(ctx, old._id, now);
+    }
+    const token = "tk_" + randomToken() + randomToken().slice(0, 8);
+    const name = `${deviceName.trim().slice(0, 50) || "Device"} · ${PLATFORM_NAMES[platform]}`;
+    await ctx.db.insert("apiTokens", {
+      userId: me.userId, wsId, name, hash: await sha256Hex(token), prefix: token.slice(0, 9), scope: "write",
+      createdAt: now, deviceId: id, platform,
+    });
+    const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", wsId)).unique();
+    return { token, workspaceName: ws?.name ?? "" };
+  },
+});
+
+async function revokeWithDevices(ctx: MutationCtx, tokenId: Id<"apiTokens">, at: number) {
+  await ctx.db.patch(tokenId, { revokedAt: at });
+  for (const d of await ctx.db.query("apnsDevices").withIndex("by_api_token", (q) => q.eq("apiTokenId", tokenId)).take(20)) await ctx.db.delete(d._id);
+}
+
+/* ───────── called by the REST API (convex/rest.ts) with the device's token ───────── */
+
+export const registerApns = internalMutation({
+  args: { tokenId: v.string(), token: v.string(), environment: v.string(), bundleId: v.string(), platform: v.string() },
+  handler: async (ctx, a) => {
+    const tokenId = a.tokenId as Id<"apiTokens">;
+    const row = await ctx.db.get(tokenId);
+    if (!row || row.revokedAt) throw new ConvexError("That token was revoked.");
+    if (!/^[0-9a-fA-F]{32,200}$/.test(a.token)) throw new ConvexError("Send the APNs device token as hex.");
+    if (!/^[A-Za-z0-9.-]{3,100}$/.test(a.bundleId)) throw new ConvexError("Send the app's bundle id.");
+    const environment = a.environment === "production" ? "production" : "sandbox";
+    const token = a.token.toLowerCase();
+    // A device token belongs to one install: move it to this person if it was someone else's.
+    for (const d of await ctx.db.query("apnsDevices").withIndex("by_token", (q) => q.eq("token", token)).take(10)) await ctx.db.delete(d._id);
+    await ctx.db.insert("apnsDevices", {
+      userId: row.userId, token, environment, bundleId: a.bundleId, platform: a.platform === "macos" ? "macos" : "ios",
+      apiTokenId: tokenId, createdAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+export const removeApns = internalMutation({
+  args: { tokenId: v.string(), token: v.string() },
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.tokenId as Id<"apiTokens">);
+    for (const d of await ctx.db.query("apnsDevices").withIndex("by_token", (q) => q.eq("token", a.token.toLowerCase())).take(10)) {
+      if (row && d.userId === row.userId) await ctx.db.delete(d._id);
+    }
+    return null;
+  },
+});
+
+/** "Unlink" in the app: the token revokes itself and its push registrations. */
+export const revokeSelf = internalMutation({
+  args: { tokenId: v.string() },
+  handler: async (ctx, { tokenId }) => {
+    const row = await ctx.db.get(tokenId as Id<"apiTokens">);
+    if (row && !row.revokedAt) await revokeWithDevices(ctx, row._id, Date.now());
+    return null;
+  },
+});
+
+/* ───────── APNs plumbing for convex/pushNode.ts ───────── */
+
+export const dropApns = internalMutation({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    for (const d of await ctx.db.query("apnsDevices").withIndex("by_token", (q) => q.eq("token", token)).take(10)) await ctx.db.delete(d._id);
+    return null;
+  },
+});
+
+export const cached = internalQuery({
+  args: { key: v.string() },
+  handler: async (ctx, { key }) => {
+    const row = await ctx.db.query("serverCache").withIndex("by_key", (q) => q.eq("key", key)).unique();
+    return row ? { value: row.value, at: row.at } : null;
+  },
+});
+
+export const putCached = internalMutation({
+  args: { key: v.string(), value: v.string(), at: v.number() },
+  handler: async (ctx, a) => {
+    const row = await ctx.db.query("serverCache").withIndex("by_key", (q) => q.eq("key", a.key)).unique();
+    if (row) await ctx.db.patch(row._id, { value: a.value, at: a.at });
+    else await ctx.db.insert("serverCache", a);
+    return null;
+  },
+});

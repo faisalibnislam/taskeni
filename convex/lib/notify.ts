@@ -19,7 +19,7 @@ export function prefsOf(user: Doc<"users"> | null): UserPrefs {
 
 /**
  * The one way notifications are created. Besides the inbox row it fans out to the person's other
- * channels: a Web Push to their browsers, and an email when they chose "email me each one"
+ * channels: a push to their browsers and iOS/Mac apps, and an email when they chose "email me each one"
  * (sent two minutes later, and skipped if they've read it in the app by then).
  */
 export async function insertNotification(ctx: MutationCtx, doc: NotificationDoc) {
@@ -29,6 +29,7 @@ export async function insertNotification(ctx: MutationCtx, doc: NotificationDoc)
   if (!user || user.deleted) return;
   const prefs = prefsOf(user);
   const subs = await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", user._id)).take(1);
-  if (subs.length && prefs.push !== false) await ctx.scheduler.runAfter(0, internal.pushNode.send, { cid: doc.cid });
+  const apple = subs.length ? [] : await ctx.db.query("apnsDevices").withIndex("by_user", (q) => q.eq("userId", user._id)).take(1);
+  if ((subs.length || apple.length) && prefs.push !== false) await ctx.scheduler.runAfter(0, internal.pushNode.send, { cid: doc.cid });
   if (prefs.email === "instant" && doc.taskId) await ctx.scheduler.runAfter(2 * 60_000, internal.emails.sendNotification, { cid: doc.cid });
 }

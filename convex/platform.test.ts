@@ -493,3 +493,41 @@ describe("plans", () => {
     expect(ws!.aiTopupCredits).toBe(40);
   });
 });
+
+describe("iOS and Mac apps", () => {
+  const device = "3F2504E0-4F89-11D3-9A0C-0305E82C3301";
+
+  test("linking gives the device one live token; linking again replaces it", async () => {
+    const { t, owner } = await setup();
+    const first = await owner.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: device, deviceName: "Dana's iPhone", platform: "ios" });
+    const second = await owner.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: device, deviceName: "Dana's iPhone", platform: "ios" });
+    expect((await t.fetch("/api/v1/me", { headers: { Authorization: `Bearer ${first.token}` } })).status).toBe(401);
+    expect((await t.fetch("/api/v1/me", { headers: { Authorization: `Bearer ${second.token}` } })).status).toBe(200);
+    const listed = await owner.as.query(api.rest.listTokens, {});
+    expect(listed.filter((x) => x.name.includes("iPhone/iPad app"))).toHaveLength(1);
+  });
+
+  test("the app registers for push and can revoke its own token", async () => {
+    const { t, owner } = await setup();
+    const { token } = await owner.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: device, deviceName: "Phone", platform: "ios" });
+    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    const apns = "a".repeat(64);
+    const reg = await t.fetch("/api/v1/devices/push", { method: "POST", headers, body: JSON.stringify({ platform: "ios", token: apns, environment: "sandbox", bundleId: "app.taskeni.ios" }) });
+    expect(reg.status).toBe(200);
+    expect(await t.run((ctx) => ctx.db.query("apnsDevices").collect())).toHaveLength(1);
+    expect((await t.fetch("/api/v1/token/revoke", { method: "POST", headers })).status).toBe(200);
+    expect(await t.run((ctx) => ctx.db.query("apnsDevices").collect())).toHaveLength(0);
+    expect((await t.fetch("/api/v1/me", { headers })).status).toBe(401);
+  });
+
+  test("someone else's session can't link a workspace they aren't in", async () => {
+    const { t } = await setup();
+    const { userId } = await t.run(async (ctx) => {
+      const userId = await ctx.db.insert("users", { name: "Eve", email: "eve@taskeni.test" });
+      return { userId };
+    });
+    const sessionId = await t.run((ctx) => ctx.db.insert("authSessions", { userId, expirationTime: Date.now() + 86400e3 }));
+    const eve = t.withIdentity({ subject: `${userId}|${sessionId}` });
+    await expect(eve.mutation(api.devices.link, { wsId: "ws_a", deviceId: device, deviceName: "x", platform: "ios" })).rejects.toThrow();
+  });
+});

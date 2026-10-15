@@ -292,6 +292,9 @@ export default defineSchema({
     createdAt: v.number(),
     lastUsedAt: v.optional(v.number()),
     revokedAt: v.optional(v.number()),
+    // Set on tokens the iOS/Mac apps get by linking (convex/devices.ts); one live token per device.
+    deviceId: v.optional(v.string()),
+    platform: v.optional(v.string()),
   })
     .index("by_hash", ["hash"])
     .index("by_user", ["userId"]),
@@ -387,6 +390,23 @@ export default defineSchema({
   })
     .index("by_user", ["userId"])
     .index("by_endpoint", ["endpoint"]),
+
+  /* Apple Push devices from the iOS/Mac apps, registered with the app's device token. */
+  apnsDevices: defineTable({
+    userId: v.id("users"),
+    token: v.string(), // APNs device token (hex)
+    environment: v.union(v.literal("sandbox"), v.literal("production")),
+    bundleId: v.string(),
+    platform: v.string(),
+    apiTokenId: v.id("apiTokens"),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_token", ["token"])
+    .index("by_api_token", ["apiTokenId"]),
+
+  /* Small server-side values that must survive between actions (e.g. the APNs auth token, which Apple lets us mint at most every 20 minutes). */
+  serverCache: defineTable({ key: v.string(), value: v.string(), at: v.number() }).index("by_key", ["key"]),
 
   /* AI calls, for the per-workspace monthly cap. */
   aiUsage: defineTable({

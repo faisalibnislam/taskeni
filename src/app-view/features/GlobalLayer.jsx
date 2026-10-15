@@ -16,6 +16,7 @@ import { Palette } from './Palette';
 import { Picker } from './Pickers';
 import { QuickAdd } from './QuickAdd';
 import { AppEffects } from './AppEffects';
+import { NativeBridge } from './NativeBridge';
 import { FileDrop } from './FileDrop';
 import { AutomationsDialog } from './board/Automations';
 import { FormDialog, InboxDialog } from './board/FormAndInbox';
@@ -286,6 +287,7 @@ export function GlobalLayer({ app }) {
     <>
       <div id="tk-focus-live" className="tk-sr-only" aria-live="polite" />
       <AppEffects app={app} />
+      <NativeBridge app={app} />
       <FileDrop app={app} />
       {live.length ? <BulkBar app={app} ids={live} onPick={(kind) => setOverlay({ kind, ids: live })} onClear={() => setSelected([])} /> : null}
       {overlay && overlay.kind === 'palette' ? <Palette app={app} actions={paletteActions} onClose={close} /> : null}

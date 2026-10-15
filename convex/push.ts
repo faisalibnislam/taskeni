@@ -48,12 +48,15 @@ export const payloadFor = internalQuery({
     const user = await ctx.db.get(n.userId as Id<"users">);
     if (!user || prefsOf(user).push === false) return null;
     const subs = await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", user._id)).take(20);
-    if (!subs.length) return null;
+    const apple = await ctx.db.query("apnsDevices").withIndex("by_user", (q) => q.eq("userId", user._id)).take(20);
+    if (!subs.length && !apple.length) return null;
     const actor = n.actorId ? await ctx.db.get(n.actorId as Id<"users">) : null;
     const task = n.taskId ? await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", n.taskId!)).unique() : null;
     const unread = (await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", user._id)).order("desc").take(100)).filter((x) => !x.read).length;
     return {
       subs: subs.map((s) => ({ id: s._id, endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } })),
+      apple: apple.map((d) => ({ token: d.token, environment: d.environment, bundleId: d.bundleId })),
+      taskKey: task?.key ?? null,
       payload: {
         title: task ? `${task.key} ${task.title}` : "Taskeni",
         body: `${actor?.name ?? "Taskeni"} ${n.text}`,

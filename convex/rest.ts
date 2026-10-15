@@ -21,6 +21,9 @@ import { limits } from "./lib/limits";
  *   POST   /api/v1/tasks                     { board, list?, title, description?, assignees?, due_date?, due_time?, priority?, labels? }
  *   PATCH  /api/v1/tasks/:task               { title?, description?, assignees?, due_date?, due_time?, priority?, labels?, done?, list?, board? }
  *   POST   /api/v1/tasks/:task/comments      { body }
+ *   POST   /api/v1/devices/push              { platform, token, environment, bundleId }   (iOS/Mac apps)
+ *   POST   /api/v1/devices/push/remove       { token }
+ *   POST   /api/v1/token/revoke              revokes the calling token
  *
  * Every call runs through convex/agent.ts — the same permission checks as the web app.
  */
@@ -44,7 +47,7 @@ export const createToken = mutation({
     const me = await requireViewer(ctx);
     await requireRole(ctx, wsId, me.userId);
     const mine = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(101);
-    if (mine.filter((t) => !t.revokedAt).length >= 25) throw new ConvexError("You can have up to 25 API tokens. Revoke one first.");
+    if (mine.filter((t) => !t.revokedAt && !t.deviceId).length >= 25) throw new ConvexError("You can have up to 25 API tokens. Revoke one first.");
     const token = "tk_" + randomToken() + randomToken().slice(0, 8);
     await ctx.db.insert("apiTokens", {
       userId: me.userId, wsId, name: name.trim().slice(0, 80) || "API token", hash: await sha256Hex(token),
@@ -132,6 +135,22 @@ export const handle = httpAction(async (ctx, req) => {
   try {
     const [a, b, c] = parts;
     if (req.method === "GET" && a === "me" && !b) return json(await ctx.runQuery(internal.rest.me, { userId: who.userId, wsId: who.wsId }));
+    // The iOS/Mac apps (convex/devices.ts).
+    if (req.method === "POST" && a === "devices" && b === "push" && !c) {
+      const x = await body(req);
+      await ctx.runMutation(internal.devices.registerApns, {
+        tokenId: who.tokenId, token: str(x.token) ?? "", environment: str(x.environment) ?? "sandbox", bundleId: str(x.bundleId) ?? "", platform: str(x.platform) ?? "ios",
+      });
+      return json({ ok: true });
+    }
+    if (req.method === "POST" && a === "devices" && b === "push" && c === "remove") {
+      await ctx.runMutation(internal.devices.removeApns, { tokenId: who.tokenId, token: str((await body(req)).token) ?? "" });
+      return json({ ok: true });
+    }
+    if (req.method === "POST" && a === "token" && b === "revoke" && !c) {
+      await ctx.runMutation(internal.devices.revokeSelf, { tokenId: who.tokenId });
+      return json({ ok: true });
+    }
     if (req.method === "GET" && a === "boards" && !b) return json(await ctx.runQuery(internal.agent.listBoards, base));
     if (req.method === "GET" && a === "boards" && b && c === "summary") return json(await ctx.runQuery(internal.agent.getBoardSummary, { ...base, board: b, now: Date.now() }));
     if (a === "tasks" && !b) {

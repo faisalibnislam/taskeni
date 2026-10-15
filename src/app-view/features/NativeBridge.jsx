@@ -1,0 +1,124 @@
+/*
+ * The web app's side of the iOS/Mac apps (apple/). Only active inside the native shell, which
+ * injects `window.TaskeniNative = { platform, version, deviceId, deviceName, linkedWorkspaceId }`
+ * and listens on `window.webkit.messageHandlers.taskeni`.
+ *
+ * Messages to the app:
+ *   { type: 'link', token, apiBase, workspaceId, workspaceName, userName }  after "Allow" once,
+ *        then silently whenever the open workspace changes (convex/devices.ts mints the token)
+ *   { type: 'unlinked' }                     on sign-out (AppRoot)
+ *   { type: 'timer', state: 'started' | 'stopped', taskKey, taskTitle, boardName, startedAt }
+ *   { type: 'badge', count }
+ * Events from the app (window 'taskeni-native'): { type: 'requestLink' }, { type: 'stopTimer', taskKey }.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '../../../convex/_generated/api';
+import { DS } from '@/ds';
+import { uid } from '@/shared/core';
+
+export const nativeShell = () => (typeof window !== 'undefined' && window.TaskeniNative && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.taskeni ? window.TaskeniNative : null);
+
+export function postNative(msg) {
+  const shell = nativeShell();
+  if (!shell) return;
+  try { window.webkit.messageHandlers.taskeni.postMessage(msg); } catch { /* the app went away */ }
+}
+
+const DEVICE_WORDS = { ios: 'this iPhone or iPad', macos: 'this Mac' };
+const DECLINED_KEY = 'taskeni.native.declinedAt';
+const ASK_AGAIN_MS = 7 * 86400e3;
+
+function declinedRecently() {
+  try { return Date.now() - Number(localStorage.getItem(DECLINED_KEY) || 0) < ASK_AGAIN_MS; } catch { return false; }
+}
+
+export function NativeBridge({ app }) {
+  const shell = nativeShell();
+  const S = app.S;
+  const me = S.session.userId;
+  const wsId = S.currentWorkspaceId;
+  const ws = wsId ? S.workspaces[wsId] : null;
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const linkedTo = useRef(shell ? shell.linkedWorkspaceId || null : null);
+
+  const link = useCallback(async () => {
+    if (!shell || !wsId || !app.props.api || !app.props.api.convex) return;
+    setBusy(true);
+    try {
+      const r = await app.props.api.convex.mutation(api.devices.link, { wsId, deviceId: shell.deviceId, deviceName: shell.deviceName || '', platform: shell.platform === 'macos' ? 'macos' : 'ios' });
+      postNative({
+        type: 'link', token: r.token, apiBase: process.env.NEXT_PUBLIC_CONVEX_SITE_URL || '',
+        workspaceId: wsId, workspaceName: r.workspaceName, userName: (app.me && app.me.name) || '',
+      });
+      linkedTo.current = wsId;
+      setAsking(false);
+    } catch (err) {
+      app.pushToast({ tone: 'error', title: 'Couldn’t connect the app', description: (err && err.data) || (err && err.message) || '' });
+    } finally {
+      setBusy(false);
+    }
+  }, [shell, wsId, app]);
+
+  // First time on this device: ask. Already approved on this device: follow the open workspace silently.
+  useEffect(() => {
+    if (!shell || !ws || ws.invitedOnly || linkedTo.current === wsId) return;
+    if (linkedTo.current) { link(); return; }
+    if (!declinedRecently()) setAsking(true);
+  }, [shell, ws, wsId, link]);
+
+  // Requests from the app: link again, or stop the running timer (Live Activity "Stop").
+  useEffect(() => {
+    if (!shell) return undefined;
+    const onEvent = (e) => {
+      const d = (e && e.detail) || {};
+      if (d.type === 'requestLink') { if (linkedTo.current) link(); else setAsking(true); }
+      if (d.type === 'stopTimer') {
+        const t = Object.values(app.S.tasks).find((x) => x.timer && x.timer.userId === me && (!d.taskKey || x.key === d.taskKey));
+        if (!t) return;
+        const mins = Math.max(1, Math.round((Date.now() - t.timer.startedAt) / 60000));
+        t.timeLogs = (t.timeLogs || []).concat([{ id: uid('tl'), userId: me, minutes: mins, at: Date.now() }]);
+        t.timer = null;
+        app.patchTask(t.id, {}, 'logged ' + app.fmtMins(mins));
+      }
+    };
+    window.addEventListener('taskeni-native', onEvent);
+    return () => window.removeEventListener('taskeni-native', onEvent);
+  }, [shell, app, me, link]);
+
+  // My running timer → Live Activity (iOS) / menu bar timer (Mac).
+  const running = shell ? Object.values(S.tasks).find((x) => x.timer && x.timer.userId === me) : null;
+  const runKey = running ? running.key + ':' + running.timer.startedAt : '';
+  const lastRun = useRef('');
+  useEffect(() => {
+    if (!shell || runKey === lastRun.current) return;
+    const prev = lastRun.current;
+    lastRun.current = runKey;
+    if (prev) postNative({ type: 'timer', state: 'stopped', taskKey: prev.split(':')[0] });
+    if (running) {
+      const board = S.boards[running.boardId];
+      postNative({ type: 'timer', state: 'started', taskKey: running.key, taskTitle: running.title, boardName: board ? board.name : '', startedAt: running.timer.startedAt });
+    }
+  }, [shell, runKey, running, S.boards]);
+
+  const unread = shell ? S.notifications.filter((n) => n.userId === me && !n.read).length : 0;
+  useEffect(() => { if (shell) postNative({ type: 'badge', count: unread }); }, [shell, unread]);
+
+  if (!shell || !asking || !ws) return null;
+  const where = DEVICE_WORDS[shell.platform] || 'this device';
+  return (
+    <DS.Dialog
+      open
+      title={'Connect ' + where + '?'}
+      description={'The app’s own screens, widgets, Siri, the Share sheet and notifications need access to ' + ws.name + '. You can disconnect it any time in Settings → API & AI agents.'}
+      width={460}
+      onClose={() => { try { localStorage.setItem(DECLINED_KEY, String(Date.now())); } catch { /* private mode */ } setAsking(false); }}
+      footer={(
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <DS.Button variant="subtle" onClick={() => { try { localStorage.setItem(DECLINED_KEY, String(Date.now())); } catch { /* private mode */ } setAsking(false); }}>Not now</DS.Button>
+          <DS.Button variant="primary" disabled={busy} onClick={link}>{busy ? 'Connecting…' : 'Allow'}</DS.Button>
+        </div>
+      )}
+    />
+  );
+}

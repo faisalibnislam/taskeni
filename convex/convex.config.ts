@@ -26,6 +26,10 @@ const app = defineApp({
     GEMINI_API_KEY: v.optional(v.string()),
     GEMINI_MODEL: v.optional(v.string()),
     GEMINI_MODEL_FAST: v.optional(v.string()),
+    // Apple Push for the iOS/Mac apps: an APNs auth key (.p8 contents), its key id, and the team id.
+    APNS_KEY_ID: v.optional(v.string()),
+    APNS_TEAM_ID: v.optional(v.string()),
+    APNS_PRIVATE_KEY: v.optional(v.string()),
     // Web Push.
     VAPID_PUBLIC_KEY: v.optional(v.string()),
     VAPID_PRIVATE_KEY: v.optional(v.string()),
