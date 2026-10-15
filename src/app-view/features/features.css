@@ -51,3 +51,12 @@ tr[data-row-id][data-tk-selected="true"] { background: var(--surface-accent-subt
 /* Task keys inside descriptions and comments link to the task. */
 .tk-markdown a[data-task-key] { text-decoration: underline dotted; text-underline-offset: 3px; }
 .tk-markdown a[data-task-key]:hover { text-decoration-style: solid; }
+
+/* Inside the iOS/Mac apps (apple/): the native app provides navigation (sidebar, tabs, inbox,
+   quick add), so the web app's own top bar, phone dock, and sidebar step aside. The app sets
+   data-native-embed on <html> at document start; its "full web app" view doesn't. */
+html[data-native-embed] main > div:first-child { display: none !important; }
+html[data-native-embed] main > div[style*="bottom: 18px"] { display: none !important; }
+html[data-native-embed] div[style*="isolation: isolate"] > div:first-child:has(nav) { display: none !important; }
+html[data-native-embed] .tkscroll > *:first-child { padding-top: 16px !important; }
+html[data-native-embed] { -webkit-tap-highlight-color: transparent; }

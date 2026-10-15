@@ -190,7 +190,11 @@ public struct TaskeniAPI: Sendable, CustomStringConvertible, CustomDebugStringCo
 
     public static var userAgent: String {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        #if os(iOS)
+        return "Taskeni-iOS/\(v)"
+        #else
         return "Taskeni-macOS/\(v)"
+        #endif
     }
 
     // MARK: sending

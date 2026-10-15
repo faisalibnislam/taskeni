@@ -60,6 +60,8 @@ public struct TaskSummary: Codable, Sendable, Equatable, Identifiable, Hashable 
     public var url: String?
     /// Only on GET /tasks/:task.
     public var description: String?
+    /// Labels with their colors (newer servers).
+    public var labelTags: [LabelTag]?
 
     public init(id: String, key: String, title: String, board: String = "", boardId: String, list: String = "", listId: String = "",
                 assignees: [String] = [], priority: String = "none", labels: [String] = [], dueDate: String? = nil,

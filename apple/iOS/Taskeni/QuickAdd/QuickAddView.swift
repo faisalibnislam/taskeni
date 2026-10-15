@@ -1,129 +1,170 @@
 import SwiftUI
 import TaskeniKit
 
-/// Native quick add: natural-language line, live chips, board picker, offline queue.
+/// Quick add: one line in plain language ("Write brief tomorrow 3pm !high #design @priya"),
+/// live chips showing what was understood, a board, and an offline queue.
 struct QuickAddView: View {
     @Bindable var state: AppState
-    let isSheet: Bool
-
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var boardID: String?
     @State private var isSending = false
-    @State private var message: String?
-    @State private var isError = false
-    @State private var lastCreated: TaskSummary?
+    @State private var keepOpen = false
+    @State private var error: String?
+    @State private var boardLabels: [LabelTag] = []
     @FocusState private var focused: Bool
 
-    private var parsed: QuickAddResult { QuickAdd.parse(text, context: QuickAddContext(today: QuickAdd.today())) }
+    private var parsed: QuickAddResult {
+        QuickAdd.parse(text, context: QuickAddContext(
+            today: state.today,
+            members: state.people.isEmpty ? nil : state.people.map { QuickAddMember(id: $0.id, name: $0.name, email: $0.email) },
+            labels: boardLabels.isEmpty ? nil : boardLabels.map { QuickAddLabel(id: $0.id, name: $0.name) }))
+    }
+    private var canAdd: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (boardID ?? state.defaultBoardID) != nil && !isSending && state.isLinked }
+    private var boardName: String { state.boards.first { $0.id == boardID }?.name ?? state.prefs.defaultBoardName ?? "Board" }
 
     var body: some View {
-        Form {
-            if !state.isLinked {
-                Section {
-                    Label("Link your account on the Boards tab first.", systemImage: "link")
-                }
-            }
-            Section {
-                TextField("Write brief tomorrow !high #design @priya", text: $text, axis: .vertical)
-                    .focused($focused)
-                    .submitLabel(.done)
-                    .onSubmit(add)
-                    .accessibilityLabel("New task")
-                if !parsed.tokens.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
-                                Label(token.display, systemImage: icon(token.kind))
-                                    .font(.caption.weight(.medium))
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(Capsule().fill(Theme.yellow))
-                                    .foregroundStyle(Theme.inkFixed)
-                                    .accessibilityLabel("\(token.kind.rawValue): \(token.display)")
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        TextField("What needs doing?", text: $text, axis: .vertical)
+                            .font(.title3)
+                            .lineLimit(1...5)
+                            .focused($focused)
+                            .submitLabel(.send)
+                            .onSubmit(add)
+                            .accessibilityLabel("New task")
+                        if !parsed.tokens.isEmpty {
+                            FlowLayout {
+                                    ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
+                                        Label(token.display, systemImage: icon(token.kind))
+                                            .font(.caption.weight(.semibold))
+                                            .padding(.horizontal, 9)
+                                            .frame(height: 26)
+                                            .background(Theme.yellow, in: Capsule())
+                                            .foregroundStyle(Theme.inkFixed)
+                                            .accessibilityLabel("\(token.kind.rawValue): \(token.display)")
+                                    }
+                            }
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                        } else {
+                            Text("Try “tomorrow 3pm”, “fri”, “!high”, “#design”, “@priya”.")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.ink3)
+                        }
+                    }
+                    .padding(16)
+                    .card(radius: 20)
+                    .animation(.snappy, value: parsed.tokens.count)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Board").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(state.boards) { b in
+                                    let on = b.id == (boardID ?? state.defaultBoardID)
+                                    Button {
+                                        Haptics.select()
+                                        boardID = b.id
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            if b.private { Image(systemName: "lock.fill").font(.caption2) }
+                                            Text(b.name)
+                                        }
+                                        .font(.subheadline.weight(.medium))
+                                        .padding(.horizontal, 14)
+                                        .frame(height: 36)
+                                        .background(on ? Theme.action : Theme.card, in: Capsule())
+                                        .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+                                        .foregroundStyle(on ? Theme.onAction : Theme.ink)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityAddTraits(on ? .isSelected : [])
+                                }
+                                if state.boards.isEmpty { Text(state.prefs.defaultBoardName ?? "Loading boards…").foregroundStyle(Theme.ink3) }
                             }
                         }
                     }
-                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                }
-                Picker("Board", selection: $boardID) {
-                    if state.boards.isEmpty { Text(state.prefs.defaultBoardName ?? "—").tag(state.defaultBoardID) }
-                    ForEach(state.boards) { Text($0.name).tag(Optional($0.id)) }
-                }
-            } footer: {
-                Text("Dates (today, fri, next week, oct 20), times (3pm), !priority, #label and @person are understood.")
-            }
 
-            Section {
-                Button(action: add) {
-                    HStack {
-                        Spacer()
-                        if isSending { ProgressView() } else { Text("Add Task").bold() }
-                        Spacer()
+                    if let error {
+                        Label(error, systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(Theme.danger)
                     }
-                }
-                .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || boardID == nil || isSending || !state.isLinked)
-                .listRowBackground(Theme.yellow)
-                .foregroundStyle(Theme.inkFixed)
-            }
 
-            if let message {
-                Section {
-                    HStack {
-                        Label(message, systemImage: isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                            .foregroundStyle(isError ? .red : .primary)
-                        Spacer()
-                        if let task = lastCreated {
-                            Button("Open") { state.openWeb(state.webURL(for: task)) }
+                    Button(action: add) {
+                        HStack {
+                            if isSending { ProgressView().tint(Theme.onAction) }
+                            Text(isSending ? "Adding…" : "Add to \(boardName)")
                         }
                     }
-                }
-            }
+                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                    .disabled(!canAdd)
+                    .opacity(canAdd ? 1 : 0.5)
+                    .keyboardShortcut(.return, modifiers: .command)
 
-            if !state.pending.isEmpty {
-                Section {
-                    ForEach(state.pending) { item in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.title)
-                            Text(item.failure ?? "Waiting to send · \(item.boardName ?? "board")")
-                                .font(.caption)
-                                .foregroundStyle(item.failure == nil ? Color.secondary : Color.red)
-                        }
-                        .swipeActions {
-                            Button("Remove", role: .destructive) { Task { await state.removePending(item.id) } }
-                            if item.failure != nil {
-                                Button("Retry") { Task { await state.retryPending(item.id) } }.tint(.blue)
-                            }
-                        }
+                    Toggle("Add another after this one", isOn: $keepOpen)
+                        .font(.subheadline)
+                        .tint(Theme.success)
+
+                    if !state.pending.isEmpty { pendingList }
+                }
+                .padding(16)
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.background)
+            .navigationTitle("New task")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                if !state.isOnline {
+                    ToolbarItem(placement: .principal) {
+                        Label("Offline", systemImage: "wifi.slash").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink2)
                     }
-                } header: {
-                    Text("Pending (\(state.pending.count))")
-                } footer: {
-                    Text(state.isOnline ? "Sending…" : "You're offline. These are sent automatically when you're back online.")
                 }
             }
-        }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
-        .navigationTitle("Quick Add")
-        .navigationBarTitleDisplayMode(isSheet ? .inline : .large)
-        .toolbar {
-            if isSheet {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            .onAppear {
+                boardID = state.quickAddBoardID ?? boardID ?? state.defaultBoardID
+                state.quickAddBoardID = nil
+                if let draft = state.quickAddDraft { text = draft; state.quickAddDraft = nil }
+                focused = true
             }
-            if !state.isOnline {
-                ToolbarItem(placement: .status) { Label("Offline", systemImage: "wifi.slash").labelStyle(.titleAndIcon) }
+            .task { if state.boards.isEmpty { await state.refreshBoards(); if boardID == nil { boardID = state.defaultBoardID } } }
+            .task { await state.loadPeople() }
+            .task(id: boardID) {
+                guard let id = boardID ?? state.defaultBoardID else { return }
+                boardLabels = await state.boardDetail(id)?.labels ?? []
             }
         }
-        .onAppear {
-            if boardID == nil { boardID = state.defaultBoardID }
-            #if DEBUG
-            if let demo = state.demoQuickAddText { text = demo; return }
-            #endif
-            focused = true
+    }
+
+    private var pendingList: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Waiting to send").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
+                Text("\(state.pending.count)").font(.footnote).foregroundStyle(Theme.ink3)
+            }
+            ForEach(state.pending) { item in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: item.failure == nil ? "clock.arrow.circlepath" : "exclamationmark.circle.fill")
+                        .foregroundStyle(item.failure == nil ? Theme.ink3 : Theme.danger)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.title).foregroundStyle(Theme.ink)
+                        Text(item.failure ?? "\(item.boardName ?? "Board") · sends when you're online")
+                            .font(.caption)
+                            .foregroundStyle(item.failure == nil ? Theme.ink3 : Theme.danger)
+                    }
+                    Spacer()
+                    Menu {
+                        if item.failure != nil { Button("Try again") { Task { await state.retryPending(item.id) } } }
+                        Button("Remove", role: .destructive) { Task { await state.removePending(item.id) } }
+                    } label: { Image(systemName: "ellipsis.circle").foregroundStyle(Theme.ink2) }
+                }
+                .padding(12)
+                .card(radius: 14)
+            }
         }
-        .onChange(of: state.defaultBoardID) { _, new in if boardID == nil { boardID = new } }
-        .task { if state.boards.isEmpty { await state.refreshBoards() } }
     }
 
     private func icon(_ kind: QuickAddToken.Kind) -> String {
@@ -131,8 +172,8 @@ struct QuickAddView: View {
         case .date: return "calendar"
         case .time: return "clock"
         case .priority: return "flag.fill"
-        case .label: return "tag"
-        case .assignee: return "person"
+        case .label: return "tag.fill"
+        case .assignee: return "person.fill"
         case .repeat: return "repeat"
         }
     }
@@ -141,25 +182,24 @@ struct QuickAddView: View {
         let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !line.isEmpty, let board = boardID ?? state.defaultBoardID, !isSending else { return }
         isSending = true
-        message = nil
-        lastCreated = nil
+        error = nil
         Task {
             defer { isSending = false }
             do {
                 switch try await state.add(line, boardID: board) {
                 case .created(let outcome):
-                    lastCreated = outcome.task
-                    message = "Created \(outcome.task.key)" + (outcome.note.map { " — \($0)" } ?? "")
-                    isError = false
-                    UIAccessibility.post(notification: .announcement, argument: "Created \(outcome.task.key)")
+                    Haptics.success()
+                    state.toast = ToastMessage(text: "Added \(outcome.task.key)" + (outcome.note.map { ". \($0)" } ?? ""), icon: "plus.circle.fill", undoTitle: "Open", undo: { [state] in state.openTask(outcome.task.key) })
+                    UIAccessibility.post(notification: .announcement, argument: "Added \(outcome.task.key)")
                 case .queued:
-                    message = "Saved offline — it'll be sent when you're back online."
-                    isError = false
+                    Haptics.tap()
+                    state.toast = ToastMessage(text: "Saved offline. It'll be sent when you're back online.", icon: "tray.and.arrow.down.fill")
                 }
                 text = ""
+                if keepOpen { focused = true } else { dismiss() }
             } catch {
-                message = error.localizedDescription
-                isError = true
+                Haptics.warning()
+                self.error = state.message(for: error)
             }
         }
     }

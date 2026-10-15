@@ -53,6 +53,11 @@
 	<string>$(TASKENI_APP_GROUP)</string>
 	<key>TaskeniKeychainGroup</key>
 	<string>$(TASKENI_KEYCHAIN_GROUP)</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<true/>
+	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>

@@ -63,6 +63,7 @@ export async function taskSummary(ctx: QueryCtx, s: Scope, t: Doc<"tasks">) {
     assignees: (await userNames(ctx, t.assigneeIds)).map((u) => u.name),
     priority: t.priority ?? "none",
     labels: t.labelIds.map((id) => board?.labels.find((l) => l.id === id)?.name).filter((x): x is string => !!x),
+    label_tags: t.labelIds.map((id) => board?.labels.find((l) => l.id === id)).filter((l): l is { id: string; name: string; tone: string } => !!l).map((l) => ({ id: l.id, name: l.name, tone: l.tone })),
     due_date: t.dueDate ?? null,
     due_time: t.dueTime ?? null,
     done: t.done,

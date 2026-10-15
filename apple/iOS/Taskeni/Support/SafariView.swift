@@ -7,7 +7,6 @@ struct SafariView: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> SFSafariViewController {
         let vc = SFSafariViewController(url: url)
-        vc.preferredControlTintColor = Theme.inkUI
         vc.dismissButtonStyle = .close
         return vc
     }

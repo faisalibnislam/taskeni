@@ -22,7 +22,9 @@ public enum NativeBridge {
     }
 
     /// The document-start script defining `window.TaskeniNative`.
-    public static func bootstrapScript(platform: Platform, deviceId: String, deviceName: String, linkedWorkspaceId: String?) -> String {
+    /// With `embed`, the page is marked `data-native-embed` so the web app hides its own navigation
+    /// (top bar, phone dock, sidebar): the native app provides those.
+    public static func bootstrapScript(platform: Platform, deviceId: String, deviceName: String, linkedWorkspaceId: String?, embed: Bool = false) -> String {
         let payload: [String: Any] = [
             "platform": platform.rawValue,
             "version": version,
@@ -32,13 +34,21 @@ public enum NativeBridge {
         ]
         let json = (try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return "window.TaskeniNative = Object.freeze(\(json));"
+        let mark = embed ? "document.documentElement.setAttribute(\"data-native-embed\", \"\");" : ""
+        return "window.TaskeniNative = Object.freeze(\(json));" + mark
     }
 
     /// Native → web events.
     public enum Event: Equatable, Sendable {
         case requestLink
         case stopTimer(taskKey: String)
+    }
+
+    /// In-app navigation without a page load: the web app routes on popstate (controller `go`).
+    public static func navigateScript(path: String) -> String {
+        let json = (try? JSONSerialization.data(withJSONObject: [path], options: []))
+            .map { String(decoding: $0, as: UTF8.self) } ?? "[\"/\"]"
+        return "(function(p){if(location.pathname+location.search!==p){history.pushState(null,'',p);}window.dispatchEvent(new PopStateEvent('popstate'));})(\(json)[0]);"
     }
 
     public static func eventScript(_ event: Event) -> String {

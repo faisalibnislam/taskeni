@@ -5,46 +5,56 @@ import UIKit
 import UserNotifications
 import WebKit
 
-/// Owns the Boards tab's WKWebView: navigation policy, downloads, JS panels, pull-to-refresh and
-/// the `taskeni` bridge to the web app.
+/// Owns one WKWebView of the Taskeni web app: navigation policy, downloads, JS panels,
+/// pull-to-refresh and the `taskeni` bridge.
+///
+/// - `embed`: boards and the sign-in sheet. The page is marked so the web app hides its own
+///   navigation; the native app provides it. Navigating between boards is instant (pushState).
+/// - full: the whole web app in a sheet, for settings, members and anything without a native screen.
 @MainActor
 @Observable
 final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {
     @ObservationIgnored let webView: WKWebView
     @ObservationIgnored private let state: AppState
+    @ObservationIgnored let embed: Bool
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     @ObservationIgnored private var downloadTargets: [ObjectIdentifier: URL] = [:]
     @ObservationIgnored private var loadedRevision = -1
     @ObservationIgnored private var pendingStopTimer: String?
+    @ObservationIgnored private var tokens: [NSObjectProtocol] = []
 
     var progress: Double = 0
     var isLoading = false
+    var hasLoadedOnce = false
     var canGoBack = false
     var loadError: String?
+    var title = ""
     /// External link to show in SFSafariViewController.
     var safariURL: URL?
     /// Finished download to offer in the share sheet ("Save to Files").
     var shareURL: URL?
 
-    init(state: AppState) {
+    init(state: AppState, embed: Bool) {
         self.state = state
+        self.embed = embed
         let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default() // persistent: sign-in survives restarts
-        // Default iOS application name is "Mobile/15E148"; keep it and append ours.
+        config.websiteDataStore = .default() // persistent and shared: one sign-in for every web view
         config.applicationNameForUserAgent = "Mobile/15E148" + NativeBridge.userAgentSuffix(.ios)
         config.allowsInlineMediaPlayback = true
-        config.dataDetectorTypes = [.link, .phoneNumber]
+        config.dataDetectorTypes = [.link]
         config.defaultWebpagePreferences.preferredContentMode = .mobile
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
 
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        webView.allowsBackForwardNavigationGestures = true
+        webView.allowsBackForwardNavigationGestures = !embed
+        webView.allowsLinkPreview = false
         webView.isOpaque = false
         webView.backgroundColor = Theme.backgroundUI
         webView.underPageBackgroundColor = Theme.backgroundUI
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        webView.scrollView.keyboardDismissMode = .interactive
         #if DEBUG
         webView.isInspectable = true
         #endif
@@ -60,61 +70,66 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
             webView.observe(\.estimatedProgress) { [weak self] wv, _ in MainActor.assumeIsolated { self?.progress = wv.estimatedProgress } },
             webView.observe(\.isLoading) { [weak self] wv, _ in MainActor.assumeIsolated { self?.isLoading = wv.isLoading } },
             webView.observe(\.canGoBack) { [weak self] wv, _ in MainActor.assumeIsolated { self?.canGoBack = wv.canGoBack } },
-            webView.observe(\.url) { [weak self] wv, _ in
-                MainActor.assumeIsolated {
-                    guard let self, let url = wv.url, self.state.server.isInternal(url), url.scheme?.hasPrefix("http") == true else { return }
-                    self.state.prefs.lastURL = url.absoluteString
-                }
+            webView.observe(\.title) { [weak self] wv, _ in
+                MainActor.assumeIsolated { self?.title = (wv.title ?? "").replacingOccurrences(of: " · Taskeni", with: "") }
             },
         ]
 
-        NotificationCenter.default.addObserver(forName: .taskeniStopTimer, object: nil, queue: .main) { [weak self] note in
-            let key = note.object as? String
-            MainActor.assumeIsolated { self?.stopTimer(key) }
-        }
-        NotificationCenter.default.addObserver(forName: .taskeniRequestLink, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.send(.requestLink) }
-        }
-        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, let key = self.pendingStopTimer else { return }
-                self.pendingStopTimer = nil
-                self.send(.stopTimer(taskKey: key))
-            }
-        }
+        let nc = NotificationCenter.default
+        tokens = [
+            nc.addObserver(forName: .taskeniStopTimer, object: nil, queue: .main) { [weak self] note in
+                let key = note.object as? String
+                MainActor.assumeIsolated { self?.stopTimer(key) }
+            },
+            nc.addObserver(forName: .taskeniRequestLink, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.send(.requestLink) }
+            },
+            nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, let key = self.pendingStopTimer else { return }
+                    self.pendingStopTimer = nil
+                    self.send(.stopTimer(taskKey: key))
+                }
+            },
+        ]
     }
 
     // MARK: loading
 
-    /// Loads the web app on first show and after the server or link changes.
-    func syncWithState() {
-        if loadedRevision != state.webRevision {
-            let first = loadedRevision == -1
+    /// Shows `path` on the app origin. The first time (or after the server/link changed) this is a
+    /// page load; afterwards an in-app navigation, which keeps the app's state and is instant.
+    func show(path: String) {
+        if loadedRevision != state.webRevision || webView.url == nil || !(webView.url.map(state.server.isAppOrigin) ?? false) {
             loadedRevision = state.webRevision
             installUserScripts()
-            if first || webView.url.map({ !state.server.isAppOrigin($0) }) ?? true {
-                var start = state.server.appURL
-                if first, let last = state.prefs.lastURL.flatMap(URL.init(string:)), state.server.isAppOrigin(last) { start = last }
-                webView.load(URLRequest(url: start))
-            }
+            webView.load(URLRequest(url: state.server.appURL(path: path)))
+            return
         }
-        if let url = state.pendingWebURL {
-            state.pendingWebURL = nil
-            webView.load(URLRequest(url: url))
+        if isLoading && !hasLoadedOnce {
+            // Still on the first load: load the right page instead.
+            webView.load(URLRequest(url: state.server.appURL(path: path)))
+            return
         }
+        webView.evaluateJavaScript(NativeBridge.navigateScript(path: path), completionHandler: nil)
+    }
+
+    func load(_ url: URL) {
+        loadedRevision = state.webRevision
+        installUserScripts()
+        webView.load(URLRequest(url: url))
     }
 
     func installUserScripts() {
         let ucc = webView.configuration.userContentController
         ucc.removeAllUserScripts()
-        let script = NativeBridge.bootstrapScript(platform: .ios, deviceId: DeviceIdentity.id(),
-                                                  deviceName: UIDevice.current.name,
-                                                  linkedWorkspaceId: state.linkInfo?.workspaceId)
+        let script = NativeBridge.bootstrapScript(platform: .ios, deviceId: DeviceIdentity.id(), deviceName: UIDevice.current.name,
+                                                  linkedWorkspaceId: state.linkInfo?.workspaceId, embed: embed)
         ucc.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
     func reload() {
-        if webView.url == nil { loadedRevision = -1; syncWithState() } else { webView.reload() }
+        loadError = nil
+        if webView.url == nil { show(path: "/home") } else { webView.reload() }
     }
 
     func goBack() { webView.goBack() }
@@ -147,11 +162,7 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
             installUserScripts()
             loadedRevision = state.webRevision
         case .unlinked:
-            Task {
-                await state.unlink(revoke: false)
-                installUserScripts()
-                loadedRevision = state.webRevision
-            }
+            Task { await state.webSignedOut() }
         case .timerStarted(let info):
             Task { await TimerActivityController.shared.start(info) }
         case .timerStopped(let key):
@@ -195,14 +206,17 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { loadError = nil }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loadError = nil
+        hasLoadedOnce = true
+    }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         let ns = error as NSError
         if ns.code == NSURLErrorCancelled || (ns.domain == "WebKitErrorDomain" && ns.code == 102) { return }
         loadError = ns.code == NSURLErrorNotConnectedToInternet
-            ? "You're offline. Today and Quick add still work — tasks are queued until you're back online."
-            : ns.localizedDescription
+            ? "You're offline. Home and Quick add still work; new tasks are sent when you're back."
+            : "Couldn't open Taskeni. \(ns.localizedDescription)"
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }

@@ -2,76 +2,144 @@ import SwiftUI
 import TaskeniKit
 import UserNotifications
 
-/// Server, linked account, unlink, notifications, about — plus a hidden token-paste fallback.
+/// Account, notifications, defaults, the full web app, help, and (hidden) server and token settings.
 struct SettingsView: View {
     @Bindable var state: AppState
+    var isSheet = false
+    @Environment(\.dismiss) private var dismiss
 
     @State private var mode = Preferences().serverMode
     @State private var customApp = Preferences().customAppURL
     @State private var customAPI = Preferences().customAPIURL
     @State private var serverError: String?
     @State private var notifications = Preferences().notificationsEnabled
-    @State private var confirmUnlink = false
+    @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
+    @State private var confirmSignOut = false
     @State private var showAdvanced = false
     @State private var tokenInput = ""
     @State private var tokenMessage: String?
     @State private var versionTaps = 0
 
     var body: some View {
-        NavigationStack {
-            Form {
-                account
-                Section("Default board") {
-                    Picker("Board", selection: Binding(get: { state.defaultBoardID }, set: { state.defaultBoardID = $0 })) {
-                        if state.boards.isEmpty { Text(state.prefs.defaultBoardName ?? "—").tag(state.defaultBoardID) }
-                        ForEach(state.boards) { Text($0.name).tag(Optional($0.id)) }
-                    }
-                    .disabled(state.boards.isEmpty)
+        Form {
+            profile
+            Section {
+                Button { open("/settings/account") } label: { row("Account, profile, and security", icon: "person.crop.circle") }
+                Button { open("/members") } label: { row("Members and invitations", icon: "person.3") }
+                Button { open("/settings/workspace") } label: { row("Workspace settings", icon: "building.2") }
+                Button { open("/settings/notifications") } label: { row("Notification settings", icon: "bell.badge") }
+                Button { open("/settings/integrations") } label: { row("Integrations", icon: "puzzlepiece.extension") }
+                Button { open("/home") } label: { row("Open the full web app", icon: "safari") }
+            } footer: {
+                Text("These open Taskeni's web app inside the app, signed in as you.")
+            }
+            Section("Quick add") {
+                Picker("Default board", selection: Binding(get: { state.defaultBoardID }, set: { state.defaultBoardID = $0 })) {
+                    if state.boards.isEmpty { Text(state.prefs.defaultBoardName ?? "—").tag(state.defaultBoardID) }
+                    ForEach(state.boards) { Text($0.name).tag(Optional($0.id)) }
                 }
-                Section {
-                    Toggle("Push notifications", isOn: $notifications)
-                        .onChange(of: notifications) { _, on in
-                            state.prefs.notificationsEnabled = on
-                            Task {
-                                if on { await PushRegistrar.shared.registerIfPossible() } else { await PushRegistrar.shared.unregister() }
-                            }
+                .disabled(state.boards.isEmpty)
+            }
+            Section {
+                Toggle("Push notifications", isOn: $notifications)
+                    .tint(Theme.success)
+                    .onChange(of: notifications) { _, on in
+                        state.prefs.notificationsEnabled = on
+                        Task {
+                            if on { await PushRegistrar.shared.registerIfPossible() } else { await PushRegistrar.shared.unregister() }
+                            await refreshNotificationStatus()
                         }
-                } header: {
-                    Text("Notifications")
-                } footer: {
-                    Text("Assignments, mentions and comments. Push needs this build to be signed with Taskeni's Apple Developer account.")
+                    }
+                if notificationStatus == .denied {
+                    Button("Allow notifications in iOS Settings") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+                    }
                 }
+            } header: {
+                Text("Notifications")
+            } footer: {
+                Text("Assignments, mentions, comments on tasks you follow, and reminders. Choose which ones in Notification settings.")
+            }
+            Section("Help") {
+                Link(destination: URL(string: "https://taskeni.app/help")!) { row("Help center", icon: "questionmark.circle") }
+                Link(destination: URL(string: "mailto:support@taskeni.app")!) { row("Contact support", icon: "envelope") }
+                Link(destination: URL(string: "https://taskeni.app/legal/privacy")!) { row("Privacy", icon: "hand.raised") }
+                Link(destination: URL(string: "https://taskeni.app/legal/terms")!) { row("Terms", icon: "doc.text") }
+            }
+            if showAdvanced {
                 server
-                if showAdvanced { advanced }
-                about
+                advanced
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
-            .navigationTitle("Settings")
-            .confirmationDialog("Unlink this device?", isPresented: $confirmUnlink, titleVisibility: .visible) {
-                Button("Unlink", role: .destructive) { Task { await state.unlink(revoke: true) } }
-            } message: {
-                Text("The device token is revoked. You stay signed in to the web app on the Boards tab.")
+            Section {
+                if state.isLinked {
+                    Button("Sign out", role: .destructive) { confirmSignOut = true }
+                }
+                LabeledContent("Version", value: "\(BuildInfo.version) (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"))")
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        versionTaps += 1
+                        if versionTaps >= 5 { withAnimation { showAdvanced = true } }
+                    }
+                    .accessibilityAction(named: "Show advanced settings") { showAdvanced = true }
             }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(isSheet ? .inline : .large)
+        .toolbar {
+            if isSheet { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .confirmationDialog("Sign out of Taskeni on this device?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+            Button("Sign out", role: .destructive) {
+                Task {
+                    await state.signOut()
+                    dismiss()
+                }
+            }
+        } message: {
+            Text("Widgets, Siri and notifications stop until you sign in again. Tasks waiting to send stay on this device.")
+        }
+        .task { await refreshNotificationStatus() }
+    }
+
+    private var profile: some View {
+        Section {
+            HStack(spacing: 14) {
+                Avatar(name: state.home?.me.name ?? state.linkInfo?.userName ?? "You", color: state.home?.me.color ?? "teal", image: state.home?.me.avatar, size: 56)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(state.home?.me.name ?? state.linkInfo?.userName ?? "Not signed in").font(.headline).foregroundStyle(Theme.ink)
+                    if let email = state.home?.me.email, !email.isEmpty { Text(email).font(.subheadline).foregroundStyle(Theme.ink2) }
+                    HStack(spacing: 6) {
+                        Text(state.home?.workspace.name ?? state.linkInfo?.workspaceName ?? "")
+                        if let plan = state.home?.workspace.plan {
+                            Text(plan.capitalized)
+                                .font(.caption2.weight(.semibold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Theme.yellow, in: Capsule())
+                                .foregroundStyle(Theme.inkFixed)
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink3)
+                }
+            }
+            .padding(.vertical, 6)
         }
     }
 
-    private var account: some View {
-        Section("Account") {
-            if state.isLinked {
-                LabeledContent("Name", value: state.linkInfo?.userName ?? "Linked")
-                LabeledContent("Workspace", value: state.linkInfo?.workspaceName ?? "—")
-                LabeledContent("Server", value: state.server.apiURL.host ?? "")
-                Button("Unlink This Device", role: .destructive) { confirmUnlink = true }
-            } else {
-                Text("Not linked. Sign in on the Boards tab and choose Allow when Taskeni asks to link this device.")
-                    .foregroundStyle(.secondary)
-                Button("Link Now") {
-                    state.tab = .boards
-                    NotificationCenter.default.post(name: .taskeniRequestLink, object: nil)
-                }
-            }
-        }
+    private func row(_ title: String, icon: String) -> some View {
+        Label(title, systemImage: icon).foregroundStyle(Theme.ink)
+    }
+
+    private func open(_ path: String) {
+        if isSheet { dismiss() }
+        state.openFullWeb(state.server.appURL(path: path))
+    }
+
+    private func refreshNotificationStatus() async {
+        notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
     private var server: some View {
@@ -100,9 +168,9 @@ struct SettingsView: View {
                 state.prefs.serverMode = mode
                 state.reloadServer()
             }
-            if let serverError { Text(serverError).foregroundStyle(.red).font(.footnote) }
+            if let serverError { Text(serverError).foregroundStyle(Theme.danger).font(.footnote) }
         } header: {
-            Text("Server")
+            Text("Server (advanced)")
         } footer: {
             Text("Local dev uses http://localhost:3100 and the Convex site at http://127.0.0.1:3213 (Simulator only).")
         }
@@ -124,29 +192,16 @@ struct SettingsView: View {
             }
             .disabled(tokenInput.isEmpty)
             if let tokenMessage { Text(tokenMessage).font(.footnote) }
+            LabeledContent("Widgets and share extension", value: SharedStore.isShared ? "Shared" : "Need App Group")
         } header: {
-            Text("Advanced: paste a token")
+            Text("Paste a token (advanced)")
         } footer: {
-            Text("A personal access token from Taskeni → Settings → API & AI agents. Linking from the web app is easier.")
-        }
-    }
-
-    private var about: some View {
-        Section("About") {
-            LabeledContent("Version", value: "\(BuildInfo.version) (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"))")
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    versionTaps += 1
-                    if versionTaps >= 5 { showAdvanced = true }
-                }
-                .accessibilityAction(named: "Show advanced settings") { showAdvanced = true }
-            LabeledContent("Widgets & share extension", value: SharedStore.isShared ? "Shared" : "Need App Group")
-            Link("Open Taskeni on the web", destination: state.server.appURL)
+            Text("A personal access token from Taskeni → Settings → API & AI agents. Signing in is easier.")
         }
     }
 }
 
 extension Notification.Name {
-    /// Ask the Boards tab's web view to send `requestLink` to the web app.
+    /// Ask web views to send `requestLink` to the web app.
     static let taskeniRequestLink = Notification.Name("app.taskeni.requestLink")
 }

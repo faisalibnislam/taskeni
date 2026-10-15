@@ -1,0 +1,395 @@
+import Foundation
+
+// Shapes for the app endpoints in convex/mobile.ts (GET /home, /boards/:id, /people,
+// /notifications, /tasks/:id/detail). snake_case on the wire, decoded with convertFromSnakeCase.
+
+/// Someone in the workspace. `color` is a label tone name (see `Tone`); `avatar` is a data URL or nil.
+public struct Person: Codable, Sendable, Equatable, Hashable, Identifiable {
+    public var id: String
+    public var name: String
+    public var color: String
+    public var avatar: String?
+    public var role: String?
+    public var email: String?
+
+    public init(id: String, name: String, color: String = "gray", avatar: String? = nil, role: String? = nil, email: String? = nil) {
+        self.id = id
+        self.name = name
+        self.color = color
+        self.avatar = avatar
+        self.role = role
+        self.email = email
+    }
+
+    public var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
+    public var initials: String {
+        let parts = name.split(separator: " ").prefix(2)
+        let s = parts.compactMap(\.first).map(String.init).joined()
+        return s.isEmpty ? "?" : s.uppercased()
+    }
+}
+
+public struct HomeData: Codable, Sendable, Equatable {
+    public struct Workspace: Codable, Sendable, Equatable {
+        public var id: String
+        public var name: String
+        public var role: String
+        public var plan: String
+        public init(id: String, name: String, role: String, plan: String) {
+            self.id = id
+            self.name = name
+            self.role = role
+            self.plan = plan
+        }
+    }
+    public struct Counts: Codable, Sendable, Equatable {
+        public var overdue: Int
+        public var today: Int
+        public var upcoming: Int
+        public var later: Int
+        public var doneToday: Int
+        public init(overdue: Int, today: Int, upcoming: Int, later: Int, doneToday: Int) {
+            self.overdue = overdue
+            self.today = today
+            self.upcoming = upcoming
+            self.later = later
+            self.doneToday = doneToday
+        }
+    }
+    public struct BoardGlance: Codable, Sendable, Equatable, Hashable, Identifiable {
+        public var id: String
+        public var name: String
+        public var icon: String
+        public var `private`: Bool
+        public var starred: Bool
+        public var open: Int
+        public var done: Int
+        public var overdue: Int
+
+        public init(id: String, name: String, icon: String = "columns-3", private isPrivate: Bool = false, starred: Bool = false, open: Int = 0, done: Int = 0, overdue: Int = 0) {
+            self.id = id
+            self.name = name
+            self.icon = icon
+            self.private = isPrivate
+            self.starred = starred
+            self.open = open
+            self.done = done
+            self.overdue = overdue
+        }
+
+        /// 0…1, share of the board's recent tasks that are done.
+        public var progress: Double { open + done == 0 ? 0 : Double(done) / Double(open + done) }
+    }
+    public struct Me: Codable, Sendable, Equatable {
+        public var id: String
+        public var name: String
+        public var color: String
+        public var avatar: String?
+        public var email: String
+        public init(id: String, name: String, color: String, avatar: String?, email: String) {
+            self.id = id
+            self.name = name
+            self.color = color
+            self.avatar = avatar
+            self.email = email
+        }
+    }
+
+    public var today: String
+    public var workspace: Workspace
+    public var me: Me
+    public var counts: Counts
+    public var overdue: [TaskSummary]
+    public var dueToday: [TaskSummary]
+    public var upcoming: [TaskSummary]
+    public var later: [TaskSummary]
+    public var boards: [BoardGlance]
+    public var unread: Int
+
+    public init(today: String, workspace: Workspace, me: Me, counts: Counts, overdue: [TaskSummary], dueToday: [TaskSummary],
+                upcoming: [TaskSummary], later: [TaskSummary], boards: [BoardGlance], unread: Int) {
+        self.today = today
+        self.workspace = workspace
+        self.me = me
+        self.counts = counts
+        self.overdue = overdue
+        self.dueToday = dueToday
+        self.upcoming = upcoming
+        self.later = later
+        self.boards = boards
+        self.unread = unread
+    }
+}
+
+public struct LabelTag: Codable, Sendable, Equatable, Hashable, Identifiable {
+    public var id: String
+    public var name: String
+    public var tone: String
+    public init(id: String, name: String, tone: String) {
+        self.id = id
+        self.name = name
+        self.tone = tone
+    }
+}
+
+public struct BoardDetail: Codable, Sendable, Equatable, Identifiable {
+    public struct List: Codable, Sendable, Equatable, Hashable, Identifiable {
+        public var id: String
+        public var name: String
+        public var open: Int
+        public var total: Int
+    }
+    public var id: String
+    public var name: String
+    public var description: String
+    public var icon: String
+    public var `private`: Bool
+    public var completionListId: String?
+    public var lists: [List]
+    public var labels: [LabelTag]
+    public var people: [Person]
+    public var open: Int
+    public var done: Int
+    public var overdue: Int
+    public var url: String?
+}
+
+public struct PeopleResponse: Codable, Sendable, Equatable {
+    public var people: [Person]
+}
+
+public struct NotificationItem: Codable, Sendable, Equatable, Identifiable, Hashable {
+    public struct TaskRef: Codable, Sendable, Equatable, Hashable {
+        public var id: String
+        public var key: String
+        public var title: String
+        public var boardId: String
+        public var board: String
+        public var done: Bool
+        public init(id: String, key: String, title: String, boardId: String, board: String, done: Bool) {
+            self.id = id
+            self.key = key
+            self.title = title
+            self.boardId = boardId
+            self.board = board
+            self.done = done
+        }
+    }
+    public var id: String
+    public var kind: String
+    public var text: String
+    public var at: Double
+    public var read: Bool
+    public var actor: Person?
+    public var task: TaskRef?
+
+    public init(id: String, kind: String, text: String, at: Double, read: Bool, actor: Person?, task: TaskRef?) {
+        self.id = id
+        self.kind = kind
+        self.text = text
+        self.at = at
+        self.read = read
+        self.actor = actor
+        self.task = task
+    }
+
+    public var date: Date { Date(timeIntervalSince1970: at / 1000) }
+}
+
+public struct NotificationsResponse: Codable, Sendable, Equatable {
+    public var unread: Int
+    public var items: [NotificationItem]
+    public init(unread: Int, items: [NotificationItem]) {
+        self.unread = unread
+        self.items = items
+    }
+}
+
+public struct ChangedResponse: Codable, Sendable, Equatable {
+    public var changed: Int
+}
+
+public struct TaskDetail: Codable, Sendable, Equatable, Identifiable {
+    public struct Checklist: Codable, Sendable, Equatable, Identifiable, Hashable {
+        public struct Item: Codable, Sendable, Equatable, Identifiable, Hashable {
+            public var id: String
+            public var text: String
+            public var done: Bool
+        }
+        public var id: String
+        public var title: String
+        public var items: [Item]
+    }
+    public struct Ref: Codable, Sendable, Equatable, Identifiable, Hashable {
+        public var id: String
+        public var key: String
+        public var title: String
+        public var done: Bool?
+    }
+    public struct File: Codable, Sendable, Equatable, Identifiable, Hashable {
+        public var id: String
+        public var name: String
+        public var mime: String?
+        public var size: Double?
+        public var url: String?
+    }
+    public struct Comment: Codable, Sendable, Equatable, Identifiable, Hashable {
+        public var id: String
+        public var author: Person
+        public var body: String
+        public var at: Double
+        public var edited: Bool
+        public var mine: Bool
+        public var date: Date { Date(timeIntervalSince1970: at / 1000) }
+    }
+    public struct Activity: Codable, Sendable, Equatable, Hashable {
+        public var who: String
+        public var text: String
+        public var at: Double
+        public var date: Date { Date(timeIntervalSince1970: at / 1000) }
+    }
+    public struct Timer: Codable, Sendable, Equatable, Hashable {
+        public var userId: String?
+        public var startedAt: Double?
+    }
+
+    // TaskSummary fields
+    public var id: String
+    public var key: String
+    public var title: String
+    public var board: String
+    public var boardId: String
+    public var list: String
+    public var listId: String
+    public var assignees: [String]
+    public var priority: String
+    public var labels: [String]
+    public var dueDate: String?
+    public var dueTime: String?
+    public var done: Bool
+    public var url: String?
+
+    // Detail
+    public var description: String
+    public var startDate: String?
+    public var createdAt: Double?
+    public var createdBy: String?
+    public var people: [Person]
+    public var labelTags: [LabelTag]
+    public var checklists: [Checklist]
+    public var subtasks: [Ref]
+    public var blockedBy: [Ref]
+    public var parent: Ref?
+    public var estimateMinutes: Double?
+    public var trackedMinutes: Double
+    public var timer: Timer?
+    public var files: [File]
+    public var comments: [Comment]
+    public var activity: [Activity]
+    public var canEdit: Bool
+
+    public var summary: TaskSummary {
+        TaskSummary(id: id, key: key, title: title, board: board, boardId: boardId, list: list, listId: listId, assignees: assignees,
+                    priority: priority, labels: labels, dueDate: dueDate, dueTime: dueTime, done: done, url: url, description: description)
+    }
+}
+
+/// A field in a PATCH that can be left alone, set, or cleared (sent as JSON null).
+public enum Patch<Value: Encodable & Sendable & Equatable>: Sendable, Equatable {
+    case keep
+    case set(Value)
+    case clear
+}
+
+/// Body for PATCH /api/v1/tasks/:task from the task screen. Only changed fields are sent;
+/// `.clear` sends null (e.g. removing a due date).
+public struct TaskEdit: Encodable, Sendable, Equatable {
+    public var title: Patch<String> = .keep
+    public var description: Patch<String> = .keep
+    public var priority: Patch<String> = .keep
+    public var dueDate: Patch<String> = .keep
+    public var dueTime: Patch<String> = .keep
+    public var assignees: Patch<[String]> = .keep
+    public var labels: Patch<[String]> = .keep
+    public var list: Patch<String> = .keep
+    public var done: Patch<Bool> = .keep
+
+    public init() {}
+
+    public var isEmpty: Bool { self == TaskEdit() }
+
+    enum CodingKeys: String, CodingKey {
+        case title, description, priority, assignees, labels, list, done
+        case dueDate = "due_date"
+        case dueTime = "due_time"
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        func put<T>(_ p: Patch<T>, _ key: CodingKeys) throws {
+            switch p {
+            case .keep: break
+            case .set(let v): try c.encode(v, forKey: key)
+            case .clear: try c.encodeNil(forKey: key)
+            }
+        }
+        try put(title, .title)
+        try put(description, .description)
+        try put(priority, .priority)
+        try put(dueDate, .dueDate)
+        try put(dueTime, .dueTime)
+        try put(assignees, .assignees)
+        try put(labels, .labels)
+        try put(list, .list)
+        try put(done, .done)
+    }
+}
+
+extension Endpoint {
+    public static let home = Endpoint(method: "GET", path: ["home"], query: [], body: nil)
+    public static let people = Endpoint(method: "GET", path: ["people"], query: [], body: nil)
+
+    public static func notifications(limit: Int? = nil) -> Endpoint {
+        Endpoint(method: "GET", path: ["notifications"], query: limit.map { [URLQueryItem(name: "limit", value: String($0))] } ?? [], body: nil)
+    }
+
+    public static func markRead(ids: [String]? = nil, all: Bool = false, read: Bool = true) throws -> Endpoint {
+        struct Body: Encodable { var ids: [String]?; var all: Bool; var read: Bool }
+        return Endpoint(method: "POST", path: ["notifications", "read"], query: [], body: try JSONCoding.encoder.encode(Body(ids: ids, all: all, read: read)))
+    }
+
+    public static func boardDetail(_ board: String) -> Endpoint {
+        Endpoint(method: "GET", path: ["boards", board], query: [], body: nil)
+    }
+
+    public static func taskDetail(_ keyOrId: String) -> Endpoint {
+        Endpoint(method: "GET", path: ["tasks", keyOrId, "detail"], query: [], body: nil)
+    }
+
+    public static func editTask(_ keyOrId: String, _ edit: TaskEdit) throws -> Endpoint {
+        Endpoint(method: "PATCH", path: ["tasks", keyOrId], query: [], body: try JSONCoding.encoder.encode(edit))
+    }
+
+    public static func setChecklistItem(_ keyOrId: String, item: String, done: Bool) throws -> Endpoint {
+        struct Body: Encodable { var item: String; var done: Bool }
+        return Endpoint(method: "POST", path: ["tasks", keyOrId, "checklist"], query: [], body: try JSONCoding.encoder.encode(Body(item: item, done: done)))
+    }
+}
+
+extension TaskeniAPI {
+    public func home() async throws -> HomeData { try await send(.home) }
+    public func people() async throws -> [Person] { try await send(.people, as: PeopleResponse.self).people }
+    public func notifications(limit: Int? = nil) async throws -> NotificationsResponse { try await send(.notifications(limit: limit)) }
+    @discardableResult
+    public func markRead(ids: [String]? = nil, all: Bool = false, read: Bool = true) async throws -> ChangedResponse {
+        try await send(try .markRead(ids: ids, all: all, read: read))
+    }
+    public func boardDetail(_ board: String) async throws -> BoardDetail { try await send(.boardDetail(board)) }
+    public func taskDetail(_ keyOrId: String) async throws -> TaskDetail { try await send(.taskDetail(keyOrId)) }
+    @discardableResult
+    public func editTask(_ keyOrId: String, _ edit: TaskEdit) async throws -> TaskSummary { try await send(try .editTask(keyOrId, edit)) }
+    @discardableResult
+    public func setChecklistItem(_ keyOrId: String, item: String, done: Bool) async throws -> OKResponse {
+        try await send(try .setChecklistItem(keyOrId, item: item, done: done))
+    }
+}

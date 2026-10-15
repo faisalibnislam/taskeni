@@ -2,71 +2,88 @@ import SwiftUI
 import TaskeniKit
 import WebKit
 
-/// Boards tab: the Taskeni web app.
-struct WebScreen: View {
-    @Bindable var state: AppState
-    @State private var controller: WebController?
+/// The app's web views, created once and reused: one embedded view for boards (switching boards
+/// is an in-app navigation, not a page load), one for sign-in, one full web app for everything
+/// without a native screen. All share the same website data store, so one sign-in covers them.
+@MainActor
+final class WebHub {
+    static let shared = WebHub()
+    private(set) lazy var boards = WebController(state: .shared, embed: true)
+    private(set) lazy var auth = WebController(state: .shared, embed: true)
+    private(set) lazy var full = WebController(state: .shared, embed: false)
+}
+
+/// Hosts a WebController: progress bar, first-load placeholder, error banner, Safari and share sheets.
+struct WebContainer: View {
+    let controller: WebController
+    var placeholder: String = "Opening Taskeni…"
 
     var body: some View {
+        @Bindable var c = controller
         ZStack(alignment: .top) {
             Theme.background.ignoresSafeArea()
-            if let controller {
-                WebViewHost(webView: controller.webView)
-                    .ignoresSafeArea(.container, edges: .bottom)
-                    .accessibilityLabel("Taskeni web app")
-                if controller.isLoading && controller.progress < 1 {
-                    ProgressView(value: controller.progress)
-                        .progressViewStyle(.linear)
-                        .tint(Theme.yellow)
-                        .accessibilityLabel("Loading")
+            WebViewHost(webView: controller.webView)
+                .opacity(controller.hasLoadedOnce ? 1 : 0)
+                .animation(.easeOut(duration: 0.2), value: controller.hasLoadedOnce)
+            if !controller.hasLoadedOnce && controller.loadError == nil {
+                VStack(spacing: 14) {
+                    ProgressView().controlSize(.large)
+                    Text(placeholder).font(.subheadline).foregroundStyle(Theme.ink2)
                 }
-                VStack(spacing: 8) {
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            if controller.isLoading && controller.hasLoadedOnce && controller.progress < 1 {
+                ProgressView(value: controller.progress)
+                    .progressViewStyle(.linear)
+                    .tint(Theme.ink)
+                    .accessibilityLabel("Loading")
+            }
+            if let error = controller.loadError {
+                VStack {
                     Spacer()
-                    if let error = controller.loadError {
-                        banner(icon: "wifi.exclamationmark", text: error, action: "Retry") { controller.reload() }
-                    } else if !state.isLinked && !controller.isLoading {
-                        banner(icon: "link", text: "Link this device to use Today, Quick add, widgets and notifications.", action: "Link") {
-                            controller.send(.requestLink)
-                        }
+                    HStack(spacing: 12) {
+                        Image(systemName: "wifi.exclamationmark").accessibilityHidden(true)
+                        Text(error).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+                        Button("Retry") { controller.reload() }
+                            .buttonStyle(.borderedProminent)
+                            .tint(Theme.action)
+                            .foregroundStyle(Theme.onAction)
                     }
+                    .padding(14)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 18))
+                    .padding()
                 }
-                .padding()
             }
         }
-        .onAppear {
-            if controller == nil { controller = WebController(state: state) }
-            controller?.syncWithState()
-        }
-        .onChange(of: state.webRevision) { _, _ in controller?.syncWithState() }
-        .onChange(of: state.pendingWebURL) { _, _ in controller?.syncWithState() }
-        .sheet(item: Binding(get: { controller?.safariURL }, set: { controller?.safariURL = $0 })) { url in
-            SafariView(url: url).ignoresSafeArea()
-        }
-        .sheet(item: Binding(get: { controller?.shareURL }, set: { controller?.shareURL = $0 })) { url in
-            ShareSheet(items: [url])
-        }
-    }
-
-    private func banner(icon: String, text: String, action: String, perform: @escaping () -> Void) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon).accessibilityHidden(true)
-            Text(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
-            Button(action, action: perform)
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.yellow)
-                .foregroundStyle(Theme.inkFixed)
-        }
-        .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-        .accessibilityElement(children: .combine)
+        .sheet(item: $c.safariURL) { url in SafariView(url: url).ignoresSafeArea() }
+        .sheet(item: $c.shareURL) { url in ShareSheet(items: [url]) }
     }
 }
 
-private struct WebViewHost: UIViewRepresentable {
+struct WebViewHost: UIViewRepresentable {
     let webView: WKWebView
-    func makeUIView(context: Context) -> WKWebView { webView }
-    func updateUIView(_ view: WKWebView, context: Context) {}
+    func makeUIView(context: Context) -> UIView {
+        // A container, so the shared web view can move between screens without SwiftUI owning it.
+        let v = UIView()
+        v.backgroundColor = .clear
+        attach(to: v)
+        return v
+    }
+    func updateUIView(_ view: UIView, context: Context) {
+        if webView.superview !== view { attach(to: view) }
+    }
+    private func attach(to v: UIView) {
+        webView.removeFromSuperview()
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        v.addSubview(webView)
+        NSLayoutConstraint.activate([
+            webView.leadingAnchor.constraint(equalTo: v.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: v.trailingAnchor),
+            webView.topAnchor.constraint(equalTo: v.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: v.bottomAnchor),
+        ])
+    }
 }
 
 struct ShareSheet: UIViewControllerRepresentable {
@@ -75,4 +92,30 @@ struct ShareSheet: UIViewControllerRepresentable {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+}
+
+/// The full web app in a sheet: settings, members, automations, and anything else without a native screen.
+struct FullWebAppSheet: View {
+    @Bindable var state: AppState
+    @Environment(\.dismiss) private var dismiss
+    private var controller: WebController { WebHub.shared.full }
+
+    var body: some View {
+        NavigationStack {
+            WebContainer(controller: controller)
+                .ignoresSafeArea(.container, edges: .bottom)
+                .navigationTitle(controller.title.isEmpty ? "Taskeni" : controller.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        if controller.canGoBack {
+                            Button { controller.goBack() } label: { Label("Back", systemImage: "chevron.backward") }
+                        }
+                        Button { controller.reload() } label: { Label("Reload", systemImage: "arrow.clockwise") }
+                    }
+                }
+        }
+        .onAppear { controller.load(state.fullWebURL ?? state.server.appURL) }
+    }
 }
