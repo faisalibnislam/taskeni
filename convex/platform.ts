@@ -7,6 +7,7 @@ import { requireViewer, roleIn, workspaceByCid } from "./lib/viewer";
 import { randomToken, sha256Hex } from "./lib/random";
 import { scopeFor, searchTasks, taskSummary } from "./lib/reads";
 import { appUrl } from "./lib/email";
+import { dropTaskEmbeddings, requeueTask } from "./lib/embed";
 import { buildCalendar, type CalendarEvent } from "../src/shared/ical";
 import { addDays, canSeeBoardWith, todayInZone, type Role } from "../src/shared/core";
 
@@ -130,6 +131,7 @@ export const restore = mutation({
     const board = s.boards.get(t.boardId)!;
     await ctx.db.patch(t._id, { deletedAt: null, deletedBy: null, ...(list ? {} : { listId: board.listOrder[0] ?? t.listId }) });
     await ctx.db.insert("activity", { cid: "a_" + randomToken().slice(0, 12), wsId: t.wsId, boardId: t.boardId, taskId: t.cid, userId: me.userId, text: "restored this from Trash", at: Date.now() });
+    await requeueTask(ctx, t.wsId, t.cid);
     return null;
   },
 });
@@ -142,6 +144,7 @@ async function purgeTask(ctx: MutationCtx, t: Doc<"tasks">) {
   const notes = await ctx.db.query("notifications").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(4000);
   for (const n of notes) await ctx.db.delete(n._id);
   for (const a of t.attachments) if (a.storageId) await ctx.db.insert("storageGc", { storageId: a.storageId, wsId: t.wsId, at: Date.now() - TRASH_DAYS * 86400e3 });
+  await dropTaskEmbeddings(ctx, t.cid);
   await ctx.db.delete(t._id);
 }
 
