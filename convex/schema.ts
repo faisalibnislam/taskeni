@@ -87,7 +87,11 @@ export default defineSchema({
     ownerId: v.string(),
     taskSeq: v.number(),
     // AI helpers are off until an owner or admin turns them on (no workspace data leaves Convex before that).
-    ai: v.optional(v.object({ enabled: v.boolean(), monthlyTokenCap: v.optional(v.number()) })),
+    ai: v.optional(v.object({ enabled: v.boolean(), monthlyTokenCap: v.optional(v.number()) })), // monthlyTokenCap: unused since AI credits
+    // Plan (src/shared/plans.ts). Missing = free. Set by the operator until billing exists.
+    plan: v.optional(v.string()),
+    // AI top-up credits bought on top of the plan's monthly allowance; used after the allowance.
+    aiTopupCredits: v.optional(v.number()),
     // Integrations settings, keyed by kind. Secrets live in `integrations`, never here.
     githubAutoComplete: v.optional(v.boolean()),
   }).index("by_cid", ["cid"]),
@@ -198,9 +202,11 @@ export default defineSchema({
     overdueFiredFor: v.optional(v.union(v.string(), v.null())), // automation "due date passed" bookkeeping
     deletedAt: v.optional(v.union(v.number(), v.null())), // in Trash since; purged after 30 days
     deletedBy: v.optional(v.union(v.string(), v.null())),
+    settledAt: v.optional(v.number()), // hot/cold index key, see convex/lib/settled.ts
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])
+    .index("by_ws_and_settledAt", ["wsId", "settledAt"])
     .index("by_board", ["boardId"])
     .index("by_series", ["seriesId"])
     .index("by_ws_and_key", ["wsId", "key"])
@@ -237,7 +243,8 @@ export default defineSchema({
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])
-    .index("by_task", ["taskId"]),
+    .index("by_task", ["taskId"])
+    .index("by_ws_and_at", ["wsId", "at"]),
 
   series: defineTable({
     cid: v.string(),
@@ -389,6 +396,7 @@ export default defineSchema({
     feature: v.string(),
     model: v.string(),
     tokens: v.number(),
+    credits: v.optional(v.number()), // cost in AI credits (src/shared/plans.ts); old rows: tokens / 1000
     at: v.number(),
   }).index("by_ws_and_month", ["wsId", "month"]),
 

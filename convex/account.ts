@@ -8,11 +8,12 @@ import { getViewer, requireViewer, roleIn } from "./lib/viewer";
 import { checkTotp, newSecret, otpauthUrl } from "./lib/totp";
 import { sha256Hex } from "./lib/random";
 import { deleteWorkspace } from "./sync";
+import { assertGuestRoom, assertSeatFree } from "./lib/plan";
 
 /* ───────── two-step verification ───────── */
 
 async function secretsFor(ctx: MutationCtx, userId: Id<"users">) {
-  const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
+  const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).first();
   if (row) return row;
   const id = await ctx.db.insert("userSecrets", { userId });
   return (await ctx.db.get(id))!;
@@ -185,13 +186,18 @@ export const invitationPreview = query({
 
 async function joinWorkspace(ctx: MutationCtx, userId: Id<"users">, inv: { _id: Id<"invitations">; wsId: string; role: string; boardId?: string | null }) {
   const existing = await roleIn(ctx, inv.wsId, userId);
+  const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", inv.wsId)).unique();
   if (!existing) {
     const role = (["admin", "member", "guest"].includes(inv.role) ? inv.role : "member") as "admin" | "member" | "guest";
+    if (ws) await assertSeatFree(ctx, ws, role);
     await ctx.db.insert("members", { wsId: inv.wsId, userId, role, joinedAt: Date.now() });
   }
   if (inv.boardId) {
     const board = await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", inv.boardId!)).unique();
-    if (board && !board.memberIds.includes(userId)) await ctx.db.patch(board._id, { memberIds: [...board.memberIds, userId] });
+    if (board && !board.memberIds.includes(userId)) {
+      if (ws) await assertGuestRoom(ctx, ws, [...board.memberIds, userId]);
+      await ctx.db.patch(board._id, { memberIds: [...board.memberIds, userId] });
+    }
   }
   await ctx.db.patch(inv._id, { status: "accepted" });
   // Someone who joins a team skips onboarding: the workspace, people, and boards already exist.
@@ -279,7 +285,7 @@ export const deleteAccount = mutation({
     }
     const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(4000);
     for (const n of notes) await ctx.db.delete(n._id);
-    const secrets = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).unique();
+    const secrets = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).first();
     if (secrets) await ctx.db.delete(secrets._id);
     // Sign-in records go; the user row stays as "Deleted user" so old comments still have an author.
     const accounts = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", me.userId)).take(20);

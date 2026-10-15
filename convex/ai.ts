@@ -8,23 +8,18 @@ import { findTask, scopeFor, userNames, type Scope } from "./lib/reads";
 import { aiConfigured, asData, DATA_RULES, generateJson, type GSchema } from "./lib/gemini";
 import { limits } from "./lib/limits";
 import { PRIORITIES, todayInZone } from "../src/shared/core";
+import { creditsFor } from "../src/shared/plans";
+import { aiBudget, monthKey } from "./lib/plan";
 
 /*
  * AI helpers (Google Gemini). Off until a workspace owner or admin turns them on: while off, no
- * workspace data is sent to the model provider. Every call is checked against the workspace's
- * monthly token cap and recorded in aiUsage. Suggestions are never applied automatically — the
- * app shows them and the person confirms.
+ * workspace data is sent to the model provider. Every call is metered in AI credits (real cost
+ * per model, src/shared/plans.ts) against the plan's monthly allowance, then top-up credits, and
+ * recorded in aiUsage. Suggestions are never applied automatically — the app shows them and the
+ * person confirms.
  */
 
-const DEFAULT_CAP = 2_000_000; // tokens per workspace per month
-const month = (at: number) => new Date(at).toISOString().slice(0, 7);
-
 /* ───────── settings ───────── */
-
-async function usageThisMonth(ctx: QueryCtx, wsId: string, at: number) {
-  const rows = await ctx.db.query("aiUsage").withIndex("by_ws_and_month", (q) => q.eq("wsId", wsId).eq("month", month(at))).take(10000);
-  return rows.reduce((n, r) => n + r.tokens, 0);
-}
 
 export const status = query({
   args: { wsId: v.string(), now: v.number() },
@@ -32,34 +27,52 @@ export const status = query({
     const me = await requireViewer(ctx);
     const role = await requireRole(ctx, wsId, me.userId);
     const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", wsId)).unique();
+    const canManage = role === "owner" || role === "admin";
+    const b = ws ? await aiBudget(ctx, ws, now) : null;
     return {
       configured: aiConfigured(),
       enabled: !!ws?.ai?.enabled,
-      cap: ws?.ai?.monthlyTokenCap ?? DEFAULT_CAP,
-      used: role === "owner" || role === "admin" ? await usageThisMonth(ctx, wsId, now) : null,
-      canManage: role === "owner" || role === "admin",
+      plan: b?.plan.id ?? "free",
+      planName: b?.plan.name ?? "Free",
+      // Everyone learns whether credits are left; the numbers are for owners and admins.
+      exhausted: b ? b.left <= 0 : false,
+      allowance: canManage ? b?.allowance ?? 0 : null,
+      used: canManage ? Math.round((b?.used ?? 0) * 100) / 100 : null,
+      topup: canManage ? b?.topup ?? 0 : null,
+      canManage,
     };
   },
 });
 
 export const setEnabled = mutation({
+  // monthlyTokenCap is accepted from older app versions and ignored: the plan sets the allowance.
   args: { wsId: v.string(), enabled: v.boolean(), monthlyTokenCap: v.optional(v.number()) },
-  handler: async (ctx, { wsId, enabled, monthlyTokenCap }) => {
+  handler: async (ctx, { wsId, enabled }) => {
     const me = await requireViewer(ctx);
     await requireRole(ctx, wsId, me.userId, ["owner", "admin"]);
     const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", wsId)).unique();
     if (!ws) return null;
-    const cap = monthlyTokenCap !== undefined ? Math.max(10_000, Math.min(50_000_000, Math.round(monthlyTokenCap))) : ws.ai?.monthlyTokenCap;
-    await ctx.db.patch(ws._id, { ai: { enabled, ...(cap ? { monthlyTokenCap: cap } : {}) } });
+    await ctx.db.patch(ws._id, { ai: { enabled } });
     return null;
   },
 });
 
 export const recordUsage = internalMutation({
-  args: { wsId: v.string(), userId: v.string(), feature: v.string(), model: v.string(), tokens: v.number() },
+  args: {
+    wsId: v.string(), userId: v.string(), feature: v.string(), model: v.string(), tokens: v.number(),
+    inputTokens: v.optional(v.number()), outputTokens: v.optional(v.number()),
+  },
   handler: async (ctx, a) => {
     const at = Date.now();
-    await ctx.db.insert("aiUsage", { ...a, month: month(at), at });
+    const credits = creditsFor(a.model, a.inputTokens ?? a.tokens, a.outputTokens ?? 0);
+    const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", a.wsId)).unique();
+    if (ws) {
+      // Whatever goes past the monthly allowance comes out of top-up credits.
+      const b = await aiBudget(ctx, ws, at);
+      const over = Math.min(credits, Math.max(0, b.used + credits - b.allowance));
+      if (over > 0 && b.topup > 0) await ctx.db.patch(ws._id, { aiTopupCredits: Math.max(0, Math.round((b.topup - over) * 100) / 100) });
+    }
+    await ctx.db.insert("aiUsage", { wsId: a.wsId, userId: a.userId, feature: a.feature, model: a.model, tokens: a.tokens, credits, month: monthKey(at), at });
     return null;
   },
 });
@@ -69,7 +82,7 @@ async function gate(ctx: QueryCtx, userId: Id<"users">, wsId: string, now: numbe
   const s = await scopeFor(ctx, userId, wsId);
   if (!aiConfigured()) throw new ConvexError("AI isn't set up on this server yet.");
   if (!s.ws.ai?.enabled) throw new ConvexError("AI helpers are off for this workspace. An owner or admin can turn them on in Settings → Workspace.");
-  if ((await usageThisMonth(ctx, wsId, now)) >= (s.ws.ai.monthlyTokenCap ?? DEFAULT_CAP)) throw new ConvexError("This workspace has used its AI allowance for the month.");
+  if ((await aiBudget(ctx, s.ws, now)).left <= 0) throw new ConvexError("This workspace has used its AI credits for the month. An owner or admin can add a top-up, or the allowance renews on the 1st.");
   return s;
 }
 
@@ -137,7 +150,7 @@ export const catchUpTask = action({
       schema: pointsSchema("refs"),
       maxOutputTokens: 800,
     });
-    await ctx.runMutation(internal.ai.recordUsage, { wsId: d.wsId, userId, feature: "catchup_task", model: r.model, tokens: r.tokens });
+    await ctx.runMutation(internal.ai.recordUsage, { wsId: d.wsId, userId, feature: "catchup_task", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens });
     const ids = new Set(d.items.map((i) => i.id));
     // Grounding: every point must cite at least one real comment or event.
     const points = (r.data.points ?? []).map((p) => ({ text: String(p.text).slice(0, 400), refs: (p.refs ?? []).filter((x) => ids.has(x)) })).filter((p) => p.refs.length && p.text);
@@ -181,7 +194,7 @@ export const catchUpHome = action({
       schema: pointsSchema("taskIds"),
       maxOutputTokens: 1000,
     });
-    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "catchup_home", model: r.model, tokens: r.tokens });
+    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "catchup_home", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens });
     const ok = new Set(d.taskIds);
     const points = (r.data.points ?? []).map((p) => ({ text: String(p.text).slice(0, 400), taskIds: (p.taskIds ?? []).filter((x) => ok.has(x)) })).filter((p) => p.taskIds.length && p.text);
     return { points, events: d.lines.length };
@@ -213,7 +226,7 @@ export const breakdown = action({
       schema: { type: "OBJECT", properties: { steps: { type: "ARRAY", minItems: 1, maxItems: 8, items: { type: "STRING" } } }, required: ["steps"] },
       maxOutputTokens: 600,
     });
-    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "breakdown", model: r.model, tokens: r.tokens });
+    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "breakdown", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens });
     return { steps: (r.data.steps ?? []).map((x) => String(x).trim().slice(0, 200)).filter(Boolean).slice(0, 8) };
   },
 });
@@ -264,7 +277,7 @@ export const parseNotes = action({
       },
       maxOutputTokens: 2000,
     });
-    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "parse_notes", model: r.model, tokens: r.tokens });
+    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "parse_notes", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens });
     // Never trust names or dates from the model: keep only exact matches and valid dates.
     return {
       tasks: (r.data.tasks ?? []).slice(0, 20).map((t) => {
@@ -304,7 +317,7 @@ export const weeklyProse = action({
       schema: { type: "OBJECT", properties: { text: { type: "STRING" } }, required: ["text"] },
       maxOutputTokens: 400,
     });
-    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "weekly", model: r.model, tokens: r.tokens });
+    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "weekly", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens });
     return { text: String(r.data.text ?? "").slice(0, 1200) };
   },
 });

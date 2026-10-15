@@ -110,7 +110,7 @@ export const bootstrap = query({
     const secrets = await ctx.db
       .query("userSecrets")
       .withIndex("by_user", (q) => q.eq("userId", userId))
-      .unique();
+      .first();
     const sessionStartedAt = viewer.sessionId ? (await ctx.db.get(viewer.sessionId))?._creationTime ?? null : null;
 
     return {
@@ -191,18 +191,43 @@ async function withUrls(ctx: QueryCtx, t: Doc<"tasks">) {
   return { ...strip(t), attachments };
 }
 
+/*
+ * Hot tasks come from two ranges of `by_ws_and_settledAt`: settled on or after the cutoff
+ * (OPEN tasks sort last, so they're included), plus rows written before `settledAt` existed.
+ * Edits to hot tasks never touch the cold range, so they don't re-run cold reads, and the
+ * always-on query no longer reads every finished task the workspace ever had.
+ */
+async function hotTaskRows(ctx: QueryCtx, wsId: string, cutoff?: number) {
+  if (!cutoff) return await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_TASKS);
+  const legacy = (
+    await ctx.db.query("tasks").withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", wsId).eq("settledAt", undefined)).take(MAX_TASKS)
+  ).filter((t) => !isCold(t, cutoff));
+  const hot = await ctx.db
+    .query("tasks")
+    .withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", wsId).gte("settledAt", cutoff))
+    .take(MAX_TASKS - legacy.length);
+  return legacy.concat(hot);
+}
+
+async function coldTaskRows(ctx: QueryCtx, wsId: string, cutoff: number) {
+  const legacy = (
+    await ctx.db.query("tasks").withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", wsId).eq("settledAt", undefined)).take(MAX_TASKS)
+  ).filter((t) => isCold(t, cutoff));
+  const cold = await ctx.db
+    .query("tasks")
+    .withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", wsId).gte("settledAt", 0).lt("settledAt", cutoff))
+    .take(MAX_TASKS);
+  return legacy.concat(cold);
+}
+
 /** Every hot task on the boards the viewer can see, with signed URLs for uploaded files. */
 export const workspaceTasks = query({
   args: { wsId: v.string(), cutoff: v.optional(v.number()) },
   handler: async (ctx, { wsId, cutoff }) => {
     const scope = await visibleBoards(ctx, wsId);
     if (!scope) return null;
-    const tasks = await ctx.db
-      .query("tasks")
-      .withIndex("by_ws", (q) => q.eq("wsId", wsId))
-      .take(MAX_TASKS);
     const out = [];
-    for (const t of tasks) {
+    for (const t of await hotTaskRows(ctx, wsId, cutoff)) {
       if (!scope.ids.has(t.boardId) || t.deletedAt || isCold(t, cutoff)) continue;
       out.push(await withUrls(ctx, t));
     }
@@ -217,8 +242,7 @@ export const coldCounts = query({
     const scope = await visibleBoards(ctx, wsId);
     if (!scope) return {};
     const counts: Record<string, number> = {};
-    const tasks = await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_TASKS);
-    for (const t of tasks) if (scope.ids.has(t.boardId) && !t.deletedAt && isCold(t, cutoff)) counts[t.boardId] = (counts[t.boardId] ?? 0) + 1;
+    for (const t of await coldTaskRows(ctx, wsId, cutoff)) if (scope.ids.has(t.boardId) && !t.deletedAt) counts[t.boardId] = (counts[t.boardId] ?? 0) + 1;
     return counts;
   },
 });
@@ -246,28 +270,55 @@ export const coldTasks = query({
   },
 });
 
-/** Comments and activity history for the hot tasks on the visible boards. */
+/*
+ * Comments and history are two subscriptions so that logging a change (an activity row on
+ * nearly every edit) doesn't re-read every comment. Rows for tasks that aren't loaded are
+ * ignored by the client, so neither query needs the cold set. History covers the last
+ * `since` window (the client passes its 60-day cutoff); older history arrives with a board's
+ * older tasks (coldTasks).
+ */
+const MAX_ACTIVITY = 6000;
+
+async function commentRows(ctx: QueryCtx, wsId: string, ids: Set<string>) {
+  return (await ctx.db.query("comments").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_THREAD_ROWS)).filter((c) => ids.has(c.boardId));
+}
+
+async function activityRows(ctx: QueryCtx, wsId: string, ids: Set<string>, since?: number) {
+  return (
+    await ctx.db
+      .query("activity")
+      .withIndex("by_ws_and_at", (q) => q.eq("wsId", wsId).gte("at", since ?? 0))
+      .order("desc")
+      .take(MAX_ACTIVITY)
+  ).filter((a) => ids.has(a.boardId));
+}
+
+export const workspaceComments = query({
+  args: { wsId: v.string() },
+  handler: async (ctx, { wsId }) => {
+    const scope = await visibleBoards(ctx, wsId);
+    if (!scope) return null;
+    return (await commentRows(ctx, wsId, scope.ids)).map(strip);
+  },
+});
+
+export const workspaceActivity = query({
+  args: { wsId: v.string(), since: v.optional(v.number()) },
+  handler: async (ctx, { wsId, since }) => {
+    const scope = await visibleBoards(ctx, wsId);
+    if (!scope) return null;
+    return (await activityRows(ctx, wsId, scope.ids, since)).map(strip);
+  },
+});
+
+/** Both at once, for app versions from before the split (installed PWAs update on next load). */
 export const workspaceThreads = query({
   args: { wsId: v.string(), cutoff: v.optional(v.number()) },
   handler: async (ctx, { wsId, cutoff }) => {
     const scope = await visibleBoards(ctx, wsId);
     if (!scope) return null;
-    const cold = new Set<string>();
-    if (cutoff) {
-      for (const t of await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_TASKS)) if (isCold(t, cutoff)) cold.add(t.cid);
-    }
-    const comments = (
-      await ctx.db
-        .query("comments")
-        .withIndex("by_ws", (q) => q.eq("wsId", wsId))
-        .take(MAX_THREAD_ROWS)
-    ).filter((c) => scope.ids.has(c.boardId) && !cold.has(c.taskId));
-    const activity = (
-      await ctx.db
-        .query("activity")
-        .withIndex("by_ws", (q) => q.eq("wsId", wsId))
-        .take(MAX_THREAD_ROWS)
-    ).filter((a) => scope.ids.has(a.boardId) && !cold.has(a.taskId));
+    const comments = await commentRows(ctx, wsId, scope.ids);
+    const activity = await activityRows(ctx, wsId, scope.ids, cutoff);
     return { comments: comments.map(strip), activity: activity.map(strip) };
   },
 });

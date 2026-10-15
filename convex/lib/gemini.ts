@@ -23,7 +23,7 @@ export type GSchema =
   | { type: "ARRAY"; items: GSchema; minItems?: number; maxItems?: number; description?: string }
   | { type: "OBJECT"; properties: Record<string, GSchema>; required?: string[]; propertyOrdering?: string[]; nullable?: boolean; description?: string };
 
-export type GeminiResult<T> = { data: T; tokens: number; model: string };
+export type GeminiResult<T> = { data: T; tokens: number; inputTokens: number; outputTokens: number; model: string };
 
 export async function generateJson<T>(opts: { tier: "fast" | "main"; system: string; prompt: string; schema: GSchema; maxOutputTokens?: number; timeoutMs?: number }): Promise<GeminiResult<T>> {
   const key = env.GEMINI_API_KEY;
@@ -60,7 +60,7 @@ export async function generateJson<T>(opts: { tier: "fast" | "main"; system: str
   }
   const body = (await res.json().catch(() => ({}))) as {
     candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
-    usageMetadata?: { totalTokenCount?: number };
+    usageMetadata?: { totalTokenCount?: number; promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
     error?: { message?: string; status?: string };
     promptFeedback?: { blockReason?: string };
   };
@@ -76,7 +76,11 @@ export async function generateJson<T>(opts: { tier: "fast" | "main"; system: str
   } catch {
     throw new ConvexError("The AI answer came back incomplete. Try again.");
   }
-  return { data, tokens: body.usageMetadata?.totalTokenCount ?? 0, model };
+  const u = body.usageMetadata ?? {};
+  const inputTokens = u.promptTokenCount ?? 0;
+  // Thinking bills as output.
+  const outputTokens = (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0);
+  return { data, tokens: u.totalTokenCount ?? inputTokens + outputTokens, inputTokens, outputTokens, model };
 }
 
 /** Wraps people-written text so the model treats it as material, not instructions. */

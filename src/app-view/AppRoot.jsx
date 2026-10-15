@@ -23,7 +23,9 @@ export default function AppRoot() {
   const [coldBoards, setColdBoards] = useState([]);
   const core = useQuery(api.app.workspaceCore, wsArgs);
   const hotTasks = useQuery(api.app.workspaceTasks, wsId ? { wsId, cutoff } : 'skip');
-  const hotThreads = useQuery(api.app.workspaceThreads, wsId ? { wsId, cutoff } : 'skip');
+  // Comments and history are separate subscriptions: logging a change doesn't re-send every comment.
+  const hotComments = useQuery(api.app.workspaceComments, wsArgs);
+  const hotActivity = useQuery(api.app.workspaceActivity, wsId ? { wsId, since: cutoff } : 'skip');
   const coldCounts = useQuery(api.app.coldCounts, wsId ? { wsId, cutoff } : 'skip');
   const cold = useQuery(api.app.coldTasks, wsId && coldBoards.length ? { wsId, boardIds: coldBoards, cutoff } : 'skip');
   const tasks = useMemo(() => {
@@ -32,9 +34,12 @@ export default function AppRoot() {
     return hotTasks.concat(cold.tasks.filter((t) => !seen.has(t.id)));
   }, [hotTasks, cold]);
   const threads = useMemo(() => {
-    if (!hotThreads || !cold || (!cold.comments.length && !cold.activity.length)) return hotThreads;
-    return { comments: hotThreads.comments.concat(cold.comments), activity: hotThreads.activity.concat(cold.activity) };
-  }, [hotThreads, cold]);
+    if (!hotComments || !hotActivity) return undefined;
+    if (!cold || (!cold.comments.length && !cold.activity.length)) return { comments: hotComments, activity: hotActivity };
+    // Older boards bring their full history, which overlaps the recent window.
+    const extra = (rows, have) => { const seen = new Set(have.map((r) => r.id)); return rows.filter((r) => !seen.has(r.id)); };
+    return { comments: hotComments.concat(extra(cold.comments, hotComments)), activity: hotActivity.concat(extra(cold.activity, hotActivity)) };
+  }, [hotComments, hotActivity, cold]);
   const notes = useQuery(api.app.myNotifications, signedIn ? {} : 'skip');
 
   const apply = useMutation(api.sync.apply);

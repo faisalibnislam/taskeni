@@ -102,12 +102,32 @@ describe("trash", () => {
 });
 
 describe("automations", () => {
+  async function proSetup() {
+    const env = await setup();
+    await env.t.run(async (ctx) => {
+      const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", "ws_a")).unique();
+      await ctx.db.patch(ws!._id, { plan: "pro" });
+    });
+    return env;
+  }
+
+  test("Free workspaces can't save rules, and rules saved earlier don't run there", async () => {
+    const { t, owner } = await setup();
+    await expect(rule(owner, { type: "moved_to_list", listId: "l_review" }, [{ type: "set_priority", priority: "high" }])).rejects.toThrow(/Pro plan/);
+    await t.run((ctx) => ctx.db.insert("automations", {
+      cid: "r_old", wsId: "ws_a", boardId: "b_a", name: "Old", enabled: true, createdBy: owner.userId, createdAt: Date.now(),
+      trigger: { type: "moved_to_list", listId: "l_review" }, actions: [{ type: "set_priority", priority: "high" }],
+    } as never));
+    await apply(owner, [task("t_1"), { c: "tasks", id: "t_1", op: "put", f: { listId: "l_review" } }]);
+    expect((await getTask(t, "t_1"))?.priority).not.toBe("high");
+  });
+
   async function rule(who: Person, trigger: unknown, actions: unknown[], name = "Rule") {
     return await who.as.mutation(api.automations.save, { boardId: "b_a", name, enabled: true, trigger, actions });
   }
 
   test("moving to a list fires once, applies every action, and logs it", async () => {
-    const { t, owner, member } = await setup();
+    const { t, owner, member } = await proSetup();
     await rule(owner, { type: "moved_to_list", listId: "l_review" }, [
       { type: "assign", userId: member.userId }, { type: "set_priority", priority: "high" }, { type: "set_due", days: 2 },
     ], "Review handoff");
@@ -128,7 +148,7 @@ describe("automations", () => {
   });
 
   test("rules can't trigger rules (no loops)", async () => {
-    const { t, owner } = await setup();
+    const { t, owner } = await proSetup();
     await rule(owner, { type: "moved_to_list", listId: "l_review" }, [{ type: "move_to_list", listId: "l_todo" }], "A");
     await rule(owner, { type: "moved_to_list", listId: "l_todo" }, [{ type: "move_to_list", listId: "l_review" }], "B");
     await apply(owner, [task("t_1")]);
@@ -139,7 +159,7 @@ describe("automations", () => {
   });
 
   test("disabled rules don't run; failing rules never block the change", async () => {
-    const { t, owner } = await setup();
+    const { t, owner } = await proSetup();
     const { id } = await rule(owner, { type: "created_in_list", listId: "l_todo" }, [{ type: "add_label", labelId: "lb_bug" }]);
     await owner.as.mutation(api.automations.setEnabled, { id, enabled: false });
     await apply(owner, [task("t_1")]);
@@ -161,7 +181,7 @@ describe("automations", () => {
   });
 
   test("due date passed fires once per due date", async () => {
-    const { t, owner } = await setup();
+    const { t, owner } = await proSetup();
     await rule(owner, { type: "due_passed" }, [{ type: "set_priority", priority: "urgent" }]);
     await apply(owner, [task("t_1", { dueDate: "2020-01-01" })]);
     await t.mutation(internal.automations.dueSweep, {});
@@ -171,7 +191,7 @@ describe("automations", () => {
   });
 
   test("guests can't create rules", async () => {
-    const { t } = await setup();
+    const { t } = await proSetup();
     const guest = await person(t, "Gus");
     await t.run((ctx) => ctx.db.insert("members", { wsId: "ws_a", userId: guest.userId, role: "guest", joinedAt: Date.now() }));
     await t.run(async (ctx) => {
@@ -396,6 +416,34 @@ describe("email", () => {
     expect(JSON.stringify(content)).not.toContain("Secret");
   });
 
+  test("the daily digest keeps one secrets row per person", async () => {
+    const { t, owner, member } = await setup();
+    await t.run((ctx) => ctx.db.patch(member.userId, { timezone: "UTC" }));
+    await apply(owner, [task("t_over", { title: "Overdue thing", dueDate: "2020-01-01", assigneeIds: [member.userId] })]);
+    const eight = Date.UTC(2026, 9, 15, 8, 5);
+    await t.mutation(internal.emails.planDigests, { now: eight });
+    const rows = await t.run((ctx) => ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", member.userId)).collect());
+    expect(rows).toHaveLength(1);
+    expect(rows[0].lastDigestDate).toBeTruthy();
+  });
+
+  test("the live task query skips long-finished work but keeps rows from before settledAt", async () => {
+    const { t, owner } = await setup();
+    const longAgo = Date.now() - 200 * 86400e3;
+    await apply(owner, [task("t_open"), task("t_old", { done: true, completedAt: longAgo }), task("t_legacy")]);
+    await t.run(async (ctx) => {
+      const legacy = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", "t_legacy")).unique();
+      await ctx.db.patch(legacy!._id, { settledAt: undefined });
+    });
+    const cutoff = Date.now() - 60 * 86400e3;
+    const hot = await owner.as.query(api.app.workspaceTasks, { wsId: "ws_a", cutoff });
+    expect(hot!.map((x) => x.id).sort()).toEqual(["t_legacy", "t_open"]);
+    expect(await owner.as.query(api.app.coldCounts, { wsId: "ws_a", cutoff })).toEqual({ b_a: 1 });
+    // Reopening moves it back to the hot range.
+    await apply(owner, [{ c: "tasks", id: "t_old", op: "put", f: { done: false, completedAt: null } }]);
+    expect((await owner.as.query(api.app.workspaceTasks, { wsId: "ws_a", cutoff }))!.map((x) => x.id).sort()).toEqual(["t_legacy", "t_old", "t_open"]);
+  });
+
   test("one-click unsubscribe turns email off", async () => {
     const { t, member } = await setup();
     await t.run((ctx) => ctx.db.insert("userSecrets", { userId: member.userId, unsubToken: "unsub_abc" }));
@@ -414,5 +462,34 @@ describe("AI opt-in", () => {
     await expect(t.query(internal.ai.breakdownContext, { userId: member.userId, wsId: "ws_a", taskId: "x", now: Date.now() })).rejects.toThrow(/AI/);
     await owner.as.mutation(api.ai.setEnabled, { wsId: "ws_a", enabled: true, monthlyTokenCap: 50_000 });
     expect((await owner.as.query(api.ai.status, { wsId: "ws_a", now: Date.now() })).enabled).toBe(true);
+  });
+});
+
+describe("plans", () => {
+  test("Free workspaces stop at 10 members, counting pending invitations; guests don't count", async () => {
+    const { t, owner } = await setup();
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 7; i++) {
+        const userId = await ctx.db.insert("users", { name: "P" + i, email: `p${i}@taskeni.test` });
+        await ctx.db.insert("members", { wsId: "ws_a", userId, role: "member", joinedAt: Date.now() });
+      }
+    });
+    // Owner + member from setup + 7 = 9 seats; one more invitation fits, the next doesn't.
+    await apply(owner, [{ c: "invitations", id: "i_1", op: "put", f: { wsId: "ws_a", email: "ten@taskeni.test", role: "member" } }]);
+    await expect(apply(owner, [{ c: "invitations", id: "i_2", op: "put", f: { wsId: "ws_a", email: "eleven@taskeni.test", role: "member" } }])).rejects.toThrow(/10 members/);
+    await apply(owner, [{ c: "invitations", id: "i_3", op: "put", f: { wsId: "ws_a", email: "guest@taskeni.test", role: "guest" } }]);
+  });
+
+  test("AI usage past the allowance comes out of top-up credits", async () => {
+    const { t } = await setup();
+    await t.run(async (ctx) => {
+      const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", "ws_a")).unique();
+      await ctx.db.patch(ws!._id, { aiTopupCredits: 50 });
+    });
+    // Free: 100 credits a month. 160k Flash input tokens ≈ 100 credits; the next call draws on the top-up.
+    await t.mutation(internal.ai.recordUsage, { wsId: "ws_a", userId: "u", feature: "x", model: "gemini-3.8-flash", tokens: 160_000, inputTokens: 160_000, outputTokens: 0 });
+    await t.mutation(internal.ai.recordUsage, { wsId: "ws_a", userId: "u", feature: "x", model: "gemini-3.8-flash", tokens: 16_000, inputTokens: 16_000, outputTokens: 0 });
+    const ws = await t.run((ctx) => ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", "ws_a")).unique());
+    expect(ws!.aiTopupCredits).toBe(40);
   });
 });

@@ -20,7 +20,7 @@ const taskUrl = (boardId: string, taskId: string) => appUrl(`/b/${boardId}/t/${t
 const DAY = 86400e3;
 
 async function unsubTokenFor(ctx: MutationCtx, userId: Id<"users">) {
-  const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
+  const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).first();
   if (row?.unsubToken) return row.unsubToken;
   const token = randomToken();
   if (row) await ctx.db.patch(row._id, { unsubToken: token });
@@ -89,7 +89,7 @@ export const sendInvite = internalAction({
 export async function issueVerification(ctx: MutationCtx, userId: Id<"users">) {
   const token = randomToken();
   const hash = await sha256Hex(token);
-  const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
+  const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).first();
   const fields = { verifyTokenHash: hash, verifyExpiresAt: Date.now() + 3 * DAY };
   if (row) await ctx.db.patch(row._id, fields);
   else await ctx.db.insert("userSecrets", { userId, ...fields });
@@ -101,7 +101,7 @@ export const requestVerification = mutation({
   handler: async (ctx) => {
     const me = await requireViewer(ctx);
     if (me.user.emailVerificationTime) return { already: true };
-    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).unique();
+    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).first();
     // One email a minute at most.
     if (row?.verifyExpiresAt && row.verifyExpiresAt - 3 * DAY > Date.now() - 60_000) {
       throw new ConvexError("We just sent one. Check your inbox (and spam), or try again in a minute.");
@@ -115,7 +115,7 @@ export const confirmEmail = mutation({
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
     const hash = await sha256Hex(token);
-    const row = await ctx.db.query("userSecrets").withIndex("by_verify", (q) => q.eq("verifyTokenHash", hash)).unique();
+    const row = await ctx.db.query("userSecrets").withIndex("by_verify", (q) => q.eq("verifyTokenHash", hash)).first();
     if (!row || !row.verifyExpiresAt || row.verifyExpiresAt < Date.now()) {
       throw new ConvexError("That confirmation link has expired. Sign in and send a new one from the banner.");
     }
@@ -157,7 +157,7 @@ export const notificationData = internalQuery({
     const task = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", n.taskId!)).unique();
     if (!task || task.deletedAt) return null;
     const actor = n.actorId ? await ctx.db.get(n.actorId as Id<"users">) : null;
-    const secrets = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", user._id)).unique();
+    const secrets = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", user._id)).first();
     return {
       to: user.email,
       userId: user._id,
@@ -253,10 +253,13 @@ export const planDigests = internalMutation({
       const zone = user.timezone || "America/Los_Angeles";
       if (hourIn(zone, at) !== 8) continue;
       const day = todayInZone(zone);
-      const secrets = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", user._id)).unique();
+      const secrets = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", user._id)).first();
       if (secrets?.lastDigestDate === day) continue;
       const content = await buildDigest(ctx, user, at, zone);
-      const row = secrets ?? (await ctx.db.get(await ctx.db.insert("userSecrets", { userId: user._id })))!;
+      // Re-read: building the digest can create the row (for the unsubscribe token), and inserting a
+      // second one here once left two rows per person, which broke every query that reads it.
+      const row = (await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", user._id)).first())
+        ?? (await ctx.db.get(await ctx.db.insert("userSecrets", { userId: user._id })))!;
       await ctx.db.patch(row._id, { lastDigestDate: day });
       if (content) await ctx.scheduler.runAfter(0, internal.emails.sendDigest, { content });
     }
@@ -288,7 +291,7 @@ export const unsubscribe = mutation({
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
     if (!token) return false;
-    const row = await ctx.db.query("userSecrets").withIndex("by_unsub", (q) => q.eq("unsubToken", token)).unique();
+    const row = await ctx.db.query("userSecrets").withIndex("by_unsub", (q) => q.eq("unsubToken", token)).first();
     if (!row) return false;
     const user = await ctx.db.get(row.userId);
     if (!user) return false;

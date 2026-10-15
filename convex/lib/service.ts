@@ -10,6 +10,8 @@ import { runAutomations } from "./automations";
 import { dispatchEvents } from "./outbox";
 import { internal } from "../_generated/api";
 import { addDays } from "../../src/shared/core";
+import { settledAtOf } from "./settled";
+import { assertGuestRoom, assertSeatFree } from "./plan";
 import type { Role } from "../../src/shared/core";
 
 /*
@@ -306,6 +308,10 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op) {
   }
   const { role } = await requireBoard(ctx, board.cid, me.userId);
   if (role === "guest" && ("visibility" in f || "memberIds" in f)) throw new ConvexError("Guests can't change who sees a board.");
+  if (Array.isArray(f.memberIds) && f.memberIds.length > board.memberIds.length) {
+    const ws = await workspaceByCid(ctx, board.wsId);
+    if (ws) await assertGuestRoom(ctx, ws, f.memberIds as string[]);
+  }
   if (Object.keys(f).length) await ctx.db.patch(board._id, f as Partial<Doc<"boards">>);
 }
 
@@ -438,6 +444,7 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[]) {
       blockedBy: (f.blockedBy as string[]) || [],
       reminder: f.reminder ?? null,
       remindedFor: nullable(f.remindedFor as string | null),
+      settledAt: settledAtOf({ done: !!f.done, completedAt: nullable(f.completedAt as number | null), archived: !!f.archived, updatedAt: now }),
     });
     if (f.reminder != null) await scheduleReminder(ctx, o.id);
     ev.push({ type: "task.created", wsId: board.wsId, boardId, taskId: o.id, actorId: me.userId, at: now, data: { listId: str(f.listId, 200) } });
@@ -452,7 +459,8 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[]) {
   }
   const changed = Object.keys(f).filter((k) => JSON.stringify(f[k]) !== JSON.stringify((task as Fields)[k] ?? null));
   if (!changed.length) return;
-  await ctx.db.patch(task._id, { ...f, updatedAt: now } as Partial<Doc<"tasks">>);
+  const next = { ...task, ...f, updatedAt: now } as Doc<"tasks">;
+  await ctx.db.patch(task._id, { ...f, updatedAt: now, settledAt: settledAtOf(next) } as Partial<Doc<"tasks">>);
   if ("reminder" in f || "dueDate" in f || "dueTime" in f) await scheduleReminder(ctx, o.id);
   if ("attachments" in f) await collectRemovedFiles(ctx, task, f.attachments as Doc<"tasks">["attachments"]);
   emitTaskChanges(ev, base!, task, f, changed);
@@ -618,6 +626,8 @@ async function applyInvitation(ctx: MutationCtx, me: Viewer, o: Op) {
   if (!inv) {
     const email = str(o.f?.email, 320).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ConvexError("Check the email address: " + email);
+    const ws = await workspaceByCid(ctx, wsId);
+    if (ws) await assertSeatFree(ctx, ws, inviteRole, true);
     const now = Date.now();
     await ctx.db.insert("invitations", {
       cid: o.id,

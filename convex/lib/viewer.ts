@@ -24,7 +24,7 @@ export async function getViewer(ctx: Ctx): Promise<Viewer | null> {
   const secrets = await ctx.db
     .query("userSecrets")
     .withIndex("by_user", (q) => q.eq("userId", userId))
-    .unique();
+    .first();
   let mfaLocked = false;
   if (secrets?.totpSecret) {
     const passed = sessionId

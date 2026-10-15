@@ -18,7 +18,7 @@ export const icalStatus = query({
   args: {},
   handler: async (ctx) => {
     const me = await requireViewer(ctx);
-    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).unique();
+    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).first();
     return { enabled: !!row?.icalTokenHash };
   },
 });
@@ -30,7 +30,7 @@ export const createIcalFeed = mutation({
     const me = await requireViewer(ctx);
     const token = randomToken() + randomToken();
     const hash = await sha256Hex(token);
-    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).unique();
+    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).first();
     if (row) await ctx.db.patch(row._id, { icalTokenHash: hash });
     else await ctx.db.insert("userSecrets", { userId: me.userId, icalTokenHash: hash });
     return { url: `${siteUrl()}/ical/${token}.ics` };
@@ -41,7 +41,7 @@ export const revokeIcalFeed = mutation({
   args: {},
   handler: async (ctx) => {
     const me = await requireViewer(ctx);
-    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).unique();
+    const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).first();
     if (row) await ctx.db.patch(row._id, { icalTokenHash: undefined });
     return null;
   },
@@ -50,7 +50,7 @@ export const revokeIcalFeed = mutation({
 export const icalEvents = internalQuery({
   args: { hash: v.string(), board: v.optional(v.string()), now: v.number() },
   handler: async (ctx, { hash, board, now }) => {
-    const row = await ctx.db.query("userSecrets").withIndex("by_ical", (q) => q.eq("icalTokenHash", hash)).unique();
+    const row = await ctx.db.query("userSecrets").withIndex("by_ical", (q) => q.eq("icalTokenHash", hash)).first();
     if (!row) return null;
     const user = await ctx.db.get(row.userId);
     if (!user || user.deleted) return null;

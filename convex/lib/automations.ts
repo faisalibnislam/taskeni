@@ -1,6 +1,7 @@
 import type { MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { AppEvent } from "./service";
+import { planFor } from "./plan";
 
 /*
  * Board automations: "when <trigger>, do <up to three actions>".
@@ -47,9 +48,14 @@ export function matches(trigger: Trigger, e: AppEvent): boolean {
 
 export async function runAutomations(ctx: MutationCtx, events: AppEvent[]) {
   const boardIds = new Set(events.filter((e) => e.type !== "task.deleted").map((e) => e.boardId));
+  const allowed = new Map<string, boolean>();
   for (const boardId of boardIds) {
     const rules = (await ctx.db.query("automations").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(100)).filter((r) => r.enabled);
     if (!rules.length) continue;
+    // Rules only run on plans that include automations (saved rules stay, ready for an upgrade).
+    const wsId = events.find((e) => e.boardId === boardId)!.wsId;
+    if (!allowed.has(wsId)) allowed.set(wsId, planFor(await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", wsId)).unique()).features.automations);
+    if (!allowed.get(wsId)) continue;
     for (const e of events) {
       if (e.boardId !== boardId) continue;
       for (const rule of rules) {

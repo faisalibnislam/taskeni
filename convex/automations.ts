@@ -5,6 +5,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { requireBoard, requireViewer, roleIn, workspaceByCid } from "./lib/viewer";
 import { ACTION_TYPES, TRIGGER_TYPES, runRuleSafely, type Action, type Trigger } from "./lib/automations";
 import { insertNotification } from "./lib/notify";
+import { settledAtOf } from "./lib/settled";
+import { planFor, requireFeature } from "./lib/plan";
 import { addDays, PRIORITIES, todayInZone, uid } from "../src/shared/core";
 
 /* ───────── rules: list, save, delete (anyone on the board except guests) ───────── */
@@ -92,6 +94,7 @@ export const save = mutation({
   handler: async (ctx, args) => {
     const me = await requireViewer(ctx);
     const { board, listIds, members } = await boardContext(ctx, args.boardId, me.userId);
+    requireFeature(await workspaceByCid(ctx, board.wsId), "automations");
     const trigger = cleanTrigger(args.trigger, board, listIds);
     const actions = cleanActions(args.actions, board, listIds, members);
     const name = args.name.trim().slice(0, 120) || "Untitled rule";
@@ -118,7 +121,8 @@ export const setEnabled = mutation({
     const me = await requireViewer(ctx);
     const row = await ctx.db.query("automations").withIndex("by_cid", (q) => q.eq("cid", id)).unique();
     if (!row) return null;
-    await boardContext(ctx, row.boardId, me.userId);
+    const { board } = await boardContext(ctx, row.boardId, me.userId);
+    if (enabled) requireFeature(await workspaceByCid(ctx, board.wsId), "automations");
     await ctx.db.patch(row._id, { enabled });
     return null;
   },
@@ -238,7 +242,7 @@ export const execute = internalMutation({
         }
       }
     }
-    if (Object.keys(patch).length) await ctx.db.patch(task._id, { ...patch, updatedAt: now });
+    if (Object.keys(patch).length) await ctx.db.patch(task._id, { ...patch, updatedAt: now, settledAt: settledAtOf({ ...task, ...patch, updatedAt: now }) });
     for (const n of toNotify) {
       if (!(await roleIn(ctx, board.wsId, n.userId as Id<"users">))) continue;
       await insertNotification(ctx, {
@@ -266,6 +270,7 @@ export const dueSweep = internalMutation({
     for (const r of rules) byBoard.set(r.boardId, [...(byBoard.get(r.boardId) ?? []), r]);
     for (const [boardId, boardRules] of byBoard) {
       const ws = await workspaceByCid(ctx, boardRules[0].wsId);
+      if (!planFor(ws).features.automations) continue;
       const today = todayInZone(ws?.timezone);
       const tasks = await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(4000);
       for (const t of tasks) {

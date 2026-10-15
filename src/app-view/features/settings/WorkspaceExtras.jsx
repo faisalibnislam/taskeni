@@ -6,8 +6,7 @@ import { DS } from '@/ds';
 import { Section, Note } from '../ui';
 import { Loading, Meta, run, useWs } from './shared';
 
-const CAPS = [500_000, 2_000_000, 5_000_000, 10_000_000];
-const short = (n) => (n >= 1e6 ? n / 1e6 + 'M' : n / 1e3 + 'k');
+const fmt = (n) => Math.round(n).toLocaleString();
 const startOfMinute = () => Math.floor(Date.now() / 60e3) * 60e3;
 
 function AiSection({ v }) {
@@ -21,8 +20,6 @@ function AiSection({ v }) {
   if (!status.configured) return <Section title="AI helpers" description={description}><Note>Add GEMINI_API_KEY to enable AI on this server.</Note></Section>;
 
   const save = (patch, ok) => run(v, () => setEnabled({ wsId, enabled: status.enabled, ...patch }), { ok, fail: 'Couldn’t save AI settings' });
-  const capOptions = (CAPS.includes(status.cap) ? CAPS : CAPS.concat([status.cap]).sort((a, b) => a - b))
-    .map((n) => ({ value: String(n), label: short(n) + ' tokens a month' }));
 
   return (
     <Section title="AI helpers" description={description}>
@@ -33,17 +30,21 @@ function AiSection({ v }) {
           disabled={!status.canManage}
           onChange={(e) => save({ enabled: e.target.checked }, e.target.checked ? 'AI helpers on' : 'AI helpers off')}
         />
-        {status.used !== null && status.used !== undefined ? (
+        {status.canManage && status.allowance !== null ? (
           <div style={{ maxWidth: '420px' }}>
-            <DS.ProgressBar value={status.used} max={status.cap} tone={status.used >= status.cap ? 'warning' : 'accent'} size="sm" />
-            <Meta style={{ marginTop: '6px' }}>{status.used.toLocaleString()} of {status.cap.toLocaleString()} tokens this month</Meta>
+            <DS.ProgressBar value={Math.min(status.used, status.allowance)} max={Math.max(1, status.allowance)} tone={status.used >= status.allowance ? 'warning' : 'accent'} size="sm" />
+            <Meta style={{ marginTop: '6px' }}>
+              {fmt(status.used)} of {fmt(status.allowance)} AI credits used this month on the {status.planName} plan
+              {status.topup > 0 ? ` · ${fmt(status.topup)} top-up credits left` : ''}
+            </Meta>
+            <Meta style={{ marginTop: '4px' }}>
+              Credits follow what each request costs; a quick helper uses a fraction of one, a long recap several. The allowance renews on the 1st.{' '}
+              <a href="https://taskeni.app/pricing" target="_blank" rel="noopener" style={{ color: 'var(--text-link, inherit)' }}>Plans and top-ups</a>
+            </Meta>
           </div>
         ) : null}
-        {status.canManage ? (
-          <DS.Select label="Monthly limit" value={String(status.cap)} options={capOptions} onChange={(val) => save({ monthlyTokenCap: Number(val) }, 'Monthly limit saved')} />
-        ) : (
-          <Note>Ask an owner or admin to change AI settings.</Note>
-        )}
+        {!status.canManage ? <Note>Ask an owner or admin to change AI settings.</Note> : null}
+        {status.exhausted ? <Note>This month’s AI credits are used up. AI helpers come back on the 1st, or when an owner adds a top-up.</Note> : null}
       </div>
     </Section>
   );
