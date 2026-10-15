@@ -124,7 +124,9 @@ async function resolvePeople(ctx: QueryCtx, s: Scope, refs: string[], board: Doc
     const r = raw.trim().replace(/^@/, "").toLowerCase();
     if (!r) continue;
     if (r === "me") { out.push(s.userId); continue; }
-    const hit = people.filter((p) => p.email === r || p.name.toLowerCase() === r || p.name.split(" ")[0].toLowerCase() === r);
+    // Apps send member ids; people and agents send names or emails.
+    const byId = people.filter((p) => p.id === raw.trim());
+    const hit = byId.length ? byId : people.filter((p) => p.email === r || p.name.toLowerCase() === r || p.name.split(" ")[0].toLowerCase() === r);
     if (hit.length !== 1) throw new ConvexError(hit.length ? `"${raw}" matches more than one person; use their email.` : `No one called "${raw}" in this workspace.`);
     const p = hit[0];
     if (board.visibility === "private" && !board.memberIds.includes(p.id)) throw new ConvexError(`${p.name} can't see the ${board.name} board.`);

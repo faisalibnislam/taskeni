@@ -40,6 +40,7 @@ import type * as lib_totp from "../lib/totp.js";
 import type * as lib_viewer from "../lib/viewer.js";
 import type * as mcp from "../mcp.js";
 import type * as migrations from "../migrations.js";
+import type * as mobile from "../mobile.js";
 import type * as plans from "../plans.js";
 import type * as platform from "../platform.js";
 import type * as presence from "../presence.js";
@@ -90,6 +91,7 @@ declare const fullApi: ApiFromModules<{
   "lib/viewer": typeof lib_viewer;
   mcp: typeof mcp;
   migrations: typeof migrations;
+  mobile: typeof mobile;
   plans: typeof plans;
   platform: typeof platform;
   presence: typeof presence;

@@ -543,3 +543,54 @@ describe("deleting things removes what hangs off them", () => {
     expect(await t.run((ctx) => ctx.db.query("apnsDevices").collect())).toHaveLength(0);
   });
 });
+
+describe("app endpoints (iOS/Mac)", () => {
+  async function linked() {
+    const env = await setup();
+    const { token } = await env.member.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: "3F2504E0-4F89-11D3-9A0C-0305E82C3301", deviceName: "Phone", platform: "ios" });
+    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    const get = async (path: string) => { const r = await env.t.fetch(path, { headers }); expect(r.status).toBe(200); return r.json(); };
+    const post = async (path: string, body: unknown) => { const r = await env.t.fetch(path, { method: "POST", headers, body: JSON.stringify(body) }); expect(r.status).toBe(200); return r.json(); };
+    return { ...env, get, post };
+  }
+
+  test("Home groups my open work by due date and never shows private boards", async () => {
+    const { owner, member, get } = await linked();
+    const today = new Date().toISOString().slice(0, 10);
+    await apply(owner, [
+      task("t_over", { title: "Late", dueDate: "2020-01-01", assigneeIds: [member.userId] }),
+      task("t_today", { title: "Now", dueDate: today, assigneeIds: [member.userId] }),
+      task("t_none", { title: "Someday", assigneeIds: [member.userId] }),
+      task("t_other", { title: "Not mine", dueDate: today }),
+      { c: "tasks", id: "t_priv", op: "put", f: { boardId: "b_secret", listId: "l_s", order: 0, title: "Secret", dueDate: today, assigneeIds: [member.userId], followers: [] } },
+    ]);
+    const home = await get("/api/v1/home");
+    expect(home.overdue.map((x: { title: string }) => x.title)).toEqual(["Late"]);
+    expect(home.due_today.map((x: { title: string }) => x.title)).toEqual(["Now"]);
+    expect(home.later.map((x: { title: string }) => x.title)).toEqual(["Someday"]);
+    expect(home.boards.map((b: { name: string }) => b.name)).toEqual(["Sprint"]);
+    expect(JSON.stringify(home)).not.toContain("Secret");
+  });
+
+  test("task detail, checklist toggles, and assigning by member id", async () => {
+    const { owner, member, get, post } = await linked();
+    await apply(owner, [task("t_1", { title: "Ship", checklists: [{ id: "cl", title: "Steps", items: [{ id: "ci_1", text: "Write", done: false }] }] })]);
+    const d = await get("/api/v1/tasks/t_1/detail");
+    expect(d.checklists[0].items[0]).toMatchObject({ id: "ci_1", done: false });
+    await post("/api/v1/tasks/t_1/checklist", { item: "ci_1", done: true });
+    expect((await get("/api/v1/tasks/t_1/detail")).checklists[0].items[0].done).toBe(true);
+    const board = await get("/api/v1/boards/b_a");
+    expect(board.lists.map((l: { name: string }) => l.name)).toEqual(["To do", "Review", "Done"]);
+    expect(board.people.map((p: { id: string }) => p.id)).toContain(member.userId);
+  });
+
+  test("notifications list and mark read", async () => {
+    const { owner, member, get, post } = await linked();
+    await apply(owner, [task("t_1"), { c: "notifications", id: "n_1", op: "put", f: { userId: member.userId, kind: "assigned", taskId: "t_1", text: "assigned you to" } }]);
+    const inbox = await get("/api/v1/notifications");
+    expect(inbox.unread).toBe(1);
+    expect(inbox.items[0].task.key).toBe("TSK-1");
+    await post("/api/v1/notifications/read", { all: true });
+    expect((await get("/api/v1/notifications")).unread).toBe(0);
+  });
+});

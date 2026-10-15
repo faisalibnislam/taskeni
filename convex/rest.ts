@@ -24,6 +24,12 @@ import { limits } from "./lib/limits";
  *   POST   /api/v1/devices/push              { platform, token, environment, bundleId }   (iOS/Mac apps)
  *   POST   /api/v1/devices/push/remove       { token }
  *   POST   /api/v1/token/revoke              revokes the calling token
+ *   GET    /api/v1/home                      the apps' Home: my overdue/today/upcoming, boards, unread
+ *   GET    /api/v1/boards/:board             lists, labels, people who can see it, counts
+ *   GET    /api/v1/people
+ *   GET    /api/v1/notifications             POST /api/v1/notifications/read { ids?, all?, read? }
+ *   GET    /api/v1/tasks/:task/detail        everything a task screen shows
+ *   POST   /api/v1/tasks/:task/checklist     { item, done }
  *
  * Every call runs through convex/agent.ts — the same permission checks as the web app.
  */
@@ -150,6 +156,21 @@ export const handle = httpAction(async (ctx, req) => {
     if (req.method === "POST" && a === "token" && b === "revoke" && !c) {
       await ctx.runMutation(internal.devices.revokeSelf, { tokenId: who.tokenId });
       return json({ ok: true });
+    }
+    // Screens of the iOS/Mac apps (convex/mobile.ts).
+    const app = { userId: who.userId, tokenWs: who.wsId };
+    if (req.method === "GET" && a === "home" && !b) return json(await ctx.runQuery(internal.mobile.home, { ...app, now: Date.now() }));
+    if (req.method === "GET" && a === "people" && !b) return json(await ctx.runQuery(internal.mobile.people, app));
+    if (req.method === "GET" && a === "notifications" && !b) return json(await ctx.runQuery(internal.mobile.notifications, { ...app, limit: Number(url.searchParams.get("limit")) || undefined }));
+    if (req.method === "POST" && a === "notifications" && b === "read" && !c) {
+      const p = await body(req);
+      return json(await ctx.runMutation(internal.mobile.markRead, { ...app, ids: strs(p.ids), all: p.all === true, read: typeof p.read === "boolean" ? p.read : undefined }));
+    }
+    if (req.method === "GET" && a === "boards" && b && !c) return json(await ctx.runQuery(internal.mobile.boardDetail, { ...app, board: b, now: Date.now() }));
+    if (req.method === "GET" && a === "tasks" && b && c === "detail") return json(await ctx.runQuery(internal.mobile.taskDetail, { ...app, task: b }));
+    if (req.method === "POST" && a === "tasks" && b && c === "checklist") {
+      const p = await body(req);
+      return json(await ctx.runMutation(internal.mobile.setChecklistItem, { ...app, task: b, item: str(p.item) ?? "", done: p.done === true }));
     }
     if (req.method === "GET" && a === "boards" && !b) return json(await ctx.runQuery(internal.agent.listBoards, base));
     if (req.method === "GET" && a === "boards" && b && c === "summary") return json(await ctx.runQuery(internal.agent.getBoardSummary, { ...base, board: b, now: Date.now() }));
