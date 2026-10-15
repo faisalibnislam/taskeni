@@ -38,9 +38,12 @@ export function NativeBridge({ app }) {
   const me = S.session.userId;
   const wsId = S.currentWorkspaceId;
   const ws = wsId ? S.workspaces[wsId] : null;
-  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const linkedTo = useRef(shell ? shell.linkedWorkspaceId || null : null);
+  // The workspace this device's token points at (the app tells us on load); null = never approved here.
+  const [linkedWs, setLinkedWs] = useState(() => (shell ? shell.linkedWorkspaceId || null : null));
+  const [declined, setDeclined] = useState(declinedRecently);
+  const [forceAsk, setForceAsk] = useState(false);
+  const linkedTo = useRef(linkedWs);
 
   const link = useCallback(async () => {
     if (!shell || !wsId || !app.props.api || !app.props.api.convex) return;
@@ -52,7 +55,8 @@ export function NativeBridge({ app }) {
         workspaceId: wsId, workspaceName: r.workspaceName, userName: (app.me && app.me.name) || '',
       });
       linkedTo.current = wsId;
-      setAsking(false);
+      setLinkedWs(wsId);
+      setForceAsk(false);
     } catch (err) {
       app.pushToast({ tone: 'error', title: 'Couldn’t connect the app', description: (err && err.data) || (err && err.message) || '' });
     } finally {
@@ -60,19 +64,22 @@ export function NativeBridge({ app }) {
     }
   }, [shell, wsId, app]);
 
-  // First time on this device: ask. Already approved on this device: follow the open workspace silently.
+  // Already approved on this device: follow the open workspace silently.
   useEffect(() => {
-    if (!shell || !ws || ws.invitedOnly || linkedTo.current === wsId) return;
-    if (linkedTo.current) { link(); return; }
-    if (!declinedRecently()) setAsking(true);
+    if (!shell || !ws || ws.invitedOnly || !linkedTo.current || linkedTo.current === wsId) return;
+    linkedTo.current = wsId;
+    link();
   }, [shell, ws, wsId, link]);
+  // First time on this device: ask (not again for a week after "Not now", unless the app asks).
+  const asking = !!(shell && ws && !ws.invitedOnly && !linkedWs && (forceAsk || !declined));
+  const notNow = () => { try { localStorage.setItem(DECLINED_KEY, String(Date.now())); } catch { /* private mode */ } setDeclined(true); setForceAsk(false); };
 
   // Requests from the app: link again, or stop the running timer (Live Activity "Stop").
   useEffect(() => {
     if (!shell) return undefined;
     const onEvent = (e) => {
       const d = (e && e.detail) || {};
-      if (d.type === 'requestLink') { if (linkedTo.current) link(); else setAsking(true); }
+      if (d.type === 'requestLink') { if (linkedTo.current) link(); else setForceAsk(true); }
       if (d.type === 'stopTimer') {
         const t = Object.values(app.S.tasks).find((x) => x.timer && x.timer.userId === me && (!d.taskKey || x.key === d.taskKey));
         if (!t) return;
@@ -104,7 +111,7 @@ export function NativeBridge({ app }) {
   const unread = shell ? S.notifications.filter((n) => n.userId === me && !n.read).length : 0;
   useEffect(() => { if (shell) postNative({ type: 'badge', count: unread }); }, [shell, unread]);
 
-  if (!shell || !asking || !ws) return null;
+  if (!asking) return null;
   const where = DEVICE_WORDS[shell.platform] || 'this device';
   return (
     <DS.Dialog
@@ -112,10 +119,10 @@ export function NativeBridge({ app }) {
       title={'Connect ' + where + '?'}
       description={'The app’s own screens, widgets, Siri, the Share sheet and notifications need access to ' + ws.name + '. You can disconnect it any time in Settings → API & AI agents.'}
       width={460}
-      onClose={() => { try { localStorage.setItem(DECLINED_KEY, String(Date.now())); } catch { /* private mode */ } setAsking(false); }}
+      onClose={notNow}
       footer={(
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <DS.Button variant="subtle" onClick={() => { try { localStorage.setItem(DECLINED_KEY, String(Date.now())); } catch { /* private mode */ } setAsking(false); }}>Not now</DS.Button>
+          <DS.Button variant="subtle" onClick={notNow}>Not now</DS.Button>
           <DS.Button variant="primary" disabled={busy} onClick={link}>{busy ? 'Connecting…' : 'Allow'}</DS.Button>
         </div>
       )}
