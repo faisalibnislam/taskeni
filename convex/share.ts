@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { Doc } from "./_generated/dataModel";
 import { requireBoard, requireViewer, workspaceByCid } from "./lib/viewer";
 import { randomToken, sha256Hex } from "./lib/random";
 import { planFor, requireFeature } from "./lib/plan";
@@ -129,7 +129,8 @@ export const publicBoard = query({
     if (link.showPeople) {
       for (const id of new Set(tasks.flatMap((t) => t.assigneeIds))) {
         if (names.size >= 200) break;
-        names.set(id, firstName(await ctx.db.get(id as Id<"users">)));
+        const userId = ctx.db.normalizeId("users", id);
+        names.set(id, firstName(userId ? await ctx.db.get(userId) : null));
       }
     }
     const labels = new Map(board.labels.map((l) => [l.id, { name: l.name, tone: l.tone }]));
