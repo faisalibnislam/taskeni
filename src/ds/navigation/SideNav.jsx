@@ -50,6 +50,8 @@ export function SideNav({ sections = [], active, onSelect, brand, footer, collap
       {brand ? <div style={{ padding: collapsed ? '2px 0 14px' : '2px 6px 14px' }}>{brand}</div> : null}
       {sections.map((sec, si) => (
         <div key={sec.title || si} style={{ marginBottom: si === sections.length - 1 ? 0 : 10 }}>
+          {/* A hairline between sections (above Boards, Workspace…), inset to the rows' edges. */}
+          {si > 0 ? <div role="separator" style={{ height: 1, margin: collapsed ? '0 6px 8px' : '0 10px 8px', background: 'var(--border-subtle)' }} /> : null}
           {sec.title && !collapsed ? (
             <div style={{
               padding: '8px 10px 5px', font: 'var(--type-eyebrow)',
