@@ -202,4 +202,6 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
 }
 
 /* Rows inside white cards (Home lists, board glance, recent boards): halfway between the page and the card. */
-:root { --tk-row: color-mix(in srgb, var(--surface-page) 50%, var(--surface-default)); }
+:root { --tk-row: #F7F8F7; }
+:root[data-theme="dark"] { --tk-row: #161A18; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tk-row: #161A18; } }
