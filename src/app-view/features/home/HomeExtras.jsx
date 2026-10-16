@@ -224,7 +224,7 @@ export function HomeExtras({ v }) {
   if (!app) return null;
   const aiOn = !!(ai && ai.configured && ai.enabled);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <WeekCard app={app} ai={aiOn} />
     </div>
   );
