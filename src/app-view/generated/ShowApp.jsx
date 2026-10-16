@@ -21,43 +21,6 @@ export default function ShowApp({ v }) {
           <div style={{ flex: "0 0 auto", padding: "12px 0 12px 12px", height: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
             <div style={{ height: "auto", maxHeight: "100%", minHeight: "0", width: v.app?.railWidth, display: "flex", flexDirection: "column", borderRadius: "var(--radius-3xl)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)", overflow: "hidden", background: "var(--surface-default)" }}>
               <DS.SideNav sections={v.app?.navSections} active={v.app?.navActive} collapsed={v.app?.collapsed} onSelect={v.app?.onNav} brand={v.app?.brand} footer={v.app?.navFooter} {...v.app?.navProps} />
-              <div style={{ flex: "0 0 auto", width: "0", minWidth: "100%", padding: "8px", background: "var(--surface-default)" }}>
-                <DS.Popover align="start" side="top" width="250px" open={v.app?.profileOpen} onOpenChange={v.app?.onProfileOpen} trigger={v.app?.profileTrigger} {...v.app?.profileMenuProps}>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "1px", margin: "-4px" }}>
-                    {(v.app?.profileRows || []).map((m, i0) => (
-                      <Fragment key={m != null && typeof m === 'object' && (m.id ?? m.key) != null ? String(m.id ?? m.key) + ':' + i0 : i0}>
-                        {m.isSection ? (
-                          <div style={{ padding: "7px 9px 3px", font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
-                            {m.label}
-                          </div>
-                        ) : null}
-                        {m.isSeparator ? (
-                          <div style={{ height: "1px", margin: "4px 6px", background: "var(--border-subtle)" }} />
-                        ) : null}
-                        {m.isTheme ? (
-                          <div style={{ padding: "4px 6px 6px" }}>
-                            <DS.SegmentedControl
-                              size="sm"
-                              fullWidth
-                              value={m.themeValue}
-                              onChange={m.onTheme}
-                              options={[{ value: "light", label: "Light", icon: "sun" }, { value: "dark", label: "Dark", icon: "moon" }, { value: "system", label: "System", icon: "monitor" }]}
-                            />
-                          </div>
-                        ) : null}
-                        {m.isItem ? (
-                          <button type="button" onClick={m.onClick} disabled={m.disabled} style={{ display: "flex", alignItems: "center", gap: "9px", width: "100%", padding: "7px 9px", border: "none", borderRadius: "var(--radius-md)", background: "transparent", textAlign: "left", cursor: "pointer", font: "var(--type-body-sm)", color: m.color, transition: "var(--transition-control)" }} className={"tkh2"}>
-                            <DS.Icon name={m.icon} size={15} color={m.iconColor} />
-                            <span style={{ flex: "1" }}>
-                              {m.label}
-                            </span>
-                          </button>
-                        ) : null}
-                      </Fragment>
-                    ))}
-                  </div>
-                </DS.Popover>
-              </div>
             </div>
           </div>
         ) : null}
@@ -130,6 +93,43 @@ export default function ShowApp({ v }) {
             <span style={{ display: "inline-flex", "--accent-primary": "var(--text-danger)" }}>
               <DS.IconButton icon="bell" size="lg" label="Notifications" variant="secondary" badge={v.app?.unread} onClick={v.app?.onInbox} {...v.app?.darkBtn} />
             </span>
+            {v.app?.showSidebar ? (
+            <DS.Popover align="end" side="bottom" width="250px" open={v.app?.profileOpen} onOpenChange={v.app?.onProfileOpen} trigger={v.app?.profileTrigger}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "1px", margin: "-4px" }}>
+                {(v.app?.profileRows || []).map((m, i0) => (
+                  <Fragment key={m != null && typeof m === 'object' && (m.id ?? m.key) != null ? String(m.id ?? m.key) + ':' + i0 : i0}>
+                    {m.isSection ? (
+                      <div style={{ padding: "7px 9px 3px", font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
+                        {m.label}
+                      </div>
+                    ) : null}
+                    {m.isSeparator ? (
+                      <div style={{ height: "1px", margin: "4px 6px", background: "var(--border-subtle)" }} />
+                    ) : null}
+                    {m.isTheme ? (
+                      <div style={{ padding: "4px 6px 6px" }}>
+                        <DS.SegmentedControl
+                          size="sm"
+                          fullWidth
+                          value={m.themeValue}
+                          onChange={m.onTheme}
+                          options={[{ value: "light", label: "Light", icon: "sun" }, { value: "dark", label: "Dark", icon: "moon" }, { value: "system", label: "System", icon: "monitor" }]}
+                        />
+                      </div>
+                    ) : null}
+                    {m.isItem ? (
+                      <button type="button" onClick={m.onClick} disabled={m.disabled} style={{ display: "flex", alignItems: "center", gap: "9px", width: "100%", padding: "7px 9px", border: "none", borderRadius: "var(--radius-md)", background: "transparent", textAlign: "left", cursor: "pointer", font: "var(--type-body-sm)", color: m.color, transition: "var(--transition-control)" }} className={"tkh2"}>
+                        <DS.Icon name={m.icon} size={15} color={m.iconColor} />
+                        <span style={{ flex: "1" }}>
+                          {m.label}
+                        </span>
+                      </button>
+                    ) : null}
+                  </Fragment>
+                ))}
+              </div>
+            </DS.Popover>
+            ) : null}
           </div>
           {v.app?.needsVerify ? (
             <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", margin: "76px var(--pad-page-x) -64px", padding: "10px 14px", borderRadius: "6px", background: "var(--surface-warning-subtle)", border: "1px solid var(--border-subtle)" }}>

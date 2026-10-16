@@ -2867,7 +2867,6 @@ export default class TaskeniApp extends React.Component {
           }),
         ]),
         navFooter: null,
-        profileMenuProps: { style: collapsed ? { display: 'flex', justifyContent: 'center', width: '100%' } : { display: 'block', width: '100%' } },
         profileOpen: !!this.state.ui.profileOpen,
         onProfileOpen: (v) => this.setUI({ profileOpen: v }),
         profileRows: this.profileItems().map((it) => ({
@@ -2880,24 +2879,11 @@ export default class TaskeniApp extends React.Component {
           iconColor: it.disabled ? 'var(--text-disabled)' : it.tone === 'danger' ? 'var(--text-danger)' : 'var(--text-tertiary)',
           onClick: () => { this.setUI({ profileOpen: false }); if (!it.disabled && it.onSelect) it.onSelect(); },
         })),
-        profileTrigger: collapsed
-          ? this.el('button', { type: 'button', title: me.name + ' — ' + myRoleLabel, style: { border: 'none', background: 'none', padding: 2, cursor: 'pointer', borderRadius: '50%' } },
-            this.el('Avatar', { name: me.name, src: me.avatar || null, color: me.color, size: 'md' }))
-          : this.el('button', {
-            type: 'button', title: 'Account and workspace',
-            style: {
-              display: 'flex', alignItems: 'center', gap: 9, width: 'calc(var(--sidebar-width) - 18px)', maxWidth: '100%', minWidth: 0,
-              boxSizing: 'border-box', overflow: 'hidden', padding: '7px 8px',
-              border: 'none', borderRadius: 'var(--radius-lg)', background: 'transparent', cursor: 'pointer', textAlign: 'left',
-            },
-          }, [
-            this.el('Avatar', { key: 'a', name: me.name, src: me.avatar || null, color: me.color, size: 'md' }),
-            this.el('span', { key: 't', style: { flex: 1, minWidth: 0, display: 'block' } }, [
-              this.el('span', { key: 'n', style: { display: 'block', font: 'var(--weight-medium) var(--text-sm)/1.25 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, me.name),
-              this.el('span', { key: 'r', style: { display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, myRoleLabel),
-            ]),
-            this.el('span', { key: 'c', style: { display: 'inline-flex' } }, this.el('Icon', { name: 'chevron-up', size: 14, color: 'var(--text-tertiary)' })),
-          ]),
+        // Account menu in the top bar, after notifications: the avatar in a 36px rounded square, like the bell.
+        profileTrigger: this.el('button', {
+          type: 'button', title: me.name + ' · ' + myRoleLabel, 'aria-label': 'Account menu for ' + me.name,
+          style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, padding: 0, borderRadius: 'var(--radius-lg)', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-default)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-xs)', cursor: 'pointer' },
+        }, this.el('Avatar', { name: me.name, src: me.avatar || null, color: me.color, size: 'md', style: { borderRadius: 'var(--radius-md)' } })),
         darkBtn: { style: { background: 'var(--surface-inverse)', borderColor: 'var(--surface-inverse)', color: 'var(--text-inverse)' } },
         showSearchField: !isMobile,
         onSearch: (e) => { const v = e && e.target ? e.target.value : String(e || ''); this.setState({ searchQ: v, searchOpen: !!v && this.state.route.name !== 'search' }); },

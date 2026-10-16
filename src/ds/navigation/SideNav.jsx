@@ -49,7 +49,7 @@ export function SideNav({ sections = [], active, onSelect, brand, footer, collap
     }}>
       {brand ? <div style={{ padding: collapsed ? '2px 0 14px' : '2px 6px 14px' }}>{brand}</div> : null}
       {sections.map((sec, si) => (
-        <div key={sec.title || si} style={{ marginBottom: 10 }}>
+        <div key={sec.title || si} style={{ marginBottom: si === sections.length - 1 ? 0 : 10 }}>
           {sec.title && !collapsed ? (
             <div style={{
               padding: '8px 10px 5px', font: 'var(--type-eyebrow)',
