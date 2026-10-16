@@ -2847,11 +2847,15 @@ export default class TaskeniApp extends React.Component {
               const rl = (w.roles || {})[me.id] || 'member';
               const rlLabel = rl === 'owner' ? 'Owner' : rl === 'admin' ? 'Admin' : 'Member';
               return {
-                label: this.el('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, [
-                  this.el('span', { key: 'n', style: { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, w.name),
-                  this.el('span', { key: 'r', style: { display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)' } }, rlLabel),
+                // The workspace's own avatar, its name and my role; a tick on the right marks the current one.
+                label: this.el('span', { style: { display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 } }, [
+                  this.el('span', { key: 't', style: { display: 'inline-flex', flex: '0 0 auto' } }, this.wsTile(w, 28)),
+                  this.el('span', { key: 'x', style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, [
+                    this.el('span', { key: 'n', style: { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)' } }, w.name),
+                    this.el('span', { key: 'r', style: { display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)' } }, rlLabel),
+                  ]),
                 ]),
-                icon: w.id === S.currentWorkspaceId ? 'check' : 'folder',
+                shortcut: w.id === S.currentWorkspaceId ? this.el('Icon', { name: 'check', size: 15, color: 'var(--text-primary)' }) : null,
                 onSelect: () => { if (w.id !== S.currentWorkspaceId) this.switchWorkspace(w.id); },
               };
             }), [
