@@ -300,38 +300,40 @@ export function PeopleLoad({ v }) {
   );
 }
 
-/* Team overview breakdown: three plain questions about the team's work, each answered with
-   labelled bars and counts (no legend to decode). When is open work due? How urgent is it? Is the
-   team keeping up (created vs completed in the last 14 days)? Every row opens the tasks behind it. */
-const PRIORITY_ROWS = [
-  ['urgent', 'Urgent', 'var(--state-danger)'],
-  ['high', 'High', 'var(--state-warning)'],
-  ['medium', 'Medium', 'var(--state-info)'],
-  ['low', 'Low', 'var(--sage-400)'],
-  ['none', 'No priority', 'var(--sage-300)'],
-];
+/* Team overview breakdown: three matching tiles that answer plain questions about the team's open
+   work — when is it due, how urgent is it, is the team keeping up. Every tile has the same shape
+   (a headline number, one bar split into its parts, and four labelled rows with counts), so they
+   line up exactly. Every row opens the tasks behind it. */
+const DAY = 86400e3;
 
-function BreakdownColumn({ title, note, rows, onOpen }) {
-  const max = Math.max(1, ...rows.map((r) => r.tasks.length));
+function lastTouched(t) {
+  let at = t.createdAt || 0;
+  for (const a of t.activity || []) if (a.at > at) at = a.at;
+  for (const c of t.comments || []) if (c.createdAt > at) at = c.createdAt;
+  return at;
+}
+
+function BreakdownTile({ title, value, valueInk, caption, bar, rows, onOpen }) {
+  const total = bar.reduce((n, s) => n + s.n, 0);
   return (
-    <div style={{ minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
-        <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>{title}</span>
-        {note ? <span style={{ marginLeft: 'auto', font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{note}</span> : null}
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {rows.map((r) => (
-          <button key={r.label} type="button" disabled={!r.tasks.length} onClick={() => onOpen(r.dialog || r.label, r.tasks)} title={r.tasks.length + ' · ' + r.label}
-            className={r.tasks.length ? 'tkhr' : undefined}
-            style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) minmax(40px, 1fr) 28px', alignItems: 'center', gap: 10, margin: '0 -6px', padding: '4px 6px', border: 'none', borderRadius: 'var(--radius-sm)', background: 'transparent', textAlign: 'left', cursor: r.tasks.length ? 'pointer' : 'default' }}>
-            <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span>
-            <span aria-hidden="true" style={{ height: 8, borderRadius: 4, background: 'var(--surface-page)', overflow: 'hidden' }}>
-              {r.tasks.length ? <span style={{ display: 'block', width: Math.max(4, (r.tasks.length / max) * 100) + '%', height: '100%', borderRadius: 4, background: r.color }} /> : null}
-            </span>
-            <span style={{ font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: r.tasks.length ? (r.ink || 'var(--text-primary)') : 'var(--text-tertiary)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.tasks.length}</span>
-          </button>
-        ))}
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, padding: '14px 14px 8px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }}>
+      <span style={{ font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{title}</span>
+      <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
+        <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: valueInk || 'var(--text-primary)' }}>{value}</span>
+        <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{caption}</span>
+      </span>
+      <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 8, margin: '12px 0 8px', borderRadius: 4, overflow: 'hidden', background: 'var(--surface-page)' }}>
+        {total ? bar.map((s, i) => (s.n ? <span key={i} style={{ width: (s.n / total) * 100 + '%', background: s.color, borderRadius: 2 }} /> : null)) : null}
+      </span>
+      {rows.map((r) => (
+        <button key={r.label} type="button" disabled={!r.tasks.length} onClick={() => onOpen(r.dialog || r.label, r.tasks)} title={r.hint || r.tasks.length + ' · ' + r.label}
+          className={r.tasks.length ? 'tkhr' : undefined}
+          style={{ display: 'flex', alignItems: 'center', gap: 9, margin: '0 -6px', padding: '6px', border: 'none', borderRadius: 'var(--radius-md)', background: 'transparent', textAlign: 'left', cursor: r.tasks.length ? 'pointer' : 'default' }}>
+          <span style={{ width: 8, height: 8, borderRadius: 2, flex: '0 0 auto', background: r.color }} />
+          <span style={{ flex: 1, minWidth: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span>
+          <span style={{ font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: r.tasks.length ? (r.ink || 'var(--text-primary)') : 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{r.tasks.length}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -345,29 +347,52 @@ export function TeamBreakdown({ v }) {
   const live = all.filter((t) => !t.done);
   const in7 = T.addDays(today, 7);
   const since = new Date(T.addDays(today, -13) + 'T00:00:00').getTime();
+  const staleBefore = new Date(today + 'T23:59:59').getTime() - 7 * DAY;
+  const show = (title, tasks) => setOpen({ title, tasks });
+
+  const overdue = live.filter((t) => t.dueDate && t.dueDate < today);
+  const soon = live.filter((t) => t.dueDate && t.dueDate >= today && t.dueDate <= in7);
+  const later = live.filter((t) => t.dueDate && t.dueDate > in7);
+  const undated = live.filter((t) => !t.dueDate);
+  const dueRows = [
+    { label: 'Overdue', tasks: overdue, color: 'var(--state-danger)', ink: 'var(--text-danger)' },
+    { label: 'Due in 7 days', tasks: soon, color: 'var(--state-warning)', dialog: 'Due in the next 7 days' },
+    { label: 'Due later', tasks: later, color: 'var(--state-info)' },
+    { label: 'No due date', tasks: undated, color: 'var(--sage-300)', dialog: 'Open, no due date' },
+  ];
+
+  const pr = (k) => live.filter((t) => (t.priority || 'none') === k);
+  const urgent = pr('urgent'), high = pr('high'), medium = pr('medium');
+  const lowNone = live.filter((t) => ['low', 'none'].includes(t.priority || 'none'));
+  const prioRows = [
+    { label: 'Urgent', tasks: urgent, color: 'var(--state-danger)', ink: 'var(--text-danger)', dialog: 'Urgent, open' },
+    { label: 'High', tasks: high, color: 'var(--state-warning)', dialog: 'High priority, open' },
+    { label: 'Medium', tasks: medium, color: 'var(--state-info)', dialog: 'Medium priority, open' },
+    { label: 'Low or none', tasks: lowNone, color: 'var(--sage-300)', dialog: 'Low or no priority, open' },
+  ];
+
   const created = all.filter((t) => (t.createdAt || 0) >= since);
   const completed = all.filter((t) => t.done && (t.completedAt || 0) >= since);
+  const unassigned = live.filter((t) => !(t.assigneeIds || []).length);
+  const stuck = live.filter((t) => lastTouched(t) < staleBefore);
   const net = created.length - completed.length;
-  const show = (title, tasks) => setOpen({ title, tasks });
-  const due = [
-    { label: 'Overdue', tasks: live.filter((t) => t.dueDate && t.dueDate < today), color: 'var(--state-danger)', ink: 'var(--text-danger)', dialog: 'Overdue' },
-    { label: 'Due in 7 days', tasks: live.filter((t) => t.dueDate && t.dueDate >= today && t.dueDate <= in7), color: 'var(--state-warning)', dialog: 'Due in the next 7 days' },
-    { label: 'Due later', tasks: live.filter((t) => t.dueDate && t.dueDate > in7), color: 'var(--state-info)', dialog: 'Due later' },
-    { label: 'No due date', tasks: live.filter((t) => !t.dueDate), color: 'var(--sage-300)', dialog: 'Open, no due date' },
-  ];
-  const prio = PRIORITY_ROWS.map(([k, label, color]) => ({ label, color, tasks: live.filter((t) => (t.priority || 'none') === k), dialog: label + ' priority, open' }));
-  const flow = [
-    { label: 'Created', tasks: created, color: 'var(--state-info)', dialog: 'Created in the last 14 days' },
+  const flowRows = [
     { label: 'Completed', tasks: completed, color: 'var(--state-success)', ink: 'var(--text-success)', dialog: 'Completed in the last 14 days' },
-    { label: 'Unassigned, open', tasks: live.filter((t) => !(t.assigneeIds || []).length), color: 'var(--sage-300)', dialog: 'Open with no one assigned' },
+    { label: 'Created', tasks: created, color: 'var(--state-info)', dialog: 'Created in the last 14 days' },
+    { label: 'Stuck 7+ days', tasks: stuck, color: 'var(--state-warning)', hint: 'Open tasks with no updates or comments for a week', dialog: 'Open, no updates for 7+ days' },
+    { label: 'Unassigned', tasks: unassigned, color: 'var(--sage-300)', dialog: 'Open with no one assigned' },
   ];
-  const flowNote = !created.length && !completed.length ? 'No change' : net > 0 ? 'Backlog +' + net : net < 0 ? 'Backlog −' + -net : 'Even';
+
   return (
     <>
-      <div style={{ display: 'grid', gap: '22px 40px', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
-        <BreakdownColumn title="When open work is due" note={live.length + ' open'} rows={due} onOpen={show} />
-        <BreakdownColumn title="How urgent it is" note="Open, by priority" rows={prio} onOpen={show} />
-        <BreakdownColumn title="Keeping up" note={'Last 14 days · ' + flowNote} rows={flow} onOpen={show} />
+      <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', alignItems: 'stretch', paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
+        <BreakdownTile title="When open work is due" value={live.length} caption="open tasks" onOpen={show}
+          bar={dueRows.map((r) => ({ n: r.tasks.length, color: r.color }))} rows={dueRows} />
+        <BreakdownTile title="How urgent it is" value={urgent.length + high.length} caption="urgent or high" valueInk={urgent.length ? 'var(--text-danger)' : undefined} onOpen={show}
+          bar={prioRows.map((r) => ({ n: r.tasks.length, color: r.color }))} rows={prioRows} />
+        <BreakdownTile title="Keeping up" value={(net > 0 ? '+' : net < 0 ? '−' : '') + Math.abs(net)} valueInk={net > 0 ? 'var(--text-danger)' : net < 0 ? 'var(--text-success)' : undefined}
+          caption={net > 0 ? 'more created than done, 14 days' : net < 0 ? 'more done than created, 14 days' : 'created and done even, 14 days'} onOpen={show}
+          bar={[{ n: completed.length, color: 'var(--state-success)' }, { n: Math.max(0, created.length - completed.length), color: 'var(--state-info)' }]} rows={flowRows} />
       </div>
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
     </>
