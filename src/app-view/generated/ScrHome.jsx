@@ -64,7 +64,7 @@ export default function ScrHome({ v }) {
                         ))}
                       </div>
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", flex: "2 1 340px", minWidth: "0", minHeight: "340px", maxHeight: "440px", overflow: "hidden", padding: "16px 18px 0", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)" }}>
+                    <div style={{ display: "flex", flexDirection: "column", flex: "2 1 340px", minWidth: "0", maxHeight: "440px", overflow: "hidden", padding: "16px 18px 0", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "4px", marginBottom: "14px", minHeight: "30px" }}>
                         <span style={{ display: "block", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", whiteSpace: "nowrap" }}>
                           Your tasks
