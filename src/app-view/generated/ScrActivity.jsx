@@ -4,7 +4,7 @@ import { DS } from '@/ds';
 
 export default function ScrActivity({ v }) {
   return (
-    <div style={{ padding: "92px var(--pad-page-x) 60px", maxWidth: "880px" }} className={"tkpage"}>
+    <div style={{ padding: "92px var(--pad-page-x) 60px" }} className={"tkpage"}>
                 <div style={{ display: "flex", alignItems: "flex-end", gap: "12px", flexWrap: "wrap", marginBottom: "20px" }}>
                   <div style={{ flex: "1", minWidth: "200px" }}>
                     <h1 style={{ font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", margin: "0" }}>

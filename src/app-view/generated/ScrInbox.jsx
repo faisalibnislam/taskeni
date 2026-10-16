@@ -4,7 +4,7 @@ import { DS } from '@/ds';
 
 export default function ScrInbox({ v }) {
   return (
-    <div style={{ padding: "92px var(--pad-page-x) 60px", maxWidth: "820px" }} className={"tkpage"}>
+    <div style={{ padding: "92px var(--pad-page-x) 60px" }} className={"tkpage"}>
                 <div style={{ display: "flex", alignItems: "flex-end", gap: "14px", flexWrap: "wrap", marginBottom: "20px" }}>
                   <h1 style={{ flex: "1", minWidth: "200px", font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", margin: "0" }}>
                     Notifications

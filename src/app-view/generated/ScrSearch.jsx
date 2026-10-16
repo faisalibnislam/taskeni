@@ -5,7 +5,7 @@ import { ServerSearch, SmartResults } from '../features';
 
 export default function ScrSearch({ v }) {
   return (
-    <div style={{ padding: "92px var(--pad-page-x) 60px", maxWidth: "900px" }} className={"tkpage"}>
+    <div style={{ padding: "92px var(--pad-page-x) 60px" }} className={"tkpage"}>
                 <h1 style={{ font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", margin: "0 0 20px" }}>
                   Search
                 </h1>
