@@ -3195,7 +3195,7 @@ export default class TaskeniApp extends React.Component {
           tickets: dueList.slice(0, 20).map((t) => {
             const parts = t.dueDate ? T.fmtShort(t.dueDate).split(' ') : ['—', 'No date'];
             const lk = look(t);
-            return { title: t.title, day: parts[1] || parts[0], mon: parts[0] === '—' ? 'No date' : parts[0], fill: lk.fill, meta: boardName(t) + ' · ' + lk.chip, initials: initials(t), onOpen: () => this.openTask(t), onToggle: () => this.toggleDone(t.id) };
+            return { title: t.title, day: t.dueDate ? parts[1] || parts[0] : '', mon: t.dueDate ? parts[0] : 'No date', fill: lk.fill, meta: boardName(t) + ' · ' + lk.chip, initials: initials(t), onOpen: () => this.openTask(t), onToggle: () => this.toggleDone(t.id) };
           }),
         });
       }

@@ -155,9 +155,11 @@ export default function ScrHome({ v }) {
                             <Fragment key={t != null && typeof t === 'object' && (t.id ?? t.key) != null ? String(t.id ?? t.key) + ':' + i0 : i0}>
                               <div style={{ flex: "0 0 auto", display: "flex", alignItems: "stretch", borderRadius: "7px", background: "var(--surface-page)", overflow: "hidden" }}>
                                 <button type="button" onClick={t.onOpen} style={{ flex: "0 0 58px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "3px", padding: "8px 0", border: "none", background: t.fill, color: "#1B1A14", cursor: "pointer" }}>
-                                  <span style={{ font: "300 24px/1 var(--font-core)", letterSpacing: "-.04em" }}>
-                                    {t.day}
-                                  </span>
+                                  {t.day ? (
+                                    <span style={{ font: "300 24px/1 var(--font-core)", letterSpacing: "-.04em" }}>
+                                      {t.day}
+                                    </span>
+                                  ) : null}
                                   <span style={{ font: "500 9.5px/1 var(--font-core)", textTransform: "uppercase" }}>
                                     {t.mon}
                                   </span>
