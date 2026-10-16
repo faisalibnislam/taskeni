@@ -184,7 +184,7 @@ export default function ScrHome({ v }) {
                         </div>
                       ) : null}
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", flex: "2 1 400px", minWidth: "0", minHeight: "340px", maxHeight: "440px", overflow: "hidden", padding: "18px 20px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
+                    <div style={{ display: "flex", flexDirection: "column", flex: "2 1 400px", minWidth: "0", maxHeight: "440px", overflow: "hidden", padding: "18px 20px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "4px" }}>
                         <span style={{ flex: "1", minWidth: "0" }}>
                           <span style={{ display: "block", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)" }}>
