@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
 import { Checkbox } from './Checkbox.jsx';
 import { menuPanelStyle, menuItemStyle } from './Select.jsx';
+import { Floating, isInside } from '../overlays/Floating.jsx';
 
 /** Multi-select with removable chips in the trigger. Options are { value, label, color }. */
 export function MultiSelect({
@@ -19,6 +20,8 @@ export function MultiSelect({
   const [internal, setInternal] = React.useState(defaultValue);
   const selected = value !== undefined ? value : internal;
   const ref = React.useRef(null);
+  const trigger = React.useRef(null);
+  const panel = React.useRef(null);
 
   const commit = (next) => { setInternal(next); if (onChange) onChange(next); };
   const toggle = (v) => {
@@ -28,7 +31,7 @@ export function MultiSelect({
 
   React.useEffect(() => {
     if (!open) return;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const away = (e) => { if (!isInside(e, ref, panel)) setOpen(false); };
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
   }, [open]);
@@ -37,6 +40,7 @@ export function MultiSelect({
     <div ref={ref} style={{ position: 'relative', width: '100%', maxWidth: 300, ...style }}>
       {label ? <label style={{ display: 'block', marginBottom: 6, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{label}</label> : null}
       <div
+        ref={trigger}
         onClick={() => !disabled && setOpen(!open)}
         style={{
           display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 5,
@@ -74,8 +78,7 @@ export function MultiSelect({
         )}
         <Icon name="chevron-down" size={15} color="var(--text-tertiary)" style={{ marginLeft: 'auto' }} />
       </div>
-      {open ? (
-        <div className="tk-anim-pop" style={menuPanelStyle}>
+      <Floating ref={panel} anchorRef={trigger} open={open} onClose={() => setOpen(false)} matchWidth maxHeight={264} style={menuPanelStyle}>
           {options.map((o) => (
             <div key={o.value} onClick={() => toggle(o.value)} style={menuItemStyle(false)}>
               <Checkbox size="sm" checked={selected.includes(o.value)} onChange={() => {}} />
@@ -84,8 +87,7 @@ export function MultiSelect({
             </div>
           ))}
           {max ? <div style={{ padding: '6px 9px', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{selected.length} of {max} selected</div> : null}
-        </div>
-      ) : null}
+      </Floating>
     </div>
   );
 }

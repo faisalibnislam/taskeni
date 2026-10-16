@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
+import { Floating, isInside } from '../overlays/Floating.jsx';
 
 /** Contextual action menu. Items are { label, icon, shortcut, tone, disabled } or { separator: true }. */
 export function DropdownMenu({
@@ -15,28 +16,34 @@ export function DropdownMenu({
   const [active, setActive] = React.useState(-1);
   const isOpen = controlledOpen !== undefined ? controlledOpen : open;
   const ref = React.useRef(null);
+  const anchor = React.useRef(null);
+  const panel = React.useRef(null);
 
   React.useEffect(() => {
     if (!isOpen || controlledOpen !== undefined) return;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const away = (e) => { if (!isInside(e, ref, panel)) setOpen(false); };
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
   }, [isOpen, controlledOpen]);
 
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-flex', ...style }}>
-      <span onClick={() => setOpen(!open)}>{trigger}</span>
-      {isOpen ? (
-        <div
-          role="menu"
-          className="tk-anim-pop"
-          style={{
-            position: 'absolute', top: '100%', [align === 'right' ? 'right' : 'left']: 0,
-            zIndex: 'var(--z-dropdown)', width, marginTop: 6, padding: 4,
+      <span ref={anchor} onClick={() => setOpen(!open)} style={{ display: 'inline-flex', width: '100%' }}>{trigger}</span>
+      <Floating
+        ref={panel}
+        anchorRef={anchor}
+        open={isOpen}
+        onClose={controlledOpen !== undefined ? undefined : () => setOpen(false)}
+        role="menu"
+        align={align === 'right' ? 'end' : 'start'}
+        width={width}
+        maxHeight={420}
+        style={{
+            overflowY: 'auto', padding: 4,
             background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)',
           }}
-        >
+      >
           {items.map((it, i) => it.separator ? (
             <div key={'sep' + i} style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 6px' }} />
           ) : it.section ? (
@@ -64,8 +71,7 @@ export function DropdownMenu({
               {it.shortcut ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{it.shortcut}</span> : null}
             </button>
           ))}
-        </div>
-      ) : null}
+      </Floating>
     </div>
   );
 }

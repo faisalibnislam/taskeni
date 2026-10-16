@@ -18,6 +18,7 @@ import { GlobalLayer } from './features';
 import * as FX from './features/ops';
 import { isTrelloExport, mapTrelloExport } from './importers/trello';
 import { tasksToCsv, csvToTaskDrafts } from '@/shared/csv';
+import { timeZoneOptions, guessTimeZone } from '@/shared/timezones';
 
 /** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
 function errorText(err) {
@@ -585,13 +586,13 @@ export default class TaskeniApp extends React.Component {
     this.pushToast({ title: 'Now in ' + this.S.workspaces[id].name });
   }
   openNewWorkspace() {
-    this.setUI({ nwName: '', nwTz: (this.S.workspaces[this.S.currentWorkspaceId] || {}).timezone || 'America/Los_Angeles' });
+    this.setUI({ nwName: '', nwTz: (this.S.workspaces[this.S.currentWorkspaceId] || {}).timezone || guessTimeZone() });
     const build = () => ({
       kind: 'newws', title: 'New workspace', width: 460,
       description: 'A workspace holds its own boards, members, and invitations.',
       fields: [
         { type: 'text', label: 'Workspace name', value: this.state.ui.nwName || '', placeholder: 'Northlight Studio', onChange: (e) => { this.setUI({ nwName: e.target.value }); this.openDialog(build); } },
-        { type: 'select', label: 'Time zone', value: this.state.ui.nwTz || 'America/Los_Angeles', options: ['America/Los_Angeles', 'America/Chicago', 'America/New_York', 'Europe/London', 'Europe/Berlin', 'Asia/Singapore', 'Australia/Sydney'].map((z) => ({ value: z, label: z.replace(/_/g, ' ') })), onChange: (v) => { this.setUI({ nwTz: v }); this.openDialog(build); } },
+        { type: 'select', label: 'Time zone', value: this.state.ui.nwTz || guessTimeZone(), options: timeZoneOptions(this.state.ui.nwTz), onChange: (v) => { this.setUI({ nwTz: v }); this.openDialog(build); } },
       ],
       confirmLabel: 'Create workspace',
       onConfirm: () => this.createWorkspace(),
@@ -623,7 +624,7 @@ export default class TaskeniApp extends React.Component {
     const meId = this.S.session.userId;
     this.S.workspaces[id] = {
       id, name, icon: name.slice(0, 1).toUpperCase(),
-      timezone: this.state.ui.nwTz || 'America/Los_Angeles',
+      timezone: this.state.ui.nwTz || guessTimeZone(),
       defaultVisibility: 'workspace', ownerId: meId,
       roles: { [meId]: 'owner' }, memberIds: [meId], taskSeq: 1,
     };
@@ -1839,7 +1840,7 @@ export default class TaskeniApp extends React.Component {
       preview: upcoming.map((d, i) => ({ label: T.fmtWeekdayLong(d), tone: i === 0 ? 'orange' : 'gray' })),
       clampNote: clamped.length > 0,
       clampText: clamped.length ? 'Day ' + rule.monthDay + ' does not exist in every month, so ' + clamped.map((d) => T.fmtLong(d)).join(' and ') + ' use that month\u2019s last day.' : '',
-      tzNote: 'Scheduled in the workspace time zone: ' + (ws.timezone || 'America/Los_Angeles') + '.',
+      tzNote: 'Scheduled in the workspace time zone: ' + (ws.timezone || guessTimeZone()) + '.',
       pauseIcon: series && series.paused ? 'arrow-right' : 'clock',
       pauseLabel: series && series.paused ? 'Resume series' : 'Pause series',
       onPause: () => {
@@ -2436,7 +2437,7 @@ export default class TaskeniApp extends React.Component {
     const acctDirty = (ui.setName != null && ui.setName !== me.name)
       || (ui.setTitle != null && ui.setTitle !== (me.title || ''))
       || (ui.setEmail != null && ui.setEmail !== me.email)
-      || (ui.setTz != null && ui.setTz !== (me.timezone || 'America/Los_Angeles'));
+      || (ui.setTz != null && ui.setTz !== (me.timezone || guessTimeZone()));
     const wsDirty = (ui.setWsName != null && ui.setWsName !== ws.name)
       || (ui.setWsTz != null && ui.setWsTz !== ws.timezone)
       || (ui.setWsVis != null && ui.setWsVis !== ws.defaultVisibility);
@@ -2538,7 +2539,7 @@ export default class TaskeniApp extends React.Component {
       nameValue: ui.setName != null ? ui.setName : me.name,
       titleValue: ui.setTitle != null ? ui.setTitle : (me.title || ''),
       emailValue: ui.setEmail != null ? ui.setEmail : me.email,
-      tzValue: ui.setTz != null ? ui.setTz : (me.timezone || 'America/Los_Angeles'),
+      tzValue: ui.setTz != null ? ui.setTz : (me.timezone || guessTimeZone()),
       onName: (e) => this.setUI({ setName: e.target.value }),
       onTitle: (e) => this.setUI({ setTitle: e.target.value }),
       onEmail: () => {},
@@ -2762,7 +2763,7 @@ export default class TaskeniApp extends React.Component {
       priorityOptions: T.PRIORITIES.map((p) => ({ value: p.value, label: p.label })),
       dueFilterOptions: [{ value: 'any', label: 'Any due date' }, { value: 'overdue', label: 'Overdue' }, { value: 'today', label: 'Due today' }, { value: 'week', label: 'Due in 7 days' }, { value: 'none', label: 'No due date' }],
       doneFilterOptions: [{ value: 'any', label: 'All tasks' }, { value: 'open', label: 'Open only' }, { value: 'done', label: 'Completed only' }],
-      tzOptions: ['America/Los_Angeles', 'America/Chicago', 'America/New_York', 'Europe/London', 'Europe/Berlin', 'Asia/Singapore', 'Australia/Sydney'].map((z) => ({ value: z, label: z.replace(/_/g, ' ') })),
+      tzOptions: timeZoneOptions((S.workspaces[S.currentWorkspaceId] || {}).timezone),
       toasts: this.state.toasts.map((t) => ({
         id: t.id, tone: t.tone, title: t.title, description: t.description,
         onDismiss: () => this.dismissToast(t.id),
@@ -3528,7 +3529,7 @@ export default class TaskeniApp extends React.Component {
     if (step === 2) {
       const n = (ui.obWs || '').trim(); if (!n) return err('Give the workspace a name.');
       const id = T.uid('ws');
-      S.workspaces[id] = { id, name: n, icon: n.slice(0, 1).toUpperCase(), timezone: me.timezone || 'America/Los_Angeles', defaultVisibility: 'workspace', ownerId: me.id, roles: { [me.id]: 'owner' }, memberIds: [me.id], taskSeq: 1 };
+      S.workspaces[id] = { id, name: n, icon: n.slice(0, 1).toUpperCase(), timezone: me.timezone || guessTimeZone(), defaultVisibility: 'workspace', ownerId: me.id, roles: { [me.id]: 'owner' }, memberIds: [me.id], taskSeq: 1 };
       S.currentWorkspaceId = id; ob.step = 3; this.setUI({ obError: '' }); return this.touch();
     }
     if (step === 3) {
@@ -3936,7 +3937,7 @@ export default class TaskeniApp extends React.Component {
       kind: 'newboard', title: 'New board', width: 480,
       fields: [
         { type: 'text', label: 'Board name', value: this.state.ui.nbName || '', placeholder: 'Product development', onChange: (e) => { this.setUI({ nbName: e.target.value }); this.openDialog(build); } },
-        { type: 'select', label: 'Start from', value: this.state.ui.nbTpl || 'blank', options: this.T.BOARD_TEMPLATES.map((t) => ({ value: t.id, label: t.name, hint: t.description })), onChange: (v) => { this.setUI({ nbTpl: v }); this.openDialog(build); } },
+        { type: 'select', label: 'Start from', value: this.state.ui.nbTpl || 'blank', options: this.T.BOARD_TEMPLATES.map((t) => ({ value: t.id, label: t.name, description: t.description })), onChange: (v) => { this.setUI({ nbTpl: v }); this.openDialog(build); } },
         { type: 'select', label: 'Visibility', value: this.state.ui.nbVis || 'workspace', options: [{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'private', label: 'Only members I add' }], onChange: (v) => { this.setUI({ nbVis: v }); this.openDialog(build); } },
         this.iconField(this.state.ui.nbIcon || 'columns-3', (name) => { this.setUI({ nbIcon: name }); this.openDialog(build); }),
       ],

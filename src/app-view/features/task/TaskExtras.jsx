@@ -116,9 +116,9 @@ export function CommentComposer({ v }) {
           hint="Type @ to mention someone · paste a screenshot to attach it · ⌘↩ to post"
         />
         {menu && matches.length ? (
-          <div style={{ position: 'absolute', left: 0, bottom: 'calc(100% + 6px)', zIndex: 5 }}>
+          <DS.Floating anchorRef={ref} open side="top" className="">
             <DS.MentionSuggest query="" people={matches.map((u) => ({ id: u.id, name: u.name, color: u.color, src: u.avatar || null, role: u.title || '' }))} activeIndex={menu.index} onPick={(p) => pick(people.find((u) => u.id === p.id))} />
-          </div>
+          </DS.Floating>
         ) : null}
         <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
           <DS.Button variant="primary" size="sm" disabled={!value.trim()} onClick={() => app.postComment(t)}>Comment</DS.Button>

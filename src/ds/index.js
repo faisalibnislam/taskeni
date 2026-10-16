@@ -25,6 +25,7 @@ import { ICONS, ICON_NAMES, Icon } from './icon/Icon.jsx';
 import { CommandSearch } from './menus/CommandSearch.jsx';
 import { DropdownMenu } from './menus/DropdownMenu.jsx';
 import { ContextMenu } from './menus/ContextMenu.jsx';
+import { Floating } from './overlays/Floating.jsx';
 import { ContextMenuHost, joinGroups, writeClipboard } from './menus/ContextMenuHost.jsx';
 import { DueDateBadge } from './metadata/DueDateBadge.jsx';
 import { PriorityBadge } from './metadata/PriorityBadge.jsx';
@@ -90,6 +91,7 @@ export {
   CommandSearch,
   DropdownMenu,
   ContextMenu,
+  Floating,
   ContextMenuHost,
   joinGroups,
   writeClipboard,
@@ -162,6 +164,7 @@ export const DS = {
   CommandSearch,
   DropdownMenu,
   ContextMenu,
+  Floating,
   ContextMenuHost,
   joinGroups,
   writeClipboard,

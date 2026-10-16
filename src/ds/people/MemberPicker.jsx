@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
 import { Avatar } from './Avatar.jsx';
 import { AvatarGroup } from './AvatarGroup.jsx';
+import { Floating, isInside } from '../overlays/Floating.jsx';
 
 /** Assignee picker: avatar-group trigger opening a searchable member list. */
 export function MemberPicker({
@@ -18,6 +19,8 @@ export function MemberPicker({
   const [selected, setSelected] = React.useState(value);
   const isOpen = controlledOpen !== undefined ? controlledOpen : open;
   const ref = React.useRef(null);
+  const trigger = React.useRef(null);
+  const panel = React.useRef(null);
 
   const commit = (next) => { setSelected(next); if (onChange) onChange(next); };
   const toggle = (id) => {
@@ -27,7 +30,7 @@ export function MemberPicker({
 
   React.useEffect(() => {
     if (!isOpen || controlledOpen !== undefined) return;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const away = (e) => { if (!isInside(e, ref, panel)) setOpen(false); };
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
   }, [isOpen, controlledOpen]);
@@ -38,6 +41,7 @@ export function MemberPicker({
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-flex', ...style }}>
       <button
+        ref={trigger}
         type="button"
         onClick={() => setOpen(!isOpen)}
         style={{
@@ -61,9 +65,7 @@ export function MemberPicker({
           </>
         )}
       </button>
-      {isOpen ? (
-        <div className="tk-anim-pop" style={{
-          position: 'absolute', top: '100%', left: 0, zIndex: 'var(--z-popover)', width: 244, marginTop: 6,
+      <Floating ref={panel} anchorRef={trigger} open={isOpen} onClose={() => setOpen(false)} width={244} style={{
           background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
           borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)', overflow: 'hidden',
         }}>
@@ -99,8 +101,7 @@ export function MemberPicker({
             ))}
             {list.length === 0 ? <div style={{ padding: '18px 10px', textAlign: 'center', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No teammates found</div> : null}
           </div>
-        </div>
-      ) : null}
+      </Floating>
     </div>
   );
 }

@@ -18,5 +18,5 @@
   --focus-ring-inverse:0 0 0 3px rgba(255,255,255,.34); /* @kind shadow */
 
   --blur-nav:saturate(140%) blur(16px); /* @kind other */
-  --blur-overlay:saturate(120%) blur(8px); /* @kind other */
+  --blur-overlay:blur(2px); /* @kind other */
 }
