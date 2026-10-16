@@ -205,7 +205,7 @@ export default function ScrHome({ v }) {
                       <div style={{ display: "flex", flexDirection: "column", gap: "12px", flex: "1", minHeight: "0", marginTop: "12px", paddingBottom: "20px", overflowY: "auto", marginRight: "-20px", paddingRight: "20px" }} className={"tkscroll"}>
                         {(v.bb?.boards || []).map((b, i0) => (
                           <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i0 : i0}>
-                            <button data-ctx={b.ctx} type="button" onClick={b.onOpen} style={{ display: "flex", flexDirection: "column", gap: "10px", flex: "0 0 auto", width: "100%", padding: "12px", border: "none", borderRadius: "7px", background: "var(--surface-page)", cursor: "pointer", textAlign: "left" }} className={"tkhb"}>
+                            <button data-ctx={b.ctx} type="button" onClick={b.onOpen} style={{ display: "flex", flexDirection: "column", gap: "10px", flex: "0 0 auto", width: "100%", padding: "12px", border: "none", borderRadius: "7px", background: "color-mix(in srgb, var(--surface-page) 50%, var(--surface-default))", cursor: "pointer", textAlign: "left" }} className={"tkhb"}>
                               <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "12px", width: "100%" }}>
                                 <span style={{ flex: "1", minWidth: "0", font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                   {b.name}
