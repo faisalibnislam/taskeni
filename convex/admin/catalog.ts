@@ -194,15 +194,17 @@ async function pushKey(ctx: ActionCtx, key: string): Promise<boolean> {
       if (!pack) return false;
       const price = { amount_type: "fixed", price_currency: "usd", price_amount: cents(pack.priceUsd) };
       let id = pack.polarProduct;
+      const label = `${pack.credits.toLocaleString("en-US")} Keni AI credits`;
+      const description = `${label} for your Taskeni workspace, used after the plan's monthly allowance. They don't expire.`;
       if (id) {
         const cur = await polar<PolarProduct>("GET", `/v1/products/${id}`);
         const same = cur.prices?.some((x) => x.amount_type === "fixed" && x.price_amount === price.price_amount);
-        await polar("PATCH", `/v1/products/${id}`, { is_archived: !pack.active, ...(same ? {} : { prices: [price] }) });
+        // The name and description follow too, so checkout and invoices always match the app.
+        await polar("PATCH", `/v1/products/${id}`, { name: label, description, is_archived: !pack.active, ...(same ? {} : { prices: [price] }) });
       } else if (pack.active) {
-        const label = `${pack.credits.toLocaleString("en-US")} Keni AI credits`;
         const created = await polar<PolarProduct>("POST", "/v1/products/", {
           name: label,
-          description: `${label} for your Taskeni workspace, used after the plan's monthly allowance. They don't expire.`,
+          description,
           prices: [price],
           metadata: { taskeni_key: key },
         });
