@@ -32,7 +32,7 @@ export default function ScrInbox({ v }) {
                           </span>
                         </span>
                         {n.unread ? (
-                          <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--accent-primary)", flex: "0 0 auto", marginTop: "5px" }} />
+                          <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--text-danger)", flex: "0 0 auto", marginTop: "5px" }} />
                         ) : null}
                         <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", whiteSpace: "nowrap" }}>
                           {n.when}
