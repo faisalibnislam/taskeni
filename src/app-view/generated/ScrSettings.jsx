@@ -5,7 +5,7 @@ import { SettingsExtras } from '../features';
 
 export default function ScrSettings({ v }) {
   return (
-    <div style={{ padding: "92px var(--pad-page-x) 60px" }} className={"tkpage"}>
+    <div style={{ paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkpage"}>
                 <h1 style={{ font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", margin: "0" }}>
                   Settings
                 </h1>

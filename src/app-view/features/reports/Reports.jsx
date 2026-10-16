@@ -160,7 +160,7 @@ export function Reports({ v }) {
 
   if (!allowed) {
     return (
-      <div style={{ padding: '92px var(--pad-page-x) 60px' }} className="tkpage">
+      <div style={{ paddingTop: '92px', paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">
         {header}
         <div style={{ padding: '40px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px dashed var(--border-default)' }}>
           <DS.EmptyState icon="chart-column" title="Reports are part of Pro and Business" description={`Cycle time, throughput, and the overdue trend for any board or the whole workspace. This workspace is on ${plan.name}. For a quick weekly snapshot on any plan, use This week on Home.`} size="lg" />
@@ -232,7 +232,7 @@ export function Reports({ v }) {
   }
 
   return (
-    <div style={{ padding: '92px var(--pad-page-x) 60px' }} className="tkpage">
+    <div style={{ paddingTop: '92px', paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">
       {header}
       {filters}
       {content}

@@ -4,7 +4,7 @@ import { DS } from '@/ds';
 
 export default function ScrMy({ v }) {
   return (
-    <div style={{ padding: "92px var(--pad-page-x) 60px" }} className={"tkpage"}>
+    <div style={{ paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkpage"}>
                 <div style={{ display: "flex", alignItems: "flex-end", gap: "14px", flexWrap: "wrap", marginBottom: "20px" }}>
                   <div style={{ flex: "1", minWidth: "220px" }}>
                     <div style={{ font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)", marginBottom: "8px" }}>

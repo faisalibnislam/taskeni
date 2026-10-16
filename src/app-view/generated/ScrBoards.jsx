@@ -4,7 +4,7 @@ import { DS } from '@/ds';
 
 export default function ScrBoards({ v }) {
   return (
-    <div style={{ flex: "1", minHeight: "0", overflowY: "auto", padding: "92px var(--pad-page-x) 60px" }} className={"tkscroll tkpage"}>
+    <div style={{ flex: "1", minHeight: "0", overflowY: "auto", paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkscroll tkpage"}>
                 <div style={{ display: "flex", alignItems: "flex-end", gap: "14px", flexWrap: "wrap", marginBottom: "20px" }}>
                   <h1 style={{ flex: "1", minWidth: "200px", font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", margin: "0" }}>
                     All boards

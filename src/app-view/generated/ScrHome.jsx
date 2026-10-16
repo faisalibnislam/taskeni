@@ -5,7 +5,7 @@ import { HomeExtras } from '../features';
 
 export default function ScrHome({ v }) {
   return (
-    <div style={{ flex: "1", minHeight: "0", overflowY: "auto", padding: "92px var(--pad-page-x) 60px" }} className={"tkscroll tkpage"}>
+    <div style={{ flex: "1", minHeight: "0", overflowY: "auto", paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkscroll tkpage"}>
                 <HomeExtras v={v} />
                 <div style={{ display: "flex", flexDirection: "column", gap: "14px", marginBottom: "16px" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "stretch" }}>
