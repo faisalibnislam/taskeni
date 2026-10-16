@@ -99,11 +99,11 @@ function WeekCard({ app, ai }) {
       {expanded ? (
         <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
-            <Num n={r.done.length} label="Done" onOpen={() => show('Done this week', r.done)} />
+            <Num n={r.done.length} label="Done" tone={r.done.length ? 'var(--text-success)' : undefined} onOpen={() => show('Done this week', r.done)} />
             <Num n={r.slipped.length} label="Slipped" tone={r.slipped.length ? 'var(--text-danger)' : undefined} onOpen={() => show('Slipped this week', r.slipped)} />
-            <Num n={r.started.length} label="Started" onOpen={() => show('Started this week', r.started)} />
+            <Num n={r.started.length} label="Started" tone={r.started.length ? 'var(--text-info)' : undefined} onOpen={() => show('Started this week', r.started)} />
             <Num n={r.created.length} label="New" onOpen={() => show('Created this week', r.created)} />
-            <Num n={r.next.length} label="Due next week" onOpen={() => show('Due next week', r.next)} />
+            <Num n={r.next.length} label="Due next week" tone={r.next.length ? 'var(--text-warning)' : undefined} onOpen={() => show('Due next week', r.next)} />
           </div>
           {prose ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{prose} <span style={{ color: 'var(--text-tertiary)' }}>(by Keni AI)</span></p> : null}
           {r.byBoard.length ? (
