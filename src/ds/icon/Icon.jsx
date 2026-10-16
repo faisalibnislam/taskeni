@@ -2,8 +2,8 @@ import React from 'react';
 
 /* Icon geometry: Lucide (ISC license), copied verbatim from lucide-icons/lucide@main into assets/icons/. */
 export const ICONS = {
-  // Keni AI's mark: the sparkle drawn in square steps, like the Taskeni stairs. Filled, so it reads at 14px.
-  'keni-ai': '<path d="M10.5 2h3v5.5h3v3H22v3h-5.5v3h-3V22h-3v-5.5h-3v-3H2v-3h5.5v-3h3z" fill="currentColor" stroke="none"></path>',
+  // Keni AI's mark (public/brand/keni-ai-mark.svg) without its tile: the Taskeni stair with three squares rising off it. Filled.
+  'keni-ai': '<g transform="translate(-5.6 -5.63) scale(0.06873)" fill="currentColor" stroke="none"><path d="M315.2 255.4V311.4H262.4V401.801H136V345.801H206.4V255.4H315.2Z"></path><rect x="251.2" y="162.2" width="64" height="64"></rect><rect x="334.399" y="111" width="41.6" height="41.6"></rect><rect x="347.2" y="213.4" width="28.8" height="28.8"></rect></g>',
   'cloud-off': '<path d="m2 2 20 20"></path> <path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"></path> <path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"></path>',
   'chart-column': '<path d="M3 3v16a2 2 0 0 0 2 2h16"></path> <path d="M18 17V9"></path> <path d="M13 17V5"></path> <path d="M8 17v-3"></path>',
   'share-2': '<circle cx="18" cy="5" r="3"></circle> <circle cx="6" cy="12" r="3"></circle> <circle cx="18" cy="19" r="3"></circle> <line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line> <line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line>',
