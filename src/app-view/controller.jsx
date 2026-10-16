@@ -32,8 +32,8 @@ function errorText(err) {
     real hex (the QR code) keep their literals; scripts/port-controller.py skips them.
     Light values mirror src/styles/skin.css. */
 const PALETTE = {
-  ink: 'var(--text-primary)', inkSoft: 'var(--text-secondary)', white: 'var(--surface-default)', muted: '#EEECDD', stone: '#AEAC96',
-  yellow: '#FBE77C', blue: '#AED8DC', green: '#BEDC8C', coral: '#F2AE9F', lavender: '#D2CBEA',
+  ink: 'var(--text-primary)', inkSoft: 'var(--text-secondary)', white: 'var(--surface-default)', muted: '#E3E7E4', stone: '#98A19B',
+  yellow: '#E6CFA6', blue: '#A9D0D4', green: '#B4D18E', coral: '#E8A38B', lavender: '#C9C3E3',
   coralInk: '#C68577', greenInk: '#92A96B', blueInk: '#7AB5BA', yellowInk: '#7A6400',
 };
 
@@ -4171,7 +4171,7 @@ export default class TaskeniApp extends React.Component {
   }
 
   qrFor(text) {
-    return import('qrcode').then((QR) => QR.toDataURL(text, { margin: 1, width: 176, color: { dark: '#1B1A14', light: '#FFFFFF' } })).catch(() => null);
+    return import('qrcode').then((QR) => QR.toDataURL(text, { margin: 1, width: 176, color: { dark: '#1E2120', light: '#FFFFFF' } })).catch(() => null);
   }
 
   /* The feature layer (features/GlobalLayer) registers how to open its overlays. */

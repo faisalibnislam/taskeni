@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 /* Web app manifest (served at /manifest.webmanifest and linked from <head> automatically).
    Icons are generated from public/brand/taskeni-mark.svg by `node scripts/make-icons.mjs`. */
 
-const CREAM = "#F5F4E9";
+const CREAM = "#EEF0EE"; // the sage page colour (name kept from the old palette)
 
 export default function manifest(): MetadataRoute.Manifest {
   const shortcutIcons = [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }];

@@ -29,7 +29,7 @@ struct SettingsView: View {
                 Button { open("/settings/workspace") } label: { row("Workspace settings", icon: "building.2.fill", tone: "lavender") }
                 Button { open("/settings/notifications") } label: { row("Notification settings", icon: "bell.badge.fill", tone: "red") }
                 Button { open("/settings/integrations") } label: { row("Integrations", icon: "puzzlepiece.extension.fill", tone: "peach") }
-                Button { open("/home") } label: { row("Open the full web app", icon: "safari.fill", tone: "yellow") }
+                Button { open("/home") } label: { row("Open the full web app", icon: "safari.fill", tone: "gray") }
             } footer: {
                 Text("These open Taskeni's web app inside the app, signed in as you.")
             }
@@ -117,8 +117,8 @@ struct SettingsView: View {
                                 .font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(Theme.yellow, in: Capsule())
-                                .foregroundStyle(Theme.inkFixed)
+                                .background(Theme.yellowSoft, in: Capsule())
+                                .foregroundStyle(Theme.ink)
                         }
                     }
                     .font(.footnote)

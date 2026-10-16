@@ -93,7 +93,7 @@ struct HomeView: View {
                 StatCard(value: h?.counts.overdue, label: "Overdue", tone: .of("red"), icon: "exclamationmark.circle") {
                     withAnimation { proxy.scrollTo("overdue", anchor: .top) }
                 }
-                StatCard(value: h?.counts.today, label: "Today", tone: .of("yellow"), icon: "sun.max") {
+                StatCard(value: h?.counts.today, label: "Today", tone: .of("gray"), icon: "sun.max") {
                     withAnimation { proxy.scrollTo("today", anchor: .top) }
                 }
                 StatCard(value: h?.counts.upcoming, label: "Next 7 days", tone: .of("blue"), icon: "calendar") {

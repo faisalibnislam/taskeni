@@ -2,7 +2,7 @@
    the locked Pastel data colors. Each tint has a subtle fill (`-bg`), an ink that clears 4.5:1 on
    that fill (`-fg`), a mid tone for dots and strokes (`-dot`), and a stronger fill for avatars (`-solid`). */
 :root {
-  --tint-gray-bg: #EEECDD;     --tint-gray-fg: #5A5847;     --tint-gray-dot: #AEAC96;     --tint-gray-solid: #DDDBC6;
+  --tint-gray-bg: #E3E7E4;     --tint-gray-fg: #4A514D;     --tint-gray-dot: #98A19B;     --tint-gray-solid: #C9D0CB;
   --tint-yellow-bg: #FEF6CC;   --tint-yellow-fg: #6B5800;   --tint-yellow-dot: #E3C534;   --tint-yellow-solid: #FBE77C;
   --tint-green-bg: #EDF4DE;    --tint-green-fg: #4E6630;    --tint-green-dot: #92A96B;    --tint-green-solid: #BEDC8C;
   --tint-blue-bg: #E2F0F1;     --tint-blue-fg: #2F6B71;     --tint-blue-dot: #7AB5BA;     --tint-blue-solid: #AED8DC;
@@ -23,7 +23,7 @@
   --tint-pink-bg: #2E1A21;     --tint-pink-fg: #EDAFC0;     --tint-pink-dot: #C07A8D;     --tint-pink-solid: #DDA9B6;
   --tint-lavender-bg: #221F31; --tint-lavender-fg: #C3BAE8; --tint-lavender-dot: #8C80BE; --tint-lavender-solid: #B9B1D8;
   --tint-red-bg: #2E1B17;      --tint-red-fg: #F2AE9F;      --tint-red-dot: #B5705F;      --tint-red-solid: #E09A8B;
-  --tint-ink: #1B1A14;
+  --tint-ink: #1E2120;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -35,6 +35,6 @@
     --tint-pink-bg: #2E1A21;     --tint-pink-fg: #EDAFC0;     --tint-pink-dot: #C07A8D;     --tint-pink-solid: #DDA9B6;
     --tint-lavender-bg: #221F31; --tint-lavender-fg: #C3BAE8; --tint-lavender-dot: #8C80BE; --tint-lavender-solid: #B9B1D8;
     --tint-red-bg: #2E1B17;      --tint-red-fg: #F2AE9F;      --tint-red-dot: #B5705F;      --tint-red-solid: #E09A8B;
-    --tint-ink: #1B1A14;
+    --tint-ink: #1E2120;
   }
 }

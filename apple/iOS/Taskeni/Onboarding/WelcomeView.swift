@@ -29,7 +29,7 @@ struct WelcomeView: View {
                         .foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 16) {
-                        feature("sun.max", tone: "yellow", "Your day at a glance", "What's overdue, due today, and coming up, across every board.")
+                        feature("sun.max", tone: "peach", "Your day at a glance", "What's overdue, due today, and coming up, across every board.")
                         feature("plus.circle", tone: "green", "Add tasks in a second", "Type “Write brief fri 3pm !high” and it's done. Works offline too.")
                         feature("square.grid.2x2", tone: "blue", "Every board, every view", "Board, List, Table, Calendar and Timeline, with your team in real time.")
                         feature("bell.badge", tone: "peach", "Never miss a mention", "Assignments, comments and reminders as notifications and widgets.")
@@ -121,7 +121,7 @@ struct BrandMark: View {
             .foregroundStyle(Theme.inkFixed)
             .padding(size * 0.2)
             .frame(width: size, height: size)
-            .background(Theme.yellow, in: RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+            .background(Theme.brandYellow, in: RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
             .accessibilityHidden(true)
     }
 }

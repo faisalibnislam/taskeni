@@ -16,7 +16,7 @@ export const THEME_STORAGE_KEY = 'taskeni.theme';
 export const THEME_PREFS = ['system', 'light', 'dark'];
 
 /** Page colors (--surface-page) for <meta name="theme-color">. */
-export const THEME_PAGE_COLORS = { light: '#F5F4E9', dark: '#14130F' };
+export const THEME_PAGE_COLORS = { light: '#EEF0EE', dark: '#121514' };
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 

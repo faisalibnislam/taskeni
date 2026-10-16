@@ -74,13 +74,13 @@ final class BrowserDelegate: NSObject, WKNavigationDelegate, WKUIDelegate, WKDow
         let html = """
         <!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark">
         <style>
-          :root { color-scheme: light dark; --bg:#F5F4E9; --fg:#1B1A14; --muted:#6b6858; --accent:#FBE77C }
-          @media (prefers-color-scheme: dark) { :root { --bg:#14130F; --fg:#F5F4E9; --muted:#a9a691 } }
+          :root { color-scheme: light dark; --bg:#EEF0EE; --fg:#1E2120; --muted:#4F5652; --btn:#1E2120; --on-btn:#FFFFFF }
+          @media (prefers-color-scheme: dark) { :root { --bg:#121514; --fg:#EEF2EF; --muted:#BFC6C1; --btn:#EEF2EF; --on-btn:#121514 } }
           body { background:var(--bg); color:var(--fg); font: 15px -apple-system, system-ui; display:grid; place-items:center; height:100vh; margin:0 }
           div { max-width: 420px; text-align:center; padding: 24px }
           h1 { font-size: 20px; margin: 0 0 8px }
           p { color: var(--muted); line-height: 1.5 }
-          button { background: var(--accent); color:#1B1A14; border:0; border-radius: 10px; padding: 9px 16px; font: 600 14px -apple-system; cursor:pointer }
+          button { background: var(--btn); color: var(--on-btn); border:0; border-radius: 10px; padding: 9px 16px; font: 600 14px -apple-system; cursor:pointer }
         </style>
         <div><h1>Couldn't open Taskeni</h1><p>\(message.replacingOccurrences(of: "<", with: "&lt;"))</p>
         <button onclick="location.href=\(String(reflecting: model.server.appURL.absoluteString))">Try again</button></div>

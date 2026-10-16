@@ -7,11 +7,11 @@
 .tkh6:hover { background: rgba(255,255,255,.8) !important; }
 .tkh7:hover { background: #33322A !important; }
 .tkh8:hover { background: rgba(255,255,255,.8) !important; }
-.tkh9:hover { background: #EEECDD !important; }
+.tkh9:hover { background: #E3E7E4 !important; }
 .tkha:hover { background: #BEDC8C !important; }
-.tkhb:hover { background: #EEECDD !important; }
-.tkhc:hover { background: #F5F4E9 !important; }
-.tkhd:hover { background: #EEECDD !important; }
+.tkhb:hover { background: #E3E7E4 !important; }
+.tkhc:hover { background: #EEF0EE !important; }
+.tkhd:hover { background: #E3E7E4 !important; }
 .tkhe:hover { box-shadow: var(--shadow-card) !important; }
 .tkhf:hover { border-color: var(--border-strong) !important; }
 .tkhg:hover { background: var(--surface-hover) !important; }

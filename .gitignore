@@ -55,3 +55,4 @@ design-reference/design-system/_ds_bundle.js
 # local-only audit fixture
 public/dev/
 .claude/worktrees/
+.taste-skill/

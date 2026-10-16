@@ -44,7 +44,7 @@ function page(state: "ask" | "done" | "bad", token = ""): string {
 <meta name="robots" content="noindex">
 <title>${title} · Taskeni</title>
 <style>
-  :root { --surface-page: #F5F4E9; --surface-default: #FFFFFF; --text-primary: #1B1A14; --text-secondary: #5A5847;
+  :root { --surface-page: #EEF0EE; --surface-default: #FFFFFF; --text-primary: #1E2120; --text-secondary: #4F5652;
     --border-subtle: rgba(27, 26, 20, .08); --shadow-card: 0 10px 30px rgba(27, 26, 20, .06); --focus: rgba(245, 217, 74, .6); }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 16px;
@@ -56,7 +56,7 @@ function page(state: "ask" | "done" | "bad", token = ""): string {
   p { color: var(--text-secondary); font-size: 14px; margin: 8px 0 22px; }
   a { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; font-size: 14px; }
   a:focus-visible, button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); border-radius: 4px; }
-  button { appearance: none; border: 0; border-radius: 10px; background: #1B1A14; color: #FFFFFF; font: 500 14px/1 inherit; padding: 12px 18px; cursor: pointer; margin: 0 0 18px; }
+  button { appearance: none; border: 0; border-radius: 10px; background: #1E2120; color: #FFFFFF; font: 500 14px/1 inherit; padding: 12px 18px; cursor: pointer; margin: 0 0 18px; }
 </style>
 </head>
 <body>

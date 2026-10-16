@@ -1,17 +1,17 @@
 import SwiftUI
 import UIKit
 
-/// The Pastel palette from the web app (src/styles/skin.css, tokens/tints.css), light and dark.
+/// The sage palette from the web app (src/styles/skin.css, tokens/tints.css), light and dark.
 enum Theme {
     private static func dyn(_ light: UInt32, _ dark: UInt32) -> UIColor {
         UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) }
     }
 
     // Surfaces
-    static let backgroundUI = dyn(0xF5F4E9, 0x14130F)
-    static let cardUI = dyn(0xFFFFFF, 0x1D1C17)
-    static let mutedUI = dyn(0xEEECDD, 0x26251F)
-    static let columnUI = dyn(0xECEAD9, 0x23221C)
+    static let backgroundUI = dyn(0xEEF0EE, 0x121514)
+    static let cardUI = dyn(0xFFFFFF, 0x1A1E1C)
+    static let mutedUI = dyn(0xE3E7E4, 0x222725)
+    static let columnUI = dyn(0xE3E7E4, 0x0E100F)
 
     static let background = Color(uiColor: backgroundUI)
     static let card = Color(uiColor: cardUI)
@@ -19,27 +19,29 @@ enum Theme {
     static let column = Color(uiColor: columnUI)
 
     // Text
-    static let ink = Color(uiColor: dyn(0x1B1A14, 0xF2F0E4))
-    static let ink2 = Color(uiColor: dyn(0x5A5847, 0xC4C2B0))
-    static let ink3 = Color(uiColor: dyn(0x6B6957, 0xA6A491))
-    static let line = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.95, alpha: 0.09) : UIColor(red: 27 / 255, green: 26 / 255, blue: 20 / 255, alpha: 0.08) })
+    static let ink = Color(uiColor: dyn(0x1E2120, 0xEEF2EF))
+    static let ink2 = Color(uiColor: dyn(0x4F5652, 0xBFC6C1))
+    static let ink3 = Color(uiColor: dyn(0x5B635E, 0xA3ABA6))
+    static let line = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.95, alpha: 0.09) : UIColor(red: 30 / 255, green: 33 / 255, blue: 32 / 255, alpha: 0.08) })
 
-    /// Ink that stays dark (on yellow fills).
-    static let inkFixed = Color(uiColor: UIColor(hex: 0x1B1A14))
-    static let creamFixed = Color(uiColor: UIColor(hex: 0xF5F4E9))
+    /// Ink that stays dark (on accent fills).
+    static let inkFixed = Color(uiColor: UIColor(hex: 0x1E2120))
+    static let creamFixed = Color(uiColor: UIColor(hex: 0xEEF0EE))
 
-    // Accents
-    static let yellow = Color(uiColor: UIColor(hex: 0xFBE77C))
-    static let yellowUI = UIColor(hex: 0xFBE77C)
-    static let yellowSoft = Color(uiColor: dyn(0xFEF6CC, 0x2E2A14))
-    static let danger = Color(uiColor: dyn(0xA93A27, 0xF2AE9F))
-    static let success = Color(uiColor: dyn(0x5E7A2E, 0xB9D68B))
-    static let info = Color(uiColor: dyn(0x2F6B71, 0x9FD0D5))
-    static let warning = Color(uiColor: dyn(0x7A6400, 0xEBD56A))
+    // Accents. `yellow` is the highlight accent: soft terracotta since the 2026-10 palette (dark ink
+    // on it is 4.9:1; never white text). The logo tile keeps the brand yellow (`brandYellow`).
+    static let yellow = Color(uiColor: UIColor(hex: 0xCF7656))
+    static let yellowUI = UIColor(hex: 0xCF7656)
+    static let yellowSoft = Color(uiColor: dyn(0xF7E6DE, 0x2E1F19))
+    static let brandYellow = Color(uiColor: UIColor(hex: 0xFBE77C))
+    static let danger = Color(uiColor: dyn(0xA23F28, 0xF2AE97))
+    static let success = Color(uiColor: dyn(0x4F6A2E, 0xB5D38C))
+    static let info = Color(uiColor: dyn(0x36707A, 0x9FD0D5))
+    static let warning = Color(uiColor: dyn(0x7A5A12, 0xE3C987))
 
-    /// Primary action fill: ink in light mode, yellow in dark mode (keeps contrast both ways).
-    static let action = Color(uiColor: dyn(0x1B1A14, 0xFBE77C))
-    static let onAction = Color(uiColor: dyn(0xF5F4E9, 0x1B1A14))
+    /// Primary action fill: ink with white text in light mode, light with dark text in dark mode.
+    static let action = Color(uiColor: dyn(0x1E2120, 0xEEF2EF))
+    static let onAction = Color(uiColor: dyn(0xFFFFFF, 0x121514))
 
     static func priority(_ p: String) -> Color {
         switch p {
@@ -47,7 +49,7 @@ enum Theme {
         case "high": return Color(uiColor: UIColor(hex: 0xE08A4A))
         case "medium": return Color(uiColor: UIColor(hex: 0x7AB5BA))
         case "low": return Color(uiColor: UIColor(hex: 0x92A96B))
-        default: return Color(uiColor: UIColor(hex: 0xAEAC96))
+        default: return Color(uiColor: UIColor(hex: 0x98A19B))
         }
     }
 
@@ -73,7 +75,7 @@ struct Tone: Equatable {
     }
 
     private static let table: [String: Tone] = [
-        "gray": make((0xEEECDD, 0x5A5847, 0xAEAC96, 0xDDDBC6), (0x2A2923, 0xC9C7B5, 0x6E6C5D, 0xB7B5A2)),
+        "gray": make((0xE3E7E4, 0x4A514D, 0x98A19B, 0xC9D0CB), (0x262B29, 0xBFC6C1, 0x5E6662, 0xA3ABA6)),
         "yellow": make((0xFEF6CC, 0x6B5800, 0xE3C534, 0xFBE77C), (0x2E2A14, 0xEBD56A, 0xC9AE33, 0xDCCB6C)),
         "green": make((0xEDF4DE, 0x4E6630, 0x92A96B, 0xBEDC8C), (0x1F2818, 0xB9D68B, 0x7E9A55, 0xA9C77C)),
         "blue": make((0xE2F0F1, 0x2F6B71, 0x7AB5BA, 0xAED8DC), (0x172628, 0x9FD0D5, 0x5E9AA0, 0x9CC6CA)),

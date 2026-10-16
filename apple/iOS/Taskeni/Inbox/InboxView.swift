@@ -81,9 +81,9 @@ struct InboxView: View {
                     } else {
                         Image(systemName: icon(n.kind))
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Theme.inkFixed)
+                            .foregroundStyle(Theme.ink)
                             .frame(width: 36, height: 36)
-                            .background(Theme.yellow, in: Circle())
+                            .background(Theme.yellowSoft, in: Circle())
                     }
                     Image(systemName: icon(n.kind))
                         .font(.system(size: 9, weight: .bold))

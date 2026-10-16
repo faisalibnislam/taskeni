@@ -42,8 +42,8 @@ struct QuickAddView: View {
                                             .font(.caption.weight(.semibold))
                                             .padding(.horizontal, 9)
                                             .frame(height: 26)
-                                            .background(Theme.yellow, in: Capsule())
-                                            .foregroundStyle(Theme.inkFixed)
+                                            .background(Theme.yellowSoft, in: Capsule())
+                                            .foregroundStyle(Theme.ink)
                                             .accessibilityLabel(spoken(token))
                                     }
                             }

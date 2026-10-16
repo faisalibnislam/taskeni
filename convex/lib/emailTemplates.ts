@@ -4,7 +4,7 @@
  * Every template returns subject + html + a plain-text alternative.
  */
 
-const C = { cream: "#F5F4E9", ink: "#1B1A14", soft: "#5A5847", line: "#E4E2D3", yellow: "#FBE77C", white: "#FFFFFF" };
+const C = { cream: "#EEF0EE", ink: "#1E2120", soft: "#4F5652", line: "#D8DDD9", yellow: "#1E2120", white: "#FFFFFF" }; // `yellow` is the button fill: ink since the 2026-10 palette
 
 export function esc(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -14,7 +14,7 @@ type Layout = { preheader: string; heading: string; body: string; action?: { lab
 
 function layout({ preheader, heading, body, action, footer }: Layout) {
   const button = action
-    ? `<tr><td style="padding:8px 0 4px"><a href="${esc(action.url)}" style="display:inline-block;background:${C.yellow};color:${C.ink};text-decoration:none;font-weight:600;font-size:15px;padding:12px 20px;border-radius:10px">${esc(action.label)}</a></td></tr>`
+    ? `<tr><td style="padding:8px 0 4px"><a href="${esc(action.url)}" style="display:inline-block;background:${C.yellow};color:${C.white};text-decoration:none;font-weight:600;font-size:15px;padding:12px 20px;border-radius:10px">${esc(action.label)}</a></td></tr>`
     : "";
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"></head>
 <body style="margin:0;padding:0;background:${C.cream}">
