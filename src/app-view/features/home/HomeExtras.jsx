@@ -37,7 +37,7 @@ function TaskListDialog({ app, title, tasks, onClose }) {
 
 function Num({ n, label, onOpen, tone }) {
   return (
-    <button type="button" onClick={onOpen} disabled={!n} aria-label={n + ' ' + label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '10px 12px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', cursor: n ? 'pointer' : 'default', textAlign: 'left', minWidth: 0 }}>
+    <button type="button" onClick={onOpen} disabled={!n} aria-label={n + ' ' + label} className={n ? 'tkhb' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '10px 12px', borderRadius: 'var(--radius-2xl)', border: 'none', background: 'var(--surface-page)', cursor: n ? 'pointer' : 'default', textAlign: 'left', minWidth: 0 }}>
       <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: tone || 'var(--text-primary)' }}>{n}</span>
       <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)' }}>{label}</span>
     </button>
