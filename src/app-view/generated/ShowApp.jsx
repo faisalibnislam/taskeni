@@ -106,12 +106,18 @@ export default function ShowApp({ v }) {
               </div>
             ) : null}
             <SyncStatus v={v} />
-            <DS.IconButton icon="keni-ai" size="sm" label={'Keni AI (' + keyLabel('mod+j') + ')'} variant="secondary" onClick={v.app?.onAssistant} />
-            <DS.Button iconLeft="plus" size="sm" variant="secondary" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
+            {v.app?.isMobile ? (
+              <DS.IconButton icon="keni-ai" size="lg" label="Ask Keni AI" variant="secondary" onClick={v.app?.onAssistant} />
+            ) : (
+              <DS.Button iconLeft="keni-ai" size="md" variant="secondary" title={'Ask Keni AI (' + keyLabel('mod+j') + ')'} onClick={v.app?.onAssistant}>
+                Ask Keni AI
+              </DS.Button>
+            )}
+            <DS.Button iconLeft="plus" size="md" variant="secondary" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
               Add a task
             </DS.Button>
             <span style={{ display: "inline-flex", "--accent-primary": "var(--text-danger)" }}>
-              <DS.IconButton icon="bell" size="sm" label="Notifications" variant="secondary" badge={v.app?.unread} onClick={v.app?.onInbox} {...v.app?.darkBtn} />
+              <DS.IconButton icon="bell" size="lg" label="Notifications" variant="secondary" badge={v.app?.unread} onClick={v.app?.onInbox} {...v.app?.darkBtn} />
             </span>
           </div>
           {v.app?.needsVerify ? (
