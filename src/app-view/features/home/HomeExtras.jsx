@@ -1,6 +1,6 @@
 /*
  * Home additions:
- *   - "Catch me up": a Keni AI briefing of what changed on my boards since I was last here (only when
+ *   - "Catch me up" (in the This week header): a Keni AI briefing of what changed on my boards since I was last here (only when
  *     Keni AI is on for the workspace); every line links to the tasks it's about.
  *   - "This week" (Friday review): done, slipped, started, and next week's due work, per board and
  *     per person, built from the store. Every number opens the tasks behind it. Copy as Markdown,
@@ -46,6 +46,7 @@ function Num({ n, label, onOpen, tone }) {
 
 function WeekCard({ app, ai }) {
   const S = app.S;
+  const cu = useCatchUp(app);
   const me = S.session.userId;
   const [open, setOpen] = useState(null);
   const [prose, setProse] = useState(null);
@@ -91,8 +92,10 @@ function WeekCard({ app, ai }) {
         <span style={{ flex: 1 }} />
         {expanded ? <DS.Button variant="subtle" size="sm" iconLeft="copy" onClick={() => { navigator.clipboard?.writeText(markdown()); app.pushToast({ title: 'Copied as Markdown' }); }}>Copy</DS.Button> : null}
         {expanded && ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
+        {ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={cu.busy} title={'What changed on your boards since ' + cu.sinceText} onClick={cu.run}>{cu.busy ? 'Keni AI is reading…' : cu.res ? 'Refresh catch-up' : 'Catch me up'}</DS.Button> : null}
         <DS.Button variant="subtle" size="sm" iconRight={expanded ? 'chevron-up' : 'chevron-down'} onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide' : 'Show review'}</DS.Button>
       </div>
+      {ai ? <CatchUpResult app={app} cu={cu} /> : null}
       {expanded ? (
         <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
@@ -134,7 +137,8 @@ function WeekCard({ app, ai }) {
   );
 }
 
-function CatchUpCard({ app }) {
+/** "Catch me up": what changed on my boards since I was last on Home, from Keni AI. */
+function useCatchUp(app) {
   const S = app.S;
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState(null);
@@ -148,29 +152,34 @@ function CatchUpCard({ app }) {
     catch (err) { app.pushToast({ tone: 'error', title: "Couldn't catch you up", description: errorText(err) }); }
     finally { setBusy(false); }
   };
+  const sinceText = new Date(since).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  return { busy, res, run, sinceText, clear: () => setRes(null) };
+}
+
+function CatchUpResult({ app, cu }) {
+  const S = app.S;
+  if (!cu.res) return null;
   return (
-    <section style={card} aria-label="Catch me up">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <h2 style={h2}>Catch me up</h2>
-        <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>What changed on your boards since {new Date(since).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+    <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 'var(--radius-2xl)', background: 'var(--surface-page)' }} aria-live="polite">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <DS.Icon name="keni-ai" size={14} />
+        <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)' }}>What changed since {cu.sinceText}</span>
         <span style={{ flex: 1 }} />
-        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={run}>{busy ? 'Keni AI is reading…' : res ? 'Refresh' : 'Catch me up'}</DS.Button>
+        <DS.IconButton icon="x" size="sm" label="Close catch-up" variant="subtle" onClick={cu.clear} />
       </div>
-      {res ? (
-        res.points.length ? (
-          <ul style={{ margin: '12px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, font: 'var(--type-body-sm)' }}>
-            {res.points.map((p, i) => (
-              <li key={i}>
-                {p.text}{' '}
-                {p.taskIds.slice(0, 4).map((id) => S.tasks[id] ? (
-                  <button key={id} type="button" onClick={() => app.openTask(S.tasks[id])} style={{ border: 'none', background: 'none', padding: 0, margin: '0 4px 0 0', color: 'var(--text-tertiary)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'var(--type-meta)' }}>{S.tasks[id].key}</button>
-                ) : null)}
-              </li>
-            ))}
-          </ul>
-        ) : <p style={{ margin: '12px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>Nothing new since then.</p>
-      ) : null}
-    </section>
+      {cu.res.points.length ? (
+        <ul style={{ margin: '8px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, font: 'var(--type-body-sm)' }}>
+          {cu.res.points.map((p, i) => (
+            <li key={i}>
+              {p.text}{' '}
+              {p.taskIds.slice(0, 4).map((id) => S.tasks[id] ? (
+                <button key={id} type="button" data-ctx={'task:' + id} onClick={() => app.openTask(S.tasks[id])} style={{ border: 'none', background: 'none', padding: 0, margin: '0 4px 0 0', color: 'var(--text-tertiary)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'var(--type-meta)' }}>{S.tasks[id].key}</button>
+              ) : null)}
+            </li>
+          ))}
+        </ul>
+      ) : <p style={{ margin: '8px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>Nothing new since then.</p>}
+    </div>
   );
 }
 
@@ -183,7 +192,6 @@ export function HomeExtras({ v }) {
   const aiOn = !!(ai && ai.configured && ai.enabled);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 16 }}>
-      {aiOn ? <CatchUpCard app={app} /> : null}
       <WeekCard app={app} ai={aiOn} />
     </div>
   );
