@@ -74,7 +74,7 @@ Each request sends only what it needs.
 - **Catch me up on Home:** up to 250 recent activity lines from boards you can see, with task titles and board names.
 - **Suggest steps:** the task's title, description, board name, and existing checklist items.
 - **Notes into tasks:** the text you pasted (up to 12,000 characters), the names of people who can see the board, its labels, and today's date.
-- **Weekly recap:** the week's counts, board names, and the titles of up to five finished and five slipped tasks per board.
+- **Weekly recap:** the week's counts, board names, and the titles of up to five finished and five overdue tasks per board.
 - **Keni AI search:** the text of tasks and comments, to build the search index, and the words you search for.
 
 We never send passwords, the contents of files, or anything from boards you can't see. Requests run as you, so Keni AI can't read anything you couldn't open yourself.

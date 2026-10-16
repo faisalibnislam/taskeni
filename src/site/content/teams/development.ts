@@ -59,7 +59,7 @@ const page: FeaturePage = {
     { title: "Cap work in progress", body: "A task limit on In progress turns the count red when the team takes on too much." },
     { title: "Link pull requests", body: "Branch names like tsk-128-fix-login link the PR to the task; merging can close it." },
     { title: "Let the assistant help", body: "Claude Code or Cursor reads the task over MCP and files follow-up bugs on the board." },
-    { title: "Review the sprint", body: "Home's This week review shows what was done, what slipped, and what's due next; reports add cycle time (Pro)." },
+    { title: "Review the sprint", body: "Home's This week review shows what was done, what went overdue, and what's due next; reports add cycle time (Pro)." },
   ],
   related: ["tasks", "mcp", "integrations", "time-tracking"],
   faq: [

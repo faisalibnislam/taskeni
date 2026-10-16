@@ -2,7 +2,7 @@
  * Home additions:
  *   - "Catch me up" (in the This week header): a Keni AI briefing of what changed on my boards since I was last here (only when
  *     Keni AI is on for the workspace); every line links to the tasks it's about.
- *   - "This week" (Friday review): done, slipped, started, and next week's due work, per board and
+ *   - "This week" (Friday review): done, overdue, started, and next week's due work, per board and
  *     per person, built from the store. Every number opens the tasks behind it. Copy as Markdown,
  *     or add a one-paragraph Keni AI summary.
  */
@@ -43,22 +43,22 @@ const TONES = {
   warning: ['var(--text-warning)', 'var(--surface-warning-subtle)'],
 };
 
-function Num({ n, label, onOpen, tone }) {
+function Num({ n, label, hint, onOpen, tone }) {
   const t = n && TONES[tone] ? TONES[tone] : null;
   return (
-    <button type="button" onClick={onOpen} disabled={!n} aria-label={n + ' ' + label} className={n ? 'tk-tile' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '10px 12px', borderRadius: 'var(--radius-2xl)', border: 'none', background: t ? t[1] : 'var(--surface-page)', cursor: n ? 'pointer' : 'default', textAlign: 'left', minWidth: 0 }}>
+    <button type="button" onClick={onOpen} disabled={!n} aria-label={n + ' ' + label} title={hint} className={n ? 'tk-tile' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '10px 12px', borderRadius: 'var(--radius-2xl)', border: 'none', background: t ? t[1] : 'var(--surface-page)', cursor: n ? 'pointer' : 'default', textAlign: 'left', minWidth: 0 }}>
       <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: t ? t[0] : 'var(--text-primary)' }}>{n}</span>
       <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)' }}>{label}</span>
     </button>
   );
 }
 
-/* This week, by board: one stacked bar per board (done, slipped, due next week), scaled to the
+/* This week, by board: one stacked bar per board (done, overdue, due next week), scaled to the
    busiest board and sorted so the boards that need attention come first. Every segment, pill and
    name opens its tasks. The counts sit beside the bar as text, so nothing depends on colour alone. */
 const PARTS = [
   ['done', 'done', 'var(--state-success)', 'success'],
-  ['slipped', 'slipped', 'var(--state-danger)', 'danger'],
+  ['slipped', 'overdue', 'var(--state-danger)', 'danger'],
   ['next', 'due next week', 'var(--state-warning)', 'warning'],
 ];
 
@@ -76,8 +76,15 @@ function BoardBars({ app, rows, people, person, show }) {
   const sorted = rows.slice().sort((a, b) => b.slipped.length - a.slipped.length || b.next.length - a.next.length || b.done.length - a.done.length);
   const max = Math.max(1, ...rows.map(total));
   const name = (b) => (S.boards[b.boardId] ? S.boards[b.boardId].name : 'Board');
+  // Five boards show at once (5 rows of 32px, 4px apart); the rest scroll, with a fade until the end.
+  const scrolls = sorted.length > 5;
+  const [atEnd, setAtEnd] = useState(false);
+  const onScroll = (e) => { const el = e.currentTarget; setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 2); };
+  const fade = scrolls && !atEnd ? 'linear-gradient(to bottom, #000 calc(100% - 28px), transparent)' : undefined;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div className="tkscroll" onScroll={scrolls ? onScroll : undefined} tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Boards this week, ' + sorted.length + ' in all' : undefined}
+        style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: scrolls ? 176 : undefined, overflowY: scrolls ? 'auto' : undefined, scrollbarWidth: 'none', WebkitMaskImage: fade, maskImage: fade }}>
       {sorted.map((b) => (
         <div key={b.boardId} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 220px) minmax(0, 1fr) auto', alignItems: 'center', gap: 14, padding: '5px 0' }}>
           <button type="button" onClick={() => show(name(b) + ' this week', b.done.concat(b.slipped, b.next))} style={{ border: 'none', background: 'none', padding: 0, textAlign: 'left', font: 'var(--type-body-sm)', color: 'var(--text-primary)', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(b)}</button>
@@ -91,6 +98,7 @@ function BoardBars({ app, rows, people, person, show }) {
           </div>
         </div>
       ))}
+      </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 16px', marginTop: 8, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
         {PARTS.map(([k, label, fill]) => (
           <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
@@ -105,7 +113,7 @@ function BoardBars({ app, rows, people, person, show }) {
               {person(p.userId).split(' ')[0]}
             </button>
             <CountPill n={p.done.length} tone="success" label={'done by ' + person(p.userId)} onOpen={() => show(person(p.userId) + ' · done', p.done)} />
-            <CountPill n={p.slipped.length} tone="danger" label={'slipped for ' + person(p.userId)} onOpen={() => show(person(p.userId) + ' · slipped', p.slipped)} />
+            <CountPill n={p.slipped.length} tone="danger" label={'overdue for ' + person(p.userId)} onOpen={() => show(person(p.userId) + ' · overdue', p.slipped)} />
           </span>
         ))}
       </div>
@@ -128,15 +136,15 @@ function WeekCard({ app, ai }) {
   const fmt = (iso) => app.T.fmtShort(iso);
   const show = (title, list) => setOpen({ title, tasks: list });
   const facts = () => {
-    const lines = [`Week ${fmt(r.from)}–${fmt(r.to)}. Done: ${r.done.length}. Slipped: ${r.slipped.length}. Started: ${r.started.length}. Created: ${r.created.length}. Due next week: ${r.next.length}.`];
+    const lines = [`Week ${fmt(r.from)}–${fmt(r.to)}. Done: ${r.done.length}. Overdue: ${r.slipped.length}. Started: ${r.started.length}. Created: ${r.created.length}. Due next week: ${r.next.length}.`];
     for (const b of r.byBoard) {
       const name = S.boards[b.boardId] ? S.boards[b.boardId].name : 'Board';
-      lines.push(`${name}: done ${b.done.length} (${b.done.slice(0, 5).map((t) => t.title).join('; ')}), slipped ${b.slipped.length} (${b.slipped.slice(0, 5).map((t) => t.title).join('; ')}), next week ${b.next.length}.`);
+      lines.push(`${name}: done ${b.done.length} (${b.done.slice(0, 5).map((t) => t.title).join('; ')}), overdue ${b.slipped.length} (${b.slipped.slice(0, 5).map((t) => t.title).join('; ')}), next week ${b.next.length}.`);
     }
     return lines.join('\n');
   };
   const markdown = () => {
-    const out = [`## This week (${fmt(r.from)} – ${fmt(r.to)})`, '', `- Done: ${r.done.length}`, `- Slipped: ${r.slipped.length}`, `- Started: ${r.started.length}`, `- Due next week: ${r.next.length}`];
+    const out = [`## This week (${fmt(r.from)} – ${fmt(r.to)})`, '', `- Done: ${r.done.length}`, `- Overdue: ${r.slipped.length}`, `- Started: ${r.started.length}`, `- Due next week: ${r.next.length}`];
     if (prose) out.push('', prose);
     for (const b of r.byBoard) {
       out.push('', `### ${S.boards[b.boardId] ? S.boards[b.boardId].name : 'Board'}`);
@@ -169,7 +177,7 @@ function WeekCard({ app, ai }) {
         <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
             <Num n={r.done.length} label="Done" tone="success" onOpen={() => show('Done this week', r.done)} />
-            <Num n={r.slipped.length} label="Slipped" tone="danger" onOpen={() => show('Slipped this week', r.slipped)} />
+            <Num n={r.slipped.length} label="Overdue" hint="Due this week and not done in time" tone="danger" onOpen={() => show('Overdue this week', r.slipped)} />
             <Num n={r.started.length} label="Started" tone="info" onOpen={() => show('Started this week', r.started)} />
             <Num n={r.created.length} label="New" onOpen={() => show('Created this week', r.created)} />
             <Num n={r.next.length} label="Due next week" tone="warning" onOpen={() => show('Due next week', r.next)} />

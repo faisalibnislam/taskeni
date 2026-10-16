@@ -84,7 +84,7 @@ A share link replaces the weekly "where are we?" email with a page that's always
 
 ## 7. Review the launch with real numbers
 
-After launch, before everyone moves on, spend 30 minutes on what happened. Taskeni's Home screen has a **This week** review that lists what was done, what slipped, what started, and what's due next week, per board and per person. Copy it as Markdown into your retrospective notes.
+After launch, before everyone moves on, spend 30 minutes on what happened. Taskeni's Home screen has a **This week** review that lists what was done, what went overdue, what started, and what's due next week, per board and per person. Copy it as Markdown into your retrospective notes.
 
 On Pro and Business, **reports** add three numbers for the board over the last 4, 12, or 26 weeks:
 

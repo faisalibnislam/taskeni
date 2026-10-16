@@ -20,7 +20,7 @@ Home shows what's overdue and due in the next 7 days, a chart of upcoming work b
 The **This week** card is a weekly review:
 
 1. Click **Show review**.
-2. See what was **Done**, what **Slipped**, what was **Started**, what's **New**, and what's **Due next week**, by board and by person.
+2. See what was **Done**, what's **Overdue**, what was **Started**, what's **New**, and what's **Due next week**, by board and by person.
 3. Click any number to see the tasks behind it.
 4. Click **Copy** to copy the review as Markdown, for a status update or a team channel.
 

@@ -52,7 +52,7 @@ export const CHANGELOG: ChangelogEntry[] = [
 - **Calendar view** for every board, with month, week, and agenda layouts. Drag a task to another day to reschedule it.
 - **Quick filters** (Mine, Due this week, Hide done), and each board remembers your last view, filters, and sort.
 - **Task details:** Markdown in descriptions and comments, an @mention picker, pasted screenshots, feedback pins on images, move or copy to another board, and Copy as brief.
-- **Home:** a This week review of what was done, what slipped, and what's due next. **Members:** a Workload view by person and week.
+- **Home:** a This week review of what was done, what went overdue, and what's due next. **Members:** a Workload view by person and week.
 - The search field now sits on the left of the top bar, with results opening under it.`,
   },
   {
