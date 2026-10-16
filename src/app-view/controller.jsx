@@ -3041,12 +3041,6 @@ export default class TaskeniApp extends React.Component {
             ].filter((sg) => sg.value > 0),
             avgValue: avgOpen.toFixed(1),
             avgHint: boards.length ? 'Busiest: ' + boardOpen.slice().sort((x, y) => y.open - x.open)[0].name : 'No boards yet',
-            // The three boards with the most open work, as labelled bars against the busiest one.
-            busiest: boardOpen.slice().sort((x, y) => y.open - x.open).slice(0, 3).map((x) => ({
-              name: x.name, open: x.open, w: Math.max(4, Math.round((x.open / peak) * 100)) + '%',
-              title: 'Open ' + x.name + ' · ' + x.open + ' open', onOpen: () => this.go('/b/' + x.id),
-            })),
-            busiestNote: boards.length > 3 ? 'Top 3 of ' + boards.length + ' boards' : '',
             boardSpark: boardOpen.map((x) => ({
               title: x.name + ' · ' + x.open + ' open',
               h: Math.max(14, Math.round((x.open / peak) * 100)) + '%',

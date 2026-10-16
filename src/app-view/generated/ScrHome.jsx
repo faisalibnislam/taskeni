@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { HomeExtras, PeopleLoad } from '../features';
+import { HomeExtras, PeopleLoad, TeamBreakdown } from '../features';
 
 export default function ScrHome({ v }) {
   return (
@@ -238,80 +238,7 @@ export default function ScrHome({ v }) {
                         </Fragment>
                       ))}
                     </div>
-                    <div style={{ display: "grid", gap: "20px 40px", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", paddingTop: "16px", borderTop: "1px solid var(--border-subtle)" }}>
-                      <div>
-                        <div style={{ display: "flex", alignItems: "baseline", gap: "7px", marginBottom: "9px" }}>
-                          <span style={{ font: "var(--type-metric-sm)", letterSpacing: "var(--tracking-display)" }}>
-                            {v.ov?.comp?.avgValue}
-                          </span>
-                          <span style={{ font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
-                            open per board
-                          </span>
-                        </div>
-                        <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
-                          {(v.ov?.comp?.busiest || []).map((bz, i0) => (
-                            <Fragment key={i0}>
-                              <button type="button" onClick={bz.onOpen} title={bz.title} className={"tkhr"} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.5fr) minmax(36px, 1fr) auto", alignItems: "center", gap: "8px", margin: "0 -4px", padding: "1px 4px", border: "none", borderRadius: "var(--radius-sm)", background: "transparent", cursor: "pointer", textAlign: "left" }}>
-                                <span style={{ font: "var(--type-meta)", color: "var(--text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                  {bz.name}
-                                </span>
-                                <span style={{ height: "6px", borderRadius: "3px", background: "var(--surface-page)", overflow: "hidden" }}>
-                                  <span style={{ display: "block", width: bz.w, height: "100%", borderRadius: "3px", background: "var(--state-info)" }} />
-                                </span>
-                                <span style={{ font: "var(--type-meta)", color: "var(--text-primary)", fontVariantNumeric: "tabular-nums", minWidth: "44px", textAlign: "right" }}>
-                                  {bz.open} open
-                                </span>
-                              </button>
-                            </Fragment>
-                          ))}
-                          {v.ov?.comp?.busiestNote ? (
-                            <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", marginTop: "2px" }}>
-                              {v.ov?.comp?.busiestNote}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div>
-                        <div style={{ display: "flex", alignItems: "baseline", gap: "7px", marginBottom: "9px" }}>
-                          <span style={{ font: "var(--type-metric-sm)", letterSpacing: "var(--tracking-display)" }}>
-                            {v.ov?.comp?.mineValue}
-                          </span>
-                          <span style={{ font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
-                            assigned to you
-                          </span>
-                        </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", height: "26px" }}>
-                          {(v.ov?.comp?.mineTicks || []).map((tk, i0) => (
-                            <Fragment key={tk != null && typeof tk === 'object' && (tk.id ?? tk.key) != null ? String(tk.id ?? tk.key) + ':' + i0 : i0}>
-                              <span title={tk.title} style={{ flex: "0 0 1.5px", width: "1.5px", borderRadius: "1px", background: tk.color }} />
-                            </Fragment>
-                          ))}
-                        </div>
-                        <div style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", marginTop: "7px" }}>
-                          {v.ov?.comp?.mineHint}
-                        </div>
-                      </div>
-                      <div>
-                        <div style={{ display: "flex", alignItems: "baseline", gap: "7px", marginBottom: "9px" }}>
-                          <span style={{ font: "var(--type-metric-sm)", letterSpacing: "var(--tracking-display)", color: v.ov?.comp?.riskColor }}>
-                            {v.ov?.comp?.riskValue}
-                          </span>
-                          <span style={{ font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
-                            need attention
-                          </span>
-                        </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", height: "26px" }}>
-                          {(v.ov?.comp?.riskDots || []).map((rd, i0) => (
-                            <Fragment key={rd != null && typeof rd === 'object' && (rd.id ?? rd.key) != null ? String(rd.id ?? rd.key) + ':' + i0 : i0}>
-                              <span style={{ flex: "0 0 1.5px", width: "1.5px", borderRadius: "1px", background: rd.color }} />
-                            </Fragment>
-                          ))}
-                        </div>
-                        <div style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", marginTop: "7px" }}>
-                          {v.ov?.comp?.riskHint}
-                        </div>
-                      </div>
-                    </div>
+                    <TeamBreakdown v={v} />
                   </div>
                 </div>
                 <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", marginBottom: "20px" }}>
