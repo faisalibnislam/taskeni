@@ -107,9 +107,9 @@ export default function ShowApp({ v }) {
             ) : null}
             <SyncStatus v={v} />
             {v.app?.isMobile ? (
-              <DS.IconButton icon="keni-ai" size="lg" label="Ask Keni AI" variant="secondary" onClick={v.app?.onAssistant} />
+              <DS.IconButton icon="keni-ai" size="lg" label="Ask Keni AI" variant="keni" onClick={v.app?.onAssistant} />
             ) : (
-              <DS.Button iconLeft="keni-ai" iconSize={20} size="md" variant="secondary" title={'Ask Keni AI (' + keyLabel('mod+j') + ')'} onClick={v.app?.onAssistant}>
+              <DS.Button iconLeft="keni-ai" iconSize={20} size="md" variant="keni" title={'Ask Keni AI (' + keyLabel('mod+j') + ')'} onClick={v.app?.onAssistant}>
                 Ask Keni AI
               </DS.Button>
             )}

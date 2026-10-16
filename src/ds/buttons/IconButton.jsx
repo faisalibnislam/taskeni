@@ -14,6 +14,7 @@ const iconButtonVariants = {
   subtle: { rest: { background: 'transparent', color: 'var(--text-tertiary)', border: '1px solid transparent' }, hover: { background: 'var(--surface-hover)', color: 'var(--text-primary)' } },
   primary: { rest: { background: 'var(--surface-accent)', color: 'var(--text-inverse)', border: '1px solid transparent' }, hover: { background: 'var(--surface-accent-hover)' } },
   inverse: { rest: { background: 'var(--surface-inverse)', color: 'var(--text-inverse)', border: '1px solid transparent' }, hover: { background: 'var(--sage-800)' } },
+  keni: { rest: { background: '#F8E77F', color: '#1E2120', border: '1px solid rgba(30, 33, 32, .12)' }, hover: { background: '#F2DC5A', borderColor: 'rgba(30, 33, 32, .2)' } },
   destructive: { rest: { background: 'transparent', color: 'var(--text-danger)', border: '1px solid transparent' }, hover: { background: 'var(--surface-danger-subtle)' } },
 };
 

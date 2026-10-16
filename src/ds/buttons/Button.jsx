@@ -25,6 +25,11 @@ const buttonVariants = {
     rest: { background: 'var(--state-danger)', color: 'var(--text-inverse)', border: '1px solid transparent', boxShadow: 'var(--shadow-xs)' },
     hover: { background: 'var(--red-600)' },
   },
+  // Keni AI's entry point: the brand yellow with ink text (12.6:1), in light and dark mode alike.
+  keni: {
+    rest: { background: '#F8E77F', color: '#1E2120', border: '1px solid rgba(30, 33, 32, .12)', boxShadow: 'var(--shadow-xs)' },
+    hover: { background: '#F2DC5A', borderColor: 'rgba(30, 33, 32, .2)' },
+  },
   'destructive-subtle': {
     rest: { background: 'var(--surface-danger-subtle)', color: 'var(--text-danger)', border: '1px solid transparent', boxShadow: 'none' },
     hover: { background: 'var(--red-100)' },
