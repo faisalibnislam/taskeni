@@ -154,7 +154,10 @@ export default class TaskeniApp extends React.Component {
     return id;
   }
   dismissToast(id) { this.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })); }
+  /* A dialog is an object, or a function that builds one. Builders run at render time, so a
+     field's onChange can save its value with setUI and the dialog shows it on the same render. */
   openDialog(d) { this.setState({ dialog: d }); }
+  dialogNow() { const d = this.state.dialog; return typeof d === 'function' ? d() : d; }
   closeDialog() { this.setState({ dialog: null }); }
   get me() { return this.S && this.S.session.userId ? this.S.users[this.S.session.userId] : null; }
   nowMs() { return Date.now(); }
@@ -562,13 +565,13 @@ export default class TaskeniApp extends React.Component {
       kind: 'newws', title: 'New workspace', width: 460,
       description: 'A workspace holds its own boards, members, and invitations.',
       fields: [
-        { type: 'text', label: 'Workspace name', value: this.state.ui.nwName || '', placeholder: 'Northlight Studio', onChange: (e) => { this.setUI({ nwName: e.target.value }); this.openDialog(build()); } },
-        { type: 'select', label: 'Time zone', value: this.state.ui.nwTz || 'America/Los_Angeles', options: ['America/Los_Angeles', 'America/Chicago', 'America/New_York', 'Europe/London', 'Europe/Berlin', 'Asia/Singapore', 'Australia/Sydney'].map((z) => ({ value: z, label: z.replace(/_/g, ' ') })), onChange: (v) => { this.setUI({ nwTz: v }); this.openDialog(build()); } },
+        { type: 'text', label: 'Workspace name', value: this.state.ui.nwName || '', placeholder: 'Northlight Studio', onChange: (e) => { this.setUI({ nwName: e.target.value }); this.openDialog(build); } },
+        { type: 'select', label: 'Time zone', value: this.state.ui.nwTz || 'America/Los_Angeles', options: ['America/Los_Angeles', 'America/Chicago', 'America/New_York', 'Europe/London', 'Europe/Berlin', 'Asia/Singapore', 'Australia/Sydney'].map((z) => ({ value: z, label: z.replace(/_/g, ' ') })), onChange: (v) => { this.setUI({ nwTz: v }); this.openDialog(build); } },
       ],
       confirmLabel: 'Create workspace',
       onConfirm: () => this.createWorkspace(),
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   openJobTitle(userId) {
     const u = this.S.users[userId];
@@ -577,7 +580,7 @@ export default class TaskeniApp extends React.Component {
     const build = () => ({
       kind: 'jobtitle', title: u.id === this.S.session.userId ? 'Your job title' : u.name + "'s job title", width: 440,
       description: 'Shown next to their name in pickers, members, and mentions.',
-      fields: [{ type: 'text', label: 'Job title', value: this.state.ui.jtValue || '', placeholder: 'Design lead', onChange: (e) => { this.setUI({ jtValue: e.target.value }); this.openDialog(build()); } }],
+      fields: [{ type: 'text', label: 'Job title', value: this.state.ui.jtValue || '', placeholder: 'Design lead', onChange: (e) => { this.setUI({ jtValue: e.target.value }); this.openDialog(build); } }],
       confirmLabel: 'Save title',
       onConfirm: () => {
         u.title = (this.state.ui.jtValue || '').trim();
@@ -586,7 +589,7 @@ export default class TaskeniApp extends React.Component {
         this.pushToast({ tone: 'success', title: 'Job title saved', description: u.name + ' · ' + (u.title || 'No title') });
       },
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   createWorkspace() {
     const T = this.T; const name = (this.state.ui.nwName || '').trim();
@@ -1054,8 +1057,8 @@ export default class TaskeniApp extends React.Component {
       onSaveFilter: () => {
         if (!activeFilters.length && !q) { this.pushToast({ title: 'Pick at least one filter first' }); return; }
         this.setUI({ sfName: '' });
-        const build = () => ({ kind: 'savefilter', title: 'Save filter', width: 400, description: 'Everyone on this board can apply it from Saved filters.', fields: [{ type: 'text', label: 'Name', placeholder: 'My open bugs', value: this.state.ui.sfName || '', onChange: (e) => { this.setUI({ sfName: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }], confirmLabel: 'Save filter', onConfirm: () => { const n = (this.state.ui.sfName || '').trim(); if (!n) { this.pushToast({ tone: 'error', title: 'Name the filter' }); return; } b.savedFilters = (b.savedFilters || []).concat([{ id: this.T.uid('sf'), name: n, filters: JSON.parse(JSON.stringify(f)), q: ui.boardQ || '', ownerId: this.S.session.userId }]); this.closeDialog(); this.touch(); this.pushToast({ tone: 'success', title: n + ' saved' }); } });
-        this.openDialog(build());
+        const build = () => ({ kind: 'savefilter', title: 'Save filter', width: 400, description: 'Everyone on this board can apply it from Saved filters.', fields: [{ type: 'text', label: 'Name', placeholder: 'My open bugs', value: this.state.ui.sfName || '', onChange: (e) => { this.setUI({ sfName: e.target.value }); this.openDialog(build); } }], confirmLabel: 'Save filter', onConfirm: () => { const n = (this.state.ui.sfName || '').trim(); if (!n) { this.pushToast({ tone: 'error', title: 'Name the filter' }); return; } b.savedFilters = (b.savedFilters || []).concat([{ id: this.T.uid('sf'), name: n, filters: JSON.parse(JSON.stringify(f)), q: ui.boardQ || '', ownerId: this.S.session.userId }]); this.closeDialog(); this.touch(); this.pushToast({ tone: 'success', title: n + ' saved' }); } });
+        this.openDialog(build);
       },
       filterTrigger: this.el('Button', { variant: activeFilters.length ? 'primary' : 'secondary', size: 'sm', iconLeft: 'funnel' }, activeFilters.length ? 'Filters · ' + activeFilters.length : 'Filter'),
       visTrigger: this.el('Tag', { tone: b.visibility === 'private' ? 'gray' : 'teal', size: 'sm', icon: b.visibility === 'private' ? 'lock' : 'users' }, b.visibility === 'private' ? 'Private board' : 'Workspace visible'),
@@ -1111,12 +1114,12 @@ export default class TaskeniApp extends React.Component {
       const u = Object.values(S.users).find((x) => (x.email || '').toLowerCase() === email);
       if (u && ws.memberIds.indexOf(u.id) >= 0) {
         if (b.memberIds.indexOf(u.id) < 0) b.memberIds = b.memberIds.concat([u.id]);
-        this.setUI({ bmEmail: '' }); this.touch(); this.openDialog(build());
+        this.setUI({ bmEmail: '' }); this.touch(); this.openDialog(build);
         this.pushToast({ tone: 'success', title: u.name + ' added to ' + b.name }); return;
       }
       if (S.invitations.some((i) => i.boardId === b.id && i.email === email && i.status === 'pending')) { this.pushToast({ title: email + ' is already invited' }); return; }
       this.addInvite({ wsId: ws.id, boardId: b.id, email, role: 'guest' });
-      this.setUI({ bmEmail: '' }); this.touch(); this.openDialog(build());
+      this.setUI({ bmEmail: '' }); this.touch(); this.openDialog(build);
       this.pushToast({ tone: 'success', title: 'Invitation sent to ' + email, description: 'They join as a guest with access to ' + b.name + ' only.' });
     };
     const build = () => {
@@ -1128,28 +1131,28 @@ export default class TaskeniApp extends React.Component {
         rows: on.map((id) => row(id, {
           hasBadge: isGuest(id) || id === b.creatorId, badge: isGuest(id) ? 'Guest' : 'Creator', badgeTone: isGuest(id) ? 'blue' : 'gray',
           hasAction: canManage && id !== b.creatorId, action: 'Remove', actionVariant: 'subtle',
-          onAction: () => { b.memberIds = b.memberIds.filter((x) => x !== id); this.touch(); this.openDialog(build()); this.pushToast({ title: S.users[id].name + ' removed from ' + b.name }); },
+          onAction: () => { b.memberIds = b.memberIds.filter((x) => x !== id); this.touch(); this.openDialog(build); this.pushToast({ title: S.users[id].name + ' removed from ' + b.name }); },
         })),
       }];
       if (pending.length) groups.push({
         title: 'Invited', count: String(pending.length), isEmpty: false,
-        rows: pending.map((i) => ({ name: i.email, src: null, color: 'gray', meta: 'Guest · expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))), hasBadge: false, hasAction2: canManage, action2: 'Revoke', onAction2: () => { i.status = 'revoked'; this.touch(); this.openDialog(build()); },
+        rows: pending.map((i) => ({ name: i.email, src: null, color: 'gray', meta: 'Guest · expires ' + T.fmtLong(T.toISO(new Date(i.expiresAt))), hasBadge: false, hasAction2: canManage, action2: 'Revoke', onAction2: () => { i.status = 'revoked'; this.touch(); this.openDialog(build); },
           hasAction: true, action: 'Copy link', actionVariant: 'secondary',
           onAction: () => { const done = () => this.pushToast({ tone: 'success', title: 'Invite link copied' }); if (navigator.clipboard) navigator.clipboard.writeText(inviteUrl(i)).then(done, done); else done(); } })),
       });
       if (canManage) groups.push({
         title: 'Add from workspace', count: String(others.length), isEmpty: !others.length, empty: 'Everyone in the workspace is already on this board.',
-        rows: others.map((id) => row(id, { hasAction: true, action: 'Add', actionVariant: 'secondary', onAction: () => { b.memberIds = b.memberIds.concat([id]); this.touch(); this.openDialog(build()); } })),
+        rows: others.map((id) => row(id, { hasAction: true, action: 'Add', actionVariant: 'secondary', onAction: () => { b.memberIds = b.memberIds.concat([id]); this.touch(); this.openDialog(build); } })),
       });
       return {
         kind: 'members', title: 'Board members', width: 520,
         description: b.visibility === 'private' ? 'This board is private. Only the people on it can open its tasks.' : 'Everyone in the workspace can open this board. People on it get notified about its tasks.',
-        fields: [{ type: 'people', groups, canInvite: canManage, inviteValue: this.state.ui.bmEmail || '', onInviteInput: (e) => { this.setUI({ bmEmail: e.target.value }); setTimeout(() => this.openDialog(build()), 0); }, onInvite: sendInvite }],
+        fields: [{ type: 'people', groups, canInvite: canManage, inviteValue: this.state.ui.bmEmail || '', onInviteInput: (e) => { this.setUI({ bmEmail: e.target.value }); this.openDialog(build); }, onInvite: sendInvite }],
         confirmLabel: 'Done', onConfirm: () => this.closeDialog(),
       };
     };
     this.setUI({ bmEmail: '' });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   openLabelEditor(b) {
     const build = () => ({
@@ -1157,8 +1160,8 @@ export default class TaskeniApp extends React.Component {
       description: 'Labels are shared by every task on this board. Clear a name to delete that label.',
       fields: b.labels.map((l, i) => ({
         type: 'text', label: 'Label ' + (i + 1), value: l.name,
-        onChange: (e) => { l.name = e.target.value; this.touch(); this.openDialog(build()); },
-      })).concat([{ type: 'text', label: 'Add a label', value: this.state.ui.newLabel || '', placeholder: 'Label name', onChange: (e) => { this.setUI({ newLabel: e.target.value }); this.openDialog(build()); } }]),
+        onChange: (e) => { l.name = e.target.value; this.touch(); this.openDialog(build); },
+      })).concat([{ type: 'text', label: 'Add a label', value: this.state.ui.newLabel || '', placeholder: 'Label name', onChange: (e) => { this.setUI({ newLabel: e.target.value }); this.openDialog(build); } }]),
       confirmLabel: 'Save labels',
       onConfirm: () => {
         const v = (this.state.ui.newLabel || '').trim();
@@ -1174,7 +1177,7 @@ export default class TaskeniApp extends React.Component {
         this.pushToast({ tone: 'success', title: 'Labels saved' });
       },
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   openCompletionPicker(b) {
     const build = () => ({
@@ -1183,11 +1186,11 @@ export default class TaskeniApp extends React.Component {
       fields: [{
         type: 'select', label: 'Completion list', value: b.completionListId || '',
         options: b.listOrder.map((id) => ({ value: id, label: this.S.lists[id].name })),
-        onChange: (v) => { b.completionListId = v; this.touch(); this.openDialog(build()); },
+        onChange: (v) => { b.completionListId = v; this.touch(); this.openDialog(build); },
       }],
       confirmLabel: 'Done', onConfirm: () => this.closeDialog(),
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   openDuplicateBoard(b) {
     this.openDialog({
@@ -1931,8 +1934,8 @@ export default class TaskeniApp extends React.Component {
     const build = () => ({
       kind: 'calendaradd', title: 'New task on ' + this.T.fmtLong(iso), width: 460,
       fields: [
-        { type: 'text', label: 'Title', value: this.state.ui.qaTitle || '', placeholder: 'What needs doing?', onChange: (e) => { this.setUI({ qaTitle: e.target.value }); this.openDialog(build()); } },
-        { type: 'select', label: 'List', value: this.state.ui.qaList || b.listOrder[0], options: b.listOrder.map((id) => ({ value: id, label: this.S.lists[id].name })), onChange: (v) => { this.setUI({ qaList: v }); this.openDialog(build()); } },
+        { type: 'text', label: 'Title', value: this.state.ui.qaTitle || '', placeholder: 'What needs doing?', onChange: (e) => { this.setUI({ qaTitle: e.target.value }); this.openDialog(build); } },
+        { type: 'select', label: 'List', value: this.state.ui.qaList || b.listOrder[0], options: b.listOrder.map((id) => ({ value: id, label: this.S.lists[id].name })), onChange: (v) => { this.setUI({ qaList: v }); this.openDialog(build); } },
       ],
       confirmLabel: 'Create task',
       onConfirm: () => {
@@ -1945,14 +1948,14 @@ export default class TaskeniApp extends React.Component {
         this.pushToast({ tone: 'success', title: 'Task created on ' + this.T.fmtLong(iso) });
       },
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   quickDateFor(t) {
     this.setUI({ dtDraft: this.S.demoDate });
     const build = () => ({
       kind: 'setdate', title: 'Set a date', width: 420,
       description: 'A keyboard-friendly alternative to dragging the card onto the calendar.',
-      fields: [{ type: 'text', label: 'Due date', value: this.state.ui.dtDraft || '', placeholder: 'YYYY-MM-DD', onChange: (e) => { this.setUI({ dtDraft: e.target.value }); this.openDialog(build()); } }],
+      fields: [{ type: 'text', label: 'Due date', value: this.state.ui.dtDraft || '', placeholder: 'YYYY-MM-DD', onChange: (e) => { this.setUI({ dtDraft: e.target.value }); this.openDialog(build); } }],
       confirmLabel: 'Save date',
       onConfirm: () => {
         const v = this.state.ui.dtDraft || '';
@@ -1961,7 +1964,7 @@ export default class TaskeniApp extends React.Component {
         this.rescheduleTask(t, v);
       },
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   /* ───────── home infographics ─────────
      Three chart forms, all drawn from current task data:
@@ -2285,8 +2288,8 @@ export default class TaskeniApp extends React.Component {
       kind: 'invite', title: 'Invite people', width: 480,
       description: 'Each person gets an email with a link to join.',
       fields: [
-        { type: 'area', label: 'Email addresses', value: this.state.ui.invEmails || '', placeholder: 'one@company.com\ntwo@company.com', hint: 'One per line.', onChange: (e) => { this.setUI({ invEmails: e.target.value }); this.openDialog(build()); } },
-        { type: 'select', label: 'Role', value: this.state.ui.invRole || 'member', options: [{ value: 'member', label: 'Member' }, { value: 'admin', label: 'Admin' }], onChange: (v) => { this.setUI({ invRole: v }); this.openDialog(build()); } },
+        { type: 'area', label: 'Email addresses', value: this.state.ui.invEmails || '', placeholder: 'one@company.com\ntwo@company.com', hint: 'One per line.', onChange: (e) => { this.setUI({ invEmails: e.target.value }); this.openDialog(build); } },
+        { type: 'select', label: 'Role', value: this.state.ui.invRole || 'member', options: [{ value: 'member', label: 'Member' }, { value: 'admin', label: 'Admin' }], onChange: (v) => { this.setUI({ invRole: v }); this.openDialog(build); } },
       ],
       confirmLabel: 'Send invitations',
       onConfirm: () => {
@@ -2300,7 +2303,7 @@ export default class TaskeniApp extends React.Component {
         this.pushToast({ tone: 'success', title: emails.length + ' invitation' + (emails.length === 1 ? '' : 's') + ' sent', description: 'They show as pending until accepted.' });
       },
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   teamVM() {
     const T = this.T; const S = this.S; const me = this.me;
@@ -2500,7 +2503,7 @@ export default class TaskeniApp extends React.Component {
       },
       onPassword: () => {
         this.setUI({ pwCur: '', pwNew: '', pwNew2: '' });
-        const pf = (k, label, ph) => ({ type: 'text', inputType: 'password', autoComplete: k === 'pwCur' ? 'current-password' : 'new-password', label, placeholder: ph, value: this.state.ui[k] || '', onChange: (e) => { this.setUI({ [k]: e.target.value }); this.openDialog(build()); } });
+        const pf = (k, label, ph) => ({ type: 'text', inputType: 'password', autoComplete: k === 'pwCur' ? 'current-password' : 'new-password', label, placeholder: ph, value: this.state.ui[k] || '', onChange: (e) => { this.setUI({ [k]: e.target.value }); this.openDialog(build); } });
         const build = () => ({
           kind: 'password', title: 'Change password', width: 440,
           description: 'Use 8 or more characters.',
@@ -2508,7 +2511,7 @@ export default class TaskeniApp extends React.Component {
           confirmLabel: 'Update password',
           onConfirm: () => this.changePassword(),
         });
-        this.openDialog(build());
+        this.openDialog(build);
       },
       tfaStatus: tfaOn ? 'On' : 'Off', tfaTone: tfaOn ? 'teal' : 'gray',
       tfaAction: tfaOn ? 'Turn off' : 'Set up authenticator app', tfaVariant: tfaOn ? 'secondary' : 'primary',
@@ -3256,7 +3259,7 @@ export default class TaskeniApp extends React.Component {
     vals.rec = showApp ? this.recVM() : { open: false, weekdays: [], preview: [], freqOptions: [], unitOptions: [], endOptions: [], title: '', description: '', summary: '', nextLabel: '', tzNote: '', clampText: '', monthDayHint: '', freq: 'weekly', unit: 'week', interval: '1', monthDay: '1', startDate: '', time: '', endType: 'never', endDate: '', endCount: '10', pauseLabel: '', pauseIcon: 'clock', footer: null };
 
     /* dialog */
-    const d = this.state.dialog;
+    const d = this.dialogNow();
     vals.dialog = {
       open: !!d, title: d ? d.title : '', description: d ? d.description : '',
       tone: d ? (d.tone || 'default') : 'default', width: d ? (d.width || 440) : 440,
@@ -3386,7 +3389,7 @@ export default class TaskeniApp extends React.Component {
     const build = () => ({
       kind: 'delacct', tone: 'danger', title: 'Delete your account?', width: 460,
       description: 'This cannot be undone. Workspaces where you are the only member are deleted with it. Type your email address to confirm.',
-      fields: [{ type: 'text', label: 'Email address', placeholder: me.email, value: this.state.ui.delConfirm || '', onChange: (e) => { this.setUI({ delConfirm: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }],
+      fields: [{ type: 'text', label: 'Email address', placeholder: me.email, value: this.state.ui.delConfirm || '', onChange: (e) => { this.setUI({ delConfirm: e.target.value }); this.openDialog(build); } }],
       confirmLabel: 'Delete account',
       onConfirm: () => {
         if ((this.state.ui.delConfirm || '').trim().toLowerCase() !== (me.email || '').toLowerCase()) { this.pushToast({ tone: 'error', title: "That email doesn't match your account" }); return; }
@@ -3396,7 +3399,7 @@ export default class TaskeniApp extends React.Component {
           .catch((err) => this.pushToast({ tone: 'error', title: "Couldn't delete your account", description: errorText(err) }));
       },
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   openTfaSetup() {
     const me = this.me;
@@ -3404,14 +3407,14 @@ export default class TaskeniApp extends React.Component {
     this.props.api.startTotpSetup().then(({ secret, otpauthUrl }) => {
       this.setUI({ tfaSetupSecret: secret });
       let qrSrc = null;
-      this.qrFor(otpauthUrl).then((qr) => { qrSrc = qr; if (qr && this.state.dialog && this.state.dialog.kind === 'tfa-setup') this.openDialog(build()); });
+      this.qrFor(otpauthUrl).then((qr) => { qrSrc = qr; if (qr && (this.dialogNow() || {}).kind === 'tfa-setup') this.openDialog(build); });
       const build = () => ({
         kind: 'tfa-setup', title: 'Set up two-step verification', width: 480,
         description: 'Scan the code with your authenticator app, or add an account, choose to enter a setup key, and paste the key below. Use ' + me.email + ' as the account name and pick time-based.',
         fields: [
           ...(qrSrc ? [{ type: 'qr', src: qrSrc, label: 'QR code for your authenticator app' }] : []),
           { type: 'text', label: 'Setup key', value: secret.match(/.{1,4}/g).join(' '), hint: 'Time-based · 6 digits · 30 seconds', onChange: () => {} },
-          { type: 'text', autoComplete: 'one-time-code', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: 'Enter the 6-digit code.', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } },
+          { type: 'text', autoComplete: 'one-time-code', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: 'Enter the 6-digit code.', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); this.openDialog(build); } },
         ],
         confirmLabel: 'Turn on',
         onConfirm: () => {
@@ -3423,7 +3426,7 @@ export default class TaskeniApp extends React.Component {
         onCancel: () => { this._tfaBuild = null; this.setUI({ tfaSetupSecret: null }); this.closeDialog(); },
       });
       this._tfaBuild = build;
-      this.openDialog(build());
+      this.openDialog(build);
     }).catch((err) => this.pushToast({ tone: 'error', title: "Couldn't start the setup", description: errorText(err) }));
   }
   openTfaDisable() {
@@ -3431,7 +3434,7 @@ export default class TaskeniApp extends React.Component {
     const build = () => ({
       kind: 'tfa-off', tone: 'danger', title: 'Turn off two-step verification?', width: 440,
       description: 'Signing in will only need your password. Enter a current code to confirm.',
-      fields: [{ type: 'text', autoComplete: 'one-time-code', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: '', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }],
+      fields: [{ type: 'text', autoComplete: 'one-time-code', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: '', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); this.openDialog(build); } }],
       confirmLabel: 'Turn off',
       onConfirm: () => {
         this.props.api.disableTotp({ code: this.state.ui.tfaCode || '' }).then(() => {
@@ -3441,7 +3444,7 @@ export default class TaskeniApp extends React.Component {
       },
     });
     this._tfaBuild = build;
-    this.openDialog(build());
+    this.openDialog(build);
   }
   onboardVM() {
     const S = this.S; const ui = this.state.ui; const T = this.T;
@@ -3582,11 +3585,11 @@ export default class TaskeniApp extends React.Component {
     this.setUI({ durDraft: initial });
     const build = () => ({
       kind: 'duration', title, description, width: 400,
-      fields: [{ type: 'text', label: 'Duration', placeholder: '1h 30m', value: this.state.ui.durDraft || '', onChange: (e) => { this.setUI({ durDraft: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }],
+      fields: [{ type: 'text', label: 'Duration', placeholder: '1h 30m', value: this.state.ui.durDraft || '', onChange: (e) => { this.setUI({ durDraft: e.target.value }); this.openDialog(build); } }],
       confirmLabel,
       onConfirm: () => { const m = this.parseDuration(this.state.ui.durDraft); if (!m && !allowEmpty) { this.pushToast({ tone: 'error', title: 'Enter a duration such as 45m or 1h 30m' }); return; } this.closeDialog(); done(m); },
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   openCustomFields(b) {
     const T = this.T;
@@ -3598,10 +3601,10 @@ export default class TaskeniApp extends React.Component {
         kind: 'fields', title: 'Custom fields', width: 480,
         description: 'Fields show on every task in ' + b.name + ' and as columns in Table view.',
         fields: [
-          { type: 'people', groups: [{ title: 'Fields', count: String(fields.length), isEmpty: !fields.length, empty: 'No custom fields yet.', rows: fields.map((fd) => ({ name: fd.name, src: null, color: 'gray', meta: (types.find((x) => x.value === fd.type) || {}).label + (fd.options && fd.options.length ? ' · ' + fd.options.join(', ') : ''), hasBadge: false, hasAction2: false, hasAction: true, action: 'Remove', actionVariant: 'subtle', onAction: () => { b.fields = fields.filter((x) => x.id !== fd.id); this.touch(); this.openDialog(build()); } })) }] },
-          { type: 'text', label: 'New field name', placeholder: 'Story points', value: ui.cfName || '', onChange: (e) => { this.setUI({ cfName: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } },
-          { type: 'select', label: 'Type', value: ui.cfType || 'text', options: types, onChange: (v) => { this.setUI({ cfType: v }); setTimeout(() => this.openDialog(build()), 0); } },
-        ].concat((ui.cfType === 'select') ? [{ type: 'text', label: 'Options', placeholder: 'Small, Medium, Large', hint: 'Separate options with commas.', value: ui.cfOpts || '', onChange: (e) => { this.setUI({ cfOpts: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }] : []),
+          { type: 'people', groups: [{ title: 'Fields', count: String(fields.length), isEmpty: !fields.length, empty: 'No custom fields yet.', rows: fields.map((fd) => ({ name: fd.name, src: null, color: 'gray', meta: (types.find((x) => x.value === fd.type) || {}).label + (fd.options && fd.options.length ? ' · ' + fd.options.join(', ') : ''), hasBadge: false, hasAction2: false, hasAction: true, action: 'Remove', actionVariant: 'subtle', onAction: () => { b.fields = fields.filter((x) => x.id !== fd.id); this.touch(); this.openDialog(build); } })) }] },
+          { type: 'text', label: 'New field name', placeholder: 'Story points', value: ui.cfName || '', onChange: (e) => { this.setUI({ cfName: e.target.value }); this.openDialog(build); } },
+          { type: 'select', label: 'Type', value: ui.cfType || 'text', options: types, onChange: (v) => { this.setUI({ cfType: v }); this.openDialog(build); } },
+        ].concat((ui.cfType === 'select') ? [{ type: 'text', label: 'Options', placeholder: 'Small, Medium, Large', hint: 'Separate options with commas.', value: ui.cfOpts || '', onChange: (e) => { this.setUI({ cfOpts: e.target.value }); this.openDialog(build); } }] : []),
         confirmLabel: 'Add field',
         onConfirm: () => {
           const name = (this.state.ui.cfName || '').trim(); if (!name) { this.pushToast({ tone: 'error', title: 'Name the field first' }); return; }
@@ -3609,12 +3612,12 @@ export default class TaskeniApp extends React.Component {
           const options = type === 'select' ? (this.state.ui.cfOpts || '').split(',').map((x) => x.trim()).filter(Boolean) : [];
           if (type === 'select' && !options.length) { this.pushToast({ tone: 'error', title: 'Add at least one option' }); return; }
           b.fields = (b.fields || []).concat([{ id: T.uid('cf'), name, type, options }]);
-          this.setUI({ cfName: '', cfOpts: '' }); this.touch(); this.openDialog(build());
+          this.setUI({ cfName: '', cfOpts: '' }); this.touch(); this.openDialog(build);
           this.pushToast({ tone: 'success', title: name + ' added' });
         },
       };
     };
-    this.openDialog(build());
+    this.openDialog(build);
   }
   wipWarn(listId, taskId) {
     const l = this.S.lists[listId]; if (!l || !l.wipLimit) return;
@@ -3624,8 +3627,8 @@ export default class TaskeniApp extends React.Component {
   }
   openWipLimit(l) {
     this.setUI({ wipDraft: l.wipLimit ? String(l.wipLimit) : '' });
-    const build = () => ({ kind: 'wip', title: 'Task limit for ' + l.name, width: 400, description: 'The count turns red when the list holds more tasks than this. Leave empty for no limit.', fields: [{ type: 'text', inputType: 'number', label: 'Maximum tasks', placeholder: '5', value: this.state.ui.wipDraft || '', onChange: (e) => { this.setUI({ wipDraft: e.target.value }); setTimeout(() => this.openDialog(build()), 0); } }], confirmLabel: 'Save limit', onConfirm: () => { const n = parseInt(this.state.ui.wipDraft, 10); l.wipLimit = n > 0 ? n : null; this.closeDialog(); this.touch(); this.pushToast({ tone: 'success', title: l.wipLimit ? 'Limit set to ' + l.wipLimit : 'Limit removed' }); } });
-    this.openDialog(build());
+    const build = () => ({ kind: 'wip', title: 'Task limit for ' + l.name, width: 400, description: 'The count turns red when the list holds more tasks than this. Leave empty for no limit.', fields: [{ type: 'text', inputType: 'number', label: 'Maximum tasks', placeholder: '5', value: this.state.ui.wipDraft || '', onChange: (e) => { this.setUI({ wipDraft: e.target.value }); this.openDialog(build); } }], confirmLabel: 'Save limit', onConfirm: () => { const n = parseInt(this.state.ui.wipDraft, 10); l.wipLimit = n > 0 ? n : null; this.closeDialog(); this.touch(); this.pushToast({ tone: 'success', title: l.wipLimit ? 'Limit set to ' + l.wipLimit : 'Limit removed' }); } });
+    this.openDialog(build);
   }
   saveTemplate(t) {
     const b = this.S.boards[t.boardId];
@@ -3647,10 +3650,10 @@ export default class TaskeniApp extends React.Component {
     const build = () => {
       const list = b.templates || [];
       return { kind: 'templates', title: 'Task templates', width: 480, description: 'Start a task with its description, checklists, subtasks, labels, and fields filled in. Save any task as a template from its menu.',
-        fields: [{ type: 'people', groups: [{ title: 'Templates', count: String(list.length), isEmpty: !list.length, empty: 'No templates yet. Open a task menu and choose Save as template.', rows: list.map((tp) => ({ name: tp.name, src: null, color: 'gray', meta: [(tp.checklists || []).length ? tp.checklists.length + ' checklists' : '', (tp.subtasks || []).length ? tp.subtasks.length + ' subtasks' : '', tp.estimate ? this.fmtMins(tp.estimate) + ' estimate' : ''].filter(Boolean).join(' · ') || 'Title and description', hasBadge: false, hasAction2: true, action2: 'Remove', onAction2: () => { b.templates = list.filter((x) => x.id !== tp.id); this.touch(); this.openDialog(build()); }, hasAction: true, action: 'Use', actionVariant: 'primary', onAction: () => this.useTemplate(b, tp) })) }] }],
+        fields: [{ type: 'people', groups: [{ title: 'Templates', count: String(list.length), isEmpty: !list.length, empty: 'No templates yet. Open a task menu and choose Save as template.', rows: list.map((tp) => ({ name: tp.name, src: null, color: 'gray', meta: [(tp.checklists || []).length ? tp.checklists.length + ' checklists' : '', (tp.subtasks || []).length ? tp.subtasks.length + ' subtasks' : '', tp.estimate ? this.fmtMins(tp.estimate) + ' estimate' : ''].filter(Boolean).join(' · ') || 'Title and description', hasBadge: false, hasAction2: true, action2: 'Remove', onAction2: () => { b.templates = list.filter((x) => x.id !== tp.id); this.touch(); this.openDialog(build); }, hasAction: true, action: 'Use', actionVariant: 'primary', onAction: () => this.useTemplate(b, tp) })) }] }],
         confirmLabel: 'Done', onConfirm: () => this.closeDialog() };
     };
-    this.openDialog(build());
+    this.openDialog(build);
   }
   tableVM(b, shown) {
     const T = this.T; const S = this.S; const ui = this.state.ui; const h = React.createElement;
@@ -3763,7 +3766,7 @@ export default class TaskeniApp extends React.Component {
                 return { title: l.name, meta: n + (n === 1 ? ' task comes back with it' : ' tasks come back with it'), onRestore: () => {
                   l.archived = false; b.listOrder = b.listOrder.concat([l.id]);
                   Object.values(S.tasks).forEach((t) => { if (t.archivedWithList === l.id) { t.archived = false; delete t.archivedWithList; } });
-                  this.touch(); this.pushToast({ tone: 'success', title: l.name + ' restored' }); this.openDialog(build());
+                  this.touch(); this.pushToast({ tone: 'success', title: l.name + ' restored' }); this.openDialog(build);
                 } };
               }) },
             { title: 'Tasks', count: tasks.length, empty: !tasks.length, hasRows: !!tasks.length, emptyText: 'No archived tasks.',
@@ -3773,7 +3776,7 @@ export default class TaskeniApp extends React.Component {
                 return { title: t.title, meta: t.key + ' · returns to ' + (back ? back.name : 'the first list'), onRestore: () => {
                   t.archived = false; delete t.archivedWithList; if (back) t.listId = back.id;
                   t.updatedAt = Date.now(); this.logAct(t, 'restored this task');
-                  this.touch(); this.pushToast({ tone: 'success', title: 'Task restored', description: t.title }); this.openDialog(build());
+                  this.touch(); this.pushToast({ tone: 'success', title: 'Task restored', description: t.title }); this.openDialog(build);
                 } };
               }) },
           ],
@@ -3781,7 +3784,7 @@ export default class TaskeniApp extends React.Component {
         confirmLabel: 'Done', onConfirm: () => this.closeDialog(),
       };
     };
-    this.openDialog(build());
+    this.openDialog(build);
   }
   signOut() {
     this.props.api.signOut().finally(() => { location.href = '/signin'; });
@@ -3878,20 +3881,20 @@ export default class TaskeniApp extends React.Component {
     const build = () => ({
       kind: 'boardicon', title: 'Board icon', width: 460,
       description: 'Shows next to ' + b.name + ' in the sidebar, search, and board lists.',
-      fields: [this.iconField(b.icon || 'columns-3', (name) => { b.icon = name; this.touch(); this.openDialog(build()); })],
+      fields: [this.iconField(b.icon || 'columns-3', (name) => { b.icon = name; this.touch(); this.openDialog(build); })],
       confirmLabel: 'Done', onConfirm: () => this.closeDialog(),
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   openNewBoard() {
     this.setUI({ nbName: '', nbTpl: 'blank', nbIcon: 'columns-3', nbVis: (this.S.workspaces[this.S.currentWorkspaceId] || {}).defaultVisibility || 'workspace' });
     const build = () => ({
       kind: 'newboard', title: 'New board', width: 480,
       fields: [
-        { type: 'text', label: 'Board name', value: this.state.ui.nbName || '', placeholder: 'Product development', onChange: (e) => { this.setUI({ nbName: e.target.value }); this.openDialog(build()); } },
-        { type: 'select', label: 'Start from', value: this.state.ui.nbTpl || 'blank', options: this.T.BOARD_TEMPLATES.map((t) => ({ value: t.id, label: t.name, hint: t.description })), onChange: (v) => { this.setUI({ nbTpl: v }); this.openDialog(build()); } },
-        { type: 'select', label: 'Visibility', value: this.state.ui.nbVis || 'workspace', options: [{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'private', label: 'Only members I add' }], onChange: (v) => { this.setUI({ nbVis: v }); this.openDialog(build()); } },
-        this.iconField(this.state.ui.nbIcon || 'columns-3', (name) => { this.setUI({ nbIcon: name }); this.openDialog(build()); }),
+        { type: 'text', label: 'Board name', value: this.state.ui.nbName || '', placeholder: 'Product development', onChange: (e) => { this.setUI({ nbName: e.target.value }); this.openDialog(build); } },
+        { type: 'select', label: 'Start from', value: this.state.ui.nbTpl || 'blank', options: this.T.BOARD_TEMPLATES.map((t) => ({ value: t.id, label: t.name, hint: t.description })), onChange: (v) => { this.setUI({ nbTpl: v }); this.openDialog(build); } },
+        { type: 'select', label: 'Visibility', value: this.state.ui.nbVis || 'workspace', options: [{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'private', label: 'Only members I add' }], onChange: (v) => { this.setUI({ nbVis: v }); this.openDialog(build); } },
+        this.iconField(this.state.ui.nbIcon || 'columns-3', (name) => { this.setUI({ nbIcon: name }); this.openDialog(build); }),
       ],
       confirmLabel: 'Create board',
       onConfirm: () => {
@@ -3906,17 +3909,17 @@ export default class TaskeniApp extends React.Component {
         this.pushToast({ tone: 'success', title: 'Board created', description: name });
       },
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
   openRenameBoard(b) {
     this.setUI({ rnName: b.name });
     const build = () => ({
       kind: 'rename', title: 'Rename board', width: 440,
-      fields: [{ type: 'text', label: 'Board name', value: this.state.ui.rnName || '', onChange: (e) => { this.setUI({ rnName: e.target.value }); this.openDialog(build()); } }],
+      fields: [{ type: 'text', label: 'Board name', value: this.state.ui.rnName || '', onChange: (e) => { this.setUI({ rnName: e.target.value }); this.openDialog(build); } }],
       confirmLabel: 'Save',
       onConfirm: () => { const v = (this.state.ui.rnName || '').trim(); if (v) { b.name = v; this.touch(); } this.closeDialog(); },
     });
-    this.openDialog(build());
+    this.openDialog(build);
   }
 
   /* ───────── added for the Convex-backed app ───────── */
