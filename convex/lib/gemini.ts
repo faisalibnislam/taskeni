@@ -25,6 +25,38 @@ export type GSchema =
 
 export type GeminiResult<T> = { data: T; tokens: number; inputTokens: number; outputTokens: number; model: string };
 
+/**
+ * The schema as the API takes it. Gemini rejects minItems / maxItems on arrays (400 "invalid
+ * argument"), so limits move into the description, where the model reads them, and clampToSchema
+ * enforces them on the answer.
+ */
+export function toApiSchema(schema: GSchema): GSchema {
+  if (schema.type === "ARRAY") {
+    const { minItems, maxItems, ...rest } = schema;
+    const limit = [minItems ? `at least ${minItems}` : "", maxItems ? `at most ${maxItems}` : ""].filter(Boolean).join(" and ");
+    const description = [rest.description, limit ? `List ${limit} items.` : ""].filter(Boolean).join(" ") || undefined;
+    return { ...rest, ...(description ? { description } : {}), items: toApiSchema(schema.items) };
+  }
+  if (schema.type === "OBJECT") {
+    return { ...schema, properties: Object.fromEntries(Object.entries(schema.properties).map(([k, v]) => [k, toApiSchema(v)])) };
+  }
+  return schema;
+}
+
+/** Trims arrays in an answer to the schema's maxItems (the API no longer enforces it). */
+export function clampToSchema(schema: GSchema, value: unknown): unknown {
+  if (schema.type === "ARRAY" && Array.isArray(value)) {
+    const items = schema.maxItems ? value.slice(0, schema.maxItems) : value;
+    return items.map((x) => clampToSchema(schema.items, x));
+  }
+  if (schema.type === "OBJECT" && value && typeof value === "object" && !Array.isArray(value)) {
+    const out: Record<string, unknown> = { ...(value as Record<string, unknown>) };
+    for (const [k, sub] of Object.entries(schema.properties)) if (k in out) out[k] = clampToSchema(sub, out[k]);
+    return out;
+  }
+  return value;
+}
+
 export async function generateJson<T>(opts: { tier: "fast" | "main"; system: string; prompt: string; schema: GSchema; maxOutputTokens?: number; timeoutMs?: number }): Promise<GeminiResult<T>> {
   const key = env.GEMINI_API_KEY;
   if (!key) throw new ConvexError("Keni AI isn't set up on this server yet.");
@@ -39,7 +71,7 @@ export async function generateJson<T>(opts: { tier: "fast" | "main"; system: str
         contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
         generationConfig: {
           responseMimeType: "application/json",
-          responseSchema: opts.schema,
+          responseSchema: toApiSchema(opts.schema),
           temperature: 0.2,
           maxOutputTokens: opts.maxOutputTokens ?? 2048,
           // Short, structured answers: low thinking keeps latency down and the output budget for the answer.
@@ -72,7 +104,7 @@ export async function generateJson<T>(opts: { tier: "fast" | "main"; system: str
   const text = (body.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
   let data: T;
   try {
-    data = JSON.parse(text) as T;
+    data = clampToSchema(opts.schema, JSON.parse(text)) as T;
   } catch {
     throw new ConvexError("Keni AI's answer came back incomplete. Try again.");
   }
