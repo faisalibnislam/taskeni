@@ -37,6 +37,7 @@ export function Button({
   size = 'md',
   iconLeft,
   iconRight,
+  iconSize,
   loading = false,
   disabled = false,
   fullWidth = false,
@@ -85,7 +86,7 @@ export function Button({
       aria-busy={loading || undefined}
       {...rest}
     >
-      {loading ? <Spinner size={s.icon} /> : iconLeft ? <Icon name={iconLeft} size={s.icon} /> : null}
+      {loading ? <Spinner size={iconSize || s.icon} /> : iconLeft ? <Icon name={iconLeft} size={iconSize || s.icon} /> : null}
       {children ? <span style={{ opacity: loading ? 0.7 : 1 }}>{children}</span> : null}
       {iconRight && !loading ? <Icon name={iconRight} size={s.icon} /> : null}
     </button>

@@ -27,13 +27,13 @@ Keni AI does the reading and drafting for you. You always see the result first a
 ## Find action items
 
 1. Press `Q` and paste meeting notes into quick add.
-2. Click **Find action items with Keni AI**.
+2. Click **Find action items**.
 3. Review the tasks it found, with any assignees, due dates, priorities, and labels it picked up. Edit or untick them, then create them.
 
 ## Summarize the week
 
 1. On **Home**, open the **This week** card with **Show review**.
-2. Click **Summarise with Keni AI** to add a one-paragraph summary. **Copy** includes it.
+2. Click **Summarise** to add a one-paragraph summary. **Copy** includes it.
 
 ## Good to know
 

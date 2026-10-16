@@ -143,7 +143,7 @@ export function QuickAdd({ app, opts, onClose }) {
   ) : multi ? (
     <>
       <DS.Button variant="subtle" onClick={onClose}>Cancel</DS.Button>
-      {ai && ai.enabled ? <DS.Button variant="secondary" iconLeft="keni-ai" disabled={busy} onClick={extractWithAI}>{busy ? 'Keni AI is reading…' : 'Find action items with Keni AI'}</DS.Button> : null}
+      {ai && ai.enabled ? <DS.Button variant="secondary" iconLeft="keni-ai" disabled={busy} onClick={extractWithAI}>{busy ? 'Keni AI is reading…' : 'Find action items'}</DS.Button> : null}
       <DS.Button variant="primary" onClick={splitLines}>One task per line ({lines.length})</DS.Button>
     </>
   ) : (

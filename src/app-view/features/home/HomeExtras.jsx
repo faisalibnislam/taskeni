@@ -90,7 +90,7 @@ function WeekCard({ app, ai }) {
         <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{fmt(r.from)} – {fmt(r.to)}</span>
         <span style={{ flex: 1 }} />
         {expanded ? <DS.Button variant="subtle" size="sm" iconLeft="copy" onClick={() => { navigator.clipboard?.writeText(markdown()); app.pushToast({ title: 'Copied as Markdown' }); }}>Copy</DS.Button> : null}
-        {expanded && ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite with Keni AI' : 'Summarise with Keni AI'}</DS.Button> : null}
+        {expanded && ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
         <DS.Button variant="subtle" size="sm" iconRight={expanded ? 'chevron-up' : 'chevron-down'} onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide' : 'Show review'}</DS.Button>
       </div>
       {expanded ? (
@@ -154,7 +154,7 @@ function CatchUpCard({ app }) {
         <h2 style={h2}>Catch me up</h2>
         <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>What changed on your boards since {new Date(since).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>
         <span style={{ flex: 1 }} />
-        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={run}>{busy ? 'Keni AI is reading…' : res ? 'Refresh with Keni AI' : 'Catch me up with Keni AI'}</DS.Button>
+        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={run}>{busy ? 'Keni AI is reading…' : res ? 'Refresh' : 'Catch me up'}</DS.Button>
       </div>
       {res ? (
         res.points.length ? (

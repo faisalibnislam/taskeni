@@ -15,8 +15,8 @@ Everyone in the workspace can now use Keni AI. To turn it off again, use the sam
 
 - **Catch me up** on a task and on Home
 - **Suggest steps** on a task
-- **Find action items with Keni AI** when you paste notes into quick add
-- **Summarise with Keni AI** in the weekly review
+- **Find action items** when you paste notes into quick add
+- **Summarise** in the weekly review
 - Keni AI search, which finds tasks by meaning as well as words
 - **Ask Keni AI**, for questions and changes in plain language
 

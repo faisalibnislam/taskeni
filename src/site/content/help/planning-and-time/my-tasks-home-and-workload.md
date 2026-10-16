@@ -24,7 +24,7 @@ The **This week** card is a weekly review:
 3. Click any number to see the tasks behind it.
 4. Click **Copy** to copy the review as Markdown, for a status update or a team channel.
 
-With Keni AI on, **Summarise with Keni AI** adds a one-paragraph summary, and a **Catch me up** card summarizes what changed on your boards since your last visit. See [Use Keni AI in your work](/help/ai/use-the-ai-helpers).
+With Keni AI on, **Summarise** adds a one-paragraph summary, and a **Catch me up** card summarizes what changed on your boards since your last visit. See [Use Keni AI in your work](/help/ai/use-the-ai-helpers).
 
 ## Workload
 
