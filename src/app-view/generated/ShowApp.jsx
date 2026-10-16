@@ -19,7 +19,7 @@ export default function ShowApp({ v }) {
     <div style={{ position: "relative", isolation: "isolate", display: "flex", height: "100vh", minHeight: "0", background: "var(--surface-page)" }}>
         {v.app?.showSidebar ? (
           <div style={{ flex: "0 0 auto", padding: "12px 0 12px 12px", height: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
-            <div style={{ height: "auto", maxHeight: "100%", minHeight: "0", width: v.app?.railWidth, display: "flex", flexDirection: "column", borderRadius: "var(--radius-3xl)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)", overflow: "hidden", background: "var(--surface-default)" }}>
+            <div className="tk-sidebar" style={{ height: "auto", maxHeight: "100%", minHeight: "0", width: v.app?.railWidth, display: "flex", flexDirection: "column", borderRadius: "var(--radius-3xl)", boxShadow: "var(--shadow-card)", overflow: "hidden", background: "var(--surface-default)" }}>
               <DS.SideNav sections={v.app?.navSections} active={v.app?.navActive} collapsed={v.app?.collapsed} onSelect={v.app?.onNav} brand={v.app?.brand} footer={v.app?.navFooter} {...v.app?.navProps} />
             </div>
           </div>

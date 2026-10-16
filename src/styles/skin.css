@@ -181,3 +181,16 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
   }
   :root:not([data-theme="light"]) body { background: var(--surface-page); color: var(--text-primary); }
 }
+
+/* Sidebar in light mode: sage #C0C8C2, with inks deepened so every text stays AA on it
+   (main 9.5:1, secondary #2E3330 7.6:1, muted #3D4440 5.9:1); hover darkens the sage. Dark mode is unchanged. */
+:root[data-theme="light"] .tk-sidebar {
+  --surface-default: #C0C8C2; --text-secondary: #2E3330; --text-tertiary: #3D4440;
+  --surface-hover: rgba(30, 33, 32, .09); --border-subtle: rgba(30, 33, 32, .14);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .tk-sidebar {
+    --surface-default: #C0C8C2; --text-secondary: #2E3330; --text-tertiary: #3D4440;
+    --surface-hover: rgba(30, 33, 32, .09); --border-subtle: rgba(30, 33, 32, .14);
+  }
+}
