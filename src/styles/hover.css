@@ -40,3 +40,9 @@
   :root:not([data-theme="light"]) .tkh9:hover, :root:not([data-theme="light"]) .tkhb:hover, :root:not([data-theme="light"]) .tkhc:hover, :root:not([data-theme="light"]) .tkhd:hover { background: var(--surface-hover) !important; }
   :root:not([data-theme="light"]) .tkha:hover { background: var(--leaf-200) !important; }
 }
+
+/* Tinted count tiles (Home → This week): a touch darker on hover, keeping their own tint. */
+.tk-tile { transition: filter 160ms ease; }
+.tk-tile:hover { filter: brightness(.96); }
+:root[data-theme="dark"] .tk-tile:hover { filter: brightness(1.25); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tk-tile:hover { filter: brightness(1.25); } }

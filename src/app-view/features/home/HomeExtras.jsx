@@ -35,10 +35,19 @@ function TaskListDialog({ app, title, tasks, onClose }) {
   );
 }
 
+// Each count's status colour: the number in the deep ink, the tile in the matching light tint (AA in light and dark).
+const TONES = {
+  success: ['var(--text-success)', 'var(--surface-success-subtle)'],
+  danger: ['var(--text-danger)', 'var(--surface-danger-subtle)'],
+  info: ['var(--text-info)', 'var(--surface-info-subtle)'],
+  warning: ['var(--text-warning)', 'var(--surface-warning-subtle)'],
+};
+
 function Num({ n, label, onOpen, tone }) {
+  const t = n && TONES[tone] ? TONES[tone] : null;
   return (
-    <button type="button" onClick={onOpen} disabled={!n} aria-label={n + ' ' + label} className={n ? 'tkhb' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '10px 12px', borderRadius: 'var(--radius-2xl)', border: 'none', background: 'var(--surface-page)', cursor: n ? 'pointer' : 'default', textAlign: 'left', minWidth: 0 }}>
-      <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: tone || 'var(--text-primary)' }}>{n}</span>
+    <button type="button" onClick={onOpen} disabled={!n} aria-label={n + ' ' + label} className={n ? 'tk-tile' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '10px 12px', borderRadius: 'var(--radius-2xl)', border: 'none', background: t ? t[1] : 'var(--surface-page)', cursor: n ? 'pointer' : 'default', textAlign: 'left', minWidth: 0 }}>
+      <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: t ? t[0] : 'var(--text-primary)' }}>{n}</span>
       <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)' }}>{label}</span>
     </button>
   );
@@ -99,11 +108,11 @@ function WeekCard({ app, ai }) {
       {expanded ? (
         <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
-            <Num n={r.done.length} label="Done" tone={r.done.length ? 'var(--text-success)' : undefined} onOpen={() => show('Done this week', r.done)} />
-            <Num n={r.slipped.length} label="Slipped" tone={r.slipped.length ? 'var(--text-danger)' : undefined} onOpen={() => show('Slipped this week', r.slipped)} />
-            <Num n={r.started.length} label="Started" tone={r.started.length ? 'var(--text-info)' : undefined} onOpen={() => show('Started this week', r.started)} />
+            <Num n={r.done.length} label="Done" tone="success" onOpen={() => show('Done this week', r.done)} />
+            <Num n={r.slipped.length} label="Slipped" tone="danger" onOpen={() => show('Slipped this week', r.slipped)} />
+            <Num n={r.started.length} label="Started" tone="info" onOpen={() => show('Started this week', r.started)} />
             <Num n={r.created.length} label="New" onOpen={() => show('Created this week', r.created)} />
-            <Num n={r.next.length} label="Due next week" tone={r.next.length ? 'var(--text-warning)' : undefined} onOpen={() => show('Due next week', r.next)} />
+            <Num n={r.next.length} label="Due next week" tone="warning" onOpen={() => show('Due next week', r.next)} />
           </div>
           {prose ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{prose} <span style={{ color: 'var(--text-tertiary)' }}>(by Keni AI)</span></p> : null}
           {r.byBoard.length ? (
