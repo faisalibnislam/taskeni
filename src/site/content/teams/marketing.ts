@@ -76,7 +76,7 @@ const page: FeaturePage = {
     },
     {
       q: "Is Taskeni free for a small marketing team?",
-      a: "Yes. The Free plan covers up to 10 members with every view, recurring tasks, reminders, and request forms. Share links and reports are on Pro and Business, which are coming soon. See [pricing](/pricing).",
+      a: "Yes. The Free plan covers up to 10 members with every view, recurring tasks, reminders, and request forms. Share links and reports are on Pro and Business, and Pro comes with a 14-day free trial. See [pricing](/pricing).",
     },
     {
       q: "We're on Trello today. Can we move?",

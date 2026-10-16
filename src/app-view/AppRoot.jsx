@@ -74,7 +74,11 @@ export default function AppRoot() {
   const data = useMemo(() => ({ boot, core, tasks, threads, notes, wsId, cold: coldInfo }), [boot, core, tasks, threads, notes, wsId, coldInfo]);
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) window.location.replace('/signin');
+    // Signed out: sign in, then come back here (e.g. /settings/billing from the pricing page).
+    if (!isLoading && !isAuthenticated) {
+      const here = window.location.pathname + window.location.search;
+      window.location.replace(here && here !== '/' ? '/signin?next=' + encodeURIComponent(here) : '/signin');
+    }
   }, [isLoading, isAuthenticated]);
 
   if (isLoading || !isAuthenticated || !boot) return <Booting v={{ skeletonColumns: [1, 2, 3, 4] }} />;

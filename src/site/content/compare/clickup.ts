@@ -78,7 +78,7 @@ const page: Compare = {
     },
   ],
   pricing: {
-    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, coming soon.",
+    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, with a 14-day Pro trial.",
     them: "Free Forever; paid plans from $7–$9 per user/month billed yearly (ClickUp's pricing page shows both an Unlimited/Business lineup and a Core/Business/Max lineup, up to $100 for Max).",
   },
   asOf: "October 2026",
@@ -119,7 +119,7 @@ const page: Compare = {
     },
     {
       q: "How much does ClickUp cost compared to Taskeni?",
-      a: "ClickUp has a free plan and paid plans from about $7–$9 per user/month billed yearly, with higher tiers and extra AI credits on top. Taskeni is free for up to 10 members with every view; Pro ($6 per member/month billed yearly) and Business ($12) are coming soon. See [pricing](/pricing).",
+      a: "ClickUp has a free plan and paid plans from about $7–$9 per user/month billed yearly, with higher tiers and extra AI credits on top. Taskeni is free for up to 10 members with every view; Pro is $6 per member/month billed yearly, with a 14-day free trial, and Business is $12. See [pricing](/pricing).",
     },
     {
       q: "How is AI charged in each?",

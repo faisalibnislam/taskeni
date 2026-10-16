@@ -65,7 +65,7 @@ const page: Compare = {
     },
   ],
   pricing: {
-    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, coming soon.",
+    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, with a 14-day Pro trial.",
     them: "Free for up to 12 users; Pro $6 and Business $13 per seat/month billed yearly ($8 and $15 monthly); Enterprise Grid on request. Self-hosting available.",
   },
   asOf: "October 2026",
@@ -102,7 +102,7 @@ const page: Compare = {
     },
     {
       q: "How much does Plane cost compared to Taskeni?",
-      a: "Plane Pro is $6 and Business is $13 per seat/month billed yearly, and its free plan allows 12 users. Taskeni Pro is also $6 per member/month billed yearly and is coming soon, but Taskeni's free plan already includes custom fields, dependencies, time tracking, and recurring tasks. See [pricing](/pricing).",
+      a: "Plane Pro is $6 and Business is $13 per seat/month billed yearly, and its free plan allows 12 users. Taskeni Pro is also $6 per member/month billed yearly, with a 14-day free trial, but Taskeni's free plan already includes custom fields, dependencies, time tracking, and recurring tasks. See [pricing](/pricing).",
     },
     {
       q: "Can I self-host Taskeni?",

@@ -9,9 +9,11 @@ import { NotificationsExtras } from './NotificationsExtras';
 import { DataExtras } from './DataExtras';
 import { WorkspaceExtras } from './WorkspaceExtras';
 import { AccountExtras } from './AccountExtras';
+import { BillingTab } from './BillingTab';
 import { SectionBoundary } from './shared';
 
 const TABS = {
+  billing: { Body: BillingTab, appended: false },
   integrations: { Body: IntegrationsTab, appended: false },
   developers: { Body: DevelopersTab, appended: false },
   notifications: { Body: NotificationsExtras, appended: true },

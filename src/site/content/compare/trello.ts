@@ -65,7 +65,7 @@ const page: Compare = {
     },
   ],
   pricing: {
-    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, coming soon.",
+    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, with a 14-day Pro trial.",
     them: "Free (10 collaborators, 10 boards); Standard $5, Premium $10, Enterprise $17.50 per user/month billed yearly ($6 and $12.50 billed monthly).",
   },
   asOf: "October 2026",
@@ -113,7 +113,7 @@ const page: Compare = {
     },
     {
       q: "How much does Trello cost compared to Taskeni?",
-      a: "Trello Standard is $5 and Premium is $10 per user/month billed yearly; Table, Calendar, and Timeline views need Premium. Taskeni's Free plan includes every view for up to 10 members. Taskeni Pro ($6 per member/month billed yearly) adds automations, reports, and client share links, and is coming soon. See [pricing](/pricing).",
+      a: "Trello Standard is $5 and Premium is $10 per user/month billed yearly; Table, Calendar, and Timeline views need Premium. Taskeni's Free plan includes every view for up to 10 members. Taskeni Pro ($6 per member/month billed yearly) adds automations, reports, and client share links, and comes with a 14-day free trial. See [pricing](/pricing).",
     },
     {
       q: "Will my team need training?",
@@ -121,7 +121,7 @@ const page: Compare = {
     },
     {
       q: "Does Taskeni have something like Butler?",
-      a: "Automations are part of Taskeni Pro, which is coming soon. On the free plan, recurring tasks are built in, so you don't need a rule to recreate weekly work.",
+      a: "Automations are part of Taskeni Pro, which has a 14-day free trial. On the free plan, recurring tasks are built in, so you don't need a rule to recreate weekly work.",
     },
   ],
 };

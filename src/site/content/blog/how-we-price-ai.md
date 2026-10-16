@@ -46,13 +46,13 @@ Every plan has a monthly allowance that renews on the 1st.
 - **Pro:** 300 credits per member per month, pooled across the workspace. A ten-person team has 3,000 credits to share, so one heavy user doesn't run out while others barely use theirs.
 - **Business:** 1,000 credits per member per month, pooled.
 
-In model cost, a Pro member's 300 credits is $0.72 a month, and a Business member's 1,000 credits is $2.40. Those figures are built into the plan prices, along with hosting, email, storage, payment fees, and a share of the people using the Free plan. Pro and Business are coming soon; until they launch, teams that need more than the Free allowance can email [support@taskeni.app](mailto:support@taskeni.app).
+In model cost, a Pro member's 300 credits is $0.72 a month, and a Business member's 1,000 credits is $2.40. Those figures are built into the plan prices, along with hosting, email, storage, payment fees, and a share of the people using the Free plan. Pro and Business are on sale now, and Pro starts with a 14-day free trial. See [pricing](/pricing).
 
 When a workspace uses its allowance, the AI helpers pause until the 1st, and everyone in the workspace sees a short notice saying so. Nothing else in Taskeni changes: boards, search, integrations, and the MCP server keep working. Owners and admins can see the exact count (credits used this month, the allowance, and any top-up balance) in Settings → Workspace.
 
 ## Top-ups
 
-With paid plans, owners will be able to buy top-ups: 1,000 credits for $4. Top-up credits are only used after the monthly allowance runs out, and they don't expire.
+On any plan, owners and admins can buy top-ups in Settings → Plan & billing: 1,000 credits for $4, 5,000 for $20, or 10,000 for $40. Top-up credits are only used after the monthly allowance runs out, and they don't expire.
 
 Here's the arithmetic. 1,000 credits is $2.40 of model cost. Our payment provider takes a fee of roughly 7% plus a fixed amount per purchase. What's left after that is a little over 30% above the model cost. That margin is fixed: it's the same rule we use for plan prices, where every price has to stay at least 30% above what it costs us to serve after payment fees. We check this with an automated test, which fails if a price or the top-up ever drops below that line. If Google's prices change a lot, we'll change the credit size or the top-up price and say so on the [changelog](/changelog).
 

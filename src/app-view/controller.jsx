@@ -2391,7 +2391,7 @@ export default class TaskeniApp extends React.Component {
     const tfaOn = !!(acctMe.tfa && acctMe.tfa.enabled);
     return {
       tab, isAccount: tab === 'account', isWorkspace: tab === 'workspace', isNotifications: tab === 'notifications', isData: tab === 'data', isWorkspaces: tab === 'workspaces',
-      tabs: [{ value: 'account', label: 'Account' }, { value: 'workspace', label: 'This workspace' }, { value: 'workspaces', label: 'All workspaces', count: Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).length }, { value: 'notifications', label: 'Notifications' }, { value: 'data', label: 'Data' }, { value: 'integrations', label: 'Integrations' }, { value: 'developers', label: 'API & AI agents' }],
+      tabs: [{ value: 'account', label: 'Account' }, { value: 'workspace', label: 'This workspace' }, { value: 'billing', label: 'Plan & billing' }, { value: 'workspaces', label: 'All workspaces', count: Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).length }, { value: 'notifications', label: 'Notifications' }, { value: 'data', label: 'Data' }, { value: 'integrations', label: 'Integrations' }, { value: 'developers', label: 'API & AI agents' }],
       onTab: (v) => this.go('/settings/' + v),
       tabProps: { style: { margin: '22px 0 20px' } },
       subtitle: 'Your profile, workspaces, notifications, data, and connected apps.',

@@ -3,6 +3,16 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-10-16",
+    title: "Pro and Business are here",
+    tags: ["New"],
+    body: `- **Paid plans are on sale.** Pro is $6 per member a month billed yearly, or $7.50 month to month. Business is $12 billed yearly, or $15 month to month. Payments are handled by Polar, our merchant of record, which also takes care of sales tax and VAT. See [pricing](/pricing).
+- **A 14-day free trial of Pro**, once per workspace. Checkout asks for a card, and you aren't charged until the trial ends. Cancel before then and you pay nothing.
+- **Billing that follows your team.** You pay per member, and guests are free. When someone joins, they're added for the rest of the period; when someone leaves, the difference comes back as a credit on your next bill.
+- **Settings → Plan & billing.** Owners and admins can upgrade, switch between monthly and yearly, change plans, or cancel. Invoices, receipts, and card changes are under **Billing details**. See [Upgrading to Pro or Business](/help/plans-and-billing/upgrading).
+- **AI credit packs** on every plan: 1,000 credits for $4, 5,000 for $20, or 10,000 for $40. Pack credits are used after the monthly allowance and don't expire.`,
+  },
+  {
     date: "2026-10-15",
     title: "Rolling out: share links, reports, smart search, the assistant, and native apps",
     tags: ["New", "Rolling out"],
@@ -12,7 +22,7 @@ export const CHANGELOG: ChangelogEntry[] = [
 - **Reports** (Pro and Business): cycle time (median and 85th percentile), throughput, and the overdue trend, per board or for the whole workspace, over the last 4, 12, or 26 weeks. Filter by board, assignee, and label, and download any chart as CSV.
 - **Smart search** (every plan, when AI helpers are on): search finds tasks and comments by meaning as well as by words, in ⌘K and on the search page. While AI is off, search stays keyword-only and nothing is sent to the model provider.
 - **Ask Taskeni** (every plan, uses AI credits): press ⌘J and ask in plain language. The assistant answers questions about work you can see and proposes changes. Nothing changes until you review the list and click Apply, and one Undo reverts the whole batch. It never deletes anything or changes permissions or settings.
-- **iPhone, iPad, and Mac apps** are built and coming soon, with a Today view, offline quick add, widgets, Siri and Shortcuts, the Share sheet, push notifications, and a Live Activity for the running timer on iPhone. The Mac app adds a menu bar quick add. Until they're in the App Store, [install Taskeni from your browser](/features/apps).`,
+- **iPhone, iPad, and Mac apps** are built and coming soon, with a native Home (overdue, today, and the next 7 days), task details, Inbox, search, offline quick add, widgets, Siri and Shortcuts, the Share sheet, push notifications, and a Live Activity for the running timer on iPhone. The Mac app adds a menu bar quick add. Until they're in the App Store, [install Taskeni from your browser](/features/apps).`,
   },
   {
     date: "2026-10-15",

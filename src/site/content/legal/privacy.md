@@ -1,10 +1,10 @@
 ---
 title: Privacy Policy
 description: What personal data Taskeni collects, why, who processes it, how long we keep it, and how to export, correct, or delete it.
-date: 2026-10-15
+date: 2026-10-16
 ---
 
-Last updated: October 15, 2026
+Last updated: October 16, 2026
 
 Plain-language summary first; the full terms follow.
 
@@ -68,9 +68,9 @@ We send email through Resend. For invitations, we record whether the email was d
 - **Service logs.** Our hosting providers record technical details such as IP address, browser type, requested pages, and errors.
 - **Website analytics.** We use Vercel Web Analytics to count page views. It doesn't use cookies and doesn't identify you.
 
-### Payments (when paid plans launch)
+### Payments
 
-Our payment provider will collect your billing details and payment information as the merchant of record. We'll receive only what we need to manage your plan, such as the plan, its status, the billing email, and the country. We'll never receive your full card number.
+Paid plans and AI credit packs are sold through Polar, our merchant of record. Polar collects your billing details and payment information under its own privacy policy. When you start a checkout, we send Polar your name, your email address, the workspace it's for, the plan, and the number of members. We keep only what we need to manage your plan: Polar's customer and subscription IDs, the plan, its status, the number of seats, and the renewal and trial dates. We never receive your card details.
 
 ## How we use personal data, and our legal bases
 
@@ -91,6 +91,7 @@ We don't send marketing email today. If we start, we'll ask first or give you a 
 
 - **People in your workspace.** Members see your name, email address, photo, and what you add to boards they can see. Guests see the boards shared with them.
 - **Service providers.** A short list of providers host and run Taskeni for us under contracts that limit how they use data. See our [subprocessors](https://taskeni.app/legal/subprocessors).
+- **Polar, for payments.** When you buy a paid plan or AI credits, Polar handles the purchase as merchant of record. See [Payments](#payments) above.
 - **Integrations you connect.** When you connect Slack, GitHub, an AI assistant, a webhook, or a calendar app, we send it the data that connection needs.
 - **When the law requires it.** We may disclose data to comply with a valid legal request, or to protect the rights and safety of users, the public, or Taskeni. Where we can, we'll tell the affected customer first.
 - **If Taskeni changes hands.** If Taskeni is sold or transferred, personal data may move with it under this policy. We'll tell you before that happens.
@@ -110,7 +111,7 @@ Taskeni is run from Bangladesh, and your data is stored in the United States. So
 - **Short-lived links and codes:** password reset codes expire after 15 minutes, email verification links after 3 days, and invitations after 7 days.
 - **AI usage records:** kept to account for AI credits. They don't contain the content of requests.
 - **Backups and logs:** our providers keep backups and service logs for limited periods. Deleted data can remain there until it's overwritten on their normal schedule.
-- **Billing records:** kept as long as tax and accounting law requires, once paid plans launch.
+- **Billing records:** kept as long as tax and accounting law requires.
 
 ## Cookies and local storage
 

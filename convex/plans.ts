@@ -3,7 +3,8 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { PLANS, type PlanId } from "../src/shared/plans";
 
 /*
- * Operator commands until billing exists (run from a terminal with the deployment's key):
+ * Operator commands (run from a terminal with the deployment's key). Paying workspaces get their
+ * plan from Polar (convex/billing.ts); these are for complimentary plans and goodwill credits:
  *   npx convex run plans:setPlan '{"wsId":"ws_…","plan":"pro"}'
  *   npx convex run plans:addCredits '{"wsId":"ws_…","credits":1000}'
  * Not callable from the app.

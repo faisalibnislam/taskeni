@@ -19,4 +19,7 @@ crons.interval("embed changed tasks and comments", { minutes: 2 }, internal.smar
 crons.cron("purge trash and files", "30 3 * * *", internal.platform.purge, {});
 crons.cron("prune webhook deliveries", "45 3 * * *", internal.webhooks.pruneDeliveries, {});
 
+// Billing safety net: re-read paying workspaces' subscriptions from Polar in case a webhook was missed.
+crons.cron("reconcile billing", "15 4 * * *", internal.billing.reconcile, {});
+
 export default crons;

@@ -41,6 +41,10 @@ type Env = {
   readonly GEMINI_MODEL: string | undefined;
   readonly GEMINI_MODEL_FAST: string | undefined;
   readonly INBOUND_EMAIL_DOMAIN: string | undefined;
+  readonly POLAR_ACCESS_TOKEN: string | undefined;
+  readonly POLAR_PRODUCTS: string | undefined;
+  readonly POLAR_SERVER: string | undefined;
+  readonly POLAR_WEBHOOK_SECRET: string | undefined;
   readonly RESEND_API_KEY: string | undefined;
   readonly RESEND_INBOUND_KEY: string | undefined;
   readonly RESEND_WEBHOOK_SECRET: string | undefined;

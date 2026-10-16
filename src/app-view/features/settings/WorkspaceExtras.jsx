@@ -39,7 +39,7 @@ function AiSection({ v }) {
             </Meta>
             <Meta style={{ marginTop: '4px' }}>
               Credits follow what each request costs; a quick helper uses a fraction of one, a long recap several. The allowance renews on the 1st.{' '}
-              <a href="https://taskeni.app/pricing" target="_blank" rel="noopener" style={{ color: 'var(--text-link, inherit)' }}>Plans and top-ups</a>
+              <button type="button" onClick={() => v.ctrl.go('/settings/billing')} style={{ padding: 0, border: 0, background: 'none', font: 'inherit', color: 'var(--text-link, inherit)', textDecoration: 'underline', cursor: 'pointer' }}>Plans and top-ups</button>
             </Meta>
           </div>
         ) : null}

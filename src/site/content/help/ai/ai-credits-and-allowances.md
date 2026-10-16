@@ -30,4 +30,4 @@ AI helpers stop until the allowance renews on the 1st, or until a top-up is adde
 ## Good to know
 
 - Only owners and admins see the numbers. Everyone sees a note when the month's credits are used up.
-- Pro and Business aren't on sale yet. See [Upgrading to Pro or Business](/help/plans-and-billing/upgrading).
+- Pro and Business include more credits per member, pooled across the workspace. See [Upgrading to Pro or Business](/help/plans-and-billing/upgrading).

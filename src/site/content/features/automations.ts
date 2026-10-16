@@ -13,7 +13,7 @@ const page: FeaturePage = {
   intro:
     "Automations are simple rules for one board: when something happens to a task, do up to three things. They cover the steps your team repeats a dozen times a week, and every run is written in the task's activity.",
   mock: "board",
-  plan: "Included on Pro and Business. Paid plans are coming soon; until then, email support@taskeni.app if your team needs automations.",
+  plan: "Included on Pro and Business. Pro comes with a 14-day free trial.",
   highlights: [
     { title: "One trigger, up to three actions", body: "Easy to read, easy to check, easy to turn off." },
     { title: "Six triggers, ten actions", body: "Moves, labels, completions, checklists, and due dates." },
@@ -57,7 +57,7 @@ const page: FeaturePage = {
   faq: [
     {
       q: "Which plans include automations?",
-      a: "Pro and Business. Paid plans aren't on sale yet; if your team needs automations before then, email [support@taskeni.app](mailto:support@taskeni.app). See [pricing](/pricing).",
+      a: "Pro and Business. Owners and admins can upgrade in Settings → Plan & billing, and Pro starts with a 14-day free trial. See [pricing](/pricing).",
     },
     {
       q: "How quickly does a due-date rule run?",

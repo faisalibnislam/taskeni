@@ -14,6 +14,7 @@ import { settledAtOf } from "./settled";
 import { assertGuestRoom, assertSeatFree } from "./plan";
 import { dropEmbedding, dropTaskEmbeddings, markDirty, requeueTask } from "./embed";
 import type { Role } from "../../src/shared/core";
+import { cancelBillingForDeletedWorkspace, scheduleSeatSync } from "./billing";
 
 /*
  * Task service: the one write path for the web app (sync.apply), the MCP server, the REST API,
@@ -229,6 +230,7 @@ async function applyMember(ctx: MutationCtx, me: Viewer, o: Op) {
     if (row.role === "owner") throw new ConvexError("The owner can't leave or be removed. Transfer ownership first.");
     if (!self && !isManager(myRole)) throw new ConvexError("Only the workspace owner or an admin can remove people.");
     await ctx.db.delete(row._id);
+    if (row.role !== "guest") await scheduleSeatSync(ctx, wsId);
     // Drop them from private boards in this workspace too.
     const boards = await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(500);
     for (const b of boards) {
@@ -241,7 +243,10 @@ async function applyMember(ctx: MutationCtx, me: Viewer, o: Op) {
   if (!row) return; // people join through invitations, never by a direct write
   if (row.role === "owner") return;
   if (!isManager(myRole)) throw new ConvexError("Only the workspace owner or an admin can change roles.");
-  if (row.role !== role) await ctx.db.patch(row._id, { role });
+  if (row.role !== role) {
+    await ctx.db.patch(row._id, { role });
+    if (row.role === "guest" || role === "guest") await scheduleSeatSync(ctx, wsId);
+  }
 }
 
 async function applyUser(ctx: MutationCtx, me: Viewer, o: Op) {
@@ -703,6 +708,7 @@ async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
 }
 
 export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
+  await cancelBillingForDeletedWorkspace(ctx, wsId);
   const boards = await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(500);
   for (const b of boards) {
     await deleteBoardContents(ctx, b.cid);

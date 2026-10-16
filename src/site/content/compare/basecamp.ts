@@ -67,7 +67,7 @@ const page: Compare = {
     },
   ],
   pricing: {
-    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, coming soon.",
+    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, with a 14-day Pro trial.",
     them: "Free (1 project, 5 users); Freelancer $25/mo (3 projects), Studio $59/mo (10), Pro $99/mo (25), Unlimited $299/mo billed yearly. No per-user fees.",
   },
   asOf: "October 2026",
@@ -106,7 +106,7 @@ const page: Compare = {
     },
     {
       q: "How much does Basecamp cost compared to Taskeni?",
-      a: "Basecamp charges a flat monthly price by active projects: $25 for 3, $59 for 10, $99 for 25, and $299 for unlimited, with no per-user fees. Taskeni is free for up to 10 members; Pro is $6 per member/month billed yearly and is coming soon. For a large team, Basecamp's flat price can be lower; for a small team with many projects, Taskeni can be. See [pricing](/pricing).",
+      a: "Basecamp charges a flat monthly price by active projects: $25 for 3, $59 for 10, $99 for 25, and $299 for unlimited, with no per-user fees. Taskeni is free for up to 10 members; Pro is $6 per member/month billed yearly, with a 14-day free trial. For a large team, Basecamp's flat price can be lower; for a small team with many projects, Taskeni can be. See [pricing](/pricing).",
     },
     {
       q: "Does Taskeni have built-in AI?",

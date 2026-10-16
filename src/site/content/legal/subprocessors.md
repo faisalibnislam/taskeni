@@ -1,10 +1,10 @@
 ---
 title: Subprocessors
 description: The providers that host and run Taskeni, what each one does, what data it handles, and where. Updated when the list changes.
-date: 2026-10-15
+date: 2026-10-16
 ---
 
-Last updated: October 15, 2026
+Last updated: October 16, 2026
 
 These are the companies that process personal data for us so we can run Taskeni. Each one handles only the data it needs for its job, under a contract that limits how it can use that data.
 
@@ -46,9 +46,9 @@ These are the companies that process personal data for us so we can run Taskeni.
 - **Data:** the push address your browser created, and the notification message. The message is encrypted so that only your browser can read it.
 - **Location:** depends on the browser maker, mostly the United States.
 
-## Coming with paid plans
+## Payments
 
-Paid plans will be sold through a payment provider acting as merchant of record. We'll add it to this list, with its purpose, data, and location, before paid plans go on sale.
+Paid plans and AI credit packs are sold through Polar (polar.sh), which acts as merchant of record. Polar is the seller for your purchase: it collects your payment and billing details, issues invoices and receipts, and handles sales tax and VAT under its own terms and privacy policy. When you start a checkout, we send Polar your name, your email address, the workspace it's for, the plan, and the number of members.
 
 ## Services you choose to connect
 

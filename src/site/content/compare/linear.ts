@@ -77,7 +77,7 @@ const page: Compare = {
     },
   ],
   pricing: {
-    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, coming soon.",
+    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, with a 14-day Pro trial.",
     them: "Free (unlimited members, 250 issues); Basic $10 and Business $16 per user/month billed yearly; Enterprise custom. Coding sessions and Loops use prepaid AI credits.",
   },
   asOf: "October 2026",
@@ -119,7 +119,7 @@ const page: Compare = {
     },
     {
       q: "How much does Linear cost compared to Taskeni?",
-      a: "Linear Basic is $10 and Business is $16 per user/month billed yearly, and its free plan allows 250 issues. Taskeni is free for up to 10 members with unlimited tasks; Pro ($6 per member/month billed yearly) and Business ($12) are coming soon. See [pricing](/pricing).",
+      a: "Linear Basic is $10 and Business is $16 per user/month billed yearly, and its free plan allows 250 issues. Taskeni is free for up to 10 members with unlimited tasks; Pro is $6 per member/month billed yearly, with a 14-day free trial, and Business is $12. See [pricing](/pricing).",
     },
     {
       q: "Does Taskeni have something like Linear's command menu?",

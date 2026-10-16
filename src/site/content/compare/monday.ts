@@ -65,7 +65,7 @@ const page: Compare = {
     },
   ],
   pricing: {
-    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, coming soon.",
+    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, with a 14-day Pro trial.",
     them: "Free for up to 2 seats; Basic $9, Standard $12, Pro $19 per seat/month billed yearly (monthly billing costs more); paid plans start at 3 seats; Enterprise custom.",
   },
   asOf: "October 2026",
@@ -104,7 +104,7 @@ const page: Compare = {
     },
     {
       q: "How much does monday.com cost compared to Taskeni?",
-      a: "monday.com Basic is $9, Standard $12, and Pro $19 per seat/month billed yearly, starting at 3 seats, and time tracking and dependencies are on Pro. Taskeni is free for up to 10 members with every view, time tracking, and dependencies. Pro ($6 per member/month billed yearly) adds automations, reports, and client share links, and is coming soon. See [pricing](/pricing).",
+      a: "monday.com Basic is $9, Standard $12, and Pro $19 per seat/month billed yearly, starting at 3 seats, and time tracking and dependencies are on Pro. Taskeni is free for up to 10 members with every view, time tracking, and dependencies. Pro ($6 per member/month billed yearly) adds automations, reports, and client share links, and comes with a 14-day free trial. See [pricing](/pricing).",
     },
     {
       q: "Can clients see progress without an account?",

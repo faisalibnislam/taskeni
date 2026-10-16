@@ -37,6 +37,22 @@ export function creditsFor(model: string, inputTokens: number, outputTokens: num
 /** Top-ups: credits sold in packs at cost + markup, after payment fees. */
 export const TOPUP = { credits: 1000, priceUsd: 4 };
 
+/** The packs on sale, all at the TOPUP rate (bigger packs pay the per-order fee once). */
+export const TOPUP_PACKS = [
+  { key: "credits_1000", credits: 1000, priceUsd: 4 },
+  { key: "credits_5000", credits: 5000, priceUsd: 20 },
+  { key: "credits_10000", credits: 10000, priceUsd: 40 },
+] as const;
+export type TopupPackKey = (typeof TOPUP_PACKS)[number]["key"];
+
+/* ───────── billing ───────── */
+
+export type BillingInterval = "month" | "year";
+/** Days of the Pro trial (card required; charged when it ends unless cancelled). Once per workspace. */
+export const TRIAL_DAYS = 14;
+/** Polar product keys: one seat-based product per paid plan and interval. */
+export const productKey = (plan: "pro" | "business", interval: BillingInterval) => `${plan}_${interval}` as const;
+
 /* ───────── plans ───────── */
 
 export type PlanId = "free" | "pro" | "business";
@@ -48,7 +64,7 @@ export type Plan = {
   /** USD per user per month; null for free. */
   priceYearly: number | null;
   priceMonthly: number | null;
-  available: boolean; // false = shown as "coming soon" (no billing yet)
+  available: boolean; // false = shown as "coming soon"
   memberLimit: number | null; // null = unlimited
   guestsPerBoard: number | null;
   /** Monthly AI credits: a pool per workspace, plus a pool per member. */
@@ -87,7 +103,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: "For growing teams that run their week in Taskeni.",
     priceYearly: 6,
     priceMonthly: 7.5,
-    available: false,
+    available: true,
     memberLimit: null,
     guestsPerBoard: null,
     aiCreditsPerWorkspace: 0,
@@ -109,7 +125,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tagline: "For teams that need more AI, control and support.",
     priceYearly: 12,
     priceMonthly: 15,
-    available: false,
+    available: true,
     memberLimit: null,
     guestsPerBoard: null,
     aiCreditsPerWorkspace: 0,
@@ -163,11 +179,15 @@ export const COSTS = {
   /** Free members per paying member, and what a Free member costs (no AI beyond the trial). */
   freeUsersPerPaid: 2,
   freeUserCost: 0.67,
-  /** Fixed monthly bills: Vercel Pro $20, Convex Professional $25, Resend Pro $20, Apple Developer $99/yr, domain. */
-  fixedMonthly: 74.5,
+  /** Fixed monthly bills: Vercel Pro $20, Convex Professional $25, Resend Pro $20, Apple Developer $99/yr, domain, Polar payouts $2. */
+  fixedMonthly: 76.5,
   paidUsersForFixed: 150,
-  /** Merchant of record (Paddle / Lemon Squeezy): ~5% + $0.50, ~7% with international and subscription surcharges. */
-  paymentFeeRate: 0.07,
+  /**
+   * Polar, merchant of record (polar.sh/docs/merchant-of-record/fees, Oct 2026), Starter plan:
+   * 5% + $0.50 a transaction, +1.5% on non-US cards, and Stripe's payout to Bangladesh
+   * (0.25% + 1% cross-border). Assumes every card is non-US.
+   */
+  paymentFeeRate: 0.0775,
   paymentFeePerInvoice: 0.5,
   usersPerInvoice: 6,
   /** Support time per Business member a month. */
@@ -209,6 +229,6 @@ export function markupAt(plan: Plan, price: number, months = 12) {
 }
 
 /** Top-up margin: price after fees against the Gemini cost of the credits. */
-export function topupMarkup() {
-  return (TOPUP.priceUsd * (1 - COSTS.paymentFeeRate) - COSTS.paymentFeePerInvoice) / (TOPUP.credits * CREDIT_USD) - 1;
+export function topupMarkup(pack: { credits: number; priceUsd: number } = TOPUP) {
+  return (pack.priceUsd * (1 - COSTS.paymentFeeRate) - COSTS.paymentFeePerInvoice) / (pack.credits * CREDIT_USD) - 1;
 }

@@ -78,7 +78,7 @@ Leadership, a client, or a partner agency usually needs to see progress but not 
 
 **Invite them as a guest** if they need to comment or approve. Guests see only the boards they're added to. On the Free plan each board can have 3 guests; Pro and Business have no limit.
 
-**Send a read-only share link** if they only need to look. On Pro and Business (coming soon), anyone who can edit a board can create a link that shows its lists and tasks as a board or a list, with titles, due dates, labels, checklist progress, and optionally assignee names. Comments, files, and time logs are never shown. Visitors don't sign in. Set the link to expire after 7, 30, or 90 days, check the view count to see whether it was opened, and revoke it after launch.
+**Send a read-only share link** if they only need to look. On Pro and Business, anyone who can edit a board can create a link that shows its lists and tasks as a board or a list, with titles, due dates, labels, checklist progress, and optionally assignee names. Comments, files, and time logs are never shown. Visitors don't sign in. Set the link to expire after 7, 30, or 90 days, check the view count to see whether it was opened, and revoke it after launch.
 
 A share link replaces the weekly "where are we?" email with a page that's always current.
 

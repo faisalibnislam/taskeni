@@ -62,7 +62,7 @@ const page: Compare = {
     },
   ],
   pricing: {
-    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, coming soon.",
+    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, with a 14-day Pro trial.",
     them: "Personal free for 2 users; Starter $10.99 and Advanced $24.99 per user/month billed yearly ($13.49 and $30.49 monthly); Enterprise custom. Seats are added in increments above 5 users.",
   },
   asOf: "October 2026",
@@ -110,7 +110,7 @@ const page: Compare = {
     },
     {
       q: "How much does Asana cost compared to Taskeni?",
-      a: "Asana Starter is $10.99 and Advanced is $24.99 per user/month billed yearly, and its free plan is for 2 users. Taskeni is free for up to 10 members with every view, custom fields, dependencies, and time tracking. Taskeni Pro ($6 per member/month billed yearly) adds automations, reports, and client share links, and is coming soon. See [pricing](/pricing).",
+      a: "Asana Starter is $10.99 and Advanced is $24.99 per user/month billed yearly, and its free plan is for 2 users. Taskeni is free for up to 10 members with every view, custom fields, dependencies, and time tracking. Taskeni Pro ($6 per member/month billed yearly) adds automations, reports, and client share links, and comes with a 14-day free trial. See [pricing](/pricing).",
     },
     {
       q: "Can I get my data back out of Taskeni later?",

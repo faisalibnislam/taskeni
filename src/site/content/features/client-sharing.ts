@@ -13,7 +13,7 @@ const page: FeaturePage = {
   intro:
     "Two ways to bring people outside the team in. A share link gives anyone a read-only view of one board. A guest invite lets a client or freelancer work on the boards you choose, and nothing else.",
   mock: "board",
-  plan: "Guests are on every plan (3 per board on Free, unlimited on Pro and Business). Share links are included on Pro and Business, which are coming soon.",
+  plan: "Guests are on every plan (3 per board on Free, unlimited on Pro and Business). Share links are included on Pro and Business. Pro comes with a 14-day free trial.",
   highlights: [
     { title: "Read-only links", body: "Anyone with the link sees a board's lists and tasks. No sign-in needed." },
     { title: "Expiry and revoke", body: "Links last 7, 30, or 90 days, or until you revoke them." },

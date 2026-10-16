@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CREDIT_USD, PLANS, PLAN_ORDER, TOPUP, type Plan } from "@/shared/plans";
+import { CREDIT_USD, PLANS, PLAN_ORDER, TOPUP, TOPUP_PACKS, TRIAL_DAYS, type Plan } from "@/shared/plans";
 import { ButtonLink, CtaBand, Divider, Faq, Icon, JsonLd, PageHeader, Section, SectionHead, SIGNUP, SUPPORT_EMAIL, T } from "@/site/ui";
 
 export const metadata: Metadata = {
@@ -33,8 +33,12 @@ function PlanCard({ plan }: { plan: Plan }) {
           {plan.priceYearly ? `Billed yearly, or ${money(plan.priceMonthly!)} month to month` : plan.memberLimit ? `Up to ${plan.memberLimit} members` : ""}
         </div>
       </div>
-      {plan.available ? (
+      {plan.available && plan.id === "free" ? (
         <a href={SIGNUP} className="site-btn site-btn-dark" style={{ width: "100%" }}>Start free</a>
+      ) : plan.available ? (
+        <a href={`${SIGNUP}?next=${encodeURIComponent("/settings/billing")}`} className={`site-btn ${dark ? "site-btn-light" : "site-btn-dark"}`} style={{ width: "100%" }}>
+          {plan.id === "pro" ? `Start ${TRIAL_DAYS}-day free trial` : `Choose ${plan.name}`}
+        </a>
       ) : (
         <a href={`/contact?topic=${plan.id}`} className={`site-btn ${dark ? "site-btn-light" : "site-btn-dark"}`} style={{ width: "100%" }}>Ask about {plan.name}</a>
       )}
@@ -98,9 +102,10 @@ const longRecap = 6;
 
 const FAQ = [
   { q: "Is the Free plan really free?", a: "Yes. Up to 10 members, unlimited boards and tasks, every view, and the integrations. No card needed, and there's no trial clock." },
-  { q: "When can I buy Pro or Business?", a: `Paid plans are coming soon. If your team needs more than 10 members or the Pro features now, email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}) and we'll sort it out.` },
+  { q: "How does billing work?", a: `Pro and Business are billed per member, monthly or yearly, and guests are free. When someone joins, the next bill adds them for the rest of the period; when someone leaves, you get the difference back as a credit. Change plans, cancel, or download invoices any time from Settings → Plan & billing. Payments are handled by Polar, our merchant of record, who also takes care of sales tax and VAT.` },
+  { q: "How does the Pro trial work?", a: `Pro starts with a ${TRIAL_DAYS}-day free trial, once per workspace. You add a card at checkout and nothing is charged until the trial ends; cancel before then and you pay nothing. Questions? Email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}).` },
   { q: "What are AI credits?", a: `AI helpers run on Google Gemini, and each request has a real cost. We measure it in credits: one credit is about $${CREDIT_USD} of model cost. A quick helper, like turning notes into tasks, uses a fraction of a credit; a long recap or an assistant request with lots of context uses several. The allowance renews on the 1st of each month.` },
-  { q: "What happens when we run out of AI credits?", a: `AI helpers pause until the 1st, and everything else keeps working. On paid plans an owner can add a top-up: ${fmt(TOPUP.credits)} credits for ${money(TOPUP.priceUsd)}, used after the monthly allowance, and they don't expire.` },
+  { q: "What happens when we run out of AI credits?", a: `AI helpers pause until the 1st, and everything else keeps working. An owner or admin can buy a top-up on any plan: ${TOPUP_PACKS.map((p) => `${fmt(p.credits)} credits for ${money(p.priceUsd)}`).join(", ")}. Top-ups are used after the monthly allowance, and they don't expire.` },
   { q: "Is AI on by default?", a: "No. AI helpers are off until a workspace owner or admin turns them on. While they're off, nothing from your workspace is sent to the model provider." },
   { q: "Do guests count as members?", a: "No. Guests see only the boards you add them to and don't count toward the Free plan's 10 members." },
   { q: "Can I leave with my data?", a: "Yes, on every plan. Export a workspace or your personal data whenever you like." },

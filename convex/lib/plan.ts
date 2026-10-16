@@ -4,8 +4,8 @@ import type { Doc } from "../_generated/dataModel";
 import { monthlyCredits, planOf, type Plan } from "../../src/shared/plans";
 
 /*
- * What a workspace's plan allows (src/shared/plans.ts). There's no billing yet: every workspace
- * is on Free unless the operator sets `plan` (convex/plans.ts).
+ * What a workspace's plan allows (src/shared/plans.ts). `plan` follows the workspace's Polar
+ * subscription (convex/billing.ts), or is set by the operator (convex/plans.ts); missing = Free.
  */
 
 export const monthKey = (at: number) => new Date(at).toISOString().slice(0, 7);
@@ -33,7 +33,7 @@ const FEATURE_NAMES: Record<PlanFeature, string> = {
 
 export function requireFeature(ws: Pick<Doc<"workspaces">, "plan"> | null | undefined, feature: PlanFeature) {
   const plan = planFor(ws);
-  if (!plan.features[feature]) throw new ConvexError(`${FEATURE_NAMES[feature]} ${feature === "automations" || feature === "reports" ? "are" : "is"} part of the Pro plan. This workspace is on ${plan.name}.`);
+  if (!plan.features[feature]) throw new ConvexError(`${FEATURE_NAMES[feature]} ${feature === "automations" || feature === "reports" ? "are" : "is"} part of the Pro plan. This workspace is on ${plan.name}; an owner or admin can upgrade in Settings → Plan & billing.`);
   return plan;
 }
 

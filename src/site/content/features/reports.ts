@@ -13,7 +13,7 @@ const page: FeaturePage = {
   intro:
     "Reports show cycle time, throughput, and the overdue trend for one board or the whole workspace, over the last 4, 12, or 26 weeks. They're built from the tasks you already track, so there's nothing extra to fill in.",
   mock: "home",
-  plan: "Included on Pro and Business. Paid plans are coming soon; until then, email support@taskeni.app if your team needs reports.",
+  plan: "Included on Pro and Business. Pro comes with a 14-day free trial.",
   highlights: [
     { title: "Cycle time", body: "Median and 85th percentile days from start to done." },
     { title: "Throughput", body: "Tasks completed per week." },
@@ -51,7 +51,7 @@ const page: FeaturePage = {
   faq: [
     {
       q: "Which plans include reports?",
-      a: "Pro and Business. Paid plans aren't on sale yet; if your team needs reports before then, email [support@taskeni.app](mailto:support@taskeni.app). See [pricing](/pricing).",
+      a: "Pro and Business. Owners and admins can upgrade in Settings → Plan & billing, and Pro starts with a 14-day free trial. See [pricing](/pricing).",
     },
     {
       q: "When does a task count as started?",

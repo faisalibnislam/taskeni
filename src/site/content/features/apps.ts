@@ -16,7 +16,7 @@ const page: FeaturePage = {
   highlights: [
     { title: "Install today", body: "Add Taskeni to your dock, Start menu, or Home Screen from the browser." },
     { title: "Push and badge", body: "Notifications and an unread count on the installed app's icon." },
-    { title: "Native apps coming soon", body: "iPhone, iPad, and Mac, with widgets, Siri, and a Today view." },
+    { title: "Native apps coming soon", body: "iPhone, iPad, and Mac, with a native Home, widgets, and Siri." },
     { title: "Same account, same data", body: "Everything stays in sync with the web app as you work." },
   ],
   sections: [
@@ -40,7 +40,7 @@ const page: FeaturePage = {
       title: "iPhone, iPad, and Mac apps (coming soon)",
       body: "The native apps are built and on their way to the App Store. They're designed for the moments you don't want to open a full board.",
       bullets: [
-        "A native **Today** view of what's due.",
+        "A native **Home** with what's overdue, due today, and due in the next 7 days, plus task details, your **Inbox**, and **search**.",
         "**Quick add** that works offline and syncs when you're back online.",
         "Home Screen **widgets**, **Siri and Shortcuts**, and the **Share sheet** to send a link or text into Taskeni.",
         "**Push notifications**, and a **Live Activity** for the running timer on iPhone.",

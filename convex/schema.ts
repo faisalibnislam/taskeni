@@ -88,13 +88,40 @@ export default defineSchema({
     taskSeq: v.number(),
     // AI helpers are off until an owner or admin turns them on (no workspace data leaves Convex before that).
     ai: v.optional(v.object({ enabled: v.boolean(), monthlyTokenCap: v.optional(v.number()) })), // monthlyTokenCap: unused since AI credits
-    // Plan (src/shared/plans.ts). Missing = free. Set by the operator until billing exists.
+    // Plan (src/shared/plans.ts). Missing = free. Follows the Polar subscription in `billing`;
+    // the operator can also set it (convex/plans.ts) for workspaces without one.
     plan: v.optional(v.string()),
+    // The workspace's Polar subscription, as last reported by Polar (webhook or refresh).
+    billing: v.optional(
+      v.object({
+        customerId: v.optional(v.string()),
+        subscriptionId: v.optional(v.string()),
+        productId: v.optional(v.string()),
+        plan: v.optional(v.string()), // pro | business, from the product
+        interval: v.optional(v.string()), // month | year
+        status: v.optional(v.string()), // Polar status: trialing, active, past_due, canceled, …
+        seats: v.optional(v.number()),
+        currentPeriodEnd: v.optional(v.number()),
+        cancelAtPeriodEnd: v.optional(v.boolean()),
+        trialEnd: v.optional(v.number()),
+        trialUsed: v.optional(v.boolean()),
+        pendingProductId: v.optional(v.string()), // a plan change scheduled for the next period
+        modifiedAt: v.optional(v.number()), // Polar's modified_at, so older events never overwrite newer ones
+        seatSyncAt: v.optional(v.number()), // a seat sync is scheduled
+      }),
+    ),
     // AI top-up credits bought on top of the plan's monthly allowance; used after the allowance.
     aiTopupCredits: v.optional(v.number()),
     // Integrations settings, keyed by kind. Secrets live in `integrations`, never here.
     githubAutoComplete: v.optional(v.boolean()),
   }).index("by_cid", ["cid"]),
+
+  // Billing events already applied (webhook deliveries, credited orders), so retries are no-ops.
+  billingEvents: defineTable({
+    key: v.string(), // "order:<checkout or order id>" / "refund:<order id>"
+    wsId: v.string(),
+    at: v.number(),
+  }).index("by_key", ["key"]),
 
   members: defineTable({
     wsId: v.string(),

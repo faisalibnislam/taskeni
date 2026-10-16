@@ -77,7 +77,7 @@ const page: FeaturePage = {
     },
     {
       q: "What does it cost for an agency?",
-      a: "Free covers up to 10 members, with 3 guests per board. Pro, coming soon, removes those limits and adds share links, automations, and reports for $6 per member a month billed yearly ($7.50 monthly). Until it launches, email [support@taskeni.app](mailto:support@taskeni.app) if you need Pro limits. See [pricing](/pricing).",
+      a: "Free covers up to 10 members, with 3 guests per board. Pro removes those limits and adds share links, automations, and reports for $6 per member a month billed yearly ($7.50 monthly). Guests are free, and Pro starts with a 14-day free trial. See [pricing](/pricing).",
     },
   ],
 };

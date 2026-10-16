@@ -86,7 +86,7 @@ export async function gate(ctx: QueryCtx, userId: Id<"users">, wsId: string, now
   const s = await scopeFor(ctx, userId, wsId);
   if (!aiConfigured()) throw new ConvexError("AI isn't set up on this server yet.");
   if (!s.ws.ai?.enabled) throw new ConvexError("AI helpers are off for this workspace. An owner or admin can turn them on in Settings → This workspace.");
-  if ((await aiBudget(ctx, s.ws, now)).left <= 0) throw new ConvexError("This workspace has used its AI credits for the month. An owner or admin can add a top-up, or the allowance renews on the 1st.");
+  if ((await aiBudget(ctx, s.ws, now)).left <= 0) throw new ConvexError("This workspace has used its AI credits for the month. An owner or admin can buy more in Settings → Plan & billing, or the allowance renews on the 1st.");
   return s;
 }
 

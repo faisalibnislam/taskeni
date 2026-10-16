@@ -12,7 +12,7 @@ const page: Compare = {
     "You want a task manager that works on day one, without designing databases and templates",
     "You track time against estimates (Notion has no built-in timer)",
     "You want workload, My tasks, reminders, and a weekly review built for tasks",
-    "You want automations, reports, and client share links on one plan at $6 per member (Pro, coming soon)",
+    "You want automations, reports, and client share links on one plan at $6 per member (Pro, billed yearly)",
     "You want AI helpers on every plan, metered in credits, rather than tied to a Business plan",
   ],
   chooseThem: [
@@ -61,7 +61,7 @@ const page: Compare = {
     },
   ],
   pricing: {
-    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, coming soon.",
+    taskeni: "Free for up to 10 members with every view; Pro $6 and Business $12 per member/month billed yearly, with a 14-day Pro trial.",
     them: "Free (limited blocks for teams of 2+); Plus $10 and Business $20 per member/month billed yearly; Enterprise custom. Custom Agents use Notion credits at $10 per 1,000.",
   },
   asOf: "October 2026",
@@ -103,7 +103,7 @@ const page: Compare = {
     },
     {
       q: "How much does Notion cost compared to Taskeni?",
-      a: "Notion Plus is $10 and Business is $20 per member/month billed yearly, and Notion's AI agent is included from Business. Taskeni is free for up to 10 members with every view; Pro ($6 per member/month billed yearly) and Business ($12) are coming soon, and AI on every plan uses metered credits. See [pricing](/pricing).",
+      a: "Notion Plus is $10 and Business is $20 per member/month billed yearly, and Notion's AI agent is included from Business. Taskeni is free for up to 10 members with every view; Pro is $6 per member/month billed yearly and Business is $12, and AI on every plan uses metered credits. See [pricing](/pricing).",
     },
     {
       q: "Can I use Taskeni and Notion together?",

@@ -35,7 +35,7 @@ status, dates, assignee, labels, priority, description). Workspace export is JSO
 | | Free | Pro | Business |
 |---|---|---|---|
 | Price | $0 | $6 per member/month billed yearly ($7.50 monthly) | $12 per member/month billed yearly ($15 monthly) |
-| Status | Available now | Coming soon | Coming soon |
+| Status | Available now | Available now (14-day free trial) | Available now (no trial) |
 | Members | Up to 10 (guests don't count) | Unlimited | Unlimited |
 | Guests | 3 per board | Unlimited | Unlimited |
 | AI credits | 100 per workspace per month (a trial) | 300 per member per month, pooled | 1,000 per member per month, pooled |
@@ -50,11 +50,22 @@ export) is on every plan, Free included.
 - **AI credits**: AI use is measured in credits that follow what each request actually costs the
   model provider. A quick helper (parse notes into tasks, a short catch-up) uses a fraction of a
   credit; a long recap or an assistant request with lots of context uses several. Allowances renew
-  on the 1st. **Top-ups**: 1,000 extra credits for $4, used after the monthly allowance, never
-  expire (coming with paid plans). Be open that AI is metered — never say "unlimited AI" or "we
+  on the 1st. **Top-ups**: packs of 1,000 credits for $4, 5,000 for $20, or 10,000 for $40, on any
+  plan, bought by owners and admins in Settings → Plan & billing; used after the monthly allowance,
+  never expire. Be open that AI is metered — never say "unlimited AI" or "we
   don't meter AI".
-- Paid plans aren't on sale yet. Until they are, teams that need Pro limits can email
-  support@taskeni.app. Don't invent launch dates, discounts, or trials.
+- Paid plans are on sale. Owners and admins upgrade in Settings → Plan & billing
+  (app.taskeni.app/settings/billing). Pro has a 14-day free trial, once per workspace: card
+  required at checkout, not charged until the trial ends, cancel before then to pay nothing.
+  Business has no trial. Don't invent discounts or other trials.
+- **Billing**: per member (guests are free). Someone who joins is added for the rest of the period
+  (prorated charge); someone who leaves comes back as a credit on the next bill. Upgrades (Pro to
+  Business, monthly to yearly) take effect now and charge the prorated difference; downgrades take
+  effect at the next renewal. Cancelling keeps the plan to the end of the paid period (or ends a
+  trial without charge), then the workspace moves to Free: boards and tasks stay, Pro features
+  pause, new members are limited to 10. Invoices, receipts, and card changes are under "Billing
+  details". Payments are handled by Polar (polar.sh), the merchant of record, which also handles
+  sales tax and VAT.
 
 ## Features that are new (describe exactly like this)
 
@@ -80,7 +91,8 @@ export) is on every plan, Free included.
   Apply; one Undo reverts the whole batch. It never deletes anything, never changes permissions or
   settings, and only sees what you can see.
 - **Apps**: iPhone, iPad, and Mac apps are built and **coming soon** (not in the App Store yet).
-  They include a native Today view, quick add (works offline), widgets, Siri and Shortcuts, the
+  They include a native Home (overdue, today, next 7 days), task details, Inbox, search, quick add
+  (works offline), widgets, Siri and Shortcuts, the
   Share sheet, push notifications, and a Live Activity for the running timer (iPhone); the Mac app
   adds a menu bar quick add with a global shortcut. Today you can install Taskeni from the browser
   as an app (PWA) on any device.
@@ -101,8 +113,8 @@ export) is on every plan, Free included.
 Taskeni is run by an independent developer (no personal name is published). Contact:
 support@taskeni.app. Governing law: Bangladesh. Data is hosted by Convex (database, files,
 functions; US region), Vercel (web app hosting), Resend (email), Google (Gemini AI, only when a
-workspace turns AI on), and Apple/Google push services for notifications. Payments, when they
-launch, through a merchant of record (Paddle or Lemon Squeezy) — say "our payment provider".
+workspace turns AI on), and Apple/Google push services for notifications. Payments go through
+Polar (polar.sh), the merchant of record and seller of record, which also handles sales tax and VAT.
 Analytics: Vercel Web Analytics, cookieless, no personal data. The app uses local storage for
 sign-in and preferences and no advertising or tracking cookies.
 

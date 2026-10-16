@@ -1,17 +1,17 @@
 ---
 title: Terms of Service
 description: The terms for using Taskeni: your account, your content, acceptable use, plans, AI features, and what we are and aren't responsible for.
-date: 2026-10-15
+date: 2026-10-16
 ---
 
-Last updated: October 15, 2026
+Last updated: October 16, 2026
 
 Plain-language summary first; the full terms follow.
 
 - Taskeni is run by an independent developer. Questions go to support@taskeni.app.
 - Your content stays yours. We use it only to run Taskeni for you.
 - Don't use Taskeni to break the law, harm people, or attack the service.
-- Taskeni is free today. Paid plans are coming and will be sold through our payment provider.
+- Taskeni has a Free plan. Paid plans renew automatically until you cancel, and are sold through Polar, our merchant of record.
 - AI helpers are optional and off until a workspace turns them on. AI output can be wrong, so review it before you apply it.
 - The Free plan has no uptime guarantee. You can export your data and delete your account at any time.
 - These terms are governed by the laws of Bangladesh.
@@ -68,16 +68,19 @@ If you break these rules, we may remove content or suspend access. When we reaso
 
 If you send us feedback or ideas, we may use them without any obligation to you.
 
-## 5. Plans and payments
+## 5. Paid plans and billing
 
-- Taskeni has a Free plan today. Pro and Business plans are coming soon and aren't on sale yet. See [pricing](https://taskeni.app/pricing) for what each plan includes.
-- When paid plans launch, they'll be sold through our payment provider, which acts as the merchant of record. That means the provider is the seller for your purchase. It takes the payment, issues invoices, and handles sales tax or VAT, and its own terms also apply to the purchase.
-- Paid plans will renew automatically, monthly or yearly, until you cancel. You can cancel at any time. Your plan stays active until the end of the period you've paid for.
-- Prices are per member. Guests don't count as members. You'll see the price before you buy.
-- If we change prices, we'll tell you at least 30 days before the new price applies to your next renewal.
-- AI use is measured in credits. Each plan includes a monthly allowance of AI credits that renews on the 1st of each month. Unused allowance doesn't carry over. Top-up credits, when they're available, are used after the monthly allowance and don't expire.
-- Refunds follow our payment provider's refund policy and the consumer laws that apply to you.
-- If a payment fails, we may limit paid features until it's sorted out.
+- Taskeni has a Free plan and two paid plans, Pro and Business. See [pricing](https://taskeni.app/pricing) for what each plan includes and costs. You'll see the price before you buy.
+- **Polar is the merchant of record.** Paid plans and AI credit packs are sold through Polar (polar.sh), which is the seller of record for your purchase. Polar takes the payment, issues invoices and receipts, and handles sales tax or VAT. Polar's own terms also apply to the purchase.
+- **Renewal.** Subscriptions renew automatically each month or each year, depending on what you chose, until you cancel.
+- **Per-member billing.** Paid plans are billed per member of the workspace. Guests don't count as members and are free. When someone joins, they're added for the rest of the current period and you're charged for that part. When someone leaves, the difference comes back as a credit on your next bill.
+- **Plan changes.** Upgrades, such as Pro to Business or monthly to yearly, take effect right away and you're charged the difference for the rest of the period. Downgrades take effect at your next renewal.
+- **Free trials.** Where a plan offers a free trial, checkout needs a card. You're charged when the trial ends unless you cancel before then. Each workspace can have one trial.
+- **Cancelling.** You can cancel at any time in Settings → Plan & billing. Cancelling takes effect at the end of the period you've paid for, and the workspace then moves to the Free plan. Your boards and tasks stay, but paid features stop and the Free plan's limits apply.
+- **Price changes.** We may change prices. We'll tell you at least 30 days before a new price applies to your next renewal.
+- **Refunds.** We don't refund partial periods, except where the law requires it. If you think you were charged by mistake, email support@taskeni.app and we'll look into it.
+- **AI credits.** AI use is measured in credits. Each plan includes a monthly allowance of AI credits that renews on the 1st of each month. Unused allowance doesn't carry over. Credits from AI credit packs are used after the monthly allowance, are non-refundable once used, and don't expire while the workspace exists.
+- **Failed payments.** If a payment fails, we may limit paid features until it's sorted out.
 
 ## 6. AI features
 

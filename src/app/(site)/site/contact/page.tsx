@@ -26,7 +26,7 @@ export default function ContactPage() {
               ["mail", "Email", <>Write to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> from anywhere.</>],
               ["book-open", "Help center", <>Step-by-step guides in the <a href="/help">help center</a>.</>],
               ["shield", "Security reports", <>See <a href="/security">Security</a> for responsible disclosure.</>],
-              ["star", "Pro and Business", <>Paid plans are coming soon. Pick the plan in the form and we&apos;ll get your team set up.</>],
+              ["star", "Pro and Business", <>Paid plans are on sale in Settings → Plan &amp; billing. For questions about Pro, Business, or a larger team, pick the plan in the form.</>],
             ].map(([icon, title, body]) => (
               <div key={String(title)} className="site-card" style={{ display: "flex", gap: 14 }}>
                 <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: "#F5F4E9", flex: "0 0 auto" }}><Icon name={String(icon)} size={16} color="#1B1A14" /></span>

@@ -7,6 +7,7 @@ import { webhook as githubWebhook } from "./github";
 import { events as slackEvents, interactivity as slackInteractivity, oauthCallback as slackOAuth } from "./slack";
 import { webhook as resendWebhook } from "./inbound";
 import { contact } from "./support";
+import { webhook as polarWebhook } from "./billing";
 
 const http = httpRouter();
 
@@ -29,6 +30,9 @@ http.route({ path: "/slack/interactivity", method: "POST", handler: slackInterac
 
 // The website's contact form (taskeni.app/contact).
 for (const method of ["POST", "OPTIONS"] as const) http.route({ path: "/contact", method, handler: contact });
+
+// Polar: subscriptions and AI top-up orders.
+http.route({ path: "/polar/events", method: "POST", handler: polarWebhook });
 
 // Resend: inbound email-to-task and delivery events.
 http.route({ path: "/resend/webhook", method: "POST", handler: resendWebhook });

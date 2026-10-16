@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { creditsFor, floorPrice, markupAt, MIN_MARKUP, PLANS, topupMarkup } from "./plans";
+import { creditsFor, floorPrice, markupAt, MIN_MARKUP, PLANS, TOPUP_PACKS, topupMarkup } from "./plans";
 
 describe("pricing keeps the minimum markup on cost", () => {
   for (const plan of [PLANS.pro, PLANS.business]) {
@@ -12,6 +12,11 @@ describe("pricing keeps the minimum markup on cost", () => {
   test("AI top-ups clear cost + markup after fees", () => {
     expect(topupMarkup()).toBeGreaterThanOrEqual(MIN_MARKUP);
   });
+  for (const pack of TOPUP_PACKS) {
+    test(`the ${pack.credits.toLocaleString("en-US")}-credit pack clears cost + markup after fees`, () => {
+      expect(topupMarkup(pack)).toBeGreaterThanOrEqual(MIN_MARKUP);
+    });
+  }
 });
 
 describe("AI credits follow real cost", () => {

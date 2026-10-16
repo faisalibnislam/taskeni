@@ -9,6 +9,7 @@ import { checkTotp, newSecret, otpauthUrl } from "./lib/totp";
 import { sha256Hex } from "./lib/random";
 import { deleteWorkspace } from "./sync";
 import { assertGuestRoom, assertSeatFree } from "./lib/plan";
+import { scheduleSeatSync } from "./lib/billing";
 
 /* ───────── two-step verification ───────── */
 
@@ -191,6 +192,7 @@ async function joinWorkspace(ctx: MutationCtx, userId: Id<"users">, inv: { _id: 
     const role = (["admin", "member", "guest"].includes(inv.role) ? inv.role : "member") as "admin" | "member" | "guest";
     if (ws) await assertSeatFree(ctx, ws, role);
     await ctx.db.insert("members", { wsId: inv.wsId, userId, role, joinedAt: Date.now() });
+    if (role !== "guest") await scheduleSeatSync(ctx, inv.wsId);
   }
   if (inv.boardId) {
     const board = await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", inv.boardId!)).unique();
@@ -273,6 +275,7 @@ export const deleteAccount = mutation({
         if (ws) await ctx.db.delete(ws._id);
       } else {
         await ctx.db.delete(m._id);
+        if (m.role !== "guest") await scheduleSeatSync(ctx, m.wsId);
         const boards = await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", m.wsId)).take(500);
         for (const b of boards) {
           if (b.memberIds.includes(me.userId)) await ctx.db.patch(b._id, { memberIds: b.memberIds.filter((x) => x !== me.userId) });
