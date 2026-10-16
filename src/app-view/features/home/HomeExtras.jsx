@@ -1,10 +1,10 @@
 /*
  * Home additions:
- *   - "Catch me up" (in the Every board at a glance header): a Keni AI briefing of what changed on my boards since I was last here (only when
+ *   - "Catch me up" (in the At a glance header): a Keni AI briefing of what changed on my boards since I was last here (only when
  *     Keni AI is on for the workspace); every line links to the tasks it's about.
  *   - "Every board at a glance" with the week's review folded in: done, overdue, started, and next
  *     week's due work, overall and per board, beside each board's last 14 days. Every number opens
- *     the tasks behind it. Copy as Markdown, or add a one-paragraph Keni AI summary.
+ *     the tasks behind it. Keni AI can add a one-paragraph summary.
  */
 import { useState } from 'react';
 import { useQuery } from 'convex/react';
@@ -106,7 +106,6 @@ function BoardRow({ b, week, show }) {
    last 14 days. Four rows show at once; the rest scroll inside the card, to its bottom edge. */
 function BoardsCard({ app, ai, bb }) {
   const S = app.S;
-  const cu = useCatchUp(app);
   const me = S.session.userId;
   const [open, setOpen] = useState(null);
   const [prose, setProse] = useState(null);
@@ -126,17 +125,6 @@ function BoardsCard({ app, ai, bb }) {
     }
     return lines.join('\n');
   };
-  const markdown = () => {
-    const out = [`## This week (${fmt(r.from)} – ${fmt(r.to)})`, '', `- Done: ${r.done.length}`, `- Overdue: ${r.slipped.length}`, `- Started: ${r.started.length}`, `- Due next week: ${r.next.length}`];
-    if (prose) out.push('', prose);
-    for (const b of r.byBoard) {
-      out.push('', `### ${S.boards[b.boardId] ? S.boards[b.boardId].name : 'Board'}`);
-      for (const t of b.done) out.push(`- [x] ${t.key} ${t.title}`);
-      for (const t of b.slipped) out.push(`- [ ] ${t.key} ${t.title} (was due ${fmt(t.dueDate)})`);
-      for (const t of b.next) out.push(`- ${t.key} ${t.title} — due ${fmt(t.dueDate)}`);
-    }
-    return out.join('\n') + '\n';
-  };
   const summarise = async () => {
     setBusy(true);
     try { setProse((await app.props.api.convex.action(api.ai.weeklyProse, { wsId: S.currentWorkspaceId, facts: facts() })).text); }
@@ -151,11 +139,8 @@ function BoardsCard({ app, ai, bb }) {
           <h2 style={h2}>Every board at a glance</h2>
           <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>This week {fmt(r.from)} – {fmt(r.to)} · lines show the last 14 days</span>
         </span>
-        <DS.Button variant="subtle" size="sm" iconLeft="copy" onClick={() => { navigator.clipboard?.writeText(markdown()); app.pushToast({ title: 'Copied as Markdown' }); }}>Copy</DS.Button>
         {ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
-        {ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={cu.busy} title={'What changed on your boards since ' + cu.sinceText} onClick={cu.run}>{cu.busy ? 'Keni AI is reading…' : cu.res ? 'Refresh catch-up' : 'Catch me up'}</DS.Button> : null}
       </div>
-      {ai ? <CatchUpResult app={app} cu={cu} /> : null}
       <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
         <Num n={r.done.length} label="Done" tone="success" onOpen={() => show('Done this week', r.done)} />
         <Num n={r.slipped.length} label="Overdue" hint="Due this week and not done in time" tone="danger" onOpen={() => show('Overdue this week', r.slipped)} />
@@ -200,12 +185,10 @@ function CatchUpResult({ app, cu }) {
   const S = app.S;
   if (!cu.res) return null;
   return (
-    <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }} aria-live="polite">
+    <div aria-live="polite">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <DS.Icon name="keni-ai" size={14} />
         <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)' }}>What changed since {cu.sinceText}</span>
-        <span style={{ flex: 1 }} />
-        <DS.IconButton icon="x" size="sm" label="Close catch-up" variant="subtle" onClick={cu.clear} />
       </div>
       {cu.res.points.length ? (
         <ul style={{ margin: '8px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, font: 'var(--type-body-sm)' }}>
@@ -500,5 +483,38 @@ export function BoardHealth({ v }) {
       </p>
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
     </div>
+  );
+}
+
+/* "Catch me up" in the At a glance header: asks Keni AI what changed on my boards since I was last
+   on Home, and shows the answer in a dialog (the card is too small to hold it). Only when Keni AI
+   is on for the workspace. */
+export function CatchUpButton({ v }) {
+  const app = v && v.ctrl;
+  const wsId = app && app.S.currentWorkspaceId;
+  const [hour] = useState(() => Math.floor(Date.now() / 3600e3) * 3600e3);
+  const ai = useQuery(api.ai.status, wsId ? { wsId, now: hour } : 'skip');
+  const [shown, setShown] = useState(false);
+  if (!app || !(ai && ai.configured && ai.enabled)) return null;
+  return <CatchUpInner app={app} shown={shown} setShown={setShown} />;
+}
+
+function CatchUpInner({ app, shown, setShown }) {
+  const cu = useCatchUp(app);
+  const run = async () => { setShown(true); if (!cu.res) await cu.run(); };
+  return (
+    <>
+      <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={cu.busy} title={'What changed on your boards since ' + cu.sinceText} onClick={run}>{cu.busy ? 'Keni AI is reading…' : 'Catch me up'}</DS.Button>
+      {shown && (cu.res || cu.busy) ? (
+        <DS.Dialog open title="Catch me up" width={560} onClose={() => setShown(false)}>
+          {cu.busy && !cu.res ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>Keni AI is reading what changed since {cu.sinceText}…</p> : <CatchUpResult app={app} cu={cu} />}
+          {cu.res ? (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+              <DS.Button variant="subtle" size="sm" iconLeft="keni-ai" disabled={cu.busy} onClick={cu.run}>{cu.busy ? 'Refreshing…' : 'Refresh'}</DS.Button>
+            </div>
+          ) : null}
+        </DS.Dialog>
+      ) : null}
+    </>
   );
 }

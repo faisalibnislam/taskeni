@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { HomeExtras, PeopleLoad, TeamBreakdown, BoardHealth } from '../features';
+import { HomeExtras, PeopleLoad, TeamBreakdown, BoardHealth, CatchUpButton } from '../features';
 
 export default function ScrHome({ v }) {
   return (
@@ -9,9 +9,12 @@ export default function ScrHome({ v }) {
                 <div style={{ display: "flex", flexDirection: "column", gap: "14px", marginBottom: "16px" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "stretch" }}>
                     <div style={{ flex: "1 1 270px", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px", padding: "12px 10px 10px", borderRadius: "8px", background: "var(--tk-hero)", border: "1px solid var(--tk-hero)" }}>
-                      <span style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", paddingLeft: "2px" }}>
-                        At a glance
-                      </span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px", minHeight: "28px", paddingLeft: "2px" }}>
+                        <span style={{ flex: "1", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)" }}>
+                          At a glance
+                        </span>
+                        <CatchUpButton v={v} />
+                      </div>
                       <button type="button" onClick={v.charts?.gauge?.onOpen} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", padding: "12px 10px 10px", border: "none", borderRadius: "7px", background: "transparent", color: "var(--text-primary)", cursor: "pointer", textAlign: "center" }}>
                         <span style={{ font: "var(--type-chip)", textTransform: "uppercase", background: "color-mix(in srgb, var(--surface-default) 40%, transparent)", borderRadius: "4px", padding: "5px 8px" }}>
                           Assigned to you
