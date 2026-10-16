@@ -24,7 +24,7 @@ export function BoardColumn({ title, count, accent = 'var(--sage-400)', children
       style={{
         display: 'flex', flexDirection: 'column', width: 'var(--board-column-width)', flex: '0 0 auto',
         maxHeight: '100%', padding: 10, borderRadius: 'var(--radius-2xl)',
-        background: isOver ? 'var(--melon-25)' : 'var(--surface-sunken)',
+        background: isOver ? 'var(--sage-150)' : 'var(--surface-sunken)',
         border: '1px solid ' + (isOver ? 'var(--border-accent)' : 'transparent'),
         transition: 'var(--transition-control)', ...style,
       }}

@@ -250,7 +250,7 @@ export default function ScrBoard({ v }) {
                     <Fragment key={col != null && typeof col === 'object' && (col.id ?? col.key) != null ? String(col.id ?? col.key) + ':' + i0 : i0}>
                       <section data-ctx={col.ctx} data-drop-list={col.id} style={{ position: "relative", display: "flex", flexDirection: "column", width: "var(--board-column-width)", flex: "0 0 auto", maxHeight: "100%", padding: "10px", borderRadius: "var(--radius-2xl)", background: "var(--tk-column)", transition: "var(--transition-control)" }}>
                         {col.isOver ? (
-                          <span style={{ position: "absolute", inset: "0", borderRadius: "var(--radius-2xl)", border: "1px solid var(--border-accent)", background: "var(--melon-25)", opacity: ".6", pointerEvents: "none" }} />
+                          <span style={{ position: "absolute", inset: "0", borderRadius: "var(--radius-2xl)", border: "1px solid var(--border-accent)", background: "var(--tk-hero)", opacity: ".55", pointerEvents: "none" }} />
                         ) : null}
                         {col.isListTarget ? (
                           <span style={{ position: "absolute", top: "6px", bottom: "6px", left: "-9px", width: "3px", borderRadius: "3px", background: "var(--accent-primary)" }} />
