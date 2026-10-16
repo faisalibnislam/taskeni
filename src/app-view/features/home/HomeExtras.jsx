@@ -70,21 +70,19 @@ function CountPill({ n, tone, label, onOpen }) {
   );
 }
 
-function BoardBars({ app, rows, people, person, show }) {
+function BoardBars({ app, rows, show }) {
   const S = app.S;
   const total = (b) => b.done.length + b.slipped.length + b.next.length;
   const sorted = rows.slice().sort((a, b) => b.slipped.length - a.slipped.length || b.next.length - a.next.length || b.done.length - a.done.length);
   const max = Math.max(1, ...rows.map(total));
   const name = (b) => (S.boards[b.boardId] ? S.boards[b.boardId].name : 'Board');
-  // Five boards show at once (5 rows of 32px, 4px apart); the rest scroll, with a fade until the end.
+  // Five boards show at once (5 rows of 32px, 4px apart); the rest scroll inside the list, which
+  // runs to the card's bottom edge (over the card's 18px padding) like the other scrolling panels.
   const scrolls = sorted.length > 5;
-  const [atEnd, setAtEnd] = useState(false);
-  const onScroll = (e) => { const el = e.currentTarget; setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 2); };
-  const fade = scrolls && !atEnd ? 'linear-gradient(to bottom, #000 calc(100% - 28px), transparent)' : undefined;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div className="tkscroll" onScroll={scrolls ? onScroll : undefined} tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Boards this week, ' + sorted.length + ' in all' : undefined}
-        style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: scrolls ? 176 : undefined, overflowY: scrolls ? 'auto' : undefined, scrollbarWidth: 'none', WebkitMaskImage: fade, maskImage: fade }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: scrolls ? -18 : 0 }}>
+      <div className="tkscroll" tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Boards this week, ' + sorted.length + ' in all' : undefined}
+        style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: scrolls ? 176 + 18 : undefined, paddingBottom: scrolls ? 18 : 0, overflowY: scrolls ? 'auto' : undefined, scrollbarWidth: 'none' }}>
       {sorted.map((b) => (
         <div key={b.boardId} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 220px) minmax(0, 1fr) auto', alignItems: 'center', gap: 14, padding: '5px 0' }}>
           <button type="button" onClick={() => show(name(b) + ' this week', b.done.concat(b.slipped, b.next))} style={{ border: 'none', background: 'none', padding: 0, textAlign: 'left', font: 'var(--type-body-sm)', color: 'var(--text-primary)', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(b)}</button>
@@ -98,24 +96,6 @@ function BoardBars({ app, rows, people, person, show }) {
           </div>
         </div>
       ))}
-      </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 16px', marginTop: 8, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
-        {PARTS.map(([k, label, fill]) => (
-          <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
-            <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: fill }} />{label[0].toUpperCase() + label.slice(1)}
-          </span>
-        ))}
-        <span style={{ flex: 1 }} />
-        {people.map((p) => (
-          <span key={p.userId} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <button type="button" onClick={() => show(person(p.userId) + ' this week', p.done.concat(p.slipped, p.next))} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', background: 'none', padding: 0, cursor: 'pointer', font: 'var(--type-label-sm)', color: 'var(--text-primary)' }}>
-              <DS.Avatar name={person(p.userId)} color={S.users[p.userId] ? S.users[p.userId].color : 'gray'} src={S.users[p.userId] ? S.users[p.userId].avatar : null} size="xs" />
-              {person(p.userId).split(' ')[0]}
-            </button>
-            <CountPill n={p.done.length} tone="success" label={'done by ' + person(p.userId)} onOpen={() => show(person(p.userId) + ' · done', p.done)} />
-            <CountPill n={p.slipped.length} tone="danger" label={'overdue for ' + person(p.userId)} onOpen={() => show(person(p.userId) + ' · overdue', p.slipped)} />
-          </span>
-        ))}
       </div>
     </div>
   );
@@ -160,7 +140,6 @@ function WeekCard({ app, ai }) {
     catch (err) { app.pushToast({ tone: 'error', title: "Couldn't write the summary", description: errorText(err) }); }
     finally { setBusy(false); }
   };
-  const person = (id) => (id === 'unassigned' ? 'Unassigned' : S.users[id] ? S.users[id].name : 'Someone');
   return (
     <section style={card} aria-label="This week">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -183,7 +162,7 @@ function WeekCard({ app, ai }) {
             <Num n={r.next.length} label="Due next week" tone="warning" onOpen={() => show('Due next week', r.next)} />
           </div>
           {prose ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{prose} <span style={{ color: 'var(--text-tertiary)' }}>(by Keni AI)</span></p> : null}
-          {r.byBoard.length ? <BoardBars app={app} rows={r.byBoard} people={r.byPerson} person={person} show={show} /> : null}
+          {r.byBoard.length ? <BoardBars app={app} rows={r.byBoard} show={show} /> : null}
         </div>
       ) : null}
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
