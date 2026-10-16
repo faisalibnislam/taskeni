@@ -68,9 +68,10 @@ export function IconButton({
       {loading ? <Spinner size={s.icon} /> : <Icon name={icon} size={s.icon} />}
       {badge != null ? (
         <span style={{
-          position: 'absolute', top: -3, right: -3, minWidth: 15, height: 15, padding: '0 4px',
+          position: 'absolute', top: -4, right: -4, minWidth: 17, height: 17, padding: '0 4px', boxSizing: 'border-box',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           borderRadius: 'var(--radius-pill)', background: 'var(--accent-primary)', color: 'var(--text-inverse)',
-          font: 'var(--weight-medium) var(--text-3xs)/15px var(--font-core)', textAlign: 'center',
+          font: 'var(--weight-medium) var(--text-3xs)/1 var(--font-core)', fontVariantNumeric: 'tabular-nums',
           border: '1.5px solid var(--surface-default)',
         }}>{badge}</span>
       ) : null}
