@@ -135,7 +135,7 @@ export default function ScrHome({ v }) {
                           <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "4px" }}>
                             {(v.due?.focus?.upNext || []).map((t, i0) => (
                               <Fragment key={t != null && typeof t === 'object' && (t.id ?? t.key) != null ? String(t.id ?? t.key) + ':' + i0 : i0}>
-                                <button data-ctx={t.ctx} type="button" onClick={t.onJump} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "9px 10px", border: "none", borderRadius: "6px", background: "var(--surface-page)", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkh9"}>
+                                <button data-ctx={t.ctx} type="button" onClick={t.onJump} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "9px 10px", border: "none", borderRadius: "6px", background: "var(--tk-row)", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkh9"}>
                                   <span style={{ flex: "0 0 auto", width: "8px", height: "8px", borderRadius: "50%", background: t.ink }} />
                                   <span style={{ flex: "1", minWidth: "0", font: "400 13px/1.2 var(--font-core)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                     {t.title}
@@ -153,7 +153,7 @@ export default function ScrHome({ v }) {
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px", flex: "1", minHeight: "0", overflowY: "auto", marginRight: "-20px", paddingRight: "20px", paddingBottom: "20px" }} className={"tkscroll"}>
                           {(v.due?.tickets || []).map((t, i0) => (
                             <Fragment key={t != null && typeof t === 'object' && (t.id ?? t.key) != null ? String(t.id ?? t.key) + ':' + i0 : i0}>
-                              <div data-ctx={t.ctx} style={{ flex: "0 0 auto", display: "flex", alignItems: "stretch", borderRadius: "7px", background: "var(--surface-page)", overflow: "hidden" }}>
+                              <div data-ctx={t.ctx} style={{ flex: "0 0 auto", display: "flex", alignItems: "stretch", borderRadius: "7px", background: "var(--tk-row)", overflow: "hidden" }}>
                                 <button type="button" onClick={t.onOpen} style={{ flex: "0 0 58px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "3px", padding: "8px 0", border: "none", background: t.fill, color: "#1B1A14", cursor: "pointer" }}>
                                   {t.day ? (
                                     <span style={{ font: "300 24px/1 var(--font-core)", letterSpacing: "-.04em" }}>
@@ -205,7 +205,7 @@ export default function ScrHome({ v }) {
                       <div style={{ display: "flex", flexDirection: "column", gap: "12px", flex: "1", minHeight: "0", marginTop: "12px", paddingBottom: "20px", overflowY: "auto", marginRight: "-20px", paddingRight: "20px" }} className={"tkscroll"}>
                         {(v.bb?.boards || []).map((b, i0) => (
                           <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i0 : i0}>
-                            <button data-ctx={b.ctx} type="button" onClick={b.onOpen} style={{ display: "flex", flexDirection: "column", gap: "10px", flex: "0 0 auto", width: "100%", padding: "12px", border: "none", borderRadius: "7px", background: "color-mix(in srgb, var(--surface-page) 50%, var(--surface-default))", cursor: "pointer", textAlign: "left" }} className={"tkhb"}>
+                            <button data-ctx={b.ctx} type="button" onClick={b.onOpen} style={{ display: "flex", flexDirection: "column", gap: "10px", flex: "0 0 auto", width: "100%", padding: "12px", border: "none", borderRadius: "7px", background: "var(--tk-row)", cursor: "pointer", textAlign: "left" }} className={"tkhb"}>
                               <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "12px", width: "100%" }}>
                                 <span style={{ flex: "1", minWidth: "0", font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                   {b.name}
@@ -367,7 +367,7 @@ export default function ScrHome({ v }) {
                       </div>
                       <DS.IconButton icon="arrow-right" label="Open all boards" variant="subtle" size="sm" onClick={v.ov?.onBoards} />
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "4px", maxHeight: "340px", overflowY: "auto", marginRight: "-20px", paddingRight: "20px", paddingBottom: "16px" }} className={"tkscroll"}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px", maxHeight: "340px", overflowY: "auto", margin: "0 -20px 0 -8px", padding: "0 20px 16px 8px" }} className={"tkscroll"}>
                       {(v.ov?.boards || []).map((b, i0) => (
                         <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i0 : i0}>
                           <button data-ctx={b.ctx} type="button" onClick={b.onOpen} title={b.tileTitle} style={{ flex: "0 0 auto", display: "grid", gridTemplateColumns: "minmax(110px, 160px) minmax(0, 1fr)", alignItems: "center", gap: "12px", padding: "7px 8px", margin: "0 -8px", border: "none", borderRadius: "6px", background: "none", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkhc"}>
@@ -489,7 +489,7 @@ export default function ScrHome({ v }) {
                         <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "292px", overflowY: "auto", paddingBottom: "30px" }} className={"tkscroll"}>
                           {(sec.boards || []).map((b, i1) => (
                             <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i1 : i1}>
-                              <button data-ctx={b.ctx} type="button" onClick={b.onOpen} style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flex: "0 0 auto", padding: "14px", border: "none", borderRadius: "7px", background: "var(--surface-page)", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkhd"}>
+                              <button data-ctx={b.ctx} type="button" onClick={b.onOpen} style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flex: "0 0 auto", padding: "14px", border: "none", borderRadius: "7px", background: "var(--tk-row)", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkhd"}>
                                 <span style={{ position: "absolute", left: "0", top: "0", bottom: "0", width: b.pct, background: b.fill ? `light-dark(${b.fill}, color-mix(in srgb, ${b.fill} 28%, var(--surface-page)))` : undefined }} />
                                 <span style={{ position: "relative", minWidth: "0", display: "flex", flexDirection: "column", gap: "4px" }}>
                                   <span style={{ font: "500 14px/1.2 var(--font-core)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>

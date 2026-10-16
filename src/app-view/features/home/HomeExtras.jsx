@@ -193,7 +193,7 @@ function CatchUpResult({ app, cu }) {
   const S = app.S;
   if (!cu.res) return null;
   return (
-    <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 'var(--radius-2xl)', background: 'var(--surface-page)' }} aria-live="polite">
+    <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }} aria-live="polite">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <DS.Icon name="keni-ai" size={14} />
         <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)' }}>What changed since {cu.sinceText}</span>
