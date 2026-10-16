@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { HomeExtras } from '../features';
+import { HomeExtras, PeopleLoad } from '../features';
 
 export default function ScrHome({ v }) {
   return (
@@ -185,58 +185,6 @@ export default function ScrHome({ v }) {
                         </div>
                       ) : null}
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", flex: "2 1 400px", minWidth: "0", maxHeight: "460px", overflow: "hidden", padding: "18px 20px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "4px" }}>
-                        <span style={{ flex: "1", minWidth: "0" }}>
-                          <span style={{ display: "block", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)" }}>
-                            Every board at a glance
-                          </span>
-                          <span style={{ display: "block", font: "var(--type-meta)", color: "var(--text-tertiary)", marginTop: "3px" }}>
-                            {v.bb?.subtitle}
-                          </span>
-                        </span>
-                      </div>
-                      {v.bb?.empty ? (
-                        <div style={{ font: "var(--type-body-sm)", color: "var(--text-tertiary)", marginTop: "12px" }}>
-                          No boards yet. Create one and its tasks show up here.
-                        </div>
-                      ) : null}
-                      <div style={{ display: "flex", flexDirection: "column", gap: "12px", flex: "1", minHeight: "0", marginTop: "12px", paddingBottom: "20px", overflowY: "auto", marginRight: "-20px", paddingRight: "20px" }} className={"tkscroll"}>
-                        {(v.bb?.boards || []).map((b, i0) => (
-                          <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i0 : i0}>
-                            <button data-ctx={b.ctx} type="button" onClick={b.onOpen} style={{ display: "flex", flexDirection: "column", gap: "10px", flex: "0 0 auto", width: "100%", padding: "12px", border: "none", borderRadius: "7px", background: "var(--tk-row)", cursor: "pointer", textAlign: "left" }} className={"tkhb"}>
-                              <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "12px", width: "100%" }}>
-                                <span style={{ flex: "1", minWidth: "0", font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                  {b.name}
-                                </span>
-                                <span style={{ flex: "0 0 auto", font: "var(--type-label-sm)", color: "var(--text-tertiary)", whiteSpace: "nowrap" }}>
-                                  {b.total} · {b.pctLabel} done
-                                </span>
-                              </span>
-                              <span style={{ display: "flex", gap: "10px", width: "100%" }}>
-                                {(b.charts || []).map((c, i1) => (
-                                  <Fragment key={c != null && typeof c === 'object' && (c.id ?? c.key) != null ? String(c.id ?? c.key) + ':' + i1 : i1}>
-                                    <span style={{ flex: "1 1 0", minWidth: "0" }}>
-                                      <span style={{ display: "block", font: "var(--weight-medium) var(--text-sm)/1 var(--font-core)", color: c.numColor, marginBottom: "5px" }}>
-                                        {c.value}{" "}
-                                        <span style={{ fontWeight: "400", color: "var(--text-secondary)" }}>
-                                          {c.label}
-                                        </span>
-                                      </span>
-                                      <svg viewBox="0 0 76 30" preserveAspectRatio="none" style={{ display: "block", width: "100%", height: "30px", overflow: "visible" }}>
-                                        <line x1="0" y1="29" x2="76" y2="29" style={{ stroke: "color-mix(in srgb, var(--text-primary) 18%, transparent)" }} vectorEffect="non-scaling-stroke" />
-                                        <path d={c.area} style={{ fill: c.color }} opacity="0.22" />
-                                        <path d={c.line} fill="none" style={{ stroke: c.color }} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                                      </svg>
-                                    </span>
-                                  </Fragment>
-                                ))}
-                              </span>
-                            </button>
-                          </Fragment>
-                        ))}
-                      </div>
-                    </div>
                   </div>
                   <HomeExtras v={v} />
                 </div>
@@ -300,15 +248,27 @@ export default function ScrHome({ v }) {
                             open per board
                           </span>
                         </div>
-                        <div style={{ display: "flex", alignItems: "flex-end", gap: "3px", height: "26px" }}>
-                          {(v.ov?.comp?.boardSpark || []).map((sp, i0) => (
-                            <Fragment key={sp != null && typeof sp === 'object' && (sp.id ?? sp.key) != null ? String(sp.id ?? sp.key) + ':' + i0 : i0}>
-                              <span title={sp.title} style={{ flex: "1", minWidth: "0", height: sp.h, borderRadius: "2px", background: sp.color }} />
+                        <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+                          {(v.ov?.comp?.busiest || []).map((bz, i0) => (
+                            <Fragment key={i0}>
+                              <button type="button" onClick={bz.onOpen} title={bz.title} className={"tkhr"} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.5fr) minmax(36px, 1fr) auto", alignItems: "center", gap: "8px", margin: "0 -4px", padding: "1px 4px", border: "none", borderRadius: "var(--radius-sm)", background: "transparent", cursor: "pointer", textAlign: "left" }}>
+                                <span style={{ font: "var(--type-meta)", color: "var(--text-secondary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                  {bz.name}
+                                </span>
+                                <span style={{ height: "6px", borderRadius: "3px", background: "var(--surface-page)", overflow: "hidden" }}>
+                                  <span style={{ display: "block", width: bz.w, height: "100%", borderRadius: "3px", background: "var(--state-info)" }} />
+                                </span>
+                                <span style={{ font: "var(--type-meta)", color: "var(--text-primary)", fontVariantNumeric: "tabular-nums", minWidth: "44px", textAlign: "right" }}>
+                                  {bz.open} open
+                                </span>
+                              </button>
                             </Fragment>
                           ))}
-                        </div>
-                        <div style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", marginTop: "7px" }}>
-                          {v.ov?.comp?.avgHint}
+                          {v.ov?.comp?.busiestNote ? (
+                            <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", marginTop: "2px" }}>
+                              {v.ov?.comp?.busiestNote}
+                            </span>
+                          ) : null}
                         </div>
                       </div>
                       <div>
@@ -359,59 +319,6 @@ export default function ScrHome({ v }) {
                     <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", flexWrap: "wrap", marginBottom: "14px" }}>
                       <div style={{ flex: "1", minWidth: "160px" }}>
                         <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
-                          By board
-                        </h2>
-                        <p style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", margin: "4px 0 0" }}>
-                          {v.ov?.avgNote}
-                        </p>
-                      </div>
-                      <DS.IconButton icon="arrow-right" label="Open all boards" variant="subtle" size="sm" onClick={v.ov?.onBoards} />
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "4px", maxHeight: "340px", overflowY: "auto", margin: "0 -20px 0 -8px", padding: "0 20px 16px 8px" }} className={"tkscroll"}>
-                      {(v.ov?.boards || []).map((b, i0) => (
-                        <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i0 : i0}>
-                          <button data-ctx={b.ctx} type="button" onClick={b.onOpen} title={b.tileTitle} style={{ flex: "0 0 auto", display: "grid", gridTemplateColumns: "minmax(110px, 160px) minmax(0, 1fr)", alignItems: "center", gap: "12px", padding: "7px 8px", margin: "0 -8px", border: "none", borderRadius: "6px", background: "none", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkhc"}>
-                            <span style={{ display: "flex", flexDirection: "column", gap: "3px", minWidth: "0" }}>
-                              <span style={{ font: "500 13px/1.2 var(--font-core)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                {b.name}
-                              </span>
-                              <span style={{ font: "var(--type-chip)", color: "var(--text-secondary)", textTransform: "uppercase" }}>
-                                {b.totalLabel} · {b.pctLabel}
-                              </span>
-                            </span>
-                            <span style={{ display: "flex", flexWrap: "wrap", gap: "3px" }}>
-                              {(b.dots || []).map((d, i1) => (
-                                <Fragment key={d != null && typeof d === 'object' && (d.id ?? d.key) != null ? String(d.id ?? d.key) + ':' + i1 : i1}>
-                                  <span style={{ width: "14px", height: "14px", borderRadius: "3px", background: d.c }} />
-                                </Fragment>
-                              ))}
-                            </span>
-                          </button>
-                        </Fragment>
-                      ))}
-                    </div>
-                    <div style={{ display: "flex", gap: "14px", paddingBottom: "18px", font: "400 11.5px/1 var(--font-core)", color: "var(--text-secondary)" }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                        <span style={{ width: "8px", height: "8px", borderRadius: "2px", background: "var(--state-success)" }} />
-                        Done
-                      </span>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                        <span style={{ width: "8px", height: "8px", borderRadius: "2px", background: "var(--state-info)" }} />
-                        Open
-                      </span>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                        <span style={{ width: "8px", height: "8px", borderRadius: "2px", background: "var(--state-danger)" }} />
-                        Overdue
-                      </span>
-                      <span style={{ marginLeft: "auto" }}>
-                        1 square = 1 task
-                      </span>
-                    </div>
-                  </section>
-                  <section style={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: "18px 20px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-                    <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", flexWrap: "wrap", marginBottom: "14px" }}>
-                      <div style={{ flex: "1", minWidth: "160px" }}>
-                        <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                           By person
                         </h2>
                         <p style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", margin: "4px 0 0" }}>
@@ -419,51 +326,8 @@ export default function ScrHome({ v }) {
                         </p>
                       </div>
                     </div>
-                    <div style={{ flex: "1", minHeight: "0", display: "flex", flexDirection: "column", width: "100%", paddingBottom: "20px" }}>
-                      <div style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "minmax(0, 1fr)", alignItems: "stretch", gap: "10px", flex: "1", minHeight: "186px", paddingBottom: "6px", borderBottom: "1px solid var(--border-subtle)" }}>
-                        {(v.ov?.people || []).map((p, i0) => (
-                          <Fragment key={p != null && typeof p === 'object' && (p.id ?? p.key) != null ? String(p.id ?? p.key) + ':' + i0 : i0}>
-                            <div title={`${p.name ?? ''} · ${p.done ?? ''} done · ${p.open ?? ''} open · ${p.overdue ?? ''} overdue`} style={{ minWidth: "0", display: "flex", flexDirection: "column", alignItems: "stretch", gap: "2px" }}>
-                              <span style={{ flex: p.fSpace, minHeight: "15px", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: "4px", font: "400 11px/1 var(--font-core)" }}>
-                                {p.total}
-                              </span>
-                              <span style={{ flex: p.fOver, borderRadius: "4px", background: "var(--state-danger)" }} />
-                              <span style={{ flex: p.fOpen, borderRadius: "4px", background: "var(--state-info)" }} />
-                              <span style={{ flex: p.fDone, borderRadius: "4px", background: "var(--state-success)" }} />
-                            </div>
-                          </Fragment>
-                        ))}
-                      </div>
-                      <div style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "minmax(0, 1fr)", gap: "10px", marginTop: "8px" }}>
-                        {(v.ov?.people || []).map((p, i0) => (
-                          <Fragment key={p != null && typeof p === 'object' && (p.id ?? p.key) != null ? String(p.id ?? p.key) + ':' + i0 : i0}>
-                            <span style={{ minWidth: "0", display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
-                              <DS.Avatar name={p.name} src={p.src} color={p.color} size="sm" />
-                              <span style={{ maxWidth: "100%", font: "400 11px/1 var(--font-core)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                {p.first}
-                              </span>
-                            </span>
-                          </Fragment>
-                        ))}
-                      </div>
-                      <div style={{ display: "flex", gap: "14px", marginTop: "12px", font: "400 11.5px/1 var(--font-core)", color: "var(--text-secondary)" }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                          <span style={{ width: "8px", height: "8px", borderRadius: "2px", background: "var(--state-success)" }} />
-                          Done
-                        </span>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                          <span style={{ width: "8px", height: "8px", borderRadius: "2px", background: "var(--state-info)" }} />
-                          Open
-                        </span>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                          <span style={{ width: "8px", height: "8px", borderRadius: "2px", background: "var(--state-danger)" }} />
-                          Overdue
-                        </span>
-                      </div>
-                    </div>
+                    <PeopleLoad v={v} />
                   </section>
-                </div>
-                <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))" }}>
                   {(v.home?.sections || []).map((sec, i0) => (
                     <Fragment key={sec != null && typeof sec === 'object' && (sec.id ?? sec.key) != null ? String(sec.id ?? sec.key) + ':' + i0 : i0}>
                       <section style={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: "18px 18px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>

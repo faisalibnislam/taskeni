@@ -1,10 +1,10 @@
 /*
  * Home additions:
- *   - "Catch me up" (in the This week header): a Keni AI briefing of what changed on my boards since I was last here (only when
+ *   - "Catch me up" (in the Every board at a glance header): a Keni AI briefing of what changed on my boards since I was last here (only when
  *     Keni AI is on for the workspace); every line links to the tasks it's about.
- *   - "This week" (Friday review): done, overdue, started, and next week's due work, per board and
- *     per person, built from the store. Every number opens the tasks behind it. Copy as Markdown,
- *     or add a one-paragraph Keni AI summary.
+ *   - "Every board at a glance" with the week's review folded in: done, overdue, started, and next
+ *     week's due work, overall and per board, beside each board's last 14 days. Every number opens
+ *     the tasks behind it. Copy as Markdown, or add a one-paragraph Keni AI summary.
  */
 import { useState } from 'react';
 import { useQuery } from 'convex/react';
@@ -53,68 +53,71 @@ function Num({ n, label, hint, onOpen, tone }) {
   );
 }
 
-/* This week, by board: one stacked bar per board (done, overdue, due next week), scaled to the
-   busiest board and sorted so the boards that need attention come first. Every segment, pill and
-   name opens its tasks. The counts sit beside the bar as text, so nothing depends on colour alone. */
+/* What each board did this week, as small tinted chips (only the non-zero ones). Each opens its tasks. */
 const PARTS = [
-  ['done', 'done', 'var(--state-success)', 'success'],
-  ['slipped', 'overdue', 'var(--state-danger)', 'danger'],
-  ['next', 'due next week', 'var(--state-warning)', 'warning'],
+  ['done', 'done', 'success'],
+  ['slipped', 'overdue', 'danger'],
+  ['next', 'due next week', 'warning'],
 ];
 
-function CountPill({ n, tone, label, onOpen }) {
-  const t = n ? TONES[tone] : null;
+function WeekChip({ n, tone, label, title, onOpen }) {
+  const t = TONES[tone];
   return (
-    <button type="button" disabled={!n} onClick={onOpen} aria-label={n + ' ' + label} title={n + ' ' + label}
-      style={{ minWidth: 26, height: 22, padding: '0 7px', borderRadius: 'var(--radius-md)', border: 'none', background: t ? t[1] : 'var(--surface-page)', color: t ? t[0] : 'var(--text-tertiary)', font: 'var(--weight-medium) var(--text-xs)/1 var(--font-core)', fontVariantNumeric: 'tabular-nums', cursor: n ? 'pointer' : 'default' }}>{n}</button>
+    <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(); }} title={title}
+      style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 'var(--radius-md)', border: 'none', background: t[1], color: t[0], font: 'var(--type-label-sm)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+      <span style={{ fontWeight: 'var(--weight-medium)' }}>{n}</span>&nbsp;{label}
+    </button>
   );
 }
 
-function BoardBars({ app, rows, show }) {
-  const S = app.S;
-  const total = (b) => b.done.length + b.slipped.length + b.next.length;
-  const sorted = rows.slice().sort((a, b) => b.slipped.length - a.slipped.length || b.next.length - a.next.length || b.done.length - a.done.length);
-  const max = Math.max(1, ...rows.map(total));
-  const name = (b) => (S.boards[b.boardId] ? S.boards[b.boardId].name : 'Board');
-  // Five boards show at once (5 rows of 32px, 4px apart); the rest scroll inside the list, which
-  // runs to the card's bottom edge (over the card's 18px padding) like the other scrolling panels.
-  const scrolls = sorted.length > 5;
+/* One row per board: its name, this week's chips, its size, and its 14-day done / open / overdue lines. */
+function BoardRow({ b, week, show }) {
+  const parts = week ? PARTS.filter(([k]) => week[k].length) : [];
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: scrolls ? -18 : 0 }}>
-      <div className="tkscroll" tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Boards this week, ' + sorted.length + ' in all' : undefined}
-        style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: scrolls ? 176 + 18 : undefined, paddingBottom: scrolls ? 18 : 0, overflowY: scrolls ? 'auto' : undefined, scrollbarWidth: 'none' }}>
-      {sorted.map((b) => (
-        <div key={b.boardId} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 220px) minmax(0, 1fr) auto', alignItems: 'center', gap: 14, padding: '5px 0' }}>
-          <button type="button" onClick={() => show(name(b) + ' this week', b.done.concat(b.slipped, b.next))} style={{ border: 'none', background: 'none', padding: 0, textAlign: 'left', font: 'var(--type-body-sm)', color: 'var(--text-primary)', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(b)}</button>
-          <div style={{ display: 'flex', height: 10, borderRadius: 3, overflow: 'hidden', background: 'var(--surface-page)' }} aria-hidden="true">
-            {PARTS.map(([k, label, fill]) => (b[k].length ? (
-              <span key={k} onClick={() => show(name(b) + ' · ' + label, b[k])} title={b[k].length + ' ' + label} style={{ width: (b[k].length / max) * 100 + '%', background: fill, cursor: 'pointer' }} />
-            ) : null))}
-          </div>
-          <div style={{ display: 'flex', gap: 4 }}>
-            {PARTS.map(([k, label, , tone]) => <CountPill key={k} n={b[k].length} tone={tone} label={label + ' on ' + name(b)} onOpen={() => show(name(b) + ' · ' + label, b[k])} />)}
-          </div>
-        </div>
-      ))}
-      </div>
+    <div data-ctx={b.ctx} onClick={b.onOpen} className="tkhb" style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: '0 0 auto', padding: 12, borderRadius: 7, background: 'var(--tk-row)', cursor: 'pointer' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', width: '100%' }}>
+        <button type="button" onClick={(e) => { e.stopPropagation(); b.onOpen(); }} style={{ flex: '1 1 160px', minWidth: 0, padding: 0, border: 'none', background: 'none', textAlign: 'left', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer' }}>{b.name}</button>
+        {parts.length ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>This week</span> : null}
+        {parts.map(([k, label, tone]) => (
+          <WeekChip key={k} n={week[k].length} tone={tone} label={label} title={'Show ' + week[k].length + ' ' + label + ' on ' + b.name + ' this week'} onOpen={() => show(b.name + ' · ' + label + ' this week', week[k])} />
+        ))}
+        <span style={{ flex: '0 0 auto', marginLeft: 6, font: 'var(--type-label-sm)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{b.total} · {b.pctLabel} done</span>
+      </span>
+      <span style={{ display: 'flex', gap: 10, width: '100%' }}>
+        {(b.charts || []).map((c, i) => (
+          <span key={i} style={{ flex: '1 1 0', minWidth: 0 }}>
+            <span style={{ display: 'block', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: c.numColor, marginBottom: 5 }}>
+              {c.value} <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>{c.label}</span>
+            </span>
+            <svg viewBox="0 0 76 30" preserveAspectRatio="none" aria-hidden="true" style={{ display: 'block', width: '100%', height: 30, overflow: 'visible' }}>
+              <line x1="0" y1="29" x2="76" y2="29" style={{ stroke: 'color-mix(in srgb, var(--text-primary) 18%, transparent)' }} vectorEffect="non-scaling-stroke" />
+              <path d={c.area} style={{ fill: c.color }} opacity="0.22" />
+              <path d={c.line} fill="none" style={{ stroke: c.color }} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            </svg>
+          </span>
+        ))}
+      </span>
     </div>
   );
 }
 
-function WeekCard({ app, ai }) {
+/* Every board at a glance, with this week's review folded in: the week's totals as tiles, an
+   optional Keni AI summary and catch-up, then one row per board carrying both its week and its
+   last 14 days. Four rows show at once; the rest scroll inside the card, to its bottom edge. */
+function BoardsCard({ app, ai, bb }) {
   const S = app.S;
   const cu = useCatchUp(app);
   const me = S.session.userId;
   const [open, setOpen] = useState(null);
   const [prose, setProse] = useState(null);
   const [busy, setBusy] = useState(false);
-  const dow = new Date(S.demoDate + 'T12:00:00').getDay();
-  const [expanded, setExpanded] = useState(dow === 5 || dow === 6 || dow === 0 || dow === 1);
   const tasks = app.T.visibleTasks(S, me);
   const firstListIds = new Set(Object.values(S.boards).map((b) => b.listOrder[0]).filter(Boolean));
   const r = weeklyReview(tasks, { today: S.demoDate, firstListIds });
   const fmt = (iso) => app.T.fmtShort(iso);
   const show = (title, list) => setOpen({ title, tasks: list });
+  const byBoard = new Map(r.byBoard.map((w) => [w.boardId, w]));
+  const rows = bb.boards || [];
   const facts = () => {
     const lines = [`Week ${fmt(r.from)}–${fmt(r.to)}. Done: ${r.done.length}. Overdue: ${r.slipped.length}. Started: ${r.started.length}. Created: ${r.created.length}. Due next week: ${r.next.length}.`];
     for (const b of r.byBoard) {
@@ -140,31 +143,35 @@ function WeekCard({ app, ai }) {
     catch (err) { app.pushToast({ tone: 'error', title: "Couldn't write the summary", description: errorText(err) }); }
     finally { setBusy(false); }
   };
+  const scrolls = rows.length > 4;
   return (
-    <section style={card} aria-label="This week">
+    <section style={card} aria-label="Every board at a glance">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <h2 style={h2}>This week</h2>
-        <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{fmt(r.from)} – {fmt(r.to)}</span>
-        <span style={{ flex: 1 }} />
-        {expanded ? <DS.Button variant="subtle" size="sm" iconLeft="copy" onClick={() => { navigator.clipboard?.writeText(markdown()); app.pushToast({ title: 'Copied as Markdown' }); }}>Copy</DS.Button> : null}
-        {expanded && ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
+        <span style={{ flex: '1 1 260px', minWidth: 0 }}>
+          <h2 style={h2}>Every board at a glance</h2>
+          <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>This week {fmt(r.from)} – {fmt(r.to)} · lines show the last 14 days</span>
+        </span>
+        <DS.Button variant="subtle" size="sm" iconLeft="copy" onClick={() => { navigator.clipboard?.writeText(markdown()); app.pushToast({ title: 'Copied as Markdown' }); }}>Copy</DS.Button>
+        {ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
         {ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={cu.busy} title={'What changed on your boards since ' + cu.sinceText} onClick={cu.run}>{cu.busy ? 'Keni AI is reading…' : cu.res ? 'Refresh catch-up' : 'Catch me up'}</DS.Button> : null}
-        <DS.Button variant="subtle" size="sm" iconRight={expanded ? 'chevron-up' : 'chevron-down'} onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide' : 'Show review'}</DS.Button>
       </div>
       {ai ? <CatchUpResult app={app} cu={cu} /> : null}
-      {expanded ? (
-        <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
-            <Num n={r.done.length} label="Done" tone="success" onOpen={() => show('Done this week', r.done)} />
-            <Num n={r.slipped.length} label="Overdue" hint="Due this week and not done in time" tone="danger" onOpen={() => show('Overdue this week', r.slipped)} />
-            <Num n={r.started.length} label="Started" tone="info" onOpen={() => show('Started this week', r.started)} />
-            <Num n={r.created.length} label="New" onOpen={() => show('Created this week', r.created)} />
-            <Num n={r.next.length} label="Due next week" tone="warning" onOpen={() => show('Due next week', r.next)} />
-          </div>
-          {prose ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{prose} <span style={{ color: 'var(--text-tertiary)' }}>(by Keni AI)</span></p> : null}
-          {r.byBoard.length ? <BoardBars app={app} rows={r.byBoard} show={show} /> : null}
+      <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
+        <Num n={r.done.length} label="Done" tone="success" onOpen={() => show('Done this week', r.done)} />
+        <Num n={r.slipped.length} label="Overdue" hint="Due this week and not done in time" tone="danger" onOpen={() => show('Overdue this week', r.slipped)} />
+        <Num n={r.started.length} label="Started" tone="info" onOpen={() => show('Started this week', r.started)} />
+        <Num n={r.created.length} label="New" onOpen={() => show('Created this week', r.created)} />
+        <Num n={r.next.length} label="Due next week" tone="warning" onOpen={() => show('Due next week', r.next)} />
+      </div>
+      {prose ? <p style={{ margin: '14px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{prose} <span style={{ color: 'var(--text-tertiary)' }}>(by Keni AI)</span></p> : null}
+      {bb.empty ? (
+        <p style={{ margin: '14px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No boards yet. Create one and its tasks show up here.</p>
+      ) : (
+        <div className="tkscroll" tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Boards, ' + rows.length + ' in all' : undefined}
+          style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14, maxHeight: scrolls ? 4 * 104 + 3 * 12 + 18 : undefined, overflowY: scrolls ? 'auto' : undefined, paddingBottom: scrolls ? 18 : 0, marginBottom: scrolls ? -18 : 0 }}>
+          {rows.map((b) => <BoardRow key={b.id || b.ctx} b={b} week={byBoard.get(b.id)} show={show} />)}
         </div>
-      ) : null}
+      )}
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
     </section>
   );
@@ -224,8 +231,87 @@ export function HomeExtras({ v }) {
   if (!app) return null;
   const aiOn = !!(ai && ai.configured && ai.enabled);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <WeekCard app={app} ai={aiOn} />
+    <BoardsCard app={app} ai={aiOn} bb={(v && v.bb) || { boards: [] }} />
+  );
+}
+
+/* By person, built to scale from 2 people to 200: one row per person (avatar, name, a bar split
+   into overdue / open / done against the busiest person, and the counts as text), sorted so the
+   people who need help come first, with search and sort above; about seven rows show at once and the rest scroll inside the card, to its bottom edge. */
+const LOAD_SORTS = [
+  { value: 'overdue', label: 'Most overdue' },
+  { value: 'open', label: 'Most open' },
+  { value: 'done', label: 'Most done' },
+  { value: 'name', label: 'Name' },
+];
+const SEG = [
+  ['overdue', 'var(--state-danger)', 'Overdue'],
+  ['onTrack', 'var(--state-info)', 'Open'],
+  ['done', 'var(--state-success)', 'Done'],
+];
+
+export function PeopleLoad({ v }) {
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState('overdue');
+  const all = (v && v.ov && v.ov.people) || [];
+  const needle = q.trim().toLowerCase();
+  const words = needle.split(/\s+/).filter(Boolean);
+  const list = all
+    .filter((p) => { const hay = (p.name + ' ' + (p.role || '')).toLowerCase(); return words.every((w) => hay.includes(w)); })
+    .slice()
+    .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name)
+      : sort === 'open' ? b.open - a.open || b.overdue - a.overdue
+      : sort === 'done' ? b.done - a.done || a.name.localeCompare(b.name)
+      : b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name)));
+  const max = Math.max(1, ...all.map((p) => p.open + p.done));
+  const scrolls = list.length > 7;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, paddingBottom: scrolls ? 0 : 20 }}>
+      {all.length ? (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <DS.SearchField size="sm" value={q} placeholder={'Search ' + all.length + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
+          </div>
+          <div style={{ width: 150, flex: '0 0 auto' }}>
+            <DS.Select size="sm" value={sort} options={LOAD_SORTS} onChange={setSort} />
+          </div>
+        </div>
+      ) : null}
+      <div style={{ display: 'flex', gap: 14, marginBottom: 8, font: '400 11.5px/1 var(--font-core)', color: 'var(--text-secondary)' }}>
+        {SEG.map(([k, color, label]) => (
+          <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: color }} />{label}
+          </span>
+        ))}
+        <span style={{ marginLeft: 'auto', color: 'var(--text-tertiary)' }}>{needle ? list.length + ' of ' + all.length : all.length + (all.length === 1 ? ' person' : ' people')}</span>
+      </div>
+      <div className="tkscroll" tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'People, ' + list.length + ' in all' : undefined}
+        style={{ display: 'flex', flexDirection: 'column', maxHeight: scrolls ? 7 * 44 + 20 : undefined, overflowY: scrolls ? 'auto' : undefined, paddingBottom: scrolls ? 20 : 0 }}>
+        {list.map((p) => {
+          const parts = { overdue: p.overdue, onTrack: Math.max(0, p.open - p.overdue), done: p.done };
+          const total = p.open + p.done;
+          return (
+            <div key={p.id || p.name} title={p.name + ' · ' + p.overdue + ' overdue · ' + p.open + ' open · ' + p.done + ' done'}
+              style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 190px) minmax(60px, 1fr) auto', alignItems: 'center', gap: 12, minHeight: 44, borderTop: '1px solid var(--border-subtle)' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                <DS.Avatar name={p.name} src={p.src} color={p.color} size="sm" />
+                <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+                  {p.role ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.role}</span> : null}
+                </span>
+              </span>
+              <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 10, borderRadius: 3, overflow: 'hidden', background: 'var(--surface-page)' }}>
+                {total ? SEG.map(([k, color]) => (parts[k] ? <span key={k} style={{ width: (parts[k] / max) * 100 + '%', background: color, borderRadius: 2 }} /> : null)) : null}
+              </span>
+              <span style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', font: 'var(--type-meta)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', minWidth: 132 }}>
+                <span style={{ color: p.overdue ? 'var(--text-danger)' : 'var(--text-tertiary)' }}><b style={{ fontWeight: 'var(--weight-medium)' }}>{p.overdue}</b> overdue</span>
+                <span style={{ color: 'var(--text-secondary)' }}><b style={{ fontWeight: 'var(--weight-medium)', color: 'var(--text-primary)' }}>{p.open}</b> open</span>
+              </span>
+            </div>
+          );
+        })}
+        {!list.length ? <p style={{ margin: '10px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{all.length ? 'No one matches “' + q.trim() + '”.' : 'No one on this workspace yet.'}</p> : null}
+      </div>
     </div>
   );
 }

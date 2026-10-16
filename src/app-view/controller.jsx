@@ -2978,7 +2978,6 @@ export default class TaskeniApp extends React.Component {
           { icon: 'calendar', label: 'Due in 7 days', value: upcoming.length, unit: 'tasks', hint: 'Through ' + T.fmtShort(T.addDays(S.demoDate, 7)), onOpen: () => this.go('/my') },
         ],
         sections: [
-          { title: 'Recent boards', count: recent.length, boards: recent.map((b, ri) => { const bt = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived); const bp = bt.length ? Math.round(bt.filter((t) => t.done).length / bt.length * 100) : 0; return { ctx: 'board:' + b.id, pct: bp + '%', fill: [PALETTE.yellow, PALETTE.blue, PALETTE.green, PALETTE.coral][ri % 4], name: b.name, icon: b.icon || 'columns-3', meta: boardMeta(b), members: b.memberIds.map((id) => this.member(id)).filter(Boolean), onOpen: () => this.go('/b/' + b.id) }; }), tasks: [], activity: [], hasMore: true, moreLabel: 'All boards', onMore: () => this.go('/boards'), empty: !recent.length, emptyIcon: 'columns-3', emptyTitle: 'No boards yet', emptyBody: 'Create your first board to start adding tasks.' },
           { title: 'Team activity', count: acts.length, boards: [], tasks: [], activity: acts.slice(0, 20).map(({ a, t }) => { const u = S.users[a.userId] || { name: 'Someone', color: 'gray' }; const tx = (a.text || '').toLowerCase(); const k = /complet|marked .*done|checked/.test(tx) ? ['check', PALETTE.green] : /comment|replied|mention/.test(tx) ? ['message-square', PALETTE.blue] : /moved/.test(tx) ? ['arrow-right', PALETTE.yellow] : /creat|added/.test(tx) ? ['plus', PALETTE.lavender] : /overdue|due/.test(tx) ? ['calendar', PALETTE.coral] : ['pencil', PALETTE.muted]; return { ctx: 'task:' + t.id, name: u.name, first: (u.name || '').split(' ')[0], color: u.color, src: u.avatar || null, text: a.text, target: t.title, board: ((S.boards[t.boardId] || {}).name || ''), icon: k[0], iconBg: k[1], when: T.relTime(a.at, this.nowMs()), onOpen: () => this.openTask(t) }; }), hasMore: acts.length > 0, moreLabel: 'See all', onMore: () => this.go('/activity'), empty: !acts.length, emptyIcon: 'inbox', emptyTitle: 'No activity yet', emptyBody: 'Comments, moves, and edits show up here as your team works.' },
         ],
       };
@@ -3008,7 +3007,7 @@ export default class TaskeniApp extends React.Component {
         bh: this.sortHeads('ovBS', ['name', 'pct', 'open', 'done', 'overdue']),
         ph: this.sortHeads('ovPS', ['name', 'load', 'open', 'done', 'overdue']),
         avgNote: 'Average ' + avgOpen.toFixed(1) + ' open per board',
-        loadNote: 'Open · done · overdue',
+        loadNote: 'Who has the most overdue and open work',
         comp: (() => {
           const laterN = Math.max(0, allOpen.length - allOverdue.length - allSoon.length);
           const total = all.length || 1;
@@ -3023,7 +3022,7 @@ export default class TaskeniApp extends React.Component {
           };
           const riskN = allOverdue.length + allSoon.length;
           const boardOpen = boards.map((bd) => ({
-            name: bd.name,
+            id: bd.id, name: bd.name,
             open: Object.values(S.tasks).filter((t) => t.boardId === bd.id && !t.archived && !t.done).length,
           }));
           const peak = Math.max(1, ...boardOpen.map((x) => x.open));
@@ -3042,6 +3041,12 @@ export default class TaskeniApp extends React.Component {
             ].filter((sg) => sg.value > 0),
             avgValue: avgOpen.toFixed(1),
             avgHint: boards.length ? 'Busiest: ' + boardOpen.slice().sort((x, y) => y.open - x.open)[0].name : 'No boards yet',
+            // The three boards with the most open work, as labelled bars against the busiest one.
+            busiest: boardOpen.slice().sort((x, y) => y.open - x.open).slice(0, 3).map((x) => ({
+              name: x.name, open: x.open, w: Math.max(4, Math.round((x.open / peak) * 100)) + '%',
+              title: 'Open ' + x.name + ' · ' + x.open + ' open', onOpen: () => this.go('/b/' + x.id),
+            })),
+            busiestNote: boards.length > 3 ? 'Top 3 of ' + boards.length + ' boards' : '',
             boardSpark: boardOpen.map((x) => ({
               title: x.name + ' · ' + x.open + ' open',
               h: Math.max(14, Math.round((x.open / peak) * 100)) + '%',
@@ -3097,7 +3102,7 @@ export default class TaskeniApp extends React.Component {
           };
         })),
         people: this.sortRows('ovPS', people.map((p) => ({
-          name: p.name, role: p.role, color: p.color, src: p.src, loadN: p.open + p.done,
+          id: p.id, name: p.name, role: p.role, color: p.color, src: p.src, loadN: p.open + p.done,
           first: p.name.split(' ')[0], total: p.open + p.done,
           fOver: p.overdue + ' 1 0px', fOpen: Math.max(0, p.open - p.overdue) + ' 1 0px', fDone: p.done + ' 1 0px', fSpace: (peopleMax - p.open - p.done) + ' 1 0px',
           open: p.open, done: p.done, overdue: p.overdue,
@@ -3164,7 +3169,7 @@ export default class TaskeniApp extends React.Component {
           const d = r.done[SPAN - 1];
           return {
             rowBorder: i < bbRows.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-            ctx: 'board:' + r.b.id, name: r.b.name,
+            id: r.b.id, ctx: 'board:' + r.b.id, name: r.b.name,
             total: r.total + (r.total === 1 ? ' task' : ' tasks'),
             pctLabel: (r.total ? Math.round((d / r.total) * 100) : 0) + '%',
             onOpen: () => this.go('/b/' + r.b.id),
