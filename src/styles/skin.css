@@ -194,12 +194,6 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
     --surface-hover: rgba(30, 33, 32, .09); --border-subtle: rgba(30, 33, 32, .14);
   }
 }
-/* Sidebar shadow at 40% of the card shadow (same size, 60% fainter), in both themes. */
-.tk-sidebar { --shadow-card: 0 10px 30px rgba(30, 33, 32, .028); }
-:root[data-theme="dark"] .tk-sidebar { --shadow-card: 0 0 0 1px rgba(238, 242, 239, .024), 0 10px 30px rgba(0, 0, 0, .168); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tk-sidebar { --shadow-card: 0 0 0 1px rgba(238, 242, 239, .024), 0 10px 30px rgba(0, 0, 0, .168); }
-}
 
 /* Rows inside white cards (Home lists, board glance, recent boards): halfway between the page and the card. */
 :root { --tk-row: #F7F8F7; }
