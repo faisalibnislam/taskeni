@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { HomeExtras, PeopleLoad, TeamBreakdown } from '../features';
+import { HomeExtras, PeopleLoad, TeamBreakdown, BoardHealth } from '../features';
 
 export default function ScrHome({ v }) {
   return (
@@ -239,6 +239,7 @@ export default function ScrHome({ v }) {
                       ))}
                     </div>
                     <TeamBreakdown v={v} />
+                    <BoardHealth v={v} />
                   </div>
                 </div>
                 <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", marginBottom: "20px" }}>

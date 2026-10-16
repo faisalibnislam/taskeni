@@ -268,12 +268,12 @@ export function PeopleLoad({ v }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, paddingBottom: scrolls ? 0 : 20 }}>
       {all.length ? (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <DS.SearchField size="sm" value={q} placeholder={'Search ' + all.length + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
+            <DS.SearchField value={q} placeholder={'Search ' + all.length + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} />
           </div>
-          <div style={{ width: 150, flex: '0 0 auto' }}>
-            <DS.Select size="sm" value={sort} options={LOAD_SORTS} onChange={setSort} />
+          <div style={{ width: 160, flex: '0 0 auto' }}>
+            <DS.Select value={sort} options={LOAD_SORTS} onChange={setSort} />
           </div>
         </div>
       ) : null}
@@ -387,5 +387,118 @@ export function TeamBreakdown({ v }) {
       </div>
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
     </>
+  );
+}
+
+/* Board health, in the open: every board gets a status (On track, Needs attention, At risk) and
+   the plain facts that earned it, so anyone can see why a board is doing well or badly. The rules:
+     At risk         — 40%+ of its open work is overdue (2+ tasks), or 3+ overdue with nothing done in 14 days
+     Needs attention — anything overdue, open work but nothing done in 14 days, or most open work unassigned
+     On track        — everything else (a board with no open work reads "All done")
+   Going well and Needs help show four boards each; "Show all" lists every board, worst first. */
+const HEALTH = {
+  risk: { label: 'At risk', ink: 'var(--text-danger)', bg: 'var(--surface-danger-subtle)', rank: 0 },
+  attention: { label: 'Needs attention', ink: 'var(--text-warning)', bg: 'var(--surface-warning-subtle)', rank: 1 },
+  good: { label: 'On track', ink: 'var(--text-success)', bg: 'var(--surface-success-subtle)', rank: 2 },
+};
+
+function boardHealth(app) {
+  const S = app.S, T = app.T, today = S.demoDate;
+  const me = S.session.userId;
+  const since = new Date(T.addDays(today, -13) + 'T00:00:00').getTime();
+  const tasks = T.visibleTasks(S, me).filter((t) => !t.archived);
+  return T.visibleBoards(S, me).filter((b) => !b.archived).map((b) => {
+    const all = tasks.filter((t) => t.boardId === b.id);
+    const open = all.filter((t) => !t.done);
+    const overdue = open.filter((t) => t.dueDate && t.dueDate < today);
+    const doneRecent = all.filter((t) => t.done && (t.completedAt || 0) >= since);
+    const unassigned = open.filter((t) => !(t.assigneeIds || []).length);
+    const pct = all.length ? Math.round(((all.length - open.length) / all.length) * 100) : 0;
+    const share = open.length ? overdue.length / open.length : 0;
+    const status = (overdue.length >= 2 && share >= 0.4) || (overdue.length >= 3 && !doneRecent.length) ? 'risk'
+      : overdue.length || (open.length && !doneRecent.length) || (open.length >= 3 && unassigned.length / open.length > 0.5) ? 'attention' : 'good';
+    const why = [];
+    if (overdue.length) why.push(overdue.length + ' of ' + open.length + ' open ' + (overdue.length === 1 ? 'is' : 'are') + ' overdue');
+    if (doneRecent.length) why.push(doneRecent.length + ' done in 14 days');
+    else if (open.length) why.push('nothing done in 14 days');
+    if (unassigned.length && open.length >= 3 && unassigned.length / open.length > 0.5) why.push(unassigned.length + ' open with no one assigned');
+    if (!open.length) why.push(all.length ? 'all ' + all.length + ' tasks done' : 'no tasks yet');
+    else if (!overdue.length) why.push('nothing overdue');
+    const score = doneRecent.length * 2 - overdue.length * 3 - unassigned.length + pct / 25;
+    return { b, status, why, pct, open: open.length, overdue, doneRecent, score };
+  });
+}
+
+function HealthRow({ h, onOpen, show }) {
+  const st = HEALTH[h.status];
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: '1px solid var(--border-subtle)' }}>
+      <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <button type="button" data-ctx={'board:' + h.b.id} onClick={() => onOpen(h.b.id)} style={{ minWidth: 0, padding: 0, border: 'none', background: 'none', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', textAlign: 'left' }}>{h.b.name}</button>
+          <span style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: st.bg, color: st.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{h.open ? st.label : 'All done'}</span>
+        </span>
+        <span style={{ font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
+          {h.why.map((w, i) => (
+            <span key={i}>{i ? ' · ' : ''}{/ (is|are) overdue$/.test(w) ? <button type="button" onClick={() => show(h.b.name + ' · overdue', h.overdue)} style={{ padding: 0, border: 'none', background: 'none', font: 'inherit', color: 'var(--text-danger)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}>{w}</button> : w}</span>
+          ))}
+        </span>
+      </span>
+      <span title={h.pct + '% of its tasks are done'} style={{ display: 'flex', alignItems: 'center', gap: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
+        <span aria-hidden="true" style={{ width: 54, height: 6, borderRadius: 3, background: 'var(--surface-page)', overflow: 'hidden' }}>
+          <span style={{ display: 'block', width: h.pct + '%', height: '100%', borderRadius: 3, background: 'var(--state-success)' }} />
+        </span>
+        <span style={{ minWidth: 58, textAlign: 'right' }}>{h.pct}% done</span>
+      </span>
+    </div>
+  );
+}
+
+export function BoardHealth({ v }) {
+  const app = v && v.ctrl;
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(null);
+  if (!app) return null;
+  const rows = boardHealth(app);
+  if (!rows.length) return null;
+  const go = (id) => app.go('/b/' + id);
+  const show = (title, tasks) => setOpen({ title, tasks });
+  const worstFirst = rows.slice().sort((a, b) => HEALTH[a.status].rank - HEALTH[b.status].rank || a.score - b.score);
+  const good = rows.filter((h) => h.status === 'good').sort((a, b) => b.score - a.score);
+  const bad = worstFirst.filter((h) => h.status !== 'good');
+  const count = (k) => rows.filter((h) => h.status === k).length;
+  const col = (title, list, empty) => (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4 }}>
+        <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>{title}</span>
+        <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{list.length}</span>
+      </div>
+      {list.length ? list.slice(0, 4).map((h) => <HealthRow key={h.b.id} h={h} onOpen={go} show={show} />)
+        : <p style={{ margin: 0, padding: '9px 0', borderTop: '1px solid var(--border-subtle)', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{empty}</p>}
+    </div>
+  );
+  return (
+    <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>Board health</span>
+        {['good', 'attention', 'risk'].map((k) => (
+          <span key={k} style={{ padding: '2px 8px', borderRadius: 'var(--radius-md)', background: HEALTH[k].bg, color: HEALTH[k].ink, font: 'var(--type-label-sm)' }}>{count(k)} {HEALTH[k].label.toLowerCase()}</span>
+        ))}
+        <span style={{ flex: 1 }} />
+        <DS.Button variant="subtle" size="sm" iconRight={all ? 'chevron-up' : 'chevron-down'} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all ' + rows.length}</DS.Button>
+      </div>
+      {all ? (
+        <div>{worstFirst.map((h) => <HealthRow key={h.b.id} h={h} onOpen={go} show={show} />)}</div>
+      ) : (
+        <div style={{ display: 'grid', gap: '18px 40px', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+          {col('Going well', good, 'No board is fully on track yet.')}
+          {col('Needs help', bad, 'Every board is on track.')}
+        </div>
+      )}
+      <p style={{ margin: '10px 0 0', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
+        At risk: 40% or more of open work is overdue, or 3+ overdue with nothing done in 14 days. Needs attention: anything overdue, no progress in 14 days, or most open work unassigned.
+      </p>
+      {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
+    </div>
   );
 }
