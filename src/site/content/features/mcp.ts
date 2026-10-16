@@ -28,7 +28,7 @@ const page: FeaturePage = {
     {
       title: "Connect in a minute",
       body:
-        "Copy the server URL from Settings → API & AI agents. When an assistant connects, Taskeni opens a consent page at `app.taskeni.app/connect` where you approve it and choose **read only** or **read & write** access.",
+        "Copy the server URL from Settings → API and agents. When an assistant connects, Taskeni opens a consent page at `app.taskeni.app/connect` where you approve it and choose **read only** or **read & write** access.",
       bullets: [
         "**Claude:** Settings → Connectors → Add custom connector, paste the URL, then approve it in Taskeni.",
         "**ChatGPT:** turn on developer mode in ChatGPT's settings, create a connector with the URL, and approve it in Taskeni.",
@@ -67,11 +67,11 @@ const page: FeaturePage = {
   faq: [
     {
       q: "Which assistants work with Taskeni?",
-      a: "Any client that supports remote MCP servers over HTTP, including Claude, ChatGPT (with developer mode), Cursor, and Claude Code. Settings → API & AI agents has setup steps for each.",
+      a: "Any client that supports remote MCP servers over HTTP, including Claude, ChatGPT (with developer mode), Cursor, and Claude Code. Settings → API and agents has setup steps for each.",
     },
     {
       q: "Is the MCP server on the Free plan?",
-      a: "Yes. The MCP server is on every plan, and it doesn't use Taskeni's AI credits: the assistant runs on your own Claude, ChatGPT, or Cursor account. See [pricing](/pricing).",
+      a: "Yes. The MCP server is on every plan, and it doesn't use Keni AI credits: the assistant runs on your own Claude, ChatGPT, or Cursor account. See [pricing](/pricing).",
     },
     {
       q: "Can an assistant delete my tasks?",

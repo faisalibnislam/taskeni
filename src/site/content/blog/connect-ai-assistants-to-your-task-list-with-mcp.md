@@ -22,7 +22,7 @@ Two things make this different from giving an assistant a password:
 
 ## Connecting an assistant
 
-Every connection starts in Taskeni, at **Settings → API & AI agents**. Copy the **MCP server URL** shown there. Then pick the steps for your assistant.
+Every connection starts in Taskeni, at **Settings → API and agents**. Copy the **MCP server URL** shown there. Then pick the steps for your assistant.
 
 ### Claude
 
@@ -139,12 +139,12 @@ A tip from using this ourselves: name the board. "The Sprint board" is much more
 
 ## What it costs
 
-The MCP server is on every Taskeni plan, Free included. It doesn't use Taskeni's AI credits: the thinking happens in your assistant, on your Claude, ChatGPT, or Cursor account. Taskeni only answers the tool calls.
+The MCP server is on every Taskeni plan, Free included. It doesn't use Keni AI credits: the thinking happens in your assistant, on your Claude, ChatGPT, or Cursor account. Taskeni only answers the tool calls.
 
-If you'd rather not connect anything, every task has **Copy for AI** in its menu, which copies the task's details as text you can paste into any chat.
+If you'd rather not connect anything, every task has **Copy as brief** in its menu, which copies the task's details as text you can paste into any chat.
 
 ## Next steps
 
 - Setup details for each assistant are in the [help center](/help).
 - The full list of tools and limits is on the [MCP feature page](/features/mcp).
-- Don't have a workspace yet? [Start free](https://app.taskeni.app/signup) and connect your assistant in Settings → API & AI agents.
+- Don't have a workspace yet? [Start free](https://app.taskeni.app/signup) and connect your assistant in Settings → API and agents.

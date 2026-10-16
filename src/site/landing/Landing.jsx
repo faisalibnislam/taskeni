@@ -109,7 +109,7 @@ function Hero({ pro }) {
         <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
           Your team’s work,<br /><span className="lp-hi">planned and done.</span>
         </h1>
-        <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>Boards, lists, tables, calendars and timelines in one workspace, with time tracking, reports and AI that never acts without your OK.</p>
+        <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>Boards, lists, tables, calendars and timelines in one workspace, with time tracking, reports and Keni AI, which never acts without your OK.</p>
         <form className="lp-signup" onSubmit={start} data-rise="" style={{ '--i': 3 }}>
           <label htmlFor="lp-email" className="lp-sr">Work email</label>
           <input id="lp-email" className="lp-input" type="email" autoComplete="email" placeholder="name@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -209,7 +209,7 @@ const SHOW = [
   { title: 'Subtasks and blockers', view: 'task', body: 'Break work down, link what’s waiting on what, and cap how much can be in progress at once, so the board shows what’s really stuck.' },
   { title: 'Timelines and time tracking', view: 'timeline', body: 'See overlaps weeks ahead on the timeline, and track time against an estimate with the built-in timer. Table view adds up the hours.' },
   { title: 'Recurring work and reminders', view: 'mytasks', body: 'Weekly posts and monthly invoices come back on their own, with a reminder before each deadline. My tasks gathers everything due.' },
-  { title: 'AI that waits for your OK', view: 'home', body: 'Ask what’s late or who’s overloaded, turn notes into tasks, draft a status update. AI is off until an owner turns it on, and nothing changes until you click Apply.' },
+  { title: 'Keni AI waits for your OK', view: 'home', body: 'Ask Keni AI what’s late or who’s overloaded, turn notes into tasks, or draft a status update. Keni AI is off until an owner turns it on, and nothing changes until you click Apply.' },
 ];
 
 function Showcase() {

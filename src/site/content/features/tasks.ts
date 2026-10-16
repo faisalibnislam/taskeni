@@ -26,7 +26,7 @@ const page: FeaturePage = {
         "Add subtasks from inside a task. Each subtask is a real task with its own key, assignee, and due date, and it stays grouped under its parent instead of cluttering the board. For smaller steps, use checklists: give each one a name (QA, Copy, Handoff) and tick items off as you go.",
       bullets: [
         "Subtasks and checklists are both included in task templates, so repeat work starts fully set up.",
-        "With AI helpers on, **Suggest steps** proposes three to eight concrete steps you can add as checklist items or subtasks. Nothing is added until you pick them.",
+        "With Keni AI on, **Suggest steps** proposes three to eight concrete steps you can add as checklist items or subtasks. Nothing is added until you pick them.",
       ],
       mock: "task",
     },

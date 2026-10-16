@@ -49,7 +49,7 @@ const page: Compare = {
     },
     {
       feature: "Built-in AI",
-      taskeni: "Optional, off by default; metered in credits (100 a month on Free)",
+      taskeni: "Keni AI: optional, off by default; metered in credits (100 a month on Free)",
       them: "Included on Standard and up",
     },
     {

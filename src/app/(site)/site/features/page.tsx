@@ -5,7 +5,7 @@ import { CtaBand, PageHeader, StartButtons } from "@/site/ui";
 
 export const metadata: Metadata = {
   title: "Features",
-  description: "Boards with five views, tasks with subtasks and dependencies, time tracking, recurring work, automations, AI helpers, reports, and integrations, all in Taskeni.",
+  description: "Boards with five views, tasks with subtasks and dependencies, time tracking, recurring work, automations, Keni AI, reports, and integrations, all in Taskeni.",
   alternates: { canonical: "/features" },
 };
 

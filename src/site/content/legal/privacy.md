@@ -12,7 +12,7 @@ Plain-language summary first; the full terms follow.
 - We don't sell personal data, show ads, or use advertising or tracking cookies.
 - Workspace content belongs to the workspace. For that content, the workspace's owner or organization decides, and we process it on their behalf.
 - Your data is stored by Convex in the United States. A short list of other providers helps us run the service.
-- AI helpers are off by default. When a workspace turns them on, only the data a request needs goes to Google Gemini.
+- Keni AI is off by default. When a workspace turns it on, only the content a request needs is sent to a third-party model provider, listed on our [subprocessors](https://taskeni.app/legal/subprocessors) page.
 - You can export your data, correct it, or delete your account at any time. For anything else, email support@taskeni.app.
 
 ## Who we are
@@ -64,13 +64,13 @@ We send email through Resend. For invitations, we record whether the email was d
 
 ### Usage and technical records
 
-- **AI usage.** When AI helpers are on, we record which member used which AI feature, which model ran, and how much it used, so we can count AI credits. We don't keep the AI request or answer.
+- **Keni AI usage.** When Keni AI is on, we record which member used which Keni AI feature, which model ran, and how much it used, so we can count Keni AI credits. We don't keep the request or the answer.
 - **Service logs.** Our hosting providers record technical details such as IP address, browser type, requested pages, and errors.
 - **Website analytics.** We use Vercel Web Analytics to count page views. It doesn't use cookies and doesn't identify you.
 
 ### Payments
 
-Paid plans and AI credit packs are sold through Polar, our merchant of record. Polar collects your billing details and payment information under its own privacy policy. When you start a checkout, we send Polar your name, your email address, the workspace it's for, the plan, and the number of members. We keep only what we need to manage your plan: Polar's customer and subscription IDs, the plan, its status, the number of seats, and the renewal and trial dates. We never receive your card details.
+Paid plans and Keni AI credit packs are sold through Polar, our merchant of record. Polar collects your billing details and payment information under its own privacy policy. When you start a checkout, we send Polar your name, your email address, the workspace it's for, the plan, and the number of members. We keep only what we need to manage your plan: Polar's customer and subscription IDs, the plan, its status, the number of seats, and the renewal and trial dates. We never receive your card details.
 
 ## How we use personal data, and our legal bases
 
@@ -80,9 +80,9 @@ If you're in the European Economic Area, the UK, or another place with similar l
 - **To keep Taskeni secure:** throttling sign-in attempts, rate limits, checking that email-to-task senders are who they say they are, and investigating abuse. Basis: our legitimate interest in protecting users and the service.
 - **To send service emails:** email verification, password reset codes, invitations, and receipts for request forms. Basis: contract, or our legitimate interest in running the service.
 - **To send notification emails, daily digests, and push notifications.** Basis: contract, following the settings you choose. Push notifications also need your permission in the browser or app. You can turn any of these off.
-- **To run AI helpers** when a workspace owner or admin turns them on. Basis: the workspace customer's instructions and our contract.
+- **To run Keni AI** when a workspace owner or admin turns it on. When it's on, the content each request needs is sent to a third-party model provider listed on our [subprocessors](https://taskeni.app/legal/subprocessors) page. Basis: the workspace customer's instructions and our contract.
 - **To answer support requests.** Basis: contract, or legitimate interest.
-- **To understand how Taskeni is used,** using page view counts and totals such as AI credits used. Basis: legitimate interest in improving the service.
+- **To understand how Taskeni is used,** using page view counts and totals such as Keni AI credits used. Basis: legitimate interest in improving the service.
 - **To bill and meet legal duties,** such as tax records or lawful requests. Basis: legal obligation and contract.
 
 We don't send marketing email today. If we start, we'll ask first or give you a clear way to opt out, as the law requires. We don't make decisions about you based solely on automated processing that have legal or similarly significant effects.
@@ -91,7 +91,7 @@ We don't send marketing email today. If we start, we'll ask first or give you a 
 
 - **People in your workspace.** Members see your name, email address, photo, and what you add to boards they can see. Guests see the boards shared with them.
 - **Service providers.** A short list of providers host and run Taskeni for us under contracts that limit how they use data. See our [subprocessors](https://taskeni.app/legal/subprocessors).
-- **Polar, for payments.** When you buy a paid plan or AI credits, Polar handles the purchase as merchant of record. See [Payments](#payments) above.
+- **Polar, for payments.** When you buy a paid plan or Keni AI credits, Polar handles the purchase as merchant of record. See [Payments](#payments) above.
 - **Integrations you connect.** When you connect Slack, GitHub, an AI assistant, a webhook, or a calendar app, we send it the data that connection needs.
 - **When the law requires it.** We may disclose data to comply with a valid legal request, or to protect the rights and safety of users, the public, or Taskeni. Where we can, we'll tell the affected customer first.
 - **If Taskeni changes hands.** If Taskeni is sold or transferred, personal data may move with it under this policy. We'll tell you before that happens.
@@ -109,7 +109,7 @@ Taskeni is run from Bangladesh, and your data is stored in the United States. So
 - **Workspace content:** until the workspace deletes it. Deleted tasks wait in Trash for 30 days and are then permanently deleted, with their comments and history. Files removed from tasks are deleted from storage after the same 30 days, once no task uses them. Deleting a workspace deletes its boards, lists, tasks, comments, and history.
 - **Webhook delivery logs:** 30 days.
 - **Short-lived links and codes:** password reset codes expire after 15 minutes, email verification links after 3 days, and invitations after 7 days.
-- **AI usage records:** kept to account for AI credits. They don't contain the content of requests.
+- **Keni AI usage records:** kept to account for Keni AI credits. They don't contain the content of requests.
 - **Backups and logs:** our providers keep backups and service logs for limited periods. Deleted data can remain there until it's overwritten on their normal schedule.
 - **Billing records:** kept as long as tax and accounting law requires.
 

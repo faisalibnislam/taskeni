@@ -10,7 +10,7 @@ Taskeni has three plans: Free, Pro, and Business. Pro comes with a 14-day free t
 
 - Up to 10 members. Guests don't count.
 - 3 guests per board.
-- 100 AI credits per workspace each month, to try the AI helpers.
+- 100 Keni AI credits per workspace each month, to try Keni AI.
 - Unlimited boards and tasks, and everything listed under "On every plan" below.
 
 ## Pro: $6 per member a month, billed yearly ($7.50 monthly)
@@ -20,26 +20,26 @@ Taskeni has three plans: Free, Pro, and Business. Pro comes with a 14-day free t
 - Board automations.
 - Reports: cycle time, throughput, and overdue trend.
 - Read-only client share links.
-- 300 AI credits per member each month, pooled.
+- 300 Keni AI credits per member each month, pooled.
 - A 14-day free trial, once per workspace.
 
 ## Business: $12 per member a month, billed yearly ($15 monthly)
 
 - Everything in Pro.
-- 1,000 AI credits per member each month, pooled.
+- 1,000 Keni AI credits per member each month, pooled.
 - Priority support.
 - Audit log and single sign-on, both coming soon.
 
 ## On every plan
 
-All five views, unlimited boards and tasks, subtasks, dependencies, time tracking, recurring tasks, custom fields, integrations (Slack, GitHub, email to task, request forms), the MCP server, the REST API, webhooks, two-step verification, data export, and AI top-ups when you need more credits.
+All five views, unlimited boards and tasks, subtasks, dependencies, time tracking, recurring tasks, custom fields, integrations (Slack, GitHub, email to task, request forms), the MCP server, the REST API, webhooks, two-step verification, data export, and Keni AI credit packs when you need more credits.
 
 ## How limits are counted
 
 - Members are everyone in the workspace except guests. On Free, pending invitations count toward the 10, too.
 - Pro and Business are billed per member. Guests are free.
 - The guest limit is per board: on Free, each board can have up to 3 guests.
-- AI credits are counted per workspace and renew on the 1st of each month. See [AI credits and allowances](/help/ai/ai-credits-and-allowances).
+- Keni AI credits are counted per workspace and renew on the 1st of each month. See [Keni AI credits and allowances](/help/ai/ai-credits-and-allowances).
 
 ## Good to know
 

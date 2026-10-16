@@ -49,7 +49,7 @@ After the task is created, the recurring schedule opens so you can check it. See
 2. Click **One task per line**. Each line is read with the same syntax.
 3. Review the list, edit or untick anything you don't want, and click **Create** (the button shows how many tasks).
 
-When AI helpers are on, you can click **Find action items with AI** instead to pull tasks out of meeting notes. Nothing is created until you confirm. See [Use the AI helpers](/help/ai/use-the-ai-helpers).
+When Keni AI is on, you can click **Find action items with Keni AI** instead to pull tasks out of meeting notes. Nothing is created until you confirm. See [Use Keni AI in your work](/help/ai/use-the-ai-helpers).
 
 ## Good to know
 

@@ -1,7 +1,7 @@
 ---
 title: Data processing summary
 description: How Taskeni processes personal data for business customers: roles, instructions, subprocessors, security, breaches, deletion, audits, and a signed DPA.
-date: 2026-10-15
+date: 2026-10-16
 ---
 
 Last updated: October 15, 2026
@@ -29,14 +29,14 @@ This is a plain-language summary of how Taskeni processes personal data on behal
 ## The data we process for you
 
 - **Subject matter and duration:** providing Taskeni, for as long as you use it, plus the deletion period described below.
-- **Nature and purpose:** storing, organizing, displaying, searching, and sending workspace content; delivering notifications; running integrations you connect; and, only if you turn them on, AI helpers.
+- **Nature and purpose:** storing, organizing, displaying, searching, and sending workspace content; delivering notifications; running integrations you connect; and, only if you turn it on, Keni AI.
 - **People whose data is involved:** your workspace members and guests, people mentioned in your content, people who submit your request forms, and people who email your board addresses.
 - **Types of data:** names, email addresses, profile photos, and whatever personal data you or your team put into tasks, comments, files, custom fields, and time logs.
 - **Special categories:** Taskeni isn't designed for sensitive data such as health records. Please don't put it in your workspace.
 
 ## Your instructions
 
-We process workspace data only on your documented instructions. These terms, your workspace settings, and the features you use are those instructions. For example, turning on AI helpers instructs us to send the data each AI request needs to our AI provider. If we believe an instruction breaks data protection law, we'll tell you. If the law requires us to process data in another way, we'll tell you first, unless the law forbids that.
+We process workspace data only on your documented instructions. These terms, your workspace settings, and the features you use are those instructions. For example, turning on Keni AI instructs us to send the data each Keni AI request needs to our model provider. If we believe an instruction breaks data protection law, we'll tell you. If the law requires us to process data in another way, we'll tell you first, unless the law forbids that.
 
 ## Confidentiality
 
@@ -60,7 +60,7 @@ We use technical and organizational measures suited to the risk. They include:
 - private boards, and guest access limited to the boards shared with each guest;
 - API tokens stored as hashes, scoped to read or write, and revocable;
 - webhooks signed with HMAC-SHA256;
-- AI helpers off by default, sending only the data each request needs when they're on.
+- Keni AI off by default, sending only the data each request needs when it's on.
 
 The full list is on our [security page](https://taskeni.app/security). We may update these measures over time, but never in a way that lowers overall protection.
 

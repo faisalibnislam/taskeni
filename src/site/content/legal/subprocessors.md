@@ -30,8 +30,8 @@ These are the companies that process personal data for us so we can run Taskeni.
 
 ### Google (Gemini API)
 
-- **Purpose:** runs Taskeni's AI helpers. Used only for workspaces where an owner or admin has turned AI helpers on.
-- **Data:** only what a specific AI request needs. Depending on the helper, that can be a task's title and description, its recent comments and history with people's names, the notes you paste in, or the names of a board's members and labels.
+- **Purpose:** the model provider behind Keni AI. Used only for workspaces where an owner or admin has turned Keni AI on.
+- **Data:** only what a specific Keni AI request needs. Depending on the helper, that can be a task's title and description, its recent comments and history with people's names, the notes you paste in, or the names of a board's members and labels.
 - **Location:** United States and other countries where Google operates.
 
 ### Apple (Apple Push Notification service)
@@ -48,7 +48,7 @@ These are the companies that process personal data for us so we can run Taskeni.
 
 ## Payments
 
-Paid plans and AI credit packs are sold through Polar (polar.sh), which acts as merchant of record. Polar is the seller for your purchase: it collects your payment and billing details, issues invoices and receipts, and handles sales tax and VAT under its own terms and privacy policy. When you start a checkout, we send Polar your name, your email address, the workspace it's for, the plan, and the number of members.
+Paid plans and Keni AI credit packs are sold through Polar (polar.sh), which acts as merchant of record. Polar is the seller for your purchase: it collects your payment and billing details, issues invoices and receipts, and handles sales tax and VAT under its own terms and privacy policy. When you start a checkout, we send Polar your name, your email address, the workspace it's for, the plan, and the number of members.
 
 ## Services you choose to connect
 

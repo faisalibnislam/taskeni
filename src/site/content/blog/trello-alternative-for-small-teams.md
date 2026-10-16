@@ -76,7 +76,7 @@ Taskeni is task management for teams of 3 to 50, built around the same boards, l
 
 **It connects outward.** Slack, GitHub pull requests, email-to-task, public request forms, signed webhooks, a REST API, an iCal feed, and an MCP server for AI assistants like Claude and ChatGPT are all on the Free plan.
 
-**AI is optional and metered openly.** AI helpers use Google Gemini, are off until a workspace owner or admin turns them on, and are measured in credits that follow what each request costs. We wrote about [how we price AI](/blog/how-we-price-ai).
+**Keni AI is optional and metered openly.** It's off until a workspace owner or admin turns it on, and it's measured in credits that follow what each request costs. We wrote about [how we price Keni AI](/blog/how-we-price-ai).
 
 **Where Taskeni is behind.** Taskeni is newer. There's no Power-Up directory; integrations are the ones listed above, plus webhooks and the API for anything else. Native iPhone, iPad, and Mac apps are built but not in the App Store yet, so today you install Taskeni from the browser as an app.
 

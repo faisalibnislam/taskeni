@@ -49,9 +49,9 @@ The workspace keeps its plan until the end of the period you've paid for, then m
 
 Click **Billing details** in Settings → Plan & billing to download invoices and receipts or change the card.
 
-## Buy more AI credits
+## Buy Keni AI credits
 
-Owners and admins can buy AI credit packs on any plan, Free included, in Settings → Plan & billing. See [AI top-ups](/help/plans-and-billing/top-ups).
+Owners and admins can buy Keni AI credit packs on any plan, Free included, in Settings → Plan & billing. See [Buy Keni AI credits](/help/plans-and-billing/top-ups).
 
 ## Good to know
 

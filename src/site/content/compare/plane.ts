@@ -12,7 +12,7 @@ const page: Compare = {
     "You want custom fields, dependencies, and time tracking without moving up to Plane Pro",
     "You want recurring tasks and simple automations without Plane Business",
     "Designers and marketers use the same boards as developers",
-    "You want AI helpers on the free plan (Plane's AI credits start on Pro)",
+    "You want Keni AI on the free plan (Plane's AI credits start on Pro)",
     "You'd rather not run or maintain servers",
   ],
   chooseThem: [
@@ -55,7 +55,7 @@ const page: Compare = {
     },
     {
       feature: "Built-in AI",
-      taskeni: "Every plan, off by default; metered in credits (100 a month on Free)",
+      taskeni: "Keni AI on every plan, off by default; metered in credits (100 a month on Free)",
       them: "500 credits per seat on Pro, 1,000 on Business; none on Free",
     },
     {

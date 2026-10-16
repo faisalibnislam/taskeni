@@ -26,5 +26,5 @@ The waiting task lists it under **Blocked by**, and the other task lists this on
 
 - Subtasks are full tasks: they have their own key, comments, files, and activity. They live inside their parent and don't appear as separate cards on the board.
 - To remove a blocker, open the waiting task and click the remove button next to it.
-- With AI helpers on, **Suggest steps** can draft subtasks for you to review. See [Use the AI helpers](/help/ai/use-the-ai-helpers).
+- With Keni AI on, **Suggest steps** can draft subtasks for you to review. See [Use Keni AI in your work](/help/ai/use-the-ai-helpers).
 - Subtasks and dependencies are included on every plan.

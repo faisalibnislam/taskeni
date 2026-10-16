@@ -7,7 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const live = await livePrices();
   return {
     title: "Pricing",
-    description: `Taskeni is free for teams of up to 10. Pro is ${money(live.plans.pro.priceYearly)} and Business ${money(live.plans.business.priceYearly)} per member a month, billed yearly, with AI credits included and top-ups at a fixed price.`,
+    description: `Taskeni is free for teams of up to 10. Pro is ${money(live.plans.pro.priceYearly)} and Business ${money(live.plans.business.priceYearly)} per member a month, billed yearly, with Keni AI credits included and top-ups at a fixed price.`,
     alternates: { canonical: "/pricing" },
     openGraph: { title: "Taskeni pricing", url: "/pricing" },
   };
@@ -75,11 +75,11 @@ const ROWS: { group: string; rows: Row[] }[] = [
     { label: "Reports: cycle time, throughput, overdue trend", values: (p) => p.features.reports },
     { label: "Read-only share links for clients", values: (p) => p.features.shareLinks },
   ] },
-  { group: "AI", rows: [
-    { label: "AI credits each month", values: (p) => (p.aiCreditsPerMember ? `${fmt(p.aiCreditsPerMember)} per member, pooled` : `${fmt(p.aiCreditsPerWorkspace)} per workspace`) },
-    { label: "Ask Taskeni (the assistant)", values: (p) => p.features.assistant },
-    { label: "Smart search", values: (p) => p.features.semanticSearch },
-    { label: "Top-ups", values: (p) => p.id !== "free" },
+  { group: "Keni AI", rows: [
+    { label: "Keni AI credits each month", values: (p) => (p.aiCreditsPerMember ? `${fmt(p.aiCreditsPerMember)} per member, pooled` : `${fmt(p.aiCreditsPerWorkspace)} per workspace`) },
+    { label: "Ask Keni AI", values: (p) => p.features.assistant },
+    { label: "Keni AI search", values: (p) => p.features.semanticSearch },
+    { label: "Top-ups", values: () => true },
   ] },
   { group: "Connect", rows: [
     { label: "MCP server for AI assistants", values: () => true },
@@ -108,9 +108,9 @@ const faq = (live: LivePrices) => [
   { q: "Is the Free plan really free?", a: "Yes. Up to 10 members, unlimited boards and tasks, every view, and the integrations. No card needed, and there's no trial clock." },
   { q: "How does billing work?", a: `Pro and Business are billed per member, monthly or yearly, and guests are free. When someone joins, the next bill adds them for the rest of the period; when someone leaves, you get the difference back as a credit. Change plans, cancel, or download invoices any time from Settings → Plan & billing. Payments are handled by Polar, our merchant of record, who also takes care of sales tax and VAT.` },
   { q: "How does the Pro trial work?", a: `Pro starts with a ${live.plans.pro.trialDays}-day free trial, once per workspace. You add a card at checkout and nothing is charged until the trial ends; cancel before then and you pay nothing. Questions? Email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}).` },
-  { q: "What are AI credits?", a: `AI helpers run on Google Gemini, and each request has a real cost. We measure it in credits: one credit is about $${CREDIT_USD} of model cost. A quick helper, like turning notes into tasks, uses a fraction of a credit; a long recap or an assistant request with lots of context uses several. The allowance renews on the 1st of each month.` },
-  { q: "What happens when we run out of AI credits?", a: `AI helpers pause until the 1st, and everything else keeps working. An owner or admin can buy a top-up on any plan: ${live.packs.map((p) => `${fmt(p.credits)} credits for ${money(p.priceUsd)}`).join(", ")}. Top-ups are used after the monthly allowance, and they don't expire.` },
-  { q: "Is AI on by default?", a: "No. AI helpers are off until a workspace owner or admin turns them on. While they're off, nothing from your workspace is sent to the model provider." },
+  { q: "What are Keni AI credits?", a: `Keni AI runs on hosted models, and each request has a real cost. We measure it in Keni AI credits: one credit is about $${CREDIT_USD} of model cost. A quick helper, like turning notes into tasks, uses a fraction of a credit; a long recap or a question with lots of context uses several. The allowance renews on the 1st of each month.` },
+  { q: "What happens when we run out of Keni AI credits?", a: `Keni AI pauses until the 1st, and everything else keeps working. An owner or admin can buy a top-up on any plan: ${live.packs.map((p) => `${fmt(p.credits)} credits for ${money(p.priceUsd)}`).join(", ")}. Top-ups are used after the monthly allowance, and they don't expire.` },
+  { q: "Is Keni AI on by default?", a: "No. Keni AI is off until a workspace owner or admin turns it on. While it's off, nothing from your workspace is sent to the model provider." },
   { q: "Do guests count as members?", a: "No. Guests see only the boards you add them to and don't count toward the Free plan's 10 members." },
   { q: "Can I leave with my data?", a: "Yes, on every plan. Export a workspace or your personal data whenever you like." },
 ];
@@ -126,7 +126,7 @@ export default async function PricingPage() {
         "@context": "https://schema.org", "@type": "Product", name: "Taskeni", description: "Task management for teams.", brand: { "@type": "Brand", name: "Taskeni" },
         offers: plans.map((p) => ({ "@type": "Offer", name: p.name, price: String(p.priceYearly ?? 0), priceCurrency: "USD", url: "https://taskeni.app/pricing", availability: p.available ? "https://schema.org/InStock" : "https://schema.org/PreOrder" })),
       }} />
-      <PageHeader eyebrow="Pricing" title="Free for small teams. Simple when you grow." intro="Every view, unlimited boards, and the integrations are on every plan. Paid plans add room for more people, automations, reports, client links, and more AI." />
+      <PageHeader eyebrow="Pricing" title="Free for small teams. Simple when you grow." intro="Every view, unlimited boards, and the integrations are on every plan. Paid plans add room for more people, automations, reports, client links, and more Keni AI credits." />
 
       <Section style={{ paddingTop: 48 }}>
         <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", alignItems: "start" }}>
@@ -159,13 +159,15 @@ export default async function PricingPage() {
       <Section labelledBy="ai-h">
         <div className="site-two">
           <div>
-            <SectionHead id="ai-h" eyebrow="AI, priced in the open" title="Credits that follow what AI actually costs." intro="AI helpers use Google Gemini. Instead of a vague limit, every request uses credits in line with its real cost, so a quick helper costs little and a long recap costs more." />
-            <div style={{ marginTop: 22 }}><ButtonLink href="/blog/how-we-price-ai" tone="light" icon="arrow-right">How we price AI</ButtonLink></div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/keni-ai-mark.svg" alt="" width={48} height={48} style={{ display: "block", marginBottom: 20 }} />
+            <SectionHead id="ai-h" eyebrow="Keni AI, priced in the open" title="Credits that follow what Keni AI actually costs." intro="Instead of a vague limit, every Keni AI request uses credits in line with its real cost, so a quick helper costs little and a long recap costs more." />
+            <div style={{ marginTop: 22 }}><ButtonLink href="/blog/how-we-price-ai" tone="light" icon="arrow-right">How we price Keni AI</ButtonLink></div>
           </div>
           <div style={{ display: "grid", gap: 10 }}>
             {[
-              ["sparkles", "Quick helpers", `About ${quickHelper} credits: turn notes into tasks, catch up on a task.`, "#F7E6DE"],
-              ["file-text", "Recaps and the assistant", `About ${longRecap} credits for a long weekly recap or a request with lots of context.`, "#A9D0D4"],
+              ["keni-ai", "Quick helpers", `About ${quickHelper} credits: turn notes into tasks, catch up on a task.`, "#F7E6DE"],
+              ["file-text", "Recaps and bigger questions", `About ${longRecap} credits for a long weekly recap or a request with lots of context.`, "#A9D0D4"],
               ["repeat", "Monthly allowance", `Free: ${fmt(PLANS.free.aiCreditsPerWorkspace)} per workspace. Pro: ${fmt(PLANS.pro.aiCreditsPerMember)} per member. Business: ${fmt(PLANS.business.aiCreditsPerMember)} per member. Pooled across the workspace.`, "#B4D18E"],
               ["zap", "Top-ups", pack ? `From ${fmt(pack.credits)} credits for ${money(pack.priceUsd)}, used after the allowance. They don't expire.` : "Used after the allowance. They don't expire.", "#F0CDBF"],
             ].map(([icon, title, body, bg]) => (

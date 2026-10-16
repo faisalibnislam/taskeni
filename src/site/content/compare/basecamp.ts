@@ -13,7 +13,7 @@ const page: Compare = {
     "You want custom fields, blocked-by links, and estimates on tasks",
     "You track time on every plan, not only from Basecamp Pro ($99 a month) up",
     "You have more than one active project and want to start free (Basecamp Free is one project)",
-    "You want optional AI helpers inside the app, alongside an MCP server",
+    "You want Keni AI, optional and built into the app, alongside an MCP server",
   ],
   chooseThem: [
     "You want a flat monthly price with no per-user fees: for a large team, Basecamp Studio ($59 a month for 10 projects) can cost less than per-member pricing",
@@ -51,7 +51,7 @@ const page: Compare = {
     },
     {
       feature: "Built-in AI",
-      taskeni: "Optional, off by default; metered in credits (100 a month on Free)",
+      taskeni: "Keni AI: optional, off by default; metered in credits (100 a month on Free)",
       them: "None built in; connect your own assistant",
     },
     {
@@ -110,7 +110,7 @@ const page: Compare = {
     },
     {
       q: "Does Taskeni have built-in AI?",
-      a: "Yes, optional AI helpers using Google Gemini, off until a workspace owner turns them on and metered in credits. Basecamp has no built-in AI and connects to the assistant you already use; Taskeni also has an MCP server for that. See [AI](/features/ai).",
+      a: "Yes, Keni AI. It's optional, off until a workspace owner turns it on, and metered in credits. Basecamp has no built-in AI and connects to the assistant you already use; Taskeni also has an MCP server for that. See [Keni AI](/features/ai).",
     },
   ],
 };

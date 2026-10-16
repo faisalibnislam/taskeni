@@ -16,7 +16,7 @@ const FAQ = [
   ["How do I move from Trello to Taskeni?", "Create a workspace, add a board for each Trello board, and recreate your lists. Invite your team by email, then move open cards over as tasks. Most teams start with one active board and bring the rest across as they finish."],
   ["Does Taskeni have a Kanban board?", "Yes. Board view is a Kanban board with drag-and-drop cards, task limits per list, and a completion list that closes tasks when they land in it."],
   ["Can I invite clients or freelancers?", "Yes. Invite them as guests to a single board. Guests only see the boards they are added to."],
-  ["Is AI on by default?", "No. AI helpers are off until a workspace owner or admin turns them on, and nothing from your workspace is sent to the model provider before that. When the assistant suggests changes, nothing happens until you review them and click Apply."],
+  ["Is Keni AI on by default?", "No. Keni AI is off until a workspace owner or admin turns it on, and nothing from your workspace is sent to the model provider before that. When Keni AI suggests changes, nothing happens until you review them and click Apply."],
   ["Is my data secure?", "Taskeni supports two-step verification with backup codes, private boards, expiring invite links, and sign-in protection against repeated wrong passwords. You can export your workspace or personal data at any time."],
 ];
 

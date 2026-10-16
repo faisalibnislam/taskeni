@@ -46,7 +46,7 @@ const page: Compare = {
     },
     {
       feature: "Built-in AI",
-      taskeni: "Optional, off by default; metered in credits (100 a month on Free)",
+      taskeni: "Keni AI: optional, off by default; metered in credits (100 a month on Free)",
       them: "Paid plans include 5 AI requests per user a month (capped per account); extra requests $0.50–$0.60 each",
     },
     {
@@ -117,8 +117,8 @@ const page: Compare = {
       a: "Yes. You can export tasks to CSV from a board or the whole workspace, and export workspace and personal data at any time from settings.",
     },
     {
-      q: "How does AI compare?",
-      a: "Asana's paid plans include a small number of AI requests per user each month and charge per request after that. Taskeni's AI helpers are off until a workspace owner turns them on, and use metered credits: 100 per workspace a month on Free, more on paid plans. See [AI](/features/ai).",
+      q: "How does Keni AI compare with Asana AI?",
+      a: "Asana's paid plans include a small number of AI requests per user each month and charge per request after that. Taskeni's Keni AI is off until a workspace owner turns it on, and uses metered credits: 100 per workspace a month on Free, more on paid plans. See [Keni AI](/features/ai).",
     },
   ],
 };

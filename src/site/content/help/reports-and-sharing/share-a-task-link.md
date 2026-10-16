@@ -16,7 +16,7 @@ Anyone opening the link still needs access to the board. People who can't see th
 
 ## Copy a task for AI
 
-Choose **Copy for AI** from the task menu or the command palette. Taskeni puts a Markdown brief of the task on your clipboard, ready to paste into an AI chat.
+Choose **Copy as brief** from the task menu or the command palette. Taskeni puts a Markdown brief of the task on your clipboard, ready to paste into an AI chat.
 
 ## Good to know
 

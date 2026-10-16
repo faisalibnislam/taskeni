@@ -38,7 +38,7 @@ const page: FeaturePage = {
       bullets: [
         "@mention reviewers; the picker only offers people who can see the board.",
         "React with Agree instead of writing “+1” threads.",
-        "**Catch me up** (with AI on) summarizes a long review thread, with each point linked to its comment.",
+        "**Catch me up** (with Keni AI on) summarizes a long review thread, with each point linked to its comment.",
       ],
     },
     {

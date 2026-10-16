@@ -1,6 +1,6 @@
 ---
 title: Terms of Service
-description: The terms for using Taskeni: your account, your content, acceptable use, plans, AI features, and what we are and aren't responsible for.
+description: The terms for using Taskeni: your account, your content, acceptable use, plans, Keni AI, and what we are and aren't responsible for.
 date: 2026-10-16
 ---
 
@@ -12,7 +12,7 @@ Plain-language summary first; the full terms follow.
 - Your content stays yours. We use it only to run Taskeni for you.
 - Don't use Taskeni to break the law, harm people, or attack the service.
 - Taskeni has a Free plan. Paid plans renew automatically until you cancel, and are sold through Polar, our merchant of record.
-- AI helpers are optional and off until a workspace turns them on. AI output can be wrong, so review it before you apply it.
+- Keni AI is optional and off until a workspace turns it on. Its output can be wrong, so review it before you apply it.
 - The Free plan has no uptime guarantee. You can export your data and delete your account at any time.
 - These terms are governed by the laws of Bangladesh.
 
@@ -34,7 +34,7 @@ By creating an account or using Taskeni, you agree to these terms.
 
 ### Workspaces and roles
 
-Every workspace has an owner. Owners and admins decide who joins, what role each person has, which boards people can see, and settings such as AI helpers and integrations.
+Every workspace has an owner. Owners and admins decide who joins, what role each person has, which boards people can see, and settings such as Keni AI and integrations.
 
 If you join a workspace that someone else owns, that owner (or the organization behind the workspace) controls the workspace's content, including what you add to it. They may be able to view, export, or remove that content.
 
@@ -61,7 +61,7 @@ If you break these rules, we may remove content or suspend access. When we reaso
 "Your content" is what you and your team put into Taskeni: boards, tasks, comments, files, and everything else.
 
 - You keep all rights to your content.
-- You give us a limited license to host, store, copy, send, display, and process your content only as needed to run, secure, and support Taskeni for you. For example: showing tasks to your teammates, sending the notifications you've chosen, running search, and running AI helpers if your workspace turns them on.
+- You give us a limited license to host, store, copy, send, display, and process your content only as needed to run, secure, and support Taskeni for you. For example: showing tasks to your teammates, sending the notifications you've chosen, running search, and running Keni AI if your workspace turns it on.
 - That license ends when your content is deleted, except for copies in our providers' backups until they're overwritten.
 - We don't sell your content, we don't show ads, and we don't use your content to train AI models.
 - You're responsible for your content and for having the right to share it. That includes personal data about other people that you put into Taskeni.
@@ -71,7 +71,7 @@ If you send us feedback or ideas, we may use them without any obligation to you.
 ## 5. Paid plans and billing
 
 - Taskeni has a Free plan and two paid plans, Pro and Business. See [pricing](https://taskeni.app/pricing) for what each plan includes and costs. You'll see the price before you buy.
-- **Polar is the merchant of record.** Paid plans and AI credit packs are sold through Polar (polar.sh), which is the seller of record for your purchase. Polar takes the payment, issues invoices and receipts, and handles sales tax or VAT. Polar's own terms also apply to the purchase.
+- **Polar is the merchant of record.** Paid plans and Keni AI credit packs are sold through Polar (polar.sh), which is the seller of record for your purchase. Polar takes the payment, issues invoices and receipts, and handles sales tax or VAT. Polar's own terms also apply to the purchase.
 - **Renewal.** Subscriptions renew automatically each month or each year, depending on what you chose, until you cancel.
 - **Per-member billing.** Paid plans are billed per member of the workspace. Guests don't count as members and are free. When someone joins, they're added for the rest of the current period and you're charged for that part. When someone leaves, the difference comes back as a credit on your next bill.
 - **Plan changes.** Upgrades, such as Pro to Business or monthly to yearly, take effect right away and you're charged the difference for the rest of the period. Downgrades take effect at your next renewal.
@@ -79,17 +79,17 @@ If you send us feedback or ideas, we may use them without any obligation to you.
 - **Cancelling.** You can cancel at any time in Settings → Plan & billing. Cancelling takes effect at the end of the period you've paid for, and the workspace then moves to the Free plan. Your boards and tasks stay, but paid features stop and the Free plan's limits apply.
 - **Price changes.** We may change prices. We'll tell you at least 30 days before a new price applies to your next renewal.
 - **Refunds.** We don't refund partial periods, except where the law requires it. If you think you were charged by mistake, email support@taskeni.app and we'll look into it.
-- **AI credits.** AI use is measured in credits. Each plan includes a monthly allowance of AI credits that renews on the 1st of each month. Unused allowance doesn't carry over. Credits from AI credit packs are used after the monthly allowance, are non-refundable once used, and don't expire while the workspace exists.
+- **Keni AI credits.** Keni AI use is measured in credits. Each plan includes a monthly allowance of Keni AI credits that renews on the 1st of each month. Unused allowance doesn't carry over. Credits from Keni AI credit packs are used after the monthly allowance, are non-refundable once used, and don't expire while the workspace exists.
 - **Failed payments.** If a payment fails, we may limit paid features until it's sorted out.
 
-## 6. AI features
+## 6. Keni AI
 
-- Taskeni's AI helpers are optional. Examples include turning notes into tasks, suggesting steps for a task, catching you up on a discussion, and writing a weekly recap.
-- AI helpers are off until a workspace owner or admin turns them on.
-- When they're on, the content a request needs is sent to Google's Gemini API to produce the result. See our [subprocessors](https://taskeni.app/legal/subprocessors).
-- AI output can be wrong, incomplete, or out of date. Taskeni never applies AI suggestions on its own: you review them and choose what to apply. You're responsible for what you apply.
-- AI use counts against your workspace's AI credits.
-- Don't use the AI features to create unlawful or harmful content.
+- Keni AI is optional. It can turn notes into tasks, suggest steps for a task, catch you up on a discussion, and write a weekly recap, among other things.
+- Keni AI is off until a workspace owner or admin turns it on.
+- When it's on, the content a request needs is sent to a third-party model provider to produce the result. The provider is listed on our [subprocessors](https://taskeni.app/legal/subprocessors) page.
+- Keni AI output can be wrong, incomplete, or out of date. Taskeni never applies Keni AI suggestions on its own: you review them and choose what to apply. You're responsible for what you apply.
+- Keni AI use counts against your workspace's Keni AI credits.
+- Don't use Keni AI to create unlawful or harmful content.
 
 ## 7. Integrations and third-party services
 

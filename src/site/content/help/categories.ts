@@ -40,9 +40,9 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   },
   {
     slug: "ai",
-    title: "AI",
-    description: "Optional AI helpers, the assistant, smart search, credits, and what data is sent.",
-    icon: "sparkles",
+    title: "Keni AI",
+    description: "Optional Keni AI: catch-ups, asking about your work, search by meaning, credits, and what data is sent.",
+    icon: "keni-ai",
   },
   {
     slug: "integrations",
@@ -65,7 +65,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   {
     slug: "plans-and-billing",
     title: "Plans and billing",
-    description: "What each plan includes, member and guest limits, upgrading, and AI top-ups.",
+    description: "What each plan includes, member and guest limits, upgrading, and Keni AI credit packs.",
     icon: "star",
   },
 ];

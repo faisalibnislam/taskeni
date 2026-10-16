@@ -13,7 +13,7 @@ const page: Compare = {
     "You want Timeline and Calendar views without the Standard plan",
     "You track time and dependencies and don't want to move up to Pro for them",
     "You want private boards on every plan",
-    "You want AI off until a workspace owner turns it on",
+    "You want Keni AI, which stays off until a workspace owner turns it on",
   ],
   chooseThem: [
     "You run many teams and need portfolio and resource management (Enterprise)",
@@ -49,7 +49,7 @@ const page: Compare = {
     },
     {
       feature: "Built-in AI",
-      taskeni: "Optional, off by default; metered in credits (100 a month on Free)",
+      taskeni: "Keni AI: optional, off by default; metered in credits (100 a month on Free)",
       them: "AI credits from Basic, scaled by plan; buy more any time. Not on Free",
     },
     {
@@ -112,7 +112,7 @@ const page: Compare = {
     },
     {
       q: "How is AI charged in each?",
-      a: "Both meter AI in credits. monday.com includes credits from Basic and sells more. Taskeni's AI is off until a workspace owner turns it on; Free includes 100 credits per workspace a month, and paid plans add a pooled allowance per member.",
+      a: "Both meter AI use in credits. monday.com includes AI credits from Basic and sells more. Keni AI is off until a workspace owner turns it on; Free includes 100 credits per workspace a month, and paid plans add a pooled allowance per member.",
     },
   ],
 };

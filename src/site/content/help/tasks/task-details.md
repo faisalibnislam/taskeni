@@ -25,13 +25,13 @@ The task page holds everything about one piece of work: who's on it, when it's d
 
 ## The task menu
 
-Open the **…** button on the task for **Move or copy to another board…**, **Duplicate**, **Save as template**, **Copy link**, **Copy for AI**, **Archive**, and **Delete**.
+Open the **…** button on the task for **Move or copy to another board…**, **Duplicate**, **Save as template**, **Copy link**, **Copy as brief**, **Archive**, and **Delete**.
 
 ## Good to know
 
 - The **Activity** tab lists every change, and the **Files** tab lists attachments.
 - The start date can't be after the due date.
 - When a teammate edits the task you have open, a note says so and you see the latest version. Faces at the top show who else is looking at it.
-- **Copy for AI** puts a Markdown brief of the task on your clipboard to paste into an AI chat.
+- **Copy as brief** puts a Markdown brief of the task on your clipboard to paste into an AI chat.
 - **Delete** moves the task to Trash for 30 days. **Archive** hides it but keeps it on the board. See [Trash, archive, and restoring](/help/account-and-security/trash-and-restoring).
 - Related: [Subtasks and dependencies](/help/tasks/subtasks-and-dependencies), [Reminders](/help/planning-and-time/reminders), [Time tracking and estimates](/help/planning-and-time/time-tracking-and-estimates).

@@ -70,7 +70,7 @@ Design and copy reviews eat launch schedules because feedback scatters. Keep it 
 - **@mention the reviewer.** They get a notification, and the mention picker only offers people who can see the board.
 - **React instead of replying.** An Agree reaction says "approved" without another comment in the thread.
 
-If you've turned on AI helpers, **Catch me up** on a long review thread summarizes what was decided and what's still open, with each point linked to the comment it came from.
+If you've turned on Keni AI, **Catch me up** on a long review thread summarizes what was decided and what's still open, with each point linked to the comment it came from.
 
 ## 6. Show stakeholders the plan without a status meeting
 

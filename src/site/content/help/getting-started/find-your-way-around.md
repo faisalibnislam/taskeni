@@ -8,7 +8,7 @@ This is a short tour of where things live in Taskeni, so you can get to any boar
 
 ## The sidebar
 
-- **Home**: your dashboard, with the weekly review and (when AI helpers are on) a catch-up of what changed.
+- **Home**: your dashboard, with the weekly review and (when Keni AI is on) a catch-up of what changed.
 - **My tasks**: everything assigned to you, grouped by when it's due.
 - **Notifications**: assignments, mentions, comments on tasks you follow, and deadlines.
 - **Team activity**: comments, moves, and edits across the workspace, with person and board filters.
@@ -21,7 +21,7 @@ Click the workspace name at the top of the sidebar to switch workspaces or creat
 ## The top bar
 
 - The search field on the left finds boards and tasks as you type.
-- The sparkle button opens **Ask Taskeni**, the assistant (`⌘J`). See [Ask Taskeni](/help/ai/ask-taskeni).
+- The Keni AI button opens **Ask Keni AI** (`⌘J`). See [Ask Keni AI](/help/ai/ask-taskeni).
 - **Add a task** opens quick add from anywhere.
 - The bell opens your notifications. The number shows how many are unread.
 - Your picture opens a menu with **Account settings**, **Notification preferences**, **Workspace settings**, **Members and invitations**, **Switch or create a workspace**, and **Sign out**.
@@ -29,7 +29,7 @@ Click the workspace name at the top of the sidebar to switch workspaces or creat
 ## Search
 
 1. Press `/` to open the search page, or type in the search field in the top bar.
-2. Results include boards and tasks by title or key (like TSK-12), and tasks whose description or comments match. When AI helpers are on, **Smart results** below them find tasks by meaning. See [Smart search](/help/ai/smart-search).
+2. Results include boards and tasks by title or key (like TSK-12), and tasks whose description or comments match. When Keni AI is on, **Keni AI search** below them find tasks by meaning. See [Keni AI search](/help/ai/smart-search).
 3. Click a result to open it.
 
 ## Good to know

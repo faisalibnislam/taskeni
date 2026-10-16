@@ -9,15 +9,15 @@ Shortcuts let you create, move, and update tasks without reaching for the mouse.
 ## Use the command palette
 
 1. Press `⌘K` on a Mac or `Ctrl+K` on Windows and Linux.
-2. Type to filter actions, boards, and tasks. Matches in task descriptions and comments show up too, and when AI helpers are on, **Smart results** find tasks by meaning.
+2. Type to filter actions, boards, and tasks. Matches in task descriptions and comments show up too, and when Keni AI is on, **Keni AI search** find tasks by meaning.
 3. Use `↑` and `↓` to move, `Enter` to run, and `Esc` to close.
 
-With a task open or selected, the palette also offers **Mark done / reopen**, **Assign to me**, **Set due date**, **Move or copy to…**, **Labels**, **Set priority**, **Copy for AI**, and **Copy link**. On a board, it can switch views.
+With a task open or selected, the palette also offers **Mark done / reopen**, **Assign to me**, **Set due date**, **Move or copy to…**, **Labels**, **Set priority**, **Copy as brief**, and **Copy link**. On a board, it can switch views.
 
 ## General
 
 - `⌘K`: Command palette
-- `⌘J`: Ask Taskeni, the assistant
+- `⌘J`: Ask Keni AI
 - `/`: Search
 - `?`: Keyboard shortcuts
 - `⌘Z`: Undo the last change

@@ -11,8 +11,8 @@ const page: Compare = {
   chooseTaskeni: [
     "You want boards, timelines, and time tracking, not a full workspace suite",
     "You want custom fields, Timeline, and time tracking on the free plan rather than as trials",
-    "You prefer two paid plans with a fixed AI allowance over add-ons and higher tiers",
-    "You want AI off until a workspace owner turns it on",
+    "You prefer two paid plans with a fixed Keni AI allowance over add-ons and higher tiers",
+    "You want Keni AI, which stays off until a workspace owner turns it on",
     "You want fewer settings for new teammates to learn",
   ],
   chooseThem: [
@@ -58,7 +58,7 @@ const page: Compare = {
     },
     {
       feature: "Built-in AI",
-      taskeni: "Optional, off by default; metered in credits (100 a month on Free)",
+      taskeni: "Keni AI: optional, off by default; metered in credits (100 a month on Free)",
       them: "Credits on every plan (500 per workspace on Free; pooled per user on paid plans); more sold separately",
     },
     {
@@ -123,7 +123,7 @@ const page: Compare = {
     },
     {
       q: "How is AI charged in each?",
-      a: "Both meter AI in credits. ClickUp includes credits on every plan and sells more separately. Taskeni's AI is off until a workspace owner turns it on; Free includes 100 credits per workspace a month, Pro 300 and Business 1,000 per member a month, pooled.",
+      a: "Both meter AI use in credits. ClickUp includes credits for ClickUp Brain on every plan and sells more separately. Keni AI is off until a workspace owner turns it on; Free includes 100 credits per workspace a month, Pro 300 and Business 1,000 per member a month, pooled.",
     },
     {
       q: "Does Taskeni have docs or chat?",

@@ -1,7 +1,7 @@
 ---
 title: Security
 description: How Taskeni protects your account and your team's data, what we don't claim, and how to report a security issue.
-date: 2026-10-15
+date: 2026-10-16
 ---
 
 Last updated: October 15, 2026
@@ -35,11 +35,11 @@ This page explains how Taskeni protects accounts and data, and how to tell us ab
 - **Email-to-task.** Taskeni only turns an email into a task when it comes from a workspace member who can see the board, and the message passes DMARC (or both SPF and DKIM). Board addresses are rate-limited, and turning the address off and on again creates a new one.
 - **Request forms.** Public forms have spam checks and rate limits, and accept one file of up to 10 MB.
 
-## AI helpers
+## Keni AI
 
-- AI helpers are off by default. A workspace owner or admin has to turn them on.
-- While they're off, nothing from your workspace is sent to the AI provider.
-- When they're on, each request sends only the data it needs to Google Gemini. Workspace text is passed to the model as material to analyze, not as instructions to follow.
+- Keni AI is off by default. A workspace owner or admin has to turn it on.
+- While it's off, nothing from your workspace is sent to the model provider.
+- When it's on, each request sends only the data it needs to the model provider listed on our [subprocessors](/legal/subprocessors) page. Workspace text is passed to the model as material to analyze, not as instructions to follow.
 - Suggestions are never applied automatically. You review them and choose what to apply.
 
 ## Protecting data

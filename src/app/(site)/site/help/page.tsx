@@ -5,7 +5,7 @@ import { FILLS, Icon, PageHeader, Section, SUPPORT_EMAIL, T } from "@/site/ui";
 
 export const metadata: Metadata = {
   title: "Help center",
-  description: "Guides for every part of Taskeni: boards and views, tasks, planning and time, your team, notifications, AI, integrations, security, and plans.",
+  description: "Guides for every part of Taskeni: boards and views, tasks, planning and time, your team, notifications, Keni AI, integrations, security, and plans.",
   alternates: { canonical: "/help" },
 };
 

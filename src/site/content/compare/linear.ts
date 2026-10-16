@@ -62,7 +62,7 @@ const page: Compare = {
     },
     {
       feature: "Built-in AI",
-      taskeni: "Optional, off by default; metered in credits (100 a month on Free)",
+      taskeni: "Keni AI: optional, off by default; metered in credits (100 a month on Free)",
       them: "Linear Agent on every plan; coding sessions and Loops draw on prepaid AI credits",
     },
     {
@@ -123,7 +123,7 @@ const page: Compare = {
     },
     {
       q: "Does Taskeni have something like Linear's command menu?",
-      a: "⌘K opens search from anywhere, and ⌘J opens the assistant when AI helpers are on. The assistant proposes changes like moving, assigning, or rescheduling tasks, and nothing changes until you click Apply.",
+      a: "⌘K opens search from anywhere, and ⌘J opens Keni AI when it's turned on. Keni AI proposes changes like moving, assigning, or rescheduling tasks, and nothing changes until you click Apply.",
     },
     {
       q: "Can AI coding tools work with Taskeni?",

@@ -9,7 +9,7 @@ Every person in a workspace has one role. Roles decide who can manage people and
 ## The four roles
 
 - **Owner**: one per workspace. Can do everything an admin can, and is the only one who can transfer ownership or delete the workspace.
-- **Admin**: manages members, roles, and invitations; changes workspace settings like the name, picture, time zone, and default board visibility; turns AI helpers on or off; and connects Slack, GitHub, and webhooks.
+- **Admin**: manages members, roles, and invitations; changes workspace settings like the name, picture, time zone, and default board visibility; turns Keni AI on or off; and connects Slack, GitHub, and webhooks.
 - **Member**: creates boards and works on every board open to the workspace, plus private boards they've been added to. Can view workspace settings but not change them.
 - **Guest**: sees only the boards they've been added to. Can't create boards, change who can see a board, or set up automations, request forms, or a board's email address.
 

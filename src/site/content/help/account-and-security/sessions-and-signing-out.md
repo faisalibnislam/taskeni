@@ -30,5 +30,5 @@ If you can't sign in because you forgot your password, use **Forgot password?** 
 ## Good to know
 
 - Sessions end on their own after 30 days.
-- Signing out doesn't revoke API tokens or connected AI agents. Revoke those in **Settings → API & AI agents**. See [REST API](/help/integrations/rest-api) and [Connect an AI assistant with MCP](/help/integrations/connect-an-ai-assistant-with-mcp).
+- Signing out doesn't revoke API tokens or connected agents. Revoke those in **Settings → API and agents**. See [REST API](/help/integrations/rest-api) and [Connect an AI assistant with MCP](/help/integrations/connect-an-ai-assistant-with-mcp).
 - For more protection, turn on [Two-step verification](/help/account-and-security/two-step-verification).
