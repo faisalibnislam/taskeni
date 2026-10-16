@@ -1,4 +1,4 @@
-/* Settings → API & AI agents → REST API: personal access tokens and an endpoint reference. */
+/* Settings → API and agents → REST API: personal access tokens and an endpoint reference. */
 import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';

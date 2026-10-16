@@ -15,9 +15,9 @@ const MAX = 200;
 // What turning a switch off does, for the confirm dialog.
 const OFF_EFFECT = {
   signups: 'Nobody can create a new account until you turn this back on. People who already have one can still sign in.',
-  ai: 'Every AI helper, the assistant and smart search stop at once, in every workspace.',
+  ai: 'Keni AI stops at once in every workspace: the panel, helpers and Keni AI search.',
   emailToTask: 'Mail sent to board addresses is dropped instead of becoming tasks.',
-  checkout: 'Nobody can start a paid plan or buy AI credits. Existing subscriptions keep working.',
+  checkout: 'Nobody can start a paid plan or buy Keni AI credits. Existing subscriptions keep working.',
 };
 
 export default function Switches() {

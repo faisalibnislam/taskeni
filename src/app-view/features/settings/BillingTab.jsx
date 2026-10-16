@@ -1,6 +1,6 @@
 /*
  * Settings → Plan & billing: the workspace's plan, Polar checkout for Pro and Business (monthly or
- * yearly, billed per member), plan changes, cancelling, invoices in Polar's portal, and AI credit
+ * yearly, billed per member), plan changes, cancelling, invoices in Polar's portal, and Keni AI credit
  * packs. Owners and admins manage billing; everyone else sees the plan.
  *
  * In the iPhone/iPad/Mac apps (html[data-native-embed]) only the plan is shown: purchases happen
@@ -33,7 +33,7 @@ function useCheckoutReturn(v, wsId, refresh) {
     (async () => {
       const r = await run(v, () => refresh({ wsId, checkoutId }), { fail: 'Couldn’t read the checkout' });
       if (!live) return;
-      if (r && r.credited) v.ctrl.pushToast({ tone: 'success', title: `${r.credited.toLocaleString()} AI credits added`, description: 'They’re used after the plan’s monthly allowance.' });
+      if (r && r.credited) v.ctrl.pushToast({ tone: 'success', title: `${r.credited.toLocaleString()} Keni AI credits added`, description: 'They’re used after the plan’s monthly allowance.' });
       const url = new URL(window.location.href);
       url.searchParams.delete('checkout');
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
@@ -233,7 +233,7 @@ function Credits({ v, status }) {
     else setBusy(null);
   };
   return (
-    <Section title="AI credits" description="Top-up credits are used after the plan’s monthly allowance runs out, and they don’t expire.">
+    <Section title="Keni AI credits" description="Top-up credits are used after the plan’s monthly allowance runs out, and they don’t expire.">
       <Meta>{status.topupCredits > 0 ? `${Math.round(status.topupCredits).toLocaleString()} top-up credits left.` : 'No top-up credits right now.'}</Meta>
       {status.canManage ? (
         <Actions style={{ marginTop: '12px' }}>

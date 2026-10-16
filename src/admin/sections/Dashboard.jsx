@@ -322,14 +322,14 @@ export default function Dashboard() {
         </Grid>
       </Card>
 
-      <Card title={`AI this month · ${monthName}`} description={`Credits used and what they cost in Gemini at ${fmtUsd(ai.creditUsd, 4)} a credit. ${fmtPct(ai.monthElapsed)} of the month has passed.`}>
+      <Card title={`Keni AI this month · ${monthName}`} description={`Credits used and what they cost in Gemini at ${fmtUsd(ai.creditUsd, 4)} a credit. ${fmtPct(ai.monthElapsed)} of the month has passed.`}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <Grid min={180}>
-            <Stat label="Credits used" value={atLeast(capped.aiUsage, fmtCredits(ai.credits))} hint={`${fmtNum(ai.calls)} AI calls`} />
+            <Stat label="Credits used" value={atLeast(capped.aiUsage, fmtCredits(ai.credits))} hint={`${fmtNum(ai.calls)} Keni AI calls`} />
             <Stat label="Gemini cost so far" value={fmtCost(ai.cost)} />
             <Stat label="Month at this pace (estimate)" value={fmtCost(projectedCost)} />
             <Stat
-              label="AI cost vs paid revenue"
+              label="Keni AI cost vs paid revenue"
               value={paidRevenue > 0 ? fmtPct(paidCost / paidRevenue) : '—'}
               hint={`${fmtCost(paidCost)} of ${fmtUsd(paidRevenue, 0)} MRR on Pro and Business`}
             />
@@ -338,18 +338,18 @@ export default function Dashboard() {
           <Table
             columns={[
               { key: 'tier', label: 'Plan', render: (r) => <Pill tone={TIER_TONE[r.tier]}>{TIER_LABEL[r.tier]}</Pill> },
-              { key: 'workspaces', label: 'Using AI', align: 'right', render: (r) => tab(fmtNum(r.workspaces)) },
+              { key: 'workspaces', label: 'Using Keni AI', align: 'right', render: (r) => tab(fmtNum(r.workspaces)) },
               { key: 'credits', label: 'Credits', align: 'right', render: (r) => tab(fmtCredits(r.credits)) },
               { key: 'cost', label: 'Gemini cost', align: 'right', render: (r) => tab(fmtCost(r.cost)) },
               { key: 'revenue', label: 'Subscription MRR', align: 'right', render: (r) => (r.tier === 'pro' || r.tier === 'business' ? tab(fmtUsd(r.revenue, 0)) : '—') },
-              { key: 'costShare', label: 'AI share of MRR', align: 'right', render: (r) => (r.costShare === null ? (r.cost > 0 ? 'Subsidy' : '—') : tab(fmtPct(r.costShare))) },
+              { key: 'costShare', label: 'Keni AI share of MRR', align: 'right', render: (r) => (r.costShare === null ? (r.cost > 0 ? 'Subsidy' : '—') : tab(fmtPct(r.costShare))) },
             ]}
             rows={tiers.map((t) => ({ ...t, _key: t.tier }))}
           />
 
           <Note>
-            Free, trial and no-subscription workspaces pay nothing, so their AI cost is a subsidy. Paid plans
-            assume each member uses the whole monthly allowance: {fmtUsd(ai.perSeat.assumedPro, 2)} of AI per Pro
+            Free, trial and no-subscription workspaces pay nothing, so their Keni AI cost is a subsidy. Paid plans
+            assume each member uses the whole monthly allowance: {fmtUsd(ai.perSeat.assumedPro, 2)} of Keni AI per Pro
             member and {fmtUsd(ai.perSeat.assumedBusiness, 2)} per Business member, inside a price that must stay
             at least {fmtPct(ai.minMarkup)} over cost.
             {ai.perSeat.actual !== null ? ` So far this month, ${fmtNum(ai.perSeat.seats)} paid seats used ${fmtUsd(ai.perSeat.actual, 2)} each.` : ''}
@@ -359,7 +359,7 @@ export default function Dashboard() {
           <div>
             <h3 style={{ margin: '0 0 8px', font: 'var(--weight-semibold) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)' }}>Top workspaces by credits</h3>
             <Table
-              empty="No AI use this month yet."
+              empty="No Keni AI use this month yet."
               columns={[
                 { key: 'name', label: 'Workspace', render: (r) => <AdminLink to={`/admin/workspaces/${r.cid}`}>{r.name ?? r.cid}</AdminLink> },
                 { key: 'tier', label: 'Plan', render: (r) => <Pill tone={TIER_TONE[r.tier]}>{TIER_LABEL[r.tier]}</Pill> },

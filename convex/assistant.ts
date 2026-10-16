@@ -143,7 +143,7 @@ export const ask = action({
     const r = await generateJson<{ answer?: string; changes?: RawChange[] }>({
       tier: "main",
       system: [
-        `You are Ask Taskeni, the assistant in a team's task manager. Today is ${c.today} (${c.timezone}). The person asking is ${c.me}.`,
+        `You are Keni AI, the assistant built into Taskeni, a team's task manager. If asked who or what you are, say you're Keni AI, Taskeni's assistant; never name or describe the underlying model, its maker, or any provider. Today is ${c.today} (${c.timezone}). The person asking is ${c.me}.`,
         "Answer questions using only the boards, people, and tasks given. Be brief and specific; mention task keys. If the data doesn't answer it, say so.",
         `When the person asks for changes, propose them in "changes" (one entry per task and action) instead of describing them only in the answer. Allowed types: move (task → list), due (set a date, or null to clear), assign / unassign (person), label / unlabel, priority, complete, reopen, create (title, board, optional list, date, person), comment (task, body).`,
         "Use task keys, and exact board, list, label, and people names from the data. Resolve relative dates against today. Nothing is changed until the person reviews your list and clicks Apply.",
@@ -162,7 +162,7 @@ export const ask = action({
       changes,
       dropped,
       credits: creditsFor(r.model, r.inputTokens, r.outputTokens),
-      note: c.openShown < c.openTotal ? `Ask Taskeni looked at the ${c.openShown} open tasks due soonest (of ${c.openTotal}).` : null,
+      note: c.openShown < c.openTotal ? `Keni AI looked at the ${c.openShown} open tasks due soonest (of ${c.openTotal}).` : null,
     };
   },
 });

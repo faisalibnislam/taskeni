@@ -232,7 +232,7 @@ export default function Orders({ rest = [] }) {
   const info = usePolarInfo();
   if (rest[0]) return <PolarGate info={info}><OrderDetail key={rest[0]} id={rest[0]} /></PolarGate>;
   return (
-    <Page title="Orders & refunds" subtitle="Plan payments and AI credit packs from Polar, newest first. Open an order to refund it.">
+    <Page title="Orders & refunds" subtitle="Plan payments and Keni AI credit packs from Polar, newest first. Open an order to refund it.">
       <PolarGate info={info}>
         <OrderList />
       </PolarGate>

@@ -211,7 +211,7 @@ struct SettingsView: View {
         } header: {
             Text("Paste a token (advanced)")
         } footer: {
-            Text("A personal access token from Taskeni → Settings → API & AI agents. Signing in is easier.")
+            Text("A personal access token from Taskeni → Settings → API and agents. Signing in is easier.")
         }
     }
 }

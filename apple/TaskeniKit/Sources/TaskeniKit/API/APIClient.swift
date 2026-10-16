@@ -17,7 +17,7 @@ public enum APIError: Error, Equatable, Sendable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .missingToken:
-            return "Add a personal access token in Settings (create one in Taskeni → Settings → API & AI agents)."
+            return "Add a personal access token in Settings (create one in Taskeni → Settings → API and agents)."
         case .unauthorized:
             return "Token invalid or revoked — paste a new one in Settings."
         case .forbidden(let m):

@@ -191,7 +191,7 @@ export function GlobalLayer({ app }) {
         if (selected.length && !isTypingTarget(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); setSelected([]); return; }
         return; // the controller handles the rest of the Escape layers
       }
-      // ⌘J again closes Ask Taskeni.
+      // ⌘J again closes Keni AI.
       if (overlay && overlay.kind === 'assistant' && (e.metaKey || e.ctrlKey) && !e.altKey && (e.key || '').toLowerCase() === 'j') { e.preventDefault(); e.stopImmediatePropagation(); setOverlay(null); return; }
       if (overlay) return;
       const typing = isTypingTarget(e.target);
@@ -264,7 +264,7 @@ export function GlobalLayer({ app }) {
       { id: 'a:inbox', label: 'Open notifications', icon: 'bell', keys: ['g i'], run: () => app.go('/inbox') },
       { id: 'a:boards', label: 'Go to board…', icon: 'columns-3', keywords: 'boards', keys: ['g b'], run: () => app.go('/boards') },
       { id: 'a:settings', label: 'Open settings', icon: 'settings', keys: ['g s'], run: () => app.go('/settings') },
-      { id: 'a:ask', label: 'Ask Taskeni', icon: 'sparkles', keywords: 'assistant ai ask', keys: ['mod+j'], run: () => setOverlay({ kind: 'assistant' }) },
+      { id: 'a:ask', label: 'Keni AI', icon: 'keni-ai', keywords: 'keni ai assistant ask', keys: ['mod+j'], run: () => setOverlay({ kind: 'assistant' }) },
       { id: 'a:reports', label: 'Open Reports', icon: 'chart-column', keywords: 'cycle time throughput overdue', run: () => app.go('/reports') },
       { id: 'a:help', label: 'Keyboard shortcuts', icon: 'keyboard', keys: ['?'], run: () => setOverlay({ kind: 'help' }) },
     ];
@@ -278,7 +278,7 @@ export function GlobalLayer({ app }) {
         { id: 'a:labels', label: 'Labels' + what, icon: 'tag', keys: ['l'], run: () => setOverlay({ kind: 'labels', ids: T }) },
         { id: 'a:prio', label: 'Set priority' + what, icon: 'flag', run: () => setOverlay({ kind: 'priority', ids: T }) },
       );
-      if (T.length === 1) list.splice(6, 0, { id: 'a:ai', label: 'Copy for AI' + what, icon: 'copy', run: () => ops.copyForAI(app, T[0]) }, { id: 'a:link', label: 'Copy link' + what, icon: 'link', run: () => app.copyLink(S.tasks[T[0]]) });
+      if (T.length === 1) list.splice(6, 0, { id: 'a:ai', label: 'Copy as brief' + what, icon: 'copy', run: () => ops.copyForAI(app, T[0]) }, { id: 'a:link', label: 'Copy link' + what, icon: 'link', run: () => app.copyLink(S.tasks[T[0]]) });
     }
     const ws = Object.values(S.workspaces).filter((w) => !w.invitedOnly && w.id !== S.currentWorkspaceId);
     for (const w of ws) list.push({ id: 'a:ws:' + w.id, label: 'Switch to ' + w.name, icon: 'arrow-right', keywords: 'workspace switch', run: () => app.switchWorkspace(w.id) });

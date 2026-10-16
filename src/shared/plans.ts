@@ -10,7 +10,7 @@
 
 export const MIN_MARKUP = 0.3;
 
-/* ───────── AI credits ───────── */
+/* ───────── Keni AI credits ───────── */
 
 /*
  * Gemini list prices, USD per 1M tokens (ai.google.dev/gemini-api/docs/pricing, Oct 2026).
@@ -24,7 +24,7 @@ export const GEMINI_PRICES: Record<string, { input: number; output: number }> = 
 };
 const FALLBACK_PRICE = GEMINI_PRICES["gemini-3.8-flash"]; // unknown model ids bill as the dearest
 
-/** One AI credit is this much Gemini cost: about 1,000 tokens of typical Flash use. */
+/** One Keni AI credit is this much Gemini cost: about 1,000 tokens of typical Flash use. */
 export const CREDIT_USD = 0.0024;
 
 /** Credits a call costs, from its real token counts on its real model. Never less than a sliver. */
@@ -67,7 +67,7 @@ export type Plan = {
   available: boolean; // false = shown as "coming soon"
   memberLimit: number | null; // null = unlimited
   guestsPerBoard: number | null;
-  /** Monthly AI credits: a pool per workspace, plus a pool per member. */
+  /** Monthly Keni AI credits: a pool per workspace, plus a pool per member. */
   aiCreditsPerWorkspace: number;
   aiCreditsPerMember: number;
   features: { automations: boolean; reports: boolean; shareLinks: boolean; assistant: boolean; semanticSearch: boolean; auditLog: boolean; prioritySupport: boolean };
@@ -93,7 +93,7 @@ export const PLANS: Record<PlanId, Plan> = {
       "Board, List, Table, Timeline and Calendar views",
       "Subtasks, dependencies, time tracking, recurring tasks",
       "3 guests per board",
-      "100 AI credits a month to try the AI helpers",
+      "100 Keni AI credits a month to try Keni AI",
       "MCP server, REST API, webhooks, GitHub, Slack",
     ],
   },
@@ -115,14 +115,14 @@ export const PLANS: Record<PlanId, Plan> = {
       "Board automations",
       "Reports: cycle time, throughput, overdue trend",
       "Read-only share links for clients",
-      "300 AI credits per member a month, pooled",
-      "AI top-ups when you need more",
+      "300 Keni AI credits per member a month, pooled",
+      "Keni AI top-ups when you need more",
     ],
   },
   business: {
     id: "business",
     name: "Business",
-    tagline: "For teams that need more AI, control and support.",
+    tagline: "For teams that need more Keni AI, control and support.",
     priceYearly: 12,
     priceMonthly: 15,
     available: true,
@@ -133,7 +133,7 @@ export const PLANS: Record<PlanId, Plan> = {
     features: { automations: true, reports: true, shareLinks: true, assistant: true, semanticSearch: true, auditLog: true, prioritySupport: true },
     highlights: [
       "Everything in Pro",
-      "1,000 AI credits per member a month, pooled",
+      "1,000 Keni AI credits per member a month, pooled",
       "Audit log (coming soon)",
       "Single sign-on (coming soon)",
       "Priority support",
@@ -147,7 +147,7 @@ export function planOf(id: string | null | undefined): Plan {
   return PLANS[(id as PlanId) in PLANS ? (id as PlanId) : "free"];
 }
 
-/** A workspace's monthly AI allowance in credits. */
+/** A workspace's monthly Keni AI allowance in credits. */
 export function monthlyCredits(plan: Plan, members: number) {
   return plan.aiCreditsPerWorkspace + plan.aiCreditsPerMember * Math.max(1, members);
 }
@@ -176,7 +176,7 @@ export const COSTS = {
   emailsPerUser: 80,
   resendPer1000: 0.9,
   embeddingsPerUser: 0.02, // semantic search: ~60k embedded tokens a month
-  /** Free members per paying member, and what a Free member costs (no AI beyond the trial). */
+  /** Free members per paying member, and what a Free member costs (no Keni AI beyond the trial). */
   freeUsersPerPaid: 2,
   freeUserCost: 0.67,
   /** Fixed monthly bills: Vercel Pro $20, Convex Professional $25, Resend Pro $20, Apple Developer $99/yr, domain, Polar payouts $2. */

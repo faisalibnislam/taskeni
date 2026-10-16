@@ -107,7 +107,7 @@ describe("prices", () => {
     const key = await boss.as.mutation(api.admin.catalog.savePack, { credits: 2000, priceUsd: 8, active: true, override: false });
     expect(key).toBe("credits_2000");
     await t.finishAllScheduledFunctions(vi.runAllTimers);
-    expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ name: "2,000 AI credits", metadata: { taskeni_key: "credits_2000" } });
+    expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ name: "2,000 Keni AI credits", metadata: { taskeni_key: "credits_2000" } });
     const packs = (await t.query(api.pricing.current, {})).packs;
     expect(packs.find((p) => p.key === "credits_2000")).toEqual({ key: "credits_2000", credits: 2000, priceUsd: 8 });
     const row = await t.run((ctx) => ctx.db.query("catalog").withIndex("by_key", (q) => q.eq("key", "credits_2000")).unique());

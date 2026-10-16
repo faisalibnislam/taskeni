@@ -200,11 +200,11 @@ export function copyForAI(app, id) {
   const t = S.tasks[id];
   if (!t) return;
   const md = taskBrief(store, id, { url: location.origin + '/b/' + t.boardId + '/t/' + t.id });
-  const done = () => app.pushToast({ tone: 'success', title: 'Copied for AI', description: 'A Markdown brief of ' + t.key + ' is on your clipboard.' });
+  const done = () => app.pushToast({ tone: 'success', title: 'Brief copied', description: 'A Markdown brief of ' + t.key + ' is on your clipboard, ready for a coding agent.' });
   if (navigator.clipboard) navigator.clipboard.writeText(md).then(done, () => app.pushToast({ tone: 'error', title: "Couldn't copy", description: 'Your browser blocked clipboard access.' }));
 }
 
-/** Accepted AI step suggestions: a "Steps" checklist, or subtasks in the same list. */
+/** Accepted Keni AI step suggestions: a "Steps" checklist, or subtasks in the same list. */
 export function addSteps(app, taskId, texts, asSubtasks) {
   const t = app.S.tasks[taskId];
   if (!t || !texts.length) return;

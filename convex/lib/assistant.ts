@@ -91,7 +91,7 @@ export function validateChanges(data: AssistantData, raw: RawChange[]): { change
     if (changes.length >= MAX_CHANGES) { dropped.push(`Only the first ${MAX_CHANGES} changes are shown.`); break; }
     const type = s(r?.type).toLowerCase();
     if (!(CHANGE_TYPES as readonly string[]).includes(type)) {
-      dropped.push(`“${type || "unknown"}” isn’t something Ask Taskeni can do. It never deletes or archives anything and never changes permissions, settings, boards, lists, or members.`);
+      dropped.push(`“${type || "unknown"}” isn’t something Keni AI can do. It never deletes or archives anything and never changes permissions, settings, boards, lists, or members.`);
       continue;
     }
     const t = type as ChangeType;

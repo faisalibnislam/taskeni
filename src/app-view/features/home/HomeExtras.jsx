@@ -1,10 +1,10 @@
 /*
  * Home additions:
- *   - "Catch me up": an AI briefing of what changed on my boards since I was last here (only when
- *     AI is on for the workspace); every line links to the tasks it's about.
+ *   - "Catch me up": a Keni AI briefing of what changed on my boards since I was last here (only when
+ *     Keni AI is on for the workspace); every line links to the tasks it's about.
  *   - "This week" (Friday review): done, slipped, started, and next week's due work, per board and
  *     per person, built from the store. Every number opens the tasks behind it. Copy as Markdown,
- *     or add a one-paragraph AI summary.
+ *     or add a one-paragraph Keni AI summary.
  */
 import { useState } from 'react';
 import { useQuery } from 'convex/react';
@@ -90,7 +90,7 @@ function WeekCard({ app, ai }) {
         <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{fmt(r.from)} – {fmt(r.to)}</span>
         <span style={{ flex: 1 }} />
         {expanded ? <DS.Button variant="subtle" size="sm" iconLeft="copy" onClick={() => { navigator.clipboard?.writeText(markdown()); app.pushToast({ title: 'Copied as Markdown' }); }}>Copy</DS.Button> : null}
-        {expanded && ai ? <DS.Button variant="secondary" size="sm" iconLeft="sparkles" disabled={busy} onClick={summarise}>{busy ? 'Writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
+        {expanded && ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite with Keni AI' : 'Summarise with Keni AI'}</DS.Button> : null}
         <DS.Button variant="subtle" size="sm" iconRight={expanded ? 'chevron-up' : 'chevron-down'} onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide' : 'Show review'}</DS.Button>
       </div>
       {expanded ? (
@@ -102,7 +102,7 @@ function WeekCard({ app, ai }) {
             <Num n={r.created.length} label="New" onOpen={() => show('Created this week', r.created)} />
             <Num n={r.next.length} label="Due next week" onOpen={() => show('Due next week', r.next)} />
           </div>
-          {prose ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{prose} <span style={{ color: 'var(--text-tertiary)' }}>(AI summary)</span></p> : null}
+          {prose ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{prose} <span style={{ color: 'var(--text-tertiary)' }}>(by Keni AI)</span></p> : null}
           {r.byBoard.length ? (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', font: 'var(--type-body-sm)' }}>
@@ -154,7 +154,7 @@ function CatchUpCard({ app }) {
         <h2 style={h2}>Catch me up</h2>
         <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>What changed on your boards since {new Date(since).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>
         <span style={{ flex: 1 }} />
-        <DS.Button variant="secondary" size="sm" iconLeft="sparkles" disabled={busy} onClick={run}>{busy ? 'Reading…' : res ? 'Refresh' : 'Catch me up'}</DS.Button>
+        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={run}>{busy ? 'Keni AI is reading…' : res ? 'Refresh with Keni AI' : 'Catch me up with Keni AI'}</DS.Button>
       </div>
       {res ? (
         res.points.length ? (

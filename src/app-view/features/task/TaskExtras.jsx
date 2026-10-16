@@ -5,7 +5,7 @@
  *   - CommentComposer: @mention picker (only people who can see the board), ⌘↩ to post, and
  *     pasted screenshots attach to the task;
  *   - TaskExtras: "someone just updated this" notice, linked pull requests, who's here now,
- *     and the AI helpers (catch me up, suggest steps) when AI is on for the workspace.
+ *     and Keni AI (catch me up, suggest steps) when Keni AI is on for the workspace.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from 'convex/react';
@@ -185,8 +185,8 @@ function AiHelpers({ app, t }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <DS.Button variant="secondary" size="sm" iconLeft="sparkles" disabled={!!busy} onClick={catchUp}>{busy === 'catchup' ? 'Reading…' : 'Catch me up'}</DS.Button>
-        <DS.Button variant="secondary" size="sm" iconLeft="sparkles" disabled={!!busy} onClick={suggest}>{busy === 'steps' ? 'Thinking…' : 'Suggest steps'}</DS.Button>
+        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={!!busy} onClick={catchUp}>{busy === 'catchup' ? 'Keni AI is reading…' : 'Catch me up with Keni AI'}</DS.Button>
+        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={!!busy} onClick={suggest}>{busy === 'steps' ? 'Keni AI is thinking…' : 'Suggest steps with Keni AI'}</DS.Button>
       </div>
       {summary ? (
         <div role="region" aria-label="Summary" style={{ padding: 12, borderRadius: 'var(--radius-lg)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>
@@ -201,7 +201,7 @@ function AiHelpers({ app, t }) {
               ))}
             </ul>
           ) : <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>Nothing new to summarise.</p>}
-          <p style={{ margin: '8px 0 0', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>AI summary — each point links to the comment or change it came from.</p>
+          <p style={{ margin: '8px 0 0', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Keni AI summary. Each point links to the comment or change it came from.</p>
         </div>
       ) : null}
       {steps ? (

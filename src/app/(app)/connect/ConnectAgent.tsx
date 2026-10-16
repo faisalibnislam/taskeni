@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * /connect — where people approve an AI agent (MCP client) to use Taskeni as them.
+ * /connect — where people approve an agent (MCP client) to use Taskeni as them.
  * Agents send people to /connect?request=<id>; agents that started from a pasted URL (device
  * flow) show a code the person can type here instead. Must be signed in, and refuses to render
  * inside a frame so another site can't trick someone into clicking Allow.
@@ -123,7 +123,7 @@ function CodeEntry({ email, onFound }: { email: string; onFound: (id: string) =>
   return (
     <PublicShell>
       <Title>Connect an agent</Title>
-      <Lead>Enter the code your AI agent shows you.</Lead>
+      <Lead>Enter the code your agent shows you.</Lead>
       {error ? <Alert style={{ marginBottom: 16 }}>{error}</Alert> : null}
       <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14, margin: 0 }}>
         <DS.Input

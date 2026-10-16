@@ -69,11 +69,11 @@ function pageOf<T>(raw: Raw, items: T[], page: number): ListPage<T> {
   return { items, page, maxPage: num(p.max_page) ?? 1, total: num(p.total_count) ?? items.length };
 }
 
-/** What a product sells, in words: "Pro · yearly", "5,000 AI credits", or Polar's product name. */
+/** What a product sells, in words: "Pro · yearly", "5,000 Keni AI credits", or Polar's product name. */
 function productLabel(catalog: Catalog, productId: string | null, name: unknown) {
   const info = productInfo(catalog, productId);
   if (info?.kind === "plan") return `${info.plan === "pro" ? "Pro" : "Business"} · ${info.interval === "year" ? "yearly" : "monthly"}`;
-  if (info?.kind === "pack") return `${info.credits.toLocaleString("en-US")} AI credits`;
+  if (info?.kind === "pack") return `${info.credits.toLocaleString("en-US")} Keni AI credits`;
   return str(name) ?? (productId ? "Unknown product" : "—");
 }
 
@@ -110,7 +110,7 @@ export const info = query({
       if (p.polarMonth) products.push({ id: p.polarMonth, label: `${name} · monthly`, kind: "plan", active: true });
       if (p.polarYear) products.push({ id: p.polarYear, label: `${name} · yearly`, kind: "plan", active: true });
     }
-    for (const p of c.packs) if (p.polarProduct) products.push({ id: p.polarProduct, label: `${p.credits.toLocaleString("en-US")} AI credits`, kind: "pack", active: p.active });
+    for (const p of c.packs) if (p.polarProduct) products.push({ id: p.polarProduct, label: `${p.credits.toLocaleString("en-US")} Keni AI credits`, kind: "pack", active: p.active });
     return { configured: !!env.POLAR_ACCESS_TOKEN, sandbox: env.POLAR_SERVER === "sandbox", products };
   },
 });

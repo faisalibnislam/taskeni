@@ -1,5 +1,5 @@
 /*
- * Ask Taskeni (⌘J / Ctrl+J, or the sparkle button in the top bar). The person asks in plain
+ * Keni AI (⌘J / Ctrl+J, or the Keni AI button in the top bar). The person asks in plain
  * language; the answer comes back with a checklist of proposed changes. Nothing changes until
  * Apply, and the accepted changes are one batch with one Undo (./apply.js).
  */
@@ -13,7 +13,7 @@ import { applyChanges } from './apply';
 
 const EXAMPLES = ['What’s overdue for me this week?', 'Move everything tagged launch to next Monday', 'Who has the most open tasks?'];
 
-const fmtCredits = (n) => (n < 0.1 ? 'less than 0.1 AI credits' : (Math.round(n * 10) / 10) + (n === 1 ? ' AI credit' : ' AI credits'));
+const fmtCredits = (n) => (n < 0.1 ? 'less than 0.1 Keni AI credits' : (Math.round(n * 10) / 10) + (n === 1 ? ' Keni AI credit' : ' Keni AI credits'));
 
 export function AssistantPanel({ app, onClose }) {
   const wsId = app.S.currentWorkspaceId;
@@ -59,28 +59,29 @@ export function AssistantPanel({ app, onClose }) {
 
   const header = (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-      <DS.Icon name="sparkles" size={18} color="var(--text-secondary)" />Ask Taskeni
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/keni-ai-mark.svg" alt="" width={22} height={22} style={{ display: 'block', borderRadius: 5 }} />Keni AI
     </span>
   );
 
   let body;
   if (status === undefined) body = <DS.Spinner size={18} />;
-  else if (!status.configured) body = <Note>AI isn’t set up on this server yet.</Note>;
+  else if (!status.configured) body = <Note>Keni AI isn’t set up on this server yet.</Note>;
   else if (!status.enabled) {
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Note>AI helpers are off for this workspace. While they’re off, nothing is sent to the AI provider. {status.canManage ? 'You can turn them on in Settings → This workspace.' : 'An owner or admin can turn them on in Settings → This workspace.'}</Note>
+        <Note>Keni AI is off for this workspace. While it’s off, nothing from this workspace is sent anywhere. {status.canManage ? 'You can turn it on in Settings → This workspace.' : 'An owner or admin can turn it on in Settings → This workspace.'}</Note>
         {status.canManage ? <div><DS.Button variant="secondary" iconRight="arrow-right" onClick={() => { onClose(); app.go('/settings/workspace'); }}>Open workspace settings</DS.Button></div> : null}
       </div>
     );
   } else if (status.exhausted) {
-    body = <Note tone="warning">This workspace has used its AI credits for the month. {status.canManage ? 'You can add a top-up, or the allowance renews on the 1st.' : 'An owner or admin can add a top-up, or the allowance renews on the 1st.'}</Note>;
+    body = <Note tone="warning">This workspace has used its Keni AI credits for the month. {status.canManage ? 'You can add a top-up, or the allowance renews on the 1st.' : 'An owner or admin can add a top-up, or the allowance renews on the 1st.'}</Note>;
   } else {
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div ref={inputRef}>
           <DS.Textarea
-            label="Ask about your work, or describe a change"
+            label="Ask Keni AI about your work, or describe a change"
             rows={3}
             value={q}
             placeholder="What’s overdue for Priya this week?"
@@ -90,7 +91,7 @@ export function AssistantPanel({ app, onClose }) {
           />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <DS.Button variant="primary" iconLeft="sparkles" onClick={() => submit()} disabled={busy || !q.trim()}>{busy ? 'Thinking…' : 'Ask'}</DS.Button>
+          <DS.Button variant="primary" iconLeft="keni-ai" onClick={() => submit()} disabled={busy || !q.trim()}>{busy ? 'Keni AI is thinking…' : 'Ask Keni AI'}</DS.Button>
           <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Enter to ask · Shift+Enter for a new line</span>
         </div>
         {!result && !busy && !error && !applied ? (

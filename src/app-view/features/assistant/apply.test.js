@@ -37,7 +37,7 @@ function fakeApp() {
   return app;
 }
 
-describe('Ask Taskeni: applying accepted changes', () => {
+describe('Keni AI: applying accepted changes', () => {
   const changes = [
     { type: 'move', taskId: 't1', listId: 'l_done', line: 'Move TSK-1 to Done' },
     { type: 'assign', taskId: 't1', userId: 'u_priya', line: 'Assign Priya' },

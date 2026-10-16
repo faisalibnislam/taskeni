@@ -95,8 +95,8 @@ for (const pack of packs) {
   wanted.push({
     key: pack.key,
     body: {
-      name: `${pack.credits.toLocaleString("en-US")} AI credits`,
-      description: `${pack.credits.toLocaleString("en-US")} AI credits for your Taskeni workspace, used after the plan's monthly allowance. They don't expire.`,
+      name: `${pack.credits.toLocaleString("en-US")} Keni AI credits`,
+      description: `${pack.credits.toLocaleString("en-US")} Keni AI credits for your Taskeni workspace, used after the plan's monthly allowance. They don't expire.`,
       prices: [{ amount_type: "fixed", price_currency: "usd", price_amount: cents(pack.priceUsd) }],
     },
   });

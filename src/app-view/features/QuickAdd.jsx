@@ -3,7 +3,7 @@
  * !high"): recognised words become chips you can click to keep as plain text, and only those are
  * applied — anything the parser isn't sure about stays in the title. "every monday" opens the
  * recurring schedule after the task is created.
- * Pasting several lines offers to create one task per line, or (with AI on) to pull action items
+ * Pasting several lines offers to create one task per line, or (with Keni AI on) to pull action items
  * out of meeting notes — always shown for review before anything is created.
  */
 import { useState } from 'react';
@@ -143,7 +143,7 @@ export function QuickAdd({ app, opts, onClose }) {
   ) : multi ? (
     <>
       <DS.Button variant="subtle" onClick={onClose}>Cancel</DS.Button>
-      {ai && ai.enabled ? <DS.Button variant="secondary" iconLeft="sparkles" disabled={busy} onClick={extractWithAI}>{busy ? 'Reading…' : 'Find action items with AI'}</DS.Button> : null}
+      {ai && ai.enabled ? <DS.Button variant="secondary" iconLeft="keni-ai" disabled={busy} onClick={extractWithAI}>{busy ? 'Keni AI is reading…' : 'Find action items with Keni AI'}</DS.Button> : null}
       <DS.Button variant="primary" onClick={splitLines}>One task per line ({lines.length})</DS.Button>
     </>
   ) : (

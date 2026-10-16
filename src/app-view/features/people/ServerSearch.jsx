@@ -6,7 +6,7 @@ import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { useSmartSearch } from '../smartSearch';
 
-/* Search screen: "Smart results" (by meaning) under the keyword results, while AI helpers are on. */
+/* Search screen: "Keni AI search" results (by meaning) under the keyword results, while Keni AI is on. */
 export function SmartResults({ v }) {
   const app = v && v.ctrl;
   const wsId = app && app.S.currentWorkspaceId;
@@ -16,16 +16,16 @@ export function SmartResults({ v }) {
   if (smart.loading) return <div role="status" style={{ marginTop: 22, display: 'flex', alignItems: 'center', gap: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}><DS.Spinner size={14} /> Searching by meaning…</div>;
   if (!hits.length) return null;
   return (
-    <section style={{ marginTop: 22 }} aria-label="Smart results">
+    <section style={{ marginTop: 22 }} aria-label="Keni AI search">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <DS.Icon name="sparkles" size={15} color="var(--text-secondary)" />
-        <h2 style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', margin: 0 }}>Smart results</h2>
+        <DS.Icon name="keni-ai" size={15} color="var(--text-secondary)" />
+        <h2 style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', margin: 0 }}>Keni AI search</h2>
         <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{hits.length}</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {hits.map((h) => (
           <button key={h.id} type="button" onClick={() => app.openTask(app.S.tasks[h.id])} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '13px 14px', borderRadius: 'var(--radius-2xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', textAlign: 'left', cursor: 'pointer' }}>
-            <DS.Icon name={h.commentId ? 'message-square' : 'sparkles'} size={16} color="var(--text-tertiary)" />
+            <DS.Icon name={h.commentId ? 'message-square' : 'keni-ai'} size={16} color="var(--text-tertiary)" />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>{h.title}</span>
               <span style={{ display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: 3 }}>{h.key} · {h.board} · {h.list}{h.commentId ? ' · comment' : ''}</span>

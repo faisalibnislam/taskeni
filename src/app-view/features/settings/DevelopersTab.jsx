@@ -1,4 +1,4 @@
-/* Settings → API & AI agents: the MCP connector and the REST API. */
+/* Settings → API and agents: the MCP connector and the REST API. */
 import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { McpSection } from './McpSection';
@@ -11,7 +11,7 @@ export function DevelopersTab({ v }) {
   const site = siteOrigin(status?.siteUrl);
   return (
     <>
-      <SectionBoundary title="AI agents"><McpSection v={v} site={site} /></SectionBoundary>
+      <SectionBoundary title="Agents"><McpSection v={v} site={site} /></SectionBoundary>
       <SectionBoundary title="REST API"><RestSection v={v} site={site} /></SectionBoundary>
     </>
   );

@@ -163,7 +163,7 @@ function WorkspaceDetail({ cid }) {
         />
       </Card>
 
-      <Card title="AI this month" description={w.ai.enabled ? 'AI helpers are on.' : 'AI helpers are off for this workspace.'}>
+      <Card title="Keni AI this month" description={w.ai.enabled ? 'Keni AI is on.' : 'Keni AI is off for this workspace.'}>
         <Grid min={140}>
           <Stat label="Allowance" value={fmtNum(w.ai.allowance)} hint="Credits from the plan" />
           <Stat label="Used" value={fmtNum(w.ai.used)} tone={w.ai.used > w.ai.allowance ? 'danger' : undefined} />
@@ -221,7 +221,7 @@ function WorkspaceActions({ w }) {
           <DS.Button size="sm" disabled={w.live} onClick={() => setPlanOpen(true)}>Set plan</DS.Button>
         </ActionRow>
 
-        <ActionRow title="AI top-up credits" text={`${fmtNum(w.ai.topup)} top-up credits now. Grant goodwill credits or take back ones given by mistake.`}>
+        <ActionRow title="Keni AI top-up credits" text={`${fmtNum(w.ai.topup)} top-up credits now. Grant goodwill credits or take back ones given by mistake.`}>
           <DS.Button size="sm" onClick={() => setCreditsOpen(true)}>Adjust credits</DS.Button>
         </ActionRow>
 
@@ -334,7 +334,7 @@ function CreditsDialog({ open, onClose, w }) {
     <DS.Dialog
       open={open}
       tone={mode === 'remove' ? 'danger' : undefined}
-      title="Adjust AI top-up credits"
+      title="Adjust Keni AI top-up credits"
       description={`${w.name} has ${fmtNum(w.ai.topup)} top-up credits. They’re used after the plan’s monthly allowance and don’t expire.`}
       onClose={close}
       footer={(

@@ -87,7 +87,7 @@ The primary path is **linking from the web app** — nobody has to copy a token.
 Signing out in the web app (`{ type: "unlinked" }`) does the same locally.
 
 Fallback: Settings → *Advanced: paste a token* (Mac: disclosure in Account; iOS: tap the version
-number five times) accepts a personal access token from Taskeni → Settings → API & AI agents.
+number five times) accepts a personal access token from Taskeni → Settings → API and agents.
 
 The token is never written to UserDefaults, files or logs; the API client redacts it from its
 descriptions. Bridge messages are accepted only from the main frame on the configured web app origin.

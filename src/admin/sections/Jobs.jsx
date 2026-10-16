@@ -14,7 +14,7 @@ const CRONS = [
   { name: 'materialize recurring series', fn: 'jobs.runSchedules', schedule: 'Every hour', what: 'Keeps a week of upcoming recurring tasks on every board.' },
   { name: 'daily digest', fn: 'emails.planDigests', schedule: 'Hourly, on the hour', what: 'Sends digests at 8:00 in each person’s time zone.' },
   { name: 'due date automations', fn: 'automations.dueSweep', schedule: 'Hourly, at :05', what: 'Runs “due date passed” automations.' },
-  { name: 'embed changed tasks and comments', fn: 'smartSearch.processQueue', schedule: 'Every 2 minutes', what: 'Smart search embeddings for workspaces with AI on.' },
+  { name: 'embed changed tasks and comments', fn: 'smartSearch.processQueue', schedule: 'Every 2 minutes', what: 'Keni AI search embeddings for workspaces with Keni AI on.' },
   { name: 'purge trash and files', fn: 'platform.purge', schedule: 'Daily, 03:30 UTC', what: 'Trash older than 30 days and unreferenced files.' },
   { name: 'prune webhook deliveries', fn: 'webhooks.pruneDeliveries', schedule: 'Daily, 03:45 UTC', what: 'Webhook delivery logs older than 30 days.' },
   { name: 'reconcile billing', fn: 'billing.reconcile', schedule: 'Daily, 04:15 UTC', what: 'Re-reads paying workspaces’ subscriptions from Polar.' },

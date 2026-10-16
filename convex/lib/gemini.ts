@@ -27,7 +27,7 @@ export type GeminiResult<T> = { data: T; tokens: number; inputTokens: number; ou
 
 export async function generateJson<T>(opts: { tier: "fast" | "main"; system: string; prompt: string; schema: GSchema; maxOutputTokens?: number; timeoutMs?: number }): Promise<GeminiResult<T>> {
   const key = env.GEMINI_API_KEY;
-  if (!key) throw new ConvexError("AI isn't set up on this server yet.");
+  if (!key) throw new ConvexError("Keni AI isn't set up on this server yet.");
   const model = MODELS[opts.tier]();
   let res: Response;
   const call = () =>
@@ -56,7 +56,7 @@ export async function generateJson<T>(opts: { tier: "fast" | "main"; system: str
       res = await call();
     }
   } catch {
-    throw new ConvexError("The AI service didn't answer in time. Try again.");
+    throw new ConvexError("Keni AI didn't answer in time. Try again.");
   }
   const body = (await res.json().catch(() => ({}))) as {
     candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
@@ -66,15 +66,15 @@ export async function generateJson<T>(opts: { tier: "fast" | "main"; system: str
   };
   if (!res.ok) {
     console.warn("gemini error", res.status, body.error?.status, body.error?.message);
-    throw new ConvexError(res.status === 429 ? "The AI service is busy. Try again in a minute." : "The AI service couldn't handle that request.");
+    throw new ConvexError(res.status === 429 ? "Keni AI is busy. Try again in a minute." : "Keni AI couldn't handle that request.");
   }
-  if (body.promptFeedback?.blockReason) throw new ConvexError("The AI service declined this content.");
+  if (body.promptFeedback?.blockReason) throw new ConvexError("Keni AI can't help with this content.");
   const text = (body.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
   let data: T;
   try {
     data = JSON.parse(text) as T;
   } catch {
-    throw new ConvexError("The AI answer came back incomplete. Try again.");
+    throw new ConvexError("Keni AI's answer came back incomplete. Try again.");
   }
   const u = body.usageMetadata ?? {};
   const inputTokens = u.promptTokenCount ?? 0;

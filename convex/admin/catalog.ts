@@ -199,7 +199,7 @@ async function pushKey(ctx: ActionCtx, key: string): Promise<boolean> {
         const same = cur.prices?.some((x) => x.amount_type === "fixed" && x.price_amount === price.price_amount);
         await polar("PATCH", `/v1/products/${id}`, { is_archived: !pack.active, ...(same ? {} : { prices: [price] }) });
       } else if (pack.active) {
-        const label = `${pack.credits.toLocaleString("en-US")} AI credits`;
+        const label = `${pack.credits.toLocaleString("en-US")} Keni AI credits`;
         const created = await polar<PolarProduct>("POST", "/v1/products/", {
           name: label,
           description: `${label} for your Taskeni workspace, used after the plan's monthly allowance. They don't expire.`,

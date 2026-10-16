@@ -117,7 +117,7 @@ export function NativeBridge({ app }) {
     <DS.Dialog
       open
       title={'Connect ' + where + '?'}
-      description={'The app’s own screens, widgets, Siri, the Share sheet and notifications need access to ' + ws.name + '. You can disconnect it any time in Settings → API & AI agents.'}
+      description={'The app’s own screens, widgets, Siri, the Share sheet and notifications need access to ' + ws.name + '. You can disconnect it any time in Settings → API and agents.'}
       width={460}
       onClose={notNow}
       footer={(

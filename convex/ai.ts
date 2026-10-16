@@ -85,10 +85,10 @@ export const recordUsage = internalMutation({
 /** Throws unless AI is on for the workspace, under its cap, and the person is a member. */
 export async function gate(ctx: QueryCtx, userId: Id<"users">, wsId: string, now: number): Promise<Scope> {
   const s = await scopeFor(ctx, userId, wsId);
-  if (!aiConfigured()) throw new ConvexError("AI isn't set up on this server yet.");
-  if (!(await getFlags(ctx)).ai) throw new ConvexError("AI helpers are paused for everyone for a little while. Please try again later.");
-  if (!s.ws.ai?.enabled) throw new ConvexError("AI helpers are off for this workspace. An owner or admin can turn them on in Settings → This workspace.");
-  if ((await aiBudget(ctx, s.ws, now)).left <= 0) throw new ConvexError("This workspace has used its AI credits for the month. An owner or admin can buy more in Settings → Plan & billing, or the allowance renews on the 1st.");
+  if (!aiConfigured()) throw new ConvexError("Keni AI isn't set up on this server yet.");
+  if (!(await getFlags(ctx)).ai) throw new ConvexError("Keni AI is paused for everyone for a little while. Try again later.");
+  if (!s.ws.ai?.enabled) throw new ConvexError("Keni AI is off for this workspace. An owner or admin can turn it on in Settings → This workspace.");
+  if ((await aiBudget(ctx, s.ws, now)).left <= 0) throw new ConvexError("This workspace has used its Keni AI credits for the month. An owner or admin can buy more in Settings → Plan & billing, or the allowance renews on the 1st.");
   return s;
 }
 
@@ -96,7 +96,7 @@ export async function caller(ctx: ActionCtx) {
   const me = await ctx.runQuery(internal.account.viewerForAction, {});
   if (!me) throw new ConvexError("Sign in to continue.");
   const rl = await limits.limit(ctx, "aiCall", { key: me.userId });
-  if (!rl.ok) throw new ConvexError("Slow down a little: too many AI requests. Try again in a few seconds.");
+  if (!rl.ok) throw new ConvexError("Slow down a little: too many Keni AI requests. Try again in a few seconds.");
   return me.userId as Id<"users">;
 }
 

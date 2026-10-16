@@ -25,8 +25,8 @@ const FEATURE_NAMES: Record<PlanFeature, string> = {
   automations: "Automations",
   reports: "Reports",
   shareLinks: "Client share links",
-  assistant: "The assistant",
-  semanticSearch: "Smart search",
+  assistant: "Keni AI",
+  semanticSearch: "Keni AI search",
   auditLog: "The audit log",
   prioritySupport: "Priority support",
 };
@@ -43,7 +43,7 @@ export async function creditsUsed(ctx: QueryCtx, wsId: string, at: number) {
   return rows.reduce((n, r) => n + (r.credits ?? r.tokens / 1000), 0);
 }
 
-/** This month's AI budget: the plan's allowance, what's used, and top-up credits on top. */
+/** This month's Keni AI budget: the plan's allowance, what's used, and top-up credits on top. */
 export async function aiBudget(ctx: QueryCtx, ws: Doc<"workspaces">, at: number) {
   const plan = planFor(ws);
   const allowance = monthlyCredits(plan, await seatCount(ctx, ws.cid));

@@ -16,9 +16,9 @@ export type FlagKey = keyof Flags;
 
 export const FLAG_INFO: Record<FlagKey, { label: string; description: string }> = {
   signups: { label: "Sign-ups", description: "New people can create an account. Invitations still work for existing accounts." },
-  ai: { label: "AI helpers", description: "Helpers, the assistant and smart search can call Gemini. Off stops every AI call at once." },
+  ai: { label: "Keni AI", description: "Keni AI (the panel, helpers and Keni AI search) can call the model. Off stops every Keni AI call at once." },
   emailToTask: { label: "Email to task", description: "Mail sent to board addresses becomes tasks. Off drops new mail." },
-  checkout: { label: "Checkout", description: "People can start new plans and buy AI credits. Existing subscriptions keep working." },
+  checkout: { label: "Checkout", description: "People can start new plans and buy Keni AI credits. Existing subscriptions keep working." },
 };
 
 export async function getFlags(ctx: QueryCtx): Promise<Flags> {

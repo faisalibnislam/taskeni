@@ -1,6 +1,6 @@
 /*
- * Smart search for ⌘K and the search page: tasks and comments that match by meaning, shown as a
- * "Smart results" group under the keyword results. Only runs while the workspace's AI helpers are
+ * Keni AI search for ⌘K and the search page: tasks and comments that match by meaning, shown as a
+ * "Keni AI search" group under the keyword results. Only runs while the workspace's Keni AI is
  * on (the server checks again); while they're off nothing is sent and search stays keyword-only.
  */
 import { useEffect, useState } from 'react';

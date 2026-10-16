@@ -333,7 +333,7 @@ const data: AssistantData = {
   people: [{ id: "u_dana", name: "Dana Reyes" }, { id: "u_priya", name: "Priya Shah" }],
 };
 
-describe("Ask Taskeni", () => {
+describe("Keni AI", () => {
   test("changes are resolved against what the person can see; deletes and unknown names are dropped", () => {
     const { changes, dropped } = validateChanges(data, [
       { type: "move", task: "TSK-1", list: "Done" },
@@ -379,7 +379,7 @@ describe("Ask Taskeni", () => {
       task("t_1", { title: "Write brief" }),
       { c: "tasks", id: "t_priv", op: "put", f: { boardId: "b_secret", listId: "l_s", order: 0, title: "Offer letter", assigneeIds: [], labelIds: [], checklists: [], attachments: [], followers: [], done: false } },
     ]);
-    await expect(member.as.action(api.assistant.ask, { wsId: "ws_a", question: "What's overdue?" })).rejects.toThrow(/AI helpers are off/);
+    await expect(member.as.action(api.assistant.ask, { wsId: "ws_a", question: "What's overdue?" })).rejects.toThrow(/Keni AI is off/);
     await setAi(t, true);
 
     let prompt = "";

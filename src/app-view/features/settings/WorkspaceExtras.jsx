@@ -1,4 +1,4 @@
-/* Settings → This workspace (appended): AI helpers and email-to-task. */
+/* Settings → This workspace (appended): Keni AI and email-to-task. */
 import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
@@ -14,27 +14,27 @@ function AiSection({ v }) {
   const [now] = useState(startOfMinute);
   const status = useQuery(api.ai.status, wsId ? { wsId, now } : 'skip');
   const setEnabled = useMutation(api.ai.setEnabled);
-  const description = 'Summaries, catch-ups, and suggestions you review before anything changes. Uses Google Gemini. When off, no workspace data is sent to the AI provider.';
+  const description = 'Catch-ups, summaries, suggested steps, Keni AI search and the Keni AI panel (⌘J). You review every suggestion before anything changes. While it’s off, nothing from this workspace is sent anywhere.';
 
-  if (status === undefined) return <Section title="AI helpers" description={description}><Loading /></Section>;
-  if (!status.configured) return <Section title="AI helpers" description={description}><Note>Add GEMINI_API_KEY to enable AI on this server.</Note></Section>;
+  if (status === undefined) return <Section title="Keni AI" description={description}><Loading /></Section>;
+  if (!status.configured) return <Section title="Keni AI" description={description}><Note>Keni AI isn’t set up on this server yet.</Note></Section>;
 
-  const save = (patch, ok) => run(v, () => setEnabled({ wsId, enabled: status.enabled, ...patch }), { ok, fail: 'Couldn’t save AI settings' });
+  const save = (patch, ok) => run(v, () => setEnabled({ wsId, enabled: status.enabled, ...patch }), { ok, fail: 'Couldn’t save Keni AI settings' });
 
   return (
-    <Section title="AI helpers" description={description}>
+    <Section title="Keni AI" description={description}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <DS.Switch
-          label="Turn on AI helpers for this workspace"
+          label="Turn on Keni AI for this workspace"
           checked={status.enabled}
           disabled={!status.canManage}
-          onChange={(e) => save({ enabled: e.target.checked }, e.target.checked ? 'AI helpers on' : 'AI helpers off')}
+          onChange={(e) => save({ enabled: e.target.checked }, e.target.checked ? 'Keni AI on' : 'Keni AI off')}
         />
         {status.canManage && status.allowance !== null ? (
           <div style={{ maxWidth: '420px' }}>
             <DS.ProgressBar value={Math.min(status.used, status.allowance)} max={Math.max(1, status.allowance)} tone={status.used >= status.allowance ? 'warning' : 'accent'} size="sm" />
             <Meta style={{ marginTop: '6px' }}>
-              {fmt(status.used)} of {fmt(status.allowance)} AI credits used this month on the {status.planName} plan
+              {fmt(status.used)} of {fmt(status.allowance)} Keni AI credits used this month on the {status.planName} plan
               {status.topup > 0 ? ` · ${fmt(status.topup)} top-up credits left` : ''}
             </Meta>
             <Meta style={{ marginTop: '4px' }}>
@@ -43,8 +43,8 @@ function AiSection({ v }) {
             </Meta>
           </div>
         ) : null}
-        {!status.canManage ? <Note>Ask an owner or admin to change AI settings.</Note> : null}
-        {status.exhausted ? <Note>This month’s AI credits are used up. AI helpers come back on the 1st, or when an owner adds a top-up.</Note> : null}
+        {!status.canManage ? <Note>Ask an owner or admin to change Keni AI settings.</Note> : null}
+        {status.exhausted ? <Note>This month’s Keni AI credits are used up. Keni AI comes back on the 1st, or when an owner adds a top-up.</Note> : null}
       </div>
     </Section>
   );

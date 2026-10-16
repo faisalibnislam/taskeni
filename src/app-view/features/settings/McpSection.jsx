@@ -1,4 +1,4 @@
-/* Settings → API & AI agents → MCP connector: setup guides, connected agents, agent API keys. */
+/* Settings → API and agents → MCP connector: setup guides, connected agents, agent API keys. */
 import { useState } from 'react';
 import { useAction, useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
@@ -27,7 +27,7 @@ export function McpSection({ v, site }) {
   const cursor = JSON.stringify({ mcpServers: { taskeni: { url } } }, null, 2);
   return (
     <Section
-      title="AI agents (MCP)"
+      title="Agents (MCP)"
       description="Let Claude, ChatGPT, Cursor, or Claude Code read and update your tasks. Agents act as you, see only what you can see, and can’t delete anything."
       actions={<DS.Button variant="secondary" size="sm" iconLeft="plus" onClick={() => setCreating(true)}>Create agent API key</DS.Button>}
     >

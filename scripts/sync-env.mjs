@@ -73,4 +73,4 @@ if (!existing.has("VAPID_PUBLIC_KEY") || !existing.has("VAPID_PRIVATE_KEY")) {
 }
 const missing = SYNC.filter((k) => !local[k] && !existing.has(k));
 console.log((cloud ? "Cloud: " : "Local: ") + (set ? `done (${set} updated).` : "nothing to update."));
-if (missing.includes("GEMINI_API_KEY")) console.log("Note: add GEMINI_API_KEY to .env.local to turn on the AI helpers, then run this again.");
+if (missing.includes("GEMINI_API_KEY")) console.log("Note: add GEMINI_API_KEY to .env.local to turn on Keni AI, then run this again.");

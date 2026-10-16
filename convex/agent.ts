@@ -199,7 +199,7 @@ export const createTask = internalMutation({
           done: board.completionListId === list.cid, completedAt: board.completionListId === list.cid ? Date.now() : null,
         },
       },
-      { c: "activity", id: uid("a"), op: "put", f: { taskId: id, text: a.source === "mcp" ? "created this task (via AI assistant)" : "created this task (via API)" } },
+      { c: "activity", id: uid("a"), op: "put", f: { taskId: id, text: a.source === "mcp" ? "created this task (via an agent)" : "created this task (via API)" } },
     ];
     ops.push(...(await notifyOps(ctx, s, { cid: id, boardId: board.cid }, assigneeIds, "assigned", "assigned you to")));
     await apply(ctx, a.userId, ops, a.source);

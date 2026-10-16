@@ -106,7 +106,7 @@ export default function ShowApp({ v }) {
               </div>
             ) : null}
             <SyncStatus v={v} />
-            <DS.IconButton icon="sparkles" size="sm" label={'Ask Taskeni (' + keyLabel('mod+j') + ')'} variant="secondary" onClick={v.app?.onAssistant} />
+            <DS.IconButton icon="keni-ai" size="sm" label={'Keni AI (' + keyLabel('mod+j') + ')'} variant="secondary" onClick={v.app?.onAssistant} />
             <DS.Button iconLeft="plus" size="sm" variant="secondary" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
               Add a task
             </DS.Button>

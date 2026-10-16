@@ -77,7 +77,7 @@ function normalize(v: number[]) {
  */
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   const key = env.GEMINI_API_KEY;
-  if (!key) throw new ConvexError("AI isn't set up on this server yet.");
+  if (!key) throw new ConvexError("Keni AI isn't set up on this server yet.");
   if (!texts.length) return [];
   const model = `models/${EMBED_MODEL}`;
   let res: Response;
@@ -91,14 +91,14 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
-    throw new ConvexError("The AI service didn't answer in time. Try again.");
+    throw new ConvexError("Keni AI didn't answer in time. Try again.");
   }
   const body = (await res.json().catch(() => ({}))) as { embeddings?: { values?: number[] }[]; error?: { message?: string } };
   if (!res.ok) {
     console.warn("gemini embed error", res.status, body.error?.message);
-    throw new ConvexError(res.status === 429 ? "The AI service is busy. Try again in a minute." : "The AI service couldn't handle that request.");
+    throw new ConvexError(res.status === 429 ? "Keni AI is busy. Try again in a minute." : "Keni AI couldn't handle that request.");
   }
   const out = (body.embeddings ?? []).map((e) => e.values ?? []);
-  if (out.length !== texts.length || out.some((v) => v.length !== EMBED_DIMS)) throw new ConvexError("The AI service sent back an unexpected answer.");
+  if (out.length !== texts.length || out.some((v) => v.length !== EMBED_DIMS)) throw new ConvexError("Keni AI sent back an unexpected answer.");
   return out.map(normalize);
 }

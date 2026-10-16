@@ -48,11 +48,11 @@ export function Palette({ app, actions, onClose }) {
         seen.add(h.id);
         out.push({ group: 'Tasks', id: 't:' + h.id, label: h.title, icon: 'message-square', hint: h.key + (h.match === 'comment' ? ' · comment: ' : ' · ') + (h.snippet || h.board), run: () => app.openTask(S.tasks[h.id]) });
       }
-      // Smart search: matches by meaning, under the keyword results (only while AI helpers are on).
+      // Keni AI search: matches by meaning, under the keyword results (only while Keni AI is on).
       for (const h of smart.hits) {
         if (seen.has(h.id) || !S.tasks[h.id]) continue;
         seen.add(h.id);
-        out.push({ group: 'Smart results', id: 's:' + h.id, label: h.title, icon: 'sparkles', hint: h.key + ' · ' + (h.commentId ? 'comment: ' + h.snippet : h.board), run: () => app.openTask(S.tasks[h.id]) });
+        out.push({ group: 'Keni AI search', id: 's:' + h.id, label: h.title, icon: 'keni-ai', hint: h.key + ' · ' + (h.commentId ? 'comment: ' + h.snippet : h.board), run: () => app.openTask(S.tasks[h.id]) });
       }
     } else {
       const recent = (S.prefs.recent || []).map((r) => (r.kind === 'task' ? S.tasks[r.id] && { kind: r.kind, t: S.tasks[r.id] } : S.boards[r.id] && { kind: r.kind, b: S.boards[r.id] })).filter(Boolean).slice(0, 6);
@@ -131,7 +131,7 @@ export function Palette({ app, actions, onClose }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', font: 'var(--type-meta)', color: 'var(--text-tertiary)', flexWrap: 'wrap' }}>
           <span><span className="tk-kbd">↑</span> <span className="tk-kbd">↓</span> to move</span>
           <span><span className="tk-kbd">↩</span> to run</span>
-          {smart.loading ? <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><DS.Icon name="sparkles" size={13} /> Searching by meaning…</span> : null}
+          {smart.loading ? <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><DS.Icon name="keni-ai" size={13} /> Keni AI is searching by meaning…</span> : null}
           <span style={{ marginLeft: 'auto' }}><span className="tk-kbd">?</span> all shortcuts</span>
         </div>
       </div>

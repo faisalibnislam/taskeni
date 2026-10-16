@@ -103,7 +103,7 @@ private struct AccountTab: View {
                         Button("Save", action: save)
                             .disabled(tokenInput.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
-                    Text("For a personal access token made in Taskeni → Settings → API & AI agents. Linking from the web app is easier.")
+                    Text("For a personal access token made in Taskeni → Settings → API and agents. Linking from the web app is easier.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

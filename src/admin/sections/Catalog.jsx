@@ -96,7 +96,7 @@ function PlanEditor({ plan, min }) {
   return (
     <Card
       title={plan.name}
-      description={`Cost per member a month: ${fmtUsd(plan.costPerMember)} (AI allowance ${fmtUsd(cost.ai)}, hosting and email ${fmtUsd(cost.convex + cost.vercel + cost.email)}, free users and fixed costs ${fmtUsd(cost.freeShare + cost.fixed)}${cost.extras ? `, support ${fmtUsd(cost.extras)}` : ''}).`}
+      description={`Cost per member a month: ${fmtUsd(plan.costPerMember)} (Keni AI allowance ${fmtUsd(cost.ai)}, hosting and email ${fmtUsd(cost.convex + cost.vercel + cost.email)}, free users and fixed costs ${fmtUsd(cost.freeShare + cost.fixed)}${cost.extras ? `, support ${fmtUsd(cost.extras)}` : ''}).`}
       actions={<Synced at={plan.polarSyncedAt} error={plan.polarError} exists={!!(plan.polarMonth && plan.polarYear)} />}
     >
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -165,7 +165,7 @@ function Packs({ packs, min, creditUsd }) {
 
   return (
     <Card
-      title="AI credit packs"
+      title="Keni AI credit packs"
       description={`Bought on any plan, used after the monthly allowance, never expire. One credit is ${fmtUsd(creditUsd, 4)} of Gemini cost.`}
       actions={<DS.Button variant="secondary" size="sm" iconLeft="plus" onClick={() => setEditing({ credits: '', priceUsd: '', active: true })}>Add pack</DS.Button>}
       padded={false}

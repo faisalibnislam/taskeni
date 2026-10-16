@@ -1,5 +1,5 @@
 /*
- * Applies the changes someone accepted in Ask Taskeni to the local store, then calls `touch()`
+ * Applies the changes someone accepted in Keni AI to the local store, then calls `touch()`
  * once: the whole batch goes to the server together (where every permission is checked again)
  * and is one Undo entry (⌘Z or the toast's Undo reverts all of it).
  *
@@ -27,7 +27,7 @@ function applyOne(app, c) {
     });
     const t = S.tasks[id];
     if (board.completionListId === list.id) { t.done = true; t.completedAt = Date.now(); }
-    app.logAct(t, 'created this with Ask Taskeni');
+    app.logAct(t, 'created this with Keni AI');
     if (c.userId && c.userId !== me) app.notify(c.userId, 'assigned', t, 'assigned you to');
     return true;
   }
@@ -111,7 +111,7 @@ export function applyChanges(app, changes) {
     else skipped.push(c.line);
   }
   if (applied) {
-    app.markUndo(applied === 1 ? 'Ask Taskeni change' : applied + ' Ask Taskeni changes');
+    app.markUndo(applied === 1 ? 'Keni AI change' : applied + ' Keni AI changes');
     app.touch();
     app.pushToast({
       tone: 'success', title: applied === 1 ? '1 change applied' : applied + ' changes applied',
