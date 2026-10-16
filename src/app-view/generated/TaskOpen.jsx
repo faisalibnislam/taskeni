@@ -185,7 +185,7 @@ export default function TaskOpen({ v }) {
                       <div style={{ display: "flex", flexDirection: "column", borderRadius: "var(--radius-lg)", border: "1px solid var(--border-subtle)", overflow: "hidden" }}>
                         {(v.task?.subtasks || []).map((st, i0) => (
                           <Fragment key={st != null && typeof st === 'object' && (st.id ?? st.key) != null ? String(st.id ?? st.key) + ':' + i0 : i0}>
-                            <div style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "40px", padding: "0 12px", borderBottom: "1px solid var(--border-subtle)" }} className={"tkho"}>
+                            <div data-ctx={st.ctx} style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "40px", padding: "0 12px", borderBottom: "1px solid var(--border-subtle)" }} className={"tkho"}>
                               <input type="checkbox" checked={st.done} onChange={st.onToggle} aria-label="Mark subtask complete" style={{ width: "16px", height: "16px", accentColor: "var(--text-primary)", cursor: "pointer", flex: "0 0 auto" }} />
                               <button type="button" onClick={st.onOpen} style={{ flex: "1", minWidth: "0", border: "none", background: "none", padding: "0", cursor: "pointer", font: "var(--type-body-sm)", color: "var(--text-primary)", textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textDecoration: st.deco, color: st.color }}>
                                 {st.title}
@@ -227,7 +227,7 @@ export default function TaskOpen({ v }) {
                       ) : null}
                       {(v.task?.deps || []).map((dp, i0) => (
                         <Fragment key={dp != null && typeof dp === 'object' && (dp.id ?? dp.key) != null ? String(dp.id ?? dp.key) + ':' + i0 : i0}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "40px", padding: "0 4px 0 12px", borderRadius: "var(--radius-lg)", border: "1px solid var(--border-subtle)", marginBottom: "6px" }}>
+                          <div data-ctx={dp.ctx} style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "40px", padding: "0 4px 0 12px", borderRadius: "var(--radius-lg)", border: "1px solid var(--border-subtle)", marginBottom: "6px" }}>
                             <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", flex: "0 0 auto" }}>
                               {dp.rel}
                             </span>
@@ -327,7 +327,7 @@ export default function TaskOpen({ v }) {
                               <div style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "12px" }}>
                                 {(cl.items || []).map((it, i1) => (
                                   <Fragment key={it != null && typeof it === 'object' && (it.id ?? it.key) != null ? String(it.id ?? it.key) + ':' + i1 : i1}>
-                                    <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "4px 2px", borderRadius: "var(--radius-md)" }} className={"tkhp"}>
+                                    <div data-ctx={it.ctx} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "4px 2px", borderRadius: "var(--radius-md)" }} className={"tkhp"}>
                                       <DS.Checkbox checked={it.done} size="sm" onChange={it.onToggle} />
                                       {it.editing ? (
                                         <>
@@ -391,7 +391,7 @@ export default function TaskOpen({ v }) {
                       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                         {(v.task?.attachments || []).map((a, i0) => (
                           <Fragment key={a != null && typeof a === 'object' && (a.id ?? a.key) != null ? String(a.id ?? a.key) + ':' + i0 : i0}>
-                            <div>
+                            <div data-ctx={a.ctx}>
                               <DS.AttachmentTile name={a.name} meta={a.meta} kind={a.kind} uploading={a.uploading} onOpen={a.onOpen} onRemove={a.onRemove} />
                               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", margin: "6px 0 2px", paddingLeft: "2px" }}>
                                 {a.canCover ? (
@@ -432,7 +432,7 @@ export default function TaskOpen({ v }) {
                       <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                         {(v.task?.comments || []).map((cm, i0) => (
                           <Fragment key={cm != null && typeof cm === 'object' && (cm.id ?? cm.key) != null ? String(cm.id ?? cm.key) + ':' + i0 : i0}>
-                            <div id={'c-' + cm.id}>
+                            <div data-ctx={cm.ctx} id={'c-' + cm.id}>
                               {cm.editing ? (
                                 <>
                                 <DS.Textarea value={v.ui?.commentDraft} rows={3} onChange={cm.onDraft} />
@@ -508,7 +508,7 @@ export default function TaskOpen({ v }) {
                     ) : null}
                     {(v.task?.attachments || []).map((a, i0) => (
                       <Fragment key={a != null && typeof a === 'object' && (a.id ?? a.key) != null ? String(a.id ?? a.key) + ':' + i0 : i0}>
-                        <DS.AttachmentTile name={a.name} meta={a.meta} kind={a.kind} uploading={a.uploading} onOpen={a.onOpen} onRemove={a.onRemove} />
+                        <div data-ctx={a.ctx}><DS.AttachmentTile name={a.name} meta={a.meta} kind={a.kind} uploading={a.uploading} onOpen={a.onOpen} onRemove={a.onRemove} /></div>
                       </Fragment>
                     ))}
                   </div>

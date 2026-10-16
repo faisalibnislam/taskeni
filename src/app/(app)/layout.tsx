@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "../globals.css";
 import { ConvexClientProvider } from "../ConvexClientProvider";
 import { THEME_BOOT_SCRIPT } from "@/app-view/features/theme";
+import { GlobalContextMenu } from "../GlobalContextMenu";
 
 export const metadata: Metadata = {
   title: "Taskeni",
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <ConvexClientProvider>{children}</ConvexClientProvider>
+        <GlobalContextMenu />
       </body>
     </html>
   );

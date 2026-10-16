@@ -56,6 +56,12 @@ function TrashSection({ v }) {
       <Row
         key={t.id}
         first={i === 0}
+        ctx={v.ctrl.ctxKey('row:trash:' + t.id, [
+          { label: 'Restore', icon: 'arrow-up-right', onSelect: () => run(v, () => restore({ taskId: t.id }), { ok: t.key + ' restored', fail: 'Couldn’t restore it' }) },
+          { label: 'Copy ' + t.key, icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(t.key).catch(() => {}); v.ctrl.pushToast({ title: t.key + ' copied' }); } },
+          canManage || (myName && t.deletedBy === myName) ? { separator: true } : null,
+          canManage || (myName && t.deletedBy === myName) ? { label: 'Delete forever', icon: 'trash', tone: 'danger', onSelect: () => confirmPurge(t) } : null,
+        ].filter(Boolean))}
         title={t.key + ' ' + t.title}
         meta={[t.board, 'Deleted by ' + (t.deletedBy || 'someone') + ' on ' + fmtDay(t.deletedAt), 'Deleted forever on ' + fmtDay(t.purgeAt)].join(' · ')}
       >

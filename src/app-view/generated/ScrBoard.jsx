@@ -23,7 +23,7 @@ export default function ScrBoard({ v }) {
                       </div>
                     ) : null}
                     {v.board?.showName ? (
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px 12px", flexWrap: "wrap" }}>
+                      <div data-ctx={'boardcanvas:' + v.board?.id} style={{ display: "flex", alignItems: "center", gap: "10px 12px", flexWrap: "wrap" }}>
                         <span style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: "0" }}>
                           <button type="button" onClick={v.board?.onIcon} title="Change board icon" aria-label="Change board icon" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", width: "36px", height: "36px", padding: "0", border: "1px solid transparent", borderRadius: "5px", background: "var(--surface-muted)", color: "var(--text-primary)", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhf"}>
                             <DS.Icon name={v.board?.icon} size={18} />
@@ -222,7 +222,7 @@ export default function ScrBoard({ v }) {
                       ) : null}
                       {(v.board?.tl?.rows || []).map((t, i0) => (
                         <Fragment key={t != null && typeof t === 'object' && (t.id ?? t.key) != null ? String(t.id ?? t.key) + ':' + i0 : i0}>
-                          <div style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", borderBottom: "1px solid var(--border-subtle)", minHeight: "40px" }}>
+                          <div data-ctx={t.ctx} style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", borderBottom: "1px solid var(--border-subtle)", minHeight: "40px" }}>
                             <button type="button" onClick={t.onOpen} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: "1px", padding: "6px 14px", border: "none", background: "transparent", textAlign: "left", cursor: "pointer", minWidth: "0" }} className={"tkhg"}>
                               <span style={{ font: "var(--type-body-sm)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                 {t.title}
@@ -245,10 +245,10 @@ export default function ScrBoard({ v }) {
                 </div>
               ) : null}
     {v.board?.viewBoard ? (
-                <div style={{ flex: "1 0 auto", minHeight: "440px", display: "flex", gap: "var(--gap-board-column)", padding: "4px var(--pad-page-x) 0", overflowX: "auto", alignItems: "flex-start" }} className={"tkscroll tkboard"}>
+                <div data-ctx={'boardcanvas:' + v.board?.id} style={{ flex: "1 0 auto", minHeight: "440px", display: "flex", gap: "var(--gap-board-column)", padding: "4px var(--pad-page-x) 0", overflowX: "auto", alignItems: "flex-start" }} className={"tkscroll tkboard"}>
                   {(v.board?.lists || []).map((col, i0) => (
                     <Fragment key={col != null && typeof col === 'object' && (col.id ?? col.key) != null ? String(col.id ?? col.key) + ':' + i0 : i0}>
-                      <section data-drop-list={col.id} style={{ position: "relative", display: "flex", flexDirection: "column", width: "var(--board-column-width)", flex: "0 0 auto", maxHeight: "100%", padding: "10px", borderRadius: "var(--radius-2xl)", background: "var(--tk-column)", transition: "var(--transition-control)" }}>
+                      <section data-ctx={col.ctx} data-drop-list={col.id} style={{ position: "relative", display: "flex", flexDirection: "column", width: "var(--board-column-width)", flex: "0 0 auto", maxHeight: "100%", padding: "10px", borderRadius: "var(--radius-2xl)", background: "var(--tk-column)", transition: "var(--transition-control)" }}>
                         {col.isOver ? (
                           <span style={{ position: "absolute", inset: "0", borderRadius: "var(--radius-2xl)", border: "1px solid var(--border-accent)", background: "var(--melon-25)", opacity: ".6", pointerEvents: "none" }} />
                         ) : null}

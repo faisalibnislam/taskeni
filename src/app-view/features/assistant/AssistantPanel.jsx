@@ -15,12 +15,12 @@ const EXAMPLES = ['What’s overdue for me this week?', 'Move everything tagged 
 
 const fmtCredits = (n) => (n < 0.1 ? 'less than 0.1 Keni AI credits' : (Math.round(n * 10) / 10) + (n === 1 ? ' Keni AI credit' : ' Keni AI credits'));
 
-export function AssistantPanel({ app, onClose }) {
+export function AssistantPanel({ app, onClose, initialQuestion = '' }) {
   const wsId = app.S.currentWorkspaceId;
   const [now] = useState(() => Date.now());
   const status = useQuery(api.ai.status, wsId ? { wsId, now } : 'skip');
   const ask = useAction(api.assistant.ask);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialQuestion);
   const [asked, setAsked] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "@/site/site.css";
 import { SiteNav } from "@/site/SiteNav";
 import { SiteFooter } from "@/site/SiteFooter";
+import { GlobalContextMenu } from "../GlobalContextMenu";
 import { SITE_URL } from "@/site/ui";
 
 /* Root layout for the marketing site (taskeni.app). The app has its own in (app)/layout.tsx. */
@@ -36,6 +37,7 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
           <SiteFooter />
         </div>
         <Analytics />
+        <GlobalContextMenu />
       </body>
     </html>
   );

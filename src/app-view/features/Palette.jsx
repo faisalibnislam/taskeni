@@ -18,8 +18,8 @@ function useDebounced(value, ms) {
 
 const norm = (s) => String(s || '').toLowerCase();
 
-export function Palette({ app, actions, onClose }) {
-  const [q, setQ] = useState('');
+export function Palette({ app, actions, onClose, initialQuery = '' }) {
+  const [q, setQ] = useState(initialQuery);
   const [active, setActive] = useState(0);
   const listId = useId();
   const inputRef = useRef(null);

@@ -22,6 +22,7 @@ import { AutomationsDialog } from './board/Automations';
 import { FormDialog, InboxDialog } from './board/FormAndInbox';
 import { ShareDialog } from './board/ShareDialog';
 import { AssistantPanel } from './assistant/AssistantPanel';
+import { AppContextMenus } from './ContextMenus';
 
 function ShortcutSheet({ onClose }) {
   const groups = [];
@@ -186,6 +187,8 @@ export function GlobalLayer({ app }) {
   useEffect(() => {
     const onKey = (e) => {
       if (e.defaultPrevented || e.isComposing) return;
+      // Keys inside an open menu (right-click or …) belong to the menu.
+      if (e.target && e.target.closest && e.target.closest('[role="menu"]')) return;
       if (e.key === 'Escape') {
         if (overlay) { e.preventDefault(); e.stopImmediatePropagation(); setOverlay(null); return; }
         if (selected.length && !isTypingTarget(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); setSelected([]); return; }
@@ -294,10 +297,11 @@ export function GlobalLayer({ app }) {
     <>
       <div id="tk-focus-live" className="tk-sr-only" aria-live="polite" />
       <AppEffects app={app} />
+      <AppContextMenus app={app} open={(o) => setOverlay(o)} selected={live} toggleSelect={(id) => toggleSelect(id, false)} clearSelection={() => setSelected([])} />
       <NativeBridge app={app} />
       <FileDrop app={app} />
       {live.length ? <BulkBar app={app} ids={live} onPick={(kind) => setOverlay({ kind, ids: live })} onClear={() => setSelected([])} /> : null}
-      {overlay && overlay.kind === 'palette' ? <Palette app={app} actions={paletteActions} onClose={close} /> : null}
+      {overlay && overlay.kind === 'palette' ? <Palette app={app} actions={paletteActions} onClose={close} initialQuery={overlay.q || ''} /> : null}
       {overlay && overlay.kind === 'help' ? <ShortcutSheet onClose={close} /> : null}
       {overlay && ['due', 'labels', 'move', 'assign', 'priority'].includes(overlay.kind) ? <Picker app={app} kind={overlay.kind} ids={overlay.ids || []} onClose={close} /> : null}
       {overlay && overlay.kind === 'quickadd' ? <QuickAdd app={app} opts={overlay} onClose={close} /> : null}
@@ -305,7 +309,7 @@ export function GlobalLayer({ app }) {
       {overlay && overlay.kind === 'form' ? <FormDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
       {overlay && overlay.kind === 'inbox' ? <InboxDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
       {overlay && overlay.kind === 'share' ? <ShareDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
-      {overlay && overlay.kind === 'assistant' ? <AssistantPanel app={app} onClose={close} /> : null}
+      {overlay && overlay.kind === 'assistant' ? <AssistantPanel app={app} onClose={close} initialQuestion={overlay.q || ''} /> : null}
     </>
   );
 }

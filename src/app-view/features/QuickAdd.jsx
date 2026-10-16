@@ -62,7 +62,7 @@ export function QuickAdd({ app, opts, onClose }) {
   const lists = board ? board.listOrder.map((id) => S.lists[id]).filter((l) => l && !l.archived) : [];
   const [listId, setListId] = useState(opts.listId && S.lists[opts.listId] ? opts.listId : lists[0] ? lists[0].id : '');
   const list = S.lists[listId] && S.lists[listId].boardId === board.id ? S.lists[listId] : lists[0];
-  const [text, setText] = useState('');
+  const [text, setText] = useState(opts.text || '');
   const [ignored, setIgnored] = useState(() => new Set());
   const [busy, setBusy] = useState(false);
   const [drafts, setDrafts] = useState(null); // review list for several tasks

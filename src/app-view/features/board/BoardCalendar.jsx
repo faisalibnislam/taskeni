@@ -9,7 +9,7 @@ import { DS } from '@/ds';
 function Event({ e }) {
   const projected = /· projected$/.test(e.title);
   return (
-    <div onPointerDown={e.onPointerDown} title={e.tooltip} style={{ touchAction: 'manipulation', borderRadius: 'var(--radius-sm)', outline: projected ? '1px dashed var(--border-strong)' : 'none', outlineOffset: -1 }}>
+    <div data-ctx={e.ctx} onPointerDown={e.onPointerDown} title={e.tooltip} style={{ touchAction: 'manipulation', borderRadius: 'var(--radius-sm)', outline: projected ? '1px dashed var(--border-strong)' : 'none', outlineOffset: -1 }}>
       <DS.TaskEvent title={e.title} tone={e.tone} time={e.time} done={e.done} onClick={e.onOpen} />
     </div>
   );
@@ -38,7 +38,7 @@ export function BoardCalendar({ v }) {
               </div>
               <div role="rowgroup" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}>
                 {c.cells.map((cell) => (
-                  <div key={cell.iso} role="gridcell" aria-label={cell.addLabel.replace('Add a task on ', '')} data-drop-date={cell.iso} onClick={cell.onSelect}
+                  <div data-ctx={'calday:' + cell.iso} key={cell.iso} role="gridcell" aria-label={cell.addLabel.replace('Add a task on ', '')} data-drop-date={cell.iso} onClick={cell.onSelect}
                     style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 3, minHeight: c.mode === 'week' ? 220 : 108, padding: 7, background: cell.isDropTarget ? 'var(--surface-accent-subtle)' : cell.bg, border: '1px solid ' + (cell.isDropTarget ? 'var(--border-accent)' : cell.bd), borderRadius: 'var(--radius-lg)', transition: 'var(--transition-control)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 22, height: 22, borderRadius: 999, background: cell.numBg, color: cell.numColor, font: 'var(--weight-medium) var(--text-xs)/1 var(--font-core)', padding: '0 5px' }}>{cell.day}</span>

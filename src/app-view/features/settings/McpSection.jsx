@@ -77,6 +77,7 @@ function Connections({ v }) {
         <Row
           key={c.id}
           first={i === 0}
+          ctx={v.ctrl.ctxKey('row:mcp:' + c.id, [{ label: 'Disconnect', icon: 'x', tone: 'danger', onSelect: () => disconnect(c) }])}
           title={c.name || (c.kind === 'apiKey' ? 'API key' : 'Agent')}
           meta={(c.kind === 'apiKey' ? 'API key' : 'Signed in with OAuth') + ' · added ' + relDate(c.createdAt) + ' · last used ' + relDate(c.lastUsedAt)}
         >

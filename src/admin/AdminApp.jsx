@@ -119,8 +119,24 @@ function Shell({ email }) {
     document.title = `${section ? section.label : 'Not found'} · Admin · Taskeni`;
   }, [section]);
 
+  const say = (title) => { const el = document.createElement('div'); el.setAttribute('role', 'status'); el.className = 'tk-sr-only'; el.textContent = title; document.body.appendChild(el); setTimeout(() => el.remove(), 2000); };
+  const copy = (text, title) => { if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => say(title), () => {}); };
+
   return (
     <NavContext.Provider value={nav}>
+      <DS.ContextMenuHost
+        go={go}
+        notify={say}
+        resolve={(kind, id, el) => (kind === 'row' ? [
+          el.hasAttribute('data-openable') ? { label: 'Open', icon: 'arrow-right', onSelect: () => el.click() } : null,
+          { label: 'Copy ID', icon: 'copy', onSelect: () => copy(id, 'ID copied') },
+          { label: 'Copy row', icon: 'copy', onSelect: () => copy([...el.children].map((td) => td.innerText.trim()).join('\t'), 'Row copied') },
+        ].filter(Boolean) : null)}
+        page={() => [
+          { label: 'Dashboard', icon: 'house', onSelect: () => go('/admin') },
+          { label: 'Back to Taskeni', icon: 'arrow-left', onSelect: () => window.location.assign('/home') },
+        ]}
+      />
       <div style={{ minHeight: '100vh', display: 'flex', background: 'var(--surface-page, var(--surface-subtle))', color: 'var(--text-primary)' }}>
         <aside
           className="tk-admin-side"

@@ -57,7 +57,16 @@ function WebhookCard({ v, hook }) {
   });
 
   return (
-    <div style={{ padding: '14px', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', minWidth: 0 }}>
+    <div
+      data-ctx={v.ctrl.ctxKey('row:hook:' + hook.id, [
+        { label: 'Send a test event', icon: 'arrow-up-right', disabled: testing, onSelect: sendTest },
+        { label: hook.active ? 'Pause' : 'Turn on', icon: hook.active ? 'x' : 'check', onSelect: () => run(v, () => update({ id: hook.id, active: !hook.active }), { fail: 'Couldn’t update the webhook' }) },
+        { label: 'Copy URL', icon: 'link', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(hook.url).catch(() => {}); v.ctrl.pushToast({ title: 'URL copied' }); } },
+        { separator: true },
+        { label: 'Delete webhook', icon: 'trash', tone: 'danger', onSelect: confirmDelete },
+      ])}
+      style={{ padding: '14px', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', minWidth: 0 }}
+    >
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
           <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', overflowWrap: 'anywhere' }}>{hook.url}</div>

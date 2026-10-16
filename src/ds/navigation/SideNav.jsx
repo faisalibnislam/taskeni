@@ -7,6 +7,7 @@ function NavRow({ item, active, collapsed, onSelect }) {
   return (
     <button
       type="button"
+      data-ctx={item.ctx}
       onClick={() => onSelect && onSelect(item.id)}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}

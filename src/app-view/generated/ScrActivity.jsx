@@ -41,7 +41,7 @@ export default function ScrActivity({ v }) {
                         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                           {(d.items || []).map((a, i1) => (
                             <Fragment key={a != null && typeof a === 'object' && (a.id ?? a.key) != null ? String(a.id ?? a.key) + ':' + i1 : i1}>
-                              <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "10px 14px", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)" }}>
+                              <div data-ctx={a.ctx} style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "10px 14px", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)" }}>
                                 <DS.Avatar name={a.name} src={a.src} color={a.color} size="sm" />
                                 <span style={{ flex: "1", minWidth: "0", font: "var(--type-body-sm)", color: "var(--text-secondary)", textWrap: "pretty" }}>
                                   <strong style={{ font: "var(--weight-medium) var(--text-sm)/1.5 var(--font-core)", color: "var(--text-primary)" }}>

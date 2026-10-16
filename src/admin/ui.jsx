@@ -157,6 +157,8 @@ export function Table({ columns, rows, onRow, empty = 'Nothing here yet.', loadi
           {rows.map((r, i) => (
             <tr
               key={r._key ?? r.id ?? r._id ?? i}
+              data-ctx={'row:' + (r._key ?? r.id ?? r._id ?? i)}
+              data-openable={onRow ? '' : undefined}
               onClick={onRow ? () => onRow(r) : undefined}
               style={{ cursor: onRow ? 'pointer' : undefined, borderBottom: '1px solid var(--border-subtle)' }}
               onMouseEnter={onRow ? (e) => { e.currentTarget.style.background = 'var(--surface-subtle)'; } : undefined}

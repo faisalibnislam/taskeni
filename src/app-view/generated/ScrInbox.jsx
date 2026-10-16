@@ -21,7 +21,7 @@ export default function ScrInbox({ v }) {
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                   {(v.inbox?.items || []).map((n, i0) => (
                     <Fragment key={n != null && typeof n === 'object' && (n.id ?? n.key) != null ? String(n.id ?? n.key) + ':' + i0 : i0}>
-                      <button type="button" onClick={n.onOpen} style={{ display: "flex", alignItems: "flex-start", gap: "12px", padding: "14px", borderRadius: "var(--radius-2xl)", background: n.bg, border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)", textAlign: "left", cursor: "pointer", transition: "var(--transition-surface)" }} className={"tkhj"}>
+                      <button data-ctx={n.ctx} type="button" onClick={n.onOpen} style={{ display: "flex", alignItems: "flex-start", gap: "12px", padding: "14px", borderRadius: "var(--radius-2xl)", background: n.bg, border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)", textAlign: "left", cursor: "pointer", transition: "var(--transition-surface)" }} className={"tkhj"}>
                         <DS.Icon name={n.icon} size={17} color={n.iconColor} />
                         <span style={{ flex: "1", minWidth: "0" }}>
                           <span style={{ display: "block", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>

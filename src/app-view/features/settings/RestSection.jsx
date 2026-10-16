@@ -71,6 +71,11 @@ function Tokens({ v }) {
         <Row
           key={t.id}
           first={i === 0}
+          ctx={v.ctrl.ctxKey('row:token:' + t.id, [
+            { label: 'Copy token prefix', icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(t.prefix).catch(() => {}); v.ctrl.pushToast({ title: 'Copied' }); } },
+            { separator: true },
+            { label: 'Revoke token', icon: 'x', tone: 'danger', onSelect: () => confirmRevoke(t) },
+          ])}
           title={t.name}
           meta={[(S.workspaces[t.wsId] && S.workspaces[t.wsId].name) || 'Another workspace', t.prefix + '…', 'created ' + relDate(t.createdAt), 'last used ' + relDate(t.lastUsedAt)].join(' · ')}
         >

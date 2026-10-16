@@ -24,9 +24,9 @@ export function Stack({ gap = 16, children, style }) {
 }
 
 /** One row in a settings list: title + meta on the left, controls on the right. */
-export function Row({ title, meta, children, first }) {
+export function Row({ title, meta, children, first, ctx }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '12px 0', borderTop: first ? 'none' : '1px solid var(--border-subtle)' }}>
+    <div data-ctx={ctx} style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '12px 0', borderTop: first ? 'none' : '1px solid var(--border-subtle)' }}>
       <div style={{ flex: '1 1 220px', minWidth: 0 }}>
         <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{title}</div>
         {meta ? <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: '2px', overflowWrap: 'anywhere' }}>{meta}</div> : null}

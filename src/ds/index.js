@@ -24,6 +24,8 @@ import { TimePicker } from './forms/TimePicker.jsx';
 import { ICONS, ICON_NAMES, Icon } from './icon/Icon.jsx';
 import { CommandSearch } from './menus/CommandSearch.jsx';
 import { DropdownMenu } from './menus/DropdownMenu.jsx';
+import { ContextMenu } from './menus/ContextMenu.jsx';
+import { ContextMenuHost, joinGroups, writeClipboard } from './menus/ContextMenuHost.jsx';
 import { DueDateBadge } from './metadata/DueDateBadge.jsx';
 import { PriorityBadge } from './metadata/PriorityBadge.jsx';
 import { RecurrenceIndicator } from './metadata/RecurrenceIndicator.jsx';
@@ -87,6 +89,10 @@ export {
   Icon,
   CommandSearch,
   DropdownMenu,
+  ContextMenu,
+  ContextMenuHost,
+  joinGroups,
+  writeClipboard,
   DueDateBadge,
   PriorityBadge,
   RecurrenceIndicator,
@@ -155,6 +161,10 @@ export const DS = {
   Icon,
   CommandSearch,
   DropdownMenu,
+  ContextMenu,
+  ContextMenuHost,
+  joinGroups,
+  writeClipboard,
   DueDateBadge,
   PriorityBadge,
   RecurrenceIndicator,
