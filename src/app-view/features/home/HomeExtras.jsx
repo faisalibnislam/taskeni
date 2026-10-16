@@ -53,6 +53,66 @@ function Num({ n, label, onOpen, tone }) {
   );
 }
 
+/* This week, by board: one stacked bar per board (done, slipped, due next week), scaled to the
+   busiest board and sorted so the boards that need attention come first. Every segment, pill and
+   name opens its tasks. The counts sit beside the bar as text, so nothing depends on colour alone. */
+const PARTS = [
+  ['done', 'done', 'var(--state-success)', 'success'],
+  ['slipped', 'slipped', 'var(--state-danger)', 'danger'],
+  ['next', 'due next week', 'var(--state-warning)', 'warning'],
+];
+
+function CountPill({ n, tone, label, onOpen }) {
+  const t = n ? TONES[tone] : null;
+  return (
+    <button type="button" disabled={!n} onClick={onOpen} aria-label={n + ' ' + label} title={n + ' ' + label}
+      style={{ minWidth: 26, height: 22, padding: '0 7px', borderRadius: 'var(--radius-md)', border: 'none', background: t ? t[1] : 'var(--surface-page)', color: t ? t[0] : 'var(--text-tertiary)', font: 'var(--weight-medium) var(--text-xs)/1 var(--font-core)', fontVariantNumeric: 'tabular-nums', cursor: n ? 'pointer' : 'default' }}>{n}</button>
+  );
+}
+
+function BoardBars({ app, rows, people, person, show }) {
+  const S = app.S;
+  const total = (b) => b.done.length + b.slipped.length + b.next.length;
+  const sorted = rows.slice().sort((a, b) => b.slipped.length - a.slipped.length || b.next.length - a.next.length || b.done.length - a.done.length);
+  const max = Math.max(1, ...rows.map(total));
+  const name = (b) => (S.boards[b.boardId] ? S.boards[b.boardId].name : 'Board');
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {sorted.map((b) => (
+        <div key={b.boardId} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 220px) minmax(0, 1fr) auto', alignItems: 'center', gap: 14, padding: '5px 0' }}>
+          <button type="button" onClick={() => show(name(b) + ' this week', b.done.concat(b.slipped, b.next))} style={{ border: 'none', background: 'none', padding: 0, textAlign: 'left', font: 'var(--type-body-sm)', color: 'var(--text-primary)', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(b)}</button>
+          <div style={{ display: 'flex', height: 10, borderRadius: 3, overflow: 'hidden', background: 'var(--surface-page)' }} aria-hidden="true">
+            {PARTS.map(([k, label, fill]) => (b[k].length ? (
+              <span key={k} onClick={() => show(name(b) + ' · ' + label, b[k])} title={b[k].length + ' ' + label} style={{ width: (b[k].length / max) * 100 + '%', background: fill, cursor: 'pointer' }} />
+            ) : null))}
+          </div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            {PARTS.map(([k, label, , tone]) => <CountPill key={k} n={b[k].length} tone={tone} label={label + ' on ' + name(b)} onOpen={() => show(name(b) + ' · ' + label, b[k])} />)}
+          </div>
+        </div>
+      ))}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 16px', marginTop: 8, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
+        {PARTS.map(([k, label, fill]) => (
+          <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
+            <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: fill }} />{label[0].toUpperCase() + label.slice(1)}
+          </span>
+        ))}
+        <span style={{ flex: 1 }} />
+        {people.map((p) => (
+          <span key={p.userId} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <button type="button" onClick={() => show(person(p.userId) + ' this week', p.done.concat(p.slipped, p.next))} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', background: 'none', padding: 0, cursor: 'pointer', font: 'var(--type-label-sm)', color: 'var(--text-primary)' }}>
+              <DS.Avatar name={person(p.userId)} color={S.users[p.userId] ? S.users[p.userId].color : 'gray'} src={S.users[p.userId] ? S.users[p.userId].avatar : null} size="xs" />
+              {person(p.userId).split(' ')[0]}
+            </button>
+            <CountPill n={p.done.length} tone="success" label={'done by ' + person(p.userId)} onOpen={() => show(person(p.userId) + ' · done', p.done)} />
+            <CountPill n={p.slipped.length} tone="danger" label={'slipped for ' + person(p.userId)} onOpen={() => show(person(p.userId) + ' · slipped', p.slipped)} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function WeekCard({ app, ai }) {
   const S = app.S;
   const cu = useCatchUp(app);
@@ -115,30 +175,7 @@ function WeekCard({ app, ai }) {
             <Num n={r.next.length} label="Due next week" tone="warning" onOpen={() => show('Due next week', r.next)} />
           </div>
           {prose ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{prose} <span style={{ color: 'var(--text-tertiary)' }}>(by Keni AI)</span></p> : null}
-          {r.byBoard.length ? (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', font: 'var(--type-body-sm)' }}>
-                <thead><tr style={{ textAlign: 'left', color: 'var(--text-tertiary)', font: 'var(--type-label-sm)' }}><th style={{ padding: '6px 4px' }}>Board</th><th>Done</th><th>Slipped</th><th>Next week</th></tr></thead>
-                <tbody>
-                  {r.byBoard.map((b) => {
-                    const name = S.boards[b.boardId] ? S.boards[b.boardId].name : 'Board';
-                    const cell = (list, what) => <td><button type="button" disabled={!list.length} onClick={() => show(name + ' · ' + what, list)} style={{ border: 'none', background: 'none', padding: '6px 4px', cursor: list.length ? 'pointer' : 'default', color: 'var(--text-primary)', textDecoration: list.length ? 'underline' : 'none', textUnderlineOffset: 3 }}>{list.length}</button></td>;
-                    return <tr key={b.boardId} style={{ borderTop: '1px solid var(--border-subtle)' }}><td style={{ padding: '6px 4px' }}>{name}</td>{cell(b.done, 'done')}{cell(b.slipped, 'slipped')}{cell(b.next, 'next week')}</tr>;
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
-          {r.byPerson.length ? (
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {r.byPerson.map((p) => (
-                <button key={p.userId} type="button" onClick={() => show(person(p.userId) + ' this week', p.done.concat(p.slipped, p.next))} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px 4px 4px', borderRadius: 999, border: '1px solid var(--border-subtle)', background: 'var(--surface-default)', cursor: 'pointer', font: 'var(--type-label-sm)', color: 'var(--text-primary)' }}>
-                  <DS.Avatar name={person(p.userId)} color={S.users[p.userId] ? S.users[p.userId].color : 'gray'} src={S.users[p.userId] ? S.users[p.userId].avatar : null} size="xs" />
-                  {person(p.userId).split(' ')[0]} · {p.done.length} done{p.slipped.length ? ' · ' + p.slipped.length + ' slipped' : ''}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          {r.byBoard.length ? <BoardBars app={app} rows={r.byBoard} people={r.byPerson} person={person} show={show} /> : null}
         </div>
       ) : null}
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
