@@ -14,7 +14,7 @@ export function SiteFooter() {
       <div style={{ display: "grid", gap: "32px 24px", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", paddingBottom: 40, borderBottom: "1px solid rgba(27,26,20,.1)" }}>
         {COLUMNS.map((c) => (
           <div key={c.title}>
-            <h2 style={{ margin: 0, font: "var(--weight-medium) 13px/1 var(--font-core)", letterSpacing: ".04em", textTransform: "uppercase", color: "#8A8672" }}>{c.title}</h2>
+            <h2 style={{ margin: 0, font: "var(--weight-medium) 13px/1 var(--font-core)", letterSpacing: ".04em", textTransform: "uppercase", color: "#85857F" }}>{c.title}</h2>
             <ul style={{ listStyle: "none", margin: "14px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
               {c.links.map(([href, label]) => <li key={href}><a className="site-muted-link" href={href} style={{ font: "var(--type-body-sm)" }}>{label}</a></li>)}
             </ul>
@@ -24,7 +24,7 @@ export function SiteFooter() {
       <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", paddingTop: 24 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/taskeni-logo.svg" alt="Taskeni" style={{ display: "block", height: 26, width: "auto" }} />
-        <span style={{ font: "var(--type-meta)", color: "#8A8672" }}>© 2026 Taskeni</span>
+        <span style={{ font: "var(--type-meta)", color: "#85857F" }}>© 2026 Taskeni</span>
         <div style={{ flex: 1 }} />
         <a className="site-muted-link" href={`mailto:${SUPPORT_EMAIL}`} style={{ font: "var(--type-body-sm)" }}>{SUPPORT_EMAIL}</a>
       </div>

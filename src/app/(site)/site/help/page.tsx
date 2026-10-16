@@ -35,10 +35,10 @@ export default function HelpIndex() {
         </div>
       </Section>
       <Section style={{ paddingTop: 72 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 20, justifyContent: "space-between", padding: 32, borderRadius: 24, background: "#1B1A14", color: "#F5F4E9" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 20, justifyContent: "space-between", padding: 32, borderRadius: 24, background: "#1B1A14", color: "#FAFAF9" }}>
           <div>
-            <h2 style={{ ...T.h3, color: "#F5F4E9", fontSize: 26 }}>Still stuck?</h2>
-            <p style={{ ...T.body, color: "#CFCAB3", marginTop: 6 }}>Write to us and a person will answer, usually within a working day.</p>
+            <h2 style={{ ...T.h3, color: "#FAFAF9", fontSize: 26 }}>Still stuck?</h2>
+            <p style={{ ...T.body, color: "#C9C9C4", marginTop: 6 }}>Write to us and a person will answer, usually within a working day.</p>
           </div>
           <a href="/contact" className="site-btn site-btn-light">Contact support</a>
         </div>

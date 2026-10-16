@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Landing from "@/site/landing/Landing";
-import { JsonLd, SITE_URL, SUPPORT_EMAIL } from "@/site/ui";
+import { CtaBand, Faq, JsonLd, SITE_URL, SUPPORT_EMAIL } from "@/site/ui";
 import { PLANS } from "@/shared/plans";
 import { livePrices, withLivePrices } from "@/site/livePrices";
 
@@ -38,6 +38,8 @@ export default async function HomePage() {
         ],
       }} />
       <Landing />
+      <Faq items={FAQ.map(([q, a]) => ({ q, a }))} />
+      <CtaBand title="The one place your team plans, tracks and ships work." body="Free for up to 10 members. Upgrade when you need more people, automations and reports." />
     </>
   );
 }

@@ -57,7 +57,7 @@ export function ContactForm({ endpoint, initialTopic }: { endpoint: string; init
       {state === "error" ? <p role="alert" style={{ margin: 0, font: "var(--type-body-sm)", color: "#A93A27" }}>{error} You can also email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p> : null}
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
         <button type="submit" className="site-btn site-btn-dark" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send message"}</button>
-        <span style={{ font: "var(--type-meta)", color: "#8A8672" }}>We use your email only to reply.</span>
+        <span style={{ font: "var(--type-meta)", color: "#85857F" }}>We use your email only to reply.</span>
       </div>
     </form>
   );

@@ -1,4 +1,4 @@
-/* Marketing site (taskeni.app). Same tokens as the app, light Pastel only, per the landing design. */
+/* Marketing site (taskeni.app). The app's tokens on a quieter, neutral ground (near-white pages, neutral greys); the brand yellow is kept for the mark and small accents. */
 @import "../styles/tokens/colors.css";
 @import "../styles/tokens/typography.css";
 @import "../styles/tokens/spacing.css";
@@ -15,11 +15,11 @@
   --font-display: var(--font-core);
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --site-ink: #1B1A14;
-  --site-ink-2: #5B5847;
-  --site-ink-3: #8A8672;
+  --site-ink-2: #55554F;
+  --site-ink-3: #85857F;
   --site-line: rgba(27, 26, 20, .08);
-  --site-cream: #F5F4E9;
-  --site-column: #ECEAD9;
+  --site-cream: #FAFAF9;
+  --site-column: #EDEDEB;
   --site-yellow: #FBE77C;
   --site-green: #BEDC8C;
   --site-blue: #AED8DC;
@@ -27,24 +27,24 @@
   color-scheme: light;
 }
 
-html, body { margin: 0; background: #F5F4E9; color: #1B1A14; }
+html, body { margin: 0; background: #FFFFFF; color: #1B1A14; }
 body { font-family: var(--font-core); -webkit-font-smoothing: antialiased; }
 a { color: #1B1A14; text-decoration: underline; text-underline-offset: 3px; }
-a:hover { color: #5B5847; }
+a:hover { color: #55554F; }
 ::selection { background: #FBE77C; color: #1B1A14; }
 :where(a, button, input, textarea, select, summary):focus-visible { outline: 2px solid #1B1A14; outline-offset: 2px; box-shadow: 0 0 0 5px rgba(245, 217, 74, .6); }
 details > summary { list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
-details > summary::after { content: "+"; float: right; font-weight: 300; font-size: 22px; line-height: 1; color: #8A8672; transition: transform 200ms var(--ease-standard); }
+details > summary::after { content: "+"; float: right; font-weight: 300; font-size: 22px; line-height: 1; color: #85857F; transition: transform 200ms var(--ease-standard); }
 details[open] > summary::after { transform: rotate(45deg); }
 img { max-width: 100%; }
 
-.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 10px; background: #1B1A14; color: #F5F4E9; text-decoration: none; }
-.skip-link:focus { top: 12px; color: #F5F4E9; }
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 10px; background: #1B1A14; color: #FAFAF9; text-decoration: none; }
+.skip-link:focus { top: 12px; color: #FAFAF9; }
 
 /* ───────── nav ───────── */
 .site-nav-links { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; font: var(--type-label); }
-.site-nav-links a { text-decoration: none; color: #5B5847; }
+.site-nav-links a { text-decoration: none; color: #55554F; }
 .site-nav-links a:hover, .site-nav-links a[aria-current="page"] { color: #1B1A14; }
 .site-nav-menu { display: none; }
 .site-nav-sheet { display: none; }
@@ -55,33 +55,37 @@ img { max-width: 100%; }
 }
 
 /* ───────── buttons ───────── */
-.site-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 12px; font: var(--weight-medium) 16px/1 var(--font-core); text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: background 160ms var(--ease-standard); white-space: nowrap; }
-.site-btn-dark { background: #1B1A14; color: #F5F4E9; }
-.site-btn-dark:hover { background: #34322a; color: #F5F4E9; }
+.site-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 24px; border-radius: 999px; font: var(--weight-medium) 16px/1 var(--font-core); text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: background 160ms var(--ease-standard); white-space: nowrap; }
+.site-btn-dark { background: #1B1A14; color: #FAFAF9; }
+.site-btn-dark:hover { background: #333331; color: #FAFAF9; }
 .site-btn-light { background: #FFFFFF; color: #1B1A14; border-color: rgba(27, 26, 20, .12); }
-.site-btn-light:hover { background: #FBFAF3; color: #1B1A14; }
-.site-btn-sm { height: 36px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
+.site-btn-light:hover { background: #F6F6F5; color: #1B1A14; }
+.site-btn-sm { height: 36px; padding: 0 16px; border-radius: 999px; font-size: 14px; }
+.site-btn-white { background: #FFFFFF; color: #141413; }
+.site-btn-white:hover { background: #EDEDEB; color: #141413; }
+.site-btn-ghost { background: transparent; color: #FFFFFF; border-color: rgba(255, 255, 255, .28); }
+.site-btn-ghost:hover { background: rgba(255, 255, 255, .08); color: #FFFFFF; }
 
 /* ───────── cards & links ───────── */
 .site-card { padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(27, 26, 20, .08); }
 a.site-card { display: block; text-decoration: none; color: #1B1A14; transition: box-shadow 180ms var(--ease-standard), transform 180ms var(--ease-standard); }
 a.site-card:hover { color: #1B1A14; box-shadow: 0 16px 34px -20px rgba(27, 26, 20, .35); transform: translateY(-2px); }
-.site-muted-link { color: #5B5847; text-decoration: none; }
+.site-muted-link { color: #55554F; text-decoration: none; }
 .site-muted-link:hover { color: #1B1A14; text-decoration: underline; }
 
 /* ───────── article typography (help, blog, legal) ───────── */
-.prose { font: 400 17px/1.7 var(--font-core); color: #3E3B2E; }
+.prose { font: 400 17px/1.7 var(--font-core); color: #3A3A36; }
 .prose > * + * { margin-top: 1.05em; }
 .prose h2 { margin-top: 2em; font: 400 28px/1.2 var(--font-display); letter-spacing: -0.02em; color: #1B1A14; scroll-margin-top: 96px; }
 .prose h3 { margin-top: 1.6em; font: 500 19px/1.35 var(--font-core); color: #1B1A14; scroll-margin-top: 96px; }
 .prose p { margin-bottom: 0; text-wrap: pretty; }
 .prose ul, .prose ol { padding-left: 1.3em; }
 .prose li + li { margin-top: .4em; }
-.prose li::marker { color: #8A8672; }
-.prose code { padding: 1px 6px; border-radius: 6px; background: #ECEAD9; font: 500 .9em/1.4 var(--font-mono); color: #1B1A14; }
-.prose pre { padding: 16px 18px; border-radius: 14px; background: #1B1A14; color: #F5F4E9; overflow-x: auto; font: 14px/1.6 var(--font-mono); }
+.prose li::marker { color: #85857F; }
+.prose code { padding: 1px 6px; border-radius: 6px; background: #EDEDEB; font: 500 .9em/1.4 var(--font-mono); color: #1B1A14; }
+.prose pre { padding: 16px 18px; border-radius: 14px; background: #1B1A14; color: #FAFAF9; overflow-x: auto; font: 14px/1.6 var(--font-mono); }
 .prose pre code { padding: 0; background: none; color: inherit; }
-.prose blockquote { margin: 0; padding: 4px 0 4px 18px; border-left: 3px solid #FBE77C; color: #5B5847; }
+.prose blockquote { margin: 0; padding: 4px 0 4px 18px; border-left: 3px solid #FBE77C; color: #55554F; }
 .prose a { color: #1B1A14; }
 .prose strong { font-weight: 500; color: #1B1A14; }
 .prose hr { border: none; border-top: 1px solid rgba(27, 26, 20, .12); margin: 2em 0; }
@@ -90,7 +94,7 @@ a.site-card:hover { color: #1B1A14; box-shadow: 0 16px 34px -20px rgba(27, 26, 2
 .site-table-wrap { overflow-x: auto; border-radius: 18px; background: #FFFFFF; border: 1px solid rgba(27, 26, 20, .08); }
 .site-table { width: 100%; border-collapse: collapse; font: var(--type-body-sm); min-width: 560px; }
 .site-table th, .site-table td { padding: 14px 18px; text-align: left; vertical-align: top; border-bottom: 1px solid rgba(27, 26, 20, .07); }
-.site-table thead th { font: var(--weight-medium) 13px/1.3 var(--font-core); color: #8A8672; text-transform: uppercase; letter-spacing: .04em; background: #FBFAF3; }
+.site-table thead th { font: var(--weight-medium) 13px/1.3 var(--font-core); color: #85857F; text-transform: uppercase; letter-spacing: .04em; background: #F6F6F5; }
 .site-table tbody tr:last-child td, .site-table tbody tr:last-child th { border-bottom: none; }
 .site-table tbody th { font-weight: 500; color: #1B1A14; }
 
@@ -122,4 +126,4 @@ a.site-card:hover { color: #1B1A14; box-shadow: 0 16px 34px -20px rgba(27, 26, 2
   * { scroll-behavior: auto !important; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.site-help-hit:hover { background: #F5F4E9; color: #1B1A14; }
+.site-help-hit:hover { background: #FAFAF9; color: #1B1A14; }

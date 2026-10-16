@@ -9,7 +9,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
 import AuthView from "./generated/AuthView";
 
@@ -19,6 +19,13 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const strongEnough = (pw: string) => pw.length >= 8 && /[a-z]/i.test(pw) && /\d/.test(pw);
 const PASSWORD_RULE = "Use 8 or more characters, with at least one letter and one number.";
 const RESEND_SECONDS = 30;
+
+/** ?email= (from the website's "Get started" form) fills the email in. Read after hydration. */
+const noSubscribe = () => () => {};
+function urlEmail(): string {
+  const e = (new URLSearchParams(window.location.search).get("email") || "").trim().slice(0, 254);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : "";
+}
 
 /** Where to go after signing in: a same-origin path from ?next=, otherwise the app home. */
 function afterSignIn(): string {
@@ -56,6 +63,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
 
   const [chosenStep, setStep] = useState<Step>(initialStep);
   const [form, setForm] = useState({ auName: "", auEmail: "", auPw: "", auPw2: "", auCode: "", auResetCode: "", auTerms: false });
+  const emailFromUrl = useSyncExternalStore(noSubscribe, urlEmail, () => "");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -68,7 +76,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
   // A signed-in session that still owes its second step always shows the code screen.
   const step: Step = boot && boot.signedIn && boot.mfaRequired ? "twofa" : chosenStep;
   // The invited address fills in until the person types their own.
-  const emailValue = form.auEmail || invite?.email || "";
+  const emailValue = form.auEmail || invite?.email || emailFromUrl;
   const inviteError = invite && invite.status !== "pending" ? "That invitation is no longer valid. Ask the workspace owner to send a new one." : "";
 
   useEffect(() => {

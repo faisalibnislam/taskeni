@@ -15,17 +15,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
 const fmt = (n: number) => n.toLocaleString("en-US");
-const FILL: Record<string, string> = { free: "#FFFFFF", pro: "#FBE77C", business: "#1B1A14" };
+const FILL: Record<string, string> = { free: "#FFFFFF", pro: "#FFFFFF", business: "#141413" };
 
 function PlanCard({ plan, trialDays }: { plan: Plan; trialDays: number }) {
   const dark = plan.id === "business";
-  const ink = dark ? "#F5F4E9" : "#1B1A14";
-  const soft = dark ? "#CFCAB3" : "#5B5847";
+  const ink = dark ? "#FAFAF9" : "#1B1A14";
+  const soft = dark ? "#C9C9C4" : "#55554F";
   return (
-    <article style={{ display: "flex", flexDirection: "column", gap: 18, padding: 28, borderRadius: 24, background: FILL[plan.id], color: ink, border: plan.id === "free" ? "1px solid rgba(27,26,20,.08)" : "none" }}>
+    <article style={{ display: "flex", flexDirection: "column", gap: 18, padding: 28, borderRadius: 24, background: FILL[plan.id], color: ink, border: plan.id === "free" ? "1px solid rgba(27,26,20,.1)" : plan.id === "pro" ? "2px solid #141413" : "none", boxShadow: plan.id === "pro" ? "0 24px 48px -28px rgba(20,20,18,.35)" : "none" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
         <h2 style={{ margin: 0, font: "400 26px/1.1 var(--font-display)", letterSpacing: "-0.02em" }}>{plan.name}</h2>
-        {!plan.available ? <span style={{ padding: "4px 10px", borderRadius: 999, background: dark ? "#2A2921" : "rgba(255,255,255,.6)", font: "var(--weight-medium) 12px/1.3 var(--font-core)", color: ink }}>Coming soon</span> : null}
+        {!plan.available ? <span style={{ padding: "4px 10px", borderRadius: 999, background: dark ? "#262624" : "rgba(255,255,255,.6)", font: "var(--weight-medium) 12px/1.3 var(--font-core)", color: ink }}>Coming soon</span> : null}
       </div>
       <p style={{ margin: 0, font: "var(--type-body-sm)", color: soft }}>{plan.tagline}</p>
       <div>
@@ -145,7 +145,7 @@ export default async function PricingPage() {
             </thead>
             {ROWS.map((g) => (
               <tbody key={g.group}>
-                <tr><th scope="rowgroup" colSpan={4} style={{ background: "#F5F4E9", font: "var(--weight-medium) 13px/1 var(--font-core)", letterSpacing: ".04em", textTransform: "uppercase", color: "#7A6400" }}>{g.group}</th></tr>
+                <tr><th scope="rowgroup" colSpan={4} style={{ background: "#FAFAF9", font: "var(--weight-medium) 13px/1 var(--font-core)", letterSpacing: ".04em", textTransform: "uppercase", color: "#5F5F59" }}>{g.group}</th></tr>
                 {g.rows.map((r) => (
                   <tr key={r.label}><th scope="row">{r.label}</th>{plans.map((p) => <td key={p.id}><Cell v={r.values(p)} /></td>)}</tr>
                 ))}

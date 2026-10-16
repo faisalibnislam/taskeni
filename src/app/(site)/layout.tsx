@@ -23,14 +23,14 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false, email: false, address: false },
 };
 
-export const viewport: Viewport = { themeColor: "#F5F4E9", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#FFFFFF", colorScheme: "light" };
 
 export default function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" data-theme="light" className={`${geist.variable} ${geistMono.variable}`}>
       <body>
         <a href="#main" className="skip-link">Skip to content</a>
-        <div style={{ minHeight: "100vh", background: "#F5F4E9", overflowX: "clip" }}>
+        <div style={{ minHeight: "100vh", background: "#FFFFFF", overflowX: "clip" }}>
           <SiteNav />
           <main id="main">{children}</main>
           <SiteFooter />

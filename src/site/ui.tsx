@@ -46,10 +46,10 @@ export const T = {
   h1: { margin: 0, font: "300 clamp(40px, 5.6vw, 72px)/1.03 var(--font-display)", letterSpacing: "-0.035em", textWrap: "balance" } as CSSProperties,
   h2: { margin: 0, font: "300 clamp(32px, 4.4vw, 52px)/1.06 var(--font-display)", letterSpacing: "-0.03em", textWrap: "balance" } as CSSProperties,
   h3: { margin: 0, font: "400 22px/1.2 var(--font-display)", letterSpacing: "-0.02em" } as CSSProperties,
-  lead: { margin: 0, font: "400 18px/1.55 var(--font-core)", color: "#5B5847", textWrap: "pretty" } as CSSProperties,
-  body: { margin: 0, font: "var(--type-body-sm)", color: "#5B5847", textWrap: "pretty" } as CSSProperties,
-  eyebrow: { font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "#7A6400" } as CSSProperties,
-  meta: { font: "var(--type-meta)", color: "#8A8672" } as CSSProperties,
+  lead: { margin: 0, font: "400 18px/1.55 var(--font-core)", color: "#55554F", textWrap: "pretty" } as CSSProperties,
+  body: { margin: 0, font: "var(--type-body-sm)", color: "#55554F", textWrap: "pretty" } as CSSProperties,
+  eyebrow: { font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "#5F5F59" } as CSSProperties,
+  meta: { font: "var(--type-meta)", color: "#85857F" } as CSSProperties,
 };
 
 export const FILLS = ["#FBE77C", "#AED8DC", "#BEDC8C", "#F2AE9F"];
@@ -74,7 +74,7 @@ export function ButtonLink({ href, children, tone = "dark", size, icon }: { href
   return (
     <a href={href} className={`site-btn site-btn-${tone}${size ? " site-btn-sm" : ""}`}>
       {children}
-      {icon ? <Icon name={icon} size={size ? 14 : 16} color={tone === "dark" ? "#F5F4E9" : "#1B1A14"} /> : null}
+      {icon ? <Icon name={icon} size={size ? 14 : 16} color={tone === "dark" ? "#FAFAF9" : "#1B1A14"} /> : null}
     </a>
   );
 }
@@ -104,7 +104,7 @@ export function PageHeader({ crumbs, eyebrow, title, intro, actions, children }:
 
 export function Breadcrumbs({ items }: { items: { href: string; label: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" style={{ font: "var(--type-meta)", color: "#8A8672" }}>
+    <nav aria-label="Breadcrumb" style={{ font: "var(--type-meta)", color: "#85857F" }}>
       <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: 6 }}>
         {items.map((c, i) => (
           <li key={c.href} style={{ display: "flex", gap: 6 }}>
@@ -148,14 +148,17 @@ export function Faq({ items, title = "Common questions" }: { items: { q: string;
   );
 }
 
-/** The yellow closing band from the landing. */
+/** The dark closing band at the bottom of every page. */
 export function CtaBand({ title = "Set up your first board in about a minute.", body = "Free for small teams. Invite people when you're ready, and export your data whenever you like." }: { title?: string; body?: string }) {
   return (
     <section style={{ maxWidth: 1180, margin: "0 auto", padding: "110px 24px 0", textAlign: "center" }}>
-      <div style={{ position: "relative", padding: "64px 24px", borderRadius: 32, background: "#FBE77C", overflow: "hidden" }}>
-        <h2 style={{ ...T.h2, margin: "0 auto", maxWidth: "16ch" }}>{title}</h2>
-        <p style={{ margin: "16px auto 0", maxWidth: "46ch", font: "var(--type-body)", color: "#3E3B2E" }}>{body}</p>
-        <div style={{ marginTop: 28 }}><StartButtons align="center" /></div>
+      <div style={{ position: "relative", padding: "64px 24px", borderRadius: 28, background: "#141413", color: "#FFFFFF", overflow: "hidden" }}>
+        <h2 style={{ ...T.h2, margin: "0 auto", maxWidth: "18ch", color: "#FFFFFF" }}>{title}</h2>
+        <p style={{ margin: "16px auto 0", maxWidth: "46ch", font: "var(--type-body)", color: "#C9C9C4" }}>{body}</p>
+        <div style={{ marginTop: 28, display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+          <a href={SIGNUP} className="site-btn site-btn-white">Start free, no card needed <Icon name="arrow-right" size={16} color="#141413" /></a>
+          <a href="/contact" className="site-btn site-btn-ghost">Talk to us</a>
+        </div>
       </div>
     </section>
   );
