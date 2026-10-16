@@ -103,7 +103,8 @@ function BoardRow({ b, week, show }) {
 
 /* Every board at a glance, with this week's review folded in: the week's totals as tiles, an
    optional Keni AI summary and catch-up, then one row per board carrying both its week and its
-   last 14 days. Four rows show at once; the rest scroll inside the card, to its bottom edge. */
+   last 14 days. Three rows show at once with the top of the next one peeking out; the rest scroll
+   inside the card, to its bottom edge. */
 function BoardsCard({ app, ai, bb }) {
   const S = app.S;
   const me = S.session.userId;
@@ -131,7 +132,7 @@ function BoardsCard({ app, ai, bb }) {
     catch (err) { app.pushToast({ tone: 'error', title: "Couldn't write the summary", description: errorText(err) }); }
     finally { setBusy(false); }
   };
-  const scrolls = rows.length > 4;
+  const scrolls = rows.length > 3;
   return (
     <section style={card} aria-label="Every board at a glance">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -153,7 +154,7 @@ function BoardsCard({ app, ai, bb }) {
         <p style={{ margin: '14px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No boards yet. Create one and its tasks show up here.</p>
       ) : (
         <div className="tkscroll" tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Boards, ' + rows.length + ' in all' : undefined}
-          style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14, maxHeight: scrolls ? 4 * 104 + 3 * 12 + 18 : undefined, overflowY: scrolls ? 'auto' : undefined, paddingBottom: scrolls ? 18 : 0, marginBottom: scrolls ? -18 : 0 }}>
+          style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14, maxHeight: scrolls ? 3 * 104 + 3 * 12 + 30 : undefined, overflowY: scrolls ? 'auto' : undefined, paddingBottom: scrolls ? 18 : 0, marginBottom: scrolls ? -18 : 0 }}>
           {rows.map((b) => <BoardRow key={b.id || b.ctx} b={b} week={byBoard.get(b.id)} show={show} />)}
         </div>
       )}
