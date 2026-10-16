@@ -22,7 +22,7 @@ export default function ShowApp({ v }) {
             <div style={{ height: "auto", maxHeight: "100%", minHeight: "0", width: v.app?.railWidth, display: "flex", flexDirection: "column", borderRadius: "var(--radius-3xl)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)", overflow: "hidden", background: "var(--surface-default)" }}>
               <DS.SideNav sections={v.app?.navSections} active={v.app?.navActive} collapsed={v.app?.collapsed} onSelect={v.app?.onNav} brand={v.app?.brand} footer={v.app?.navFooter} {...v.app?.navProps} />
               <div style={{ flex: "0 0 auto", width: "0", minWidth: "100%", padding: "8px", borderTop: "1px solid var(--border-subtle)", background: "var(--surface-default)" }}>
-                <DS.Popover align="start" side="top" width="230px" open={v.app?.profileOpen} onOpenChange={v.app?.onProfileOpen} trigger={v.app?.profileTrigger} {...v.app?.profileMenuProps}>
+                <DS.Popover align="start" side="top" width="250px" open={v.app?.profileOpen} onOpenChange={v.app?.onProfileOpen} trigger={v.app?.profileTrigger} {...v.app?.profileMenuProps}>
                   <div style={{ display: "flex", flexDirection: "column", gap: "1px", margin: "-4px" }}>
                     {(v.app?.profileRows || []).map((m, i0) => (
                       <Fragment key={m != null && typeof m === 'object' && (m.id ?? m.key) != null ? String(m.id ?? m.key) + ':' + i0 : i0}>
@@ -34,9 +34,20 @@ export default function ShowApp({ v }) {
                         {m.isSeparator ? (
                           <div style={{ height: "1px", margin: "4px 6px", background: "var(--border-subtle)" }} />
                         ) : null}
+                        {m.isTheme ? (
+                          <div style={{ padding: "4px 6px 6px" }}>
+                            <DS.SegmentedControl
+                              size="sm"
+                              fullWidth
+                              value={m.themeValue}
+                              onChange={m.onTheme}
+                              options={[{ value: "light", label: "Light", icon: "sun" }, { value: "dark", label: "Dark", icon: "moon" }, { value: "system", label: "System", icon: "monitor" }]}
+                            />
+                          </div>
+                        ) : null}
                         {m.isItem ? (
                           <button type="button" onClick={m.onClick} disabled={m.disabled} style={{ display: "flex", alignItems: "center", gap: "9px", width: "100%", padding: "7px 9px", border: "none", borderRadius: "var(--radius-md)", background: "transparent", textAlign: "left", cursor: "pointer", font: "var(--type-body-sm)", color: m.color, transition: "var(--transition-control)" }} className={"tkh2"}>
-                            <DS.Icon name={m.icon} size={15} color="var(--text-tertiary)" />
+                            <DS.Icon name={m.icon} size={15} color={m.iconColor} />
                             <span style={{ flex: "1" }}>
                               {m.label}
                             </span>

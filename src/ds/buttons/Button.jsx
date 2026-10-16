@@ -10,28 +10,28 @@ const buttonSizes = {
 
 const buttonVariants = {
   primary: {
-    rest: { background: 'var(--surface-accent)', color: 'var(--text-inverse)', border: '1px solid transparent', boxShadow: 'var(--shadow-xs)' },
+    rest: { background: 'var(--surface-accent)', color: 'var(--text-inverse)', borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', boxShadow: 'var(--shadow-xs)' },
     hover: { background: 'var(--surface-accent-hover)' },
   },
   secondary: {
-    rest: { background: 'var(--surface-default)', color: 'var(--text-primary)', border: '1px solid var(--border-default)', boxShadow: 'var(--shadow-xs)' },
+    rest: { background: 'var(--surface-default)', color: 'var(--text-primary)', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-default)', boxShadow: 'var(--shadow-xs)' },
     hover: { background: 'var(--surface-subtle)', borderColor: 'var(--border-strong)' },
   },
   subtle: {
-    rest: { background: 'transparent', color: 'var(--text-secondary)', border: '1px solid transparent', boxShadow: 'none' },
+    rest: { background: 'transparent', color: 'var(--text-secondary)', borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', boxShadow: 'none' },
     hover: { background: 'var(--surface-hover)', color: 'var(--text-primary)' },
   },
   destructive: {
-    rest: { background: 'var(--state-danger)', color: 'var(--text-inverse)', border: '1px solid transparent', boxShadow: 'var(--shadow-xs)' },
+    rest: { background: 'var(--state-danger)', color: 'var(--text-inverse)', borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', boxShadow: 'var(--shadow-xs)' },
     hover: { background: 'var(--red-600)' },
   },
   // Keni AI's entry point: the brand yellow with ink text (12.6:1), in light and dark mode alike.
   keni: {
-    rest: { background: '#F8E77F', color: '#1E2120', border: '1px solid rgba(30, 33, 32, .12)', boxShadow: 'var(--shadow-xs)' },
+    rest: { background: '#F8E77F', color: '#1E2120', borderWidth: 1, borderStyle: 'solid', borderColor: 'rgba(30, 33, 32, .12)', boxShadow: 'var(--shadow-xs)' },
     hover: { background: '#F2DC5A', borderColor: 'rgba(30, 33, 32, .2)' },
   },
   'destructive-subtle': {
-    rest: { background: 'var(--surface-danger-subtle)', color: 'var(--text-danger)', border: '1px solid transparent', boxShadow: 'none' },
+    rest: { background: 'var(--surface-danger-subtle)', color: 'var(--text-danger)', borderWidth: 1, borderStyle: 'solid', borderColor: 'transparent', boxShadow: 'none' },
     hover: { background: 'var(--red-100)' },
   },
 };

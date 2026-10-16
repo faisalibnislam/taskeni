@@ -1492,7 +1492,7 @@ export default class TaskeniApp extends React.Component {
         if (v && v !== t.title) this.scopedEdit(t, { title: v }, { title: v }, 'renamed this task');
       },
       onCancelTitle: () => this.setUI({ editingTitle: false }),
-      creatorName: creator.name, creatorColor: creator.color,
+      creatorName: creator.name, creatorColor: creator.color, creatorSrc: creator.avatar || null,
       byline: creator.name + ' created this on ' + T.fmtLong(T.toISO(new Date(t.createdAt))) + ' · updated ' + T.relTime(t.updatedAt, this.nowMs()),
       isOccurrence: !!series,
       seriesNote: series ? (series.paused ? 'Paused series · ' : '') + T.summarizeRule(series.rule) + (t.occurrenceDate ? ' · this occurrence is ' + T.fmtLong(t.occurrenceDate) : '') + '. Completing, rescheduling, or deleting this one does not change the rest.' : '',
@@ -1506,7 +1506,7 @@ export default class TaskeniApp extends React.Component {
         .map((m) => {
           const on = (t.assigneeIds || []).indexOf(m.id) >= 0;
           return {
-            id: m.id, name: m.name, color: m.color, role: m.role || 'Member', selected: on,
+            id: m.id, name: m.name, color: m.color, src: m.src, role: m.role || ({ owner: 'Owner', admin: 'Admin', guest: 'Guest' })[(ws.roles || {})[m.id]] || 'Member', selected: on,
             bg: on ? 'var(--surface-accent-subtle)' : 'transparent',
             onToggle: () => {
               const next = on ? (t.assigneeIds || []).filter((x) => x !== m.id) : (t.assigneeIds || []).concat([m.id]);
@@ -1698,14 +1698,14 @@ export default class TaskeniApp extends React.Component {
           onRetry: () => { const f = (this._uploads[a.id] || {}).file; if (f) this.readInto(t, a, f); else this.pushToast({ tone: 'error', title: 'Cannot retry', description: 'Pick the file again — the original selection is gone.' }); },
         };
       }),
-      meName: this.me.name, meColor: this.me.color,
+      meName: this.me.name, meColor: this.me.color, meSrc: this.me.avatar || null,
       mentionHint: 'Type @ and a first name to mention a teammate.',
       onNewComment: (e) => this.setUI({ newComment: e.target.value }),
       onPostComment: () => this.postComment(t),
       comments: (t.comments || []).slice().sort((a, b2) => a.createdAt - b2.createdAt).map((c) => {
         const u = S.users[c.authorId] || { name: 'Someone', color: 'gray' };
         return {
-          id: c.id, author: { name: u.name, color: u.color }, body: c.body,
+          id: c.id, author: { name: u.name, color: u.color, src: u.avatar || null }, body: c.body,
           ctx: this.ctxKey('comment:' + c.id, [
             { label: 'Copy text', icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(c.body).catch(() => {}); this.pushToast({ title: 'Comment copied' }); } },
             { label: 'Copy link to comment', icon: 'link', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(location.origin + '/b/' + t.boardId + '/t/' + t.id + '#c-' + c.id).catch(() => {}); this.pushToast({ title: 'Link copied' }); } },
@@ -1741,7 +1741,7 @@ export default class TaskeniApp extends React.Component {
       }),
       activity: (t.activity || []).slice().sort((a, b2) => b2.at - a.at).map((a) => {
         const u = S.users[a.userId] || { name: 'Someone', color: 'gray' };
-        return { id: a.id, name: u.name, color: u.color, text: a.text, when: T.relTime(a.at, this.nowMs()) };
+        return { id: a.id, name: u.name, color: u.color, src: u.avatar || null, text: a.text, when: T.relTime(a.at, this.nowMs()) };
       }),
       headerActions: this.el('span', { style: { display: 'inline-flex', gap: 6 } }, [
         this.el('IconButton', { key: 'l', icon: 'link', label: 'Copy link', variant: 'subtle', size: 'sm', onClick: () => this.copyLink(t) }),
@@ -2706,10 +2706,11 @@ export default class TaskeniApp extends React.Component {
       { separator: true },
       { section: ws.name || 'Workspace' },
       { label: 'Workspace settings', icon: 'settings', disabled: role === 'member', onSelect: () => this.go('/settings/workspace') },
-      { label: 'Members and invitations', icon: 'users', onSelect: () => this.go('/members') },
-      { label: 'Switch or create a workspace', icon: 'folder', onSelect: () => this.go('/settings/workspaces') },
       { separator: true },
-      { label: 'Sign out', icon: 'arrow-right', onSelect: () => this.signOut() },
+      { section: 'Appearance' },
+      { theme: true },
+      { separator: true },
+      { label: 'Sign out', icon: 'arrow-right', tone: 'danger', onSelect: () => this.signOut() },
     ];
   }
 
@@ -2866,10 +2867,13 @@ export default class TaskeniApp extends React.Component {
         profileOpen: !!this.state.ui.profileOpen,
         onProfileOpen: (v) => this.setUI({ profileOpen: v }),
         profileRows: this.profileItems().map((it) => ({
-          isSection: !!it.section, isSeparator: !!it.separator, isItem: !it.section && !it.separator,
+          isSection: !!it.section, isSeparator: !!it.separator, isTheme: !!it.theme, isItem: !it.section && !it.separator && !it.theme,
+          themeValue: S.prefs.theme || 'system',
+          onTheme: (val) => this.setPref('theme', val),
           label: it.section || it.label, icon: it.icon || 'chevron-right',
           disabled: !!it.disabled,
-          color: it.disabled ? 'var(--text-disabled)' : 'var(--text-primary)',
+          color: it.disabled ? 'var(--text-disabled)' : it.tone === 'danger' ? 'var(--text-danger)' : 'var(--text-primary)',
+          iconColor: it.disabled ? 'var(--text-disabled)' : it.tone === 'danger' ? 'var(--text-danger)' : 'var(--text-tertiary)',
           onClick: () => { this.setUI({ profileOpen: false }); if (!it.disabled && it.onSelect) it.onSelect(); },
         })),
         profileTrigger: collapsed
@@ -2904,7 +2908,7 @@ export default class TaskeniApp extends React.Component {
         onInbox: () => this.go('/inbox'),
         onQuickAdd: () => this.openQuickAdd(),
         onAssistant: () => this._fx && this._fx.open('assistant'),
-        avatarTrigger: this.el('button', { type: 'button', style: { border: 'none', background: 'none', padding: 0, cursor: 'pointer', borderRadius: '50%' } }, this.el('Avatar', { name: me.name, color: me.color, size: 'md' })),
+        avatarTrigger: this.el('button', { type: 'button', style: { border: 'none', background: 'none', padding: 0, cursor: 'pointer', borderRadius: '50%' } }, this.el('Avatar', { name: me.name, src: me.avatar || null, color: me.color, size: 'md' })),
         profileMenu: this.profileItems(),
         mobileItems: [
           { id: 'home', label: 'Home', icon: 'house' },

@@ -36,7 +36,7 @@ export default function TaskOpen({ v }) {
                     </button>
                   ) : null}
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginTop: "10px", font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
-                    <DS.Avatar name={v.task?.creatorName} color={v.task?.creatorColor} size="xs" />
+                    <DS.Avatar name={v.task?.creatorName} src={v.task?.creatorSrc} color={v.task?.creatorColor} size="xs" />
                     <span>
                       {v.task?.byline}
                     </span>
@@ -60,7 +60,7 @@ export default function TaskOpen({ v }) {
                         {(v.task?.assigneeRows || []).map((p, i0) => (
                           <Fragment key={p != null && typeof p === 'object' && (p.id ?? p.key) != null ? String(p.id ?? p.key) + ':' + i0 : i0}>
                             <button type="button" onClick={p.onToggle} style={{ display: "flex", alignItems: "center", gap: "9px", width: "100%", padding: "6px 8px", border: "none", borderRadius: "var(--radius-md)", background: p.bg, textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhl"}>
-                              <DS.Avatar name={p.name} color={p.color} size="sm" />
+                              <DS.Avatar name={p.name} src={p.src} color={p.color} size="sm" />
                               <span style={{ flex: "1", minWidth: "0" }}>
                                 <span style={{ display: "block", font: "var(--type-body-sm)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                   {p.name}
@@ -486,7 +486,7 @@ export default function TaskOpen({ v }) {
                     {(v.task?.activity || []).map((a, i0) => (
                       <Fragment key={a != null && typeof a === 'object' && (a.id ?? a.key) != null ? String(a.id ?? a.key) + ':' + i0 : i0}>
                         <div style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
-                          <DS.Avatar name={a.name} color={a.color} size="sm" />
+                          <DS.Avatar name={a.name} src={a.src} color={a.color} size="sm" />
                           <span style={{ flex: "1", minWidth: "0", font: "var(--type-body-sm)", color: "var(--text-secondary)", textWrap: "pretty" }}>
                             <strong style={{ font: "var(--weight-medium) var(--text-sm)/1.5 var(--font-core)", color: "var(--text-primary)" }}>
                               {a.name}

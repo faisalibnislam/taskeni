@@ -106,7 +106,7 @@ export function CommentComposer({ v }) {
   };
   return (
     <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
-      <DS.Avatar name={v.task.meName} color={v.task.meColor} size="sm" />
+      <DS.Avatar name={v.task.meName} src={v.task.meSrc} color={v.task.meColor} size="sm" />
       <div ref={ref} style={{ position: 'relative', flex: 1, minWidth: 0 }} onKeyDownCapture={onKeyDown} onPaste={onPaste}>
         <DS.Textarea
           value={value}
