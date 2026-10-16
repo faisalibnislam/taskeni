@@ -1,6 +1,6 @@
 /*
  * Building blocks for the marketing site, in the landing design's language (cream ground, ink
- * #1B1A14, Pastel fills, light display type). Server components unless noted.
+ * #1E2120, Pastel fills, light display type). Server components unless noted.
  */
 import type { CSSProperties, ReactNode } from "react";
 import { ICONS } from "@/ds/icon/Icon.jsx";
@@ -46,13 +46,13 @@ export const T = {
   h1: { margin: 0, font: "300 clamp(40px, 5.6vw, 72px)/1.03 var(--font-display)", letterSpacing: "-0.035em", textWrap: "balance" } as CSSProperties,
   h2: { margin: 0, font: "300 clamp(32px, 4.4vw, 52px)/1.06 var(--font-display)", letterSpacing: "-0.03em", textWrap: "balance" } as CSSProperties,
   h3: { margin: 0, font: "400 22px/1.2 var(--font-display)", letterSpacing: "-0.02em" } as CSSProperties,
-  lead: { margin: 0, font: "400 18px/1.55 var(--font-core)", color: "#55554F", textWrap: "pretty" } as CSSProperties,
-  body: { margin: 0, font: "var(--type-body-sm)", color: "#55554F", textWrap: "pretty" } as CSSProperties,
-  eyebrow: { font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "#5F5F59" } as CSSProperties,
-  meta: { font: "var(--type-meta)", color: "#85857F" } as CSSProperties,
+  lead: { margin: 0, font: "400 18px/1.55 var(--font-core)", color: "#4F5652", textWrap: "pretty" } as CSSProperties,
+  body: { margin: 0, font: "var(--type-body-sm)", color: "#4F5652", textWrap: "pretty" } as CSSProperties,
+  eyebrow: { font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "#4F5652" } as CSSProperties,
+  meta: { font: "var(--type-meta)", color: "#636B66" } as CSSProperties,
 };
 
-export const FILLS = ["#FBE77C", "#AED8DC", "#BEDC8C", "#F2AE9F"];
+export const FILLS = ["#F7E6DE", "#A9D0D4", "#B4D18E", "#F0CDBF"];
 
 export function Eyebrow({ children, color }: { children: ReactNode; color?: string }) {
   return <div style={{ ...T.eyebrow, ...(color ? { color } : {}) }}>{children}</div>;
@@ -74,7 +74,7 @@ export function ButtonLink({ href, children, tone = "dark", size, icon }: { href
   return (
     <a href={href} className={`site-btn site-btn-${tone}${size ? " site-btn-sm" : ""}`}>
       {children}
-      {icon ? <Icon name={icon} size={size ? 14 : 16} color={tone === "dark" ? "#FAFAF9" : "#1B1A14"} /> : null}
+      {icon ? <Icon name={icon} size={size ? 14 : 16} color={tone === "dark" ? "#EEF0EE" : "#1E2120"} /> : null}
     </a>
   );
 }
@@ -104,7 +104,7 @@ export function PageHeader({ crumbs, eyebrow, title, intro, actions, children }:
 
 export function Breadcrumbs({ items }: { items: { href: string; label: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" style={{ font: "var(--type-meta)", color: "#85857F" }}>
+    <nav aria-label="Breadcrumb" style={{ font: "var(--type-meta)", color: "#636B66" }}>
       <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: 6 }}>
         {items.map((c, i) => (
           <li key={c.href} style={{ display: "flex", gap: 6 }}>
@@ -139,7 +139,7 @@ export function Faq({ items, title = "Common questions" }: { items: { q: string;
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {items.map((f) => (
           <details key={f.q} style={{ padding: "18px 22px", borderRadius: 16, background: "#FFFFFF", border: "1px solid rgba(27,26,20,.08)" }}>
-            <summary style={{ cursor: "pointer", font: "var(--weight-medium) 17px/1.4 var(--font-core)", color: "#1B1A14" }}>{f.q}</summary>
+            <summary style={{ cursor: "pointer", font: "var(--weight-medium) 17px/1.4 var(--font-core)", color: "#1E2120" }}>{f.q}</summary>
             <div className="prose" style={{ marginTop: 12, fontSize: 16 }}><Markdown text={f.a} /></div>
           </details>
         ))}
@@ -152,11 +152,11 @@ export function Faq({ items, title = "Common questions" }: { items: { q: string;
 export function CtaBand({ title = "Set up your first board in about a minute.", body = "Free for small teams. Invite people when you're ready, and export your data whenever you like." }: { title?: string; body?: string }) {
   return (
     <section style={{ maxWidth: 1180, margin: "0 auto", padding: "110px 24px 0", textAlign: "center" }}>
-      <div style={{ position: "relative", padding: "64px 24px", borderRadius: 28, background: "#141413", color: "#FFFFFF", overflow: "hidden" }}>
+      <div style={{ position: "relative", padding: "64px 24px", borderRadius: 28, background: "#1E2120", color: "#FFFFFF", overflow: "hidden" }}>
         <h2 style={{ ...T.h2, margin: "0 auto", maxWidth: "18ch", color: "#FFFFFF" }}>{title}</h2>
-        <p style={{ margin: "16px auto 0", maxWidth: "46ch", font: "var(--type-body)", color: "#C9C9C4" }}>{body}</p>
+        <p style={{ margin: "16px auto 0", maxWidth: "46ch", font: "var(--type-body)", color: "#BFC6C1" }}>{body}</p>
         <div style={{ marginTop: 28, display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-          <a href={SIGNUP} className="site-btn site-btn-white">Start free, no card needed <Icon name="arrow-right" size={16} color="#141413" /></a>
+          <a href={SIGNUP} className="site-btn site-btn-white">Start free, no card needed <Icon name="arrow-right" size={16} color="#1E2120" /></a>
           <a href="/contact" className="site-btn site-btn-ghost">Talk to us</a>
         </div>
       </div>

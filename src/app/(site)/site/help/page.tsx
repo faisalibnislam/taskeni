@@ -21,8 +21,8 @@ export default function HelpIndex() {
         <div className="site-grid">
           {tree.map((c, i) => (
             <div key={c.slug} className="site-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <a href={`/help/${c.slug}`} style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: "#1B1A14" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 11, background: FILLS[i % FILLS.length] }}><Icon name={c.icon} size={17} color="#1B1A14" /></span>
+              <a href={`/help/${c.slug}`} style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: "#1E2120" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 11, background: FILLS[i % FILLS.length] }}><Icon name={c.icon} size={17} color="#1E2120" /></span>
                 <span style={{ font: "400 21px/1.2 var(--font-display)", letterSpacing: "-0.02em" }}>{c.title}</span>
               </a>
               <p style={T.body}>{c.description}</p>
@@ -35,10 +35,10 @@ export default function HelpIndex() {
         </div>
       </Section>
       <Section style={{ paddingTop: 72 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 20, justifyContent: "space-between", padding: 32, borderRadius: 24, background: "#1B1A14", color: "#FAFAF9" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 20, justifyContent: "space-between", padding: 32, borderRadius: 24, background: "#1E2120", color: "#EEF0EE" }}>
           <div>
-            <h2 style={{ ...T.h3, color: "#FAFAF9", fontSize: 26 }}>Still stuck?</h2>
-            <p style={{ ...T.body, color: "#C9C9C4", marginTop: 6 }}>Write to us and a person will answer, usually within a working day.</p>
+            <h2 style={{ ...T.h3, color: "#EEF0EE", fontSize: 26 }}>Still stuck?</h2>
+            <p style={{ ...T.body, color: "#BFC6C1", marginTop: 6 }}>Write to us and a person will answer, usually within a working day.</p>
           </div>
           <a href="/contact" className="site-btn site-btn-light">Contact support</a>
         </div>

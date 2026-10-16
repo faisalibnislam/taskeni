@@ -33,12 +33,12 @@ export default async function HelpArticle({ params }: { params: Promise<{ catego
       <Article crumbs={crumbs} eyebrow={c.title} title={a.title} body={a.body}
         aside={
           <nav aria-label={c.title}>
-            <div style={{ ...T.eyebrow, color: "#85857F" }}>{c.title}</div>
+            <div style={{ ...T.eyebrow, color: "#636B66" }}>{c.title}</div>
             <ul style={{ listStyle: "none", margin: "12px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
               {c.articles.map((x) => (
                 <li key={x.slug}>
                   <a href={`/help/${c.slug}/${x.slug}`} aria-current={x.slug === a.slug ? "page" : undefined}
-                    style={{ display: "block", padding: "6px 10px", borderRadius: 8, textDecoration: "none", font: "var(--type-body-sm)", color: x.slug === a.slug ? "#1B1A14" : "#55554F", background: x.slug === a.slug ? "#FFFFFF" : "transparent", fontWeight: x.slug === a.slug ? 500 : 400 }}>{x.title}</a>
+                    style={{ display: "block", padding: "6px 10px", borderRadius: 8, textDecoration: "none", font: "var(--type-body-sm)", color: x.slug === a.slug ? "#1E2120" : "#4F5652", background: x.slug === a.slug ? "#FFFFFF" : "transparent", fontWeight: x.slug === a.slug ? 500 : 400 }}>{x.title}</a>
                 </li>
               ))}
             </ul>
@@ -51,7 +51,7 @@ export default async function HelpArticle({ params }: { params: Promise<{ catego
               {prev ? <a href={`/help/${c.slug}/${prev.slug}`} className="site-muted-link" style={{ font: "var(--type-body-sm)" }}>← {prev.title}</a> : <span />}
               {next ? <a href={`/help/${c.slug}/${next.slug}`} className="site-muted-link" style={{ font: "var(--type-body-sm)" }}>{next.title} →</a> : null}
             </div>
-            <p style={{ marginTop: 28, font: "var(--type-body-sm)", color: "#55554F" }}>Didn&apos;t find what you needed? <a href="/contact">Contact support</a>.</p>
+            <p style={{ marginTop: 28, font: "var(--type-body-sm)", color: "#4F5652" }}>Didn&apos;t find what you needed? <a href="/contact">Contact support</a>.</p>
           </>
         }
       />

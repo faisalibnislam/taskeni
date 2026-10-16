@@ -15,17 +15,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
 const fmt = (n: number) => n.toLocaleString("en-US");
-const FILL: Record<string, string> = { free: "#FFFFFF", pro: "#FFFFFF", business: "#141413" };
+const FILL: Record<string, string> = { free: "#FFFFFF", pro: "#FFFFFF", business: "#1E2120" };
 
 function PlanCard({ plan, trialDays }: { plan: Plan; trialDays: number }) {
   const dark = plan.id === "business";
-  const ink = dark ? "#FAFAF9" : "#1B1A14";
-  const soft = dark ? "#C9C9C4" : "#55554F";
+  const ink = dark ? "#EEF0EE" : "#1E2120";
+  const soft = dark ? "#BFC6C1" : "#4F5652";
   return (
-    <article style={{ display: "flex", flexDirection: "column", gap: 18, padding: 28, borderRadius: 24, background: FILL[plan.id], color: ink, border: plan.id === "free" ? "1px solid rgba(27,26,20,.1)" : plan.id === "pro" ? "2px solid #141413" : "none", boxShadow: plan.id === "pro" ? "0 24px 48px -28px rgba(20,20,18,.35)" : "none" }}>
+    <article style={{ display: "flex", flexDirection: "column", gap: 18, padding: 28, borderRadius: 24, background: FILL[plan.id], color: ink, border: plan.id === "free" ? "1px solid rgba(27,26,20,.1)" : plan.id === "pro" ? "2px solid #1E2120" : "none", boxShadow: plan.id === "pro" ? "0 24px 48px -28px rgba(20,20,18,.35)" : "none" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
         <h2 style={{ margin: 0, font: "400 26px/1.1 var(--font-display)", letterSpacing: "-0.02em" }}>{plan.name}</h2>
-        {!plan.available ? <span style={{ padding: "4px 10px", borderRadius: 999, background: dark ? "#262624" : "rgba(255,255,255,.6)", font: "var(--weight-medium) 12px/1.3 var(--font-core)", color: ink }}>Coming soon</span> : null}
+        {!plan.available ? <span style={{ padding: "4px 10px", borderRadius: 999, background: dark ? "#2E3330" : "rgba(255,255,255,.6)", font: "var(--weight-medium) 12px/1.3 var(--font-core)", color: ink }}>Coming soon</span> : null}
       </div>
       <p style={{ margin: 0, font: "var(--type-body-sm)", color: soft }}>{plan.tagline}</p>
       <div>
@@ -49,7 +49,7 @@ function PlanCard({ plan, trialDays }: { plan: Plan; trialDays: number }) {
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
         {plan.highlights.map((h) => (
           <li key={h} style={{ display: "flex", gap: 10, font: "var(--type-body-sm)", color: ink }}>
-            <Icon name="check" size={16} color={dark ? "#FBE77C" : "#5E7A2E"} style={{ marginTop: 2 }} />{h}
+            <Icon name="check" size={16} color={dark ? "#F7E6DE" : "#5E7A2E"} style={{ marginTop: 2 }} />{h}
           </li>
         ))}
       </ul>
@@ -145,7 +145,7 @@ export default async function PricingPage() {
             </thead>
             {ROWS.map((g) => (
               <tbody key={g.group}>
-                <tr><th scope="rowgroup" colSpan={4} style={{ background: "#FAFAF9", font: "var(--weight-medium) 13px/1 var(--font-core)", letterSpacing: ".04em", textTransform: "uppercase", color: "#5F5F59" }}>{g.group}</th></tr>
+                <tr><th scope="rowgroup" colSpan={4} style={{ background: "#EEF0EE", font: "var(--weight-medium) 13px/1 var(--font-core)", letterSpacing: ".04em", textTransform: "uppercase", color: "#4F5652" }}>{g.group}</th></tr>
                 {g.rows.map((r) => (
                   <tr key={r.label}><th scope="row">{r.label}</th>{plans.map((p) => <td key={p.id}><Cell v={r.values(p)} /></td>)}</tr>
                 ))}
@@ -164,13 +164,13 @@ export default async function PricingPage() {
           </div>
           <div style={{ display: "grid", gap: 10 }}>
             {[
-              ["sparkles", "Quick helpers", `About ${quickHelper} credits: turn notes into tasks, catch up on a task.`, "#FBE77C"],
-              ["file-text", "Recaps and the assistant", `About ${longRecap} credits for a long weekly recap or a request with lots of context.`, "#AED8DC"],
-              ["repeat", "Monthly allowance", `Free: ${fmt(PLANS.free.aiCreditsPerWorkspace)} per workspace. Pro: ${fmt(PLANS.pro.aiCreditsPerMember)} per member. Business: ${fmt(PLANS.business.aiCreditsPerMember)} per member. Pooled across the workspace.`, "#BEDC8C"],
-              ["zap", "Top-ups", pack ? `From ${fmt(pack.credits)} credits for ${money(pack.priceUsd)}, used after the allowance. They don't expire.` : "Used after the allowance. They don't expire.", "#F2AE9F"],
+              ["sparkles", "Quick helpers", `About ${quickHelper} credits: turn notes into tasks, catch up on a task.`, "#F7E6DE"],
+              ["file-text", "Recaps and the assistant", `About ${longRecap} credits for a long weekly recap or a request with lots of context.`, "#A9D0D4"],
+              ["repeat", "Monthly allowance", `Free: ${fmt(PLANS.free.aiCreditsPerWorkspace)} per workspace. Pro: ${fmt(PLANS.pro.aiCreditsPerMember)} per member. Business: ${fmt(PLANS.business.aiCreditsPerMember)} per member. Pooled across the workspace.`, "#B4D18E"],
+              ["zap", "Top-ups", pack ? `From ${fmt(pack.credits)} credits for ${money(pack.priceUsd)}, used after the allowance. They don't expire.` : "Used after the allowance. They don't expire.", "#F0CDBF"],
             ].map(([icon, title, body, bg]) => (
               <div key={title} className="site-card" style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: bg, flex: "0 0 auto" }}><Icon name={icon} size={16} color="#1B1A14" /></span>
+                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: bg, flex: "0 0 auto" }}><Icon name={icon} size={16} color="#1E2120" /></span>
                 <div><h3 style={{ margin: 0, font: "var(--weight-medium) 16px/1.3 var(--font-core)" }}>{title}</h3><p style={{ ...T.body, marginTop: 4 }}>{body}</p></div>
               </div>
             ))}

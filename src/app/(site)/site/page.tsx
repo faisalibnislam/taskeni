@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Landing from "@/site/landing/Landing";
-import { CtaBand, Faq, JsonLd, SITE_URL, SUPPORT_EMAIL } from "@/site/ui";
+import { JsonLd, SITE_URL, SUPPORT_EMAIL } from "@/site/ui";
 import { PLANS } from "@/shared/plans";
 import { livePrices, withLivePrices } from "@/site/livePrices";
 
@@ -16,6 +16,7 @@ const FAQ = [
   ["How do I move from Trello to Taskeni?", "Create a workspace, add a board for each Trello board, and recreate your lists. Invite your team by email, then move open cards over as tasks. Most teams start with one active board and bring the rest across as they finish."],
   ["Does Taskeni have a Kanban board?", "Yes. Board view is a Kanban board with drag-and-drop cards, task limits per list, and a completion list that closes tasks when they land in it."],
   ["Can I invite clients or freelancers?", "Yes. Invite them as guests to a single board. Guests only see the boards they are added to."],
+  ["Is AI on by default?", "No. AI helpers are off until a workspace owner or admin turns them on, and nothing from your workspace is sent to the model provider before that. When the assistant suggests changes, nothing happens until you review them and click Apply."],
   ["Is my data secure?", "Taskeni supports two-step verification with backup codes, private boards, expiring invite links, and sign-in protection against repeated wrong passwords. You can export your workspace or personal data at any time."],
 ];
 
@@ -37,9 +38,7 @@ export default async function HomePage() {
           { "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
         ],
       }} />
-      <Landing />
-      <Faq items={FAQ.map(([q, a]) => ({ q, a }))} />
-      <CtaBand title="The one place your team plans, tracks and ships work." body="Free for up to 10 members. Upgrade when you need more people, automations and reports." />
+      <Landing prices={live} faq={FAQ} />
     </>
   );
 }

@@ -1,6 +1,9 @@
 /* From design-reference/Taskeni App Mock.dc.html: the mock's palette and tighter corners. */
 .tkmock {
       /* Tighter corners than the stock scale, per review: controls land around 6px. */
+      /* The app sets keys and counts in Geist, not a mono face (skin.css); so does the mock. */
+      --font-mono: var(--font-core);
+      --type-mono: var(--weight-regular) var(--text-xs)/1.4 var(--font-core);
       --radius-xs: 3px;
       --radius-sm: 4px;
       --radius-md: 5px;
@@ -10,25 +13,27 @@
       --radius-3xl: 10px;
       --radius-4xl: 12px;
     }
-/* Taskeni palette — built from the cream ground #FAFAF9 and signature yellow #FBE77C.
-       Neutrals share the ground's warm olive hue; every status has a soft fill and a deep ink from one hue. */
+/* The app's light palette (copied from src/styles/skin.css), so pictures of the app match it. */
     .tkmock {
-      --sage-25: #FDFDFC; --sage-50: #FAFAF9; --sage-100: #EFEFED; --sage-150: #E8E8E5; --sage-200: #DEDEDA; --sage-300: #CBCBC6; --sage-400: #AEAEA8; --sage-500: #93938D; --sage-600: #76766F; --sage-700: #5A5A55; --sage-800: #3A3A37; --sage-900: #1B1A14;
-      --melon-25: #FFFDF0; --melon-50: #FEF6CC; --melon-100: #FDF1AE; --melon-200: #FBE77C; --melon-400: #F5D94A; --melon-500: #1B1A14; --melon-600: #0E0D09; --melon-700: #0E0D09;
-      --leaf-50: #F2F7E4; --leaf-100: #E3EFC6; --leaf-200: #C9E19A; --leaf-400: #A6CC6A; --leaf-500: #BEDC8C; --leaf-600: #92A96B; --leaf-700: #92A96B;
-      --blue-50: #EAF5F5; --blue-100: #D2EBEC; --blue-500: #AED8DC; --blue-700: #7AB5BA;
-      --amber-50: #FFFBE3; --amber-100: #FDF1AE; --amber-500: #FBE77C; --amber-600: #5F5F59;
-      --red-50: #FCEEEA; --red-100: #F8D8D0; --red-500: #C68577; --red-600: #A93A27;
-      --text-primary: #1B1A14; --text-secondary: #5A5A55; --text-tertiary: #76766F; --text-placeholder: #76766F; --text-disabled: #AEAEA8;
-      --text-accent: #1B1A14; --text-link: #1B1A14; --text-success: #92A96B; --text-info: #7AB5BA; --text-warning: #5F5F59; --text-danger: #C68577;
-      --surface-page: #FAFAF9; --surface-subtle: #F8F8F7; --surface-muted: #EFEFED; --surface-sunken: #EFEFED; --surface-hover: #EFEFED; --surface-active: #E6E6E3; --surface-disabled: #E6E6E3; --surface-inverse: #1B1A14;
-      --surface-success-subtle: #F2F7E4; --surface-info-subtle: #EAF5F5; --surface-warning-subtle: #FFFBE3; --surface-danger-subtle: #FCEEEA; --surface-danger: #C68577;
-      --border-subtle: rgba(27, 26, 20, .08); --border-default: rgba(27, 26, 20, .17); --border-strong: rgba(27, 26, 20, .28); --border-danger: #C68577;
-      --accent-primary: #1B1A14; --accent-primary-hover: #333331; --accent-primary-active: #0E0D09;
-      --surface-accent: #1B1A14; --surface-accent-hover: #333331; --surface-accent-active: #0E0D09; --surface-accent-subtle: #FEF6CC;
-      --border-accent: #1B1A14; --border-focus: #1B1A14; --focus-ring: 0 0 0 3px rgba(245, 217, 74, .6); --gradient-featured: #FBE77C;
-      --state-success: #BEDC8C; --state-info: #AED8DC; --state-warning: #FBE77C; --state-danger: #F2AE9F; --state-neutral: #CBCBC6;
-      --priority-urgent: #C68577; --priority-high: #E08A4A; --priority-medium: #7AB5BA; --priority-low: #92A96B; --priority-none: #AEAEA8;
-      --data-1: #FBE77C; --data-2: #AED8DC; --data-3: #BEDC8C; --data-4: #F8C59C; --data-5: #F4C2CE; --data-6: #D2CBEA;
-      --tk-page-bg: #FAFAF9; --tk-hero: #FBE77C; --tk-column: #EDEDEB; --tk-accent-deep: #1B1A14; --tk-on-accent: #FFFFFF; --tk-hero-soft-ink: rgba(27,26,20,.62); --tk-hero-track: rgba(27,26,20,.16); --tk-hero-track-soft: rgba(27,26,20,.10);
+      --sage-25: #FBFBFA; --sage-50: #EEF0EE; --sage-100: #E3E7E4; --sage-150: #D8DDD9; --sage-200: #C9D0CB; --sage-300: #B4BCB6; --sage-400: #98A19B; --sage-500: #7D857F; --sage-600: #636B66; --sage-700: #4A514D; --sage-800: #2E3330; --sage-900: #1E2120;
+      --melon-25: #FCF4F0; --melon-50: #F7E6DE; --melon-100: #F0CDBF; --melon-200: #CF7656; --melon-400: #B35A3E; --melon-500: #1E2120; --melon-600: #0F1110; --melon-700: #0F1110;
+      --leaf-50: #EEF4E6; --leaf-100: #DDEAC9; --leaf-200: #C3DAA1; --leaf-400: #9DBF73; --leaf-500: #B4D18E; --leaf-600: #84A05E; --leaf-700: #4F6A2E;
+      --blue-50: #EAF3F4; --blue-100: #D3E7E9; --blue-500: #A9D0D4; --blue-600: #73ABB0; --blue-700: #36707A;
+      --amber-50: #F8F1DF; --amber-100: #EFE0B8; --amber-500: #E2C680; --amber-600: #7A5A12;
+      --red-50: #FBEDE8; --red-100: #F5D6CC; --red-500: #CF7656; --red-600: #A23F28;
+      --text-primary: #1E2120; --text-secondary: #4F5652; --text-tertiary: #5B635E; --text-placeholder: #6F7772; --text-disabled: #A3ABA6;
+      --text-accent: #1E2120; --text-link: #1E2120; --text-success: #4F6A2E; --text-info: #36707A; --text-warning: #7A5A12; --text-danger: #A23F28;
+      --surface-page: #EEF0EE; --surface-default: #FFFFFF; --surface-raised: #FFFFFF; --surface-subtle: #F6F7F6; --surface-muted: #E3E7E4; --surface-sunken: #E3E7E4; --surface-hover: #E3E7E4; --surface-active: #D8DDD9; --surface-disabled: #D8DDD9; --surface-inverse: #1E2120;
+      --surface-success-subtle: #EEF4E6; --surface-info-subtle: #EAF3F4; --surface-warning-subtle: #F8F1DF; --surface-danger-subtle: #FBEDE8; --surface-danger: #CF7656;
+      --border-subtle: rgba(30, 33, 32, .08); --border-default: rgba(30, 33, 32, .17); --border-strong: rgba(30, 33, 32, .28); --border-danger: #CF7656;
+      --accent-primary: #1E2120; --accent-primary-hover: #353A37; --accent-primary-active: #0F1110;
+      --surface-accent: #1E2120; --surface-accent-hover: #353A37; --surface-accent-active: #0F1110; --surface-accent-subtle: #F7E6DE;
+      --border-accent: #1E2120; --border-focus: #1E2120; --focus-ring: 0 0 0 3px rgba(207, 118, 86, .45); --gradient-featured: #CF7656;
+      --state-success: #B4D18E; --state-info: #A9D0D4; --state-warning: #E2C680; --state-danger: #E8A38B; --state-neutral: #B4BCB6;
+      --priority-urgent: #B4553B; --priority-high: #C8692A; --priority-medium: #4A8C93; --priority-low: #6A8642; --priority-none: #7D857F;
+      /* Priority label inks: the same hues, deep enough for small text on their tints. */
+      --priority-urgent-ink: #96391F; --priority-high-ink: #8A4512; --priority-medium-ink: #2D676D; --priority-low-ink: #4A622C; --priority-none-ink: #4F5652;
+      --data-1: #E3A58C; --data-2: #A9D0D4; --data-3: #B4D18E; --data-4: #E2C680; --data-5: #E6B8C4; --data-6: #C9C3E3;
+      --tk-page-bg: #EEF0EE; --tk-hero: #C3CBC5; --tk-column: #E3E7E4; --tk-accent-deep: #1E2120; --tk-on-accent: #FFFFFF; --tk-hero-soft-ink: rgba(30,33,32,.78); --tk-hero-track: rgba(30,33,32,.16); --tk-hero-track-soft: rgba(30,33,32,.10);
+      --shadow-xs: 0 1px 2px rgba(30, 33, 32, .05); --shadow-sm: 0 4px 14px rgba(30, 33, 32, .07); --shadow-card: 0 10px 30px rgba(30, 33, 32, .07);
     }

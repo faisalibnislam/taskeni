@@ -21,14 +21,14 @@ const COLUMNS = [
 const ALL = COLUMNS.reduce((a, c) => a.concat(c.cards.map((x) => ({ list: c.name, ...x }))), []);
 const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const TL = [['Permissions guide rewrite', 'TSK-273 · Editing', 1, 3, 'overdue', 'Jun'], ['Pricing page FAQ', 'TSK-278 · Editing', 5, 3, 'today', 'Priya'], ['September product notes', 'TSK-272 · Drafting', 6, 3, 'soon', 'Marco, Dana'], ['Onboarding checklist copy', 'TSK-277 · Drafting', 7, 4, 'soon', 'Jun'], ['Launch email for the calendar view', 'TSK-274 · Scheduled', 9, 3, 'soon', 'Marco'], ['Recurring work without the noise', 'TSK-271 · Ideas', 12, 5, 'later', 'Priya']];
-const FILLS = { overdue: ['#F2AE9F', '#C68577'], today: ['#FBE77C', 'rgba(27,26,20,.16)'], soon: ['#FBE77C', 'rgba(27,26,20,.16)'], later: ['#AED8DC', '#7AB5BA'] };
+const FILLS = { overdue: ['#F0CDBF', '#C68577'], today: ['#F7E6DE', 'rgba(27,26,20,.16)'], soon: ['#F7E6DE', 'rgba(27,26,20,.16)'], later: ['#A9D0D4', '#7AB5BA'] };
 
 const BRAND = (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src="/brand/taskeni-logo.svg" alt="" style={{ display: 'block', height: 26, width: 'auto', margin: '2px 4px 0' }} />
     <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px 8px', border: '1px solid var(--border-subtle)', borderRadius: 8, background: 'var(--surface-subtle)' }}>
-      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: 6, background: '#AED8DC', font: '500 12px/1 var(--font-display)' }}>T</span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: 6, background: '#A9D0D4', font: '500 12px/1 var(--font-display)' }}>T</span>
       <span style={{ flex: 1, font: '500 14px/24px var(--font-core)' }}>Taskeni Team</span>
       <DS.Icon name="chevron-down" size={14} color="var(--text-tertiary)" />
     </div>
@@ -67,7 +67,7 @@ const STATIC = {
   rowProps: { style: { background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '0 14px' } },
   myGroups: [
     { title: 'Overdue', dot: 'var(--state-danger)', rows: [ALL[5]] },
-    { title: 'Today', dot: 'var(--tk-hero, #FBE77C)', rows: [ALL[6]] },
+    { title: 'Today', dot: 'var(--tk-hero, #F7E6DE)', rows: [ALL[6]] },
     { title: 'Upcoming', dot: 'var(--state-info)', rows: [ALL[3], ALL[4], ALL[7], ALL[1]] },
   ].map((g) => ({ ...g, count: g.rows.length })),
   actDays: [

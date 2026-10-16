@@ -24,6 +24,6 @@ export default async function LegalPage({ params }: { params: Promise<{ slug: st
   const others = docs().filter((x) => x.slug !== d.slug);
   return (
     <Article crumbs={[{ href: "/", label: "Home" }, { href: `/legal/${d.slug}`, label: d.title }]} eyebrow="Legal" title={d.title} meta={d.meta.date ? <>Last updated {formatDate(d.meta.date)}</> : null} body={d.body}
-      footer={<p style={{ marginTop: 48, font: "var(--type-body-sm)", color: "#55554F" }}>Also see: {others.map((o, i) => <span key={o.slug}>{i ? " · " : ""}<a href={`/legal/${o.slug}`}>{o.title}</a></span>)} · <a href="/security">Security</a></p>} />
+      footer={<p style={{ marginTop: 48, font: "var(--type-body-sm)", color: "#4F5652" }}>Also see: {others.map((o, i) => <span key={o.slug}>{i ? " · " : ""}<a href={`/legal/${o.slug}`}>{o.title}</a></span>)} · <a href="/security">Security</a></p>} />
   );
 }

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/changelog" },
 };
 
-const TAG_BG: Record<string, string> = { new: "#BEDC8C", improved: "#AED8DC", fixed: "#F2AE9F", security: "#FBE77C" };
+const TAG_BG: Record<string, string> = { new: "#B4D18E", improved: "#A9D0D4", fixed: "#F0CDBF", security: "#F7E6DE" };
 
 export default function ChangelogPage() {
   return (
@@ -22,7 +22,7 @@ export default function ChangelogPage() {
               <time dateTime={e.date} style={{ ...T.meta, paddingTop: 6 }}>{formatDate(e.date)}</time>
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {(e.tags ?? []).map((t) => <span key={t} style={{ padding: "2px 8px", borderRadius: 6, background: TAG_BG[t.toLowerCase()] ?? "#EDEDEB", font: "var(--weight-medium) 12px/1.5 var(--font-core)" }}>{t}</span>)}
+                  {(e.tags ?? []).map((t) => <span key={t} style={{ padding: "2px 8px", borderRadius: 6, background: TAG_BG[t.toLowerCase()] ?? "#E3E7E4", font: "var(--weight-medium) 12px/1.5 var(--font-core)" }}>{t}</span>)}
                 </div>
                 <h2 style={{ margin: (e.tags ?? []).length ? "10px 0 0" : 0, font: "400 24px/1.2 var(--font-display)", letterSpacing: "-0.02em" }}>{e.title}</h2>
                 <div className="prose" style={{ marginTop: 10, fontSize: 16 }}><Markdown text={e.body} /></div>

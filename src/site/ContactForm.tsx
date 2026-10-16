@@ -5,8 +5,8 @@ import { useState } from "react";
 import { SUPPORT_EMAIL } from "./ui";
 
 const TOPICS = [["support", "Help with Taskeni"], ["pro", "Pro plan"], ["business", "Business plan"], ["security", "Security"], ["privacy", "Privacy or my data"], ["other", "Something else"]];
-const field = { width: "100%", height: 46, padding: "0 14px", borderRadius: 12, border: "1px solid rgba(27,26,20,.14)", background: "#FFFFFF", font: "var(--type-body)", color: "#1B1A14" } as const;
-const label = { display: "block", marginBottom: 6, font: "var(--weight-medium) 14px/1.3 var(--font-core)", color: "#1B1A14" } as const;
+const field = { width: "100%", height: 46, padding: "0 14px", borderRadius: 12, border: "1px solid rgba(27,26,20,.14)", background: "#FFFFFF", font: "var(--type-body)", color: "#1E2120" } as const;
+const label = { display: "block", marginBottom: 6, font: "var(--weight-medium) 14px/1.3 var(--font-core)", color: "#1E2120" } as const;
 
 export function ContactForm({ endpoint, initialTopic }: { endpoint: string; initialTopic?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -28,7 +28,7 @@ export function ContactForm({ endpoint, initialTopic }: { endpoint: string; init
   };
   if (state === "sent") {
     return (
-      <div role="status" style={{ padding: 28, borderRadius: 20, background: "#BEDC8C" }}>
+      <div role="status" style={{ padding: 28, borderRadius: 20, background: "#B4D18E" }}>
         <h2 style={{ margin: 0, font: "400 26px/1.2 var(--font-display)" }}>Thanks, it&apos;s on its way.</h2>
         <p style={{ margin: "10px 0 0", font: "var(--type-body)", color: "#2E3A1C" }}>We&apos;ll reply to the email address you gave, usually within a working day.</p>
       </div>
@@ -57,7 +57,7 @@ export function ContactForm({ endpoint, initialTopic }: { endpoint: string; init
       {state === "error" ? <p role="alert" style={{ margin: 0, font: "var(--type-body-sm)", color: "#A93A27" }}>{error} You can also email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p> : null}
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
         <button type="submit" className="site-btn site-btn-dark" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send message"}</button>
-        <span style={{ font: "var(--type-meta)", color: "#85857F" }}>We use your email only to reply.</span>
+        <span style={{ font: "var(--type-meta)", color: "#636B66" }}>We use your email only to reply.</span>
       </div>
     </form>
   );
