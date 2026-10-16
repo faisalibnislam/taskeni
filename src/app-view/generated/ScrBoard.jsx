@@ -68,9 +68,6 @@ export default function ScrBoard({ v }) {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "16px 0 12px", flexWrap: "wrap" }}>
                   <DS.SegmentedControl value={v.board?.viewValue} options={v.board?.viewOptions} onChange={v.board?.onView} />
-                  <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", marginLeft: "4px" }}>
-                    {v.board?.countLabel}
-                  </span>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap", marginLeft: "auto" }}>
                   <div style={{ width: "240px" }}>
                     <DS.SearchField value={v.ui?.boardQ} size="sm" placeholder="Search this board" onChange={v.board?.onQuery} onClear={v.board?.onClearQuery} />
