@@ -1,44 +1,14 @@
 import { env } from "../_generated/server";
-import type { BillingInterval } from "../../src/shared/plans";
+import { planOfProduct, type Catalog } from "./catalog";
 
 /*
  * Polar (polar.sh), the merchant of record for paid plans and AI top-ups. Plain fetch against the
  * REST API (works in the default runtime), Standard Webhooks signature checks with WebCrypto, and
- * the mapping from a Polar subscription to a workspace's plan.
+ * the subscription fields the app keeps. Which product is which plan lives in ./catalog.ts.
  */
-
-export type PaidPlan = "pro" | "business";
-
-export function polarConfigured() {
-  return !!env.POLAR_ACCESS_TOKEN && Object.keys(polarProducts()).length > 0;
-}
 
 function apiBase() {
   return env.POLAR_SERVER === "sandbox" ? "https://sandbox-api.polar.sh" : "https://api.polar.sh";
-}
-
-/** Product keys (pro_month, business_year, credits_1000, …) → Polar product ids, from POLAR_PRODUCTS. */
-export function polarProducts(): Record<string, string> {
-  try {
-    const parsed: unknown = JSON.parse(env.POLAR_PRODUCTS || "{}");
-    if (!parsed || typeof parsed !== "object") return {};
-    const out: Record<string, string> = {};
-    for (const [k, v] of Object.entries(parsed)) if (typeof v === "string") out[k] = v;
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-/** The plan and interval a subscription product stands for, or null for an unknown product. */
-export function planOfProduct(productId: string | null | undefined): { plan: PaidPlan; interval: BillingInterval } | null {
-  if (!productId) return null;
-  for (const [key, id] of Object.entries(polarProducts())) {
-    if (id !== productId) continue;
-    const m = /^(pro|business)_(month|year)$/.exec(key);
-    if (m) return { plan: m[1] as PaidPlan, interval: m[2] as BillingInterval };
-  }
-  return null;
 }
 
 export class PolarError extends Error {
@@ -124,15 +94,9 @@ export function snapshotOf(raw: unknown): SubscriptionSnapshot | null {
 /** Statuses that keep the paid plan: trials, paid-up, and payment retries (Polar dunning). */
 export const PAID_STATUSES = new Set(["trialing", "active", "past_due"]);
 
-/** The workspace's subscriptions, newest first (bounded: a workspace rarely has more than a few). */
-export async function subscriptionsOf(wsId: string): Promise<SubscriptionSnapshot[]> {
-  const page = await polar<{ items?: unknown[] }>("GET", `/v1/subscriptions/?external_customer_id=${encodeURIComponent(wsId)}&limit=20&sorting=-started_at`);
-  return (page.items ?? []).map(snapshotOf).filter((x): x is SubscriptionSnapshot => !!x);
-}
-
 /** The subscription that decides the plan: a live one first, else the most recent. */
-export function currentOf(subs: SubscriptionSnapshot[]) {
-  return subs.find((s) => PAID_STATUSES.has(s.status) && planOfProduct(s.productId)) ?? subs[0] ?? null;
+export function currentOf(subs: SubscriptionSnapshot[], catalog: Catalog) {
+  return subs.find((s) => PAID_STATUSES.has(s.status) && planOfProduct(catalog, s.productId)) ?? subs[0] ?? null;
 }
 
 /* ───────── webhooks (Standard Webhooks) ───────── */

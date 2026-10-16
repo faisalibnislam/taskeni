@@ -3,20 +3,10 @@ import { action, env, httpAction, internalAction, internalMutation, internalQuer
 import { internal } from "./_generated/api";
 import { requireRole, requireViewer, workspaceByCid } from "./lib/viewer";
 import { seatCount } from "./lib/plan";
-import { planOf, productKey, TOPUP_PACKS, TRIAL_DAYS, type BillingInterval } from "../src/shared/plans";
-import {
-  currentOf,
-  PAID_STATUSES,
-  planOfProduct,
-  polar,
-  polarConfigured,
-  PolarError,
-  polarProducts,
-  snapshotOf,
-  verifyWebhook,
-  type PaidPlan,
-  type SubscriptionSnapshot,
-} from "./lib/polar";
+import { planOf, type BillingInterval } from "../src/shared/plans";
+import { currentOf, PAID_STATUSES, polar, PolarError, snapshotOf, verifyWebhook, type SubscriptionSnapshot } from "./lib/polar";
+import { getFlags } from "./lib/settings";
+import { billingReady, loadCatalog, planOfProduct, productIdFor, productInfo, publicCatalog, type Catalog, type PaidPlan } from "./lib/catalog";
 
 /*
  * Paid plans and AI top-ups through Polar (convex/lib/polar.ts).
@@ -74,10 +64,12 @@ export const status = query({
     if (!ws) throw new ConvexError("That workspace doesn't exist.");
     const b = ws.billing;
     const plan = planOf(ws.plan);
-    const pending = planOfProduct(b?.pendingProductId);
+    const catalog = await loadCatalog(ctx);
+    const prices = publicCatalog(catalog);
+    const pending = planOfProduct(catalog, b?.pendingProductId);
     const live = !!b?.subscriptionId && PAID_STATUSES.has(b.status ?? "");
     return {
-      configured: polarConfigured(),
+      configured: billingReady(catalog),
       canManage: role === "owner" || role === "admin",
       plan: plan.id,
       planName: plan.name,
@@ -97,11 +89,12 @@ export const status = query({
         : null,
       // A plan set by the operator, not through Polar.
       complimentary: !live && plan.id !== "free",
-      trialAvailable: !b?.trialUsed,
-      trialDays: TRIAL_DAYS,
+      trialAvailable: !b?.trialUsed && catalog.plans.pro.trialDays > 0,
+      trialDays: catalog.plans.pro.trialDays,
+      prices: prices.plans,
       hasCustomer: !!b?.customerId,
       topupCredits: Math.max(0, ws.aiTopupCredits ?? 0),
-      packs: TOPUP_PACKS.map((p) => ({ key: p.key, credits: p.credits, priceUsd: p.priceUsd })),
+      packs: prices.packs,
     };
   },
 });
@@ -120,6 +113,8 @@ export const actor = internalQuery({
       name: me.user.name ?? null,
       seats: Math.max(1, await seatCount(ctx, wsId)),
       billing: ws.billing ?? null,
+      catalog: await loadCatalog(ctx),
+      checkoutOpen: (await getFlags(ctx)).checkout,
     };
   },
 });
@@ -131,12 +126,14 @@ export const checkout = action({
   args: { wsId: v.string(), plan: planArg, interval: intervalArg },
   handler: async (ctx, { wsId, plan, interval }): Promise<{ url: string }> => {
     const a = await ctx.runQuery(internal.billing.actor, { wsId });
+    if (!a.checkoutOpen) throw new ConvexError("Checkout is paused for a little while. Please try again later.");
     if (a.billing?.subscriptionId && PAID_STATUSES.has(a.billing.status ?? "")) {
       throw new ConvexError("This workspace already has a plan. Change it from the billing page instead.");
     }
-    const productId = polarProducts()[productKey(plan, interval)];
+    const productId = productIdFor(a.catalog, plan, interval);
     if (!productId) throw new ConvexError("Billing isn't set up on this server yet.");
-    const trial = plan === "pro" && !a.billing?.trialUsed;
+    const trialDays = a.catalog.plans[plan].trialDays;
+    const trial = trialDays > 0 && !a.billing?.trialUsed;
     try {
       const c = await polar<{ url: string }>("POST", "/v1/checkouts/", {
         products: [productId],
@@ -147,7 +144,7 @@ export const checkout = action({
         min_seats: a.seats,
         max_seats: a.seats,
         allow_trial: trial,
-        ...(trial ? { trial_interval: "day", trial_interval_count: TRIAL_DAYS } : {}),
+        ...(trial ? { trial_interval: "day", trial_interval_count: trialDays } : {}),
         metadata: { wsId, kind: "plan", plan, interval },
         success_url: `${appUrl()}/settings/billing?checkout={CHECKOUT_ID}`,
         return_url: `${appUrl()}/settings/billing`,
@@ -166,10 +163,10 @@ export const changePlan = action({
     const a = await ctx.runQuery(internal.billing.actor, { wsId });
     const b = a.billing;
     if (!b?.subscriptionId || !PAID_STATUSES.has(b.status ?? "")) throw new ConvexError("This workspace has no plan to change yet.");
-    const productId = polarProducts()[productKey(plan, interval)];
+    const productId = productIdFor(a.catalog, plan, interval);
     if (!productId) throw new ConvexError("Billing isn't set up on this server yet.");
     if (productId === b.productId && !b.pendingProductId) return null;
-    const current = planOfProduct(b.productId);
+    const current = planOfProduct(a.catalog, b.productId);
     const upgrade = !current || RANK[plan] > RANK[current.plan] || (plan === current.plan && interval === "year" && current.interval === "month");
     try {
       const raw = await polar("PATCH", `/v1/subscriptions/${b.subscriptionId}`, { product_id: productId, proration_behavior: upgrade ? "invoice" : "next_period" });
@@ -223,9 +220,10 @@ export const buyCredits = action({
   args: { wsId: v.string(), pack: v.string() },
   handler: async (ctx, { wsId, pack }): Promise<{ url: string }> => {
     const a = await ctx.runQuery(internal.billing.actor, { wsId });
-    const p = TOPUP_PACKS.find((x) => x.key === pack);
-    const productId = p && polarProducts()[p.key];
-    if (!p || !productId) throw new ConvexError("That pack isn't on sale on this server.");
+    if (!a.checkoutOpen) throw new ConvexError("Checkout is paused for a little while. Please try again later.");
+    const p = a.catalog.packs.find((x) => x.key === pack && x.active);
+    const productId = p?.polarProduct;
+    if (!p || !productId) throw new ConvexError("That pack isn't on sale right now.");
     try {
       const c = await polar<{ url: string }>("POST", "/v1/checkouts/", {
         products: [productId],
@@ -256,14 +254,14 @@ export const refresh = action({
         const meta = (c.metadata ?? {}) as Record<string, unknown>;
         if (meta.wsId === wsId) {
           if (typeof c.customer_id === "string") customerId = c.customer_id;
-          const credits = packCredits(c.product_id);
+          const credits = packCredits(a.catalog, c.product_id);
           if (meta.kind === "topup" && c.status === "succeeded" && credits) {
             const added: boolean = await ctx.runMutation(internal.billing.creditOrder, { key: `checkout:${checkoutId}`, wsId, credits });
             if (added) credited = credits;
           }
         }
       }
-      if (customerId) await syncFromPolar(ctx, wsId, customerId);
+      if (customerId) await syncFromPolar(ctx, wsId, customerId, a.catalog);
     } catch (e) {
       billingError(e);
     }
@@ -273,11 +271,16 @@ export const refresh = action({
 
 /* ───────── keeping state in step ───────── */
 
-function packCredits(productId: unknown) {
-  if (typeof productId !== "string") return 0;
-  const products = polarProducts();
-  return TOPUP_PACKS.find((p) => products[p.key] === productId)?.credits ?? 0;
+function packCredits(catalog: Catalog, productId: unknown) {
+  const info = productInfo(catalog, typeof productId === "string" ? productId : null);
+  return info?.kind === "pack" ? info.credits : 0;
 }
+
+/** The live price list, for actions (which can't read the database themselves). */
+export const catalog = internalQuery({
+  args: {},
+  handler: async (ctx) => await loadCatalog(ctx),
+});
 
 async function apply(ctx: ActionCtx, wsId: string, raw: unknown) {
   const snap = snapshotOf(raw);
@@ -285,10 +288,10 @@ async function apply(ctx: ActionCtx, wsId: string, raw: unknown) {
 }
 
 /** The customer's subscriptions for this workspace → the one that decides the plan. */
-async function syncFromPolar(ctx: ActionCtx, wsId: string, customerId: string) {
+async function syncFromPolar(ctx: ActionCtx, wsId: string, customerId: string, catalog: Catalog) {
   const page = await polar<{ items?: unknown[] }>("GET", `/v1/subscriptions/?customer_id=${encodeURIComponent(customerId)}&limit=50&sorting=-started_at`);
   const mine = (page.items ?? []).map(snapshotOf).filter((s): s is SubscriptionSnapshot => !!s && s.metadataWsId === wsId);
-  const current = currentOf(mine);
+  const current = currentOf(mine, catalog);
   if (current) await ctx.runMutation(internal.billing.applySubscription, { wsId, snap: current });
 }
 
@@ -304,7 +307,7 @@ export const applySubscription = internalMutation({
     if (sameSub && (b.modifiedAt ?? 0) > snap.modifiedAt) return null; // an older event arriving late
     // Another subscription for the same workspace (e.g. an old cancelled one) never replaces a live one.
     if (!sameSub && b.subscriptionId && PAID_STATUSES.has(b.status ?? "") && !paid) return null;
-    const p = planOfProduct(snap.productId);
+    const p = planOfProduct(await loadCatalog(ctx), snap.productId);
     const billing = {
       ...b,
       customerId: snap.customerId ?? b.customerId,
@@ -383,9 +386,12 @@ export const syncSeats = internalAction({
 /** Ends a deleted workspace's subscription now. */
 export const revoke = internalAction({
   args: { subscriptionId: v.string() },
-  handler: async (_ctx, { subscriptionId }): Promise<null> => {
+  handler: async (ctx, { subscriptionId }): Promise<null> => {
     try {
-      await polar("PATCH", `/v1/subscriptions/${subscriptionId}`, { revoke: true });
+      // Polar answers with the ended subscription: apply it now rather than waiting for the webhook.
+      const raw = await polar("PATCH", `/v1/subscriptions/${subscriptionId}`, { revoke: true });
+      const snap = snapshotOf(raw);
+      if (snap?.metadataWsId) await ctx.runMutation(internal.billing.applySubscription, { wsId: snap.metadataWsId, snap });
     } catch (e) {
       console.error(`Couldn't revoke subscription ${subscriptionId}:`, e instanceof Error ? e.message : e);
     }
@@ -413,11 +419,12 @@ export const dueForCheck = internalQuery({
 export const reconcile = internalAction({
   args: {},
   handler: async (ctx): Promise<null> => {
-    if (!polarConfigured()) return null;
+    const catalog: Catalog = await ctx.runQuery(internal.billing.catalog, {});
+    if (!billingReady(catalog)) return null;
     const due = await ctx.runQuery(internal.billing.dueForCheck, { now: Date.now() });
     for (const { wsId, customerId } of due) {
       try {
-        await syncFromPolar(ctx, wsId, customerId);
+        await syncFromPolar(ctx, wsId, customerId, catalog);
       } catch (e) {
         console.error(`Billing check for ${wsId} failed:`, e instanceof Error ? e.message : e);
       }
@@ -450,14 +457,16 @@ export const webhook = httpAction(async (ctx, req) => {
   } else if (type === "order.paid" || type === "order.refunded") {
     const o = data as Record<string, unknown>;
     const meta = (o.metadata ?? {}) as Record<string, unknown>;
-    const credits = packCredits(o.product_id);
+    const catalog: Catalog = await ctx.runQuery(internal.billing.catalog, {});
+    const credits = packCredits(catalog, o.product_id);
     if (meta.kind === "topup" && typeof meta.wsId === "string" && credits) {
       if (type === "order.paid") {
         const key = typeof o.checkout_id === "string" ? `checkout:${o.checkout_id}` : `order:${String(o.id)}`;
         await ctx.runMutation(internal.billing.creditOrder, { key, wsId: meta.wsId, credits });
       } else {
         // A full refund takes the pack's credits back (what's left of them). Partial refunds keep them.
-        const total = typeof o.total_amount === "number" ? o.total_amount : 0;
+        // Polar's refunded_amount excludes tax, so compare it with the pre-tax net_amount.
+        const total = typeof o.net_amount === "number" ? o.net_amount : typeof o.total_amount === "number" ? o.total_amount : 0;
         const refunded = typeof o.refunded_amount === "number" ? o.refunded_amount : 0;
         if (total > 0 && refunded >= total) await ctx.runMutation(internal.billing.creditOrder, { key: `refund:${String(o.id)}`, wsId: meta.wsId, credits: -credits });
       }

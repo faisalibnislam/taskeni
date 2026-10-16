@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
-import { CREDIT_USD, PLANS, PLAN_ORDER, TOPUP, TOPUP_PACKS, TRIAL_DAYS, type Plan } from "@/shared/plans";
+import { CREDIT_USD, PLANS, PLAN_ORDER, type Plan } from "@/shared/plans";
+import { livePrices, withLivePrices, type LivePrices } from "@/site/livePrices";
 import { ButtonLink, CtaBand, Divider, Faq, Icon, JsonLd, PageHeader, Section, SectionHead, SIGNUP, SUPPORT_EMAIL, T } from "@/site/ui";
 
-export const metadata: Metadata = {
-  title: "Pricing",
-  description: "Taskeni is free for teams of up to 10. Pro is $6 and Business $12 per member a month, billed yearly, with AI credits included and top-ups at a fixed price.",
-  alternates: { canonical: "/pricing" },
-  openGraph: { title: "Taskeni pricing", url: "/pricing" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const live = await livePrices();
+  return {
+    title: "Pricing",
+    description: `Taskeni is free for teams of up to 10. Pro is ${money(live.plans.pro.priceYearly)} and Business ${money(live.plans.business.priceYearly)} per member a month, billed yearly, with AI credits included and top-ups at a fixed price.`,
+    alternates: { canonical: "/pricing" },
+    openGraph: { title: "Taskeni pricing", url: "/pricing" },
+  };
+}
 
 const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
 const fmt = (n: number) => n.toLocaleString("en-US");
 const FILL: Record<string, string> = { free: "#FFFFFF", pro: "#FBE77C", business: "#1B1A14" };
 
-function PlanCard({ plan }: { plan: Plan }) {
+function PlanCard({ plan, trialDays }: { plan: Plan; trialDays: number }) {
   const dark = plan.id === "business";
   const ink = dark ? "#F5F4E9" : "#1B1A14";
   const soft = dark ? "#CFCAB3" : "#5B5847";
@@ -37,7 +41,7 @@ function PlanCard({ plan }: { plan: Plan }) {
         <a href={SIGNUP} className="site-btn site-btn-dark" style={{ width: "100%" }}>Start free</a>
       ) : plan.available ? (
         <a href={`${SIGNUP}?next=${encodeURIComponent("/settings/billing")}`} className={`site-btn ${dark ? "site-btn-light" : "site-btn-dark"}`} style={{ width: "100%" }}>
-          {plan.id === "pro" ? `Start ${TRIAL_DAYS}-day free trial` : `Choose ${plan.name}`}
+          {plan.id === "pro" && trialDays > 0 ? `Start ${trialDays}-day free trial` : `Choose ${plan.name}`}
         </a>
       ) : (
         <a href={`/contact?topic=${plan.id}`} className={`site-btn ${dark ? "site-btn-light" : "site-btn-dark"}`} style={{ width: "100%" }}>Ask about {plan.name}</a>
@@ -100,19 +104,22 @@ function Cell({ v }: { v: string | boolean }) {
 const quickHelper = 0.4;
 const longRecap = 6;
 
-const FAQ = [
+const faq = (live: LivePrices) => [
   { q: "Is the Free plan really free?", a: "Yes. Up to 10 members, unlimited boards and tasks, every view, and the integrations. No card needed, and there's no trial clock." },
   { q: "How does billing work?", a: `Pro and Business are billed per member, monthly or yearly, and guests are free. When someone joins, the next bill adds them for the rest of the period; when someone leaves, you get the difference back as a credit. Change plans, cancel, or download invoices any time from Settings → Plan & billing. Payments are handled by Polar, our merchant of record, who also takes care of sales tax and VAT.` },
-  { q: "How does the Pro trial work?", a: `Pro starts with a ${TRIAL_DAYS}-day free trial, once per workspace. You add a card at checkout and nothing is charged until the trial ends; cancel before then and you pay nothing. Questions? Email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}).` },
+  { q: "How does the Pro trial work?", a: `Pro starts with a ${live.plans.pro.trialDays}-day free trial, once per workspace. You add a card at checkout and nothing is charged until the trial ends; cancel before then and you pay nothing. Questions? Email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}).` },
   { q: "What are AI credits?", a: `AI helpers run on Google Gemini, and each request has a real cost. We measure it in credits: one credit is about $${CREDIT_USD} of model cost. A quick helper, like turning notes into tasks, uses a fraction of a credit; a long recap or an assistant request with lots of context uses several. The allowance renews on the 1st of each month.` },
-  { q: "What happens when we run out of AI credits?", a: `AI helpers pause until the 1st, and everything else keeps working. An owner or admin can buy a top-up on any plan: ${TOPUP_PACKS.map((p) => `${fmt(p.credits)} credits for ${money(p.priceUsd)}`).join(", ")}. Top-ups are used after the monthly allowance, and they don't expire.` },
+  { q: "What happens when we run out of AI credits?", a: `AI helpers pause until the 1st, and everything else keeps working. An owner or admin can buy a top-up on any plan: ${live.packs.map((p) => `${fmt(p.credits)} credits for ${money(p.priceUsd)}`).join(", ")}. Top-ups are used after the monthly allowance, and they don't expire.` },
   { q: "Is AI on by default?", a: "No. AI helpers are off until a workspace owner or admin turns them on. While they're off, nothing from your workspace is sent to the model provider." },
   { q: "Do guests count as members?", a: "No. Guests see only the boards you add them to and don't count toward the Free plan's 10 members." },
   { q: "Can I leave with my data?", a: "Yes, on every plan. Export a workspace or your personal data whenever you like." },
 ];
 
-export default function PricingPage() {
-  const plans = PLAN_ORDER.map((id) => PLANS[id]);
+export default async function PricingPage() {
+  const live = await livePrices();
+  const plans = PLAN_ORDER.map((id) => withLivePrices(PLANS[id], live));
+  const FAQ = faq(live);
+  const pack = live.packs[0];
   return (
     <>
       <JsonLd data={{
@@ -123,7 +130,7 @@ export default function PricingPage() {
 
       <Section style={{ paddingTop: 48 }}>
         <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", alignItems: "start" }}>
-          {plans.map((p) => <PlanCard key={p.id} plan={p} />)}
+          {plans.map((p) => <PlanCard key={p.id} plan={p} trialDays={p.id === "pro" ? live.plans.pro.trialDays : 0} />)}
         </div>
         <p style={{ ...T.meta, marginTop: 16 }}>Prices in US dollars, per member per month. Guests are free. Taxes may apply where you are.</p>
       </Section>
@@ -160,7 +167,7 @@ export default function PricingPage() {
               ["sparkles", "Quick helpers", `About ${quickHelper} credits: turn notes into tasks, catch up on a task.`, "#FBE77C"],
               ["file-text", "Recaps and the assistant", `About ${longRecap} credits for a long weekly recap or a request with lots of context.`, "#AED8DC"],
               ["repeat", "Monthly allowance", `Free: ${fmt(PLANS.free.aiCreditsPerWorkspace)} per workspace. Pro: ${fmt(PLANS.pro.aiCreditsPerMember)} per member. Business: ${fmt(PLANS.business.aiCreditsPerMember)} per member. Pooled across the workspace.`, "#BEDC8C"],
-              ["zap", "Top-ups", `${fmt(TOPUP.credits)} credits for ${money(TOPUP.priceUsd)}, used after the allowance. They don't expire.`, "#F2AE9F"],
+              ["zap", "Top-ups", pack ? `From ${fmt(pack.credits)} credits for ${money(pack.priceUsd)}, used after the allowance. They don't expire.` : "Used after the allowance. They don't expire.", "#F2AE9F"],
             ].map(([icon, title, body, bg]) => (
               <div key={title} className="site-card" style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: bg, flex: "0 0 auto" }}><Icon name={icon} size={16} color="#1B1A14" /></span>

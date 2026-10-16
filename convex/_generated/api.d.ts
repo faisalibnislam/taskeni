@@ -9,6 +9,13 @@
  */
 
 import type * as account from "../account.js";
+import type * as admin_catalog from "../admin/catalog.js";
+import type * as admin_core from "../admin/core.js";
+import type * as admin_metrics from "../admin/metrics.js";
+import type * as admin_ops from "../admin/ops.js";
+import type * as admin_polar from "../admin/polar.js";
+import type * as admin_users from "../admin/users.js";
+import type * as admin_workspaces from "../admin/workspaces.js";
 import type * as agent from "../agent.js";
 import type * as ai from "../ai.js";
 import type * as app from "../app.js";
@@ -24,9 +31,12 @@ import type * as github from "../github.js";
 import type * as http from "../http.js";
 import type * as inbound from "../inbound.js";
 import type * as jobs from "../jobs.js";
+import type * as lib_accountDeletion from "../lib/accountDeletion.js";
+import type * as lib_admin from "../lib/admin.js";
 import type * as lib_assistant from "../lib/assistant.js";
 import type * as lib_automations from "../lib/automations.js";
 import type * as lib_billing from "../lib/billing.js";
+import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_email from "../lib/email.js";
 import type * as lib_emailTemplates from "../lib/emailTemplates.js";
 import type * as lib_embed from "../lib/embed.js";
@@ -40,6 +50,7 @@ import type * as lib_random from "../lib/random.js";
 import type * as lib_reads from "../lib/reads.js";
 import type * as lib_scheduler from "../lib/scheduler.js";
 import type * as lib_service from "../lib/service.js";
+import type * as lib_settings from "../lib/settings.js";
 import type * as lib_settled from "../lib/settled.js";
 import type * as lib_time from "../lib/time.js";
 import type * as lib_totp from "../lib/totp.js";
@@ -50,6 +61,7 @@ import type * as mobile from "../mobile.js";
 import type * as plans from "../plans.js";
 import type * as platform from "../platform.js";
 import type * as presence from "../presence.js";
+import type * as pricing from "../pricing.js";
 import type * as push from "../push.js";
 import type * as pushNode from "../pushNode.js";
 import type * as reports from "../reports.js";
@@ -69,6 +81,13 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   account: typeof account;
+  "admin/catalog": typeof admin_catalog;
+  "admin/core": typeof admin_core;
+  "admin/metrics": typeof admin_metrics;
+  "admin/ops": typeof admin_ops;
+  "admin/polar": typeof admin_polar;
+  "admin/users": typeof admin_users;
+  "admin/workspaces": typeof admin_workspaces;
   agent: typeof agent;
   ai: typeof ai;
   app: typeof app;
@@ -84,9 +103,12 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   inbound: typeof inbound;
   jobs: typeof jobs;
+  "lib/accountDeletion": typeof lib_accountDeletion;
+  "lib/admin": typeof lib_admin;
   "lib/assistant": typeof lib_assistant;
   "lib/automations": typeof lib_automations;
   "lib/billing": typeof lib_billing;
+  "lib/catalog": typeof lib_catalog;
   "lib/email": typeof lib_email;
   "lib/emailTemplates": typeof lib_emailTemplates;
   "lib/embed": typeof lib_embed;
@@ -100,6 +122,7 @@ declare const fullApi: ApiFromModules<{
   "lib/reads": typeof lib_reads;
   "lib/scheduler": typeof lib_scheduler;
   "lib/service": typeof lib_service;
+  "lib/settings": typeof lib_settings;
   "lib/settled": typeof lib_settled;
   "lib/time": typeof lib_time;
   "lib/totp": typeof lib_totp;
@@ -110,6 +133,7 @@ declare const fullApi: ApiFromModules<{
   plans: typeof plans;
   platform: typeof platform;
   presence: typeof presence;
+  pricing: typeof pricing;
   push: typeof push;
   pushNode: typeof pushNode;
   reports: typeof reports;

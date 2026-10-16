@@ -9,6 +9,7 @@ import AuthScreen from '@/auth-view/AuthScreen';
 import TaskeniApp from './controller';
 import Booting from './generated/Booting';
 import ConnectionBanner from './ConnectionBanner';
+import AnnouncementBanner from './features/AnnouncementBanner';
 import { postNative } from './features/NativeBridge';
 
 export default function AppRoot() {
@@ -88,6 +89,7 @@ export default function AppRoot() {
     <>
       <TaskeniApp data={data} api={apiProps} onWorkspace={(id) => { setColdBoards([]); setWsOverride(id); }} onColdBoard={(boardId, on) => setColdBoards((cur) => (on ? (cur.includes(boardId) ? cur : cur.concat([boardId])) : cur.filter((b) => b !== boardId)))} />
       <ConnectionBanner />
+      <AnnouncementBanner />
     </>
   );
 }

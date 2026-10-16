@@ -7,9 +7,9 @@ import { getAuthSessionId, invalidateSessions, modifyAccountCredentials, retriev
 import { getViewer, requireViewer, roleIn } from "./lib/viewer";
 import { checkTotp, newSecret, otpauthUrl } from "./lib/totp";
 import { sha256Hex } from "./lib/random";
-import { deleteWorkspace } from "./sync";
 import { assertGuestRoom, assertSeatFree } from "./lib/plan";
 import { scheduleSeatSync } from "./lib/billing";
+import { eraseAccount, ownedSharedWorkspaces } from "./lib/accountDeletion";
 
 /* ───────── two-step verification ───────── */
 
@@ -258,52 +258,9 @@ export const deleteAccount = mutation({
     const me = await requireViewer(ctx);
     const email = (me.user.email || "").toLowerCase();
     if (confirmEmail.trim().toLowerCase() !== email) throw new ConvexError("That email doesn't match your account.");
-    const memberships = await ctx.db.query("members").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(200);
-    for (const m of memberships) {
-      const people = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", m.wsId)).take(2);
-      if (m.role === "owner" && people.length > 1) {
-        const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", m.wsId)).unique();
-        throw new ConvexError(`You own ${ws?.name ?? "a workspace"}. Make someone else the owner first.`);
-      }
-    }
-    for (const m of memberships) {
-      const people = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", m.wsId)).take(2);
-      if (people.length === 1) {
-        // Last person out: the workspace and everything in it goes too.
-        await deleteWorkspace(ctx, m.wsId);
-        const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", m.wsId)).unique();
-        if (ws) await ctx.db.delete(ws._id);
-      } else {
-        await ctx.db.delete(m._id);
-        if (m.role !== "guest") await scheduleSeatSync(ctx, m.wsId);
-        const boards = await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", m.wsId)).take(500);
-        for (const b of boards) {
-          if (b.memberIds.includes(me.userId)) await ctx.db.patch(b._id, { memberIds: b.memberIds.filter((x) => x !== me.userId) });
-        }
-        const tasks = await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", m.wsId)).take(8000);
-        for (const t of tasks) {
-          if (t.assigneeIds.includes(me.userId)) await ctx.db.patch(t._id, { assigneeIds: t.assigneeIds.filter((x) => x !== me.userId) });
-        }
-      }
-    }
-    const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(4000);
-    for (const n of notes) await ctx.db.delete(n._id);
-    // API and device tokens, browser push, and Apple push registrations.
-    for (const t of await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(200)) await ctx.db.delete(t._id);
-    for (const p of await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(50)) await ctx.db.delete(p._id);
-    for (const d of await ctx.db.query("apnsDevices").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(50)) await ctx.db.delete(d._id);
-    const secrets = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", me.userId)).first();
-    if (secrets) await ctx.db.delete(secrets._id);
-    // Sign-in records go; the user row stays as "Deleted user" so old comments still have an author.
-    const accounts = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", me.userId)).take(20);
-    for (const a of accounts) await ctx.db.delete(a._id);
-    const sessions = await ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", me.userId)).take(200);
-    for (const s of sessions) {
-      const tokens = await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", s._id)).take(200);
-      for (const t of tokens) await ctx.db.delete(t._id);
-      await ctx.db.delete(s._id);
-    }
-    await ctx.db.replace(me.userId, { name: "Deleted user", deleted: true, color: "gray" });
+    const blocking = await ownedSharedWorkspaces(ctx, me.userId);
+    if (blocking.length) throw new ConvexError(`You own ${blocking[0].name}. Make someone else the owner first.`);
+    await eraseAccount(ctx, me.userId);
     return null;
   },
 });

@@ -2,9 +2,10 @@ import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
 import { Email } from "@convex-dev/auth/providers/Email";
 import { ConvexError } from "convex/values";
-import { sendEmail } from "./lib/email";
+import { sendEmail, type EmailLogCtx } from "./lib/email";
 import { resetCodeEmail } from "./lib/emailTemplates";
 import { issueVerification } from "./emails";
+import { getFlags } from "./lib/settings";
 
 const RESET_MINUTES = 15;
 
@@ -17,8 +18,10 @@ const PasswordReset = Email({
     crypto.getRandomValues(bytes);
     return String(bytes[0] % 100_000_000).padStart(8, "0");
   },
-  async sendVerificationRequest({ identifier, token }) {
-    const res = await sendEmail({ to: identifier, ...resetCodeEmail({ code: token, minutes: RESET_MINUTES }), tags: { kind: "reset" } });
+  // Convex Auth passes its action context as a second argument (untyped), used for the email log.
+  async sendVerificationRequest({ identifier, token }, ...rest: unknown[]) {
+    const ctx = rest[0] as EmailLogCtx | undefined;
+    const res = await sendEmail({ to: identifier, ...resetCodeEmail({ code: token, minutes: RESET_MINUTES }), tags: { kind: "reset" } }, ctx?.runMutation ? ctx : undefined);
     if (!res.ok) throw new ConvexError("We couldn't send the reset email. Try again in a minute.");
   },
 });
@@ -49,8 +52,14 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
     }),
   ],
   callbacks: {
+    // Suspended accounts (admin panel) can't start a session.
+    async beforeSessionCreation(ctx, { userId }) {
+      const user = await ctx.db.get(userId);
+      if (user && (user as { suspendedAt?: number }).suspendedAt) throw new ConvexError("This account is suspended. Email support@taskeni.app if you think that's a mistake.");
+    },
     async afterUserCreatedOrUpdated(ctx, { userId, existingUserId }) {
       if (existingUserId) return;
+      if (!(await getFlags(ctx as never)).signups) throw new ConvexError("New sign-ups are paused for a little while. Please try again later.");
       const user = await ctx.db.get(userId);
       if (!user) return;
       // New people start the four-step onboarding (profile, workspace, invites, first board).

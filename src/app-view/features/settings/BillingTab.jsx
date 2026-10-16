@@ -17,7 +17,11 @@ import { Actions, Loading, Meta, run, useConfirm, useWs } from './shared';
 const money = (usd) => '$' + (Number.isInteger(usd) ? usd : usd.toFixed(2));
 const day = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
 const isNative = () => typeof document !== 'undefined' && document.documentElement.hasAttribute('data-native-embed');
-const perMember = (plan, interval) => (interval === 'year' ? PLANS[plan].priceYearly : PLANS[plan].priceMonthly);
+/** Live price per member a month (the admin panel can change it), falling back to the code defaults. */
+const perMember = (status, plan, interval) => {
+  const p = (status.prices && status.prices[plan]) || PLANS[plan];
+  return interval === 'year' ? p.priceYearly : p.priceMonthly;
+};
 
 /** After Polar's checkout: read the result once, then drop ?checkout= from the address. */
 function useCheckoutReturn(v, wsId, refresh) {
@@ -76,7 +80,7 @@ function CurrentPlan({ v, status, readOnly }) {
   const s = status.subscription;
   const line = statusLine(s);
   const seats = s?.seats ?? status.members;
-  const price = s?.plan && s?.interval ? perMember(s.plan, s.interval) : null;
+  const price = s?.plan && s?.interval ? perMember(status, s.plan, s.interval) : null;
 
   const openPortal = async () => {
     setBusy('portal');
@@ -142,6 +146,7 @@ function Plans({ v, status }) {
   const [busy, setBusy] = useState(null);
   const [ask, confirmDialog] = useConfirm();
   const members = Math.max(1, status.members);
+  const saving = Math.round((1 - perMember(status, 'pro', 'year') / perMember(status, 'pro', 'month')) * 100);
 
   const start = async (plan) => {
     setBusy(plan);
@@ -169,12 +174,12 @@ function Plans({ v, status }) {
     <Section
       title={s ? 'Change plan' : 'Upgrade'}
       description={`Prices are per member a month. ${members} member${members === 1 ? '' : 's'} today; seats follow your team as people join or leave.`}
-      actions={<DS.SegmentedControl size="sm" value={interval} onChange={setInterval} options={[{ value: 'year', label: 'Yearly · save 20%' }, { value: 'month', label: 'Monthly' }]} />}
+      actions={<DS.SegmentedControl size="sm" value={interval} onChange={setInterval} options={[{ value: 'year', label: saving > 0 ? `Yearly · save ${saving}%` : 'Yearly' }, { value: 'month', label: 'Monthly' }]} />}
     >
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
         {['pro', 'business'].map((id) => {
           const plan = PLANS[id];
-          const each = perMember(id, interval);
+          const each = perMember(status, id, interval);
           const total = interval === 'year' ? each * 12 * members : each * members;
           const current = s && s.plan === id && s.interval === interval;
           const trial = id === 'pro' && !s && status.trialAvailable;

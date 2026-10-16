@@ -179,6 +179,13 @@ describe("AI credit packs", () => {
     expect((await ws(t))?.aiTopupCredits).toBe(1000);
   });
 
+  test("a full refund of a taxed order takes the credits back (refunds exclude tax)", async () => {
+    const { t } = await setup();
+    await deliver(t, "order.paid", order({ id: "ord_tax", checkout_id: "chk_tax", net_amount: 2000, tax_amount: 400, total_amount: 2400 }));
+    await deliver(t, "order.refunded", order({ id: "ord_tax", checkout_id: "chk_tax", net_amount: 2000, tax_amount: 400, total_amount: 2400, refunded_amount: 2000, refunded_tax_amount: 400 }));
+    expect((await ws(t))?.aiTopupCredits).toBe(0);
+  });
+
   test("a full refund takes the credits back; a partial one doesn't", async () => {
     const { t } = await setup();
     await deliver(t, "order.paid", order());

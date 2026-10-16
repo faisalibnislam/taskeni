@@ -19,8 +19,10 @@ export async function getViewer(ctx: Ctx): Promise<Viewer | null> {
   const userId = await getAuthUserId(ctx);
   if (!userId) return null;
   const user = await ctx.db.get(userId);
-  if (!user || user.deleted) return null;
+  if (!user || user.deleted || user.suspendedAt) return null;
   const sessionId = await getAuthSessionId(ctx);
+  // Signed out from elsewhere (Settings, or an admin's "sign out everywhere"): the token outlives the session.
+  if (sessionId && !(await ctx.db.get(sessionId))) return null;
   const secrets = await ctx.db
     .query("userSecrets")
     .withIndex("by_user", (q) => q.eq("userId", userId))

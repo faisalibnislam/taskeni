@@ -1,3 +1,4 @@
+import { makeFunctionReference } from "convex/server";
 import { env } from "../_generated/server";
 
 /*
@@ -9,13 +10,21 @@ import { env } from "../_generated/server";
  * the real recipient, and the intended recipient is shown in the subject line. With
  * EMAIL_DEV_LOG=1 the text body is also written to the Convex logs (useful for sign-in codes
  * on a local backend).
+ *
+ * Email log (admin → Email log): pass the action's `ctx` as the second argument and every attempt
+ * is recorded in emailLog (sent, failed, skipped without an API key, redirected to EMAIL_DEV_TO).
+ * Logging never makes a send fail. Resend delivery events then move the row on (delivered,
+ * bounced, complained), and sends from callers without a ctx are recorded from the email.sent event.
  */
 
 export type EmailMessage = {
   to: string;
   subject: string;
-  html: string;
+  /** Optional: without it the message is plain text only. */
+  html?: string;
   text: string;
+  /** Overrides EMAIL_FROM (must be on a verified domain), e.g. support replies. */
+  from?: string;
   /** Adds List-Unsubscribe headers (digest and notification emails). */
   unsubscribeUrl?: string;
   replyTo?: string;
@@ -34,13 +43,43 @@ export function appUrl(path = "") {
   return base + path;
 }
 
-export async function sendEmail(msg: EmailMessage): Promise<SendResult> {
+const NOT_SET_UP = "Email isn't set up on this server yet.";
+
+type LogArgs = { to: string; kind: string; subject: string; status: string; error?: string; resendId?: string };
+// By name rather than through _generated/api, so this shared helper doesn't create an import cycle.
+const logEmailRef = makeFunctionReference<"mutation", LogArgs, null>("admin/ops:logEmail");
+
+/** Anything that can run a mutation: an action's ctx. */
+export type EmailLogCtx = { runMutation: (ref: typeof logEmailRef, args: LogArgs) => Promise<null> };
+
+export async function sendEmail(msg: EmailMessage, ctx?: EmailLogCtx): Promise<SendResult> {
   const devTo = env.EMAIL_DEV_TO;
+  const redirected = !!devTo && devTo.toLowerCase() !== msg.to.toLowerCase();
+  const log = async (r: SendResult, skipped = false) => {
+    if (!ctx) return r;
+    try {
+      await ctx.runMutation(logEmailRef, {
+        to: msg.to,
+        kind: msg.tags?.kind || "other",
+        subject: msg.subject,
+        status: skipped ? "skipped" : !r.ok ? "failed" : redirected ? "redirected" : "sent",
+        ...(r.ok ? (r.id ? { resendId: r.id } : {}) : { error: r.error }),
+      });
+    } catch (e) {
+      console.warn("email log write failed:", e instanceof Error ? e.message : e);
+    }
+    return r;
+  };
+  const r = await deliver(msg, devTo, redirected);
+  return await log(r, r.ok ? false : r.error === NOT_SET_UP);
+}
+
+async function deliver(msg: EmailMessage, devTo: string | undefined, redirected: boolean): Promise<SendResult> {
   const to = devTo || msg.to;
-  const subject = devTo && devTo.toLowerCase() !== msg.to.toLowerCase() ? `[to ${msg.to}] ${msg.subject}` : msg.subject;
+  const subject = redirected ? `[to ${msg.to}] ${msg.subject}` : msg.subject;
   if (env.EMAIL_DEV_LOG === "1") console.log(`[email] to=${msg.to} subject=${msg.subject}\n${msg.text}`);
   const key = env.RESEND_API_KEY;
-  if (!key) return { ok: false, error: "Email isn't set up on this server yet." };
+  if (!key) return { ok: false, error: NOT_SET_UP };
   const headers: Record<string, string> = {};
   if (msg.unsubscribeUrl) {
     headers["List-Unsubscribe"] = `<${msg.unsubscribeUrl}>`;
@@ -53,10 +92,10 @@ export async function sendEmail(msg: EmailMessage): Promise<SendResult> {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: env.EMAIL_FROM || "Taskeni <onboarding@resend.dev>",
+        from: msg.from || env.EMAIL_FROM || "Taskeni <onboarding@resend.dev>",
         to: [to],
         subject,
-        html: msg.html,
+        ...(msg.html ? { html: msg.html } : {}),
         text: msg.text,
         ...(msg.replyTo ? { reply_to: msg.replyTo } : {}),
         ...(Object.keys(headers).length ? { headers } : {}),

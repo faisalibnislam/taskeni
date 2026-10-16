@@ -80,7 +80,7 @@ export const authenticate = internalMutation({
     const row = await ctx.db.query("apiTokens").withIndex("by_hash", (q) => q.eq("hash", hash)).unique();
     if (!row || row.revokedAt) return null;
     const user = await ctx.db.get(row.userId);
-    if (!user || user.deleted) return null;
+    if (!user || user.deleted || user.suspendedAt) return null;
     const member = await ctx.db.query("members").withIndex("by_ws_and_user", (q) => q.eq("wsId", row.wsId).eq("userId", row.userId)).unique();
     if (!member) return null;
     if (!row.lastUsedAt || Date.now() - row.lastUsedAt > 60_000) await ctx.db.patch(row._id, { lastUsedAt: Date.now() });

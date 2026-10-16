@@ -24,6 +24,8 @@ const app = defineApp({
     INBOUND_EMAIL_DOMAIN: v.optional(v.string()),
     // Where the website's contact form and mail to support@/hello@ <INBOUND_EMAIL_DOMAIN> are forwarded.
     SUPPORT_EMAIL_TO: v.optional(v.string()),
+    // Admin panel (/admin): comma-separated emails allowed in, each with two-step verification on.
+    ADMIN_EMAILS: v.optional(v.string()),
     // Billing through Polar (merchant of record). POLAR_ACCESS_TOKEN is an organization token;
     // POLAR_PRODUCTS maps product keys (pro_month, credits_1000, …) to Polar product ids as JSON;
     // both, and POLAR_WEBHOOK_SECRET, are written by scripts/polar-setup.mjs. POLAR_SERVER=sandbox

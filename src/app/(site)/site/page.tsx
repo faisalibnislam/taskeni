@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Landing from "@/site/landing/Landing";
 import { JsonLd, SITE_URL, SUPPORT_EMAIL } from "@/site/ui";
 import { PLANS } from "@/shared/plans";
+import { livePrices, withLivePrices } from "@/site/livePrices";
 
 export const metadata: Metadata = {
   title: { absolute: "Taskeni: team task management with Board, Table, and Timeline views built in" },
@@ -18,8 +19,9 @@ const FAQ = [
   ["Is my data secure?", "Taskeni supports two-step verification with backup codes, private boards, expiring invite links, and sign-in protection against repeated wrong passwords. You can export your workspace or personal data at any time."],
 ];
 
-export default function HomePage() {
-  const offers = Object.values(PLANS).map((p) => ({
+export default async function HomePage() {
+  const live = await livePrices();
+  const offers = Object.values(PLANS).map((p) => withLivePrices(p, live)).map((p) => ({
     "@type": "Offer", name: p.name, price: String(p.priceYearly ?? 0), priceCurrency: "USD",
     availability: p.available ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
     ...(p.priceYearly ? { priceSpecification: { "@type": "UnitPriceSpecification", price: p.priceYearly, priceCurrency: "USD", unitText: "member per month, billed yearly" } } : {}),

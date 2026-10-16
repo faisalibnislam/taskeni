@@ -9,6 +9,7 @@ import { actorFor, applyOps } from "./lib/service";
 import { appUrl, sendEmail } from "./lib/email";
 import { inboundReplyEmail } from "./lib/emailTemplates";
 import { uid } from "../src/shared/core";
+import { getFlags } from "./lib/settings";
 
 /*
  * Resend webhook: email-to-task and delivery problems.
@@ -89,6 +90,7 @@ export function parseAddress(raw: string) {
 export const createFromEmail = internalMutation({
   args: { token: v.string(), from: v.string(), subject: v.string(), text: v.string(), authPassed: v.boolean() },
   handler: async (ctx, a) => {
+    if (!(await getFlags(ctx)).emailToTask) return { error: "email to task is paused" };
     const board = await ctx.db.query("boards").withIndex("by_inbound", (q) => q.eq("inboundToken", a.token)).unique();
     if (!board || board.archived) return { error: "unknown address" };
     if (!a.authPassed) return { error: "sender not authenticated" };
@@ -173,7 +175,7 @@ export const processEmail = internalAction({
       }
     }
     const url = appUrl(`/b/${made.boardId}/t/${made.taskId}`);
-    await sendEmail({ to: from, ...inboundReplyEmail({ title: made.title!, key: made.key!, boardName: made.boardName!, url }), tags: { kind: "inbound_reply" } });
+    await sendEmail({ to: from, ...inboundReplyEmail({ title: made.title!, key: made.key!, boardName: made.boardName!, url }), tags: { kind: "inbound_reply" } }, ctx);
     return null;
   },
 });
@@ -196,6 +198,8 @@ function tagsOf(data: Record<string, unknown>): Record<string, string> {
   return {};
 }
 
+const LOGGED_EVENTS = ["email.sent", "email.delivered", "email.bounced", "email.complained", "email.failed", "email.suppressed"];
+
 export const webhook = httpAction(async (ctx, req) => {
   const body = await req.text();
   const secret = env.RESEND_WEBHOOK_SECRET;
@@ -216,6 +220,20 @@ export const webhook = httpAction(async (ctx, req) => {
     const token = mine.slice(2, mine.indexOf("@"));
     await ctx.scheduler.runAfter(0, internal.inbound.processEmail, { emailId: String(data.email_id ?? data.id ?? ""), token });
     return new Response("queued");
+  }
+  if (typeof evt.type === "string" && LOGGED_EVENTS.includes(evt.type) && data.email_id) {
+    // Email log (admin): sent / delivered / bounced / complained, matched by Resend's email id.
+    try {
+      await ctx.runMutation(internal.admin.ops.emailEvent, {
+        type: evt.type,
+        resendId: String(data.email_id),
+        to: Array.isArray(data.to) ? String(data.to[0] ?? "") : typeof data.to === "string" ? data.to : undefined,
+        subject: typeof data.subject === "string" ? data.subject : undefined,
+        kind: tagsOf(data).kind,
+      });
+    } catch (e) {
+      console.warn("email log event not recorded:", e instanceof Error ? e.message : e);
+    }
   }
   if (evt.type === "email.bounced" || evt.type === "email.failed" || evt.type === "email.complained" || evt.type === "email.suppressed") {
     const tags = tagsOf(data);

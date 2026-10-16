@@ -217,10 +217,15 @@ export function netOf(price: number, months = 12) {
   return price * (1 - c.paymentFeeRate) - c.paymentFeePerInvoice / (c.usersPerInvoice * months);
 }
 
-/** The lowest price that keeps the minimum markup on cost. */
-export function floorPrice(plan: Plan) {
+/** The lowest price per member a month that keeps the minimum markup on cost (months = billing period). */
+export function floorPrice(plan: Plan, months = 12) {
   const c = COSTS;
-  return (costPerPaidUser(plan).total * (1 + MIN_MARKUP) + c.paymentFeePerInvoice / (c.usersPerInvoice * 12)) / (1 - c.paymentFeeRate);
+  return (costPerPaidUser(plan).total * (1 + MIN_MARKUP) + c.paymentFeePerInvoice / (c.usersPerInvoice * months)) / (1 - c.paymentFeeRate);
+}
+
+/** The lowest price for a credit pack that keeps the minimum markup on its Gemini cost. */
+export function floorPackPrice(credits: number) {
+  return (credits * CREDIT_USD * (1 + MIN_MARKUP) + COSTS.paymentFeePerInvoice) / (1 - COSTS.paymentFeeRate);
 }
 
 /** Markup on cost at a given price: 0.3 = 30%. */

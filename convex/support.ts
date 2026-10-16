@@ -11,6 +11,7 @@ import { htmlToText, parseAddress, type Received } from "./inbound";
  *   - mail to support@ or hello@ the inbound domain arrives through the Resend webhook
  *     (convex/inbound.ts) and is forwarded with Reply-To set to the sender.
  * Nothing is sent back to the person automatically, so the form can't be used to mail strangers.
+ * Both are also kept in supportMessages for the admin support inbox (convex/admin/ops.ts).
  */
 
 const ORIGINS = ["https://taskeni.app", "https://www.taskeni.app", "http://taskeni.localhost:3100", "http://localhost:3100"];
@@ -50,6 +51,12 @@ export const contact = httpAction(async (ctx, req) => {
   const mine = await limits.limit(ctx, "contactForm", { key: email });
   const all = await limits.limit(ctx, "contactGlobal");
   if (!mine.ok || !all.ok) return reply(req, 429, { error: "We've had a lot of messages just now. Please try again in an hour, or email support@taskeni.app." });
+  // Kept for the admin support inbox; forwarding below is unchanged.
+  try {
+    await ctx.runMutation(internal.admin.ops.recordSupport, { source: "contact", fromEmail: email, fromName: name || undefined, topic: TOPICS[topic], subject: `Your message to Taskeni (${TOPICS[topic]})`, text: message });
+  } catch (e) {
+    console.warn("support message not stored:", e instanceof Error ? e.message : e);
+  }
   await ctx.scheduler.runAfter(0, internal.support.deliver, {
     subject: `[${TOPICS[topic]}] ${name || email}`,
     text: `From: ${name || "(no name)"} <${email}>\nTopic: ${TOPICS[topic]}\nPage: ${s("page", 300) || "/contact"}\n\n${message}`,
@@ -62,10 +69,10 @@ const escapeHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 
 export const deliver = internalAction({
   args: { subject: v.string(), text: v.string(), replyTo: v.string() },
-  handler: async (_ctx, a) => {
+  handler: async (ctx, a) => {
     const to = env.SUPPORT_EMAIL_TO;
     if (!to) { console.warn("support message dropped: SUPPORT_EMAIL_TO isn't set"); return null; }
-    const r = await sendEmail({ to, subject: a.subject, text: a.text, html: `<pre style="font: 14px/1.5 ui-monospace, monospace; white-space: pre-wrap">${escapeHtml(a.text)}</pre>`, replyTo: a.replyTo, tags: { kind: "support" } });
+    const r = await sendEmail({ to, subject: a.subject, text: a.text, html: `<pre style="font: 14px/1.5 ui-monospace, monospace; white-space: pre-wrap">${escapeHtml(a.text)}</pre>`, replyTo: a.replyTo, tags: { kind: "support" } }, ctx);
     if (!r.ok) console.warn("support message not sent:", r.error);
     return null;
   },
@@ -94,6 +101,19 @@ export const forwardReceived = internalAction({
     const spoofed = auth.dmarc === "fail";
     const body = mail.text || (mail.html && !mail.html.startsWith("data:") ? htmlToText(mail.html) : "") || "(no text)";
     const files = (mail.attachments ?? []).filter((x) => x.content_disposition !== "inline");
+    const fromName = /^\s*"?([^"<]*?)"?\s*</.exec(mail.from || "")?.[1]?.trim();
+    try {
+      await ctx.runMutation(internal.admin.ops.recordSupport, {
+        source: "email",
+        fromEmail: from,
+        fromName: fromName || undefined,
+        topic: to.split("@")[0],
+        subject: mail.subject || "(no subject)",
+        text: `${spoofed ? "Warning: this message failed DMARC; the sender may be forged.\n" : ""}${files.length ? `Attachments (not kept): ${files.map((f) => f.filename).join(", ")}\n` : ""}${spoofed || files.length ? "\n" : ""}${body.slice(0, 20000)}`,
+      });
+    } catch (e) {
+      console.warn("support message not stored:", e instanceof Error ? e.message : e);
+    }
     await ctx.runAction(internal.support.deliver, {
       subject: `[${to.split("@")[0]}] ${mail.subject || "(no subject)"}`,
       text: `From: ${mail.from}\nTo: ${to}${spoofed ? "\nWarning: this message failed DMARC; the sender may be forged." : ""}${files.length ? `\nAttachments (not forwarded): ${files.map((f) => f.filename).join(", ")}` : ""}\n\n${body.slice(0, 20000)}`,

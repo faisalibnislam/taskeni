@@ -48,6 +48,9 @@ export default defineSchema({
     currentWorkspaceId: v.optional(v.union(v.string(), v.null())),
     onboarding: v.optional(v.union(v.object({ step: v.number() }), v.null())),
     deleted: v.optional(v.boolean()),
+    // Suspended by an admin (convex/admin): every session ends and sign-in is refused until lifted.
+    suspendedAt: v.optional(v.number()),
+    suspendedReason: v.optional(v.string()),
   })
     .index("email", ["email"])
     .index("phone", ["phone"]),
@@ -115,6 +118,76 @@ export default defineSchema({
     // Integrations settings, keyed by kind. Secrets live in `integrations`, never here.
     githubAutoComplete: v.optional(v.boolean()),
   }).index("by_cid", ["cid"]),
+
+  /* ───────── admin panel (convex/admin/*) ───────── */
+
+  // Every admin action, newest first. Kept forever; never shown outside the admin panel.
+  adminAudit: defineTable({
+    at: v.number(),
+    adminId: v.id("users"),
+    adminEmail: v.string(),
+    action: v.string(), // e.g. "user.suspend", "catalog.price", "polar.refund"
+    target: v.optional(v.string()), // what it was done to: user id, workspace cid, product key, …
+    detail: v.optional(v.string()), // short human-readable summary
+  }).index("by_at", ["at"]),
+
+  // Live price list (overrides the defaults in src/shared/plans.ts). One row per plan or credit pack.
+  catalog: defineTable({
+    key: v.string(), // "pro" | "business" | "credits_<n>"
+    kind: v.union(v.literal("plan"), v.literal("pack")),
+    priceMonthly: v.optional(v.number()), // plans: USD per member a month, monthly billing
+    priceYearly: v.optional(v.number()), // plans: USD per member a month, billed yearly
+    trialDays: v.optional(v.number()), // plans: 0 = no trial
+    credits: v.optional(v.number()), // packs
+    priceUsd: v.optional(v.number()), // packs
+    active: v.boolean(), // packs can be withdrawn from sale
+    // Polar product ids: plans have month/year, packs have one.
+    polarMonth: v.optional(v.string()),
+    polarYear: v.optional(v.string()),
+    polarProduct: v.optional(v.string()),
+    marginOverride: v.optional(v.boolean()), // saved below cost + 30% on purpose
+    polarSyncedAt: v.optional(v.number()), // last time Polar matched this row
+    polarError: v.optional(v.string()), // why the last push to Polar failed
+    updatedAt: v.number(),
+    updatedBy: v.optional(v.string()),
+  }).index("by_key", ["key"]),
+
+  // Settings the admin panel controls: "announcement" (banner in the app) and "flags" (feature switches).
+  appSettings: defineTable({
+    key: v.string(),
+    value: v.any(),
+    updatedAt: v.number(),
+    updatedBy: v.optional(v.string()),
+  }).index("by_key", ["key"]),
+
+  // The website's contact form and mail to support@/hello@, kept for the admin inbox.
+  supportMessages: defineTable({
+    at: v.number(),
+    source: v.union(v.literal("contact"), v.literal("email")),
+    fromEmail: v.string(),
+    fromName: v.optional(v.string()),
+    topic: v.optional(v.string()),
+    subject: v.string(),
+    text: v.string(),
+    status: v.union(v.literal("open"), v.literal("closed")),
+    note: v.optional(v.string()), // internal note from an admin
+    repliedAt: v.optional(v.number()),
+  })
+    .index("by_at", ["at"])
+    .index("by_status_and_at", ["status", "at"]),
+
+  // Every email the app sends (not its body), for the admin email log. Delivery events update `status`.
+  emailLog: defineTable({
+    at: v.number(),
+    to: v.string(),
+    kind: v.string(), // template: invite, digest, verify, reset, support, …
+    subject: v.string(),
+    status: v.string(), // sent | failed | skipped | delivered | bounced | complained
+    error: v.optional(v.string()),
+    resendId: v.optional(v.string()),
+  })
+    .index("by_at", ["at"])
+    .index("by_resend_id", ["resendId"]),
 
   // Billing events already applied (webhook deliveries, credited orders), so retries are no-ops.
   billingEvents: defineTable({

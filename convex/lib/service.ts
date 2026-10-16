@@ -770,5 +770,6 @@ export async function applyOps(ctx: MutationCtx, me: Viewer, ops: Op[], opts: { 
 export async function actorFor(ctx: MutationCtx, userId: Id<"users">): Promise<Viewer> {
   const user = await ctx.db.get(userId);
   if (!user || user.deleted) throw new ConvexError("That account no longer exists.");
+  if (user.suspendedAt) throw new ConvexError("This account is suspended.");
   return { userId, sessionId: null, user, mfaLocked: false };
 }

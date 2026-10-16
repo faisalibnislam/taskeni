@@ -7,6 +7,7 @@ import { scopeFor, searchTasks, snippet, taskSummary } from "./lib/reads";
 import { aiConfigured } from "./lib/gemini";
 import { commentText, embedTexts, markDirty, queryText, taskText } from "./lib/embed";
 import { limits } from "./lib/limits";
+import { getFlags } from "./lib/settings";
 
 /*
  * Smart search: tasks and comments found by meaning as well as by words (every plan, only while
@@ -91,6 +92,7 @@ const queueItem = v.object({
 export const nextBatch = internalQuery({
   args: { limit: v.number() },
   handler: async (ctx, { limit }) => {
+    if (!(await getFlags(ctx)).ai) return []; // AI paused for everyone: the queue waits
     const rows = await ctx.db.query("embedQueue").withIndex("by_at").take(Math.min(100, limit));
     const ws = new Map<string, boolean>();
     const out = [];

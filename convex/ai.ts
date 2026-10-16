@@ -10,6 +10,7 @@ import { limits } from "./lib/limits";
 import { PRIORITIES, todayInZone } from "../src/shared/core";
 import { creditsFor } from "../src/shared/plans";
 import { aiBudget, monthKey } from "./lib/plan";
+import { getFlags } from "./lib/settings";
 
 /*
  * AI helpers (Google Gemini). Off until a workspace owner or admin turns them on: while off, no
@@ -85,6 +86,7 @@ export const recordUsage = internalMutation({
 export async function gate(ctx: QueryCtx, userId: Id<"users">, wsId: string, now: number): Promise<Scope> {
   const s = await scopeFor(ctx, userId, wsId);
   if (!aiConfigured()) throw new ConvexError("AI isn't set up on this server yet.");
+  if (!(await getFlags(ctx)).ai) throw new ConvexError("AI helpers are paused for everyone for a little while. Please try again later.");
   if (!s.ws.ai?.enabled) throw new ConvexError("AI helpers are off for this workspace. An owner or admin can turn them on in Settings → This workspace.");
   if ((await aiBudget(ctx, s.ws, now)).left <= 0) throw new ConvexError("This workspace has used its AI credits for the month. An owner or admin can buy more in Settings → Plan & billing, or the allowance renews on the 1st.");
   return s;

@@ -78,7 +78,7 @@ export const sendInvite = internalAction({
       url: appUrl(`/invite/${d.token}`),
       expiresDays: Math.max(1, Math.round((d.expiresAt - Date.now()) / DAY)),
     });
-    const res = await sendEmail({ to: d.email, ...msg, tags: { kind: "invite", ref: invitationCid } });
+    const res = await sendEmail({ to: d.email, ...msg, tags: { kind: "invite", ref: invitationCid } }, ctx);
     await ctx.runMutation(internal.emails.markInvite, { invitationCid, ok: res.ok, error: res.ok ? undefined : res.error });
     return null;
   },
@@ -139,7 +139,7 @@ export const sendVerify = internalAction({
     const d = await ctx.runQuery(internal.emails.verifyData, { userId });
     if (!d) return null;
     const msg = verifyEmail({ name: d.name, url: appUrl(`/verify?token=${encodeURIComponent(token)}`) });
-    const res = await sendEmail({ to: d.email, ...msg, tags: { kind: "verify" } });
+    const res = await sendEmail({ to: d.email, ...msg, tags: { kind: "verify" } }, ctx);
     if (!res.ok) console.warn("verification email failed:", res.error);
     return null;
   },
@@ -185,7 +185,7 @@ export const sendNotification = internalAction({
       actor: d.actor, text: d.text, task: d.task, url: d.url,
       unsubscribeUrl: appUrl(`/unsubscribe?t=${unsub}`), settingsUrl: appUrl("/settings/notifications"),
     });
-    const res = await sendEmail({ to: d.to, ...msg, unsubscribeUrl: appUrl(`/unsubscribe?t=${unsub}`), tags: { kind: "notification" } });
+    const res = await sendEmail({ to: d.to, ...msg, unsubscribeUrl: appUrl(`/unsubscribe?t=${unsub}`), tags: { kind: "notification" } }, ctx);
     if (!res.ok) console.warn("notification email failed:", res.error);
     return null;
   },
@@ -277,10 +277,10 @@ export const sendDigest = internalAction({
       notes: v.array(v.object({ text: v.string(), actor: v.string(), task: v.string(), url: v.string() })),
     }),
   },
-  handler: async (_ctx, { content }) => {
+  handler: async (ctx, { content }) => {
     const unsubscribeUrl = appUrl(`/unsubscribe?t=${content.unsub}`);
     const msg = digestEmail({ ...content, homeUrl: appUrl("/home"), unsubscribeUrl, settingsUrl: appUrl("/settings/notifications") });
-    const res = await sendEmail({ to: content.to, ...msg, unsubscribeUrl, tags: { kind: "digest" } });
+    const res = await sendEmail({ to: content.to, ...msg, unsubscribeUrl, tags: { kind: "digest" } }, ctx);
     if (!res.ok) console.warn("digest email failed:", res.error);
     return null;
   },

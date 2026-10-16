@@ -194,8 +194,8 @@ export const submit = mutation({
 
 export const sendReceipt = internalAction({
   args: { to: v.string(), boardName: v.string(), title: v.string(), key: v.string(), formTitle: v.string() },
-  handler: async (_ctx, a) => {
-    const res = await sendEmail({ to: a.to, ...formReceiptEmail(a), tags: { kind: "form_receipt" } });
+  handler: async (ctx, a) => {
+    const res = await sendEmail({ to: a.to, ...formReceiptEmail(a), tags: { kind: "form_receipt" } }, ctx);
     if (!res.ok) console.warn("form receipt failed:", res.error);
     return null;
   },
@@ -221,7 +221,7 @@ export const sendDone = internalAction({
   handler: async (ctx, { taskCid }) => {
     const d = await ctx.runQuery(internal.forms.doneData, { taskCid });
     if (!d) return null;
-    const res = await sendEmail({ to: d.to, ...formDoneEmail(d), tags: { kind: "form_done" } });
+    const res = await sendEmail({ to: d.to, ...formDoneEmail(d), tags: { kind: "form_done" } }, ctx);
     if (!res.ok) console.warn("form done email failed:", res.error);
     return null;
   },
