@@ -60,7 +60,7 @@ export function AssistantPanel({ app, onClose, initialQuestion = '' }) {
   const header = (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/keni-ai-mark.svg" alt="" width={22} height={22} style={{ display: 'block', borderRadius: 5 }} />Keni AI
+      <img src="/brand/keni-ai-mark.svg" alt="" width={22} height={22} style={{ display: 'block' }} />Keni AI
     </span>
   );
 
