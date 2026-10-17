@@ -12,13 +12,12 @@ import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { weeklyReview } from '@/shared/weekly';
 import { errorText } from '../ui';
-import * as ops from '../ops';
 
 const card = { padding: '18px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' };
 const h2 = { margin: 0, font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)' };
 
-/* The task list behind any number on Home. Each row reads like a task card in a line: tick it done
-   in place, its title (opens the task), its key and board, then when it's due (in words, coloured
+/* The task list behind any number on Home. Each row reads like a task card in a line: its title
+   (opens the task), its key and board, then when it's due (in words, coloured
    by urgency), its priority and who has it. Sorted by what needs attention first; search appears
    for longer lists, and the list can be grouped by board. */
 const PRIO_RANK = { urgent: 0, high: 1, medium: 2, low: 3, none: 4 };
@@ -34,14 +33,13 @@ function dueInfo(T, today, t) {
   return { status: 'later', label: T.fmtShort(t.dueDate) };
 }
 
-function TaskLine({ app, t, onOpen, onToggle }) {
+function TaskLine({ app, t, onOpen }) {
   const S = app.S;
   const due = dueInfo(app.T, S.demoDate, t);
   const people = (t.assigneeIds || []).map((id) => S.users[id]).filter(Boolean);
   const board = S.boards[t.boardId];
   return (
-    <div data-ctx={'task:' + t.id} className="tkhr" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', alignItems: 'center', gap: 12, padding: '10px 10px', borderRadius: 'var(--radius-lg)' }}>
-      <DS.Checkbox size="sm" checked={!!t.done} onChange={() => onToggle(t)} aria-label={(t.done ? 'Reopen ' : 'Mark done: ') + t.title} />
+    <div data-ctx={'task:' + t.id} className="tkhr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 12, padding: '10px 10px', borderRadius: 'var(--radius-lg)' }}>
       <button type="button" onClick={() => onOpen(t)} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer' }}>
         <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: t.done ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: t.done ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
         <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.key}{board ? ' · ' + board.name : ''}</span>
@@ -65,7 +63,6 @@ function TaskListDialog({ app, title, tasks, onClose }) {
   const S = app.S;
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('none');
-  const [, bump] = useState(0);
   const today = S.demoDate;
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const boardName = (t) => (S.boards[t.boardId] ? S.boards[t.boardId].name : '');
@@ -79,7 +76,6 @@ function TaskListDialog({ app, title, tasks, onClose }) {
   const overdue = tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today).length;
   const subtitle = tasks.length + (tasks.length === 1 ? ' task' : ' tasks') + ' · ' + boards + (boards === 1 ? ' board' : ' boards') + (overdue ? ' · ' + overdue + ' overdue' : '');
   const open = (t) => { onClose(); app.openTask(t); };
-  const toggle = (t) => { ops.setDone(app, [t.id], !t.done); bump((n) => n + 1); };
   const groups = group === 'board'
     ? [...new Set(list.map((t) => t.boardId))].map((id) => ({ id, name: S.boards[id] ? S.boards[id].name : 'Board', items: list.filter((t) => t.boardId === id) }))
     : [{ id: 'all', name: null, items: list }];
@@ -106,7 +102,7 @@ function TaskListDialog({ app, title, tasks, onClose }) {
                 <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{g.items.length}</span>
               </div>
             ) : null}
-            {g.items.map((t) => <TaskLine key={t.id} app={app} t={t} onOpen={open} onToggle={toggle} />)}
+            {g.items.map((t) => <TaskLine key={t.id} app={app} t={t} onOpen={open} />)}
           </div>
         ))}
       </div>
@@ -308,9 +304,9 @@ const LOAD_SORTS = [
   { value: 'name', label: 'Name' },
 ];
 const SEG = [
-  ['overdue', 'var(--state-danger)', 'Overdue'],
-  ['onTrack', 'var(--state-info)', 'Open'],
-  ['done', 'var(--state-success)', 'Done'],
+  ['overdue', 'var(--state-danger)', 'overdue'],
+  ['onTrack', 'var(--state-info)', 'on track'],
+  ['done', 'var(--state-success)', 'done'],
 ];
 
 export function PeopleLoad({ v }) {
@@ -327,7 +323,7 @@ export function PeopleLoad({ v }) {
       : sort === 'done' ? b.done - a.done || a.name.localeCompare(b.name)
       : b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name)));
   const max = Math.max(1, ...all.map((p) => p.open + p.done));
-  const scrolls = list.length > 7;
+  const scrolls = list.length > 4;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, paddingBottom: scrolls ? 0 : 20 }}>
       {all.length ? (
@@ -340,35 +336,36 @@ export function PeopleLoad({ v }) {
           </div>
         </div>
       ) : null}
-      <div style={{ display: 'flex', gap: 14, marginBottom: 8, font: '400 11.5px/1 var(--font-core)', color: 'var(--text-secondary)' }}>
-        {SEG.map(([k, color, label]) => (
-          <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 2, background: color }} />{label}
-          </span>
-        ))}
-        <span style={{ marginLeft: 'auto', color: 'var(--text-tertiary)' }}>{needle ? list.length + ' of ' + all.length : all.length + (all.length === 1 ? ' person' : ' people')}</span>
-      </div>
+      {needle ? <span style={{ marginBottom: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{list.length} of {all.length} people</span> : null}
       <div className="tkscroll" tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'People, ' + list.length + ' in all' : undefined}
-        style={{ display: 'flex', flexDirection: 'column', maxHeight: scrolls ? 7 * 44 + 20 : undefined, overflowY: scrolls ? 'auto' : undefined, paddingBottom: scrolls ? 20 : 0 }}>
+        style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: scrolls ? 4 * 92 + 3 * 8 + 30 + 20 : undefined, overflowY: scrolls ? 'auto' : undefined, paddingBottom: scrolls ? 20 : 0 }}>
         {list.map((p) => {
           const parts = { overdue: p.overdue, onTrack: Math.max(0, p.open - p.overdue), done: p.done };
           const total = p.open + p.done;
           return (
             <div key={p.id || p.name} title={p.name + ' · ' + p.overdue + ' overdue · ' + p.open + ' open · ' + p.done + ' done'}
-              style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 190px) minmax(60px, 1fr) auto', alignItems: 'center', gap: 12, minHeight: 44, borderTop: '1px solid var(--border-subtle)' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-                <DS.Avatar name={p.name} src={p.src} color={p.color} size="sm" />
-                <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: '0 0 auto', padding: '12px 14px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <DS.Avatar name={p.name} src={p.src} color={p.color} size="md" />
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
                   {p.role ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.role}</span> : null}
                 </span>
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: 5, flex: '0 0 auto' }}>
+                  <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: 'var(--text-primary)' }}>{p.open}</span>
+                  <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>open</span>
+                </span>
               </span>
-              <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 10, borderRadius: 3, overflow: 'hidden', background: 'var(--surface-page)' }}>
+              <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden', background: 'var(--surface-page)' }}>
                 {total ? SEG.map(([k, color]) => (parts[k] ? <span key={k} style={{ width: (parts[k] / max) * 100 + '%', background: color, borderRadius: 2 }} /> : null)) : null}
               </span>
-              <span style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', font: 'var(--type-meta)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', minWidth: 132 }}>
-                <span style={{ color: p.overdue ? 'var(--text-danger)' : 'var(--text-tertiary)' }}><b style={{ fontWeight: 'var(--weight-medium)' }}>{p.overdue}</b> overdue</span>
-                <span style={{ color: 'var(--text-secondary)' }}><b style={{ fontWeight: 'var(--weight-medium)', color: 'var(--text-primary)' }}>{p.open}</b> open</span>
+              <span style={{ display: 'flex', gap: 14, flexWrap: 'wrap', font: 'var(--type-meta)', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
+                {SEG.map(([k, color, label]) => (
+                  <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ width: 8, height: 8, borderRadius: 2, background: color }} />
+                    <b style={{ fontWeight: 'var(--weight-medium)', color: k === 'overdue' && parts[k] ? 'var(--text-danger)' : 'var(--text-primary)' }}>{parts[k]}</b>{label}
+                  </span>
+                ))}
               </span>
             </div>
           );
@@ -483,11 +480,12 @@ export function TeamBreakdown({ v }) {
      At risk         — 40%+ of its open work is overdue (2+ tasks), or 3+ overdue with nothing done in 14 days
      Needs attention — anything overdue, open work but nothing done in 14 days, or most open work unassigned
      On track        — everything else (a board with no open work reads "All done")
-   Going well and Needs help show four boards each; "Show all" lists every board, worst first. */
+   Boards show as same-size cards, worst first: six at once, "Show all" for the rest, and the status
+   chips filter to one status. */
 const HEALTH = {
-  risk: { label: 'At risk', ink: 'var(--text-danger)', bg: 'var(--surface-danger-subtle)', rank: 0 },
-  attention: { label: 'Needs attention', ink: 'var(--text-warning)', bg: 'var(--surface-warning-subtle)', rank: 1 },
-  good: { label: 'On track', ink: 'var(--text-success)', bg: 'var(--surface-success-subtle)', rank: 2 },
+  risk: { label: 'At risk', ink: 'var(--text-danger)', bg: 'var(--surface-danger-subtle)', bar: 'var(--state-danger)', rank: 0 },
+  attention: { label: 'Needs attention', ink: 'var(--text-warning)', bg: 'var(--surface-warning-subtle)', bar: 'var(--state-warning)', rank: 1 },
+  good: { label: 'On track', ink: 'var(--text-success)', bg: 'var(--surface-success-subtle)', bar: 'var(--state-success)', rank: 2 },
 };
 
 function boardHealth(app) {
@@ -517,26 +515,27 @@ function boardHealth(app) {
   });
 }
 
-function HealthRow({ h, onOpen, show }) {
+function HealthCard({ h, onOpen, show }) {
   const st = HEALTH[h.status];
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: '1px solid var(--border-subtle)' }}>
-      <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <button type="button" data-ctx={'board:' + h.b.id} onClick={() => onOpen(h.b.id)} style={{ minWidth: 0, padding: 0, border: 'none', background: 'none', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', textAlign: 'left' }}>{h.b.name}</button>
-          <span style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: st.bg, color: st.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{h.open ? st.label : 'All done'}</span>
-        </span>
-        <span style={{ font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
-          {h.why.map((w, i) => (
-            <span key={i}>{i ? ' · ' : ''}{/ (is|are) overdue$/.test(w) ? <button type="button" onClick={() => show(h.b.name + ' · overdue', h.overdue)} style={{ padding: 0, border: 'none', background: 'none', font: 'inherit', color: 'var(--text-danger)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}>{w}</button> : w}</span>
-          ))}
-        </span>
+    <div data-ctx={'board:' + h.b.id} onClick={() => onOpen(h.b.id)} className="tkhb"
+      style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, padding: 14, borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', boxShadow: 'inset 3px 0 0 ' + st.bar, cursor: 'pointer' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(h.b.id); }} style={{ flex: 1, minWidth: 0, padding: 0, border: 'none', background: 'none', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', textAlign: 'left' }}>{h.b.name}</button>
+        <span style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: st.bg, color: st.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{h.open ? st.label : 'All done'}</span>
       </span>
-      <span title={h.pct + '% of its tasks are done'} style={{ display: 'flex', alignItems: 'center', gap: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
-        <span aria-hidden="true" style={{ width: 54, height: 6, borderRadius: 3, background: 'var(--surface-page)', overflow: 'hidden' }}>
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1, font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
+        {h.why.slice(0, 2).map((w, i) => (
+          /(is|are) overdue$/.test(w)
+            ? <button key={i} type="button" onClick={(e) => { e.stopPropagation(); show(h.b.name + ' · overdue', h.overdue); }} style={{ alignSelf: 'flex-start', padding: 0, border: 'none', background: 'none', font: 'inherit', color: 'var(--text-danger)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', textAlign: 'left' }}>{w}</button>
+            : <span key={i}>{w}</span>
+        ))}
+      </span>
+      <span title={h.pct + '% of its tasks are done'} style={{ display: 'flex', alignItems: 'center', gap: 10, font: 'var(--type-meta)', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
+        <span aria-hidden="true" style={{ flex: 1, height: 6, borderRadius: 3, background: 'var(--surface-page)', overflow: 'hidden' }}>
           <span style={{ display: 'block', width: h.pct + '%', height: '100%', borderRadius: 3, background: 'var(--state-success)' }} />
         </span>
-        <span style={{ minWidth: 58, textAlign: 'right' }}>{h.pct}% done</span>
+        <span style={{ minWidth: 60, textAlign: 'right' }}>{h.pct}% done</span>
       </span>
     </div>
   );
@@ -545,6 +544,7 @@ function HealthRow({ h, onOpen, show }) {
 export function BoardHealth({ v }) {
   const app = v && v.ctrl;
   const [all, setAll] = useState(false);
+  const [only, setOnly] = useState(null);
   const [open, setOpen] = useState(null);
   if (!app) return null;
   const rows = boardHealth(app);
@@ -552,44 +552,38 @@ export function BoardHealth({ v }) {
   const go = (id) => app.go('/b/' + id);
   const show = (title, tasks) => setOpen({ title, tasks });
   const worstFirst = rows.slice().sort((a, b) => HEALTH[a.status].rank - HEALTH[b.status].rank || a.score - b.score);
-  const good = rows.filter((h) => h.status === 'good').sort((a, b) => b.score - a.score);
-  const bad = worstFirst.filter((h) => h.status !== 'good');
+  const filtered = only ? worstFirst.filter((h) => h.status === only) : worstFirst;
+  const shown = all ? filtered : filtered.slice(0, 6);
   const count = (k) => rows.filter((h) => h.status === k).length;
-  const col = (title, list, empty) => (
-    <div style={{ minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4 }}>
-        <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>{title}</span>
-        <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{list.length}</span>
-      </div>
-      {list.length ? list.slice(0, 4).map((h) => <HealthRow key={h.b.id} h={h} onOpen={go} show={show} />)
-        : <p style={{ margin: 0, padding: '9px 0', borderTop: '1px solid var(--border-subtle)', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{empty}</p>}
-    </div>
-  );
   return (
     <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>Board health</span>
-        {['good', 'attention', 'risk'].map((k) => (
-          <span key={k} style={{ padding: '2px 8px', borderRadius: 'var(--radius-md)', background: HEALTH[k].bg, color: HEALTH[k].ink, font: 'var(--type-label-sm)' }}>{count(k)} {HEALTH[k].label.toLowerCase()}</span>
-        ))}
+        <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)', marginRight: 4 }}>Board health</span>
+        {['risk', 'attention', 'good'].map((k) => {
+          const on = only === k;
+          return (
+            <button key={k} type="button" aria-pressed={on} onClick={() => setOnly(on ? null : k)} title={on ? 'Show every board' : 'Show only boards ' + HEALTH[k].label.toLowerCase()}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 9px', borderRadius: 'var(--radius-md)', border: '1px solid ' + (on ? st(k).ink : 'transparent'), background: st(k).bg, color: st(k).ink, font: 'var(--type-label-sm)', cursor: 'pointer' }}>
+              <span style={{ width: 7, height: 7, borderRadius: 2, background: st(k).bar }} />{count(k)} {HEALTH[k].label.toLowerCase()}
+            </button>
+          );
+        })}
         <span style={{ flex: 1 }} />
-        <DS.Button variant="subtle" size="sm" iconRight={all ? 'chevron-up' : 'chevron-down'} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all ' + rows.length}</DS.Button>
+        {filtered.length > 6 ? <DS.Button variant="subtle" size="sm" iconRight={all ? 'chevron-up' : 'chevron-down'} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all ' + filtered.length}</DS.Button> : null}
       </div>
-      {all ? (
-        <div>{worstFirst.map((h) => <HealthRow key={h.b.id} h={h} onOpen={go} show={show} />)}</div>
-      ) : (
-        <div style={{ display: 'grid', gap: '18px 40px', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-          {col('Going well', good, 'No board is fully on track yet.')}
-          {col('Needs help', bad, 'Every board is on track.')}
+      {shown.length ? (
+        <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gridAutoRows: '1fr' }}>
+          {shown.map((h) => <HealthCard key={h.b.id} h={h} onOpen={go} show={show} />)}
         </div>
-      )}
-      <p style={{ margin: '10px 0 0', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
+      ) : <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No boards here.</p>}
+      <p style={{ margin: '12px 0 0', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
         At risk: 40% or more of open work is overdue, or 3+ overdue with nothing done in 14 days. Needs attention: anything overdue, no progress in 14 days, or most open work unassigned.
       </p>
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
     </div>
   );
 }
+const st = (k) => HEALTH[k];
 
 /* "Catch me up" in the At a glance header: asks Keni AI what changed on my boards since I was last
    on Home, and shows the answer in a dialog (the card is too small to hold it). Only when Keni AI
