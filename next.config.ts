@@ -27,8 +27,8 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         { source: "/", has: onSite, destination: "/site" },
-        // Static files (_next, brand, icons) stay where they are.
-        { source: "/:path((?!_next/|site(?:/|$)|brand/|icons/|og/).*)", has: onSite, destination: "/site/:path" },
+        // Static files (_next, brand, icons, the Google Search Console verification file) stay where they are.
+        { source: "/:path((?!_next/|site(?:/|$)|brand/|icons/|og/|google[0-9a-f]+\\.html$).*)", has: onSite, destination: "/site/:path" },
       ],
       afterFiles: [],
       fallback: [],
