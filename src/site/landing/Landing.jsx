@@ -6,7 +6,7 @@
  * 8px corners, light Geist titles, ink buttons, soft tinted chips, and the app drawn in code
  * with sample data (src/site/AppMock.jsx and sections.jsx). No customer claims anywhere.
  *
- * Order: a centred hero with work flowing in from both sides, the app view by view (tabs), what
+ * Order: a clean centred hero, the app view by view (tabs) right under it, what
  * every plan includes, how work gets lost between tools, a clickable map of everything built in,
  * the feature showcase (quick add parsed live by the app's own parser), a dark Keni AI band with
  * a working review-then-Apply demo, solutions by team, team analytics, plain-number facts, board
@@ -23,112 +23,15 @@ import './landing.css';
 
 /* ───────── hero ───────── */
 
-// Anchors in a 1000 × 600 box; each line runs from a card to the edge of the headline.
-const LINES = [
-  'M 170 92 C 240 92, 250 170, 300 200',
-  'M 150 300 C 210 300, 240 300, 290 300',
-  'M 200 505 C 255 505, 270 430, 300 400',
-  'M 830 92 C 760 92, 750 170, 700 200',
-  'M 850 300 C 790 300, 760 300, 710 300',
-  'M 800 505 C 745 505, 730 430, 700 400',
-];
-const DOTS = [[300, 200], [290, 300], [300, 400], [700, 200], [710, 300], [700, 400]];
-
-// The six pieces of work around the headline. Visitors can tick them off ("planned and done").
-const NODES = [
-  { pos: { left: '1%', top: '9%' }, depth: 1.2, before: <Tile icon="rocket" tint="melon" />, title: 'Q4 launch plan', sub: 'Due in 4 weeks · 18 tasks' },
-  { pos: { left: '3%', top: '45%' }, depth: 0.7, before: <Chip tint="blue">Onboarding</Chip>, title: 'New client kickoff' },
-  { pos: { left: '5%', top: '79%' }, depth: 1, before: <Tile icon="repeat" tint="sage" />, title: 'Weekly report', sub: 'Repeats every Friday' },
-  { pos: { right: '1%', top: '9%' }, depth: 1.1, title: 'Design review', sub: 'Homepage hero · due Fri', after: <Avatars who={['PR', 'MR', 'DF']} /> },
-  { pos: { right: '3%', top: '45%' }, depth: 0.8, title: 'Ship the launch', before: <Tile icon="rocket" tint="leaf" /> },
-  { pos: { right: '5%', top: '79%' }, depth: 1.3, before: <Avatars who={['AC']} />, title: 'Approve launch copy', after: <Chip tint="amber">Today</Chip> },
-];
-// Phones and tablets don't show the floating cards; they get three of them as a short checklist.
-const MINI = [0, 3, 5];
-
-function Check({ on }) {
-  return (
-    <span className="lp-check" data-on={on ? '' : undefined} aria-hidden="true">
-      {on ? <Icon name="check" size={12} color="#FFFFFF" strokeWidth={2.4} /> : null}
-    </span>
-  );
-}
-
-function HeroFlow({ done, toggle, layer }) {
-  return (
-    <div className="lp-flow" ref={layer}>
-      <svg viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
-        {LINES.map((d, i) => <path key={d} d={d} pathLength="1" className="lp-flow-line" data-done={done[i] ? '' : undefined} />)}
-      </svg>
-      {DOTS.map(([x, y], i) => <span key={`${x}-${y}`} className="lp-dot" data-done={done[i] ? '' : undefined} style={{ left: `${x / 10}%`, top: `${y / 6}%` }} aria-hidden="true" />)}
-      {NODES.map((n, i) => (
-        <div key={n.title} className="lp-node-wrap" style={{ ...n.pos, '--depth': n.depth }}>
-          <button type="button" className="lp-node" style={{ '--i': i }} aria-pressed={done[i]} data-done={done[i] ? '' : undefined}
-            aria-label={(done[i] ? 'Mark not done: ' : 'Mark done: ') + n.title} onClick={() => toggle(i)}>
-            <Check on={done[i]} />
-            {n.before || null}
-            <span className="lp-node-text">{n.title}{n.sub ? <small>{n.sub}</small> : null}</span>
-            {n.after || null}
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function HeroTry({ done, toggle, reset }) {
-  const n = done.filter(Boolean).length;
-  const all = n === done.length;
-  const miniDone = MINI.filter((i) => done[i]).length;
-  return (
-    <div className="lp-try" data-rise="" style={{ '--i': 5 }}>
-      <p className="lp-try-wide" aria-live="polite">
-        {all
-          ? <><Icon name="circle-check" size={16} color="#4F6A2E" /><b>All six done.</b> That’s the idea. <button type="button" className="lp-try-reset" onClick={reset}>Start again</button></>
-          : <><Icon name="sparkles" size={15} color="#B35A3E" />{n ? <><b>{n} of 6 done.</b> Keep going.</> : <>Try it: tick off the work around this page.</>}<span className="lp-try-bar" aria-hidden="true"><i style={{ width: (n / 6) * 100 + '%' }} /></span></>}
-      </p>
-      <div className="lp-try-mini" role="group" aria-label="Try it: tick these off">
-        {MINI.map((i) => (
-          <button key={i} type="button" className="lp-try-item" aria-pressed={done[i]} data-done={done[i] ? '' : undefined} onClick={() => toggle(i)}>
-            <Check on={done[i]} /><span>{NODES[i].title}</span>
-          </button>
-        ))}
-        <span className="lp-try-count" aria-live="polite">{miniDone === MINI.length ? 'All done. That’s the idea.' : miniDone + ' of ' + MINI.length + ' done'}</span>
-      </div>
-    </div>
-  );
-}
-
 function Hero({ pro }) {
   const [email, setEmail] = useState('');
-  const [done, setDone] = useState(() => NODES.map(() => false));
-  const layer = useRef(null);
-  const toggle = (i) => setDone((d) => d.map((x, k) => (k === i ? !x : x)));
-  const reset = () => setDone(NODES.map(() => false));
-  const all = done.every(Boolean);
   const start = (e) => {
     e.preventDefault();
     const v = email.trim();
     window.location.assign(SIGNUP + (v ? '?email=' + encodeURIComponent(v) : ''));
   };
-  // A little depth: the floating work drifts with the pointer (never for reduced motion).
-  useEffect(() => {
-    const el = layer.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    let raf = 0;
-    const move = (e) => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        el.style.setProperty('--mx', ((e.clientX / window.innerWidth) - 0.5).toFixed(3));
-        el.style.setProperty('--my', ((e.clientY / window.innerHeight) - 0.5).toFixed(3));
-      });
-    };
-    window.addEventListener('pointermove', move, { passive: true });
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', move); };
-  }, []);
   return (
-    <header className="lp-hero" data-field="page" data-all={all ? '' : undefined} aria-labelledby="lp-hero-h">
-      <HeroFlow done={done} toggle={toggle} layer={layer} />
+    <header className="lp-hero" data-field="page" aria-labelledby="lp-hero-h">
       <div className="lp-hero-inner">
         <a className="lp-badge" href="/pricing" data-rise="">
           <Icon name="sparkles" size={14} color="#4F6A2E" />
@@ -136,7 +39,7 @@ function Hero({ pro }) {
           <Icon name="arrow-right" size={14} color="#4F6A2E" />
         </a>
         <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
-          Your team’s work,<br /><span className="lp-hi">planned and done.</span><span className="lp-hi-check" aria-hidden="true"><Icon name="check" size={36} color="#FFFFFF" strokeWidth={2.4} /></span>
+          Your team’s work,<br /><span className="lp-hi">planned and done.</span>
         </h1>
         <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>Boards, lists, tables, calendars and timelines in one workspace, with time tracking, team analytics and Keni AI, which never acts without your OK.</p>
         <form className="lp-signup" onSubmit={start} data-rise="" style={{ '--i': 3 }}>
@@ -145,7 +48,6 @@ function Hero({ pro }) {
           <button type="submit" className="lp-btn lp-btn-ink">Get started free</button>
         </form>
         <p className="lp-fine" data-rise="" style={{ '--i': 4 }}>Free for up to 10 members · No card needed · <a href="/contact">Talk to us</a></p>
-        <HeroTry done={done} toggle={toggle} reset={reset} />
       </div>
     </header>
   );
