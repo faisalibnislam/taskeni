@@ -270,6 +270,45 @@ html.lp-js .lp-flow-line { animation: lp-draw 1.4s var(--ease-out) .3s both; }
 html.lp-js .lp [data-rise] { transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
 html.lp-js .lp [data-rise][data-wait] { opacity: 0; transform: translateY(24px); }
 
+/* hero: tick off the work around the headline */
+.lp-node-wrap { position: absolute; pointer-events: auto; transform: translate3d(calc(var(--mx, 0) * 22px * var(--depth, 1)), calc(var(--my, 0) * 16px * var(--depth, 1)), 0); transition: transform 500ms var(--ease-out); }
+.lp-node-wrap .lp-node { position: relative; inset: auto; margin: 0; cursor: pointer; text-align: left; transition: box-shadow 200ms ease, border-color 200ms ease, background-color 200ms ease, transform 160ms var(--ease-out); }
+.lp-node-wrap .lp-node:hover { box-shadow: var(--shadow-card); border-color: var(--line-2); }
+.lp-node-wrap .lp-node:active { transform: scale(.97); }
+.lp-node-wrap .lp-node:focus-visible { outline: none; box-shadow: var(--ring); }
+.lp-node-text { display: block; transition: color 200ms ease; }
+.lp-node[data-done] { background: #FBFCF9; border-color: #C3DAA1; }
+.lp-node[data-done] .lp-node-text { color: var(--ink-3); text-decoration: line-through; text-decoration-color: rgba(79, 106, 46, .6); }
+.lp-check { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--panel); transition: background-color 200ms ease, border-color 200ms ease, transform 200ms var(--ease-out); }
+.lp-node:hover .lp-check:not([data-on]) { border-color: #4F6A2E; }
+.lp-check[data-on] { background: #4F6A2E; border-color: #4F6A2E; animation: lp-pop 260ms var(--ease-out); }
+@keyframes lp-pop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.lp-flow-line { transition: stroke 400ms ease; }
+.lp-flow-line[data-done] { stroke: #9DBF73; }
+.lp-dot { transition: background-color 400ms ease, transform 300ms var(--ease-out); }
+.lp-dot[data-done] { background: #84A05E; transform: scale(1.3); }
+.lp-hi-check { display: inline-flex; align-items: center; justify-content: center; width: 0; height: .62em; margin-left: 0; border-radius: 10px; background: #4F6A2E; vertical-align: .08em; overflow: hidden; opacity: 0; transform: scale(.4); transition: width 300ms var(--ease-out), margin 300ms var(--ease-out), opacity 200ms ease, transform 300ms var(--ease-out); }
+.lp-hero[data-all] .lp-hi-check { width: .62em; margin-left: .18em; opacity: 1; transform: scale(1); }
+.lp-try { margin-top: 22px; }
+.lp-try-wide { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); font: 400 14px/1.3 var(--font-core); color: var(--ink-2); }
+.lp-try-wide b { font-weight: 500; color: var(--ink); }
+.lp-try-bar { display: inline-block; width: 72px; height: 5px; margin-left: 4px; border-radius: 3px; background: rgba(30, 33, 32, .1); overflow: hidden; }
+.lp-try-bar i { display: block; height: 100%; border-radius: 3px; background: #9DBF73; transition: width 400ms var(--ease-out); }
+.lp-try-reset { padding: 0; border: 0; background: none; font: 500 14px/1.3 var(--font-core); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lp-try-mini { display: none; }
+.lp-try-item { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: var(--shadow-xs); font: 500 13.5px/1 var(--font-core); color: var(--ink); cursor: pointer; }
+.lp-try-item[data-done] { border-color: #C3DAA1; background: #FBFCF9; }
+.lp-try-item[data-done] span:last-child { color: var(--ink-3); text-decoration: line-through; }
+.lp-try-count { flex-basis: 100%; font: 400 13px/1.3 var(--font-core); color: var(--ink-3); }
+@media (max-width: 1120px) {
+  .lp-try-wide { display: none; }
+  .lp-try-mini { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-node-wrap { transform: none; transition: none; }
+  .lp-check[data-on] { animation: none; }
+}
+
 /* ───────── smaller screens ───────── */
 @media (max-width: 1120px) {
   .lp-flow { display: none; }
