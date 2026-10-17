@@ -1,44 +1,25 @@
 'use client';
 
 /*
- * The landing page (taskeni.app/). Layout after Asana's home page; look and feel from the app
- * itself: the sage page, white panels with 8px corners, light Geist titles, ink buttons, the
- * view switcher, soft tinted chips and the app mock (src/site/AppMock.jsx, sample data).
+ * The landing page (taskeni.app/). A product-first layout (the app shown big and early, then
+ * one idea per section); look and feel from the app itself: the sage page, white panels with
+ * 8px corners, light Geist titles, ink buttons, soft tinted chips, and the app drawn in code
+ * with sample data (src/site/AppMock.jsx and sections.jsx). No customer claims anywhere.
  *
- * Order: a centred hero with work flowing in from both sides, what every plan includes, a
- * feature showcase (its first item is quick add, parsed live by the app's own parser), board
- * templates, a dark band of team views, security, ways to start, why work slips, questions,
- * and a dark closing band. Each section says which field it is (data-field) for the site nav.
+ * Order: a centred hero with work flowing in from both sides, the app view by view (tabs), what
+ * every plan includes, how work gets lost between tools, a clickable map of everything built in,
+ * the feature showcase (quick add parsed live by the app's own parser), a dark Keni AI band with
+ * a working review-then-Apply demo, solutions by team, team analytics, plain-number facts, board
+ * templates, security, a pricing teaser, questions, and a dark closing band with the app.
+ * Each section says which field it is (data-field) for the site nav.
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppMock } from '@/site/AppMock';
 import { parseQuickAdd } from '@/shared/quickAdd';
 import { Icon, SIGNUP } from '@/site/ui';
+import { AV, Tile, Chip, Avatars } from './bits';
+import { HeroShot, Problem, BuiltIn, KeniBand, Solutions, Numbers, PricingTeaser, CloseShot, AnalyticsPicture } from './sections';
 import './landing.css';
-
-const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
-
-/* ───────── shared bits ───────── */
-
-// App tints: a soft fill with the deep ink of the same hue (both from skin.css).
-const TINT = {
-  melon: ['#F7E6DE', '#96391F'],
-  blue: ['#EAF3F4', '#36707A'],
-  leaf: ['#EEF4E6', '#4F6A2E'],
-  amber: ['#F8F1DF', '#7A5A12'],
-  sage: ['#E3E7E4', '#4A514D'],
-  lilac: ['#ECE9F5', '#4E4582'],
-};
-const AV = { DF: '#E3A58C', PR: '#A9D0D4', MR: '#C9C3E3', AC: '#B4D18E', JW: '#E2C680' };
-const Avatars = ({ who }) => (
-  <span className="lp-avs" aria-hidden="true">{who.map((w) => <span key={w} className="lp-av" style={{ background: AV[w] }}>{w}</span>)}</span>
-);
-const Tile = ({ icon, tint, size = 28 }) => (
-  <span className="lp-tile" style={{ width: size, height: size, background: TINT[tint][0] }}><Icon name={icon} size={Math.round(size * 0.55)} color={TINT[tint][1]} /></span>
-);
-const Chip = ({ tint = 'sage', children }) => (
-  <span className="lp-chip" style={{ background: TINT[tint][0], color: TINT[tint][1] }}>{children}</span>
-);
 
 /* ───────── hero ───────── */
 
@@ -244,15 +225,6 @@ function Showcase() {
 
 /* ───────── team analytics ───────── */
 
-// Sample data only: a picture of Home's team analytics, drawn in the app's own colours.
-const HEALTH = [
-  ['Product launch', 'At risk', 'melon', ['3 of 6 open are overdue', '1 done in 14 days'], 22],
-  ['Customer support', 'Needs attention', 'amber', ['1 of 5 open is overdue', '4 done in 14 days'], 48],
-  ['Design studio', 'On track', 'leaf', ['5 done in 14 days', 'nothing overdue'], 71],
-];
-const WEEKS = [3, 5, 4, 6, 5, 7, 6, 9];
-const SCORE = [['12', 'Open now', '9.5'], ['1', 'Overdue', '3'], ['4', 'In progress', '5'], ['18', 'Done', '12'], ['92%', 'On time', '71%'], ['2.4', 'Days to done', '3.8']];
-const SIGNALS = [['Work in progress', '2 juggling 6+', 'amber'], ['Unanswered mentions', '3 waiting', 'amber'], ['Scope growth', 'Under control', 'leaf'], ['When work lands', 'Busiest: Thu', 'sage']];
 const ANA_POINTS = [
   ['Board health, with the reasons', 'Every board is On track, Needs attention or At risk, and says why.'],
   ['Pace and backlog', 'Tasks finished per week, days from created to done, and whether the backlog is growing.'],
@@ -265,7 +237,6 @@ const ANA_POINTS = [
 ];
 
 function Analytics() {
-  const peak = Math.max(...WEEKS);
   return (
     <section className="lp-sec" data-field="page" aria-labelledby="lp-ana-h">
       <div className="lp-wrap">
@@ -277,39 +248,7 @@ function Analytics() {
           <p className="lp-lead" data-rise="" style={{ '--i': 1 }}>Home turns the tasks you already track into answers: which boards are slipping and why, how fast work moves, where it waits, and who could use a hand. Every number opens the tasks behind it.</p>
         </div>
         <div className="lp-ana-pic" aria-hidden="true" data-ui="" data-rise="" style={{ '--i': 2 }}>
-          <div className="lp-ana-panel lp-ana-wide">
-            <div className="lp-ana-top"><b>Board health</b><span className="lp-chips"><Chip tint="melon">1 at risk</Chip><Chip tint="amber">1 needs attention</Chip><Chip tint="leaf">1 on track</Chip></span></div>
-            <div className="lp-ana-health">
-              {HEALTH.map(([name, status, tint, why, pct]) => (
-                <div key={name} className="lp-ana-card" style={{ background: TINT[tint][0] }}>
-                  <span className="lp-ana-row"><b>{name}</b><span className="lp-chip" style={{ background: '#fff', color: TINT[tint][1] }}>{status}</span></span>
-                  {why.map((w, i) => <small key={w} style={i === 0 && tint !== 'leaf' ? { color: '#A23F28', textDecoration: 'underline', textUnderlineOffset: 3 } : undefined}>{w}</small>)}
-                  <span className="lp-ana-row lp-ana-pct"><span className="lp-ana-track"><i style={{ width: pct + '%' }} /></span>{pct}% done</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="lp-ana-panel">
-            <div className="lp-ana-top"><b>Velocity</b><span className="lp-chip" style={{ background: '#fff', boxShadow: '0 0 0 1px var(--line)' }}>Completed per week</span></div>
-            <div className="lp-ana-big">9 <small>this week · 4 above the 8-week average</small></div>
-            <div className="lp-ana-bars">
-              {WEEKS.map((n, i) => <span key={i}><small>{n}</small><i style={{ height: (n / peak) * 72, background: i === 7 ? '#B4D18E' : 'rgba(180, 209, 142, .5)' }} /></span>)}
-            </div>
-            <p className="lp-ana-foot">Median <b>2.6 days</b> from created to done · Backlog <b style={{ color: '#4F6A2E' }}>−3</b> in 14 days</p>
-          </div>
-          <div className="lp-ana-panel">
-            <div className="lp-ana-top"><span className="lp-ana-row"><Avatars who={['PR']} /><b>Priya Raman</b></span><small className="lp-muted">Last 30 days</small></div>
-            <div className="lp-ana-score">
-              {SCORE.map(([n, label, avg]) => (
-                <span key={label}><b>{n}</b><small>{label}</small><em>Team avg {avg}</em></span>
-              ))}
-            </div>
-          </div>
-          <div className="lp-ana-panel lp-ana-wide lp-ana-signals">
-            {SIGNALS.map(([title, state, tint]) => (
-              <span key={title}><b>{title}</b><Chip tint={tint}>{state}</Chip></span>
-            ))}
-          </div>
+          <AnalyticsPicture />
         </div>
         <div className="lp-ana-points">
           {ANA_POINTS.map(([title, body], i) => (
@@ -389,49 +328,6 @@ function Templates() {
   );
 }
 
-/* ───────── dark band: one workspace, every team ───────── */
-
-const TEAMS = [
-  { id: 'pm', label: 'Project management', icon: 'columns-3', view: 'board', href: '/features', link: 'See every feature', title: 'Every project on one board', body: 'Lists as columns, cards that carry the whole task, and a completion list that closes work for you.' },
-  { id: 'mkt', label: 'Marketing', icon: 'megaphone', view: 'timeline', href: '/teams/marketing', link: 'Taskeni for marketing', title: 'Campaigns that land on time', body: 'Plan launches on a timeline and let the routine work schedule itself, with reminders before every deadline.' },
-  { id: 'dev', label: 'Development', icon: 'code', view: 'table', href: '/teams/development', link: 'Taskeni for development', title: 'Sprints without the spreadsheet', body: 'Estimates, time tracked and blockers in one table, and GitHub links that close tasks when pull requests merge.' },
-  { id: 'design', label: 'Design', icon: 'palette', view: 'task', href: '/teams/design', link: 'Taskeni for design', title: 'Reviews that actually close', body: 'Feedback, files and approvals stay on the task, with reviewers tagged by name and clients as guests.' },
-  { id: 'agency', label: 'Agencies', icon: 'briefcase', view: 'list', href: '/teams/agencies', link: 'Taskeni for agencies', title: 'Client work, kept separate', body: 'One board per client, guests limited to their own board, and time tracking for billable hours.' },
-];
-
-function TeamsBand() {
-  const [tab, setTab] = useState(0);
-  const t = TEAMS[tab];
-  const onKey = (e) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    e.preventDefault();
-    const next = (tab + (e.key === 'ArrowRight' ? 1 : TEAMS.length - 1)) % TEAMS.length;
-    setTab(next);
-    document.getElementById(`lp-tab-${next}`)?.focus();
-  };
-  return (
-    <section className="lp-dark" data-field="ink" aria-labelledby="lp-teams-h">
-      <div className="lp-wrap">
-        <h2 id="lp-teams-h" className="lp-h2" data-rise="">One workspace for every team</h2>
-        <div className="lp-switch" role="tablist" aria-label="Teams" onKeyDown={onKey} data-rise="" style={{ '--i': 1 }}>
-          {TEAMS.map((x, i) => (
-            <button key={x.id} id={`lp-tab-${i}`} type="button" role="tab" className="lp-switch-btn" aria-selected={tab === i} aria-controls="lp-team-panel" tabIndex={tab === i ? 0 : -1} onClick={() => setTab(i)}>{x.label}</button>
-          ))}
-        </div>
-        <div id="lp-team-panel" role="tabpanel" aria-labelledby={`lp-tab-${tab}`} className="lp-team" data-rise="" style={{ '--i': 2 }}>
-          <div className="lp-team-shot" data-ui=""><AppMock key={t.view} view={t.view} /></div>
-          <div className="lp-team-card" key={t.id}>
-            <span className="lp-tile lp-tile-ink"><Icon name={t.icon} size={18} color="#FFFFFF" /></span>
-            <h3>{t.title}</h3>
-            <p className="lp-body">{t.body}</p>
-            <a className="lp-link" href={t.href}>{t.link} <Icon name="arrow-right" size={14} /></a>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ───────── security ───────── */
 
 const SECURITY = [
@@ -475,66 +371,6 @@ function Security() {
   );
 }
 
-/* ───────── get started ───────── */
-
-function GetStarted({ pro }) {
-  const rows = [
-    { href: SIGNUP, title: 'Create your free workspace', body: 'Free for up to 10 members. No card needed.' },
-    { href: '/pricing', title: 'See plans and pricing', body: `Pro is ${money(pro.priceYearly)} a member a month, billed yearly${pro.trialDays ? `, after a ${pro.trialDays}-day trial` : ''}.` },
-    { href: '/compare', title: 'Compare with your current tool', body: 'Side by side with Trello, Asana, ClickUp, monday.com and Notion.' },
-    { href: '/help', title: 'Read the help center', body: 'Short guides for boards, people and integrations.' },
-  ];
-  return (
-    <section className="lp-sec" data-field="page" aria-labelledby="lp-start-h">
-      <div className="lp-wrap lp-start">
-        <div data-rise="">
-          <h2 id="lp-start-h" className="lp-h2">Get started easily</h2>
-          <p className="lp-body lp-head-body">Most teams set up their first board in about a minute, then bring the rest across as they finish what’s in flight.</p>
-        </div>
-        <div className="lp-rows">
-          {rows.map((s, i) => (
-            <a key={s.title} className="lp-row" href={s.href} data-rise="" style={{ '--i': i }}>
-              <span className="lp-row-text"><b>{s.title}</b><small>{s.body}</small></span>
-              <span className="lp-row-go"><Icon name="arrow-right" size={16} color="#FFFFFF" /></span>
-            </a>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── why work slips ───────── */
-
-const WHY = [
-  ['layout-grid', 'Tasks live in five different tools', 'Requests arrive in chat, plans sit in a spreadsheet and files in a drive. Nobody is sure which list is the real one.'],
-  ['calendar', 'No one sees the deadlines', 'Dates live in people’s heads and calendars, so overlaps and late work show up when it’s too late to move them.'],
-  ['message-square', 'Status updates eat the week', 'Every Friday someone chases the team for updates and pastes them into a report that’s out of date by Monday.'],
-];
-
-function Why() {
-  return (
-    <section className="lp-sec lp-why" data-field="page" aria-labelledby="lp-why-h">
-      <div className="lp-wrap">
-        <div className="lp-why-mark" aria-hidden="true" data-rise="">
-          <i /><Avatars who={['DF', 'PR']} /><Tile icon="calendar" tint="melon" /><Tile icon="message-square" tint="blue" /><Avatars who={['MR']} /><i />
-        </div>
-        <h2 id="lp-why-h" className="lp-h2" data-rise="" style={{ '--i': 1 }}>Why projects slip when<br />work is scattered</h2>
-        <div className="lp-why-grid">
-          {WHY.map(([icon, title, body], i) => (
-            <div key={title} data-rise="" style={{ '--i': i + 2 }}>
-              <Tile icon={icon} tint="sage" size={36} />
-              <h3>{title}</h3>
-              <p className="lp-body">{body}</p>
-            </div>
-          ))}
-        </div>
-        <p className="lp-why-close" data-rise="">Taskeni puts the plan, the work and the status in one place, so the update writes itself.</p>
-      </div>
-    </section>
-  );
-}
-
 /* ───────── questions ───────── */
 
 function Questions({ faq }) {
@@ -559,21 +395,6 @@ function Questions({ faq }) {
 }
 
 /* ───────── closing band ───────── */
-
-function Close() {
-  return (
-    <section className="lp-close" data-field="ink" aria-labelledby="lp-close-h">
-      <div className="lp-wrap lp-close-row">
-        <h2 id="lp-close-h" className="lp-h2" data-rise="">One place for your team to plan, track and ship</h2>
-        <div className="lp-close-act" data-rise="" style={{ '--i': 1 }}>
-          <a className="lp-btn lp-btn-light" href={SIGNUP}>Get started free</a>
-          <a className="lp-btn lp-btn-ghost" href="/contact">Talk to us</a>
-        </div>
-      </div>
-      <p className="lp-wrap lp-close-note">Free for up to 10 members, no card needed. Paid plans are billed through Polar.</p>
-    </section>
-  );
-}
 
 /* ───────── page ───────── */
 
@@ -603,16 +424,20 @@ export default function Landing({ prices, faq }) {
   return (
     <div className="lp">
       <Hero pro={pro} />
+      <HeroShot />
       <Facts />
+      <Problem />
+      <BuiltIn />
       <Showcase />
+      <KeniBand />
+      <Solutions />
       <Analytics />
+      <Numbers pro={pro} />
       <Templates />
-      <TeamsBand />
       <Security />
-      <GetStarted pro={pro} />
-      <Why />
+      <PricingTeaser prices={prices} />
       <Questions faq={faq} />
-      <Close />
+      <CloseShot />
     </div>
   );
 }
