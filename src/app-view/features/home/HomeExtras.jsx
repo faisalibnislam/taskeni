@@ -565,23 +565,36 @@ const median = (xs) => {
 };
 const daysTxt = (n) => (n == null ? '—' : n < 1 ? 'under a day' : (n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)) + (Math.round(n) === 1 ? ' day' : ' days'));
 
-function InsightTile({ title, note, children }) {
+const NOTE_TONES = {
+  neutral: ['var(--text-secondary)', 'var(--surface-default)'],
+  success: ['var(--text-success)', 'var(--surface-success-subtle)'],
+  warning: ['var(--text-warning)', 'var(--surface-warning-subtle)'],
+};
+
+function InsightTile({ title, note, noteTone = 'neutral', noteIcon, children }) {
+  const nt = NOTE_TONES[noteTone] || NOTE_TONES.neutral;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, padding: '14px 14px 10px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 26, marginBottom: 8 }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, marginBottom: 6 }}>
         <span style={{ font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{title}</span>
-        {note ? <span style={{ marginLeft: 'auto', font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{note}</span> : null}
+        {typeof note === 'string' ? (
+          <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5, height: 24, padding: '0 9px', borderRadius: 'var(--radius-pill)', background: nt[1], color: nt[0], boxShadow: noteTone === 'neutral' ? '0 0 0 1px var(--border-subtle)' : 'none', font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>
+            {noteIcon ? <DS.Icon name={noteIcon} size={12} /> : null}{note}
+          </span>
+        ) : note ? <span style={{ marginLeft: 'auto' }}>{note}</span> : null}
       </span>
       {children}
     </div>
   );
 }
 
+// Every tile's headline has the same shape: the number on its own line, then a caption that always
+// takes two lines (clamped), so numbers, captions and whatever follows line up across tiles.
 function Headline({ value, ink, caption }) {
   return (
-    <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
-      <span style={{ flex: '0 0 auto', font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: ink || 'var(--text-primary)', whiteSpace: 'nowrap' }}>{value}</span>
-      <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', minWidth: 0 }}>{caption}</span>
+    <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+      <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: ink || 'var(--text-primary)', whiteSpace: 'nowrap' }}>{value}</span>
+      <span title={typeof caption === 'string' ? caption : undefined} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: '2.7em', font: 'var(--type-meta)', lineHeight: 1.35, color: 'var(--text-tertiary)' }}>{caption}</span>
     </span>
   );
 }
@@ -659,7 +672,7 @@ export function TeamInsights({ v }) {
       <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Pace, stalled work and reliability · as of {T.fmtShort(today)}</span>
       <div style={{ display: 'grid', gap: 12, marginTop: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr' }}>
 
-        <InsightTile title="Velocity" note="Completed per week">
+        <InsightTile title="Velocity" note="Completed per week" noteIcon="chart-column">
           <Headline value={thisWeek} caption={'this week · ' + (diff > 0 ? diff + ' above' : diff < 0 ? -diff + ' below' : 'level with') + ' the 8-week average'} />
           <div role="img" aria-label={'Completed per week: ' + weeks.map((w) => w.done.length).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 92, marginTop: 12 }}>
             {weeks.map((w, i) => (
@@ -679,7 +692,7 @@ export function TeamInsights({ v }) {
           </span>
         </InsightTile>
 
-        <InsightTile title="Aging & stuck work" note={stuck.length ? stuck.length + ' stuck' : 'Nothing stuck'}>
+        <InsightTile title="Aging & stuck work" note={stuck.length ? stuck.length + ' stuck 7+ days' : 'Nothing stuck'} noteTone={stuck.length ? 'warning' : 'success'} noteIcon={stuck.length ? 'triangle-alert' : 'circle-check'}>
           <Headline value={daysTxt(medAge)} caption="median age of open work" />
           <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>
             {agingRows.map((t) => (
