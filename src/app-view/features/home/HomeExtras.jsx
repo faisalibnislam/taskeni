@@ -480,7 +480,7 @@ export function TeamBreakdown({ v }) {
      At risk         — 40%+ of its open work is overdue (2+ tasks), or 3+ overdue with nothing done in 14 days
      Needs attention — anything overdue, open work but nothing done in 14 days, or most open work unassigned
      On track        — everything else (a board with no open work reads "All done")
-   Boards show as same-size cards, worst first: six at once, "Show all" for the rest, and the status
+   Boards show as same-size cards tinted by status, worst first: three at once, "Show all" for the rest, and the status
    chips filter to one status. */
 const HEALTH = {
   risk: { label: 'At risk', ink: 'var(--text-danger)', bg: 'var(--surface-danger-subtle)', bar: 'var(--state-danger)', rank: 0 },
@@ -518,11 +518,11 @@ function boardHealth(app) {
 function HealthCard({ h, onOpen, show }) {
   const st = HEALTH[h.status];
   return (
-    <div data-ctx={'board:' + h.b.id} onClick={() => onOpen(h.b.id)} className="tkhb"
-      style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, padding: 14, borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', boxShadow: 'inset 3px 0 0 ' + st.bar, cursor: 'pointer' }}>
+    <div data-ctx={'board:' + h.b.id} onClick={() => onOpen(h.b.id)} className="tk-tile"
+      style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, padding: 14, borderRadius: 'var(--radius-2xl)', background: st.bg, cursor: 'pointer' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(h.b.id); }} style={{ flex: 1, minWidth: 0, padding: 0, border: 'none', background: 'none', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer', textAlign: 'left' }}>{h.b.name}</button>
-        <span style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: st.bg, color: st.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{h.open ? st.label : 'All done'}</span>
+        <span style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: 'var(--surface-default)', color: st.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{h.open ? st.label : 'All done'}</span>
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1, font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
         {h.why.slice(0, 2).map((w, i) => (
@@ -532,7 +532,7 @@ function HealthCard({ h, onOpen, show }) {
         ))}
       </span>
       <span title={h.pct + '% of its tasks are done'} style={{ display: 'flex', alignItems: 'center', gap: 10, font: 'var(--type-meta)', color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
-        <span aria-hidden="true" style={{ flex: 1, height: 6, borderRadius: 3, background: 'var(--surface-page)', overflow: 'hidden' }}>
+        <span aria-hidden="true" style={{ flex: 1, height: 6, borderRadius: 3, background: 'color-mix(in srgb, var(--text-primary) 9%, transparent)', overflow: 'hidden' }}>
           <span style={{ display: 'block', width: h.pct + '%', height: '100%', borderRadius: 3, background: 'var(--state-success)' }} />
         </span>
         <span style={{ minWidth: 60, textAlign: 'right' }}>{h.pct}% done</span>
@@ -553,7 +553,7 @@ export function BoardHealth({ v }) {
   const show = (title, tasks) => setOpen({ title, tasks });
   const worstFirst = rows.slice().sort((a, b) => HEALTH[a.status].rank - HEALTH[b.status].rank || a.score - b.score);
   const filtered = only ? worstFirst.filter((h) => h.status === only) : worstFirst;
-  const shown = all ? filtered : filtered.slice(0, 6);
+  const shown = all ? filtered : filtered.slice(0, 3);
   const count = (k) => rows.filter((h) => h.status === k).length;
   return (
     <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
@@ -569,7 +569,7 @@ export function BoardHealth({ v }) {
           );
         })}
         <span style={{ flex: 1 }} />
-        {filtered.length > 6 ? <DS.Button variant="subtle" size="sm" iconRight={all ? 'chevron-up' : 'chevron-down'} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all ' + filtered.length}</DS.Button> : null}
+        {filtered.length > 3 ? <DS.Button variant="subtle" size="sm" iconRight={all ? 'chevron-up' : 'chevron-down'} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all ' + filtered.length}</DS.Button> : null}
       </div>
       {shown.length ? (
         <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gridAutoRows: '1fr' }}>
