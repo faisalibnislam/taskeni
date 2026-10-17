@@ -17,7 +17,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { AppMock } from '@/site/AppMock';
 import { parseQuickAdd } from '@/shared/quickAdd';
 import { Icon, SIGNUP } from '@/site/ui';
-import { AV, Tile, Chip, Avatars } from './bits';
+import { AV, Tile, Chip } from './bits';
 import { HeroShot, Problem, BuiltIn, KeniBand, Solutions, Numbers, PricingTeaser, CloseShot, AnalyticsPicture } from './sections';
 import './landing.css';
 
