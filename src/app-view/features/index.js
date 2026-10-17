@@ -10,7 +10,7 @@ export { QuickFilters } from './board/QuickFilters';
 export { PresenceFaces } from './Presence';
 export { TaskExtras, TaskMarkdown, CommentComposer } from './task/TaskExtras';
 export { SyncStatus } from './SyncStatus';
-export { HomeExtras, PeopleLoad, TeamBreakdown, BoardHealth, CatchUpButton, TeamInsights } from './home/HomeExtras';
+export { HomeExtras, PeopleLoad, TeamBreakdown, CatchUpButton, TeamInsights } from './home/HomeExtras';
 export { Workload } from './people/Workload';
 export { ServerSearch, SmartResults } from './people/ServerSearch';
 export { Reports } from './reports/Reports';

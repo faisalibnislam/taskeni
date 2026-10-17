@@ -131,22 +131,22 @@ export default function ShowApp({ v }) {
             </DS.Popover>
             ) : null}
           </div>
-          {v.app?.needsVerify ? (
-            <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", margin: "76px var(--pad-page-x) -64px", padding: "10px 14px", borderRadius: "6px", background: "var(--surface-warning-subtle)", border: "1px solid var(--border-subtle)" }}>
-              <DS.Icon name="info" size={16} color="var(--text-warning)" />
-              <span style={{ flex: "1 1 240px", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
-                Confirm your email address. We sent a link to{" "}
-                <strong>
-                  {v.app?.meEmail}
-                </strong>
-                .
-              </span>
-              <DS.Button variant="secondary" size="sm" onClick={v.app?.onResendVerify}>
-                Resend link
-              </DS.Button>
-            </div>
-          ) : null}
           <div style={{ flex: "1", minHeight: "0", display: "flex", flexDirection: "column", overflowY: "auto", overflowX: "hidden" }} className={"tkscroll"}>
+            {v.app?.needsVerify ? (
+              <div role="status" style={{ flex: "0 0 auto", position: "relative", zIndex: "1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", margin: "76px var(--pad-page-x) -64px", padding: "10px 14px", borderRadius: "6px", background: "var(--surface-warning-subtle)", border: "1px solid var(--border-subtle)" }}>
+                <DS.Icon name="info" size={16} color="var(--text-warning)" />
+                <span style={{ flex: "1 1 240px", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
+                  Confirm your email address. We sent a link to{" "}
+                  <strong>
+                    {v.app?.meEmail}
+                  </strong>
+                  .
+                </span>
+                <DS.Button variant="secondary" size="sm" onClick={v.app?.onResendVerify}>
+                  Resend link
+                </DS.Button>
+              </div>
+            ) : null}
             {v.scr?.home ? <ScrHome v={v} /> : null}
             {v.scr?.boards ? <ScrBoards v={v} /> : null}
             {v.scr?.noAccess ? <ScrNoAccess v={v} /> : null}

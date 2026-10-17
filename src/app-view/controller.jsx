@@ -767,7 +767,8 @@ export default class TaskeniApp extends React.Component {
     if (!p || !p.started) return;
     if (Date.now() - (this._ptrMovedAt || 0) > 1400) { this._raf = requestAnimationFrame(this._onFrame); return; }
     const board = document.querySelector('.tkboard');
-    const page = document.querySelector('.tkscroll.tkpage') || document.querySelector('main > .tkscroll');
+    const inner = document.querySelector('.tkscroll.tkpage');
+    const page = inner && inner.scrollHeight > inner.clientHeight ? inner : document.querySelector('main > .tkscroll');
     const EDGE = 76; const RATE = 16;
     if (board) {
       const r = board.getBoundingClientRect();
@@ -2973,7 +2974,6 @@ export default class TaskeniApp extends React.Component {
         openCount: open.length, doneCount: all.length - open.length, totalCount: all.length,
         pct: (all.length ? Math.round(((all.length - open.length) / all.length) * 100) : 0) + '%',
         stats: [
-          { icon: 'user', label: 'Assigned to you', value: myTasks.filter((t) => !t.done).length, unit: 'open', hint: myTasks.length + ' total including completed', onOpen: () => this.go('/my') },
           { icon: 'triangle-alert', label: 'Overdue', value: overdue.length, unit: 'tasks', hint: overdue.length ? 'Oldest: ' + T.fmtShort(overdue[0].dueDate) : 'Nothing past its date', onOpen: () => this.go('/my') },
           { icon: 'calendar', label: 'Due in 7 days', value: upcoming.length, unit: 'tasks', hint: 'Through ' + T.fmtShort(T.addDays(S.demoDate, 7)), onOpen: () => this.go('/my') },
         ],

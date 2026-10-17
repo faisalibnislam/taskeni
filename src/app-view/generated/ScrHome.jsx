@@ -1,11 +1,11 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { HomeExtras, PeopleLoad, TeamBreakdown, BoardHealth, CatchUpButton, TeamInsights } from '../features';
+import { HomeExtras, PeopleLoad, TeamBreakdown, CatchUpButton, TeamInsights } from '../features';
 
 export default function ScrHome({ v }) {
   return (
-    <div style={{ flex: "1", minHeight: "0", overflowY: "auto", paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkscroll tkpage"}>
+    <div style={{ flex: "0 0 auto", paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkpage"}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "14px", marginBottom: "16px" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "stretch" }}>
                     <div style={{ flex: "1 1 270px", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px", padding: "12px 10px 10px", borderRadius: "8px", background: "var(--tk-hero)", border: "1px solid var(--tk-hero)" }}>
@@ -208,41 +208,11 @@ export default function ScrHome({ v }) {
                       {v.ov?.comp?.total}
                     </span>
                     <span style={{ font: "var(--type-label)", color: "var(--text-tertiary)" }}>
-                      {v.ov?.comp?.totalUnit}
+                      {v.ov?.comp?.totalUnit} · {v.ov?.comp?.donePct} done
                     </span>
                   </span>
-                  <div>
-                    <div style={{ display: "flex", alignItems: "flex-end", gap: "14px", flexWrap: "wrap", marginBottom: "14px" }}>
-                      <div style={{ flex: "1" }} />
-                      <span style={{ display: "flex", alignItems: "baseline", gap: "7px" }} />
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", height: "46px" }}>
-                      {(v.ov?.comp?.ticks || []).map((tk, i0) => (
-                        <Fragment key={tk != null && typeof tk === 'object' && (tk.id ?? tk.key) != null ? String(tk.id ?? tk.key) + ':' + i0 : i0}>
-                          <span title={tk.title} style={{ flex: "0 0 1.5px", width: "1.5px", borderRadius: "1px", background: tk.color }} />
-                        </Fragment>
-                      ))}
-                    </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", margin: "12px 0 20px" }}>
-                      {(v.ov?.comp?.segments || []).map((sg, i0) => (
-                        <Fragment key={sg != null && typeof sg === 'object' && (sg.id ?? sg.key) != null ? String(sg.id ?? sg.key) + ':' + i0 : i0}>
-                          <span style={{ display: "inline-flex", alignItems: "baseline", gap: "7px" }}>
-                            <span style={{ width: "9px", height: "9px", borderRadius: "3px", background: sg.color, alignSelf: "center" }} />
-                            <span style={{ font: "var(--type-label)", color: "var(--text-secondary)" }}>
-                              {sg.label}
-                            </span>
-                            <span style={{ font: "var(--weight-medium) var(--text-sm)/1 var(--font-core)", color: sg.numColor }}>
-                              {sg.value}
-                            </span>
-                            <span style={{ font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
-                              {sg.pctLabel}
-                            </span>
-                          </span>
-                        </Fragment>
-                      ))}
-                    </div>
+                  <div style={{ marginTop: "16px" }}>
                     <TeamBreakdown v={v} />
-                    <BoardHealth v={v} />
                   </div>
                 </div>
                 <TeamInsights v={v} />
