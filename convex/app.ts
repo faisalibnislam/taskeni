@@ -121,7 +121,9 @@ export const bootstrap = query({
       workspaces,
       myInvitations,
       prefs: user.prefs ?? {},
-      currentWorkspaceId: user.currentWorkspaceId ?? null,
+      // A saved workspace the person no longer belongs to (left, removed, or deleted) falls back to
+      // one they do belong to, so the app never opens onto a workspace it can't read.
+      currentWorkspaceId: user.currentWorkspaceId && workspaces[user.currentWorkspaceId] ? user.currentWorkspaceId : (Object.keys(workspaces)[0] ?? null),
       onboarding: user.onboarding ?? null,
       account: {
         email: user.email || "",

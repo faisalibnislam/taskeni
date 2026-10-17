@@ -195,7 +195,7 @@ export const wipeBatch = internalMutation({
       for (const m of members) {
         const u = await ctx.db.get(m.userId as Id<"users">);
         if (u && (u.email || "").startsWith("seed") && (u.email || "").endsWith("@taskeni.test")) await ctx.db.delete(u._id);
-        await ctx.db.delete(m._id);
+        else if (u && u.currentWorkspaceId === args.wsId) await ctx.db.patch(u._id, { currentWorkspaceId: null });
       }
       return true;
     }
