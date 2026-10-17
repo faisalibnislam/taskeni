@@ -133,7 +133,7 @@ export default function ShowApp({ v }) {
           </div>
           <div style={{ flex: "1", minHeight: "0", display: "flex", flexDirection: "column", overflowY: "auto", overflowX: "hidden" }} className={"tkscroll"}>
             {v.app?.needsVerify ? (
-              <div role="status" style={{ flex: "0 0 auto", position: "relative", zIndex: "1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", margin: "76px var(--pad-page-x) -64px", padding: "10px 14px", borderRadius: "6px", background: "var(--surface-warning-subtle)", border: "1px solid var(--border-subtle)" }}>
+              <div role="status" style={{ flex: "0 0 auto", position: "relative", zIndex: "1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", margin: "76px var(--pad-page-x) -76px", padding: "10px 14px", borderRadius: "6px", background: "var(--surface-warning-subtle)", border: "1px solid var(--border-subtle)" }}>
                 <DS.Icon name="info" size={16} color="var(--text-warning)" />
                 <span style={{ flex: "1 1 240px", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
                   Confirm your email address. We sent a link to{" "}

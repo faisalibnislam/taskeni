@@ -6,8 +6,8 @@ import { HomeExtras, PeopleLoad, TeamBreakdown, CatchUpButton, TeamInsights } fr
 export default function ScrHome({ v }) {
   return (
     <div style={{ flex: "0 0 auto", paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkpage"}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "14px", marginBottom: "16px" }}>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "stretch" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "16px", marginBottom: "16px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "stretch" }}>
                     <div style={{ flex: "1 1 270px", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px", padding: "12px 10px 10px", borderRadius: "8px", background: "var(--tk-hero)", border: "1px solid var(--tk-hero)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px", minHeight: "28px", paddingLeft: "2px" }}>
                         <span style={{ flex: "1", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)" }}>
@@ -191,7 +191,7 @@ export default function ScrHome({ v }) {
                   </div>
                   <HomeExtras v={v} />
                 </div>
-                <div style={{ padding: "var(--pad-card-roomy)", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)", marginBottom: "20px" }}>
+                <div style={{ padding: "var(--pad-card-roomy)", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)", marginBottom: "16px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "18px" }}>
                     <span style={{ flex: "1", minWidth: "0" }}>
                       <span style={{ display: "block", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)" }}>
@@ -216,7 +216,7 @@ export default function ScrHome({ v }) {
                   </div>
                 </div>
                 <TeamInsights v={v} />
-                <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", marginBottom: "20px" }}>
+                <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", marginBottom: "16px" }}>
                   <section style={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: "18px 20px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
                     <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", flexWrap: "wrap", marginBottom: "14px" }}>
                       <div style={{ flex: "1", minWidth: "160px" }}>

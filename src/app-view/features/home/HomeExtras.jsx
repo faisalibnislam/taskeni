@@ -667,7 +667,7 @@ export function TeamInsights({ v }) {
   const rateInk = (r) => (r == null ? 'var(--text-tertiary)' : r >= 80 ? 'var(--text-success)' : r >= 60 ? 'var(--text-warning)' : 'var(--text-danger)');
 
   return (
-    <section style={{ ...card, marginBottom: 20 }} aria-label="Team insights">
+    <section style={{ ...card, marginBottom: 16 }} aria-label="Team insights">
       <h2 style={h2}>Team insights</h2>
       <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Pace, stalled work and reliability · as of {T.fmtShort(today)}</span>
       <div style={{ display: 'grid', gap: 12, marginTop: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr' }}>
