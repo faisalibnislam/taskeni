@@ -109,7 +109,7 @@ function Hero({ pro }) {
         <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
           Your team’s work,<br /><span className="lp-hi">planned and done.</span>
         </h1>
-        <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>Boards, lists, tables, calendars and timelines in one workspace, with time tracking, reports and Keni AI, which never acts without your OK.</p>
+        <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>Boards, lists, tables, calendars and timelines in one workspace, with time tracking, team analytics and Keni AI, which never acts without your OK.</p>
         <form className="lp-signup" onSubmit={start} data-rise="" style={{ '--i': 3 }}>
           <label htmlFor="lp-email" className="lp-sr">Work email</label>
           <input id="lp-email" className="lp-input" type="email" autoComplete="email" placeholder="name@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -236,6 +236,89 @@ function Showcase() {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ───────── team analytics ───────── */
+
+// Sample data only: a picture of Home's team analytics, drawn in the app's own colours.
+const HEALTH = [
+  ['Product launch', 'At risk', 'melon', ['3 of 6 open are overdue', '1 done in 14 days'], 22],
+  ['Customer support', 'Needs attention', 'amber', ['1 of 5 open is overdue', '4 done in 14 days'], 48],
+  ['Design studio', 'On track', 'leaf', ['5 done in 14 days', 'nothing overdue'], 71],
+];
+const WEEKS = [3, 5, 4, 6, 5, 7, 6, 9];
+const SCORE = [['12', 'Open now', '9.5'], ['1', 'Overdue', '3'], ['4', 'In progress', '5'], ['18', 'Done', '12'], ['92%', 'On time', '71%'], ['2.4', 'Days to done', '3.8']];
+const SIGNALS = [['Work in progress', '2 juggling 6+', 'amber'], ['Unanswered mentions', '3 waiting', 'amber'], ['Scope growth', 'Under control', 'leaf'], ['When work lands', 'Busiest: Thu', 'sage']];
+const ANA_POINTS = [
+  ['Board health, with the reasons', 'Every board is On track, Needs attention or At risk, and says why.'],
+  ['Pace and backlog', 'Tasks finished per week, days from created to done, and whether the backlog is growing.'],
+  ['Where work waits', 'The stages where tasks sit longest, across every board.'],
+  ['On-time rate', 'How much lands by its due date, by board or by person.'],
+  ['Person scorecards', 'Each person against the team average. Admins see everyone; members see their own.'],
+  ['Early warnings', 'People juggling too much, mentions with no reply, boards growing faster than they finish.'],
+  ['Filter by board', 'Look at one team’s boards, or the whole workspace.'],
+  ['From 3 people to 1,000', 'Short lists with View all, search and sort, so big teams stay readable.'],
+];
+
+function Analytics() {
+  const peak = Math.max(...WEEKS);
+  return (
+    <section className="lp-sec" data-field="page" aria-labelledby="lp-ana-h">
+      <div className="lp-wrap">
+        <div className="lp-ana-head">
+          <div data-rise="">
+            <p className="lp-label">Team analytics</p>
+            <h2 id="lp-ana-h" className="lp-h2">See how the team is really doing</h2>
+          </div>
+          <p className="lp-lead" data-rise="" style={{ '--i': 1 }}>Home turns the tasks you already track into answers: which boards are slipping and why, how fast work moves, where it waits, and who could use a hand. Every number opens the tasks behind it.</p>
+        </div>
+        <div className="lp-ana-pic" aria-hidden="true" data-ui="" data-rise="" style={{ '--i': 2 }}>
+          <div className="lp-ana-panel lp-ana-wide">
+            <div className="lp-ana-top"><b>Board health</b><span className="lp-chips"><Chip tint="melon">1 at risk</Chip><Chip tint="amber">1 needs attention</Chip><Chip tint="leaf">1 on track</Chip></span></div>
+            <div className="lp-ana-health">
+              {HEALTH.map(([name, status, tint, why, pct]) => (
+                <div key={name} className="lp-ana-card" style={{ background: TINT[tint][0] }}>
+                  <span className="lp-ana-row"><b>{name}</b><span className="lp-chip" style={{ background: '#fff', color: TINT[tint][1] }}>{status}</span></span>
+                  {why.map((w, i) => <small key={w} style={i === 0 && tint !== 'leaf' ? { color: '#A23F28', textDecoration: 'underline', textUnderlineOffset: 3 } : undefined}>{w}</small>)}
+                  <span className="lp-ana-row lp-ana-pct"><span className="lp-ana-track"><i style={{ width: pct + '%' }} /></span>{pct}% done</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="lp-ana-panel">
+            <div className="lp-ana-top"><b>Velocity</b><span className="lp-chip" style={{ background: '#fff', boxShadow: '0 0 0 1px var(--line)' }}>Completed per week</span></div>
+            <div className="lp-ana-big">9 <small>this week · 4 above the 8-week average</small></div>
+            <div className="lp-ana-bars">
+              {WEEKS.map((n, i) => <span key={i}><small>{n}</small><i style={{ height: (n / peak) * 72, background: i === 7 ? '#B4D18E' : 'rgba(180, 209, 142, .5)' }} /></span>)}
+            </div>
+            <p className="lp-ana-foot">Median <b>2.6 days</b> from created to done · Backlog <b style={{ color: '#4F6A2E' }}>−3</b> in 14 days</p>
+          </div>
+          <div className="lp-ana-panel">
+            <div className="lp-ana-top"><span className="lp-ana-row"><Avatars who={['PR']} /><b>Priya Raman</b></span><small className="lp-muted">Last 30 days</small></div>
+            <div className="lp-ana-score">
+              {SCORE.map(([n, label, avg]) => (
+                <span key={label}><b>{n}</b><small>{label}</small><em>Team avg {avg}</em></span>
+              ))}
+            </div>
+          </div>
+          <div className="lp-ana-panel lp-ana-wide lp-ana-signals">
+            {SIGNALS.map(([title, state, tint]) => (
+              <span key={title}><b>{title}</b><Chip tint={tint}>{state}</Chip></span>
+            ))}
+          </div>
+        </div>
+        <div className="lp-ana-points">
+          {ANA_POINTS.map(([title, body], i) => (
+            <div key={title} data-rise="" style={{ '--i': (i % 4) + 1 }}>
+              <Icon name="circle-check" size={18} color="#4F6A2E" />
+              <h3>{title}</h3>
+              <p className="lp-body">{body}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -522,6 +605,7 @@ export default function Landing({ prices, faq }) {
       <Hero pro={pro} />
       <Facts />
       <Showcase />
+      <Analytics />
       <Templates />
       <TeamsBand />
       <Security />

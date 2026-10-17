@@ -196,6 +196,48 @@ html.lp-js .lp-flow-line { animation: lp-draw 1.4s var(--ease-out) .3s both; }
 .lp-row-go { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--ink); transition: transform 200ms var(--ease-out), background-color 160ms ease; }
 .lp-row:hover .lp-row-go { transform: translateX(4px); background: #353A37; }
 
+/* team analytics */
+.lp-ana-head { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 48px; align-items: end; margin-bottom: 40px; }
+.lp-ana-head .lp-lead { margin: 0; }
+.lp-ana-pic { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; padding: 28px; border-radius: 8px; background: var(--terra-soft); }
+.lp-ana-panel { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 8px; background: var(--panel); box-shadow: var(--shadow-card); }
+.lp-ana-wide { grid-column: 1 / -1; }
+.lp-ana-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font: 500 14px/1.3 var(--font-core); }
+.lp-ana-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lp-ana-health { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lp-ana-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 8px; font: 500 14px/1.3 var(--font-core); }
+.lp-ana-card small { font: 400 12.5px/1.35 var(--font-core); color: var(--ink-2); }
+.lp-ana-pct { margin-top: 4px; font: 400 12px/1 var(--font-core); color: var(--ink-3); }
+.lp-ana-track { flex: 1; height: 6px; border-radius: 3px; background: rgba(30, 33, 32, .09); overflow: hidden; }
+.lp-ana-track i { display: block; height: 100%; border-radius: 3px; background: #B4D18E; }
+.lp-ana-big { font: 300 34px/1 var(--font-display); letter-spacing: -0.03em; }
+.lp-ana-big small { margin-left: 6px; font: 400 12.5px/1.3 var(--font-core); letter-spacing: 0; color: var(--ink-3); }
+.lp-ana-bars { display: flex; align-items: flex-end; gap: 8px; height: 96px; }
+.lp-ana-bars span { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.lp-ana-bars small { font: 400 11px/1 var(--font-core); color: var(--ink-3); }
+.lp-ana-bars i { display: block; width: 100%; border-radius: 3px; }
+.lp-ana-foot { margin: 0; font: 400 13px/1.4 var(--font-core); color: var(--ink-2); }
+.lp-ana-foot b { font-weight: 500; color: var(--ink); }
+.lp-ana-score { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lp-ana-score span { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 7px; background: #F7F8F7; }
+.lp-ana-score b { font: 300 24px/1.1 var(--font-display); letter-spacing: -0.03em; }
+.lp-ana-score small { font: 500 12px/1.3 var(--font-core); color: var(--ink-2); }
+.lp-ana-score em { font: 400 11.5px/1.3 var(--font-core); font-style: normal; color: var(--ink-3); }
+.lp-ana-signals { flex-direction: row; flex-wrap: wrap; gap: 10px; padding: 14px; }
+.lp-ana-signals > span { flex: 1 1 180px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 7px; background: #F7F8F7; font: 500 13px/1.3 var(--font-core); }
+.lp-ana-points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 28px; margin-top: 48px; }
+.lp-ana-points h3 { margin: 12px 0 6px; font: 500 16px/1.3 var(--font-core); }
+.lp-ana-points .lp-body { margin: 0; font-size: 14.5px; }
+@media (max-width: 960px) {
+  .lp-ana-head { grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+  .lp-ana-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .lp-ana-pic { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .lp-ana-health { grid-template-columns: minmax(0, 1fr); }
+  .lp-ana-points { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* why */
 .lp-why { text-align: center; }
 .lp-why-mark { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 28px; }

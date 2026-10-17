@@ -3,6 +3,21 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-10-17",
+    title: "Team analytics on Home",
+    tags: ["New", "Improved"],
+    body: `Home now shows how the whole team is doing, built from the tasks you already track. Every number opens the tasks behind it.
+
+- **Every board at a glance** folds in this week's review: done, missed, started and new, then one row per board with its week, its last 14 days, and a status: **On track**, **Needs attention** or **At risk**. Hover the status to see why.
+- **Team overview** answers when open work is due and how urgent it is.
+- **Team insights**: tasks finished per week for 8 weeks, the median days from created to done, how the backlog moved, the oldest and stuck work, and the on-time rate by board or person.
+- **Productivity deep dive**: who is finishing work week by week, the stages where tasks wait longest, and quality signals such as reopened tasks, rescheduled due dates, and whether urgent work really goes first.
+- **Team signals**: people juggling six or more tasks at once, @mentions with no reply after 48 hours, boards growing faster than they finish, and which weekdays work gets done.
+- **Person scorecards**: open, overdue, in progress, done, on-time rate and days to done against the team average. Owners and admins can open anyone's; members can open their own.
+- **Filter by board** to look at one team's boards, and **Catch me up** now sits on At a glance.
+- **Built for big teams**: long lists show the top few with **View all**, search and sort, and Home stays quick with 1,000 people and hundreds of boards.`,
+  },
+  {
     date: "2026-10-16",
     title: "Pro and Business are here",
     tags: ["New"],
