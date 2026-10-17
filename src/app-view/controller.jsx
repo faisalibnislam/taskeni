@@ -148,6 +148,54 @@ export default class TaskeniApp extends React.Component {
     this._flushT = setTimeout(() => this.flush(), 0);
   }
   touch() { this.setState((s) => ({ rev: s.rev + 1 })); this.save(); }
+  /* Task and done counts per board (every board, unscoped), rebuilt once per data change. */
+  boardCounts() {
+    if (this._boardCounts && this._boardCounts.rev === this.state.rev) return this._boardCounts.map;
+    const map = new Map();
+    for (const t of Object.values(this.S.tasks)) {
+      if (t.archived) continue;
+      const c = map.get(t.boardId) || { n: 0, d: 0 };
+      c.n++; if (t.done) c.d++;
+      map.set(t.boardId, c);
+    }
+    this._boardCounts = { rev: this.state.rev, map };
+    return map;
+  }
+  /* Lookups for Home's team analytics, built once per data change (rev), viewer, workspace and
+     board scope instead of rescanning every task for every board and person on each render. At
+     1,000 people and 8,000 tasks this is the difference between seconds and milliseconds. */
+  homeIdx() {
+    const S = this.S; const T = this.T; const me = this.me;
+    const scope = (this.state.ui.homeScope || []).filter((id) => S.boards[id]);
+    const key = this.state.rev + '|' + (me && me.id) + '|' + S.currentWorkspaceId + '|' + scope.join(',') + '|' + S.demoDate;
+    if (this._homeIdx && this._homeIdx.key === key) return this._homeIdx;
+    const only = scope.length ? new Set(scope) : null;
+    const boards = T.visibleBoards(S, me.id).filter((b) => !b.archived && (!only || only.has(b.id)));
+    const boardIds = new Set(boards.map((b) => b.id));
+    const all = [];
+    const byBoard = new Map();
+    const byPerson = new Map();
+    for (const t of Object.values(S.tasks)) {
+      if (t.archived || !boardIds.has(t.boardId)) continue;
+      all.push(t);
+      let list = byBoard.get(t.boardId);
+      if (!list) byBoard.set(t.boardId, (list = []));
+      list.push(t);
+      for (const id of t.assigneeIds || []) {
+        let mine = byPerson.get(id);
+        if (!mine) byPerson.set(id, (mine = []));
+        mine.push(t);
+      }
+    }
+    const acts = [];
+    for (const t of all) {
+      for (const a of t.activity || []) acts.push({ a, t });
+      for (const c of t.comments || []) acts.push({ a: { id: c.id, userId: c.authorId, text: 'commented on', at: c.createdAt }, t });
+    }
+    acts.sort((x, y) => y.a.at - x.a.at);
+    this._homeIdx = { key, rev: this.state.rev, scope, boards, all, byBoard, byPerson, acts };
+    return this._homeIdx;
+  }
   setUI(patch) { this.setState((s) => ({ ui: Object.assign({}, s.ui, patch) })); }
   pushToast(t) {
     const id = this.T.uid('to');
@@ -2955,18 +3003,16 @@ export default class TaskeniApp extends React.Component {
 
       /* home */
       const open = T.visibleTasks(S, me.id).filter((t) => !t.done);
-      const all = T.visibleTasks(S, me.id);
+      const HI = r.name === 'home' ? this.homeIdx() : null;
+      vals.homeKey = HI ? HI.key : ''; // the Home analytics cards redraw only when this changes
+      const all = HI ? HI.all : [];
       const overdue = myTasks.filter((t) => !t.done && t.dueDate && t.dueDate < S.demoDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
       const upcoming = myTasks.filter((t) => !t.done && t.dueDate && t.dueDate >= S.demoDate && t.dueDate <= T.addDays(S.demoDate, 7)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
       const recent = boards.filter((b) => !b.archived).slice(0, 8);
-      const acts = [];
-      all.forEach((t) => (t.activity || []).forEach((a) => acts.push({ a, t })));
-      all.forEach((t) => (t.comments || []).forEach((c) => acts.push({ a: { id: c.id, userId: c.authorId, text: 'commented on', at: c.createdAt }, t })));
-      acts.sort((x, y) => y.a.at - x.a.at);
+      const acts = HI ? HI.acts : [];
       const boardMeta = (b) => {
-        const n = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived);
-        const d = n.filter((t) => t.done).length;
-        return n.length + ' tasks · ' + d + ' done' + (b.visibility === 'private' ? ' · private' : '');
+        const c = this.boardCounts().get(b.id) || { n: 0, d: 0 };
+        return c.n + ' tasks · ' + c.d + ' done' + (b.visibility === 'private' ? ' · private' : '');
       };
       vals.home = {
         eyebrow: T.fmtWeekdayLong(S.demoDate) + ' · ' + ws.name,
@@ -2983,198 +3029,206 @@ export default class TaskeniApp extends React.Component {
       };
 
       const noDue = myTasks.filter((t) => !t.done && !t.dueDate);
-      /* Team overview: totals, per-board progress, per-person load. */
-      const DATA = ['var(--data-1)', 'var(--data-2)', 'var(--data-3)', 'var(--data-4)', 'var(--data-5)', 'var(--data-6)'];
-      const tasksOf = (bid) => Object.values(S.tasks).filter((t) => t.boardId === bid && !t.archived);
-      const allOpen = all.filter((t) => !t.done);
-      const allDone = all.filter((t) => t.done);
-      const allOverdue = allOpen.filter((t) => t.dueDate && t.dueDate < S.demoDate);
-      const allSoon = allOpen.filter((t) => t.dueDate && t.dueDate >= S.demoDate && t.dueDate <= T.addDays(S.demoDate, 7));
-      const avgOpen = boards.length ? allOpen.length / boards.length : 0;
-      const people = ws.memberIds.map((id) => {
-        const u = S.users[id] || {};
-        const mine = all.filter((t) => (t.assigneeIds || []).indexOf(id) >= 0);
-        const mOpen = mine.filter((t) => !t.done);
-        const mOver = mOpen.filter((t) => t.dueDate && t.dueDate < S.demoDate);
-        return { id, name: u.name || 'Someone', role: u.title || 'Member', color: u.color || 'gray', src: u.avatar || null, open: mOpen.length, done: mine.length - mOpen.length, overdue: mOver.length };
-      }).sort((a, b) => b.open - a.open);
-      const peopleMax = Math.max(1, ...people.map((p) => p.open + p.done));
-      const peakLoad = Math.max(1, ...people.map((p) => p.open));
-      vals.ov = {
-        subtitle: boards.length + (boards.length === 1 ? ' board' : ' boards') + ' · ' + ws.memberIds.length + ' people · as of ' + T.fmtLong(S.demoDate),
-        onBoards: () => this.go('/boards'),
-        onMembers: () => this.go('/members'),
-        bh: this.sortHeads('ovBS', ['name', 'pct', 'open', 'done', 'overdue']),
-        ph: this.sortHeads('ovPS', ['name', 'load', 'open', 'done', 'overdue']),
-        avgNote: 'Average ' + avgOpen.toFixed(1) + ' open per board',
-        loadNote: 'Who has the most overdue and open work',
-        comp: (() => {
-          const laterN = Math.max(0, allOpen.length - allOverdue.length - allSoon.length);
-          const total = all.length || 1;
-          const mk = (label, value, color, ink, numColor) => {
-            const pct = (value / total) * 100;
-            return {
-              label, value, color, ink, numColor,
-              pct: pct + '%',
-              pctLabel: Math.round(pct) + '%',
-              title: value + ' ' + label.toLowerCase(),
+      // Team overview and board rows are reused until the team data or their sort changes.
+      const ovKey = HI ? HI.key + '|' + JSON.stringify([ui.ovBS || null, ui.ovPS || null]) : '';
+      if (HI && this._ovCache && this._ovCache.key === ovKey) {
+        vals.ov = this._ovCache.ov; vals.bb = this._ovCache.bb;
+      } else {
+        /* Team overview: totals, per-board progress, per-person load (Home only; scoped boards). */
+        const tBoards = HI ? HI.boards : [];
+        const DATA = ['var(--data-1)', 'var(--data-2)', 'var(--data-3)', 'var(--data-4)', 'var(--data-5)', 'var(--data-6)'];
+        const tasksOf = (bid) => (HI ? HI.byBoard.get(bid) || [] : []);
+        const allOpen = all.filter((t) => !t.done);
+        const allDone = all.filter((t) => t.done);
+        const allOverdue = allOpen.filter((t) => t.dueDate && t.dueDate < S.demoDate);
+        const allSoon = allOpen.filter((t) => t.dueDate && t.dueDate >= S.demoDate && t.dueDate <= T.addDays(S.demoDate, 7));
+        const avgOpen = tBoards.length ? allOpen.length / tBoards.length : 0;
+        const people = (HI ? ws.memberIds : []).map((id) => {
+          const u = S.users[id] || {};
+          const mine = HI ? HI.byPerson.get(id) || [] : [];
+          const mOpen = mine.filter((t) => !t.done);
+          const mOver = mOpen.filter((t) => t.dueDate && t.dueDate < S.demoDate);
+          return { id, name: u.name || 'Someone', role: u.title || 'Member', color: u.color || 'gray', src: u.avatar || null, open: mOpen.length, done: mine.length - mOpen.length, overdue: mOver.length };
+        }).sort((a, b) => b.open - a.open);
+        const peopleMax = Math.max(1, ...people.map((p) => p.open + p.done));
+        const peakLoad = Math.max(1, ...people.map((p) => p.open));
+        vals.ov = {
+          subtitle: tBoards.length + (tBoards.length === 1 ? ' board' : ' boards') + ' · ' + ws.memberIds.length + ' people · as of ' + T.fmtLong(S.demoDate),
+          onBoards: () => this.go('/boards'),
+          onMembers: () => this.go('/members'),
+          bh: this.sortHeads('ovBS', ['name', 'pct', 'open', 'done', 'overdue']),
+          ph: this.sortHeads('ovPS', ['name', 'load', 'open', 'done', 'overdue']),
+          avgNote: 'Average ' + avgOpen.toFixed(1) + ' open per board',
+          loadNote: 'Who has the most overdue and open work',
+          comp: (() => {
+            const laterN = Math.max(0, allOpen.length - allOverdue.length - allSoon.length);
+            const total = all.length || 1;
+            const mk = (label, value, color, ink, numColor) => {
+              const pct = (value / total) * 100;
+              return {
+                label, value, color, ink, numColor,
+                pct: pct + '%',
+                pctLabel: Math.round(pct) + '%',
+                title: value + ' ' + label.toLowerCase(),
+              };
             };
-          };
-          const riskN = allOverdue.length + allSoon.length;
-          const boardOpen = boards.map((bd) => ({
-            id: bd.id, name: bd.name,
-            open: Object.values(S.tasks).filter((t) => t.boardId === bd.id && !t.archived && !t.done).length,
-          }));
-          const peak = Math.max(1, ...boardOpen.map((x) => x.open));
-          const toTicks = (segs, N) => { const tot = segs.reduce((a, b) => a + b[0], 0); const out = []; let acc = 0; if (tot) segs.forEach(([v, c, l]) => { acc += v; const upto = Math.round((acc / tot) * N); while (out.length < upto) out.push({ color: c, title: v + ' ' + l }); }); while (out.length < N) out.push({ color: 'var(--surface-sunken)', title: '' }); return out; };
-          return {
-            total: all.length,
-            totalUnit: 'tasks across ' + boards.length + (boards.length === 1 ? ' board' : ' boards'),
-            donePct: (all.length ? Math.round((allDone.length / all.length) * 100) : 0) + '%',
-            ticks: toTicks([[allDone.length, 'var(--leaf-500)', 'done'], [laterN, 'var(--state-info)', 'open'], [allSoon.length, 'var(--amber-500)', 'due soon'], [allOverdue.length, 'var(--state-danger)', 'overdue']], 200),
-            mineTicks: (() => { const mo = myTasks.filter((t) => !t.done).length; return toTicks([[overdue.length, 'var(--state-danger)', 'overdue'], [upcoming.length, 'var(--amber-500)', 'due soon'], [Math.max(0, mo - overdue.length - upcoming.length), 'var(--state-info)', 'later']], 100); })(),
-            segments: [
-              mk('Done', allDone.length, 'var(--leaf-500)', '#fff', 'var(--text-success)'),
-              mk('Open', laterN, 'var(--state-info)', '#fff', 'var(--text-info)'),
-              mk('Due soon', allSoon.length, 'var(--amber-500)', '#fff', 'var(--text-warning)'),
-              mk('Overdue', allOverdue.length, 'var(--state-danger)', '#fff', 'var(--text-danger)'),
-            ].filter((sg) => sg.value > 0),
-            avgValue: avgOpen.toFixed(1),
-            avgHint: boards.length ? 'Busiest: ' + boardOpen.slice().sort((x, y) => y.open - x.open)[0].name : 'No boards yet',
-            boardSpark: boardOpen.map((x) => ({
-              title: x.name + ' · ' + x.open + ' open',
-              h: Math.max(14, Math.round((x.open / peak) * 100)) + '%',
-              color: x.open >= avgOpen ? 'var(--accent-primary)' : 'var(--sage-300)',
-            })),
-            mineValue: myTasks.filter((t) => !t.done).length,
-            mineHint: overdue.length + ' overdue · ' + upcoming.length + ' due in 7 days',
-            mineSegments: (() => {
-              const mineOpen = myTasks.filter((t) => !t.done).length || 1;
-              const rest = Math.max(0, mineOpen - overdue.length - upcoming.length);
-              return [
-                { color: 'var(--state-danger)', width: (overdue.length / mineOpen) * 100 + '%', title: overdue.length + ' overdue' },
-                { color: 'var(--amber-500)', width: (upcoming.length / mineOpen) * 100 + '%', title: upcoming.length + ' due soon' },
-                { color: 'var(--state-info)', width: (rest / mineOpen) * 100 + '%', title: rest + ' later' },
-              ].filter((x) => parseFloat(x.width) > 0);
-            })(),
-            riskValue: riskN,
-            riskColor: allOverdue.length ? 'var(--text-danger)' : 'var(--text-primary)',
-            riskHint: allOverdue.length ? 'Oldest overdue ' + T.fmtShort(allOverdue.map((t) => t.dueDate).sort()[0]) : 'Nothing past its date',
-            riskDots: Array.from({ length: 100 }, (_, i) => {
-              const filled = Math.round((riskN / Math.max(1, allOpen.length)) * 100);
-              return { color: i < filled ? (i < Math.round((allOverdue.length / Math.max(1, allOpen.length)) * 100) ? 'var(--state-danger)' : 'var(--amber-500)') : 'var(--surface-sunken)' };
-            }),
-          };
-        })(),
-        kpis: [
-          { value: allOpen.length, unit: 'open', label: 'Open tasks', hint: 'Across ' + boards.length + ' boards', color: 'var(--text-primary)' },
-          { value: allDone.length, unit: 'done', label: 'Completed', hint: all.length ? Math.round((allDone.length / all.length) * 100) + '% of all tasks' : 'Nothing yet', color: 'var(--text-success)' },
-          { value: allOverdue.length, unit: 'late', label: 'Overdue', hint: allOverdue.length ? 'Oldest ' + T.fmtShort(allOverdue.map((t) => t.dueDate).sort()[0]) : 'Nothing past its date', color: allOverdue.length ? 'var(--text-danger)' : 'var(--text-primary)' },
-          { value: allSoon.length, unit: 'soon', label: 'Due in 7 days', hint: 'Through ' + T.fmtShort(T.addDays(S.demoDate, 7)), color: 'var(--text-primary)' },
-          { value: avgOpen.toFixed(1), unit: 'avg', label: 'Open per board', hint: boards.length + ' active boards', color: 'var(--text-primary)' },
-          { value: myTasks.filter((t) => !t.done).length, unit: 'yours', label: 'Assigned to you', hint: overdue.length + ' overdue · ' + upcoming.length + ' soon', color: 'var(--text-primary)' },
-        ],
-        boards: this.sortRows('ovBS', boards.map((b, i) => {
-          const ts = tasksOf(b.id);
-          const done = ts.filter((t) => t.done).length;
-          const op = ts.length - done;
-          const over = ts.filter((t) => !t.done && t.dueDate && t.dueDate < S.demoDate).length;
-          const pct = ts.length ? Math.round((done / ts.length) * 100) : 0;
-          return {
-            ctx: 'board:' + b.id, name: b.name, color: DATA[i % DATA.length],
-            open: op, done, overdue: over, pctN: pct,
-            pct: pct + '%', pctLabel: pct + '%',
-            totalLabel: ts.length + (ts.length === 1 ? ' task' : ' tasks'),
-            tileFlex: Math.max(1, ts.length) + ' 1 ' + (60 + Math.max(1, ts.length) * 12) + 'px',
-            tileH: ts.length >= 10 ? '132px' : '96px',
-            tileBg: !ts.length ? PALETTE.muted : over / ts.length > 0.4 ? PALETTE.coral : pct >= 35 ? PALETTE.green : over ? PALETTE.yellow : PALETTE.blue,
-            tileNote: over ? over + ' overdue · ' + op + ' open' : op + ' open',
-            tileTitle: b.name + ' · ' + (over ? over + ' overdue · ' : '') + op + ' open',
-            dots: [].concat(Array(done).fill(PALETTE.green), Array(Math.max(0, op - over)).fill(PALETTE.blue), Array(over).fill(PALETTE.coral)).map((c) => ({ c })),
-            overdueColor: over ? 'var(--text-danger)' : 'var(--text-tertiary)',
-            onOpen: () => this.go('/b/' + b.id),
-          };
-        })),
-        people: this.sortRows('ovPS', people.map((p) => ({
-          id: p.id, name: p.name, role: p.role, color: p.color, src: p.src, loadN: p.open + p.done,
-          first: p.name.split(' ')[0], total: p.open + p.done,
-          fOver: p.overdue + ' 1 0px', fOpen: Math.max(0, p.open - p.overdue) + ' 1 0px', fDone: p.done + ' 1 0px', fSpace: (peopleMax - p.open - p.done) + ' 1 0px',
-          open: p.open, done: p.done, overdue: p.overdue,
-          overdueColor: p.overdue ? 'var(--text-danger)' : 'var(--text-tertiary)',
-          segments: (() => {
-            const total = p.open + p.done;
-            if (!total) return [{ color: 'var(--surface-sunken)', width: '100%', title: 'Nothing assigned' }];
-            const onTrack = Math.max(0, p.open - p.overdue);
-            return [
-              { color: 'var(--state-danger)', width: (p.overdue / total) * 100 + '%', title: p.overdue + ' overdue' },
-              { color: 'var(--state-info)', width: (onTrack / total) * 100 + '%', title: onTrack + ' open' },
-              { color: 'var(--leaf-500)', width: (p.done / total) * 100 + '%', title: p.done + ' done' },
-            ].filter((sg) => parseFloat(sg.width) > 0);
+            const riskN = allOverdue.length + allSoon.length;
+            const boardOpen = tBoards.map((bd) => ({
+              id: bd.id, name: bd.name,
+              open: tasksOf(bd.id).filter((t) => !t.done).length,
+            }));
+            const peak = Math.max(1, ...boardOpen.map((x) => x.open));
+            const toTicks = (segs, N) => { const tot = segs.reduce((a, b) => a + b[0], 0); const out = []; let acc = 0; if (tot) segs.forEach(([v, c, l]) => { acc += v; const upto = Math.round((acc / tot) * N); while (out.length < upto) out.push({ color: c, title: v + ' ' + l }); }); while (out.length < N) out.push({ color: 'var(--surface-sunken)', title: '' }); return out; };
+            return {
+              total: all.length,
+              totalUnit: 'tasks across ' + tBoards.length + (tBoards.length === 1 ? ' board' : ' boards'),
+              donePct: (all.length ? Math.round((allDone.length / all.length) * 100) : 0) + '%',
+              ticks: toTicks([[allDone.length, 'var(--leaf-500)', 'done'], [laterN, 'var(--state-info)', 'open'], [allSoon.length, 'var(--amber-500)', 'due soon'], [allOverdue.length, 'var(--state-danger)', 'overdue']], 200),
+              mineTicks: (() => { const mo = myTasks.filter((t) => !t.done).length; return toTicks([[overdue.length, 'var(--state-danger)', 'overdue'], [upcoming.length, 'var(--amber-500)', 'due soon'], [Math.max(0, mo - overdue.length - upcoming.length), 'var(--state-info)', 'later']], 100); })(),
+              segments: [
+                mk('Done', allDone.length, 'var(--leaf-500)', '#fff', 'var(--text-success)'),
+                mk('Open', laterN, 'var(--state-info)', '#fff', 'var(--text-info)'),
+                mk('Due soon', allSoon.length, 'var(--amber-500)', '#fff', 'var(--text-warning)'),
+                mk('Overdue', allOverdue.length, 'var(--state-danger)', '#fff', 'var(--text-danger)'),
+              ].filter((sg) => sg.value > 0),
+              avgValue: avgOpen.toFixed(1),
+              avgHint: tBoards.length ? 'Busiest: ' + boardOpen.slice().sort((x, y) => y.open - x.open)[0].name : 'No boards yet',
+              boardSpark: boardOpen.map((x) => ({
+                title: x.name + ' · ' + x.open + ' open',
+                h: Math.max(14, Math.round((x.open / peak) * 100)) + '%',
+                color: x.open >= avgOpen ? 'var(--accent-primary)' : 'var(--sage-300)',
+              })),
+              mineValue: myTasks.filter((t) => !t.done).length,
+              mineHint: overdue.length + ' overdue · ' + upcoming.length + ' due in 7 days',
+              mineSegments: (() => {
+                const mineOpen = myTasks.filter((t) => !t.done).length || 1;
+                const rest = Math.max(0, mineOpen - overdue.length - upcoming.length);
+                return [
+                  { color: 'var(--state-danger)', width: (overdue.length / mineOpen) * 100 + '%', title: overdue.length + ' overdue' },
+                  { color: 'var(--amber-500)', width: (upcoming.length / mineOpen) * 100 + '%', title: upcoming.length + ' due soon' },
+                  { color: 'var(--state-info)', width: (rest / mineOpen) * 100 + '%', title: rest + ' later' },
+                ].filter((x) => parseFloat(x.width) > 0);
+              })(),
+              riskValue: riskN,
+              riskColor: allOverdue.length ? 'var(--text-danger)' : 'var(--text-primary)',
+              riskHint: allOverdue.length ? 'Oldest overdue ' + T.fmtShort(allOverdue.map((t) => t.dueDate).sort()[0]) : 'Nothing past its date',
+              riskDots: Array.from({ length: 100 }, (_, i) => {
+                const filled = Math.round((riskN / Math.max(1, allOpen.length)) * 100);
+                return { color: i < filled ? (i < Math.round((allOverdue.length / Math.max(1, allOpen.length)) * 100) ? 'var(--state-danger)' : 'var(--amber-500)') : 'var(--surface-sunken)' };
+              }),
+            };
           })(),
-          shareLabel: (p.open + p.done) ? Math.round((p.done / (p.open + p.done)) * 100) + '%' : '—',
-        }))),
-      };
-
-      /* Fourteen-day history per board: done, open, and overdue each as their own
-         sparkline, all drawn on one shared scale so boards compare directly. */
-      const SPAN = 14;
-      const days = Array.from({ length: SPAN }, (_, i) => T.addDays(S.demoDate, i - (SPAN - 1)));
-      const dayEnd = days.map((d) => T.fromISO(d).getTime() + 86399999);
-      const bbRows = boards.map((b) => {
-        const ts = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived);
-        const done = [], open = [], over = [];
-        for (let i = 0; i < SPAN; i++) {
-          let d = 0, o = 0, v = 0;
-          for (const t of ts) {
-            if ((t.createdAt || 0) > dayEnd[i]) continue;
-            const closed = t.done && (t.completedAt || t.updatedAt || 0) <= dayEnd[i];
-            if (closed) { d++; continue; }
-            o++;
-            if (t.dueDate && t.dueDate < days[i]) v++;
-          }
-          done.push(d); open.push(o); over.push(v);
-        }
-        return { b, done, open, over, total: ts.length };
-      });
-      const bbMax = Math.max(1, ...bbRows.flatMap((r) => r.done.concat(r.open, r.over)));
-      const CW = 76, CH = 30;
-      const spark = (vals2, color, numColor, label) => {
-        const pts = vals2.map((v, i) => [(i / (SPAN - 1)) * CW, CH - 1 - (v / bbMax) * (CH - 5)]);
-        const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
-        const e = pts[pts.length - 1];
-        return {
-          value: vals2[SPAN - 1], label, color, numColor,
-          line, area: line + ' L' + CW + ' ' + (CH - 1) + ' L0 ' + (CH - 1) + ' Z',
-          ex: +e[0].toFixed(1), ey: +e[1].toFixed(1),
+          kpis: [
+            { value: allOpen.length, unit: 'open', label: 'Open tasks', hint: 'Across ' + tBoards.length + ' boards', color: 'var(--text-primary)' },
+            { value: allDone.length, unit: 'done', label: 'Completed', hint: all.length ? Math.round((allDone.length / all.length) * 100) + '% of all tasks' : 'Nothing yet', color: 'var(--text-success)' },
+            { value: allOverdue.length, unit: 'late', label: 'Overdue', hint: allOverdue.length ? 'Oldest ' + T.fmtShort(allOverdue.map((t) => t.dueDate).sort()[0]) : 'Nothing past its date', color: allOverdue.length ? 'var(--text-danger)' : 'var(--text-primary)' },
+            { value: allSoon.length, unit: 'soon', label: 'Due in 7 days', hint: 'Through ' + T.fmtShort(T.addDays(S.demoDate, 7)), color: 'var(--text-primary)' },
+            { value: avgOpen.toFixed(1), unit: 'avg', label: 'Open per board', hint: tBoards.length + ' active boards', color: 'var(--text-primary)' },
+            { value: myTasks.filter((t) => !t.done).length, unit: 'yours', label: 'Assigned to you', hint: overdue.length + ' overdue · ' + upcoming.length + ' soon', color: 'var(--text-primary)' },
+          ],
+          boards: this.sortRows('ovBS', tBoards.map((b, i) => {
+            const ts = tasksOf(b.id);
+            const done = ts.filter((t) => t.done).length;
+            const op = ts.length - done;
+            const over = ts.filter((t) => !t.done && t.dueDate && t.dueDate < S.demoDate).length;
+            const pct = ts.length ? Math.round((done / ts.length) * 100) : 0;
+            return {
+              ctx: 'board:' + b.id, name: b.name, color: DATA[i % DATA.length],
+              open: op, done, overdue: over, pctN: pct,
+              pct: pct + '%', pctLabel: pct + '%',
+              totalLabel: ts.length + (ts.length === 1 ? ' task' : ' tasks'),
+              tileFlex: Math.max(1, ts.length) + ' 1 ' + (60 + Math.max(1, ts.length) * 12) + 'px',
+              tileH: ts.length >= 10 ? '132px' : '96px',
+              tileBg: !ts.length ? PALETTE.muted : over / ts.length > 0.4 ? PALETTE.coral : pct >= 35 ? PALETTE.green : over ? PALETTE.yellow : PALETTE.blue,
+              tileNote: over ? over + ' overdue · ' + op + ' open' : op + ' open',
+              tileTitle: b.name + ' · ' + (over ? over + ' overdue · ' : '') + op + ' open',
+              dots: [].concat(Array(done).fill(PALETTE.green), Array(Math.max(0, op - over)).fill(PALETTE.blue), Array(over).fill(PALETTE.coral)).map((c) => ({ c })),
+              overdueColor: over ? 'var(--text-danger)' : 'var(--text-tertiary)',
+              onOpen: () => this.go('/b/' + b.id),
+            };
+          })),
+          people: this.sortRows('ovPS', people.map((p) => ({
+            id: p.id, name: p.name, role: p.role, color: p.color, src: p.src, loadN: p.open + p.done,
+            first: p.name.split(' ')[0], total: p.open + p.done,
+            fOver: p.overdue + ' 1 0px', fOpen: Math.max(0, p.open - p.overdue) + ' 1 0px', fDone: p.done + ' 1 0px', fSpace: (peopleMax - p.open - p.done) + ' 1 0px',
+            open: p.open, done: p.done, overdue: p.overdue,
+            overdueColor: p.overdue ? 'var(--text-danger)' : 'var(--text-tertiary)',
+            segments: (() => {
+              const total = p.open + p.done;
+              if (!total) return [{ color: 'var(--surface-sunken)', width: '100%', title: 'Nothing assigned' }];
+              const onTrack = Math.max(0, p.open - p.overdue);
+              return [
+                { color: 'var(--state-danger)', width: (p.overdue / total) * 100 + '%', title: p.overdue + ' overdue' },
+                { color: 'var(--state-info)', width: (onTrack / total) * 100 + '%', title: onTrack + ' open' },
+                { color: 'var(--leaf-500)', width: (p.done / total) * 100 + '%', title: p.done + ' done' },
+              ].filter((sg) => parseFloat(sg.width) > 0);
+            })(),
+            shareLabel: (p.open + p.done) ? Math.round((p.done / (p.open + p.done)) * 100) + '%' : '—',
+          }))),
         };
-      };
-      const lastOf = (k) => bbRows.reduce((n, r) => n + r[k][SPAN - 1], 0);
-      vals.bb = {
-        subtitle: 'Done, open, and overdue over the last ' + SPAN + ' days · as of ' + T.fmtLong(S.demoDate),
-        rangeLabel: T.fmtShort(days[0]) + ' → ' + T.fmtShort(days[SPAN - 1]),
-        onBoards: () => this.go('/boards'),
-        empty: !bbRows.length,
-        legend: [
-          { label: 'Done', color: 'var(--leaf-500)', total: lastOf('done') },
-          { label: 'Open', color: 'var(--state-info)', total: lastOf('open') },
-          { label: 'Overdue', color: 'var(--state-danger)', total: lastOf('over') },
-        ],
-        boards: bbRows.map((r, i) => {
-          const d = r.done[SPAN - 1];
+
+        /* Fourteen-day history per board: done, open, and overdue each as their own
+           sparkline, all drawn on one shared scale so boards compare directly. */
+        const SPAN = 14;
+        const days = Array.from({ length: SPAN }, (_, i) => T.addDays(S.demoDate, i - (SPAN - 1)));
+        const dayEnd = days.map((d) => T.fromISO(d).getTime() + 86399999);
+        const bbRows = (HI ? HI.boards : []).map((b) => {
+          const ts = HI.byBoard.get(b.id) || [];
+          const done = [], open = [], over = [];
+          for (let i = 0; i < SPAN; i++) {
+            let d = 0, o = 0, v = 0;
+            for (const t of ts) {
+              if ((t.createdAt || 0) > dayEnd[i]) continue;
+              const closed = t.done && (t.completedAt || t.updatedAt || 0) <= dayEnd[i];
+              if (closed) { d++; continue; }
+              o++;
+              if (t.dueDate && t.dueDate < days[i]) v++;
+            }
+            done.push(d); open.push(o); over.push(v);
+          }
+          return { b, done, open, over, total: ts.length };
+        });
+        const bbMax = Math.max(1, ...bbRows.flatMap((r) => r.done.concat(r.open, r.over)));
+        const CW = 76, CH = 30;
+        const spark = (vals2, color, numColor, label) => {
+          const pts = vals2.map((v, i) => [(i / (SPAN - 1)) * CW, CH - 1 - (v / bbMax) * (CH - 5)]);
+          const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+          const e = pts[pts.length - 1];
           return {
-            rowBorder: i < bbRows.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-            id: r.b.id, ctx: 'board:' + r.b.id, name: r.b.name,
-            total: r.total + (r.total === 1 ? ' task' : ' tasks'),
-            pctLabel: (r.total ? Math.round((d / r.total) * 100) : 0) + '%',
-            onOpen: () => this.go('/b/' + r.b.id),
-            charts: [
-              spark(r.done, 'var(--leaf-500)', 'var(--text-success)', 'done'),
-              spark(r.open, 'var(--state-info)', 'var(--text-info)', 'open'),
-              spark(r.over, 'var(--state-danger)', r.over[SPAN - 1] ? 'var(--text-danger)' : 'var(--text-tertiary)', 'overdue'),
-            ],
+            value: vals2[SPAN - 1], label, color, numColor,
+            line, area: line + ' L' + CW + ' ' + (CH - 1) + ' L0 ' + (CH - 1) + ' Z',
+            ex: +e[0].toFixed(1), ey: +e[1].toFixed(1),
           };
-        }),
-      };
+        };
+        const lastOf = (k) => bbRows.reduce((n, r) => n + r[k][SPAN - 1], 0);
+        vals.bb = {
+          subtitle: 'Done, open, and overdue over the last ' + SPAN + ' days · as of ' + T.fmtLong(S.demoDate),
+          rangeLabel: T.fmtShort(days[0]) + ' → ' + T.fmtShort(days[SPAN - 1]),
+          onBoards: () => this.go('/boards'),
+          empty: !bbRows.length,
+          legend: [
+            { label: 'Done', color: 'var(--leaf-500)', total: lastOf('done') },
+            { label: 'Open', color: 'var(--state-info)', total: lastOf('open') },
+            { label: 'Overdue', color: 'var(--state-danger)', total: lastOf('over') },
+          ],
+          boards: bbRows.map((r, i) => {
+            const d = r.done[SPAN - 1];
+            return {
+              rowBorder: i < bbRows.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+              id: r.b.id, ctx: 'board:' + r.b.id, name: r.b.name,
+              total: r.total + (r.total === 1 ? ' task' : ' tasks'),
+              pctLabel: (r.total ? Math.round((d / r.total) * 100) : 0) + '%',
+              onOpen: () => this.go('/b/' + r.b.id),
+              charts: [
+                spark(r.done, 'var(--leaf-500)', 'var(--text-success)', 'done'),
+                spark(r.open, 'var(--state-info)', 'var(--text-info)', 'open'),
+                spark(r.over, 'var(--state-danger)', r.over[SPAN - 1] ? 'var(--text-danger)' : 'var(--text-tertiary)', 'overdue'),
+              ],
+            };
+          }),
+        };
+        if (HI) this._ovCache = { key: ovKey, ov: vals.ov, bb: vals.bb };
+      }
 
       const dueTab = ui.dueTab || 'all';
       const dueGroupDefs = [
@@ -3250,32 +3304,36 @@ export default class TaskeniApp extends React.Component {
         });
       }
 
-      /* boards directory */
-      const dq = (ui.boardsQ || '').trim().toLowerCase();
-      const filter = ui.boardsFilter || 'active';
-      let dirBoards = boards.filter((b) => (dq ? b.name.toLowerCase().indexOf(dq) >= 0 || (b.description || '').toLowerCase().indexOf(dq) >= 0 : true));
-      if (filter === 'active') dirBoards = dirBoards.filter((b) => !b.archived);
-      if (filter === 'archived') dirBoards = dirBoards.filter((b) => b.archived);
-      vals.dir = {
-        filters: [{ value: 'active', label: 'Active' }, { value: 'archived', label: 'Archived' }],
-        onFilter: (v) => this.setUI({ boardsFilter: v }),
-        onQuery: (v) => this.setUI({ boardsQ: v }),
-        onClearQuery: () => this.setUI({ boardsQ: '' }),
-        onNew: () => this.openNewBoard(),
-        empty: dirBoards.length === 0,
-        emptyTitle: dq ? 'No boards match "' + ui.boardsQ + '"' : filter === 'archived' ? 'No archived boards' : 'No boards yet',
-        emptyBody: dq ? 'Try a shorter search, or clear it to see everything you can access.' : filter === 'archived' ? 'Archived boards keep their tasks and can be restored at any time.' : 'A board holds lists, and lists hold tasks. Create one to get started.',
-        emptyAction: dq ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsQ: '' }) }, 'Clear search') : filter === 'archived' ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsFilter: 'active' }) }, 'Show active boards') : this.el('Button', { variant: 'primary', iconLeft: 'plus', onClick: () => this.openNewBoard() }, 'New board'),
-        boards: dirBoards.map((b) => ({
-          id: b.id, ctx: 'board:' + b.id, name: b.name, description: b.description || 'No description yet.',
-          icon: b.icon || 'columns-3', isPrivate: b.visibility === 'private', archived: b.archived,
-          meta: boardMeta(b),
-          members: b.memberIds.map((id) => this.member(id)).filter(Boolean),
-          onOpen: () => this.go('/b/' + b.id),
-          menuTrigger: this.el('IconButton', { icon: 'ellipsis', label: 'Board actions for ' + b.name, variant: 'subtle', size: 'sm' }),
-          menu: this.boardItemMenu(b),
-        })),
-      };
+      /* boards directory (All boards page only) */
+      if (r.name === 'boards') {
+        const dq = (ui.boardsQ || '').trim().toLowerCase();
+        const filter = ui.boardsFilter || 'active';
+        let dirBoards = boards.filter((b) => (dq ? b.name.toLowerCase().indexOf(dq) >= 0 || (b.description || '').toLowerCase().indexOf(dq) >= 0 : true));
+        if (filter === 'active') dirBoards = dirBoards.filter((b) => !b.archived);
+        if (filter === 'archived') dirBoards = dirBoards.filter((b) => b.archived);
+        vals.dir = {
+          filters: [{ value: 'active', label: 'Active' }, { value: 'archived', label: 'Archived' }],
+          onFilter: (v) => this.setUI({ boardsFilter: v }),
+          onQuery: (v) => this.setUI({ boardsQ: v }),
+          onClearQuery: () => this.setUI({ boardsQ: '' }),
+          onNew: () => this.openNewBoard(),
+          empty: dirBoards.length === 0,
+          emptyTitle: dq ? 'No boards match "' + ui.boardsQ + '"' : filter === 'archived' ? 'No archived boards' : 'No boards yet',
+          emptyBody: dq ? 'Try a shorter search, or clear it to see everything you can access.' : filter === 'archived' ? 'Archived boards keep their tasks and can be restored at any time.' : 'A board holds lists, and lists hold tasks. Create one to get started.',
+          emptyAction: dq ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsQ: '' }) }, 'Clear search') : filter === 'archived' ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsFilter: 'active' }) }, 'Show active boards') : this.el('Button', { variant: 'primary', iconLeft: 'plus', onClick: () => this.openNewBoard() }, 'New board'),
+          boards: dirBoards.map((b) => ({
+            id: b.id, ctx: 'board:' + b.id, name: b.name, description: b.description || 'No description yet.',
+            icon: b.icon || 'columns-3', isPrivate: b.visibility === 'private', archived: b.archived,
+            meta: boardMeta(b),
+            members: b.memberIds.map((id) => this.member(id)).filter(Boolean),
+            onOpen: () => this.go('/b/' + b.id),
+            menuTrigger: this.el('IconButton', { icon: 'ellipsis', label: 'Board actions for ' + b.name, variant: 'subtle', size: 'sm' }),
+            menu: this.boardItemMenu(b),
+          })),
+        };
+      } else {
+        vals.dir = { filters: [], boards: [], empty: true };
+      }
 
       vals.board = canSee && board ? this.boardVM() : null;
       if (!vals.board) vals.board = { lists: [], groups: [], views: [], activeFilters: [], members: [], memberOptions: [], labelOptions: [], filterAssignees: [], filterLabels: [], filterPriority: [] };

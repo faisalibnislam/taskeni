@@ -6,7 +6,7 @@
  *     week's due work, overall and per board, beside each board's last 14 days. Every number opens
  *     the tasks behind it. Keni AI can add a one-paragraph summary.
  */
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
@@ -15,6 +15,20 @@ import { errorText } from '../ui';
 
 const card = { padding: '18px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' };
 const h2 = { margin: 0, font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)' };
+
+/* Team analytics read the controller's cached Home index (tasks by board and by person, scoped to
+   the boards picked in the analytics filter) and keep their own results on it, so a number is
+   worked out once per data change, not on every render. */
+// The cards only depend on the team data, so they skip redraws until it changes (the controller
+// redraws the whole app on any UI change, such as switching a tab in Your tasks).
+const sameData = (a, b) => !!a.v && !!b.v && a.v.ctrl === b.v.ctrl && a.v.homeKey && a.v.homeKey === b.v.homeKey;
+
+function cached(app, name, compute) {
+  const idx = app.homeIdx();
+  const memo = idx.memo || (idx.memo = {});
+  if (!(name in memo)) memo[name] = compute(idx);
+  return memo[name];
+}
 
 /* The task list behind any number on Home. Each row reads like a task card in a line: its title
    (opens the task), its key and board, then when it's due (in words, coloured
@@ -188,13 +202,11 @@ function BoardsCard({ app, ai, bb }) {
   const [open, setOpen] = useState(null);
   const [prose, setProse] = useState(null);
   const [busy, setBusy] = useState(false);
-  const tasks = app.T.visibleTasks(S, me);
-  const firstListIds = new Set(Object.values(S.boards).map((b) => b.listOrder[0]).filter(Boolean));
-  const r = weeklyReview(tasks, { today: S.demoDate, firstListIds });
+  const r = cached(app, 'weekly', (idx) => weeklyReview(idx.all, { today: S.demoDate, firstListIds: new Set(Object.values(S.boards).map((b) => b.listOrder[0]).filter(Boolean)) }));
   const fmt = (iso) => app.T.fmtShort(iso);
   const show = (title, list) => setOpen({ title, tasks: list });
   const byBoard = new Map(r.byBoard.map((w) => [w.boardId, w]));
-  const health = new Map(boardHealth(app).map((h) => [h.b.id, h]));
+  const health = cached(app, 'healthMap', () => new Map(boardHealth(app).map((h) => [h.b.id, h])));
   const rows = bb.boards || [];
   const facts = () => {
     const lines = [`Week ${fmt(r.from)}–${fmt(r.to)}. Done: ${r.done.length}. Overdue: ${r.slipped.length}. Started: ${r.started.length}. Created: ${r.created.length}. Due next week: ${r.next.length}.`];
@@ -211,6 +223,9 @@ function BoardsCard({ app, ai, bb }) {
     finally { setBusy(false); }
   };
   const scrolls = rows.length > 3;
+  const [allBoards, setAllBoards] = useState(false);
+  const boardRow = (b) => <BoardRow key={b.id || b.ctx} b={b} week={byBoard.get(b.id)} health={health.get(b.id)} show={show} />;
+  const rank = (b) => { const h = health.get(b.id); return h ? HEALTH[h.status].rank : 3; };
   return (
     <section style={card} aria-label="Every board at a glance">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -232,9 +247,19 @@ function BoardsCard({ app, ai, bb }) {
       ) : (
         <div className="tkscroll" tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Boards, ' + rows.length + ' in all' : undefined}
           style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14, maxHeight: scrolls ? 3 * 104 + 3 * 12 + 30 : undefined, overflowY: scrolls ? 'auto' : undefined, paddingBottom: scrolls ? 18 : 0, marginBottom: scrolls ? -18 : 0 }}>
-          {rows.map((b) => <BoardRow key={b.id || b.ctx} b={b} week={byBoard.get(b.id)} health={health.get(b.id)} show={show} />)}
+          {rows.slice(0, 12).map(boardRow)}
         </div>
       )}
+      {rows.length > 12 ? <div style={{ marginTop: scrolls ? 26 : 8 }}><ViewAll count={rows.length} noun="boards" onClick={() => setAllBoards(true)} /></div> : null}
+      {allBoards ? (
+        <PagedListDialog title="Every board at a glance" description={rows.length.toLocaleString() + ' boards · this week and the last 14 days'} noun="boards" width={820}
+          items={rows} textOf={(b) => b.name} renderRow={boardRow} onClose={() => setAllBoards(false)}
+          sorts={[
+            { value: 'risk', label: 'Needs help first', cmp: (a, b) => rank(a) - rank(b) || ((health.get(a.id) || {}).score || 0) - ((health.get(b.id) || {}).score || 0) },
+            { value: 'open', label: 'Most open', cmp: (a, b) => ((health.get(b.id) || {}).open || 0) - ((health.get(a.id) || {}).open || 0) },
+            { value: 'name', label: 'Name', cmp: (a, b) => a.name.localeCompare(b.name) },
+          ]} />
+      ) : null}
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
     </section>
   );
@@ -284,7 +309,7 @@ function CatchUpResult({ app, cu }) {
   );
 }
 
-export function HomeExtras({ v }) {
+function HomeExtrasCard({ v }) {
   const app = v && v.ctrl;
   const wsId = app && app.S.currentWorkspaceId;
   const [hour] = useState(() => Math.floor(Date.now() / 3600e3) * 3600e3);
@@ -292,7 +317,65 @@ export function HomeExtras({ v }) {
   if (!app) return null;
   const aiOn = !!(ai && ai.configured && ai.enabled);
   return (
-    <BoardsCard app={app} ai={aiOn} bb={(v && v.bb) || { boards: [] }} />
+    <>
+      <ScopeBar app={app} />
+      <BoardsCard app={app} ai={aiOn} bb={(v && v.bb) || { boards: [] }} />
+    </>
+  );
+}
+
+/* Which boards the team analytics cover (every card below At a glance and Your tasks). A
+   searchable checklist, so it works with hundreds of boards; nothing picked means all boards. */
+function ScopeBar({ app }) {
+  const S = app.S;
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const boards = app.T.visibleBoards(S, S.session.userId).filter((b) => !b.archived);
+  const picked = (app.state.ui.homeScope || []).filter((id) => S.boards[id]);
+  const on = new Set(picked);
+  const set = (ids) => app.setUI({ homeScope: ids });
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const match = boards.filter((b) => words.every((w) => b.name.toLowerCase().includes(w)));
+  const shown = match.slice(0, 80);
+  const label = !picked.length ? 'All boards' : picked.length === 1 ? (S.boards[picked[0]] || {}).name : picked.length + ' boards';
+  const trigger = (
+    <button type="button" aria-haspopup="dialog" aria-expanded={open}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, maxWidth: 280, padding: '0 10px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-xs)', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-primary)', cursor: 'pointer' }}>
+      <DS.Icon name="columns-3" size={14} color="var(--text-tertiary)" />
+      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+      <DS.Icon name="chevron-down" size={14} color="var(--text-tertiary)" />
+    </button>
+  );
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '2px 4px' }}>
+      <span style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', color: 'var(--text-secondary)' }}>Team analytics</span>
+      <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>for</span>
+      <DS.Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(''); }} width={320} align="start" trigger={trigger}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <DS.SearchField value={q} placeholder={'Search ' + boards.length.toLocaleString() + ' boards'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} />
+          <div style={{ display: 'flex', gap: 6 }}>
+            <DS.Button variant="subtle" size="sm" onClick={() => set([])} disabled={!picked.length}>All boards</DS.Button>
+            {words.length && match.length ? <DS.Button variant="subtle" size="sm" onClick={() => set([...new Set(picked.concat(match.map((b) => b.id)))])}>Add {match.length} shown</DS.Button> : null}
+          </div>
+          <div className="tkscroll" role="listbox" aria-multiselectable="true" style={{ display: 'flex', flexDirection: 'column', maxHeight: 260, overflowY: 'auto', margin: '0 -6px' }}>
+            {shown.map((b) => (
+              <label key={b.id} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px', borderRadius: 'var(--radius-md)', cursor: 'pointer', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
+                <DS.Checkbox size="sm" checked={on.has(b.id)} onChange={() => set(on.has(b.id) ? picked.filter((x) => x !== b.id) : picked.concat([b.id]))} />
+                <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
+              </label>
+            ))}
+            {!match.length ? <span style={{ padding: 6, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No board matches.</span> : null}
+            {match.length > shown.length ? <span style={{ padding: 6, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{match.length - shown.length} more — type to narrow down.</span> : null}
+          </div>
+        </div>
+      </DS.Popover>
+      {picked.length ? (
+        <>
+          <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{picked.length} of {boards.length.toLocaleString()} boards</span>
+          <DS.Button variant="subtle" size="sm" iconLeft="x" onClick={() => set([])}>Clear</DS.Button>
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -311,86 +394,151 @@ const SEG = [
   ['done', 'var(--state-success)', 'done'],
 ];
 
-export function PeopleLoad({ v }) {
+/* A long list in a dialog: search, sort, and 25 rows at a time with "Show more", so it stays quick
+   for hundreds or thousands of entries. Cards on Home show only their top few and link here. */
+function PagedListDialog({ title, description, items, textOf, sorts, renderRow, onClose, width = 680, noun = 'items' }) {
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState(sorts && sorts.length ? sorts[0].value : null);
+  const [limit, setLimit] = useState(25);
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const cmp = sorts && sorts.find((x) => x.value === sort);
+  const list = items.filter((it) => { if (!words.length) return true; const hay = textOf(it).toLowerCase(); return words.every((w) => hay.includes(w)); });
+  if (cmp) list.sort(cmp.cmp);
+  return (
+    <DS.Dialog open title={title} description={description} width={width} onClose={onClose}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <DS.SearchField value={q} placeholder={'Search ' + items.length + ' ' + noun} onChange={(e) => { setQ(e.target.value); setLimit(25); }} onClear={() => { setQ(''); setLimit(25); }} style={{ maxWidth: 'none' }} />
+        </div>
+        {sorts && sorts.length > 1 ? (
+          <div style={{ width: 170, flex: '0 0 auto' }}>
+            <DS.Select value={sort} options={sorts.map((x) => ({ value: x.value, label: x.label }))} onChange={(val) => { setSort(val); setLimit(25); }} />
+          </div>
+        ) : null}
+      </div>
+      <span style={{ display: 'block', marginBottom: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
+        {list.length ? 'Showing ' + Math.min(limit, list.length).toLocaleString() + ' of ' + list.length.toLocaleString() + (words.length ? ' matching' : '') : 'Nothing matches “' + q.trim() + '”.'}
+      </span>
+      <div className="tkscroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '58vh', overflowY: 'auto', margin: '0 -6px', padding: '0 6px 4px' }}>
+        {list.slice(0, limit).map(renderRow)}
+        {list.length > limit ? (
+          <span style={{ display: 'flex', justifyContent: 'center', padding: '6px 0' }}>
+            <DS.Button variant="secondary" size="sm" onClick={() => setLimit(limit + 25)}>Show {Math.min(25, list.length - limit)} more</DS.Button>
+          </span>
+        ) : null}
+      </div>
+    </DS.Dialog>
+  );
+}
+
+function ViewAll({ count, noun, onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="tkhr"
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', height: 34, marginTop: 8, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+      View all {count.toLocaleString()} {noun}<DS.Icon name="arrow-right" size={14} />
+    </button>
+  );
+}
+
+const PERSON_SORTS = [
+  { value: 'overdue', label: 'Most overdue', cmp: (a, b) => b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name) },
+  { value: 'open', label: 'Most open', cmp: (a, b) => b.open - a.open || b.overdue - a.overdue },
+  { value: 'done', label: 'Most done', cmp: (a, b) => b.done - a.done || a.name.localeCompare(b.name) },
+  { value: 'name', label: 'Name', cmp: (a, b) => a.name.localeCompare(b.name) },
+];
+
+function PersonCard({ p, max, tag, teamAvg, onOpen }) {
+  const parts = { overdue: p.overdue, onTrack: Math.max(0, p.open - p.overdue), done: p.done };
+  const total = p.open + p.done;
+  const open = onOpen ? () => onOpen(p) : null;
+  return (
+    <div role={open ? 'button' : undefined} tabIndex={open ? 0 : undefined} title={open ? 'Open ' + p.name + '\'s scorecard' : undefined} className={open ? 'tkhb' : undefined}
+      onClick={open || undefined} onKeyDown={open ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } : undefined}
+      style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: '0 0 auto', padding: '12px 14px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: open ? 'pointer' : 'default' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <DS.Avatar name={p.name} src={p.src} color={p.color} size="md" />
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+          {p.role ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.role}</span> : null}
+        </span>
+        {tag ? <span title={'Team average is ' + (Math.round(teamAvg * 10) / 10) + ' open'} style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: tag[2], color: tag[1], font: 'var(--type-label-sm)' }}>{tag[0]}</span> : null}
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 5, flex: '0 0 auto' }}>
+          <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: 'var(--text-primary)' }}>{p.open}</span>
+          <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>open</span>
+        </span>
+      </span>
+      <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden', background: 'var(--surface-page)' }}>
+        {total ? SEG.map(([k, color]) => (parts[k] ? <span key={k} style={{ width: (parts[k] / max) * 100 + '%', background: color, borderRadius: 2 }} /> : null)) : null}
+      </span>
+      <span style={{ display: 'flex', gap: 14, flexWrap: 'wrap', font: 'var(--type-meta)', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
+        {SEG.map(([k, color, label]) => (
+          <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: color }} />
+            <b style={{ fontWeight: 'var(--weight-medium)', color: k === 'overdue' && parts[k] ? 'var(--text-danger)' : 'var(--text-primary)' }}>{parts[k]}</b>{label}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/* Who may open whose scorecard: owners and admins see everyone's; everyone else only their own. */
+function canSeeScorecard(app, uid) {
+  if (!app) return false;
+  const me = app.S.session.userId;
+  const role = app.T.roleOf(app.S, me);
+  return uid === me || role === 'owner' || role === 'admin';
+}
+
+function PeopleLoadCard({ v }) {
   const app = v && v.ctrl;
   const [q, setQ] = useState('');
   const [sort, setSort] = useState('overdue');
   const [open, setOpen] = useState(null);
   const [person, setPerson] = useState(null);
-  const all = (v && v.ov && v.ov.people) || [];
+  const [all, setAllOpen] = useState(false);
+  const people = (v && v.ov && v.ov.people) || [];
   // Load against the team average: "High load" at 1.5x or more, "Has room" at half or less.
-  const teamAvg = all.length ? all.reduce((n, p) => n + p.open, 0) / all.length : 0;
+  const teamAvg = people.length ? people.reduce((n, p) => n + p.open, 0) / people.length : 0;
   const loadTag = (p) => (p.open >= teamAvg * 1.5 && p.open - teamAvg >= 3 ? ['High load', 'var(--text-danger)', 'var(--surface-danger-subtle)']
     : p.open <= teamAvg * 0.5 && teamAvg - p.open >= 2 ? ['Has room', 'var(--text-success)', 'var(--surface-success-subtle)'] : null);
-  const unassigned = app ? app.T.visibleTasks(app.S, app.S.session.userId).filter((t) => !t.archived && !t.done && !(t.assigneeIds || []).length) : [];
-  const needle = q.trim().toLowerCase();
-  const words = needle.split(/\s+/).filter(Boolean);
-  const list = all
-    .filter((p) => { const hay = (p.name + ' ' + (p.role || '')).toLowerCase(); return words.every((w) => hay.includes(w)); })
-    .slice()
-    .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name)
-      : sort === 'open' ? b.open - a.open || b.overdue - a.overdue
-      : sort === 'done' ? b.done - a.done || a.name.localeCompare(b.name)
-      : b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name)));
-  const max = Math.max(1, ...all.map((p) => p.open + p.done));
-  const scrolls = list.length > 4;
+  const unassigned = app ? cached(app, 'unassigned', (idx) => idx.all.filter((t) => !t.done && !(t.assigneeIds || []).length)) : [];
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const cmp = (PERSON_SORTS.find((x) => x.value === sort) || PERSON_SORTS[0]).cmp;
+  const list = people.filter((p) => { const hay = (p.name + ' ' + (p.role || '')).toLowerCase(); return words.every((w) => hay.includes(w)); }).sort(cmp);
+  const max = Math.max(1, ...people.map((p) => p.open + p.done));
+  const openCard = (p) => app && app.S.users[p.id] && setPerson(app.S.users[p.id]);
+  const card = (p) => <PersonCard key={p.id || p.name} p={p} max={max} tag={loadTag(p)} teamAvg={teamAvg} onOpen={canSeeScorecard(app, p.id) ? openCard : null} />;
+  const TOP = 5;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, paddingBottom: scrolls ? 0 : 20 }}>
-      {all.length ? (
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, paddingBottom: 20 }}>
+      {people.length ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <DS.SearchField value={q} placeholder={'Search ' + all.length + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} />
+            <DS.SearchField value={q} placeholder={'Search ' + people.length.toLocaleString() + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} />
           </div>
           <div style={{ width: 160, flex: '0 0 auto' }}>
             <DS.Select value={sort} options={LOAD_SORTS} onChange={setSort} />
           </div>
         </div>
       ) : null}
-      {needle ? <span style={{ marginBottom: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{list.length} of {all.length} people</span> : null}
-      {unassigned.length && !needle ? (
+      {words.length ? <span style={{ marginBottom: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{list.length.toLocaleString()} of {people.length.toLocaleString()} people</span> : null}
+      {unassigned.length && !words.length ? (
         <button type="button" onClick={() => setOpen(true)} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 8px', padding: '8px 10px', border: '1px dashed var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'transparent', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textAlign: 'left', cursor: 'pointer' }}>
           <DS.Icon name="user" size={14} color="var(--text-tertiary)" />
-          <span style={{ flex: 1 }}><b style={{ fontWeight: 'var(--weight-medium)', color: 'var(--text-primary)' }}>{unassigned.length}</b> open {unassigned.length === 1 ? 'task has' : 'tasks have'} no one assigned</span>
+          <span style={{ flex: 1 }}><b style={{ fontWeight: 'var(--weight-medium)', color: 'var(--text-primary)' }}>{unassigned.length.toLocaleString()}</b> open {unassigned.length === 1 ? 'task has' : 'tasks have'} no one assigned</span>
           <DS.Icon name="arrow-right" size={14} color="var(--text-tertiary)" />
         </button>
       ) : null}
-      <div className="tkscroll" tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'People, ' + list.length + ' in all' : undefined}
-        style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: scrolls ? 4 * 92 + 3 * 8 + 30 + 20 : undefined, overflowY: scrolls ? 'auto' : undefined, paddingBottom: scrolls ? 20 : 0 }}>
-        {list.map((p) => {
-          const parts = { overdue: p.overdue, onTrack: Math.max(0, p.open - p.overdue), done: p.done };
-          const total = p.open + p.done;
-          return (
-            <div key={p.id || p.name} role="button" tabIndex={0} title={'Open ' + p.name + '\'s scorecard'} className="tkhb"
-              onClick={() => app && app.S.users[p.id] && setPerson(app.S.users[p.id])} onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && app && app.S.users[p.id]) { e.preventDefault(); setPerson(app.S.users[p.id]); } }}
-              style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: '0 0 auto', padding: '12px 14px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: 'pointer' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                <DS.Avatar name={p.name} src={p.src} color={p.color} size="md" />
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
-                  {p.role ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.role}</span> : null}
-                </span>
-                {loadTag(p) ? <span title={'Team average is ' + (Math.round(teamAvg * 10) / 10) + ' open'} style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: loadTag(p)[2], color: loadTag(p)[1], font: 'var(--type-label-sm)' }}>{loadTag(p)[0]}</span> : null}
-                <span style={{ display: 'flex', alignItems: 'baseline', gap: 5, flex: '0 0 auto' }}>
-                  <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: 'var(--text-primary)' }}>{p.open}</span>
-                  <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>open</span>
-                </span>
-              </span>
-              <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden', background: 'var(--surface-page)' }}>
-                {total ? SEG.map(([k, color]) => (parts[k] ? <span key={k} style={{ width: (parts[k] / max) * 100 + '%', background: color, borderRadius: 2 }} /> : null)) : null}
-              </span>
-              <span style={{ display: 'flex', gap: 14, flexWrap: 'wrap', font: 'var(--type-meta)', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
-                {SEG.map(([k, color, label]) => (
-                  <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 2, background: color }} />
-                    <b style={{ fontWeight: 'var(--weight-medium)', color: k === 'overdue' && parts[k] ? 'var(--text-danger)' : 'var(--text-primary)' }}>{parts[k]}</b>{label}
-                  </span>
-                ))}
-              </span>
-            </div>
-          );
-        })}
-        {!list.length ? <p style={{ margin: '10px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{all.length ? 'No one matches “' + q.trim() + '”.' : 'No one on this workspace yet.'}</p> : null}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {list.slice(0, TOP).map(card)}
+        {!list.length ? <p style={{ margin: '10px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{people.length ? 'No one matches “' + q.trim() + '”.' : 'No one on this workspace yet.'}</p> : null}
       </div>
+      {list.length > TOP ? <ViewAll count={list.length} noun={words.length ? 'matches' : 'people'} onClick={() => setAllOpen(true)} /> : null}
+      {all ? (
+        <PagedListDialog title="By person" description={people.length.toLocaleString() + ' people · ' + (unassigned.length ? unassigned.length.toLocaleString() + ' open tasks unassigned' : 'every open task has someone')} noun="people"
+          items={people} textOf={(p) => p.name + ' ' + (p.role || '')} sorts={PERSON_SORTS} renderRow={card} onClose={() => setAllOpen(false)} />
+      ) : null}
       {open && app ? <TaskListDialog app={app} title="Open with no one assigned" tasks={unassigned} onClose={() => setOpen(null)} /> : null}
       {person && app ? <PersonScorecard app={app} user={person} onClose={() => setPerson(null)} /> : null}
     </div>
@@ -435,12 +583,12 @@ function BreakdownTile({ title, value, valueInk, caption, bar, rows, onOpen }) {
   );
 }
 
-export function TeamBreakdown({ v }) {
+function TeamBreakdownCard({ v }) {
   const app = v && v.ctrl;
   const [open, setOpen] = useState(null);
   if (!app) return null;
   const S = app.S, T = app.T, today = S.demoDate;
-  const all = T.visibleTasks(S, S.session.userId).filter((t) => !t.archived);
+  const all = app.homeIdx().all;
   const live = all.filter((t) => !t.done);
   const in7 = T.addDays(today, 7);
   const show = (title, tasks) => setOpen({ title, tasks });
@@ -496,9 +644,9 @@ function boardHealth(app) {
   const S = app.S, T = app.T, today = S.demoDate;
   const me = S.session.userId;
   const since = new Date(T.addDays(today, -13) + 'T00:00:00').getTime();
-  const tasks = T.visibleTasks(S, me).filter((t) => !t.archived);
-  return T.visibleBoards(S, me).filter((b) => !b.archived).map((b) => {
-    const all = tasks.filter((t) => t.boardId === b.id);
+  const idx = app.homeIdx();
+  return idx.boards.map((b) => {
+    const all = idx.byBoard.get(b.id) || [];
     const open = all.filter((t) => !t.done);
     const overdue = open.filter((t) => t.dueDate && t.dueDate < today);
     const doneRecent = all.filter((t) => t.done && (t.completedAt || 0) >= since);
@@ -615,15 +763,16 @@ function InsightRow({ left, right, sub, onClick, title }) {
   );
 }
 
-export function TeamInsights({ v }) {
+function TeamInsightsCard({ v }) {
   const app = v && v.ctrl;
   const [open, setOpen] = useState(null);
   const [onTimeBy, setOnTimeBy] = useState('board');
+  const [rateList, setRateList] = useState(false);
   if (!app) return null;
   const S = app.S, T = app.T, today = S.demoDate;
   const me = S.session.userId;
   const ws = S.workspaces[S.currentWorkspaceId] || { memberIds: [] };
-  const tasks = T.visibleTasks(S, me).filter((t) => !t.archived);
+  const tasks = app.homeIdx().all;
   const live = tasks.filter((t) => !t.done);
   const end = new Date(today + 'T23:59:59').getTime();
   const show = (title, list) => setOpen({ title, tasks: list });
@@ -664,10 +813,21 @@ export function TeamInsights({ v }) {
   const groupKey = onTimeBy === 'board' ? (t) => [t.boardId] : (t) => (t.assigneeIds || []);
   const groups = new Map();
   for (const t of cur) for (const k of groupKey(t)) { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
-  const rateRows = [...groups.entries()]
+  const rateAll = [...groups.entries()]
     .map(([k, xs]) => ({ k, xs, r: rate(xs), name: onTimeBy === 'board' ? boardName(k) : (S.users[k] || {}).name || 'Someone' }))
-    .sort((a, b) => a.r - b.r || b.xs.length - a.xs.length).slice(0, 4);
+    .sort((a, b) => a.r - b.r || b.xs.length - a.xs.length);
+  const rateRows = rateAll.slice(0, 4);
   const rateInk = (r) => (r == null ? 'var(--text-tertiary)' : r >= 80 ? 'var(--text-success)' : r >= 60 ? 'var(--text-warning)' : 'var(--text-danger)');
+  const rateRow = (g) => (
+    <InsightRow key={g.k} onClick={() => show(g.name + ' · finished in the last 30 days', g.xs)} title={g.xs.filter(onTime).length + ' of ' + g.xs.length + ' on time'}
+                left={g.name} sub={g.xs.filter(onTime).length + ' of ' + g.xs.length + ' on time'}
+                right={<span style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto' }}>
+                  <span aria-hidden="true" style={{ width: 90, height: 6, borderRadius: 3, background: 'color-mix(in srgb, var(--text-primary) 9%, transparent)', overflow: 'hidden' }}>
+                    <span style={{ display: 'block', width: g.r + '%', height: '100%', borderRadius: 3, background: g.r >= 80 ? 'var(--state-success)' : g.r >= 60 ? 'var(--state-warning)' : 'var(--state-danger)' }} />
+                  </span>
+                  <span style={{ minWidth: 36, textAlign: 'right', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: rateInk(g.r) }}>{g.r}%</span>
+                </span>} />
+  );
 
   return (
     <section style={{ ...card, marginBottom: 16 }} aria-label="Team insights">
@@ -718,20 +878,21 @@ export function TeamInsights({ v }) {
               caption={curRate == null ? 'nothing with a due date finished in 30 days' : 'finished by the due date, last 30 days' + (prevRate != null ? ' · ' + (curRate - prevRate >= 0 ? 'up ' : 'down ') + Math.abs(curRate - prevRate) + ' pts' : '')} />
           </span>
           <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>
-            {rateRows.map((g) => (
-              <InsightRow key={g.k} onClick={() => show(g.name + ' · finished in the last 30 days', g.xs)} title={g.xs.filter(onTime).length + ' of ' + g.xs.length + ' on time'}
-                left={g.name} sub={g.xs.filter(onTime).length + ' of ' + g.xs.length + ' on time'}
-                right={<span style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto' }}>
-                  <span aria-hidden="true" style={{ width: 90, height: 6, borderRadius: 3, background: 'color-mix(in srgb, var(--text-primary) 9%, transparent)', overflow: 'hidden' }}>
-                    <span style={{ display: 'block', width: g.r + '%', height: '100%', borderRadius: 3, background: g.r >= 80 ? 'var(--state-success)' : g.r >= 60 ? 'var(--state-warning)' : 'var(--state-danger)' }} />
-                  </span>
-                  <span style={{ minWidth: 36, textAlign: 'right', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: rateInk(g.r) }}>{g.r}%</span>
-                </span>} />
-            ))}
+            {rateRows.map(rateRow)}
             {!rateRows.length ? <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>Shows up once tasks with due dates get done.</span> : null}
           </div>
+          {rateAll.length > 4 ? (
+            <span style={{ marginTop: 'auto', paddingTop: 6 }}>
+              <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={() => setRateList(true)}>All {rateAll.length.toLocaleString()} {onTimeBy === 'board' ? 'boards' : 'people'}</DS.Button>
+            </span>
+          ) : null}
         </InsightTile>
       </div>
+      {rateList ? (
+        <PagedListDialog title={'On-time rate by ' + (onTimeBy === 'board' ? 'board' : 'person')} description="Finished by the due date, last 30 days" noun={onTimeBy === 'board' ? 'boards' : 'people'}
+          items={rateAll} textOf={(g) => g.name} renderRow={rateRow} onClose={() => setRateList(false)}
+          sorts={[{ value: 'low', label: 'Lowest first', cmp: (a, b) => a.r - b.r || b.xs.length - a.xs.length }, { value: 'high', label: 'Highest first', cmp: (a, b) => b.r - a.r || b.xs.length - a.xs.length }, { value: 'name', label: 'Name', cmp: (a, b) => a.name.localeCompare(b.name) }]} />
+      ) : null}
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
     </section>
   );
@@ -770,22 +931,23 @@ const isDueChange = (x) => /^(set|moved) the due date to /.test(x || '');
 
 function teamStats(app) {
   const S = app.S, T = app.T, today = S.demoDate;
-  const tasks = T.visibleTasks(S, S.session.userId).filter((t) => !t.archived);
+  const idx = app.homeIdx();
+  const tasks = idx.all;
   const end = new Date(today + 'T23:59:59').getTime();
-  return { S, T, today, tasks, end, live: tasks.filter((t) => !t.done) };
+  const firstLists = new Set(Object.values(S.boards).map((b) => b.listOrder[0]).filter(Boolean));
+  return { S, T, today, tasks, end, idx, firstLists, live: tasks.filter((t) => !t.done) };
 }
 
 function personStats(st, uid) {
-  const { tasks, end } = st;
-  const mine = tasks.filter((t) => (t.assigneeIds || []).includes(uid));
+  const { end } = st;
+  const mine = st.idx.byPerson.get(uid) || [];
   const open = mine.filter((t) => !t.done);
   const overdue = open.filter((t) => t.dueDate && t.dueDate < st.today);
   const done30 = mine.filter((t) => t.done && t.completedAt > end - 30 * DAY);
   const withDue = done30.filter((t) => t.dueDate);
   const onTime = withDue.length ? Math.round((withDue.filter((t) => t.completedAt <= new Date(t.dueDate + 'T23:59:59').getTime()).length / withDue.length) * 100) : null;
   const cycle = median(done30.filter((t) => t.createdAt).map((t) => Math.max(0, (t.completedAt - t.createdAt) / DAY)));
-  const firstLists = new Set(Object.values(st.S.boards).map((b) => b.listOrder[0]).filter(Boolean));
-  const wip = open.filter((t) => !firstLists.has(t.listId));
+  const wip = open.filter((t) => !st.firstLists.has(t.listId));
   return { mine, open, overdue, done30, onTime, cycle, wip };
 }
 
@@ -795,7 +957,7 @@ function PersonScorecard({ app, user, onClose }) {
   const [list, setList] = useState(null);
   const me = personStats(st, user.id);
   const ws = S.workspaces[S.currentWorkspaceId] || { memberIds: [] };
-  const team = ws.memberIds.filter((id) => S.users[id]).map((id) => personStats(st, id));
+  const team = cached(app, 'personStats', () => ws.memberIds.filter((id) => S.users[id]).map((id) => personStats(st, id)));
   const avg = (f) => { const xs = team.map(f).filter((x) => x != null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
   const weeks = weekWindows(st.T, st.today).map((w) => ({ ...w, n: me.mine.filter((t) => t.done && t.completedAt > w.lo && t.completedAt <= w.hi) }));
   const peak = Math.max(1, ...weeks.map((w) => w.n.length));
@@ -848,9 +1010,10 @@ function PersonScorecard({ app, user, onClose }) {
   );
 }
 
-export function DeepDive({ v }) {
+function DeepDiveCard({ v }) {
   const app = v && v.ctrl;
   const [open, setOpen] = useState(null);
+  const [stageList, setStageList] = useState(false);
   if (!app) return null;
   const st = teamStats(app);
   const { S, T, tasks, live, end } = st;
@@ -860,14 +1023,15 @@ export function DeepDive({ v }) {
   // Throughput by person: top five by 8-week total, everyone else as one series.
   const weeks = weekWindows(T, st.today);
   const members = ws.memberIds.map((id) => S.users[id]).filter(Boolean);
-  const doneBy = (uid, w) => tasks.filter((t) => t.done && t.completedAt > w.lo && t.completedAt <= w.hi && (t.assigneeIds || []).includes(uid));
+  const doneBy = (uid, w) => (st.idx.byPerson.get(uid) || []).filter((t) => t.done && t.completedAt > w.lo && t.completedAt <= w.hi);
   const totals = members.map((u) => ({ u, n: weeks.reduce((s, w) => s + doneBy(u.id, w).length, 0) })).sort((a, b) => b.n - a.n);
   const top = totals.slice(0, 5).filter((x) => x.n > 0);
   const rest = totals.slice(top.length).map((x) => x.u.id);
+  const restSet = new Set(rest);
   const series = top.map((x, i) => ({ key: x.u.id, name: x.u.name, color: PERSON_COLORS[i], total: x.n }))
     .concat(rest.length ? [{ key: 'rest', name: 'Everyone else', color: OTHERS_COLOR, total: totals.slice(top.length).reduce((s, x) => s + x.n, 0) }] : []);
   const cols = weeks.map((w) => {
-    const seg = series.map((s) => ({ s, tasks: s.key === 'rest' ? tasks.filter((t) => t.done && t.completedAt > w.lo && t.completedAt <= w.hi && (t.assigneeIds || []).some((id) => rest.includes(id))) : doneBy(s.key, w) }));
+    const seg = series.map((s) => ({ s, tasks: s.key === 'rest' ? tasks.filter((t) => t.done && t.completedAt > w.lo && t.completedAt <= w.hi && (t.assigneeIds || []).some((id) => restSet.has(id))) : doneBy(s.key, w) }));
     return { w, seg, n: seg.reduce((a, x) => a + x.tasks.length, 0) };
   });
   const colPeak = Math.max(1, ...cols.map((c) => c.n));
@@ -884,10 +1048,18 @@ export function DeepDive({ v }) {
     g.tasks.push(t);
     g.days.push((end - enteredStage(t, l.name)) / DAY);
   }
-  const stageRows = [...stages.values()].map((g) => ({ ...g, avg: g.days.reduce((a, b) => a + b, 0) / g.days.length }))
-    .sort((a, b) => b.avg - a.avg).slice(0, 5);
-  const stagePeak = Math.max(1, ...stageRows.map((g) => g.avg));
+  const stageAll = [...stages.values()].map((g) => ({ ...g, avg: g.days.reduce((a, b) => a + b, 0) / g.days.length }))
+    .sort((a, b) => b.avg - a.avg);
+  const stageRows = stageAll.slice(0, 5);
+  const stagePeak = Math.max(1, ...stageAll.map((g) => g.avg));
   const worst = stageRows.find((g) => !g.backlog);
+  const stageRow = (g) => (
+    <InsightRow key={g.name} onClick={() => show(g.name + ' · open', g.tasks)} title={g.tasks.length + ' open in ' + g.name}
+                left={g.name + (g.backlog ? ' (not started)' : '')} sub={g.tasks.length + ' open · ' + daysTxt(g.avg) + ' avg'}
+                right={<span aria-hidden="true" style={{ flex: '0 0 auto', width: 110, height: 6, borderRadius: 3, background: 'color-mix(in srgb, var(--text-primary) 9%, transparent)', overflow: 'hidden' }}>
+                  <span style={{ display: 'block', width: (g.avg / stagePeak) * 100 + '%', height: '100%', borderRadius: 3, background: g.backlog ? 'var(--sage-400)' : g.avg >= 5 ? 'var(--state-warning)' : 'var(--state-info)' }} />
+                </span>} />
+  );
 
   // Quality & slippage, last 30 days.
   const since = end - 30 * DAY;
@@ -938,16 +1110,13 @@ export function DeepDive({ v }) {
 
         <InsightTile title="Where work waits" note={worst ? worst.name : 'Flowing'} noteTone={worst && worst.avg >= 5 ? 'warning' : 'success'} noteIcon={worst && worst.avg >= 5 ? 'triangle-alert' : 'circle-check'}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {stageRows.map((g) => (
-              <InsightRow key={g.name} onClick={() => show(g.name + ' · open', g.tasks)} title={g.tasks.length + ' open in ' + g.name}
-                left={g.name + (g.backlog ? ' (not started)' : '')} sub={g.tasks.length + ' open · ' + daysTxt(g.avg) + ' avg'}
-                right={<span aria-hidden="true" style={{ flex: '0 0 auto', width: 110, height: 6, borderRadius: 3, background: 'color-mix(in srgb, var(--text-primary) 9%, transparent)', overflow: 'hidden' }}>
-                  <span style={{ display: 'block', width: (g.avg / stagePeak) * 100 + '%', height: '100%', borderRadius: 3, background: g.backlog ? 'var(--sage-400)' : g.avg >= 5 ? 'var(--state-warning)' : 'var(--state-info)' }} />
-                </span>} />
-            ))}
+            {stageRows.map(stageRow)}
             {!stageRows.length ? <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No open work.</span> : null}
           </div>
-          <span style={{ marginTop: 'auto', paddingTop: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Time since each open task entered its current list, by list name across boards.</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 'auto', paddingTop: 6 }}>
+            {stageAll.length > 5 ? <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={() => setStageList(true)}>All {stageAll.length.toLocaleString()} stages</DS.Button> : null}
+            <span title="Time since each open task entered its current list, grouped by list name across boards." style={{ marginLeft: 'auto', font: 'var(--type-meta)', color: 'var(--text-tertiary)', cursor: 'help' }}>How it’s measured ⓘ</span>
+          </span>
         </InsightTile>
 
         <InsightTile title="Quality & slippage" note="Last 30 days" noteIcon="calendar">
@@ -966,7 +1135,164 @@ export function DeepDive({ v }) {
           </div>
         </InsightTile>
       </div>
+      {stageList ? (
+        <PagedListDialog title="Where work waits" description="Open work by stage, slowest first" noun="stages" items={stageAll} textOf={(g) => g.name} renderRow={stageRow} onClose={() => setStageList(false)}
+          sorts={[{ value: 'slow', label: 'Slowest first', cmp: (a, b) => b.avg - a.avg }, { value: 'most', label: 'Most open', cmp: (a, b) => b.tasks.length - a.tasks.length }, { value: 'name', label: 'Name', cmp: (a, b) => a.name.localeCompare(b.name) }]} />
+      ) : null}
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
     </section>
   );
 }
+
+export const HomeExtras = memo(HomeExtrasCard, sameData);
+export const PeopleLoad = memo(PeopleLoadCard, sameData);
+export const TeamBreakdown = memo(TeamBreakdownCard, sameData);
+export const TeamInsights = memo(TeamInsightsCard, sameData);
+export const DeepDive = memo(DeepDiveCard, sameData);
+
+/* Team signals: four early warnings, each worked out once per data change and kept short for any
+   team size (top few, "All N" for the rest).
+     Work in progress     — tasks each person has started but not finished; 6+ at once is juggling
+     Unanswered mentions  — @mentions in comments with no reply from that person on the task after 48 hours
+     Scope growth         — boards taking on work faster than they finish it (created vs done, 14 days)
+     When work gets done  — completions by weekday over 8 weeks, team-wide only (never per person) */
+const WIP_HIGH = 6;
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+function signalsOf(app) {
+  return cached(app, 'signals', (idx) => {
+    const S = app.S, T = app.T;
+    const end = new Date(S.demoDate + 'T23:59:59').getTime();
+    const firstLists = new Set(Object.values(S.boards).map((b) => b.listOrder[0]).filter(Boolean));
+    const ws = S.workspaces[S.currentWorkspaceId] || { memberIds: [] };
+    const members = ws.memberIds.map((id) => S.users[id]).filter(Boolean);
+
+    // Work in progress per person.
+    const wip = members.map((u) => ({ u, tasks: (idx.byPerson.get(u.id) || []).filter((t) => !t.done && !firstLists.has(t.listId)) }))
+      .filter((x) => x.tasks.length).sort((a, b) => b.tasks.length - a.tasks.length);
+    const juggling = wip.filter((x) => x.tasks.length >= WIP_HIGH);
+
+    // Unanswered mentions: "@First" in a comment, older than 48h, no later comment by that person on the task.
+    const byFirst = new Map();
+    for (const u of members) {
+      const k = (u.name || '').split(' ')[0].toLowerCase();
+      if (!k) continue;
+      if (!byFirst.has(k)) byFirst.set(k, []);
+      byFirst.get(k).push(u);
+    }
+    const waiting = new Map(); // userId -> [{ t, c }]
+    for (const t of idx.all) {
+      const cs = t.comments || [];
+      for (const c of cs) {
+        if (!c.body || c.body.indexOf('@') < 0 || end - (c.createdAt || 0) < 48 * 3600e3) continue;
+        const names = new Set((c.body.match(/@([A-Za-z][\w'-]*)/g) || []).map((m) => m.slice(1).toLowerCase()));
+        for (const n of names) {
+          for (const u of byFirst.get(n) || []) {
+            if (u.id === c.authorId) continue;
+            const replied = cs.some((x) => x.authorId === u.id && x.createdAt > c.createdAt);
+            if (replied) continue;
+            if (!waiting.has(u.id)) waiting.set(u.id, []);
+            waiting.get(u.id).push({ t, c });
+          }
+        }
+      }
+    }
+    const unanswered = [...waiting.entries()].map(([id, xs]) => ({ u: S.users[id], xs, oldest: Math.min(...xs.map((x) => x.c.createdAt)) }))
+      .filter((x) => x.u).sort((a, b) => b.xs.length - a.xs.length || a.oldest - b.oldest);
+    const mentionCount = unanswered.reduce((n, x) => n + x.xs.length, 0);
+
+    // Scope growth per board over 14 days.
+    const since = end - 14 * DAY;
+    const growth = idx.boards.map((b) => {
+      const ts = idx.byBoard.get(b.id) || [];
+      const created = ts.filter((t) => (t.createdAt || 0) > since);
+      const done = ts.filter((t) => t.done && t.completedAt > since);
+      return { b, created, done, net: created.length - done.length };
+    }).filter((g) => g.created.length || g.done.length).sort((a, b) => b.net - a.net);
+    const growing = growth.filter((g) => g.net >= 5);
+
+    // Completions by weekday, last 8 weeks.
+    const days = [0, 0, 0, 0, 0, 0, 0];
+    const dayTasks = [[], [], [], [], [], [], []];
+    for (const t of idx.all) {
+      if (!t.done || !t.completedAt || t.completedAt < end - 56 * DAY) continue;
+      const d = (new Date(t.completedAt).getDay() + 6) % 7;
+      days[d]++; dayTasks[d].push(t);
+    }
+    const totalDone = days.reduce((a, b) => a + b, 0);
+    return { wip, juggling, unanswered, mentionCount, growth, growing, days, dayTasks, totalDone, T };
+  });
+}
+
+function SignalsCard({ v }) {
+  const app = v && v.ctrl;
+  const [open, setOpen] = useState(null);
+  const [list, setList] = useState(null);
+  if (!app) return null;
+  const sg = signalsOf(app);
+  const show = (title, tasks) => setOpen({ title, tasks });
+  const num = (n, ink) => <b style={{ flex: '0 0 auto', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: ink || 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{n.toLocaleString()}</b>;
+  const wipRow = (x) => (
+    <InsightRow key={x.u.id} onClick={() => show(x.u.name + ' · in progress', x.tasks)} title={x.tasks.length + ' started, not finished'}
+      left={<span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><DS.Avatar name={x.u.name} src={x.u.avatar} color={x.u.color} size="xs" />{x.u.name}</span>}
+      right={num(x.tasks.length, x.tasks.length >= WIP_HIGH ? 'var(--text-danger)' : undefined)} />
+  );
+  const mentionRow = (x) => (
+    <InsightRow key={x.u.id} onClick={() => show(x.u.name + ' · unanswered mentions', [...new Set(x.xs.map((y) => y.t))])} title="Open the tasks they were mentioned on"
+      left={<span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><DS.Avatar name={x.u.name} src={x.u.avatar} color={x.u.color} size="xs" />{x.u.name}</span>}
+      sub={'Oldest ' + sg.T.fmtShort(sg.T.toISO(new Date(x.oldest)))} right={num(x.xs.length, 'var(--text-warning)')} />
+  );
+  const growthRow = (g) => (
+    <InsightRow key={g.b.id} onClick={() => show(g.b.name + ' · added in 14 days', g.created)} title="Open the tasks added in the last 14 days"
+      left={g.b.name} sub={g.created.length + ' added · ' + g.done.length + ' done'}
+      right={num((g.net > 0 ? '+' : '') + g.net, g.net >= 5 ? 'var(--text-danger)' : g.net < 0 ? 'var(--text-success)' : undefined)} />
+  );
+  const peak = Math.max(1, ...sg.days);
+  const busiest = sg.totalDone ? WEEKDAYS[sg.days.indexOf(Math.max(...sg.days))] : null;
+  const weekend = sg.totalDone ? Math.round(((sg.days[5] + sg.days[6]) / sg.totalDone) * 100) : 0;
+  const allBtn = (n, noun, onClick) => (n > 4 ? <span style={{ marginTop: 'auto', paddingTop: 6 }}><DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={onClick}>All {n.toLocaleString()} {noun}</DS.Button></span> : null);
+  return (
+    <section style={{ ...card, marginBottom: 16 }} aria-label="Team signals">
+      <h2 style={h2}>Team signals</h2>
+      <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Early warnings: juggling, waiting on replies, growing scope, and when work lands</span>
+      <div style={{ display: 'grid', gap: 16, marginTop: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gridAutoRows: '1fr' }}>
+        <InsightTile title="Work in progress" note={sg.juggling.length ? sg.juggling.length + ' juggling 6+' : 'No one juggling'} noteTone={sg.juggling.length ? 'warning' : 'success'} noteIcon={sg.juggling.length ? 'triangle-alert' : 'circle-check'}>
+          <Headline value={sg.wip.length ? Math.round(median(sg.wip.map((x) => x.tasks.length)) * 10) / 10 : 0} caption="tasks in progress per person (median), most first" />
+          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>{sg.wip.slice(0, 4).map(wipRow)}{!sg.wip.length ? <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>Nothing in progress.</span> : null}</div>
+          {allBtn(sg.wip.length, 'people', () => setList('wip'))}
+        </InsightTile>
+        <InsightTile title="Unanswered mentions" note="After 48 hours" noteIcon="bell">
+          <Headline value={sg.mentionCount} ink={sg.mentionCount ? 'var(--text-warning)' : undefined} caption={sg.mentionCount ? '@mentions still waiting for a reply, by person' : 'every @mention got a reply within 48 hours'} />
+          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>{sg.unanswered.slice(0, 4).map(mentionRow)}</div>
+          {allBtn(sg.unanswered.length, 'people', () => setList('mentions'))}
+        </InsightTile>
+        <InsightTile title="Scope growth" note={sg.growing.length ? sg.growing.length + ' growing fast' : 'Under control'} noteTone={sg.growing.length ? 'warning' : 'success'} noteIcon={sg.growing.length ? 'triangle-alert' : 'circle-check'}>
+          <Headline value={sg.growing.length} ink={sg.growing.length ? 'var(--text-danger)' : undefined} caption="boards adding 5+ more tasks than they finished, last 14 days" />
+          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>{sg.growth.slice(0, 4).map(growthRow)}{!sg.growth.length ? <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No boards changed in 14 days.</span> : null}</div>
+          {allBtn(sg.growth.length, 'boards', () => setList('growth'))}
+        </InsightTile>
+        <InsightTile title="When work gets done" note="Last 8 weeks" noteIcon="calendar">
+          <Headline value={busiest || '—'} caption={sg.totalDone ? 'busiest day · ' + weekend + '% done on weekends · ' + sg.totalDone.toLocaleString() + ' completed' : 'nothing completed in 8 weeks'} />
+          <div role="img" aria-label={'Completed by weekday: ' + WEEKDAYS.map((d, i) => d + ' ' + sg.days[i]).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flex: 1, minHeight: 110, marginTop: 10 }}>
+            {sg.days.map((n, i) => (
+              <button key={i} type="button" disabled={!n} onClick={() => show('Completed on ' + WEEKDAYS[i] + 's, last 8 weeks', sg.dayTasks[i])} title={n + ' completed on ' + WEEKDAYS[i] + 's'}
+                style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', cursor: n ? 'pointer' : 'default' }}>
+                <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{n}</span>
+                <span style={{ width: '100%', height: Math.max(3, (n / peak) * 80), borderRadius: 3, background: i >= 5 ? 'color-mix(in srgb, var(--state-warning) 70%, transparent)' : 'color-mix(in srgb, var(--state-success) 60%, transparent)' }} />
+                <span style={{ font: 'var(--type-meta)', fontSize: 10.5, color: 'var(--text-tertiary)' }}>{WEEKDAYS[i]}</span>
+              </button>
+            ))}
+          </div>
+        </InsightTile>
+      </div>
+      {list === 'wip' ? <PagedListDialog title="Work in progress" description="Started but not finished, by person" noun="people" items={sg.wip} textOf={(x) => x.u.name} renderRow={wipRow} onClose={() => setList(null)}
+        sorts={[{ value: 'most', label: 'Most first', cmp: (a, b) => b.tasks.length - a.tasks.length }, { value: 'name', label: 'Name', cmp: (a, b) => a.u.name.localeCompare(b.u.name) }]} /> : null}
+      {list === 'mentions' ? <PagedListDialog title="Unanswered mentions" description="@mentions with no reply after 48 hours" noun="people" items={sg.unanswered} textOf={(x) => x.u.name} renderRow={mentionRow} onClose={() => setList(null)}
+        sorts={[{ value: 'most', label: 'Most first', cmp: (a, b) => b.xs.length - a.xs.length }, { value: 'oldest', label: 'Oldest first', cmp: (a, b) => a.oldest - b.oldest }]} /> : null}
+      {list === 'growth' ? <PagedListDialog title="Scope growth" description="Tasks added vs finished, last 14 days" noun="boards" items={sg.growth} textOf={(g) => g.b.name} renderRow={growthRow} onClose={() => setList(null)}
+        sorts={[{ value: 'grow', label: 'Growing most', cmp: (a, b) => b.net - a.net }, { value: 'shrink', label: 'Shrinking most', cmp: (a, b) => a.net - b.net }, { value: 'name', label: 'Name', cmp: (a, b) => a.b.name.localeCompare(b.b.name) }]} /> : null}
+      {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
+    </section>
+  );
+}
+export const TeamSignals = memo(SignalsCard, sameData);

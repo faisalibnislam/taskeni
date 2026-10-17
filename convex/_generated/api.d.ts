@@ -24,6 +24,7 @@ import type * as auth from "../auth.js";
 import type * as automations from "../automations.js";
 import type * as billing from "../billing.js";
 import type * as crons from "../crons.js";
+import type * as devSeed from "../devSeed.js";
 import type * as devices from "../devices.js";
 import type * as emails from "../emails.js";
 import type * as forms from "../forms.js";
@@ -96,6 +97,7 @@ declare const fullApi: ApiFromModules<{
   automations: typeof automations;
   billing: typeof billing;
   crons: typeof crons;
+  devSeed: typeof devSeed;
   devices: typeof devices;
   emails: typeof emails;
   forms: typeof forms;
