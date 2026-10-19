@@ -129,7 +129,7 @@ export function HeroShot() {
   };
   const s = SHOTS[tab];
   return (
-    <section className="lp-shot" data-field="page" aria-label="Taskeni, view by view" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+    <section className="lp-shot lp-dark-top" data-field="ink" aria-label="Taskeni, view by view" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <div className="lp-wrap">
         <div className="lp-shot-tabs" role="tablist" aria-label="Views" onKeyDown={onKey} ref={tabsRef} data-rise="">
           {SHOTS.map((x, i) => (

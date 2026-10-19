@@ -266,6 +266,21 @@
 html.lp-js .lp [data-rise] { transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
 html.lp-js .lp [data-rise][data-wait] { opacity: 0; transform: translateY(24px); }
 
+/* dark top: the hero and the app window share the ink field, like the closing band */
+.lp-dark-top { background: var(--ink); color: var(--on-ink); }
+.lp-dark-top :focus-visible { outline-color: var(--on-ink); }
+.lp-dark-top .lp-h1 { color: var(--on-ink); }
+.lp-dark-top .lp-hi { color: #E3A58C; }
+.lp-dark-top .lp-lead, .lp-dark-top .lp-fine, .lp-dark-top .lp-shot-caption { color: var(--on-ink-2); }
+.lp-dark-top .lp-shot-tabs { background: rgba(238, 242, 239, .08); }
+.lp-dark-top .lp-shot-tab { color: var(--on-ink-2); }
+.lp-dark-top .lp-shot-tab:hover { color: #FFFFFF; background: rgba(238, 242, 239, .08); }
+.lp-dark-top .lp-shot-tab[aria-selected="true"] { background: var(--on-ink); color: var(--ink); box-shadow: none; }
+.lp-dark-top .lp-shot-progress { background: #E3A58C; }
+.lp-dark-top .lp-shot-frame { background: rgba(238, 242, 239, .08); }
+.lp-dark-top .lp-shot-window { box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
+.lp-shot.lp-dark-top { padding-bottom: 88px; }
+
 /* ───────── smaller screens ───────── */
 @media (max-width: 1120px) {
   .lp-facts-row { flex-wrap: wrap; }

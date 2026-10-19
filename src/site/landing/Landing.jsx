@@ -6,7 +6,7 @@
  * 8px corners, light Geist titles, ink buttons, soft tinted chips, and the app drawn in code
  * with sample data (src/site/AppMock.jsx and sections.jsx). No customer claims anywhere.
  *
- * Order: a clean centred hero, the app view by view (tabs) right under it, what
+ * Order: a dark hero with the app view by view (tabs) right under it, what
  * every plan includes, how work gets lost between tools, a clickable map of everything built in,
  * the feature showcase (quick add parsed live by the app's own parser), a dark Keni AI band with
  * a working review-then-Apply demo, solutions by team, team analytics, plain-number facts, board
@@ -25,17 +25,16 @@ import './landing.css';
 
 function Hero() {
   return (
-    <header className="lp-hero" data-field="page" aria-labelledby="lp-hero-h">
+    <header className="lp-hero lp-dark-top" data-field="ink" aria-labelledby="lp-hero-h">
       <div className="lp-hero-inner">
         <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
           Your team’s work,<br /><span className="lp-hi">planned and done.</span>
         </h1>
         <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>Boards, lists, tables, calendars and timelines in one workspace, with time tracking, team analytics and Keni AI, which never acts without your OK.</p>
         <div className="lp-hero-cta" data-rise="" style={{ '--i': 3 }}>
-          <a className="lp-btn lp-btn-ink lp-btn-lg" href={SIGNUP}>Get started free</a>
-          <a className="lp-btn lp-btn-line lp-btn-lg" href={SIGNIN}>Sign in</a>
+          <a className="lp-btn lp-btn-light lp-btn-lg" href={SIGNUP}>Get started free</a>
+          <a className="lp-btn lp-btn-ghost lp-btn-lg" href={SIGNIN}>Sign in</a>
         </div>
-        <p className="lp-fine" data-rise="" style={{ '--i': 4 }}>Free for up to 10 members · No card needed</p>
       </div>
     </header>
   );
