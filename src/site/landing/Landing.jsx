@@ -29,13 +29,14 @@ function Hero() {
     <header className="lp-hero lp-dark-top" data-field="ink" aria-labelledby="lp-hero-h">
       <div className="lp-hero-split">
       <div className="lp-hero-inner">
+        <p className="lp-eyebrow" data-rise="">Task management, with Keni AI built in</p>
         <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
           Your team’s work,<br /><span className="lp-hi">planned and done.</span>
         </h1>
         <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>Boards, lists, tables, calendars and timelines in one workspace, with time tracking, team analytics and Keni AI, which never acts without your OK.</p>
         <div className="lp-hero-cta" data-rise="" style={{ '--i': 3 }}>
           <a className="lp-btn lp-btn-light lp-btn-lg" href={SIGNUP}>Get started free</a>
-          <a className="lp-btn lp-btn-ghost lp-btn-lg" href={SIGNIN}>Sign in</a>
+          <a className="lp-hero-link" href={SIGNIN}>Sign in <Icon name="arrow-right" size={16} /></a>
         </div>
       </div>
       <div className="lp-hero-shot" data-rise="" style={{ '--i': 4 }}><HeroShot /></div>
