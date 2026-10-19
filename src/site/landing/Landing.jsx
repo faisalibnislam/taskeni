@@ -16,38 +16,26 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppMock } from '@/site/AppMock';
 import { parseQuickAdd } from '@/shared/quickAdd';
-import { Icon, SIGNUP } from '@/site/ui';
+import { Icon, SIGNUP, SIGNIN } from '@/site/ui';
 import { AV, Tile, Chip } from './bits';
 import { HeroShot, Problem, BuiltIn, KeniBand, Solutions, Numbers, PricingTeaser, CloseShot, AnalyticsPicture } from './sections';
 import './landing.css';
 
 /* ───────── hero ───────── */
 
-function Hero({ pro }) {
-  const [email, setEmail] = useState('');
-  const start = (e) => {
-    e.preventDefault();
-    const v = email.trim();
-    window.location.assign(SIGNUP + (v ? '?email=' + encodeURIComponent(v) : ''));
-  };
+function Hero() {
   return (
     <header className="lp-hero" data-field="page" aria-labelledby="lp-hero-h">
       <div className="lp-hero-inner">
-        <a className="lp-badge" href="/pricing" data-rise="">
-          <Icon name="sparkles" size={14} color="#4F6A2E" />
-          {pro.trialDays ? `Pro and Business, with a ${pro.trialDays}-day trial` : 'Pro and Business plans'}
-          <Icon name="arrow-right" size={14} color="#4F6A2E" />
-        </a>
         <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
           Your team’s work,<br /><span className="lp-hi">planned and done.</span>
         </h1>
         <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>Boards, lists, tables, calendars and timelines in one workspace, with time tracking, team analytics and Keni AI, which never acts without your OK.</p>
-        <form className="lp-signup" onSubmit={start} data-rise="" style={{ '--i': 3 }}>
-          <label htmlFor="lp-email" className="lp-sr">Work email</label>
-          <input id="lp-email" className="lp-input" type="email" autoComplete="email" placeholder="name@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button type="submit" className="lp-btn lp-btn-ink">Get started free</button>
-        </form>
-        <p className="lp-fine" data-rise="" style={{ '--i': 4 }}>Free for up to 10 members · No card needed · <a href="/contact">Talk to us</a></p>
+        <div className="lp-hero-cta" data-rise="" style={{ '--i': 3 }}>
+          <a className="lp-btn lp-btn-ink lp-btn-lg" href={SIGNUP}>Get started free</a>
+          <a className="lp-btn lp-btn-line lp-btn-lg" href={SIGNIN}>Sign in</a>
+        </div>
+        <p className="lp-fine" data-rise="" style={{ '--i': 4 }}>Free for up to 10 members · No card needed</p>
       </div>
     </header>
   );
@@ -374,7 +362,7 @@ export default function Landing({ prices, faq }) {
   const pro = prices.plans.pro;
   return (
     <div className="lp">
-      <Hero pro={pro} />
+      <Hero />
       <HeroShot />
       <Facts />
       <Problem />
