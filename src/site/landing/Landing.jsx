@@ -26,7 +26,7 @@ import './landing.css';
 
 function Hero() {
   return (
-    <header className="lp-hero lp-dark-top" data-field="ink" aria-labelledby="lp-hero-h">
+    <header className="lp-hero lp-dark-top" data-field="split" data-field-narrow="ink" aria-labelledby="lp-hero-h">
       <div className="lp-hero-split">
       <div className="lp-hero-inner">
         <p className="lp-eyebrow" data-rise="">Task management, with Keni AI built in</p>

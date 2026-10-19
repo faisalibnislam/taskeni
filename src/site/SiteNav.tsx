@@ -18,11 +18,14 @@ export const NAV = [
 ];
 
 /** Field → bar colours. Ink fields flip the bar to light text and a light button. */
-const FIELDS: Record<string, { bg: string; ink: string; soft: string; btnBg: string; btnInk: string }> = {
+const FIELDS: Record<string, { bg: string; ink: string; soft: string; btnBg: string; btnInk: string; logo?: string }> = {
   page: { bg: "#EEF0EE", ink: "#1E2120", soft: "#4F5652", btnBg: "#1E2120", btnInk: "#FFFFFF" },
   sage: { bg: "#C3CBC5", ink: "#1E2120", soft: "#2E3330", btnBg: "#1E2120", btnInk: "#FFFFFF" },
   blush: { bg: "#F7E6DE", ink: "#1E2120", soft: "#4F5652", btnBg: "#1E2120", btnInk: "#FFFFFF" },
   ink: { bg: "#1E2120", ink: "#EEF2EF", soft: "#BFC6C1", btnBg: "#EEF2EF", btnInk: "#1E2120" },
+  // The landing hero: ink on the left (the wordmark), logomark yellow on the right (the links), split
+  // where the hero splits (landing.css, .lp-hero --split).
+  split: { bg: "linear-gradient(90deg, #1E2120 0 min(50%, calc(100% - 580px)), #F8E77F 0)", ink: "#1E2120", soft: "#2E3330", btnBg: "#1E2120", btnInk: "#FFFFFF", logo: "#EEF2EF" },
 };
 const BAR_H = 64;
 
@@ -38,7 +41,7 @@ function useField(path: string) {
       let found = "page";
       for (const el of document.querySelectorAll<HTMLElement>("[data-field]")) {
         const r = el.getBoundingClientRect();
-        if (r.top <= probe && r.bottom > probe) found = el.dataset.field || "page";
+        if (r.top <= probe && r.bottom > probe) found = (window.innerWidth < 1080 && el.dataset.fieldNarrow) || el.dataset.field || "page";
       }
       setField(found);
     };
@@ -69,7 +72,7 @@ export function SiteNav() {
   return (
     <nav aria-label="Main" style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, background: c.bg, color: c.ink, transition: colours }}>
       <div style={{ maxWidth: 1440, margin: "0 auto", padding: "0 clamp(20px, 3vw, 40px)", height: BAR_H, display: "flex", alignItems: "center", gap: 28 }}>
-        <a href="/" aria-label="Taskeni home" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none", color: c.ink, transition: colours }}>
+        <a href="/" aria-label="Taskeni home" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none", color: c.logo ?? c.ink, transition: colours }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/taskeni-mark.svg" alt="" width={26} height={26} style={{ display: "block" }} />
           <span style={{ font: "600 19px/1 var(--font-display)", letterSpacing: "-0.03em" }}>Taskeni</span>
