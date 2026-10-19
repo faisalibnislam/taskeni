@@ -21,7 +21,8 @@ import { Icon, SIGNUP, SIGNIN } from '@/site/ui';
 import { AV, Tile, Chip } from './bits';
 import { ProblemStory } from './problem/ProblemStory';
 import { KeniStory } from './keni/KeniStory';
-import { HeroShot, BuiltIn, Solutions, Numbers, PricingTeaser, CloseShot, AnalyticsPicture } from './sections';
+import { SolutionsStory } from './solutions/SolutionsStory';
+import { HeroShot, BuiltIn, Numbers, PricingTeaser, CloseShot, AnalyticsPicture } from './sections';
 import './landing.css';
 
 /* ───────── hero ───────── */
@@ -358,7 +359,7 @@ export default function Landing({ prices, faq }) {
       <BuiltIn />
       <Showcase />
       <KeniStory />
-      <Solutions />
+      <SolutionsStory />
       <Analytics />
       <Numbers pro={pro} />
       <Templates />
