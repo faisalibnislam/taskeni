@@ -29,17 +29,25 @@ function Hero() {
     <header className="lp-hero lp-dark-top" data-field="split" data-field-narrow="ink" aria-labelledby="lp-hero-h">
       <div className="lp-hero-split">
       <div className="lp-hero-inner">
-        <p className="lp-eyebrow" data-rise="">Task management, with Keni AI built in</p>
+        <p className="lp-hero-pill" data-rise="">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/keni-ai-mark.svg" alt="" width={18} height={18} />Keni AI built in
+        </p>
         <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
-          Your team’s work,<br /><span className="lp-hi">planned and done.</span>
+          Your team’s work,<br /><span className="lp-hi">planned and <span className="lp-mark">done.<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 17 C 46 9, 118 5, 196 11" /></svg></span></span>
         </h1>
-        <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>Boards, lists, tables, calendars and timelines in one workspace, with time tracking, team analytics and Keni AI, which never acts without your OK.</p>
+        <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>One home for every board, deadline and teammate.</p>
         <div className="lp-hero-cta" data-rise="" style={{ '--i': 3 }}>
-          <a className="lp-btn lp-btn-light lp-btn-lg" href={SIGNUP}>Get started free</a>
+          <a className="lp-btn lp-btn-sun lp-btn-lg" href={SIGNUP}>Get started free</a>
           <a className="lp-hero-link" href={SIGNIN}>Sign in <Icon name="arrow-right" size={16} /></a>
         </div>
+        <ul className="lp-hero-views" aria-label="Views on every board" data-rise="" style={{ '--i': 4 }}>
+          {[['columns-3', 'Board'], ['list', 'List'], ['table-2', 'Table'], ['calendar', 'Calendar'], ['calendar-days', 'Timeline']].map(([icon, label]) => (
+            <li key={label}><Icon name={icon} size={18} />{label}</li>
+          ))}
+        </ul>
       </div>
-      <div className="lp-hero-shot" data-rise="" style={{ '--i': 4 }}><HeroShot /></div>
+      <div className="lp-hero-shot" data-rise="" style={{ '--i': 5 }}><HeroShot /></div>
       </div>
     </header>
   );

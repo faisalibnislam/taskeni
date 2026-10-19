@@ -279,7 +279,7 @@ html.lp-js .lp [data-rise][data-wait] { opacity: 0; transform: translateY(24px);
 .lp-hero::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; left: var(--split); background: #F8E77F; }
 .lp-hero-split { position: relative; display: grid; grid-template-columns: var(--split) minmax(0, 1fr); align-items: center; }
 .lp-hero-split .lp-hero-inner { max-width: none; margin: 0; padding: 0 56px 0 max(var(--gutter), calc((100vw - 1200px) / 2 + var(--gutter))); text-align: left; }
-.lp-hero-split .lp-h1 { font-size: clamp(44px, 4.6vw, 72px); }
+.lp-hero-split .lp-h1 { font-size: clamp(40px, 3.9vw, 64px); text-wrap: nowrap; }
 .lp-hero-split .lp-lead { margin: 22px 0 0; max-width: 46ch; }
 .lp-hero-split .lp-hero-cta { justify-content: flex-start; }
 .lp-hero-shot { min-width: 0; padding-left: 56px; }
@@ -291,12 +291,28 @@ html.lp-js .lp [data-rise][data-wait] { opacity: 0; transform: translateY(24px);
   .lp-hero-split { grid-template-columns: minmax(0, 1fr); gap: 48px; }
   .lp-hero-split .lp-hero-inner { padding: 0 var(--gutter); text-align: center; }
   .lp-hero-split .lp-lead { margin: 22px auto 0; }
-  .lp-hero-split .lp-hero-cta { justify-content: center; }
+  .lp-hero-split .lp-hero-cta, .lp-hero-views { justify-content: center; }
+  .lp-hero-split .lp-h1 { text-wrap: balance; }
   .lp-hero-shot { padding: 40px 0 40px var(--gutter); background: #F8E77F; }
   .lp-hero-pane { width: calc(100% + 120px); }
 }
 
-.lp-eyebrow { margin-bottom: 18px !important; font: 500 14px/1.3 var(--font-core); color: #E3A58C; }
+/* hero details: the Keni AI pill, the yellow stroke under "done.", the sun button and the views strip */
+.lp-hero-pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; margin: 0 0 26px !important; padding: 0 14px 0 8px; border-radius: 999px; background: rgba(238, 242, 239, .08); box-shadow: inset 0 0 0 1px rgba(238, 242, 239, .14); font: 500 14px/1 var(--font-core); color: var(--on-ink); }
+.lp-hero-pill img { display: block; border-radius: 5px; }
+.lp-mark { position: relative; display: inline-block; }
+.lp-mark svg { position: absolute; left: -2%; right: -4%; bottom: -0.14em; width: 106%; height: 0.32em; overflow: visible; }
+.lp-mark path { fill: none; stroke: #F8E77F; stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; }
+html.lp-js .lp-mark path { animation: lp-draw 700ms 650ms var(--ease-out) both; }
+@keyframes lp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.lp-btn-sun { background: #F8E77F; color: var(--ink); }
+.lp-btn-sun:hover { background: #FBEE9E; color: var(--ink); }
+.lp-hero-split .lp-lead { font-size: 20px; color: var(--on-ink-2); }
+.lp-hero-views { display: flex; flex-wrap: wrap; gap: 8px; margin: 44px 0 0; padding: 0; list-style: none; }
+.lp-hero-views li { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 8px; background: rgba(238, 242, 239, .06); font: 500 14px/1 var(--font-core); color: var(--on-ink-2); transition: background-color 160ms ease, color 160ms ease; }
+.lp-hero-views li:hover { background: rgba(248, 231, 127, .14); color: var(--on-ink); }
+.lp-hero-views svg { color: #F8E77F; }
+@media (prefers-reduced-motion: reduce) { html.lp-js .lp-mark path { animation: none; } }
 .lp-hero-split .lp-hero-cta { align-items: center; gap: 18px; }
 .lp-hero-link { display: inline-flex; align-items: center; gap: 6px; height: 48px; padding: 0 6px; font: 500 15.5px/1 var(--font-core); color: var(--on-ink); text-decoration: none; }
 .lp-hero-link:hover { color: #FFFFFF; }
