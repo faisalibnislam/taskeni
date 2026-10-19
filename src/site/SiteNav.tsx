@@ -21,6 +21,7 @@ export const NAV = [
 const FIELDS: Record<string, { bg: string; ink: string; soft: string; btnBg: string; btnInk: string; logo?: string }> = {
   page: { bg: "#EEF0EE", ink: "#1E2120", soft: "#4F5652", btnBg: "#1E2120", btnInk: "#FFFFFF" },
   sage: { bg: "#C3CBC5", ink: "#1E2120", soft: "#2E3330", btnBg: "#1E2120", btnInk: "#FFFFFF" },
+  mist: { bg: "#D5DBD8", ink: "#1E2120", soft: "#3E4541", btnBg: "#1E2120", btnInk: "#FFFFFF" },
   blush: { bg: "#F7E6DE", ink: "#1E2120", soft: "#4F5652", btnBg: "#1E2120", btnInk: "#FFFFFF" },
   ink: { bg: "#1E2120", ink: "#EEF2EF", soft: "#BFC6C1", btnBg: "#EEF2EF", btnInk: "#1E2120" },
   // The landing hero: ink on the left (the wordmark), logomark yellow on the right (the links), split

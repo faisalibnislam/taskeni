@@ -291,7 +291,7 @@ const SECURITY = [
 
 function Security() {
   return (
-    <section className="lp-sec" data-field="page" aria-labelledby="lp-sec-h">
+    <section className="lp-sec" data-field="mist" aria-labelledby="lp-sec-h">
       <div className="lp-wrap lp-split">
         <div className="lp-panel" aria-hidden="true" data-ui="" data-rise="">
           <div className="lp-panel-head">
@@ -326,7 +326,7 @@ function Security() {
 
 function Questions({ faq }) {
   return (
-    <section className="lp-sec" data-field="page" aria-labelledby="lp-faq-h">
+    <section className="lp-sec" data-field="mist" aria-labelledby="lp-faq-h">
       <div className="lp-wrap lp-faq">
         <div data-rise="">
           <h2 id="lp-faq-h" className="lp-h2">Questions teams ask</h2>

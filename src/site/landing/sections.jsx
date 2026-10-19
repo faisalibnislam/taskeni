@@ -160,7 +160,7 @@ export function BuiltIn() {
   const [pick, setPick] = useState(0);
   const item = BUILT[pick];
   return (
-    <section className="lp-sec lp-sec-tight" data-field="page" aria-labelledby="lp-built-h">
+    <section className="lp-sec lp-sec-tight" data-field="mist" aria-labelledby="lp-built-h">
       <div className="lp-wrap">
         <div className="lp-center-head" data-rise="">
           <p className="lp-label">All in one place</p>
@@ -301,7 +301,7 @@ export function Solutions() {
     document.getElementById(`lp-team-${next}`)?.focus();
   };
   return (
-    <section className="lp-sec" data-field="page" aria-labelledby="lp-teams-h">
+    <section className="lp-sec" data-field="mist" aria-labelledby="lp-teams-h">
       <div className="lp-wrap">
         <div className="lp-center-head" data-rise="">
           <p className="lp-label">Solutions</p>
@@ -339,7 +339,7 @@ export function Numbers({ pro }) {
     [pro.trialDays ? pro.trialDays + ' days' : 'Free', pro.trialDays ? 'of Pro to try, once per workspace' : 'to start, upgrade any time'],
   ];
   return (
-    <section className="lp-sec lp-sec-tight" data-field="page" aria-labelledby="lp-num-h">
+    <section className="lp-sec lp-sec-tight" data-field="mist" aria-labelledby="lp-num-h">
       <div className="lp-wrap">
         <div className="lp-num-head" data-rise="">
           <h2 id="lp-num-h" className="lp-h2">Everything above, at a price small teams can say yes to</h2>

@@ -109,6 +109,10 @@
 /* ───────── sections ───────── */
 .lp-sec { padding: 120px 0; }
 .lp-sec-tight { padding-top: 40px; }
+/* Every other section sits on a deeper sage, so each one reads as its own band. */
+.lp [data-field="mist"] { --ink-3: #4F5652; background: #D5DBD8; }
+.lp .lp-sec-tight[data-field="mist"], .lp [data-field="mist"] + .lp-sec-tight { padding-top: 120px; }
+@media (max-width: 960px) { .lp .lp-sec-tight[data-field="mist"], .lp [data-field="mist"] + .lp-sec-tight { padding-top: 88px; } }
 .lp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 40px; }
 .lp-head-body { max-width: 52ch; margin: 14px 0 22px !important; }
 
