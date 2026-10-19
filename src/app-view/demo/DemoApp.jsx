@@ -53,7 +53,7 @@ const fakeConvex = {
   },
   query: (query) => Promise.resolve(cannedQuery((query && query[FN]) || '')),
   // Background writes (presence, read markers) quietly succeed; actions are user-started, so they explain.
-  mutation: () => Promise.resolve(null),
+  mutation: (m) => Promise.resolve(((m && m[FN]) || '') === 'presence:heartbeat' ? { roomToken: 'demo', sessionToken: 'demo' } : null),
   action: demoError,
   connectionState: () => ({ hasInflightRequests: false, isWebSocketConnected: true, timeOfOldestInflightRequest: null, hasEverConnected: true, connectionCount: 1, connectionRetries: 0, inflightMutations: 0, inflightActions: 0 }),
   subscribeToConnectionState: () => () => {},
