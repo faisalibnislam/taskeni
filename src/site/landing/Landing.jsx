@@ -6,7 +6,8 @@
  * 8px corners, light Geist titles, ink buttons, soft tinted chips, and the app drawn in code
  * with sample data (src/site/AppMock.jsx and sections.jsx). No customer claims anywhere.
  *
- * Order: a dark hero with the app view by view (tabs) right under it, what
+ * Order: a dark hero split in two (words left, the app view by view on the right, running off
+ * the edge), what
  * every plan includes, how work gets lost between tools, a clickable map of everything built in,
  * the feature showcase (quick add parsed live by the app's own parser), a dark Keni AI band with
  * a working review-then-Apply demo, solutions by team, team analytics, plain-number facts, board
@@ -26,6 +27,7 @@ import './landing.css';
 function Hero() {
   return (
     <header className="lp-hero lp-dark-top" data-field="ink" aria-labelledby="lp-hero-h">
+      <div className="lp-hero-split">
       <div className="lp-hero-inner">
         <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
           Your team’s work,<br /><span className="lp-hi">planned and done.</span>
@@ -35,6 +37,8 @@ function Hero() {
           <a className="lp-btn lp-btn-light lp-btn-lg" href={SIGNUP}>Get started free</a>
           <a className="lp-btn lp-btn-ghost lp-btn-lg" href={SIGNIN}>Sign in</a>
         </div>
+      </div>
+      <div className="lp-hero-shot" data-rise="" style={{ '--i': 4 }}><HeroShot /></div>
       </div>
     </header>
   );
@@ -362,7 +366,6 @@ export default function Landing({ prices, faq }) {
   return (
     <div className="lp">
       <Hero />
-      <HeroShot />
       <Facts />
       <Problem />
       <BuiltIn />

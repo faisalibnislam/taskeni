@@ -90,7 +90,7 @@ function AnalyticsCanvas() {
   );
 }
 
-/* ───────── hero: the app, view by view ───────── */
+/* ───────── hero: the app, view by view (the hero's right column) ───────── */
 
 const SHOTS = [
   { id: 'board', label: 'Board', icon: 'columns-3', view: 'board', caption: 'Board view: lists as columns, cards that carry the whole task.' },
@@ -129,8 +129,8 @@ export function HeroShot() {
   };
   const s = SHOTS[tab];
   return (
-    <section className="lp-shot lp-dark-top" data-field="ink" aria-label="Taskeni, view by view" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <div className="lp-wrap">
+    <div className="lp-shot" role="group" aria-label="Taskeni, view by view" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <div>
         <div className="lp-shot-tabs" role="tablist" aria-label="Views" onKeyDown={onKey} ref={tabsRef} data-rise="">
           {SHOTS.map((x, i) => (
             <button key={x.id} id={`lp-shot-${i}`} type="button" role="tab" className="lp-shot-tab" aria-selected={tab === i} aria-controls="lp-shot-panel" tabIndex={tab === i ? 0 : -1} onClick={() => pick(i)}>
@@ -144,9 +144,9 @@ export function HeroShot() {
             {s.view ? <AppMock view={s.view} /> : <Scaled><AnalyticsCanvas /></Scaled>}
           </div>
         </div>
-        <p className="lp-shot-caption" aria-live="polite">{s.caption}</p>
+        <p className="lp-sr" aria-live="polite">{s.caption}</p>
       </div>
-    </section>
+    </div>
   );
 }
 
