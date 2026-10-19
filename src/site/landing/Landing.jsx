@@ -23,7 +23,7 @@ import { ProblemStory } from './problem/ProblemStory';
 import { KeniStory } from './keni/KeniStory';
 import { SolutionsStory } from './solutions/SolutionsStory';
 import { AnalyticsStory } from './analytics/AnalyticsStory';
-import { HeroShot, BuiltIn, Numbers, PricingTeaser, CloseShot } from './sections';
+import { HeroShot, BuiltIn, Numbers, CloseShot } from './sections';
 import './landing.css';
 
 /* ───────── hero ───────── */
@@ -219,49 +219,6 @@ function Templates() {
   );
 }
 
-/* ───────── security ───────── */
-
-const SECURITY = [
-  ['lock', 'Two-step verification', 'Authenticator codes with single-use backups', 'On', 'leaf'],
-  ['eye', 'Private boards', 'Only the people on the board can open it', 'On', 'leaf'],
-  ['users', 'Guest access', 'Outside people see one board, nothing else', 'Scoped', 'blue'],
-  ['link', 'Invite links', 'Expire after 7 days', 'On', 'leaf'],
-  ['download', 'Export', 'Your workspace and personal data, any time', 'Ready', 'sage'],
-];
-
-function Security() {
-  return (
-    <section className="lp-sec" data-field="mist" aria-labelledby="lp-sec-h">
-      <div className="lp-wrap lp-split">
-        <div className="lp-panel" aria-hidden="true" data-ui="" data-rise="">
-          <div className="lp-panel-head">
-            <span className="lp-label">Workspace security</span>
-            <Chip tint="leaf">All on</Chip>
-          </div>
-          {SECURITY.map(([icon, title, body, state, tint]) => (
-            <div key={title} className="lp-sec-row">
-              <Tile icon={icon} tint="sage" size={32} />
-              <span className="lp-sec-text"><b>{title}</b><small>{body}</small></span>
-              <Chip tint={tint}>{state}</Chip>
-            </div>
-          ))}
-        </div>
-        <div data-rise="" style={{ '--i': 1 }}>
-          <p className="lp-label">Security and control</p>
-          <h2 id="lp-sec-h" className="lp-h2">Built for teams that answer to clients</h2>
-          <p className="lp-lead lp-lead-left">Decide exactly who sees what, and take your data with you whenever you like.</p>
-          <ul className="lp-checks">
-            {['Two-step verification with backup codes', 'Private boards, and guests limited to one board', 'Invite and reset links that expire', 'Sign-in protection against repeated wrong passwords', 'Payments through Polar, our merchant of record'].map((x) => (
-              <li key={x}><Icon name="circle-check" size={18} color="#4F6A2E" style={{ marginTop: 2 }} />{x}</li>
-            ))}
-          </ul>
-          <a className="lp-link" href="/security">How we keep your data safe <Icon name="arrow-right" size={14} /></a>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ───────── questions ───────── */
 
 function Questions({ faq }) {
@@ -323,8 +280,6 @@ export default function Landing({ prices, faq }) {
       <AnalyticsStory />
       <Numbers pro={pro} />
       <Templates />
-      <Security />
-      <PricingTeaser prices={prices} />
       <Questions faq={faq} />
       <CloseShot />
     </div>

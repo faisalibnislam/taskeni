@@ -11,7 +11,6 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { AppMock } from '@/site/AppMock';
 import { Icon, SIGNUP } from '@/site/ui';
-import { PLANS } from '@/shared/plans';
 import { TINT, Tile, Chip, Avatars, money } from './bits';
 
 /* ───────── team analytics picture (sample data) ───────── */
@@ -343,41 +342,16 @@ export function Numbers({ pro }) {
       <div className="lp-wrap">
         <div className="lp-num-head" data-rise="">
           <h2 id="lp-num-h" className="lp-h2">Everything above, at a price small teams can say yes to</h2>
-          <a className="lp-btn lp-btn-ink" href={SIGNUP}>Get started free</a>
+          <span className="lp-num-cta">
+            <a className="lp-btn lp-btn-ink" href={SIGNUP}>Get started free</a>
+            <a className="lp-btn lp-btn-line" href="/pricing">See pricing</a>
+          </span>
         </div>
         <div className="lp-num">
           {facts.map(([n, label], i) => (
             <div key={label} data-rise="" style={{ '--i': i }}><b>{n}</b><span>{label}</span></div>
           ))}
         </div>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── pricing teaser ───────── */
-
-export function PricingTeaser({ prices }) {
-  const plans = ['free', 'pro', 'business'].map((id) => ({ ...PLANS[id], live: id === 'free' ? null : prices.plans[id] }));
-  return (
-    <section className="lp-sec lp-sec-tight" data-field="page" aria-labelledby="lp-price-h">
-      <div className="lp-wrap">
-        <div className="lp-center-head" data-rise="">
-          <p className="lp-label">Pricing</p>
-          <h2 id="lp-price-h" className="lp-h2">Start free. Upgrade when the team grows.</h2>
-        </div>
-        <div className="lp-plans">
-          {plans.map((p, i) => (
-            <div key={p.id} className="lp-plan" data-pop={p.id === 'pro' ? '' : undefined} data-rise="" style={{ '--i': i }}>
-              <span className="lp-ana-row"><b className="lp-plan-name">{p.name}</b>{p.id === 'pro' && p.live && p.live.trialDays ? <Chip tint="leaf">{p.live.trialDays}-day trial</Chip> : null}</span>
-              <span className="lp-plan-price">{p.live ? money(p.live.priceYearly) : '$0'}<small>{p.live ? 'a member a month, billed yearly' : p.memberLimit ? 'for up to ' + p.memberLimit + ' members' : ''}</small></span>
-              <p className="lp-body">{p.tagline}</p>
-              <ul className="lp-plan-list">{p.highlights.slice(0, 5).map((h) => <li key={h}><Icon name="check" size={15} color="#4F6A2E" />{h}</li>)}</ul>
-              <a className={'lp-btn ' + (p.id === 'pro' ? 'lp-btn-ink' : 'lp-btn-line')} href={p.id === 'free' ? SIGNUP : '/pricing'}>{p.id === 'free' ? 'Get started free' : 'See ' + p.name}</a>
-            </div>
-          ))}
-        </div>
-        <p className="lp-plans-foot" data-rise=""><a className="lp-link" href="/pricing">Compare every plan <Icon name="arrow-right" size={14} /></a><a className="lp-link" href="/compare">Taskeni vs Trello, Asana, ClickUp and more <Icon name="arrow-right" size={14} /></a></p>
       </div>
     </section>
   );

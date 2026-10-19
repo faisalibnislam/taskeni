@@ -245,7 +245,8 @@
 .lp-why-close { max-width: 46ch; margin: 64px auto 0 !important; font: 400 18px/1.5 var(--font-core); color: var(--ink); text-wrap: balance; }
 
 /* questions */
-.lp-faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
+.lp-faq { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; max-width: 840px; text-align: center; }
+.lp-faq .lp-faq-list { text-align: left; }
 .lp-faq-list { border-radius: 8px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow-xs); }
 .lp-faq-item { border-bottom: 1px solid var(--line); }
 .lp-faq-item:last-child { border-bottom: 0; }
@@ -496,3 +497,5 @@ html.lp-js .lp-mark path { animation: lp-draw 700ms 650ms var(--ease-out) both; 
   .lp-scrap { animation: none; }
   .lp-gather-lines path { animation: none; stroke-dashoffset: 0; }
 }
+
+.lp-num-cta { display: inline-flex; flex-wrap: wrap; gap: 10px; }
