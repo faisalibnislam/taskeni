@@ -7,7 +7,7 @@
  * team, numbers that are plain product facts, a pricing teaser, and a closing band with the app.
  * Pictures of the app are drawn in code with sample data; nothing here is a customer claim.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { AppMock } from '@/site/AppMock';
 import { Icon, SIGNUP } from '@/site/ui';
@@ -62,14 +62,58 @@ export function AnalyticsPicture() {
   );
 }
 
-/* ───────── hero: the real Home screen (the hero's right column) ───────── */
+/* ───────── hero: the real app, live, on sample data (the hero's right column) ───────── */
 
-// A capture of the app's own Home (public/brand/app-home.png, 2880 × 1800) from a sample workspace.
+const DEMO_W = 1440;
+const DEMO_H = 900;
+
+/** The app itself (/demo: the real screens on a sample workspace, nothing saved) in a frame scaled
+    to the column. A capture of Home shows until it has drawn, and on narrow screens instead of it.
+    It tours a few screens on its own until someone clicks in; until then the wheel scrolls the page. */
 export function HeroShot() {
+  const box = useRef(null);
+  const frame = useRef(null);
+  const [scale, setScale] = useState(0);
+  const [live, setLive] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [engaged, setEngaged] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(min-width: 1080px)');
+    const on = () => setLive(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const fit = () => setScale(el.clientWidth / DEMO_W);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    const onMsg = (e) => {
+      if (!frame.current || e.source !== frame.current.contentWindow || !e.data || e.data.source !== 'taskeni-demo') return;
+      if (e.data.type === 'ready') setReady(true);
+      if (e.data.type === 'engaged') setEngaged(true);
+      if (e.data.type === 'wheel') window.scrollBy({ left: 0, top: e.data.dy * (e.data.mode === 1 ? 16 : 1) });
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
   return (
     <div className="lp-hero-pane">
-      <Image className="lp-hero-img" src="/brand/app-home.png" width={2880} height={1800} priority sizes="(max-width: 960px) 100vw, 1100px"
-        alt="Taskeni Home: your progress this week, your next task with Mark done, and every board at a glance with what’s done, open and overdue." />
+      <div className="lp-live" ref={box} style={{ height: scale ? DEMO_H * scale : undefined }}>
+        <Image className="lp-hero-img" src="/brand/app-home.png" width={2880} height={1800} priority sizes="(max-width: 1079px) 100vw, 1100px"
+          alt="Taskeni Home: your progress this week, your next task with Mark done, and every board at a glance with what’s done, open and overdue." />
+        {live && scale ? (
+          <iframe ref={frame} src="/demo" title="Taskeni, a live demo with sample data" className="lp-live-frame" data-ready={ready ? '' : undefined}
+            width={DEMO_W} height={DEMO_H} style={{ transform: `scale(${scale})` }} />
+        ) : null}
+      </div>
+      {live ? <p className="lp-live-hint" data-hide={engaged ? '' : undefined}><span aria-hidden="true" />Live demo with sample data. Click anything.</p> : null}
     </div>
   );
 }

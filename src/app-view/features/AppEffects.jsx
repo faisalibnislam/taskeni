@@ -19,6 +19,8 @@ export function AppEffects({ app }) {
   const seen = useRef(null);
 
   useEffect(() => {
+    // The landing page's live demo runs on the site's host: no worker, no push there.
+    if (app.props.demo) return;
     registerServiceWorker({ onNavigate: (path) => app.go(path) });
     if (app.props.api && app.props.api.convex) installPushApi(app.props.api.convex, api);
   }, [app]);
