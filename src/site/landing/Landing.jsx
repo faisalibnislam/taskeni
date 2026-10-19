@@ -33,10 +33,6 @@ function Hero() {
     <header className="lp-hero lp-dark-top" data-field="split" data-field-narrow="ink" aria-labelledby="lp-hero-h">
       <div className="lp-hero-split">
       <div className="lp-hero-inner">
-        <p className="lp-hero-pill" data-rise="">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/keni-ai-mark.svg" alt="" width={18} height={18} />Keni AI built in
-        </p>
         <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
           Your team’s work,<br /><span className="lp-hi">planned and <span className="lp-mark">done.<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 17 C 46 9, 118 5, 196 11" /></svg></span></span>
         </h1>
