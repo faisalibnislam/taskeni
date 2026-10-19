@@ -1,0 +1,123 @@
+/*
+ * "One workspace for every team" (SolutionsStory.jsx). Everything is scoped under .sol.
+ * data-mode="swipe" (default, phones, reduced motion, no JS): a native scroll-snap carousel.
+ * data-mode="pin" (900px+ wide, 680px+ tall, motion allowed): the stage sticks below the 64px
+ * site nav and the script slides the track sideways as the page scrolls.
+ * Text pairs: ink #1E2120 and #4F5652 on the band #D5DBD8 and on every TINT fill; each tint's deep
+ * ink on its own fill (all 4.5:1 or better).
+ */
+
+.sol { padding: 104px 0 112px; }
+.sol-pin { position: relative; }
+.sol-stage { display: flex; flex-direction: column; }
+
+/* ───────── header: label, title, team links and progress ───────── */
+.sol-head { width: 100%; }
+.sol-h2 { max-width: 16ch; }
+.sol-nav { margin-top: 28px; }
+.sol .sol-chips { list-style: none; display: flex; gap: 8px; padding: 0 0 2px; margin: 0; overflow-x: auto; scrollbar-width: none; }
+.sol-chips::-webkit-scrollbar { display: none; }
+.sol-chips li { flex: 0 0 auto; }
+.sol-chip {
+  display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 12px;
+  border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(30, 33, 32, .22);
+  color: #1E2120; font: 500 14px/1 var(--font-core); text-decoration: none; white-space: nowrap;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+.sol-chip:hover { background: rgba(255, 255, 255, .55); color: #1E2120; text-decoration: none; }
+.sol-chip[aria-current="true"]:hover { background: #353A37; color: #FFFFFF; }
+.sol-chip[aria-current="true"] { background: #1E2120; color: #FFFFFF; box-shadow: none; }
+.sol-chip:focus-visible { outline: 2px solid #1E2120; outline-offset: 2px; }
+.sol-bar { display: block; position: relative; height: 2px; margin-top: 18px; border-radius: 2px; background: rgba(30, 33, 32, .14); overflow: hidden; }
+.sol-bar i { position: absolute; inset: 0; background: #1E2120; transform: scaleX(0); transform-origin: left center; }
+
+/* ───────── the row of cards ───────── */
+.sol-view { margin-top: 32px; }
+.sol-view:focus-visible { outline: 2px solid #1E2120; outline-offset: -2px; }
+.sol .sol-track { list-style: none; margin: 0; display: flex; gap: 20px; position: relative; }
+.sol-panel { flex: 0 0 auto; container-type: inline-size; }
+
+.sol-card {
+  position: relative; display: flex; flex-direction: column; height: 100%;
+  border-radius: 8px; background: var(--fill); overflow: hidden;
+}
+.sol-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 28px 24px 22px; }
+.sol-team { display: flex; align-items: center; gap: 10px; width: 100%; color: var(--deep); font: 500 14px/1.2 var(--font-core); }
+.sol-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(30, 33, 32, .06); }
+.sol-num { margin-left: auto; color: #4F5652; font: 400 13px/1 var(--font-core); font-variant-numeric: tabular-nums; }
+.sol .sol-title { margin: 22px 0 14px; color: #1E2120; font: 300 clamp(28px, 7.4cqi, 44px)/1.06 var(--font-display); letter-spacing: -0.035em; text-wrap: balance; }
+.sol-line { max-width: 34ch; color: #4F5652; font: 400 16px/1.5 var(--font-core); text-wrap: pretty; }
+.sol .sol-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 18px 0 0; }
+.sol-tags li { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 5px; background: rgba(255, 255, 255, .72); color: #1E2120; font: 500 12.5px/1 var(--font-core); white-space: nowrap; }
+.sol-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; color: #1E2120; font: 500 14.5px/1.3 var(--font-core); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.sol-more:hover { text-decoration-thickness: 2px; }
+.sol-more:focus-visible { outline: 2px solid #1E2120; outline-offset: 3px; border-radius: 2px; }
+
+/* The screen: zoomed in, running off the card's right and bottom edges. */
+.sol-shot { position: relative; flex: 1 1 auto; min-height: 220px; }
+.sol-frame {
+  position: absolute; left: 24px; top: 4px; width: calc(var(--iw, 130%) + 40%);
+  border-radius: 8px 0 0 0; overflow: hidden; background: #FFFFFF;
+  box-shadow: 0 0 0 1px rgba(30, 33, 32, .06), 0 18px 40px rgba(30, 33, 32, .12);
+}
+.sol-frame img { display: block; width: 100%; height: auto; }
+
+/* Wide cards: words on the left, the screen on the right. */
+@container (min-width: 640px) {
+  .sol-card { display: grid; grid-template-columns: minmax(250px, 36%) minmax(0, 1fr); }
+  .sol-copy { padding: clamp(32px, 4.4cqi, 48px); padding-right: 12px; }
+  .sol-more { margin-top: auto; padding-top: 24px; }
+  .sol .sol-title { font-size: clamp(30px, 4.2cqi, 44px); margin-top: 28px; }
+  .sol-shot { min-height: 0; }
+  .sol-frame { left: 8px; top: clamp(40px, 8cqi, 72px); width: var(--iw, 160%); }
+  /* A short, wide screen sits low instead, so it still runs off the bottom edge. */
+  .sol-shot[data-low] .sol-frame { top: auto; bottom: -44px; }
+}
+
+/* ───────── swipe (carousel) ───────── */
+.sol[data-mode="swipe"] .sol-view {
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--sol-pad); scrollbar-width: none;
+  --sol-pad: max(var(--gutter, 20px), calc((100% - 1200px) / 2 + var(--gutter, 20px)));
+}
+.sol[data-mode="swipe"] .sol-view::-webkit-scrollbar { display: none; }
+.sol[data-mode="swipe"] .sol-track { width: max-content; padding: 0 var(--sol-pad) 8px; }
+.sol[data-mode="swipe"] .sol-panel { width: min(84vw, 560px); scroll-snap-align: start; }
+.sol[data-mode="swipe"] .sol-card { min-height: 540px; }
+@media (min-width: 700px) {
+  .sol[data-mode="swipe"] .sol-panel { width: min(82vw, 980px); }
+  .sol[data-mode="swipe"] .sol-card { min-height: 520px; }
+}
+@media (max-width: 899px) {
+  .sol { padding: 88px 0 96px; }
+  /* The team links run to the screen edge instead of stopping short at the gutter. */
+  .sol .sol-chips { margin: 0 calc(var(--gutter, 20px) * -1); padding: 0 var(--gutter, 20px) 2px; scroll-padding-inline: var(--gutter, 20px); }
+}
+
+/* ───────── pin (sideways story) ───────── */
+.sol[data-mode="pin"] { padding: 72px 0 104px; }
+.sol[data-mode="pin"] .sol-stage {
+  position: sticky; top: 64px; height: calc(100vh - 64px); overflow: clip;
+  padding: clamp(28px, 5vh, 56px) 0 clamp(24px, 5vh, 48px);
+}
+.sol[data-mode="pin"] .sol-head { flex: 0 0 auto; }
+.sol[data-mode="pin"] .sol-view { flex: 1 1 auto; min-height: 0; margin-top: clamp(20px, 3.4vh, 36px); }
+.sol[data-mode="pin"] .sol-track {
+  --sol-pad: max(var(--gutter, 20px), calc((100vw - 1200px) / 2 + var(--gutter, 20px)));
+  width: max-content; height: 100%; align-items: center; padding: 0 var(--sol-pad);
+  gap: 24px; will-change: transform;
+}
+.sol[data-mode="pin"] .sol-panel { width: min(1000px, 78vw); height: 100%; max-height: 640px; }
+
+/* Each card settles as it reaches the middle: --f is 1 when centred, 0 a card away. */
+.sol[data-mode="pin"] .sol-frame {
+  transform: translate3d(calc((1 - var(--f, 1)) * 72px), calc((1 - var(--f, 1)) * 28px), 0);
+}
+.sol[data-mode="pin"] .sol-copy {
+  transform: translate3d(calc((1 - var(--f, 1)) * -18px), 0, 0);
+}
+.sol[data-mode="pin"] .sol-icon { transform: rotate(calc((1 - var(--f, 1)) * -12deg)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sol-chip, .sol-frame, .sol-copy, .sol-icon { transition: none; transform: none !important; }
+}
