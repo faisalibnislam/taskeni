@@ -15,7 +15,7 @@
  * Each section says which field it is (data-field) for the site nav.
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { AppMock } from '@/site/AppMock';
+import Image from 'next/image';
 import { parseQuickAdd } from '@/shared/quickAdd';
 import { Icon, SIGNUP, SIGNIN } from '@/site/ui';
 import { AV, Tile, Chip } from './bits';
@@ -114,11 +114,10 @@ function QuickAdd() {
 
 const SHOW = [
   { title: 'Quick add in plain words', view: null, body: 'Write a task the way you’d say it. Dates, times, priority, labels and people are picked out as you type, and the rest becomes the title. Type your own in the box.' },
-  { title: 'Five views of every board', view: 'table', body: 'Board, List, Table, Calendar and Timeline on every board and every plan. Switch views without losing your place, filters included.' },
-  { title: 'Subtasks and blockers', view: 'task', body: 'Break work down, link what’s waiting on what, and cap how much can be in progress at once, so the board shows what’s really stuck.' },
-  { title: 'Timelines and time tracking', view: 'timeline', body: 'See overlaps weeks ahead on the timeline, and track time against an estimate with the built-in timer. Table view adds up the hours.' },
-  { title: 'Recurring work and reminders', view: 'mytasks', body: 'Weekly posts and monthly invoices come back on their own, with a reminder before each deadline. My tasks gathers everything due.' },
-  { title: 'Keni AI waits for your OK', view: 'home', body: 'Ask Keni AI what’s late or who’s overloaded, turn notes into tasks, or draft a status update. Keni AI is off until an owner turns it on, and nothing changes until you click Apply.' },
+  { title: 'Five views of every board', shot: { src: '/brand/showcase/views.png', w: 1800, h: 611, alt: 'The Content calendar board in Board view, with the List, Table, Calendar and Timeline tabs above its columns.' }, zoom: '190%', body: 'Board, List, Table, Calendar and Timeline on every board and every plan. Switch views without losing your place, filters included.' },
+  { title: 'Subtasks and blockers', shot: { src: '/brand/showcase/subtasks.png', w: 1720, h: 905, alt: 'A task with two of three subtasks done, blocked by the permissions guide, and 2h 15m tracked of a 4h estimate.' }, zoom: '150%', body: 'Break work down, link what’s waiting on what, and cap how much can be in progress at once, so the board shows what’s really stuck.' },
+  { title: 'Timelines and time tracking', shot: { src: '/brand/showcase/timeline.png', w: 1800, h: 721, alt: 'Timeline view: each task a bar across the days, with today marked.' }, zoom: '175%', body: 'See overlaps weeks ahead on the timeline, and track time against an estimate with the built-in timer. Table view adds up the hours.' },
+  { title: 'Recurring work and reminders', shot: { src: '/brand/showcase/recurring.png', w: 1120, h: 1229, alt: 'Make this task recurring: weekly on Tuesday at 9:00, with the next five dates listed.' }, fit: 'center', body: 'Weekly posts and monthly invoices come back on their own, with a reminder before each deadline. My tasks gathers everything due.' },
 ];
 
 function Showcase() {
@@ -130,7 +129,11 @@ function Showcase() {
         <h2 id="lp-show-h" className="lp-h2" data-rise="">Everything a team needs,<br />built in from day one</h2>
         <div className="lp-show">
           <div className="lp-show-pic" data-rise="">
-            {item.view ? <div className="lp-window" data-ui=""><AppMock key={item.view} view={item.view} /></div> : <QuickAdd />}
+            {item.shot ? (
+              <div className="lp-show-shot" data-fit={item.fit || 'bleed'} key={item.shot.src} style={item.zoom ? { '--zoom': item.zoom } : undefined}>
+                <Image src={item.shot.src} width={item.shot.w} height={item.shot.h} alt={item.shot.alt} sizes="(max-width: 960px) 150vw, 1300px" />
+              </div>
+            ) : <QuickAdd />}
           </div>
           <div className="lp-acc" data-rise="" style={{ '--i': 1 }}>
             {SHOW.map((s, i) => (

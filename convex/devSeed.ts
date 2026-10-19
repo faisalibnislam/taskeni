@@ -338,3 +338,77 @@ export const seedShowAll = internalMutation({
     return SHOW + ": " + people.length + " people, " + SHOW_BOARDS.length + " boards, " + (seq - 269) + " tasks";
   },
 });
+
+/** Extra detail on the showcase workspace for the landing page's close-ups: subtasks, a blocker,
+    time logs and estimates, start dates for the timeline, and a short comment thread. */
+export const seedShowDetails = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    guard();
+    const now = Date.now();
+    const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+    const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", SHOW)).unique();
+    if (!ws) throw new Error("Run seedShowAll first.");
+    const members = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", SHOW)).take(20);
+    const people = members.sort((a, b) => a.joinedAt - b.joinedAt).map((m) => m.userId as string);
+    const tasks = await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", SHOW)).take(500);
+    const byCid = new Map(tasks.map((t) => [t.cid, t]));
+    const r = rng(91);
+    // Start dates, so the timeline shows bars, and some tracked time.
+    for (const t of tasks) {
+      if (t.done || !t.dueDate || t.parentId) continue;
+      const due = Date.parse(t.dueDate + "T12:00:00Z");
+      const patch: Record<string, unknown> = { startDate: iso(due - Math.floor(2 + r() * 6) * DAY) };
+      if (r() < 0.6) {
+        const who = t.assigneeIds[0] || people[0];
+        patch.estimate = [120, 180, 240, 360][Math.floor(r() * 4)];
+        patch.timeLogs = Array.from({ length: 1 + Math.floor(r() * 3) }, (_, i) => ({ id: "tl_" + t.cid + "_" + i, userId: who, minutes: [30, 45, 60, 90][Math.floor(r() * 4)], at: now - Math.floor((i + 1) * 0.8 * DAY) }));
+      }
+      await ctx.db.patch(t._id, patch);
+    }
+    // Pricing page FAQ: three subtasks (two done), waiting on the permissions guide, and a thread.
+    const faq = byCid.get("t_show_0_0");
+    const guide = byCid.get("t_show_0_6");
+    if (faq && guide) {
+      await ctx.db.patch(faq._id, { blockedBy: [guide.cid], estimate: 240, timeLogs: [{ id: "tl_faq_1", userId: people[0], minutes: 90, at: now - 1.2 * DAY }, { id: "tl_faq_2", userId: people[1], minutes: 45, at: now - 0.3 * DAY }], description: "Answer the ten questions support hears most about plans, seats and billing. Keep each answer under three sentences." });
+      const subs: [string, boolean][] = [["List the top ten questions from support", true], ["Draft answers for plans and seats", true], ["Review billing answers with finance", false]];
+      let seq = ws.taskSeq;
+      for (let i = 0; i < subs.length; i++) {
+        seq++;
+        const sub = {
+          cid: "t_show_faq_sub_" + i, wsId: SHOW, boardId: faq.boardId, listId: faq.listId, order: 200 + i, key: "TSK-" + seq, title: subs[i][0],
+          assigneeIds: [i === 2 ? people[1] : people[0]], priority: "none", labelIds: [], dueDate: null, done: subs[i][1], completedAt: subs[i][1] ? now - (2 - i) * DAY : null,
+          checklists: [], attachments: [], followers: [], createdAt: now - 6 * DAY, updatedAt: now - DAY, createdBy: people[0], parentId: faq.cid, startedAt: now - 5 * DAY,
+        };
+        await ctx.db.insert("tasks", { ...sub, settledAt: settledAtOf(sub) });
+      }
+      await ctx.db.patch(ws._id, { taskSeq: seq });
+      const thread: [number, string, number][] = [[1, "Support gets the seat question every week. Can we lead with it?", 26], [0, "Yes, moving it to the top. Waiting on the permissions guide for the admin answers.", 5]];
+      for (let i = 0; i < thread.length; i++) await ctx.db.insert("comments", { cid: "c_faq_" + i, wsId: SHOW, boardId: faq.boardId, taskId: faq.cid, authorId: people[thread[i][0]], body: thread[i][1], createdAt: now - thread[i][2] * 3600e3 });
+    }
+    return null;
+  },
+});
+
+/** One-line board descriptions for the showcase workspace. */
+export const seedShowDescriptions = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    guard();
+    const text = [
+      "Everything published under the Taskeni name, from first idea to live.",
+      "Customer questions and bugs, from first reply to solved.",
+      "Design work for the app and the site, with reviews before handoff.",
+      "Everything that has to be ready before v2.4 goes out.",
+      "Open roles and candidates, from application to offer.",
+      "Campaigns for the quarter, planned, live and wrapped.",
+    ];
+    for (let b = 0; b < text.length; b++) {
+      const board = await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_show_" + b)).unique();
+      if (board) await ctx.db.patch(board._id, { description: text[b] });
+    }
+    return null;
+  },
+});

@@ -114,6 +114,16 @@
 /* showcase */
 .lp-show { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: start; margin-top: 48px; }
 .lp-show-pic { display: grid; place-items: center; min-height: 500px; padding: 40px; border-radius: 8px; background: var(--terra-soft); }
+/* Close-ups of the real app: zoomed in, running off the panel's right and bottom edges. */
+.lp-show-pic:has(.lp-show-shot) { display: block; position: relative; min-height: 540px; padding: 0; overflow: clip; }
+.lp-show-shot { position: absolute; inset: 56px auto auto 56px; width: var(--zoom, 128%); animation: lp-shot-in 500ms var(--ease-out) both; }
+.lp-show-shot img { display: block; width: 100%; height: auto; border-radius: 10px 0 0 0; box-shadow: 0 24px 60px rgba(30, 33, 32, .16), 0 0 0 1px rgba(30, 33, 32, .06); }
+.lp-show-shot[data-fit="center"] { inset: 48px auto auto 50%; width: min(78%, 460px); transform: translateX(-50%); animation-name: lp-shot-in-c; }
+.lp-show-shot[data-fit="center"] img { border-radius: 10px 10px 0 0; }
+@keyframes lp-shot-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes lp-shot-in-c { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translateX(-50%); } }
+@media (max-width: 960px) { .lp-show-pic:has(.lp-show-shot) { min-height: 380px; } .lp-show-shot { inset: 28px auto auto 28px; } }
+@media (prefers-reduced-motion: reduce) { .lp-show-shot { animation: none; } }
 .lp-window { width: 100%; border-radius: 8px; overflow: hidden; background: var(--panel); box-shadow: var(--shadow-card); animation: lp-in 420ms var(--ease-out) both; }
 @keyframes lp-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .lp-acc { border-top: 1px solid var(--line-2); }
