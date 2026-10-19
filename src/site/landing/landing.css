@@ -100,11 +100,6 @@
 @keyframes lp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* ───────── facts ───────── */
-.lp-facts { padding: 0 0 24px; }
-.lp-facts-row { display: flex; align-items: center; justify-content: space-between; gap: 20px 24px; flex-wrap: nowrap; padding-top: 28px; padding-bottom: 28px; }
-.lp-facts .lp-wrap { border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
-.lp-facts-label { font: 500 14px/1.35 var(--font-core); color: var(--ink-2); }
-.lp-fact { display: inline-flex; align-items: center; gap: 10px; font: 500 14.5px/1.3 var(--font-core); color: var(--ink); white-space: nowrap; }
 
 /* ───────── sections ───────── */
 .lp-sec { padding: 120px 0; }
@@ -325,7 +320,6 @@ html.lp-js .lp-mark path { animation: lp-draw 700ms 650ms var(--ease-out) both; 
 
 /* ───────── smaller screens ───────── */
 @media (max-width: 1120px) {
-  .lp-facts-row { flex-wrap: wrap; }
   .lp-hero { padding: 128px 0 32px; }
 }
 @media (max-width: 960px) {
@@ -337,8 +331,6 @@ html.lp-js .lp-mark path { animation: lp-draw 700ms 650ms var(--ease-out) both; 
   .lp-team-card { position: static; width: auto; margin-top: 16px; box-shadow: none; }
   .lp-why-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .lp-close-row { flex-direction: column; align-items: flex-start; }
-  .lp-facts-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lp-facts-label { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
   .lp-hero { padding: 108px 0 24px; }
@@ -351,7 +343,6 @@ html.lp-js .lp-mark path { animation: lp-draw 700ms 650ms var(--ease-out) both; 
   .lp-rail { grid-auto-columns: 84%; }
   .lp-switch { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
   .lp-switch-btn { flex: 0 0 auto; }
-  .lp-facts-row { grid-template-columns: minmax(0, 1fr); }
   .lp-qa-input { font-size: 16px; }
 }
 

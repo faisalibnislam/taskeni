@@ -53,29 +53,6 @@ function Hero() {
   );
 }
 
-/* ───────── what every plan includes ───────── */
-
-const FACTS = [
-  ['columns-3', '5 views on every board'],
-  ['users', 'Free for up to 10 members'],
-  ['lock', 'Two-step sign-in'],
-  ['plug', 'Slack, GitHub and MCP'],
-  ['download', 'Export any time'],
-];
-
-function Facts() {
-  return (
-    <section className="lp-facts" data-field="page" aria-label="Included on every plan">
-      <div className="lp-wrap lp-facts-row">
-        <p className="lp-facts-label">On every plan,<br />Free included</p>
-        {FACTS.map(([icon, label], i) => (
-          <span key={label} className="lp-fact" data-rise="" style={{ '--i': i }}><Icon name={icon} size={18} color="#4A514D" />{label}</span>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 /* ───────── showcase: quick add first, then the rest ───────── */
 
 const PEOPLE = [
@@ -375,7 +352,6 @@ export default function Landing({ prices, faq }) {
   return (
     <div className="lp">
       <Hero />
-      <Facts />
       <Problem />
       <BuiltIn />
       <Showcase />
