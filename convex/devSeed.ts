@@ -214,3 +214,127 @@ export const wipeSeed = internalAction({
     return null;
   },
 });
+
+/*
+ * Showcase workspace for the landing page's screenshot of Home: a small, believable team with dates
+ * relative to today. Same guard and wipe as the load test.
+ *
+ *   npx convex run devSeed:seedShow '{"ownerEmail":"dana@taskeni.test"}'
+ *   npx convex run devSeed:wipeSeed '{"wsId":"ws_seed_show"}'
+ */
+const SHOW = "ws_seed_show";
+const CREW = [
+  ["Priya Nair", "Content lead", "teal"], ["Marco Rossi", "Designer", "purple"], ["Amara Okafor", "Product manager", "orange"],
+  ["Jun Watanabe", "Writer", "yellow"], ["Leo Park", "Engineer", "blue"], ["Sofia Alvarez", "Support lead", "pink"], ["Omar Haddad", "Recruiter", "green"],
+];
+// [board, icon, lists, tasks: [title, list index, who (0 = owner, 1.. = CREW), due offset in days or null, priority, doneDaysAgo?]]
+type ShowTask = [string, number, number[], number | null, string, number?];
+const SHOW_BOARDS: [string, string, string[], ShowTask[]][] = [
+  ["Content calendar", "calendar", ["Ideas", "Drafting", "Editing", "Scheduled", "Published"], [
+    ["Pricing page FAQ", 2, [0, 1], -1, "urgent"], ["Launch email for the calendar view", 3, [0], 2, "high"],
+    ["September product notes", 1, [2, 0], 1, "high"], ["Onboarding checklist copy", 1, [4], 4, "medium"],
+    ["How teams use board templates", 0, [1], 9, "low"], ["Customer story: Northlight", 0, [3], null, "none"],
+    ["Permissions guide rewrite", 2, [4], 3, "medium"], ["Recurring work without the noise", 4, [1], -3, "medium", 0.2],
+    ["October changelog", 4, [0], -1, "medium", 0.15], ["Webinar recap post", 4, [4], -5, "low", 4],
+  ]],
+  ["Customer support", "inbox", ["New", "Investigating", "Waiting on customer", "Solved"], [
+    ["Export to CSV drops time logs", 1, [6, 5], 0, "urgent"], ["SSO login loop on Safari", 1, [5], 1, "high"],
+    ["Refund request: Acme yearly plan", 2, [6], 2, "medium"], ["Fix the password-reset redirect", 1, [0], -2, "high"],
+    ["Slack alerts arrive twice", 0, [5], 5, "medium"], ["Invoice shows the wrong VAT number", 3, [6], -2, "high", 0.1],
+    ["Calendar sync stuck on 'pending'", 3, [5], -1, "medium", 0.3], ["Bulk edit greyed out for admins", 3, [0], -4, "medium", 3],
+  ]],
+  ["Design studio", "layout-grid", ["Backlog", "In progress", "Review", "Done"], [
+    ["Mobile board: card density", 1, [2], 3, "high"], ["Empty states for Reports", 2, [2, 0], 1, "medium"],
+    ["Icon set for board templates", 0, [2], 12, "low"], ["Dark mode contrast pass", 1, [2], 6, "medium"],
+    ["Timeline drag handles", 3, [2], -1, "high", 0.25], ["Home analytics review", 3, [0, 2], -2, "medium", 2],
+  ]],
+  ["Product launch", "flag", ["Plan", "Build", "Ready", "Shipped"], [
+    ["Release checklist for v2.4", 1, [0, 3], 0, "urgent"], ["Pricing page update", 1, [1, 2], 2, "high"],
+    ["Press kit and screenshots", 0, [2], 7, "medium"], ["Partner announcement", 0, [1], 10, "medium"],
+    ["Beta feedback round-up", 2, [3], 1, "high"], ["Migration guide for workspaces", 1, [5], 5, "medium"],
+    ["Feature flags for gradual rollout", 3, [5], -3, "high", 0.1], ["Launch-day support rota", 3, [0, 6], -1, "medium", 1],
+  ]],
+  ["Hiring pipeline", "users", ["Applied", "Screen", "Interview", "Offer", "Hired"], [
+    ["Senior engineer: portfolio review", 1, [7, 0], 1, "high"], ["Support specialist: phone screen", 1, [7], 0, "medium"],
+    ["Designer: onsite loop", 2, [7, 2], 3, "high"], ["Write the content lead job post", 0, [7, 1], 6, "medium"],
+    ["Offer letter: product analyst", 3, [7], 2, "urgent"], ["Reference checks: Lina", 4, [7], -2, "medium", 0.2],
+  ]],
+  ["Marketing campaigns", "star", ["Planned", "In progress", "Live", "Wrapped"], [
+    ["Q4 newsletter sequence", 1, [1, 4], 4, "medium"], ["Retargeting ads: templates", 1, [2], 3, "medium"],
+    ["Webinar: plan a quarter in a week", 0, [1, 0], 14, "high"], ["Partner co-marketing brief", 0, [3], 8, "low"],
+    ["Case study landing page", 2, [1], -4, "medium", 0.3], ["Social posts for launch week", 3, [4], -6, "low", 5],
+  ]],
+];
+
+export const seedShowAll = internalMutation({
+  args: { ownerEmail: v.string() },
+  returns: v.string(),
+  handler: async (ctx, args) => {
+    guard();
+    const owner = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", args.ownerEmail)).unique();
+    if (!owner) throw new Error("No user with email " + args.ownerEmail);
+    if (await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", SHOW)).unique()) throw new Error("Showcase workspace exists; wipe it first.");
+    const now = Date.now();
+    const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+    const r = rng(77);
+    const people: string[] = [owner._id];
+    for (let i = 0; i < CREW.length; i++) {
+      const [name, title, color] = CREW[i];
+      const userId = await ctx.db.insert("users", { name, title, color, email: "seedshow" + (i + 1) + "@taskeni.test" });
+      people.push(userId);
+    }
+    let seq = 269;
+    await ctx.db.insert("workspaces", { cid: SHOW, name: "Taskeni Team", ownerId: owner._id, taskSeq: 0, plan: "business" });
+    for (let i = 0; i < people.length; i++) await ctx.db.insert("members", { wsId: SHOW, userId: people[i] as Id<"users">, role: i === 0 ? "owner" : i < 3 ? "admin" : "member", joinedAt: now - (200 - i * 10) * DAY });
+    for (let b = 0; b < SHOW_BOARDS.length; b++) {
+      const [name, icon, lists, tasks] = SHOW_BOARDS[b];
+      const boardId = "b_show_" + b;
+      const listIds = lists.map((_, i) => "l_show_" + b + "_" + i);
+      await ctx.db.insert("boards", { cid: boardId, wsId: SHOW, name, icon, visibility: "workspace", memberIds: [], labels: [], listOrder: listIds, completionListId: listIds[lists.length - 1], createdAt: now - 120 * DAY, creatorId: owner._id });
+      for (let i = 0; i < lists.length; i++) await ctx.db.insert("lists", { cid: listIds[i], wsId: SHOW, boardId, name: lists[i], order: i });
+      for (let k = 0; k < tasks.length; k++) {
+        const [title, li, who, dueIn, priority, doneAgo] = tasks[k];
+        const done = doneAgo != null;
+        const listIndex = done ? lists.length - 1 : li;
+        const createdAt = now - Math.floor((6 + r() * 20) * DAY);
+        const completedAt = done ? now - Math.floor((doneAgo as number) * DAY + 1800e3) : null;
+        const assigneeIds = who.map((w) => people[w]);
+        seq++;
+        const cid = "t_show_" + b + "_" + k;
+        const task = {
+          cid, wsId: SHOW, boardId, listId: listIds[listIndex], order: k, key: "TSK-" + seq, title, assigneeIds, priority, labelIds: [],
+          dueDate: dueIn == null ? null : iso(now + dueIn * DAY), done, completedAt, checklists: [], attachments: [], followers: [],
+          createdAt, updatedAt: completedAt || now - Math.floor(r() * 2 * DAY), createdBy: assigneeIds[0] || owner._id,
+          startedAt: listIndex > 0 ? createdAt + Math.floor(r() * 2 * DAY) : null,
+        };
+        await ctx.db.insert("tasks", { ...task, settledAt: settledAtOf(task) });
+        const act = (text: string, at: number) => ctx.db.insert("activity", { cid: "a_" + cid + "_" + text.length, wsId: SHOW, boardId, taskId: cid, userId: assigneeIds[0] || owner._id, text, at });
+        if (listIndex > 0 && !done) await act("moved this to " + lists[listIndex], (task.startedAt as number) + 3600e3);
+        if (done) await act("marked this complete", completedAt as number);
+      }
+    }
+    // Older finished work, so the pace lines have a history.
+    for (let k = 0; k < 40; k++) {
+      const b = k % SHOW_BOARDS.length;
+      const lists = SHOW_BOARDS[b][2];
+      const boardId = "b_show_" + b;
+      const doneAt = now - Math.floor((1 + r() * 26) * DAY);
+      const createdAt = doneAt - Math.floor((2 + r() * 9) * DAY);
+      const who = people[1 + Math.floor(r() * CREW.length)];
+      seq++;
+      const cid = "t_show_old_" + k;
+      const task = {
+        cid, wsId: SHOW, boardId, listId: "l_show_" + b + "_" + (lists.length - 1), order: 100 + k, key: "TSK-" + seq,
+        title: ["Weekly status notes", "Tidy up board labels", "Update the help centre", "Review open requests", "Quarterly metrics sheet"][k % 5] + " " + (k + 1),
+        assigneeIds: [k % 4 === 0 ? owner._id : who], priority: ["medium", "low", "high"][k % 3], labelIds: [], dueDate: iso(doneAt + Math.floor((r() - 0.3) * 3) * DAY),
+        done: true, completedAt: doneAt, checklists: [], attachments: [], followers: [], createdAt, updatedAt: doneAt, createdBy: who, startedAt: createdAt + DAY,
+      };
+      await ctx.db.insert("tasks", { ...task, settledAt: settledAtOf(task) });
+      await ctx.db.insert("activity", { cid: "a_" + cid, wsId: SHOW, boardId, taskId: cid, userId: task.assigneeIds[0], text: "marked this complete", at: doneAt });
+    }
+    const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", SHOW)).unique();
+    if (ws) await ctx.db.patch(ws._id, { taskSeq: seq });
+    await ctx.db.patch(owner._id, { currentWorkspaceId: SHOW });
+    return SHOW + ": " + people.length + " people, " + SHOW_BOARDS.length + " boards, " + (seq - 269) + " tasks";
+  },
+});

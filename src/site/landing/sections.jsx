@@ -7,11 +7,12 @@
  * team, numbers that are plain product facts, a pricing teaser, and a closing band with the app.
  * Pictures of the app are drawn in code with sample data; nothing here is a customer claim.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import Image from 'next/image';
 import { AppMock } from '@/site/AppMock';
 import { Icon, SIGNUP } from '@/site/ui';
 import { PLANS } from '@/shared/plans';
-import { TINT, Tile, Chip, Avatars, Scaled, money, useReducedMotion } from './bits';
+import { TINT, Tile, Chip, Avatars, money } from './bits';
 
 /* ───────── team analytics picture (sample data) ───────── */
 
@@ -62,90 +63,14 @@ export function AnalyticsPicture() {
   );
 }
 
-/** The analytics picture inside the app's frame (sidebar and top bar), on a 1120 × 660 canvas. */
-function AnalyticsCanvas() {
-  const nav = [['house', 'Home', true], ['circle-check', 'My tasks'], ['bell', 'Notifications'], ['message-square', 'Team activity'], ['chart-column', 'Reports']];
-  const boards = ['Content calendar', 'Customer support', 'Design studio', 'Product launch', 'Hiring pipeline'];
-  return (
-    <div className="lp-canvas" aria-hidden="true">
-      <aside className="lp-canvas-side">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/taskeni-logo.svg" alt="" style={{ display: 'block', height: 24, width: 'auto', margin: '4px 6px 14px' }} />
-        <span className="lp-canvas-ws"><span>T</span>Taskeni Team</span>
-        <small>Taskeni Team</small>
-        {nav.map(([icon, label, on]) => <span key={label} className="lp-canvas-nav" data-on={on ? '' : undefined}><Icon name={icon} size={15} />{label}</span>)}
-        <small>Boards</small>
-        {boards.map((b) => <span key={b} className="lp-canvas-nav"><Icon name="columns-3" size={15} />{b}</span>)}
-      </aside>
-      <div className="lp-canvas-main">
-        <div className="lp-canvas-top">
-          <span className="lp-canvas-search"><Icon name="search" size={14} />Search boards and tasks</span>
-          <span className="lp-canvas-keni"><span /><b>Ask Keni AI</b></span>
-          <span className="lp-canvas-add"><Icon name="plus" size={14} color="#fff" />Add a task</span>
-        </div>
-        <p className="lp-canvas-label">Team analytics <span>for</span> <span className="lp-canvas-pill"><Icon name="columns-3" size={12} />All boards</span></p>
-        <AnalyticsPicture />
-      </div>
-    </div>
-  );
-}
+/* ───────── hero: the real Home screen (the hero's right column) ───────── */
 
-/* ───────── hero: the app, view by view (the hero's right column) ───────── */
-
-const SHOTS = [
-  { id: 'board', label: 'Board', icon: 'columns-3', view: 'board', caption: 'Board view: lists as columns, cards that carry the whole task.' },
-  { id: 'timeline', label: 'Timeline', icon: 'calendar-days', view: 'timeline', caption: 'Timeline: see overlaps weeks ahead and drag dates into place.' },
-  { id: 'table', label: 'Table', icon: 'table-2', view: 'table', caption: 'Table: sort and edit every field, with hours that add up.' },
-  { id: 'analytics', label: 'Team analytics', icon: 'chart-column', caption: 'Team analytics on Home: which boards slip and why, pace, and who needs a hand.' },
-  { id: 'home', label: 'Home', icon: 'house', view: 'home', caption: 'Home: what’s yours, what’s late and what’s next, the moment you sign in.' },
-  { id: 'my', label: 'My tasks', icon: 'circle-check', view: 'mytasks', caption: 'My tasks: everything assigned to you, grouped by when it’s due.' },
-];
-
+// A capture of the app's own Home (public/brand/app-home.png, 2880 × 1800) from a sample workspace.
 export function HeroShot() {
-  const [tab, setTab] = useState(0);
-  const [auto, setAuto] = useState(true);
-  const [hover, setHover] = useState(false);
-  const reduce = useReducedMotion();
-  const running = auto && !hover && !reduce;
-  const tabsRef = useRef(null);
-  // Keep the active tab visible when the row scrolls sideways (phones), without moving the page.
-  useEffect(() => {
-    const row = tabsRef.current;
-    const btn = row && row.children[tab];
-    if (row && btn && row.scrollWidth > row.clientWidth) row.scrollTo({ left: btn.offsetLeft - (row.clientWidth - btn.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
-  }, [tab, reduce]);
-  useEffect(() => {
-    if (!running) return undefined;
-    const t = setTimeout(() => setTab((i) => (i + 1) % SHOTS.length), 6500);
-    return () => clearTimeout(t);
-  }, [running, tab]);
-  const pick = (i) => { setAuto(false); setTab(i); };
-  const onKey = (e) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    e.preventDefault();
-    const next = (tab + (e.key === 'ArrowRight' ? 1 : SHOTS.length - 1)) % SHOTS.length;
-    pick(next);
-    document.getElementById(`lp-shot-${next}`)?.focus();
-  };
-  const s = SHOTS[tab];
   return (
-    <div className="lp-shot" role="group" aria-label="Taskeni, view by view" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <div>
-        <div className="lp-shot-tabs" role="tablist" aria-label="Views" onKeyDown={onKey} ref={tabsRef} data-rise="">
-          {SHOTS.map((x, i) => (
-            <button key={x.id} id={`lp-shot-${i}`} type="button" role="tab" className="lp-shot-tab" aria-selected={tab === i} aria-controls="lp-shot-panel" tabIndex={tab === i ? 0 : -1} onClick={() => pick(i)}>
-              <Icon name={x.icon} size={15} />{x.label}
-              {tab === i && running ? <i className="lp-shot-progress" key={'p' + tab} /> : null}
-            </button>
-          ))}
-        </div>
-        <div id="lp-shot-panel" role="tabpanel" aria-labelledby={`lp-shot-${tab}`} className="lp-shot-frame" data-rise="" style={{ '--i': 1 }}>
-          <div className="lp-window lp-shot-window" data-ui="" key={s.id}>
-            {s.view ? <AppMock view={s.view} /> : <Scaled><AnalyticsCanvas /></Scaled>}
-          </div>
-        </div>
-        <p className="lp-sr" aria-live="polite">{s.caption}</p>
-      </div>
+    <div className="lp-hero-pane">
+      <Image className="lp-hero-img" src="/brand/app-home.png" width={2880} height={1800} priority sizes="(max-width: 960px) 100vw, 1100px"
+        alt="Taskeni Home: your progress this week, your next task with Mark done, and every board at a glance with what’s done, open and overdue." />
     </div>
   );
 }
