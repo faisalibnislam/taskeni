@@ -19,7 +19,9 @@ import { AppMock } from '@/site/AppMock';
 import { parseQuickAdd } from '@/shared/quickAdd';
 import { Icon, SIGNUP, SIGNIN } from '@/site/ui';
 import { AV, Tile, Chip } from './bits';
-import { HeroShot, Problem, BuiltIn, KeniBand, Solutions, Numbers, PricingTeaser, CloseShot, AnalyticsPicture } from './sections';
+import { ProblemStory } from './problem/ProblemStory';
+import { KeniStory } from './keni/KeniStory';
+import { HeroShot, BuiltIn, Solutions, Numbers, PricingTeaser, CloseShot, AnalyticsPicture } from './sections';
 import './landing.css';
 
 /* ───────── hero ───────── */
@@ -352,10 +354,10 @@ export default function Landing({ prices, faq }) {
   return (
     <div className="lp">
       <Hero />
-      <Problem />
+      <ProblemStory />
       <BuiltIn />
       <Showcase />
-      <KeniBand />
+      <KeniStory />
       <Solutions />
       <Analytics />
       <Numbers pro={pro} />
