@@ -50,7 +50,27 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
         if !session.start() { finish(nil, failed: true) }
     }
 
+    /// The callback arrived as a link instead (macOS can finish the sheet in the default browser,
+    /// which then opens taskeni://auth-callback through Launch Services).
+    /// Returns false if it wasn't a sign-in callback.
+    @discardableResult
+    static func handleCallback(_ url: URL, fallback webView: WKWebView?, appURL: URL) -> Bool {
+        guard url.scheme == callbackScheme, url.host == callbackHost else { return false }
+        if let flow = current {
+            flow.session?.cancel()
+            flow.finish(url, failed: false)
+        } else if let webView {
+            let flow = OAuthSignIn(webView: webView, appURL: appURL)
+            flow.finish(url, failed: false)
+        }
+        return true
+    }
+
+    private var finished = false
+
     private func finish(_ callback: URL?, failed: Bool) {
+        guard !finished else { return }
+        finished = true
         defer { if Self.current === self { Self.current = nil } }
         guard let webView else { return }
         guard !failed, let callback, callback.host == Self.callbackHost,

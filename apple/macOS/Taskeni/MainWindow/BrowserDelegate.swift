@@ -36,7 +36,8 @@ final class BrowserDelegate: NSObject, WKNavigationDelegate, WKUIDelegate, WKDow
 
         let isMainFrame = action.targetFrame?.isMainFrame ?? true
         // "Continue with Google" (and any other OAuth provider): run it in a system sign-in sheet.
-        if isMainFrame && OAuthSignIn.isOAuthStart(url) && !model.server.isInternal(url) {
+        // The backend counts as "internal" (it's the API host), so check the path, not the host.
+        if isMainFrame && OAuthSignIn.isOAuthStart(url) && !model.server.isAppOrigin(url) {
             OAuthSignIn.start(url, in: webView, appURL: model.server.appURL)
             return (.cancel, preferences)
         }

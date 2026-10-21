@@ -274,6 +274,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             open(url)
             return
         }
+        // Continue with Google finishing through a link (see OAuthSignIn).
+        if OAuthSignIn.handleCallback(url, fallback: windows.front?.webView, appURL: model.server.appURL) {
+            windows.front?.showWindow(nil)
+            return
+        }
         guard let link = DeepLink(url: url) else { return }
         switch link {
         case .quickAdd:
