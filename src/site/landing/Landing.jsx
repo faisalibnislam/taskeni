@@ -23,33 +23,28 @@ import { ProblemStory } from './problem/ProblemStory';
 import { KeniStory } from './keni/KeniStory';
 import { SolutionsStory } from './solutions/SolutionsStory';
 import { AnalyticsStory } from './analytics/AnalyticsStory';
-import { HeroShot, BuiltIn, Numbers, CloseShot } from './sections';
+import { BuiltIn, Numbers, CloseShot } from './sections';
 import './landing.css';
 
-/* ───────── hero ───────── */
+/* ───────── the opening: headline and sign-up, then the story of work lost between tools ───────── */
 
-function Hero() {
+function HeroIntro() {
   return (
-    <header className="lp-hero lp-dark-top" data-field="split" data-field-narrow="ink" aria-labelledby="lp-hero-h">
-      <div className="lp-hero-split">
-      <div className="lp-hero-inner">
-        <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
-          Your team’s work,<br /><span className="lp-hi">planned and <span className="lp-mark">done.<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 17 C 46 9, 118 5, 196 11" /></svg></span></span>
-        </h1>
-        <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>One home for every board, deadline and teammate.</p>
-        <div className="lp-hero-cta" data-rise="" style={{ '--i': 3 }}>
-          <a className="lp-btn lp-btn-sun lp-btn-lg" href={SIGNUP}>Get started free</a>
-          <a className="lp-hero-link" href={SIGNIN}>Sign in <Icon name="arrow-right" size={16} /></a>
-        </div>
-        <ul className="lp-hero-views" aria-label="Views on every board" data-rise="" style={{ '--i': 4 }}>
-          {[['columns-3', 'Board'], ['list', 'List'], ['table-2', 'Table'], ['calendar', 'Calendar'], ['calendar-days', 'Timeline']].map(([icon, label]) => (
-            <li key={label}><Icon name={icon} size={18} />{label}</li>
-          ))}
-        </ul>
+    <div className="lp-hero-intro">
+      <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
+        Your team’s work,<br /><span className="lp-hi">planned and <span className="lp-mark">done.<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 17 C 46 9, 118 5, 196 11" /></svg></span></span>
+      </h1>
+      <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>One home for every board, deadline and teammate.</p>
+      <div className="lp-hero-cta" data-rise="" style={{ '--i': 3 }}>
+        <a className="lp-btn lp-btn-sun lp-btn-lg" href={SIGNUP}>Get started free</a>
+        <a className="lp-hero-link" href={SIGNIN}>Sign in <Icon name="arrow-right" size={16} /></a>
       </div>
-      <div className="lp-hero-shot" data-rise="" style={{ '--i': 5 }}><HeroShot /></div>
-      </div>
-    </header>
+      <ul className="lp-hero-views" aria-label="Views on every board" data-rise="" style={{ '--i': 4 }}>
+        {[['columns-3', 'Board'], ['list', 'List'], ['table-2', 'Table'], ['calendar', 'Calendar'], ['calendar-days', 'Timeline']].map(([icon, label]) => (
+          <li key={label}><Icon name={icon} size={18} />{label}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -270,8 +265,7 @@ export default function Landing({ prices, faq }) {
   const pro = prices.plans.pro;
   return (
     <div className="lp">
-      <Hero />
-      <ProblemStory />
+      <ProblemStory intro={<HeroIntro />} />
       <BuiltIn />
       <Showcase />
       <KeniStory />

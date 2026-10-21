@@ -284,7 +284,9 @@ function StatusPanel({ tasks }) {
 
 /* ───────── the section ───────── */
 
-export function ProblemStory() {
+/** `intro` (optional) is the page's opening (headline and sign-up), shown above the story so the
+    two read as one first screen. */
+export function ProblemStory({ intro = null }) {
   const [s, dispatch] = useReducer(reducer, INIT);
   const reduce = useReducedMotion();
   const [inView, setInView] = useState(false);
@@ -400,7 +402,8 @@ export function ProblemStory() {
   const playLabel = s.playing ? 'Pause' : s.finished ? 'Play again' : 'Play';
 
   return (
-    <section className="lp-sec ps" data-field="page" aria-labelledby="ps-h">
+    <section className={'lp-sec ps' + (intro ? ' ps-first' : '')} data-field="page" aria-labelledby={intro ? 'lp-hero-h' : 'ps-h'}>
+      {intro}
       <div className="lp-wrap">
         <div className="lp-center-head" data-rise="">
           <p className="lp-label">Why projects slip</p>
