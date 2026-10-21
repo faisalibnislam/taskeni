@@ -39,10 +39,11 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
     }
 
     private func begin(_ url: URL) {
-        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme) { [weak self] callback, error in
-            let result = callback
+        // AuthenticationServices calls back on its own queue, so the handler is @Sendable (not
+        // main-actor isolated) and hops to the main actor itself.
+        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme) { @Sendable [weak self] callback, error in
             let failed = error != nil
-            Task { @MainActor in self?.finish(result, failed: failed) }
+            Task { @MainActor in self?.finish(callback, failed: failed) }
         }
         session.presentationContextProvider = self
         session.prefersEphemeralWebBrowserSession = false // reuse the Google account already signed in to Safari

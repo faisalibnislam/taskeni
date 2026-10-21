@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   // Lets a second signed-in session run on 127.0.0.1 next to localhost during development, and the
   // marketing site run on taskeni.localhost.
   allowedDevOrigins: ["127.0.0.1", "taskeni.localhost"],
+  // No Next.js badge in the corner during development (it also showed inside the Mac app).
+  devIndicators: false,
   async rewrites() {
     return {
       beforeFiles: [
