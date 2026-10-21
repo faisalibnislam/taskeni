@@ -38,7 +38,15 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
         flow.begin(url)
     }
 
-    private func begin(_ url: URL) {
+    private func begin(_ backendURL: URL) {
+        // Open on Taskeni's own site (it forwards to the backend), so macOS's prompt names
+        // app.taskeni.app rather than the backend's address. See src/app/(app)/oauth/start.
+        var start = URLComponents(url: appURL, resolvingAgainstBaseURL: false)
+        start?.path = "/oauth/start"
+        // Encoded strictly (& = ? / :), so the whole backend address stays one parameter.
+        let encoded = backendURL.absoluteString.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        start?.percentEncodedQuery = "u=" + encoded
+        let url = start?.url ?? backendURL
         // AuthenticationServices calls back on its own queue, so the handler is @Sendable (not
         // main-actor isolated) and hops to the main actor itself.
         let session = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme) { @Sendable [weak self] callback, error in
