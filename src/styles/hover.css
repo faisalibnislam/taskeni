@@ -46,3 +46,7 @@
 .tk-tile:hover { filter: brightness(.96); }
 :root[data-theme="dark"] .tk-tile:hover { filter: brightness(1.25); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tk-tile:hover { filter: brightness(1.25); } }
+
+/* Continue with Google (auth screens): Google's hover tint. */
+.tk-google-btn:hover:not(:disabled) { background: #F8F9FA !important; }
+.tk-google-btn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }

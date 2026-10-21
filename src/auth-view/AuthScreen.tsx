@@ -141,12 +141,25 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         .finally(() => setBusy(false));
     };
     const wsName = inviteOk ? invite!.workspaceName : null;
+    // Continue with Google: Google sends the person back to this same page (an invite link keeps
+    // its token), where Convex Auth finishes the sign-in and the effect above moves on. Google
+    // refuses sign-in inside app web views, so the iPhone and Mac apps keep email and password.
+    const inNativeApp = typeof window !== "undefined" && !!(window as unknown as { TaskeniNative?: unknown }).TaskeniNative;
+    const continueWithGoogle = () => {
+      if (busy) return;
+      setBusy(true);
+      setError("");
+      signIn("google", { redirectTo: window.location.pathname + window.location.search })
+        .catch((err) => { setError(messageFor(err, step)); setBusy(false); });
+    };
+    const google = (note: string) => (inNativeApp ? undefined : { label: "Continue with Google", onClick: continueWithGoogle, disabled: busy, note });
     const V: Record<Step, Record<string, unknown>> = {
       signin: {
         title: wsName ? "Sign in to join " + wsName : "Sign in to Taskeni",
         subtitle: wsName ? "You already have a Taskeni account. Sign in to accept the invitation." : "Welcome back. Pick up where your team left off.",
         fields: [F("auEmail", "Email", "email", "you@company.com"), F("auPw", "Password", "password", "Your password")],
         showForgot: true,
+        google: google(""),
         submitLabel: busy ? "Signing in…" : "Sign in",
         altText: "New to Taskeni?", altLabel: "Create an account", onAlt: () => go("signup"),
       },
@@ -159,6 +172,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
           F("auPw", "Password", "password", "At least 8 characters", PASSWORD_RULE),
         ],
         showTerms: true,
+        google: google("By continuing with Google, you agree to the Terms of Service and Privacy Policy."),
         submitLabel: busy ? "Creating account…" : "Create account",
         altText: "Already have an account?", altLabel: "Sign in", onAlt: () => go("signin"),
       },
@@ -243,7 +257,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
       termsUrl: "#terms",
       privacyUrl: "#privacy",
       fullBtn: { style: { width: "100%", justifyContent: "center" }, disabled: busy },
-      auth: Object.assign({ showForgot: false, showTerms: false }, V[step], {
+      auth: Object.assign({ showForgot: false, showTerms: false, google: undefined }, V[step], {
         termsOn,
         termsBg: termsOn ? "var(--text-primary)" : "var(--surface-default)",
         termsBorder: termsOn ? "var(--text-primary)" : "var(--border-strong)",

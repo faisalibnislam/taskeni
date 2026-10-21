@@ -1,6 +1,9 @@
 import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
 import { Email } from "@convex-dev/auth/providers/Email";
+import Google from "@auth/core/providers/google";
+import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { ConvexError } from "convex/values";
 import { sendEmail, type EmailLogCtx } from "./lib/email";
 import { resetCodeEmail } from "./lib/emailTemplates";
@@ -28,8 +31,114 @@ const PasswordReset = Email({
 
 const AVATAR_TINTS = ["orange", "teal", "lavender", "amber", "blue", "pink"];
 
+type Ctx = MutationCtx;
+type UserId = Id<"users">;
+
+/** A brand-new person: sign-ups must be open; they start onboarding, and (unless their email is
+    already confirmed, as with Google) get the confirm-your-email message. */
+async function setUpNewUser(ctx: Ctx, userId: UserId, verified: boolean) {
+  if (!(await getFlags(ctx as never)).signups) throw new ConvexError("New sign-ups are paused for a little while. Please try again later.");
+  const user = await ctx.db.get(userId);
+  if (!user) return;
+  // New people start the four-step onboarding (profile, workspace, invites, first board).
+  await ctx.db.patch(userId, {
+    color: AVATAR_TINTS[Math.floor(Math.random() * AVATAR_TINTS.length)],
+    onboarding: { step: 1 },
+    prefs: { sidebarCollapsed: false, notify: { assigned: true, mentions: true, comments: true, deadlines: true } },
+    currentWorkspaceId: null,
+  });
+  if (!verified) await issueVerification(ctx as never, userId);
+}
+
+/** Every session and refresh token of a user (used when an unconfirmed account is claimed via Google). */
+async function endAllSessions(ctx: Ctx, userId: UserId) {
+  const sessions = await ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", userId)).take(200);
+  for (const session of sessions) {
+    const tokens = await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", session._id)).take(500);
+    for (const t of tokens) await ctx.db.delete(t._id);
+    await ctx.db.delete(session._id);
+  }
+}
+
+/**
+ * Sign in with Google. A Google account whose email Google has confirmed joins the Taskeni account
+ * with that email. If that account's email was never confirmed (someone could have signed up with
+ * an address they don't own), Google's confirmation wins: the email is marked confirmed, the
+ * password on it is removed (the owner can set one with "Forgot password") and its sessions end.
+ */
+async function upsertGoogleUser(ctx: Ctx, existingUserId: UserId | null, profile: Record<string, unknown>): Promise<UserId> {
+  const email = String(profile.email ?? "").trim().toLowerCase();
+  const verified = profile.emailVerified === true;
+  const name = typeof profile.name === "string" ? profile.name.trim() : "";
+  const image = typeof profile.image === "string" ? profile.image : undefined;
+  if (existingUserId) {
+    const user = await ctx.db.get(existingUserId);
+    if (user && verified && !user.emailVerificationTime) await ctx.db.patch(existingUserId, { emailVerificationTime: Date.now() });
+    return existingUserId;
+  }
+  if (!email) throw new ConvexError("Your Google account didn't share an email address, so Taskeni can't sign you in with it.");
+  if (verified) {
+    const matches = (await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).take(5)).filter((u) => !u.deleted);
+    const match = matches.find((u) => u.emailVerificationTime) ?? matches[0];
+    if (match) {
+      if (!match.emailVerificationTime) {
+        const passwords = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", match._id).eq("provider", "password")).take(5);
+        for (const a of passwords) await ctx.db.delete(a._id);
+        await endAllSessions(ctx, match._id);
+      }
+      await ctx.db.patch(match._id, {
+        ...(match.emailVerificationTime ? {} : { emailVerificationTime: Date.now() }),
+        ...(!match.name && name ? { name } : {}),
+        ...(!match.image && image ? { image } : {}),
+      });
+      return match._id as UserId;
+    }
+  }
+  const userId = (await ctx.db.insert("users", {
+    email,
+    ...(name ? { name } : {}),
+    ...(image ? { image } : {}),
+    ...(verified ? { emailVerificationTime: Date.now() } : {}),
+  })) as UserId;
+  await setUpNewUser(ctx, userId, verified);
+  return userId;
+}
+
+/** Convex Auth's own create-or-update logic, kept for the password and email-code providers. */
+async function upsertDefault(ctx: Ctx, args: { existingUserId: UserId | null; provider: { type: string }; profile: Record<string, unknown>; shouldLink?: boolean }): Promise<UserId> {
+  const { emailVerified: profileEmailVerified, phoneVerified: profilePhoneVerified, ...profile } = args.profile;
+  const emailVerified = profileEmailVerified === true;
+  const phoneVerified = profilePhoneVerified === true;
+  const shouldLinkViaEmail = args.shouldLink || emailVerified || args.provider.type === "email";
+  let userId = args.existingUserId;
+  if (userId === null && typeof profile.email === "string" && shouldLinkViaEmail) {
+    const email = profile.email;
+    const verifiedUsers = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).filter((q) => q.neq(q.field("emailVerificationTime"), undefined)).take(2);
+    userId = verifiedUsers.length === 1 ? (verifiedUsers[0]._id as UserId) : null;
+  }
+  const data = { ...(emailVerified ? { emailVerificationTime: Date.now() } : null), ...(phoneVerified ? { phoneVerificationTime: Date.now() } : null), ...profile };
+  const isNew = userId === null;
+  if (userId !== null) await ctx.db.patch(userId, data);
+  else userId = (await ctx.db.insert("users", data)) as UserId;
+  if (isNew && args.existingUserId === null) await setUpNewUser(ctx, userId, emailVerified);
+  return userId;
+}
+
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [
+    // Sign in with Google (AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET on the deployment). Only the basic
+    // scopes: name, email (and whether Google has confirmed it) and picture.
+    Google({
+      profile(p) {
+        return {
+          id: p.sub,
+          name: p.name,
+          email: String(p.email ?? "").trim().toLowerCase(),
+          image: p.picture,
+          emailVerified: p.email_verified === true,
+        };
+      },
+    }),
     Password({
       profile(params) {
         const email = String(params.email ?? "").trim().toLowerCase();
@@ -57,20 +166,12 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       const user = await ctx.db.get(userId);
       if (user && (user as { suspendedAt?: number }).suspendedAt) throw new ConvexError("This account is suspended. Email support@taskeni.app if you think that's a mistake.");
     },
-    async afterUserCreatedOrUpdated(ctx, { userId, existingUserId }) {
-      if (existingUserId) return;
-      if (!(await getFlags(ctx as never)).signups) throw new ConvexError("New sign-ups are paused for a little while. Please try again later.");
-      const user = await ctx.db.get(userId);
-      if (!user) return;
-      // New people start the four-step onboarding (profile, workspace, invites, first board).
-      await ctx.db.patch(userId, {
-        color: AVATAR_TINTS[Math.floor(Math.random() * AVATAR_TINTS.length)],
-        onboarding: { step: 1 },
-        prefs: { sidebarCollapsed: false, notify: { assigned: true, mentions: true, comments: true, deadlines: true } },
-        currentWorkspaceId: null,
-      });
-      // Confirm-your-email message; the app shows a banner until the link is used.
-      await issueVerification(ctx as never, userId);
+    async createOrUpdateUser(ctx, args) {
+      // Convex Auth types ctx loosely; it is this app's mutation context.
+      const c = ctx as unknown as Ctx;
+      const existing = args.existingUserId as UserId | null;
+      if (args.provider.id === "google") return upsertGoogleUser(c, existing, args.profile);
+      return upsertDefault(c, { ...args, existingUserId: existing });
     },
   },
 });
