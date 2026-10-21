@@ -404,13 +404,15 @@ export function ProblemStory({ intro = null }) {
   return (
     <section className={'lp-sec ps' + (intro ? ' ps-first' : '')} data-field="page" aria-labelledby={intro ? 'lp-hero-h' : 'ps-h'}>
       {intro}
-      <div className="lp-wrap">
-        <div className="lp-center-head" data-rise="">
-          <p className="lp-label">Why projects slip</p>
-          <h2 id="ps-h" className="lp-h2">Work gets lost between tools</h2>
-          <p className="lp-lead">Requests in chat, dates in a spreadsheet, action items in meeting notes. Bring them onto one board, and the plan, the work and the status stay together.</p>
+      {intro ? null : (
+        <div className="lp-wrap">
+          <div className="lp-center-head" data-rise="">
+            <p className="lp-label">Why projects slip</p>
+            <h2 id="ps-h" className="lp-h2">Work gets lost between tools</h2>
+            <p className="lp-lead">Requests in chat, dates in a spreadsheet, action items in meeting notes. Bring them onto one board, and the plan, the work and the status stay together.</p>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="ps-wide" data-rise="" style={{ '--i': 1 }}>
         <div className="ps-railbar">

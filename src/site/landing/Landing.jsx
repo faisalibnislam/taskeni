@@ -32,18 +32,13 @@ function HeroIntro() {
   return (
     <div className="lp-hero-intro">
       <h1 id="lp-hero-h" className="lp-h1" data-rise="" style={{ '--i': 1 }}>
-        Your team’s work,<br /><span className="lp-hi">planned and <span className="lp-mark">done.<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 17 C 46 9, 118 5, 196 11" /></svg></span></span>
+        Your team’s work, <span className="lp-hi">planned and <span className="lp-mark">done.<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 17 C 46 9, 118 5, 196 11" /></svg></span></span>
       </h1>
       <p className="lp-lead" data-rise="" style={{ '--i': 2 }}>One home for every board, deadline and teammate.</p>
       <div className="lp-hero-cta" data-rise="" style={{ '--i': 3 }}>
         <a className="lp-btn lp-btn-sun lp-btn-lg" href={SIGNUP}>Get started free</a>
         <a className="lp-hero-link" href={SIGNIN}>Sign in <Icon name="arrow-right" size={16} /></a>
       </div>
-      <ul className="lp-hero-views" aria-label="Views on every board" data-rise="" style={{ '--i': 4 }}>
-        {[['columns-3', 'Board'], ['list', 'List'], ['table-2', 'Table'], ['calendar', 'Calendar'], ['calendar-days', 'Timeline']].map(([icon, label]) => (
-          <li key={label}><Icon name={icon} size={18} />{label}</li>
-        ))}
-      </ul>
     </div>
   );
 }
