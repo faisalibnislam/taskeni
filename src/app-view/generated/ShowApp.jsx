@@ -16,16 +16,20 @@ import ScrSettings from './ScrSettings';
 
 export default function ShowApp({ v }) {
   return (
-    <div style={{ position: "relative", isolation: "isolate", display: "flex", height: "100vh", minHeight: "0", background: "var(--surface-page)" }}>
+    <div data-tk-drag="self" style={{ position: "relative", isolation: "isolate", display: "flex", height: "100vh", minHeight: "0", background: "var(--surface-page)" }}>
         {v.app?.showSidebar ? (
-          <div style={{ flex: "0 0 auto", padding: "12px 0 12px 12px", height: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+          <div className="tk-sidebar-wrap" data-rail={v.app?.collapsed ? "collapsed" : "expanded"} data-tk-drag="self" style={{ flex: "0 0 auto", padding: "12px 0 12px 12px", height: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
             <div className="tk-sidebar" style={{ height: "auto", maxHeight: "100%", minHeight: "0", width: v.app?.railWidth, display: "flex", flexDirection: "column", borderRadius: "var(--radius-3xl)", boxShadow: "var(--shadow-card)", overflow: "hidden", background: "var(--surface-default)" }}>
+              {/* Mac app only (src/styles/mac-shell.css): the window buttons' strip, drags the window. */}
+              <div className="tk-mac-titlebar-space" data-tk-drag="" aria-hidden="true" />
               <DS.SideNav sections={v.app?.navSections} active={v.app?.navActive} collapsed={v.app?.collapsed} onSelect={v.app?.onNav} brand={v.app?.brand} footer={v.app?.navFooter} {...v.app?.navProps} />
             </div>
           </div>
         ) : null}
-        <main style={{ position: "relative", flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
-          <div style={{ position: "absolute", top: "0", left: "0", right: "0", zIndex: "40", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px", minHeight: "52px", margin: "12px var(--pad-page-x) 0 var(--pad-page-x)", padding: "6px 8px", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)" }}>
+        <main data-tk-drag="self" style={{ position: "relative", flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
+          {/* Mac app only: the gutter around the top bar drags the window (src/styles/mac-shell.css). */}
+          <div className="tk-mac-topgutter" data-tk-drag="" aria-hidden="true" />
+          <div data-tk-topbar="" data-tk-drag="" data-rail={v.app?.showSidebar ? (v.app?.collapsed ? "collapsed" : "expanded") : "none"} style={{ position: "absolute", top: "0", left: "0", right: "0", zIndex: "40", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px", minHeight: "52px", margin: "12px var(--pad-page-x) 0 var(--pad-page-x)", padding: "6px 8px", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)" }}>
             {v.app?.isMobile ? (
               <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", minWidth: "0", marginRight: "auto", paddingLeft: "2px" }}>
                 <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", borderRadius: "var(--radius-md)", background: "var(--accent-primary)", color: "var(--tk-on-accent)", font: "var(--weight-medium) 15px/1 var(--font-display)", flex: "0 0 auto" }}>
@@ -40,7 +44,7 @@ export default function ShowApp({ v }) {
               <div style={{ width: "300px", maxWidth: "100%", position: "relative", marginRight: "auto" }}>
                 <DS.SearchField value={v.searchQ} size="sm" placeholder="Search boards and tasks" shortcut="⌘K" onChange={v.app?.onSearch} onClear={v.app?.onSearchClear} />
                 {v.app?.searchOpen ? (
-                  <div style={{ position: "absolute", zIndex: "60", top: "46px", left: "0", width: "420px", maxWidth: "calc(100vw - 32px)", maxHeight: "420px", overflowY: "auto", padding: "8px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", boxShadow: "var(--shadow-popover)", border: "1px solid var(--border-subtle)" }} className={"tkscroll"}>
+                  <div data-tk-nodrag="" style={{ position: "absolute", zIndex: "60", top: "46px", left: "0", width: "420px", maxWidth: "calc(100vw - 32px)", maxHeight: "420px", overflowY: "auto", padding: "8px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", boxShadow: "var(--shadow-popover)", border: "1px solid var(--border-subtle)" }} className={"tkscroll"}>
                     {v.app?.searchEmpty ? (
                       <div style={{ padding: "18px 10px" }}>
                         <DS.EmptyState icon="search" title="No results" description="Nothing in the boards you can access matches that." />

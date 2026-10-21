@@ -2,15 +2,19 @@ import AppKit
 import Carbon.HIToolbox
 import TaskeniKit
 
-/// The main menu, built in code. Edit-menu items use the responder chain (target nil), so
-/// undo/cut/copy/paste/select-all go to the focused field inside the web view.
+/// The main menu, built in code. Window actions use the responder chain (target nil): the key
+/// Taskeni window handles them (MainWindowController); with no Taskeni window in front they reach
+/// AppDelegate, which forwards them to the front-most one. Edit-menu items go to the focused field
+/// inside the web view (undo/cut/copy/paste/select-all).
 @MainActor
 enum MainMenu {
     private static weak var quickAddItem: NSMenuItem?
+    private static weak var goMenu: NSMenu?
+    /// Go-menu items from here on are the boards.
+    private static let boardsTag = 4242
 
     static func build(app: AppDelegate) -> NSMenu {
         let main = NSMenu()
-        let browser = app.mainWindow!
 
         // App
         let appMenu = submenu(main, "Taskeni")
@@ -31,13 +35,15 @@ enum MainMenu {
 
         // File
         let file = submenu(main, "File")
+        file.addItem(item("New Task", #selector(MainWindowController.newTask(_:)), "n"))
+        file.addItem(item("New Window", #selector(AppDelegate.newWindow(_:)), "n", [.command, .shift], target: app))
+        file.addItem(item("New Tab", #selector(NSResponder.newWindowForTab(_:)), "t"))
         let quick = item("Quick Add…", #selector(AppDelegate.showQuickAdd), "", target: app)
         quickAddItem = quick
         file.addItem(quick)
-        file.addItem(item("Taskeni Window", #selector(AppDelegate.showMainWindow), "0", target: app))
         file.addItem(.separator())
-        file.addItem(item("Open in Browser", #selector(MainWindowController.openInBrowser(_:)), "", target: browser))
-        file.addItem(item("Copy Link to Page", #selector(MainWindowController.copyPageLink(_:)), "c", [.command, .shift], target: browser))
+        file.addItem(item("Open in Browser", #selector(MainWindowController.openInBrowser(_:)), ""))
+        file.addItem(item("Copy Link to Page", #selector(MainWindowController.copyPageLink(_:)), "c", [.command, .shift]))
         file.addItem(.separator())
         file.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
 
@@ -54,34 +60,46 @@ enum MainMenu {
         edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         edit.addItem(.separator())
         // ⌘F goes to the web app's search rather than a native find bar.
-        edit.addItem(item("Search Taskeni…", #selector(MainWindowController.focusWebSearch(_:)), "f", target: browser))
+        edit.addItem(item("Search Taskeni…", #selector(MainWindowController.focusWebSearch(_:)), "f"))
 
         // View
         let view = submenu(main, "View")
-        view.addItem(item("Reload Page", #selector(MainWindowController.reloadPage(_:)), "r", target: browser))
-        view.addItem(item("Reload Ignoring Cache", #selector(MainWindowController.reloadFromOrigin(_:)), "r", [.command, .option], target: browser))
+        for (i, title) in ["Board", "List", "Table", "Calendar", "Timeline"].enumerated() {
+            let v = item(title, #selector(MainWindowController.setBoardView(_:)), String(i + 1))
+            v.tag = i
+            view.addItem(v)
+        }
         view.addItem(.separator())
-        view.addItem(item("Actual Size", #selector(MainWindowController.actualSize(_:)), "0", [.command, .option], target: browser))
-        view.addItem(item("Zoom In", #selector(MainWindowController.zoomIn(_:)), "+", target: browser))
-        view.addItem(item("Zoom Out", #selector(MainWindowController.zoomOut(_:)), "-", target: browser))
+        view.addItem(item("Toggle Sidebar", #selector(MainWindowController.toggleTaskeniSidebar(_:)), "s", [.command, .control]))
+        view.addItem(.separator())
+        view.addItem(item("Reload Page", #selector(MainWindowController.reloadPage(_:)), "r"))
+        view.addItem(item("Reload Ignoring Cache", #selector(MainWindowController.reloadFromOrigin(_:)), "r", [.command, .option]))
+        view.addItem(.separator())
+        view.addItem(item("Actual Size", #selector(MainWindowController.actualSize(_:)), "0", [.command, .option]))
+        view.addItem(item("Zoom In", #selector(MainWindowController.zoomIn(_:)), "+"))
+        view.addItem(item("Zoom Out", #selector(MainWindowController.zoomOut(_:)), "-"))
         view.addItem(.separator())
         view.addItem(item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]))
 
         // Go
         let go = submenu(main, "Go")
-        go.addItem(item("Back", #selector(MainWindowController.goBack(_:)), "[", target: browser))
-        go.addItem(item("Forward", #selector(MainWindowController.goForward(_:)), "]", target: browser))
+        go.addItem(item("Back", #selector(MainWindowController.goBack(_:)), "["))
+        go.addItem(item("Forward", #selector(MainWindowController.goForward(_:)), "]"))
         go.addItem(.separator())
-        go.addItem(item("Home", #selector(MainWindowController.goHome(_:)), "h", [.command, .shift], target: browser))
-        go.addItem(item("My Tasks", #selector(MainWindowController.goMyTasks(_:)), "m", [.command, .shift], target: browser))
-        go.addItem(item("Boards", #selector(MainWindowController.goBoards(_:)), "b", [.command, .shift], target: browser))
-        go.addItem(item("Notifications", #selector(MainWindowController.goInbox(_:)), "i", [.command, .shift], target: browser))
-        go.addItem(item("Search", #selector(MainWindowController.goSearch(_:)), "", target: browser))
+        go.addItem(item("Home", #selector(MainWindowController.goHome(_:)), "h", [.command, .shift]))
+        go.addItem(item("My Tasks", #selector(MainWindowController.goMyTasks(_:)), "m", [.command, .shift]))
+        go.addItem(item("Notifications", #selector(MainWindowController.goInbox(_:)), "i", [.command, .shift]))
+        go.addItem(item("Boards", #selector(MainWindowController.goBoards(_:)), "b", [.command, .shift]))
+        go.addItem(item("Search", #selector(MainWindowController.goSearch(_:)), ""))
+        goMenu = go
+        setBoards(app.boardList)
 
         // Window
         let window = submenu(main, "Window")
         window.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         window.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        window.addItem(.separator())
+        window.addItem(item("Taskeni Window", #selector(AppDelegate.showMainWindow), "0", target: app))
         window.addItem(.separator())
         window.addItem(withTitle: "Bring All to Front", action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
         NSApp.windowsMenu = window
@@ -89,11 +107,28 @@ enum MainMenu {
         // Help
         let help = submenu(main, "Help")
         help.addItem(item("Get an API Token…", #selector(AppDelegate.openHelp), "", target: app))
-        help.addItem(item("Keyboard Shortcuts", #selector(AppDelegate.openShortcutsSheet), "", target: app))
+        help.addItem(item("Keyboard Shortcuts", #selector(MainWindowController.openShortcutsSheet(_:)), ""))
         NSApp.helpMenu = help
 
         updateQuickAddShortcut()
         return main
+    }
+
+    /// Go menu: every board in the front window's workspace after the fixed items, the first nine
+    /// on ⌥⌘1–9.
+    static func setBoards(_ boards: [BoardRef]) {
+        guard let go = goMenu else { return }
+        while let last = go.items.last, last.tag == boardsTag { go.removeItem(last) }
+        guard !boards.isEmpty else { return }
+        let sep = NSMenuItem.separator()
+        sep.tag = boardsTag
+        go.addItem(sep)
+        for (i, b) in boards.enumerated() {
+            let it = item(b.name, #selector(MainWindowController.openBoard(_:)), i < 9 ? String(i + 1) : "", [.command, .option])
+            it.representedObject = b.id
+            it.tag = boardsTag
+            go.addItem(it)
+        }
     }
 
     /// Shows the global shortcut next to File → Quick Add… (display only; Carbon handles the key).
@@ -128,7 +163,7 @@ enum MainMenu {
         return menu
     }
 
-    private static func item(_ title: String, _ action: Selector, _ key: String, _ modifiers: NSEvent.ModifierFlags = [.command], target: AnyObject? = nil) -> NSMenuItem {
+    static func item(_ title: String, _ action: Selector, _ key: String, _ modifiers: NSEvent.ModifierFlags = [.command], target: AnyObject? = nil) -> NSMenuItem {
         let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
         i.keyEquivalentModifierMask = modifiers
         i.target = target
@@ -139,11 +174,5 @@ enum MainMenu {
 extension AppDelegate {
     @objc func openHelp() {
         open(model.server.appURL(path: "/settings/developers"))
-    }
-
-    /// The web app's own "?" shortcuts sheet.
-    @objc func openShortcutsSheet() {
-        showMainWindow()
-        mainWindow.webView.evaluateJavaScript("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }))", completionHandler: nil)
     }
 }

@@ -2871,11 +2871,12 @@ export default class TaskeniApp extends React.Component {
           else if (id === 'settings') this.go('/settings/account');
           else this.go('/' + id);
         },
-        brand: collapsed ? this.el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 } }, [
+        // data-tk-drag: in the Mac app the brand area moves the window (features/MacShell).
+        brand: collapsed ? this.el('div', { 'data-tk-drag': '', style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 } }, [
           this.el('img', { key: 'mk', src: '/brand/taskeni-mark.svg', alt: 'Taskeni', style: { display: 'block', width: 28, height: 28, flex: '0 0 auto' } }),
           this.el('span', { key: 'i', style: { display: 'inline-flex' } }, this.wsTile(ws, 28)),
           this.el('IconButton', { key: 'x', icon: 'chevron-right', label: 'Expand sidebar', variant: 'subtle', size: 'sm', onClick: () => { S.prefs.sidebarCollapsed = false; S.prefs.sidebarTouched = true; this.touch(); } }),
-        ]) : this.el('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, width: '100%' } }, [
+        ]) : this.el('div', { 'data-tk-drag': '', style: { display: 'flex', flexDirection: 'column', gap: 10, width: '100%' } }, [
           this.el('div', { key: 'logo', style: { display: 'flex', alignItems: 'center', gap: 9, padding: '2px 0 0 4px' } }, [
             this.el('img', { key: 'mk', src: '/brand/taskeni-mark.svg', alt: '', style: { display: 'block', width: 26, height: 26, flex: '0 0 auto' } }),
             this.el('span', { key: 'wm', style: { font: "500 19px/1 'Geist', sans-serif", letterSpacing: '-.03em', color: PALETTE.ink } }, 'Taskeni'),

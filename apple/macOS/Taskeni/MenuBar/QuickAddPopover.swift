@@ -101,11 +101,11 @@ struct QuickAddPopover: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button("Link This Mac…") {
                 close()
-                (NSApp.delegate as? AppDelegate)?.mainWindow.requestLink(nil)
+                (NSApp.delegate as? AppDelegate)?.requestLink(nil)
             }
             .buttonStyle(.borderedProminent)
-            .tint(Theme.yellowColor)
-            .foregroundStyle(Theme.inkColor)
+            .tint(Theme.buttonColor)
+            .foregroundStyle(Theme.onButtonColor)
         }
     }
 
@@ -178,8 +178,8 @@ struct QuickAddPopover: View {
                         .font(.caption)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(Theme.yellowColor.opacity(0.85)))
-                        .foregroundStyle(Theme.inkColor)
+                        .background(Capsule().fill(Theme.accentColor.opacity(0.26)))
+                        .foregroundStyle(.primary)
                         .help(token.kind == .repeat ? "Repeat rules can't be set from quick add — the first date is used." : token.kind.rawValue.capitalized)
                 }
             }

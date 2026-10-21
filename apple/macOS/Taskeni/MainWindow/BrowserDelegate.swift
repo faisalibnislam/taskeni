@@ -7,6 +7,12 @@ import WebKit
 @MainActor
 final class BrowserDelegate: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     weak var webView: WKWebView?
+    /// A main-frame page load committed / finished (the window tracks whether the page handles the Mac shell).
+    var onCommit: (@MainActor () -> Void)?
+    var onFinish: (@MainActor () -> Void)?
+    /// Opens a new tab for `window.open` / `target=_blank` and returns its web view (created with
+    /// WebKit's configuration, so WebKit loads the page into it).
+    var openNewTab: (@MainActor (WKWebViewConfiguration) -> WKWebView?)?
     private let model: AppModel
     /// Where each download is being written.
     private var destinations: [ObjectIdentifier: URL] = [:]
@@ -56,6 +62,14 @@ final class BrowserDelegate: NSObject, WKNavigationDelegate, WKUIDelegate, WKDow
         download.delegate = self
     }
 
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        onCommit?()
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        onFinish?()
+    }
+
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         showLoadError(error, in: webView)
     }
@@ -84,6 +98,15 @@ final class BrowserDelegate: NSObject, WKNavigationDelegate, WKUIDelegate, WKDow
         </style>
         <div><h1>Couldn't open Taskeni</h1><p>\(message.replacingOccurrences(of: "<", with: "&lt;"))</p>
         <button onclick="location.href=\(String(reflecting: model.server.appURL.absoluteString))">Try again</button></div>
+        <script>
+          // No title bar over this page: drag the window from anywhere but the button.
+          addEventListener('mousedown', (e) => {
+            const h = window.webkit && webkit.messageHandlers && webkit.messageHandlers.taskeni;
+            if (!h || e.button !== 0 || e.ctrlKey || e.target.closest('button')) return;
+            e.preventDefault();
+            h.postMessage({ type: e.detail === 2 ? 'titlebarDoubleClick' : 'windowDrag' });
+          });
+        </script>
         """
         webView.loadHTMLString(html, baseURL: nil)
     }
@@ -91,9 +114,10 @@ final class BrowserDelegate: NSObject, WKNavigationDelegate, WKUIDelegate, WKDow
     // MARK: windows & panels
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        // target=_blank / window.open: in-app pages load here; everything else opens in the browser.
+        // target=_blank / window.open: in-app pages open in a new tab; everything else in the browser.
         if let url = action.request.url {
             if model.server.isInternal(url) && url.scheme?.hasPrefix("http") == true {
+                if let tab = openNewTab?(configuration) { return tab }
                 webView.load(URLRequest(url: url))
             } else if url.scheme != "about" {
                 NSWorkspace.shared.open(url)

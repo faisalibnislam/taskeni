@@ -3,9 +3,9 @@ import SwiftUI
 import TaskeniKit
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     let model = AppModel.shared
-    private(set) var mainWindow: MainWindowController!
+    private(set) var windows: WindowManager!
     private(set) var statusItem: StatusItemController!
     private(set) var summary: DailySummaryScheduler?
     private var settingsWindow: NSWindow?
@@ -18,7 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        mainWindow = MainWindowController(model: model)
+        windows = WindowManager(model: model)
+        windows.onBoardsChanged = { [weak self] in self?.refreshBoardMenus() }
         statusItem = StatusItemController(model: model)
         NSApp.mainMenu = MainMenu.build(app: self)
 
@@ -42,16 +43,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         summary = DailySummaryScheduler(model: model)
         summary?.reschedule()
 
-        // Opened at login or by a link/intent in the background: stay in the menu bar only.
+        // Opened at login or by a link/intent in the background: stay in the menu bar only (the
+        // restored windows load, and appear when Taskeni is opened).
         let launchedAsLoginItem = NSAppleEventManager.shared().currentAppleEvent?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-        if !launchedAsLoginItem { mainWindow.showWindow(nil) }
+        windows.restore(show: !launchedAsLoginItem)
 
         if model.hasToken {
             Task {
                 await model.refreshAll()
+                refreshBoardMenus()
                 await PushRegistrar.shared.registerIfPossible()
             }
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        windows?.saveNow()
     }
 
     func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
@@ -63,11 +70,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { showMainWindow() }
+        if !flag || !windows.hasVisibleWindow { showMainWindow() }
         return true
     }
 
-    /// Closing the window keeps Taskeni in the menu bar.
+    /// Closing the windows keeps Taskeni in the menu bar.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
@@ -75,11 +82,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: windows
 
     @objc func showMainWindow() {
-        mainWindow.showWindow(nil)
+        windows.showWindows()
     }
 
+    /// Opens a link in the key (or front-most) window: in-app routing when the web app is loaded.
     func open(_ url: URL) {
-        mainWindow.open(url)
+        windows.showWindows()
+        windows.frontOrNew().open(url)
+    }
+
+    func open(path: String) {
+        open(model.server.appURL(path: path))
+    }
+
+    /// The window that gets menu actions when no Taskeni window is key (Settings in front, or all
+    /// windows closed): shown first.
+    private func frontWindow() -> MainWindowController {
+        windows.showWindows()
+        return windows.frontOrNew()
+    }
+
+    /// Settings › Link: ask the web app to show its "Allow" prompt.
+    @objc func requestLink(_ sender: Any?) {
+        frontWindow().requestLink(sender)
+    }
+
+    /// Re-run after the link changes so every window's next page load sees it.
+    func installUserScripts() {
+        windows.installUserScripts()
+    }
+
+    @objc func newWindow(_ sender: Any?) {
+        windows.showWindows()
+        windows.newWindow()
+        NSApp.activate()
     }
 
     @objc func showSettings() {
@@ -90,6 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.title = "Taskeni Settings"
             w.styleMask = [.titled, .closable, .miniaturizable]
             w.isReleasedWhenClosed = false
+            w.tabbingMode = .disallowed
             w.center()
             settingsWindow = w
         }
@@ -102,9 +139,108 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func serverChanged() {
-        mainWindow.loadHomeIfNeeded()
+        windows.loadHomeIfNeeded()
         summary?.reschedule()
-        Task { await model.refreshAll() }
+        Task {
+            await model.refreshAll()
+            refreshBoardMenus()
+        }
+    }
+
+    // MARK: menu actions with no Taskeni window in front (forwarded to the front window)
+
+    @objc func newTask(_ sender: Any?) { frontWindow().newTask(sender) }
+    @objc func newWindowForTab(_ sender: Any?) {
+        if let f = windows.front, f.window?.isVisible == true { windows.newTab(in: f, url: nil) } else { newWindow(sender) }
+    }
+    @objc func goBack(_ sender: Any?) { frontWindow().goBack(sender) }
+    @objc func goForward(_ sender: Any?) { frontWindow().goForward(sender) }
+    @objc func reloadPage(_ sender: Any?) { frontWindow().reloadPage(sender) }
+    @objc func reloadFromOrigin(_ sender: Any?) { frontWindow().reloadFromOrigin(sender) }
+    @objc func goHome(_ sender: Any?) { frontWindow().goHome(sender) }
+    @objc func goMyTasks(_ sender: Any?) { frontWindow().goMyTasks(sender) }
+    @objc func goBoards(_ sender: Any?) { frontWindow().goBoards(sender) }
+    @objc func goInbox(_ sender: Any?) { frontWindow().goInbox(sender) }
+    @objc func goSearch(_ sender: Any?) { frontWindow().goSearch(sender) }
+    @objc func openBoard(_ sender: Any?) { frontWindow().openBoard(sender) }
+    @objc func setBoardView(_ sender: Any?) { frontWindow().setBoardView(sender) }
+    @objc func toggleTaskeniSidebar(_ sender: Any?) { frontWindow().toggleTaskeniSidebar(sender) }
+    @objc func focusWebSearch(_ sender: Any?) { frontWindow().focusWebSearch(sender) }
+    @objc func openShortcutsSheet(_ sender: Any?) { frontWindow().openShortcutsSheet(sender) }
+    @objc func copyPageLink(_ sender: Any?) { windows.front?.copyPageLink(sender) }
+    @objc func openInBrowser(_ sender: Any?) { windows.front?.openInBrowser(sender) }
+    @objc func zoomIn(_ sender: Any?) { windows.front?.zoomIn(sender) }
+    @objc func zoomOut(_ sender: Any?) { windows.front?.zoomOut(sender) }
+    @objc func actualSize(_ sender: Any?) { windows.front?.actualSize(sender) }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        switch item.action {
+        case #selector(goBack(_:)), #selector(goForward(_:)), #selector(copyPageLink(_:)), #selector(openInBrowser(_:)),
+             #selector(setBoardView(_:)), #selector(toggleTaskeniSidebar(_:)), #selector(zoomIn(_:)), #selector(zoomOut(_:)),
+             #selector(actualSize(_:)):
+            guard let f = windows.front else { item.state = .off; return false }
+            return f.validateMenuItem(item)
+        default:
+            return true
+        }
+    }
+
+    // MARK: boards (Go menu, Dock menu)
+
+    /// The front window's boards as the web app lists them, else the API's list.
+    var boardList: [BoardRef] {
+        if let b = windows?.front?.boards, !b.isEmpty { return b }
+        return model.boards.map { BoardRef(id: $0.id, name: $0.name) }
+    }
+
+    func refreshBoardMenus() {
+        MainMenu.setBoards(boardList)
+    }
+
+    // MARK: Dock menu
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = NSMenu()
+        menu.addItem(MainMenu.item("New Task", #selector(newTask(_:)), "", [], target: self))
+        menu.addItem(MainMenu.item("New Window", #selector(newWindow(_:)), "", [], target: self))
+
+        if model.hasToken {
+            menu.addItem(.separator())
+            menu.addItem(NSMenuItem.sectionHeader(title: "Due Today"))
+            let open = model.dueToday.filter { !$0.done }
+            if open.isEmpty {
+                let none = NSMenuItem(title: model.dueLoadedAt == nil ? "Loading…" : "Nothing due today", action: nil, keyEquivalent: "")
+                none.isEnabled = false
+                menu.addItem(none)
+            }
+            for task in open.prefix(12) {
+                let i = MainMenu.item(task.key + "  " + task.title, #selector(openDueTask(_:)), "", [], target: self)
+                i.representedObject = model.webURL(for: task)
+                i.toolTip = task.board
+                menu.addItem(i)
+            }
+            Task { await model.refreshDueToday() } // fresh for next time
+        }
+
+        let boards = boardList
+        if !boards.isEmpty {
+            menu.addItem(.separator())
+            let holder = NSMenuItem(title: "Boards", action: nil, keyEquivalent: "")
+            let sub = NSMenu(title: "Boards")
+            for b in boards {
+                let i = MainMenu.item(b.name, #selector(openBoard(_:)), "", [], target: self)
+                i.representedObject = b.id
+                sub.addItem(i)
+            }
+            holder.submenu = sub
+            menu.addItem(holder)
+        }
+        return menu
+    }
+
+    @objc private func openDueTask(_ sender: NSMenuItem) {
+        guard let url = sender.representedObject as? URL else { return }
+        open(url)
     }
 
     // MARK: hotkey
@@ -143,7 +279,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .quickAdd:
             showQuickAdd()
         case .openPath(let path):
-            mainWindow.open(path: path)
+            open(path: path)
         case .openTask(let key):
             Task { await openTask(key) }
         case .addTask(let title, let description):
@@ -177,6 +313,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = error.localizedDescription
-        if let w = mainWindow.window, w.isVisible { alert.beginSheetModal(for: w) } else { alert.runModal() }
+        if let w = windows.front?.window, w.isVisible { alert.beginSheetModal(for: w) } else { alert.runModal() }
     }
 }

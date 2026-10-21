@@ -52,7 +52,7 @@ private struct AccountTab: View {
                         Button("Unlink This Mac…", role: .destructive) {
                             Task {
                                 await model.unlink(revoke: true)
-                                (NSApp.delegate as? AppDelegate)?.mainWindow.installUserScripts()
+                                (NSApp.delegate as? AppDelegate)?.installUserScripts()
                                 message = "Unlinked. The token was revoked."
                                 isError = false
                             }
@@ -62,7 +62,7 @@ private struct AccountTab: View {
                     Text("Sign in to Taskeni in the main window and choose Allow when it asks to link this Mac.")
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Link This Mac…") {
-                        (NSApp.delegate as? AppDelegate)?.mainWindow.requestLink(nil)
+                        (NSApp.delegate as? AppDelegate)?.requestLink(nil)
                     }
                     .buttonStyle(.borderedProminent)
                 }

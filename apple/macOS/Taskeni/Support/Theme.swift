@@ -1,24 +1,39 @@
 import AppKit
 import SwiftUI
 
-/// The Pastel palette from the web app: cream, yellow, ink; dark background.
+/// The web app's palette (src/styles/skin.css): sage-grey page, ink text and buttons, soft
+/// terracotta for highlights only. Light and dark follow the Mac's appearance, like the web app's
+/// default "System" theme.
 enum Theme {
-    static let cream = NSColor(srgbRed: 0xF5 / 255, green: 0xF4 / 255, blue: 0xE9 / 255, alpha: 1)
-    static let yellow = NSColor(srgbRed: 0xFB / 255, green: 0xE7 / 255, blue: 0x7C / 255, alpha: 1)
-    static let ink = NSColor(srgbRed: 0x1B / 255, green: 0x1A / 255, blue: 0x14 / 255, alpha: 1)
-    static let night = NSColor(srgbRed: 0x14 / 255, green: 0x13 / 255, blue: 0x0F / 255, alpha: 1)
+    /// --surface-page, light / dark.
+    static let pageLight = NSColor(srgbRed: 0xEE / 255, green: 0xF0 / 255, blue: 0xEE / 255, alpha: 1)
+    static let pageDark = NSColor(srgbRed: 0x12 / 255, green: 0x15 / 255, blue: 0x14 / 255, alpha: 1)
+    /// --text-primary / buttons in light mode.
+    static let ink = NSColor(srgbRed: 0x1E / 255, green: 0x21 / 255, blue: 0x20 / 255, alpha: 1)
+    /// --text-primary / buttons in dark mode.
+    static let onDark = NSColor(srgbRed: 0xEE / 255, green: 0xF2 / 255, blue: 0xEF / 255, alpha: 1)
+    /// Soft terracotta: chips and highlights. Never carries white text (3.3:1); ink on it is 5:1.
+    static let accent = NSColor(srgbRed: 0xCF / 255, green: 0x76 / 255, blue: 0x56 / 255, alpha: 1)
 
-    /// Window / title bar background: cream in light mode, near-black in dark mode.
-    static let background = NSColor(name: "TaskeniBackground") { appearance in
-        appearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua]) == .aqua ? cream : night
+    private static func isDark(_ appearance: NSAppearance) -> Bool {
+        appearance.bestMatch(from: [.aqua, .darkAqua, .vibrantDark]) != .aqua
     }
+
+    /// Window and under-page background: matches the web page in both modes, so nothing shows a
+    /// seam behind the transparent title bar.
+    static let background = NSColor(name: "TaskeniBackground") { isDark($0) ? pageDark : pageLight }
 
     /// Text on `background`.
-    static let foreground = NSColor(name: "TaskeniForeground") { appearance in
-        appearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua]) == .aqua ? ink : cream
-    }
+    static let foreground = NSColor(name: "TaskeniForeground") { isDark($0) ? onDark : ink }
+
+    /// Primary buttons: ink in light mode, near-white in dark mode (the web app's "black buttons").
+    static let button = NSColor(name: "TaskeniButton") { isDark($0) ? onDark : ink }
+    /// Text on `button`.
+    static let onButton = NSColor(name: "TaskeniOnButton") { isDark($0) ? pageDark : NSColor.white }
 
     static var backgroundColor: Color { Color(nsColor: background) }
-    static var yellowColor: Color { Color(nsColor: yellow) }
+    static var buttonColor: Color { Color(nsColor: button) }
+    static var onButtonColor: Color { Color(nsColor: onButton) }
+    static var accentColor: Color { Color(nsColor: accent) }
     static var inkColor: Color { Color(nsColor: ink) }
 }

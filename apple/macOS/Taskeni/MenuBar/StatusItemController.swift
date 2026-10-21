@@ -68,7 +68,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     func stopTimer() {
         guard let key = model.timer?.taskKey else { return }
-        (NSApp.delegate as? AppDelegate)?.mainWindow.send(.stopTimer(taskKey: key))
+        (NSApp.delegate as? AppDelegate)?.windows.sendToFront(.stopTimer(taskKey: key))
     }
 
     @objc private func clicked(_ sender: NSStatusBarButton) {

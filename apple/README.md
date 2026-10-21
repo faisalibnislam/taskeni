@@ -30,7 +30,7 @@ apple/
       Shared/              App Group storage, widget snapshot, push payload, Live Activity attributes
     Tests/TaskeniKitTests/ parser (every case from quickAdd.test.ts), API requests/errors, bridge, queue
   Shared/                  App Intents compiled into both apps (Add / Due today / Open / Complete task)
-  macOS/Taskeni/           Mac app: WKWebView window, menu bar, Settings, hotkey, notifications
+  macOS/Taskeni/           Mac app: WKWebView windows and tabs, menu bar, Settings, hotkey, notifications
   macOS/TaskeniShare/      Mac share extension
   iOS/Taskeni/             iOS/iPadOS app: Home, task detail, Inbox, Search, Boards (web), Quick add, Settings
   iOS/TaskeniUITests/      end-to-end UI tests against the local backend
@@ -101,8 +101,11 @@ descriptions. Bridge messages are accepted only from the main frame on the confi
 | Direction | Message |
 | --- | --- |
 | native → web (document start) | `window.TaskeniNative = { platform, version, deviceId, deviceName, linkedWorkspaceId }` |
+| native → web (document start, Mac) | `<html data-shell="mac">` |
 | web → native | `link`, `unlinked`, `timer` (`started` with `taskKey, taskTitle, boardName, startedAt` ms / `stopped`), `badge` (`count`) |
+| web → native (Mac) | `boards` (`workspaceId, boards: [{ id, name }]`, when the list changes), `shell` (`version`: the page lays itself out around the window buttons, once per load), `windowDrag` / `titlebarDoubleClick` (mousedown / double click on an empty top area; accepted from any main-frame page, they only move or zoom the sender's window) |
 | native → web | `window.dispatchEvent(new CustomEvent("taskeni-native", { detail: { type: "requestLink" } }))`, `{ type: "stopTimer", taskKey }` |
+| native → web (Mac) | `{ type: "navigate", path }` (route in-app with `go`), `{ type: "newTask" }`, `{ type: "toggleSidebar" }`, `{ type: "fullscreen", on }`, `{ type: "titlebar", inset, buttonsRight }`. A listener that acts on one sets `detail.handled = true`; unhandled `navigate` falls back to loading the page, `newTask` to the menu bar quick add |
 | REST | `POST devices/push` `{ platform, token, environment, bundleId }`, `POST devices/push/remove` `{ token }`, `POST token/revoke` |
 
 ## Servers
@@ -120,11 +123,36 @@ Tokens are stored per API host, so Production and Local dev keep separate tokens
 
 ## Mac app
 
-- **Main window**: the web app with a persistent website data store (sign-in survives restarts), a
-  unified cream/ink title bar, Back/Forward/Reload (⌘[ ⌘] ⌘R), zoom, a standard Edit menu (undo,
-  copy, paste work in web fields), ⌘F focuses the web app's search, Go menu (⇧⌘H/M/B/I).
-  External links open in the default browser; downloads (CSV/JSON exports, attachments) go to
-  ~/Downloads with a notification; file inputs use the open panel.
+- **Windows**: the web app fills the window (no title bar text, no toolbar); the red/yellow/green
+  buttons sit in the top-left of Taskeni's own sidebar card, level with the top bar (with the
+  sidebar collapsed, in the gutter beside the top bar). Drag the window from the sidebar header,
+  the empty parts of the top bar or the page gutter; double-clicking there zooms, minimises or
+  does nothing, as System Settings › Desktop & Dock says (`AppleActionOnDoubleClick`). In full
+  screen, and while a window shows a tab bar, the page gets a normal layout (with a tab bar the
+  buttons and tabs sit in a title bar above it). Follows the Mac's light/dark appearance (the web
+  app's "System" theme); the window and under-page colours match the page (#EEF0EE / #121514).
+  How it works: `MainWindow/WindowButtons.swift` moves the standard buttons (re-applied on resize,
+  key changes, full screen and title bar relayouts); the web app (`src/app-view/features/MacShell.jsx`,
+  `src/styles/mac-shell.css`) leaves room for them and posts `windowDrag` from its drag zones on
+  mousedown, and `TaskeniWebView` starts `performDrag(with:)` from the remembered mouse-down. Until
+  the server's web app has said it supports this (`shell`), windows use a plain title bar.
+- **Multiple windows and tabs**: New Window ⇧⌘N, New Tab ⌘T (native window tabs), and the web
+  app's "Open in new tab" (`target=_blank` / `window.open` on the app's own origin) opens a tab.
+  All windows share one sign-in (persistent website data store) and one bridge; menu actions,
+  links, notifications and deep links go to the key (or front-most) window. Windows, tabs, frames
+  and pages are saved as they change and reopened after Quit, a restart, or login (`WindowManager`;
+  first launch is centred). Closing the last window keeps it alive in the background (Dock badge,
+  menu bar timer) and brings it back as it was.
+- **Menus**: File (New Task ⌘N opens the web app's new-task dialog, New Window, New Tab, Quick
+  Add…, Open in Browser, Copy Link ⇧⌘C, Close ⌘W), Edit (⌘F focuses the web search), View (Board
+  ⌘1, List ⌘2, Table ⌘3, Calendar ⌘4, Timeline ⌘5 on a board; Toggle Sidebar ⌃⌘S; Reload ⌘R; zoom;
+  full screen ⌃⌘F), Go (Back ⌘[ / Forward ⌘], also two-finger swipe; Home ⇧⌘H, My Tasks ⇧⌘M,
+  Notifications ⇧⌘I, Boards ⇧⌘B, Search, then every board in the workspace, the first nine on
+  ⌥⌘1–9). Menu navigation routes inside the loaded web app rather than reloading the page.
+- **Dock menu**: New Task, New Window, Due Today (each opens its task), Boards.
+- **Web view**: external links open in the default browser; downloads (CSV/JSON exports,
+  attachments) go to ~/Downloads with a notification; file inputs use the open panel; a standard
+  Edit menu (undo, copy, paste work in web fields).
 - **Menu bar**: the Taskeni mark (template image). Click or press **⌃⌥Space** (configurable, Carbon
   hot key, no Accessibility permission) for quick add with live chips and a board picker; Enter
   creates the task and shows its key (e.g. TSK-42) with a link that opens `/b/<board>/t/<task>`.

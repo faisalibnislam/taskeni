@@ -3,6 +3,7 @@ import "../globals.css";
 import { ConvexClientProvider } from "../ConvexClientProvider";
 import { THEME_BOOT_SCRIPT } from "@/app-view/features/theme";
 import { GlobalContextMenu } from "../GlobalContextMenu";
+import MacShell from "@/app-view/features/MacShell";
 
 export const metadata: Metadata = {
   title: "Taskeni",
@@ -36,6 +37,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <ConvexClientProvider>{children}</ConvexClientProvider>
         <GlobalContextMenu />
+        {/* The Mac app's window chrome; renders nothing elsewhere. */}
+        <MacShell />
       </body>
     </html>
   );

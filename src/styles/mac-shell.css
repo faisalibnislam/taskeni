@@ -1,0 +1,45 @@
+/*
+ * Room for the Mac app's window buttons (apple/macOS, src/app-view/features/MacShell.jsx).
+ * Only applies inside the Mac app (<html data-shell="mac">), and not in full screen or when the
+ * window shows a normal title bar above the page (data-titlebar="standard").
+ *
+ * The app places the buttons with their centre 38px from the top and the close button 26px from
+ * the left (apple/macOS/Taskeni/MainWindow/WindowButtons.swift): in a 52px strip at the top of the
+ * sidebar card (card at 12px), level with the top bar (12px + 52px).
+ */
+.tk-mac-titlebar,
+.tk-mac-titlebar-space,
+.tk-mac-topgutter { display: none; }
+
+/* Every page: a strip along the top that drags the window. Opaque and title-bar tall on pages
+   without the app shell (sign-in, onboarding, invites), whose content starts below it. */
+html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) .tk-mac-titlebar {
+  display: block; position: fixed; z-index: 2147483000; top: 0; left: 0; right: 0;
+  height: 52px; background: var(--surface-page);
+}
+html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) body > :is([style*="min-height:100vh"], [style*="min-height: 100vh"]) { padding-top: 64px !important; }
+
+/* The app shell: just the 12px gutter above the cards (the cards have their own drag zones). */
+html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) body:has([data-tk-topbar]) .tk-mac-titlebar { height: 12px; background: transparent; }
+
+/* The gutter around the top bar (its margins), under the top bar and over the page's padding. */
+html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) .tk-mac-topgutter {
+  display: block; position: absolute; z-index: 39; top: 0; left: 0; right: 0; height: 64px;
+}
+
+/* Expanded sidebar: the buttons sit in a strip at the top of the card. */
+html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) .tk-sidebar-wrap[data-rail="expanded"] .tk-mac-titlebar-space { display: block; flex: 0 0 auto; height: 52px; }
+html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) .tk-sidebar-wrap[data-rail="expanded"] .tk-sidebar > nav { padding-top: 2px !important; }
+
+/* Collapsed sidebar: the buttons sit in the gutter above the rail, left of the top bar (which
+   starts at least 14px after them; the main column starts 76px in). --tk-mac-buttons-right comes
+   from the app (the buttons keep their size when the page is zoomed). */
+html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) .tk-sidebar-wrap[data-rail="collapsed"] { padding-top: 76px !important; }
+html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) [data-tk-topbar][data-rail="collapsed"] {
+  margin-left: max(var(--pad-page-x), calc(var(--tk-mac-buttons-right, 84px) + 14px - 76px)) !important;
+}
+
+/* No sidebar (narrow window): the top bar starts after the buttons. */
+html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) [data-tk-topbar][data-rail="none"] {
+  margin-left: calc(var(--tk-mac-buttons-right, 84px) + 14px) !important;
+}

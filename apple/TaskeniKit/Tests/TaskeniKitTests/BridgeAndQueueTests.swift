@@ -49,6 +49,31 @@ struct BridgeTests {
         #expect(NativeBridge.eventScript(.requestLink).contains(#"{"type":"requestLink"}"#))
     }
 
+    @Test func parsesMacShellMessages() {
+        let boards = BridgeMessage(body: ["type": "boards", "workspaceId": "ws_1", "boards": [
+            ["id": "b_1", "name": " Design "], ["id": "", "name": "No id"], ["id": "b_2"], ["id": "b_3", "name": "Launch"],
+        ]] as [String: Any])
+        #expect(boards == .boards(workspaceId: "ws_1", [BoardRef(id: "b_1", name: "Design"), BoardRef(id: "b_3", name: "Launch")]))
+        #expect(BridgeMessage(body: ["type": "boards"]) == nil)
+        #expect(BridgeMessage(body: ["type": "shell", "version": NSNumber(value: 1)] as [String: Any]) == .shell(version: 1))
+        #expect(BridgeMessage(body: ["type": "shell"]) == .shell(version: 1))
+        #expect(BridgeMessage(body: #"{"type":"windowDrag"}"#) == .windowDrag)
+        #expect(BridgeMessage(body: ["type": "titlebarDoubleClick"]) == .titlebarDoubleClick)
+    }
+
+    @Test func macScripts() {
+        let mac = NativeBridge.bootstrapScript(platform: .macos, deviceId: "d", deviceName: "Mac", linkedWorkspaceId: "ws_1")
+        #expect(mac.contains(#"setAttribute("data-shell", "mac")"#))
+        #expect(!NativeBridge.bootstrapScript(platform: .ios, deviceId: "d", deviceName: "Phone", linkedWorkspaceId: nil).contains("data-shell"))
+        #expect(NativeBridge.eventScript(.navigate(path: "/b/b_1?view=list")).contains(#"{"path":"\/b\/b_1?view=list","type":"navigate"}"#))
+        #expect(NativeBridge.eventScript(.fullscreen(true)).contains(#"{"on":true,"type":"fullscreen"}"#))
+        #expect(NativeBridge.eventScript(.titlebar(inset: false)).contains(#"{"inset":false,"type":"titlebar"}"#))
+        #expect(NativeBridge.eventScript(.titlebar(inset: true, buttonsRight: 84)).contains(#"{"buttonsRight":84,"inset":true,"type":"titlebar"}"#))
+        let handled = NativeBridge.handledEventScript(.newTask)
+        #expect(handled.contains(#"var d={"type":"newTask"}"#))
+        #expect(handled.hasSuffix("return d.handled===true;})()"))
+    }
+
     @Test func pushPayload() {
         let info: [AnyHashable: Any] = ["aps": ["category": "TASK"], "path": "/b/b_1/t/t_1", "taskKey": "TSK-12"]
         #expect(PushPayload.path(from: info) == "/b/b_1/t/t_1")

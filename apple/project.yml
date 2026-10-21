@@ -44,6 +44,8 @@ targets:
       path: macOS/Taskeni/Info.plist
       properties:
         CFBundleDisplayName: Taskeni
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSHumanReadableCopyright: © Airly Studio
@@ -79,6 +81,8 @@ targets:
       path: macOS/TaskeniShare/Info.plist
       properties:
         CFBundleDisplayName: Taskeni
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSHumanReadableCopyright: © Airly Studio
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)

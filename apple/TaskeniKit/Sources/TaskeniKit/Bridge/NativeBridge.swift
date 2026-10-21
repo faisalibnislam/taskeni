@@ -5,7 +5,9 @@ import Foundation
 /// Native → web (at document start): `window.TaskeniNative = { platform, version, deviceId,
 /// deviceName, linkedWorkspaceId }`; the user agent gets ` TaskeniApp/1.0 (iOS|macOS)` appended.
 /// Web → native: `window.webkit.messageHandlers.taskeni.postMessage({ type: … })` (see `BridgeMessage`).
-/// Native → web events: `window.dispatchEvent(new CustomEvent("taskeni-native", { detail }))`.
+/// Native → web events: `window.dispatchEvent(new CustomEvent("taskeni-native", { detail }))` (see `Event`);
+/// a listener that acts on one sets `detail.handled = true` (`handledEventScript`).
+/// The web side lives in `src/app-view/features/NativeBridge.jsx` and `src/app-view/features/MacShell.jsx`.
 public enum NativeBridge {
     public static let handlerName = "taskeni"
     public static let eventName = "taskeni-native"
@@ -24,6 +26,8 @@ public enum NativeBridge {
     /// The document-start script defining `window.TaskeniNative`.
     /// With `embed`, the page is marked `data-native-embed` so the web app hides its own navigation
     /// (top bar, phone dock, sidebar): the native app provides those.
+    /// On the Mac the page is marked `data-shell="mac"` before it paints, so the web app leaves room
+    /// for the window buttons (they sit inside its sidebar; see `src/styles/mac-shell.css`).
     public static func bootstrapScript(platform: Platform, deviceId: String, deviceName: String, linkedWorkspaceId: String?, embed: Bool = false) -> String {
         let payload: [String: Any] = [
             "platform": platform.rawValue,
@@ -34,7 +38,8 @@ public enum NativeBridge {
         ]
         let json = (try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        let mark = embed ? "document.documentElement.setAttribute(\"data-native-embed\", \"\");" : ""
+        var mark = embed ? "document.documentElement.setAttribute(\"data-native-embed\", \"\");" : ""
+        if platform == .macos { mark += "document.documentElement.setAttribute(\"data-shell\", \"mac\");" }
         return "window.TaskeniNative = Object.freeze(\(json));" + mark
     }
 
@@ -42,6 +47,18 @@ public enum NativeBridge {
     public enum Event: Equatable, Sendable {
         case requestLink
         case stopTimer(taskKey: String)
+        /// In-app navigation: the web app calls its router (`go(path)`).
+        case navigate(path: String)
+        /// File › New Task: the web app opens its own new-task dialog.
+        case newTask
+        /// View › Toggle Sidebar.
+        case toggleSidebar
+        /// The window entered or left full screen (the window buttons are hidden in full screen).
+        case fullscreen(Bool)
+        /// Whether the window buttons sit over the page (`inset`) or in a title bar above it
+        /// (a window with a visible tab bar, or before the web app supports the inset layout), and
+        /// where the buttons end, in CSS px from the left (they don't scale with page zoom).
+        case titlebar(inset: Bool, buttonsRight: Double? = nil)
     }
 
     /// In-app navigation without a page load: the web app routes on popstate (controller `go`).
@@ -52,14 +69,31 @@ public enum NativeBridge {
     }
 
     public static func eventScript(_ event: Event) -> String {
+        "window.dispatchEvent(new CustomEvent(\"\(eventName)\", { detail: \(detailJSON(event)) }));"
+    }
+
+    /// Like `eventScript`, but evaluates to `true` when a listener handled the event (it sets
+    /// `event.detail.handled = true`). Pages that don't know the event evaluate to `false`, so the
+    /// app can fall back (e.g. load the URL instead of routing in-app).
+    public static func handledEventScript(_ event: Event) -> String {
+        "(function(){var d=\(detailJSON(event));window.dispatchEvent(new CustomEvent(\"\(eventName)\",{detail:d}));return d.handled===true;})()"
+    }
+
+    static func detailJSON(_ event: Event) -> String {
         var detail: [String: Any]
         switch event {
         case .requestLink: detail = ["type": "requestLink"]
         case .stopTimer(let key): detail = ["type": "stopTimer", "taskKey": key]
+        case .navigate(let path): detail = ["type": "navigate", "path": path]
+        case .newTask: detail = ["type": "newTask"]
+        case .toggleSidebar: detail = ["type": "toggleSidebar"]
+        case .fullscreen(let on): detail = ["type": "fullscreen", "on": on]
+        case .titlebar(let inset, let right):
+            detail = ["type": "titlebar", "inset": inset]
+            if let right, right.isFinite { detail["buttonsRight"] = (right * 10).rounded() / 10 }
         }
-        let json = (try? JSONSerialization.data(withJSONObject: detail, options: [.sortedKeys]))
+        return (try? JSONSerialization.data(withJSONObject: detail, options: [.sortedKeys]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return "window.dispatchEvent(new CustomEvent(\"\(eventName)\", { detail: \(json) }));"
     }
 }
 
@@ -78,6 +112,16 @@ public struct TimerInfo: Codable, Sendable, Equatable {
     }
 }
 
+/// A board the web app lists for the Mac's Go menu and Dock menu.
+public struct BoardRef: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
 /// Messages the web app posts to `window.webkit.messageHandlers.taskeni`.
 public enum BridgeMessage: Equatable, Sendable {
     public struct Link: Equatable, Sendable {
@@ -93,6 +137,15 @@ public enum BridgeMessage: Equatable, Sendable {
     case timerStarted(TimerInfo)
     case timerStopped(taskKey: String?)
     case badge(Int)
+    /// The boards in the open workspace, in sidebar order (Mac Go menu, Dock menu).
+    case boards(workspaceId: String?, [BoardRef])
+    /// The page lays itself out around the Mac window buttons and handles `navigate`, `newTask`,
+    /// `toggleSidebar`, `fullscreen` and `titlebar` (sent once per page load in the Mac app).
+    case shell(version: Int)
+    /// Mouse down on an empty top area (the window drag zones): move the window.
+    case windowDrag
+    /// Double click on a drag zone: do what System Settings says (zoom, minimise or nothing).
+    case titlebarDoubleClick
 
     /// Parses `WKScriptMessage.body` (an NSDictionary for a posted object, or a JSON string).
     public init?(body: Any) {
@@ -134,6 +187,21 @@ public enum BridgeMessage: Equatable, Sendable {
         case "badge":
             guard let n = num("count"), n.isFinite else { return nil }
             self = .badge(max(0, Int(n)))
+        case "boards":
+            guard let list = d["boards"] as? [Any] else { return nil }
+            let boards: [BoardRef] = list.prefix(500).compactMap { item in
+                guard let b = item as? [String: Any], let id = b["id"] as? String, !id.isEmpty,
+                      let name = (b["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty
+                else { return nil }
+                return BoardRef(id: id, name: String(name.prefix(200)))
+            }
+            self = .boards(workspaceId: str("workspaceId"), boards)
+        case "shell":
+            self = .shell(version: num("version").flatMap { $0.isFinite ? Int($0) : nil } ?? 1)
+        case "windowDrag":
+            self = .windowDrag
+        case "titlebarDoubleClick":
+            self = .titlebarDoubleClick
         default:
             return nil
         }

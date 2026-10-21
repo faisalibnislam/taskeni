@@ -17,6 +17,7 @@
 @import "../styles/skin.css";
 @import "../styles/hover.css";
 @import "../styles/responsive.css";
+@import "../styles/mac-shell.css";
 
 @theme inline {
   --font-sans: "Geist", system-ui, sans-serif;

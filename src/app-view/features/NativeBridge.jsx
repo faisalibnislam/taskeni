@@ -9,7 +9,15 @@
  *   { type: 'unlinked' }                     on sign-out (AppRoot)
  *   { type: 'timer', state: 'started' | 'stopped', taskKey, taskTitle, boardName, startedAt }
  *   { type: 'badge', count }
- * Events from the app (window 'taskeni-native'): { type: 'requestLink' }, { type: 'stopTimer', taskKey }.
+ *   { type: 'boards', workspaceId, boards: [{ id, name }] }   Mac: the open workspace's boards, in
+ *        sidebar order, whenever they change (Go menu, Dock menu)
+ *   Mac window chrome, from features/MacShell: { type: 'shell', version } once per page load,
+ *        { type: 'windowDrag' } and { type: 'titlebarDoubleClick' } from the empty top areas
+ * Events from the app (window 'taskeni-native'): { type: 'requestLink' }, { type: 'stopTimer', taskKey },
+ * and on the Mac { type: 'navigate', path } (menus, Dock, notifications: route in-app with go()),
+ * { type: 'newTask' } (File › New Task: the quick add dialog), { type: 'toggleSidebar' },
+ * plus { type: 'fullscreen', on } and { type: 'titlebar', inset } (MacShell). A listener that acts
+ * on an event sets event.detail.handled = true, so the app can fall back (e.g. load the page).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../convex/_generated/api';
@@ -80,6 +88,24 @@ export function NativeBridge({ app }) {
     const onEvent = (e) => {
       const d = (e && e.detail) || {};
       if (d.type === 'requestLink') { if (linkedTo.current) link(); else setForceAsk(true); }
+      if (d.type === 'navigate' && typeof d.path === 'string' && d.path.startsWith('/') && !d.path.startsWith('//')) {
+        app.go(d.path);
+        d.handled = true;
+      }
+      if (d.type === 'newTask') {
+        const r = app.state.route || {};
+        app.openQuickAdd(r.name === 'board' && r.boardId ? { boardId: r.boardId } : undefined);
+        d.handled = true;
+      }
+      if (d.type === 'toggleSidebar') {
+        const prefs = app.S.prefs;
+        const w = app.state.w;
+        const collapsed = prefs.sidebarTouched ? !!prefs.sidebarCollapsed : w >= 768 && w < 1024;
+        prefs.sidebarCollapsed = !collapsed;
+        prefs.sidebarTouched = true;
+        app.touch();
+        d.handled = true;
+      }
       if (d.type === 'stopTimer') {
         const t = Object.values(app.S.tasks).find((x) => x.timer && x.timer.userId === me && (!d.taskKey || x.key === d.taskKey));
         if (!t) return;
@@ -110,6 +136,14 @@ export function NativeBridge({ app }) {
 
   const unread = shell ? S.notifications.filter((n) => n.userId === me && !n.read).length : 0;
   useEffect(() => { if (shell) postNative({ type: 'badge', count: unread }); }, [shell, unread]);
+
+  // Mac: the boards for the Go menu and the Dock menu, when the list or a name changes.
+  const boardsJSON = shell && shell.platform === 'macos' && me
+    ? JSON.stringify(app.T.visibleBoards(S, me).filter((b) => !b.archived).map((b) => ({ id: b.id, name: b.name })))
+    : '';
+  useEffect(() => {
+    if (boardsJSON) postNative({ type: 'boards', workspaceId: wsId || null, boards: JSON.parse(boardsJSON) });
+  }, [boardsJSON, wsId]);
 
   if (!asking) return null;
   const where = DEVICE_WORDS[shell.platform] || 'this device';
