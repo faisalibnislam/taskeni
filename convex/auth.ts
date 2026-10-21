@@ -161,16 +161,6 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
     }),
   ],
   callbacks: {
-    // Where a sign-in may send people back to: this site (as Convex Auth allows by default), or the
-    // Mac app's sign-in sheet (taskeni://auth-callback), which hands the code back to the window
-    // that asked. A code is useless without the verifier that window kept, so nothing else can use it.
-    async redirect({ redirectTo }) {
-      if (/^taskeni:\/\/auth-callback(\?|$)/.test(redirectTo)) return redirectTo;
-      const base = (process.env.SITE_URL ?? "").replace(/\/$/, "");
-      if (redirectTo.startsWith("?") || redirectTo.startsWith("/")) return base + redirectTo;
-      if (redirectTo.startsWith(base) && [undefined, "?", "/"].includes(redirectTo[base.length])) return redirectTo;
-      throw new ConvexError("That sign-in link isn't valid. Go back and try again.");
-    },
     // Suspended accounts (admin panel) can't start a session.
     async beforeSessionCreation(ctx, { userId }) {
       const user = await ctx.db.get(userId);

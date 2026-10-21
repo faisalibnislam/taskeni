@@ -1,105 +1,53 @@
 import AppKit
-import AuthenticationServices
 import TaskeniKit
 import WebKit
 
 /// "Continue with Google" for the Mac app. Google refuses sign-in inside web views, so when the
 /// web app starts an OAuth sign-in (a main-frame navigation to the backend's
-/// `/api/auth/signin/<provider>`), the sign-in runs in a system sheet (ASWebAuthenticationSession,
-/// which shares Safari's Google session) instead. The backend sends it back to
-/// `taskeni://auth-callback?path=<page>&code=<code>`; the page is loaded again with `?code=`, and
-/// the web app finishes the sign-in with the verifier it kept for this window.
+/// `/api/auth/signin/<provider>`), the app opens it in the person's default browser instead, via
+/// Taskeni's own start page (`/oauth/start`, which forwards only to the backend). After Google,
+/// the browser lands on `/oauth/done`, which opens `taskeni://auth-callback?path=<page>&code=<code>`;
+/// the app loads that page again with `?code=` and the web app finishes the sign-in with the
+/// verifier it kept for this window (the code alone is useless).
 @MainActor
-final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProviding {
+enum OAuthSignIn {
     static let callbackScheme = "taskeni"
     static let callbackHost = "auth-callback"
 
-    /// The sign-in in progress (one at a time; a new one replaces it).
-    private static var current: OAuthSignIn?
-
-    private weak var webView: WKWebView?
-    private let appURL: URL
-    private var session: ASWebAuthenticationSession?
-
-    private init(webView: WKWebView, appURL: URL) {
-        self.webView = webView
-        self.appURL = appURL
-    }
+    /// The window that started the sign-in (the code goes back to it).
+    private static weak var waiting: WKWebView?
 
     /// True for the backend URL that starts an OAuth sign-in.
     static func isOAuthStart(_ url: URL) -> Bool {
         url.path.hasPrefix("/api/auth/signin/")
     }
 
-    static func start(_ url: URL, in webView: WKWebView, appURL: URL) {
-        current?.session?.cancel()
-        let flow = OAuthSignIn(webView: webView, appURL: appURL)
-        current = flow
-        flow.begin(url)
-    }
-
-    private func begin(_ backendURL: URL) {
-        // Open on Taskeni's own site (it forwards to the backend), so macOS's prompt names
-        // app.taskeni.app rather than the backend's address. See src/app/(app)/oauth/start.
+    static func start(_ backendURL: URL, in webView: WKWebView, appURL: URL) {
+        waiting = webView
         var start = URLComponents(url: appURL, resolvingAgainstBaseURL: false)
         start?.path = "/oauth/start"
         // Encoded strictly (& = ? / :), so the whole backend address stays one parameter.
-        let encoded = backendURL.absoluteString.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-        start?.percentEncodedQuery = "u=" + encoded
-        let url = start?.url ?? backendURL
-        // AuthenticationServices calls back on its own queue, so the handler is @Sendable (not
-        // main-actor isolated) and hops to the main actor itself.
-        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: Self.callbackScheme) { @Sendable [weak self] callback, error in
-            let failed = error != nil
-            Task { @MainActor in self?.finish(callback, failed: failed) }
-        }
-        session.presentationContextProvider = self
-        session.prefersEphemeralWebBrowserSession = false // reuse the Google account already signed in to Safari
-        self.session = session
-        if !session.start() { finish(nil, failed: true) }
+        start?.percentEncodedQuery = "u=" + (backendURL.absoluteString.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+        NSWorkspace.shared.open(start?.url ?? backendURL)
     }
 
-    /// The callback arrived as a link instead (macOS can finish the sheet in the default browser,
-    /// which then opens taskeni://auth-callback through Launch Services).
-    /// Returns false if it wasn't a sign-in callback.
+    /// `taskeni://auth-callback…` from the browser. Returns false if it wasn't a sign-in callback.
     @discardableResult
-    static func handleCallback(_ url: URL, fallback webView: WKWebView?, appURL: URL) -> Bool {
+    static func handleCallback(_ url: URL, fallback: WKWebView?, appURL: URL) -> Bool {
         guard url.scheme == callbackScheme, url.host == callbackHost else { return false }
-        if let flow = current {
-            flow.session?.cancel()
-            flow.finish(url, failed: false)
-        } else if let webView {
-            let flow = OAuthSignIn(webView: webView, appURL: appURL)
-            flow.finish(url, failed: false)
-        }
-        return true
-    }
-
-    private var finished = false
-
-    private func finish(_ callback: URL?, failed: Bool) {
-        guard !finished else { return }
-        finished = true
-        defer { if Self.current === self { Self.current = nil } }
-        guard let webView else { return }
-        guard !failed, let callback, callback.host == Self.callbackHost,
-              let comps = URLComponents(url: callback, resolvingAgainstBaseURL: false),
-              let code = comps.queryItems?.first(where: { $0.name == "code" })?.value, !code.isEmpty else {
-            // Cancelled or refused: show the page again so its button is usable.
-            webView.reload()
-            return
-        }
+        guard let webView = waiting ?? fallback,
+              let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let code = comps.queryItems?.first(where: { $0.name == "code" })?.value, !code.isEmpty else { return true }
+        waiting = nil
         // Back to the page that started it (same origin only), with the code for the web app.
         var path = comps.queryItems?.first(where: { $0.name == "path" })?.value ?? "/signin"
         if !path.hasPrefix("/") || path.hasPrefix("//") { path = "/signin" }
-        guard var target = URLComponents(url: appURL.appendingPathComponent(""), resolvingAgainstBaseURL: false),
-              let page = URLComponents(string: path) else { return }
+        guard var target = URLComponents(url: appURL, resolvingAgainstBaseURL: false), let page = URLComponents(string: path) else { return true }
         target.path = page.path
         target.queryItems = (page.queryItems ?? []).filter { $0.name != "code" } + [URLQueryItem(name: "code", value: code)]
-        if let url = target.url { webView.load(URLRequest(url: url)) }
-    }
-
-    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        webView?.window ?? NSApp.keyWindow ?? NSWindow()
+        if let target = target.url { webView.load(URLRequest(url: target)) }
+        webView.window?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        return true
     }
 }
