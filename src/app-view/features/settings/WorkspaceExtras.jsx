@@ -16,13 +16,13 @@ function AiSection({ v }) {
   const setEnabled = useMutation(api.ai.setEnabled);
   const description = 'Catch-ups, summaries, suggested steps, Keni AI search and the Keni AI panel (⌘J). You review every suggestion before anything changes. While it’s off, nothing from this workspace is sent anywhere.';
 
-  if (status === undefined) return <Section title="Keni AI" description={description}><Loading /></Section>;
-  if (!status.configured) return <Section title="Keni AI" description={description}><Note>Keni AI isn’t set up on this server yet.</Note></Section>;
+  if (status === undefined) return <Section id="keni-ai-settings" title="Keni AI" description={description}><Loading /></Section>;
+  if (!status.configured) return <Section id="keni-ai-settings" title="Keni AI" description={description}><Note>Keni AI isn’t set up on this server yet.</Note></Section>;
 
   const save = (patch, ok) => run(v, () => setEnabled({ wsId, enabled: status.enabled, ...patch }), { ok, fail: 'Couldn’t save Keni AI settings' });
 
   return (
-    <Section title="Keni AI" description={description}>
+    <Section id="keni-ai-settings" title="Keni AI" description={description}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <DS.Switch
           label="Turn on Keni AI for this workspace"

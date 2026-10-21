@@ -53,6 +53,7 @@ export const ICONS = {
   'loader-circle': '<path d="M21 12a9 9 0 1 1-6.219-8.56"></path>',
   'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect> <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>',
   'maximize-2': '<path d="M15 3h6v6"></path> <path d="m21 3-7 7"></path> <path d="m3 21 7-7"></path> <path d="M9 21H3v-6"></path>',
+  'minimize-2': '<path d="m14 10 7-7"></path> <path d="M20 10h-6V4"></path> <path d="m3 21 7-7"></path> <path d="M4 14h6v6"></path>',
   'message-square': '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path>',
   'paperclip': '<path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"></path>',
   'pencil': '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path> <path d="m15 5 4 4"></path>',
@@ -72,7 +73,7 @@ export const ICONS = {
   'x': '<path d="M18 6 6 18"></path> <path d="m6 6 12 12"></path>',
 };
 
-export const ICON_NAMES = ["keni-ai","arrow-left","arrow-right","arrow-up-right","bell","calendar","calendar-days","chart-column","check","chevron-down","chevron-left","chevron-right","chevron-up","circle-alert","circle-check","clock","columns-3","copy","download","ellipsis","ellipsis-vertical","eye","flag","folder","funnel","grip-vertical","house","inbox","info","layout-grid","link","list","loader-circle","lock","maximize-2","message-square","paperclip","pencil","plus","repeat","search","settings","share-2","sliders-horizontal","star","table-2","tag","trash","triangle-alert","upload","user","users","x"];
+export const ICON_NAMES = ["keni-ai","arrow-left","arrow-right","arrow-up-right","bell","calendar","calendar-days","chart-column","check","chevron-down","chevron-left","chevron-right","chevron-up","circle-alert","circle-check","clock","columns-3","copy","download","ellipsis","ellipsis-vertical","eye","flag","folder","funnel","grip-vertical","house","inbox","info","layout-grid","link","list","loader-circle","lock","maximize-2","minimize-2","message-square","paperclip","pencil","plus","repeat","search","settings","share-2","sliders-horizontal","star","table-2","tag","trash","triangle-alert","upload","user","users","x"];
 
 export function Icon({ name, size = 16, strokeWidth = 1.5, color = 'currentColor', className = '', style = {}, title, ...rest }) {
   const d = ICONS[name];

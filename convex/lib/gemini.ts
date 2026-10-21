@@ -57,7 +57,23 @@ export function clampToSchema(schema: GSchema, value: unknown): unknown {
   return value;
 }
 
-export async function generateJson<T>(opts: { tier: "fast" | "main"; system: string; prompt: string; schema: GSchema; maxOutputTokens?: number; timeoutMs?: number }): Promise<GeminiResult<T>> {
+/** An earlier turn of a conversation: the person's message ("user") or the model's answer ("model"). */
+export type Turn = { role: "user" | "model"; text: string };
+
+/** Turns as the API takes them: starting with the person, alternating, empty ones left out. */
+export function toContents(history: Turn[], prompt: string) {
+  const out: { role: "user" | "model"; parts: { text: string }[] }[] = [];
+  for (const t of [...history, { role: "user" as const, text: prompt }]) {
+    if (!t.text.trim()) continue;
+    if (!out.length && t.role !== "user") continue;
+    const last = out[out.length - 1];
+    if (last && last.role === t.role) last.parts[0].text += "\n\n" + t.text;
+    else out.push({ role: t.role, parts: [{ text: t.text }] });
+  }
+  return out;
+}
+
+export async function generateJson<T>(opts: { tier: "fast" | "main"; system: string; prompt: string; schema: GSchema; maxOutputTokens?: number; timeoutMs?: number; history?: Turn[] }): Promise<GeminiResult<T>> {
   const key = env.GEMINI_API_KEY;
   if (!key) throw new ConvexError("Keni AI isn't set up on this server yet.");
   const model = MODELS[opts.tier]();
@@ -68,7 +84,7 @@ export async function generateJson<T>(opts: { tier: "fast" | "main"; system: str
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: opts.system }] },
-        contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
+        contents: toContents(opts.history ?? [], opts.prompt),
         generationConfig: {
           responseMimeType: "application/json",
           responseSchema: toApiSchema(opts.schema),

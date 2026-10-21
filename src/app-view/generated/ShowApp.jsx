@@ -13,8 +13,13 @@ import ScrInbox from './ScrInbox';
 import ScrSearch from './ScrSearch';
 import ScrMembers from './ScrMembers';
 import ScrSettings from './ScrSettings';
+import { KeniDock } from '../features/assistant/AssistantPanel';
+import { useKeniDock } from '../features/assistant/dock';
 
 export default function ShowApp({ v }) {
+  // Keni AI docks as the row's third column; expanded, it takes the main area (the sidebar stays).
+  const dock = useKeniDock();
+  const keniFull = dock.open && dock.expanded && !v.app?.isMobile;
   return (
     <div data-tk-drag="self" style={{ position: "relative", isolation: "isolate", display: "flex", height: "100vh", minHeight: "0", background: "var(--surface-page)" }}>
         {v.app?.showSidebar ? (
@@ -26,7 +31,7 @@ export default function ShowApp({ v }) {
             </div>
           </div>
         ) : null}
-        <main data-tk-drag="self" style={{ position: "relative", flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
+        <main data-tk-drag="self" aria-hidden={keniFull ? true : undefined} style={{ position: "relative", flex: "1", minWidth: "0", display: keniFull ? "none" : "flex", flexDirection: "column" }}>
           {/* Mac app only: the gutter around the top bar drags the window (src/styles/mac-shell.css). */}
           <div className="tk-mac-topgutter" data-tk-drag="" aria-hidden="true" />
           <div data-tk-topbar="" data-tk-drag="" data-rail={v.app?.showSidebar ? (v.app?.collapsed ? "collapsed" : "expanded") : "none"} style={{ position: "absolute", top: "0", left: "0", right: "0", zIndex: "40", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px", minHeight: "52px", margin: "12px var(--pad-page-x) 0 var(--pad-page-x)", padding: "6px 8px", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)" }}>
@@ -171,6 +176,7 @@ export default function ShowApp({ v }) {
             </div>
           ) : null}
         </main>
+        {v.ctrl ? <KeniDock app={v.ctrl} /> : null}
       </div>
   );
 }

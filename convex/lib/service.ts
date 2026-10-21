@@ -15,6 +15,7 @@ import { assertGuestRoom, assertSeatFree } from "./plan";
 import { dropEmbedding, dropTaskEmbeddings, markDirty, requeueTask } from "./embed";
 import type { Role } from "../../src/shared/core";
 import { cancelBillingForDeletedWorkspace, scheduleSeatSync } from "./billing";
+import { purgeAssistant } from "./assistantThreads";
 
 /*
  * Task service: the one write path for the web app (sync.apply), the MCP server, the REST API,
@@ -231,6 +232,8 @@ async function applyMember(ctx: MutationCtx, me: Viewer, o: Op) {
     if (!self && !isManager(myRole)) throw new ConvexError("Only the workspace owner or an admin can remove people.");
     await ctx.db.delete(row._id);
     if (row.role !== "guest") await scheduleSeatSync(ctx, wsId);
+    // Their Keni AI chats in this workspace go with them.
+    await purgeAssistant(ctx, { wsId, userId: row.userId });
     // Drop them from private boards in this workspace too.
     const boards = await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(500);
     for (const b of boards) {
@@ -718,6 +721,8 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000);
     for (const r of rows) await ctx.db.delete(r._id);
   }
+  // Everyone's Keni AI chats in this workspace.
+  await purgeAssistant(ctx, { wsId });
   // Integration secrets (Slack, GitHub) and the AI usage ledger.
   for (const r of await ctx.db.query("integrations").withIndex("by_ws_and_kind", (q) => q.eq("wsId", wsId)).take(100)) await ctx.db.delete(r._id);
   for (const r of await ctx.db.query("aiUsage").withIndex("by_ws_and_month", (q) => q.eq("wsId", wsId)).take(8000)) await ctx.db.delete(r._id);

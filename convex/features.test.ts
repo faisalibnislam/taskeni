@@ -361,7 +361,8 @@ describe("Keni AI", () => {
       "Set the priority of TSK-1 ‘Write brief’ to Urgent",
       "Create ‘Draft outline’ in Sprint → To do, due Oct 21, 2026, assigned to Dana Reyes",
       "Comment on TSK-1 ‘Write brief’: “Please review”",
-      "Mark TSK-1 ‘Write brief’ done",
+      // Each change is checked against the batch so far: the move into Done already completed it.
+      "Reopen TSK-1 ‘Write brief’",
     ]);
     expect(changes[0]).toMatchObject({ type: "move", taskId: "t_1", listId: "l_done" });
     expect(changes[5]).toMatchObject({ type: "create", boardId: "b_a", listId: "l_todo", userId: "u_dana", date: "2026-10-21" });
@@ -370,6 +371,7 @@ describe("Keni AI", () => {
     expect(dropped.some((d) => /no list ‘Shipped’/.test(d))).toBe(true);
     expect(dropped.some((d) => /TSK-99: not a task you can see/.test(d))).toBe(true);
     expect(dropped.some((d) => /can see Hiring/.test(d))).toBe(true);
+    expect(dropped.some((d) => /TSK-1 ‘Write brief’ is already done/.test(d))).toBe(true);
   });
 
   test("ask: gated by AI, answers from visible work, drops invalid changes, and records credits", async () => {

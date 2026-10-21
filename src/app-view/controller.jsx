@@ -3946,18 +3946,9 @@ export default class TaskeniApp extends React.Component {
     };
     input.click();
   }
-  /* Thirty board icons, all from the design system's Lucide set. */
+  /* The board icons, all from the design system's Lucide set (shared with Keni AI's checks). */
   boardIcons() {
-    return [
-      ['columns-3', 'Columns'], ['layout-grid', 'Grid'], ['list', 'List'], ['table-2', 'Table'], ['calendar', 'Calendar'],
-      ['calendar-days', 'Schedule'], ['clock', 'Clock'], ['repeat', 'Recurring'], ['star', 'Star'], ['flag', 'Flag'],
-      ['folder', 'Folder'], ['inbox', 'Inbox'], ['tag', 'Tag'], ['users', 'Team'], ['user', 'Person'],
-      ['house', 'Home'], ['settings', 'Settings'], ['sliders-horizontal', 'Controls'], ['message-square', 'Messages'], ['paperclip', 'Files'],
-      ['link', 'Link'], ['lock', 'Lock'], ['eye', 'Review'], ['bell', 'Alerts'], ['search', 'Research'],
-      ['pencil', 'Writing'], ['copy', 'Copies'], ['upload', 'Upload'], ['download', 'Download'], ['circle-check', 'Checklist'],
-      ['palette', 'Design'], ['calculator', 'Accounting'], ['megaphone', 'Marketing'], ['briefcase', 'Business'], ['code', 'Engineering'],
-      ['rocket', 'Launch'], ['shopping-cart', 'Sales'], ['headphones', 'Support'], ['graduation-cap', 'Hiring'], ['chart-column', 'Analytics'],
-    ];
+    return this.T.BOARD_ICONS;
   }
   iconField(current, onPick) {
     return {
@@ -4084,11 +4075,13 @@ export default class TaskeniApp extends React.Component {
     this._undoing = false;
     const label = this._undoLabel || null;
     this._undoLabel = null;
+    const hook = this._undoHook || null;
+    this._undoHook = null;
     this._shadow = clone(this.S);
     if (this.S.currentWorkspaceId !== this.props.data.wsId && this.props.onWorkspace) this.props.onWorkspace(this.S.currentWorkspaceId);
     if (!ops.length) return;
     if (inverse.length) {
-      this._undo = (this._undo || []).concat([{ label, inverse, at: Date.now() }]).slice(-30);
+      this._undo = (this._undo || []).concat([{ label, inverse, at: Date.now(), hook }]).slice(-30);
     }
     const CHUNK = 400;
     const chunks = [];
@@ -4113,6 +4106,7 @@ export default class TaskeniApp extends React.Component {
       this._undo = (this._undo || []).filter((u) => u.inverse !== inverse);
       this.setState({ saving: this._pendingOps.length, saveError: Date.now() });
       this.ingest();
+      if (hook && hook.onRejected) hook.onRejected(errorText(err));
     }
   }
 
@@ -4242,8 +4236,11 @@ export default class TaskeniApp extends React.Component {
     this.touch();
   }
 
-  /* Names the next saved change for its Undo toast ("Undone: …"). */
-  markUndo(label) { this._undoLabel = label; }
+  /* Names the next saved change for its Undo toast ("Undone: …"). `hook` (Keni AI) hears when
+     that change is undone ({ id, onUndo }) or refused by the server ({ onRejected }). */
+  markUndo(label, hook) { this._undoLabel = label; this._undoHook = hook || null; }
+  /* True when the most recent Undo entry is the one marked with this hook id. */
+  isLatestUndo(id) { const top = (this._undo || [])[(this._undo || []).length - 1]; return !!(top && top.hook && top.hook.id === id); }
 
   /* Browser tab title for the current screen, e.g. "TSK-6 · Product development · Taskeni". */
   pageTitle() {
@@ -4338,5 +4335,6 @@ export default class TaskeniApp extends React.Component {
     this._undoing = true;
     this.touch();
     this.pushToast({ title: entry.label ? 'Undone: ' + entry.label : 'Undone' });
+    if (entry.hook && entry.hook.onUndo) entry.hook.onUndo();
   }
 }

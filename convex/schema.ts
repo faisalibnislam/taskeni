@@ -523,6 +523,48 @@ export default defineSchema({
     at: v.number(),
   }).index("by_ws_and_month", ["wsId", "month"]),
 
+  /*
+   * Keni AI chats (⌘J). Private to the person who asked, per workspace, and readable only while
+   * they're still a member. Each answer keeps the changes it proposed (resolved by
+   * convex/lib/assistant.ts) with what happened to each: proposed, applied, undone, dismissed,
+   * skipped (no longer fit when applied), or failed (the server said no).
+   */
+  assistantThreads: defineTable({
+    wsId: v.string(),
+    userId: v.id("users"),
+    title: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    messageCount: v.number(),
+  })
+    .index("by_ws_and_user_and_updatedAt", ["wsId", "userId", "updatedAt"])
+    .index("by_user", ["userId"]),
+
+  assistantMessages: defineTable({
+    threadId: v.id("assistantThreads"),
+    wsId: v.string(),
+    userId: v.id("users"),
+    role: v.union(v.literal("user"), v.literal("assistant")),
+    text: v.string(),
+    // A resolved change (see Change in convex/lib/assistant.ts), checked before it is written.
+    changes: v.optional(
+      v.array(
+        v.object({
+          state: v.union(v.literal("proposed"), v.literal("applied"), v.literal("undone"), v.literal("dismissed"), v.literal("skipped"), v.literal("failed")),
+          note: v.optional(v.string()),
+          change: v.any(),
+        }),
+      ),
+    ),
+    dropped: v.optional(v.array(v.string())),
+    credits: v.optional(v.number()),
+    note: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_thread_and_createdAt", ["threadId", "createdAt"])
+    .index("by_ws_and_user", ["wsId", "userId"])
+    .index("by_user", ["userId"]),
+
   /* Read-only client share links for a board (/s/<token>). Only the token's sha-256 is stored. */
   shareLinks: defineTable({
     wsId: v.string(),

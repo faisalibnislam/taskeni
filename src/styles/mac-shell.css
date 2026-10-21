@@ -43,3 +43,6 @@ html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) [d
 html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) [data-tk-topbar][data-rail="none"] {
   margin-left: calc(var(--tk-mac-buttons-right, 84px) + 14px) !important;
 }
+
+/* Keni AI as a full-screen sheet (narrow window): its header starts below the window buttons. */
+html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) .tk-keni-sheet { padding-top: 52px; background: var(--surface-default); }

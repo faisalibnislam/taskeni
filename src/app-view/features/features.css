@@ -60,3 +60,10 @@ html[data-native-embed] main > div[style*="bottom: 18px"] { display: none !impor
 html[data-native-embed] div[style*="isolation: isolate"] > div:first-child:has(nav) { display: none !important; }
 html[data-native-embed] .tkscroll > *:first-child { padding-top: 16px !important; }
 html[data-native-embed] { -webkit-tap-highlight-color: transparent; }
+
+/* Keni AI panel (features/assistant/AssistantPanel.jsx): the drag handle on its left edge. */
+.tk-keni-resize::after { content: ""; position: absolute; top: 24px; bottom: 24px; left: 4px; width: 2px; border-radius: 1px; background: transparent; transition: background 120ms ease; }
+.tk-keni-resize:hover::after, .tk-keni-resize:focus-visible::after { background: var(--border-accent); }
+.tk-keni-resize:focus-visible { outline: none; }
+.tk-keni-switch:hover { background: var(--surface-hover) !important; }
+.tk-keni-switch:focus-visible { outline: none; box-shadow: var(--focus-ring); }

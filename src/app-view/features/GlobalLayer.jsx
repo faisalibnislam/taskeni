@@ -21,7 +21,7 @@ import { FileDrop } from './FileDrop';
 import { AutomationsDialog } from './board/Automations';
 import { FormDialog, InboxDialog } from './board/FormAndInbox';
 import { ShareDialog } from './board/ShareDialog';
-import { AssistantPanel } from './assistant/AssistantPanel';
+import { keniDock } from './assistant/dock';
 import { AppContextMenus } from './ContextMenus';
 
 function ShortcutSheet({ onClose }) {
@@ -78,7 +78,9 @@ function BulkBar({ app, ids, onPick, onClear }) {
 }
 
 export function GlobalLayer({ app }) {
-  const [overlay, setOverlay] = useState(null); // { kind, ids?, opts? }
+  const [overlay, setOverlayRaw] = useState(null); // { kind, ids?, opts? }
+  // Keni AI isn't an overlay: it docks beside the page (assistant/dock.js, generated/ShowApp.jsx).
+  const setOverlay = useCallback((o) => { if (o && o.kind === 'assistant') keniDock.show(o.q || ''); else setOverlayRaw(o); }, []);
   const [selected, setSelected] = useState([]);
   const [focusId, setFocusId] = useState(null);
   const anchor = useRef(null);
@@ -92,7 +94,7 @@ export function GlobalLayer({ app }) {
   if (scope !== lastScope) { setLastScope(scope); setSelected([]); setFocusId(null); }
 
   const live = selected.filter((id) => S.tasks[id]);
-  const close = useCallback(() => setOverlay(null), []);
+  const close = useCallback(() => setOverlay(null), [setOverlay]);
 
   const targets = useCallback(() => {
     if (live.length) return live;
@@ -141,7 +143,7 @@ export function GlobalLayer({ app }) {
     const r = app.state.route || {};
     switch (id) {
       case 'palette': setOverlay({ kind: 'palette' }); return true;
-      case 'assistant': setOverlay({ kind: 'assistant' }); return true;
+      case 'assistant': keniDock.toggle(); return true;
       case 'search': app.go('/search'); setTimeout(() => document.querySelector('main input[type="search"], main input')?.focus(), 50); return true;
       case 'help': setOverlay({ kind: 'help' }); return true;
       case 'undo': app.undoLast(); return true;
@@ -181,7 +183,7 @@ export function GlobalLayer({ app }) {
       case 'selectAll': { const all = ops.idsInView(app); if (!all.length) return false; setSelected(all); return true; }
       default: return false;
     }
-  }, [app, targets, moveFocus, focusId, S, toggleSelect]);
+  }, [app, targets, moveFocus, focusId, S, toggleSelect, setOverlay]);
 
   // Keyboard: shortcuts never fire while typing or while a dialog of the design is open.
   useEffect(() => {
@@ -190,24 +192,26 @@ export function GlobalLayer({ app }) {
       // Keys inside an open menu (right-click or …) belong to the menu.
       if (e.target && e.target.closest && e.target.closest('[role="menu"]')) return;
       if (e.key === 'Escape') {
+        // Escape inside the Keni AI panel closes the panel (it handles that itself).
+        if (!overlay && e.target && e.target.closest && e.target.closest('[data-keni-panel]')) return;
         if (overlay) { e.preventDefault(); e.stopImmediatePropagation(); setOverlay(null); return; }
         if (selected.length && !isTypingTarget(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); setSelected([]); return; }
         return; // the controller handles the rest of the Escape layers
       }
-      // ⌘J again closes Keni AI.
-      if (overlay && overlay.kind === 'assistant' && (e.metaKey || e.ctrlKey) && !e.altKey && (e.key || '').toLowerCase() === 'j') { e.preventDefault(); e.stopImmediatePropagation(); setOverlay(null); return; }
       if (overlay) return;
       const typing = isTypingTarget(e.target);
       const id = matcher.feed(e);
       if (!id || id === 'pending') return;
       if (typing && id !== 'palette' && id !== 'assistant') return;
+      // Inside the Keni AI panel only ⌘J and ⌘K act; its own keys (the resize handle's arrows) stay its own.
+      if (e.target && e.target.closest && e.target.closest('.tk-keni-dock') && id !== 'palette' && id !== 'assistant') return;
       if (app.state.dialog && id !== 'palette' && id !== 'assistant') return;
       if (id === 'undo' && typing) return;
       if (run(id)) { e.preventDefault(); e.stopImmediatePropagation(); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [overlay, selected, matcher, run, app]);
+  }, [overlay, selected, matcher, run, app, setOverlay]);
 
   // ⇧-click / ⌘-click on a card or row selects instead of opening it.
   useEffect(() => {
@@ -291,7 +295,7 @@ export function GlobalLayer({ app }) {
     }
     list.push({ id: 'a:undo', label: 'Undo the last change', icon: 'arrow-left', keys: ['mod+z'], disabled: !(app._undo && app._undo.length), run: () => app.undoLast() });
     return list;
-  }, [app, S, live, focusId]);
+  }, [app, S, live, focusId, setOverlay]);
 
   return (
     <>
@@ -309,7 +313,6 @@ export function GlobalLayer({ app }) {
       {overlay && overlay.kind === 'form' ? <FormDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
       {overlay && overlay.kind === 'inbox' ? <InboxDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
       {overlay && overlay.kind === 'share' ? <ShareDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
-      {overlay && overlay.kind === 'assistant' ? <AssistantPanel app={app} onClose={close} initialQuestion={overlay.q || ''} /> : null}
     </>
   );
 }

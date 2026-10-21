@@ -460,10 +460,10 @@ function Trust() {
       <li className="kn-tile" data-rise="" style={{ '--i': 1 }}>
         <div className="kn-viz kn-viz-qa" aria-hidden="true">
           <span className="kn-vq">Delete the old drafts</span>
-          <span className="kn-va"><Mark size={14} className="kn-mark-sm" />I can’t delete or archive anything.</span>
+          <span className="kn-va"><Mark size={14} className="kn-mark-sm" />I don’t delete. I can archive it instead.</span>
         </div>
         <b>Never deletes</b>
-        <span>It can’t delete or archive, or change permissions or settings.</span>
+        <span>Nothing is ever deleted. Archiving can be undone, and invites, roles and settings are for owners and admins only.</span>
       </li>
       <li className="kn-tile" data-rise="" style={{ '--i': 2 }}>
         <div className="kn-viz kn-viz-bars">

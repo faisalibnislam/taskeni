@@ -16,7 +16,7 @@ const page: FeaturePage = {
   highlights: [
     { title: "Off by default", body: "While Keni AI is off, no workspace data is sent to the model provider." },
     { title: "You review first", body: "Suggestions and proposed changes wait for your click. One Undo reverts a batch." },
-    { title: "Never deletes", body: "Keni AI can't delete anything or change permissions or settings." },
+    { title: "Never deletes", body: "Keni AI can't delete anything. It archives instead, and only proposes what your role allows." },
     { title: "Metered openly", body: "Keni AI credits follow what each request actually costs. You can see the count." },
   ],
   sections: [
@@ -35,7 +35,7 @@ const page: FeaturePage = {
     {
       title: "Ask Keni AI anything about your work",
       body:
-        "Press **⌘J** (or the Keni AI button) and ask in plain language. Keni AI answers questions about work you can see (“what's overdue for Priya this week?”) and proposes changes: move, reschedule, assign, label, set priority, complete, create tasks, or add a comment.\n\nNothing changes until you review the list and click **Apply**, and one **Undo** reverts the whole batch. It never deletes anything, never changes permissions or settings, and only sees what you can see. It's on every plan and uses Keni AI credits.",
+        "Press **⌘J** (or the Keni AI button) and Keni AI opens beside the page. Ask in plain language: it answers questions about work you can see (“what's overdue for Priya this week?”), remembers the earlier messages in the chat for follow-ups, and keeps your chats so you can come back to them on any device.\n\nIt can propose changes to tasks (move, reschedule, assign, label, describe, checklists, subtasks, blockers, estimates and time, custom fields, repeating schedules, new tasks), to boards, lists, and labels, and, on Pro and Business, board rules and share links. Owners and admins can also have it invite people, change roles, and update workspace settings.\n\nNothing changes until you review the list and click **Apply**, and one **Undo** reverts the batch. Invitations, role changes, settings, rules, and share links are marked in the list because Undo can't take them back. It never deletes anything (it archives instead, and archived items can be restored), never changes billing or ownership, and only sees what you can see. It's on every plan and uses Keni AI credits.",
     },
     {
       title: "Keni AI search finds what you meant",
@@ -75,7 +75,7 @@ const page: FeaturePage = {
     },
     {
       q: "Can Keni AI delete tasks or change who has access?",
-      a: "No. It can propose moves, date changes, assignments, labels, priorities, completions, new tasks, and comments. It can't delete anything or change permissions or settings, and nothing happens until you click Apply.",
+      a: "It never deletes anything: when you ask, it can archive tasks, lists, or boards instead, and you can restore them. Only owners and admins can have it invite people or change roles, the same as in Settings, and it can never change billing or who owns the workspace. Nothing happens until you click Apply.",
     },
     {
       q: "Can I use my own AI assistant instead?",

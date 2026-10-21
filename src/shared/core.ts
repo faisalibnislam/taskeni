@@ -265,6 +265,19 @@ export function canSeeBoardWith(board: BoardAccessShape, role: Role | null | und
   return board.memberIds.includes(userId);
 }
 
+/* ───────────────────────── board icons ───────────────────────── */
+/** The icons a board can have (all from the design system's Lucide set): [name, label]. */
+export const BOARD_ICONS: [string, string][] = [
+  ["columns-3", "Columns"], ["layout-grid", "Grid"], ["list", "List"], ["table-2", "Table"], ["calendar", "Calendar"],
+  ["calendar-days", "Schedule"], ["clock", "Clock"], ["repeat", "Recurring"], ["star", "Star"], ["flag", "Flag"],
+  ["folder", "Folder"], ["inbox", "Inbox"], ["tag", "Tag"], ["users", "Team"], ["user", "Person"],
+  ["house", "Home"], ["settings", "Settings"], ["sliders-horizontal", "Controls"], ["message-square", "Messages"], ["paperclip", "Files"],
+  ["link", "Link"], ["lock", "Lock"], ["eye", "Review"], ["bell", "Alerts"], ["search", "Research"],
+  ["pencil", "Writing"], ["copy", "Copies"], ["upload", "Upload"], ["download", "Download"], ["circle-check", "Checklist"],
+  ["palette", "Design"], ["calculator", "Accounting"], ["megaphone", "Marketing"], ["briefcase", "Business"], ["code", "Engineering"],
+  ["rocket", "Launch"], ["shopping-cart", "Sales"], ["headphones", "Support"], ["graduation-cap", "Hiring"], ["chart-column", "Analytics"],
+];
+
 /* ───────────────────────── templates for a first board ───────────────────────── */
 export type BoardTemplate = {
   id: string;
