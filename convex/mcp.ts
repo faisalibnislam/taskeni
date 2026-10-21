@@ -122,7 +122,7 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
       returns: v.object({
         workspace: v.object({ id: v.string(), name: v.string() }),
         workspaces: v.array(v.object({ id: v.string(), name: v.string(), role: v.string() })),
-        boards: v.array(v.object({ id: v.string(), name: v.string(), private: v.boolean(), lists: v.array(v.object({ id: v.string(), name: v.string() })) })),
+        boards: v.array(v.object({ id: v.string(), name: v.string(), icon: v.string(), color: v.string(), color_hex: v.string(), private: v.boolean(), lists: v.array(v.object({ id: v.string(), name: v.string() })) })),
       }),
       annotations: READ,
       scope: "tasks:read",

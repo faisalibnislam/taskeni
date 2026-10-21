@@ -50,3 +50,9 @@
 /* Continue with Google (auth screens): Google's hover tint. */
 .tk-google-btn:hover:not(:disabled) { background: #F8F9FA !important; }
 .tk-google-btn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+/* Board colour and icon pickers (ds/forms/BoardLookPicker): a native radio covers each tile, so the
+   tile shows the radio's keyboard focus and a hover ring. */
+.tk-look-opt:hover > span:not([style*="0 0 0 4px"]) { box-shadow: 0 0 0 2px var(--surface-default), 0 0 0 4px var(--border-strong), inset 0 0 0 1px rgba(30, 33, 32, .10) !important; }
+.tk-look-opt:has(> input:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 4px; }
+/* The board header's colour tile is a button that opens Icon and colour. */
+.tk-tile-btn:hover > span { box-shadow: 0 0 0 2px var(--surface-page), 0 0 0 3px var(--border-strong), inset 0 0 0 1px rgba(30, 33, 32, .10) !important; }

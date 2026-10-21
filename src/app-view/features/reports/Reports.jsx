@@ -172,7 +172,7 @@ export function Reports({ v }) {
   const filters = (
     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 18 }}>
       <DS.SegmentedControl options={PERIODS} value={weeks} onChange={setWeeks} size="sm" />
-      <div style={{ width: 190 }}><DS.Select size="sm" value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name })))} onChange={(x) => { setBoardId(x); setLabel('any'); }} /></div>
+      <div style={{ width: 190 }}><DS.Select size="sm" value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))} onChange={(x) => { setBoardId(x); setLabel('any'); }} /></div>
       <div style={{ width: 170 }}><DS.Select size="sm" value={assigneeId} options={[{ value: 'any', label: 'Anyone' }].concat(people.map((u) => ({ value: u.id, label: u.name })))} onChange={setAssigneeId} /></div>
       <div style={{ width: 160 }}><DS.Select size="sm" value={label} options={[{ value: 'any', label: 'Any label' }].concat(labelNames.map((n) => ({ value: n, label: n })))} onChange={setLabel} /></div>
       <DS.Button size="sm" variant="subtle" iconLeft="repeat" onClick={() => setNow(Date.now())}>Refresh</DS.Button>

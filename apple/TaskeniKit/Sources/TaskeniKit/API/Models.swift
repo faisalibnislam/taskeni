@@ -24,11 +24,14 @@ public struct Board: Decodable, Sendable, Equatable, Hashable, Identifiable {
     public var name: String
     public var `private`: Bool
     public var lists: [BoardList]
-    public init(id: String, name: String, private isPrivate: Bool = false, lists: [BoardList] = []) {
+    /// The board's tile colour ("#RRGGBB", `color_hex` on the wire); older servers don't send it.
+    public var colorHex: String?
+    public init(id: String, name: String, private isPrivate: Bool = false, lists: [BoardList] = [], colorHex: String? = nil) {
         self.id = id
         self.name = name
         self.private = isPrivate
         self.lists = lists
+        self.colorHex = colorHex
     }
 }
 

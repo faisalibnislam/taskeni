@@ -9,7 +9,7 @@
  *   { type: 'unlinked' }                     on sign-out (AppRoot)
  *   { type: 'timer', state: 'started' | 'stopped', taskKey, taskTitle, boardName, startedAt }
  *   { type: 'badge', count }
- *   { type: 'boards', workspaceId, boards: [{ id, name }] }   Mac: the open workspace's boards, in
+ *   { type: 'boards', workspaceId, boards: [{ id, name, color: '#RRGGBB' }] }   Mac: the open workspace's boards, in
  *        sidebar order, whenever they change (Go menu, Dock menu)
  *   Mac window chrome, from features/MacShell: { type: 'shell', version } once per page load,
  *        { type: 'windowDrag' } and { type: 'titlebarDoubleClick' } from the empty top areas
@@ -137,9 +137,9 @@ export function NativeBridge({ app }) {
   const unread = shell ? S.notifications.filter((n) => n.userId === me && !n.read).length : 0;
   useEffect(() => { if (shell) postNative({ type: 'badge', count: unread }); }, [shell, unread]);
 
-  // Mac: the boards for the Go menu and the Dock menu, when the list or a name changes.
+  // Mac: the boards for the Go menu and the Dock menu (with their tile colours), when the list, a name or a colour changes.
   const boardsJSON = shell && shell.platform === 'macos' && me
-    ? JSON.stringify(app.T.visibleBoards(S, me).filter((b) => !b.archived).map((b) => ({ id: b.id, name: b.name })))
+    ? JSON.stringify(app.T.visibleBoards(S, me).filter((b) => !b.archived).map((b) => ({ id: b.id, name: b.name, color: app.T.boardColorOf(b).hex })))
     : '';
   useEffect(() => {
     if (boardsJSON) postNative({ type: 'boards', workspaceId: wsId || null, boards: JSON.parse(boardsJSON) });

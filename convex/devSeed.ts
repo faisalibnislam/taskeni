@@ -13,6 +13,7 @@ import { internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { settledAtOf } from "./lib/settled";
+import { BOARD_COLOR_KEYS } from "../src/shared/boardColors";
 
 const WS = "ws_seed_big";
 const PEOPLE = 999; // plus the owner = 1,000, the bootstrap's member cap
@@ -88,6 +89,7 @@ export const seedBoards = internalMutation({
       await ctx.db.insert("boards", {
         cid: boardId, wsId: WS, name: TEAMS[b % TEAMS.length] + " · " + THINGS[Math.floor(b / TEAMS.length) % THINGS.length] + " " + (b + 1),
         visibility: "workspace", memberIds: [], labels: [], listOrder: listIds, completionListId: listIds[3], createdAt: Date.now() - 90 * DAY,
+        color: BOARD_COLOR_KEYS[b % BOARD_COLOR_KEYS.length],
       });
       for (let i = 0; i < STAGES.length; i++) await ctx.db.insert("lists", { cid: listIds[i], wsId: WS, boardId, name: STAGES[i], order: i });
     }
@@ -290,7 +292,7 @@ export const seedShowAll = internalMutation({
       const [name, icon, lists, tasks] = SHOW_BOARDS[b];
       const boardId = "b_show_" + b;
       const listIds = lists.map((_, i) => "l_show_" + b + "_" + i);
-      await ctx.db.insert("boards", { cid: boardId, wsId: SHOW, name, icon, visibility: "workspace", memberIds: [], labels: [], listOrder: listIds, completionListId: listIds[lists.length - 1], createdAt: now - 120 * DAY, creatorId: owner._id });
+      await ctx.db.insert("boards", { cid: boardId, wsId: SHOW, name, icon, color: BOARD_COLOR_KEYS[(b * 7) % BOARD_COLOR_KEYS.length], visibility: "workspace", memberIds: [], labels: [], listOrder: listIds, completionListId: listIds[lists.length - 1], createdAt: now - 120 * DAY, creatorId: owner._id });
       for (let i = 0; i < lists.length; i++) await ctx.db.insert("lists", { cid: listIds[i], wsId: SHOW, boardId, name: lists[i], order: i });
       for (let k = 0; k < tasks.length; k++) {
         const [title, li, who, dueIn, priority, doneAgo] = tasks[k];

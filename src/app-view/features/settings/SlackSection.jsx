@@ -140,7 +140,7 @@ function SlackConfigForm({ v, wsId, slack, events }) {
           <DS.MultiSelect
             label="Boards"
             placeholder="Pick boards"
-            options={boards.map((b) => ({ value: b.id, label: b.name + (b.visibility === 'private' ? ' (private)' : '') }))}
+            options={boards.map((b) => ({ value: b.id, label: b.name + (b.visibility === 'private' ? ' (private)' : ''), board: b }))}
             value={boardIds}
             onChange={setBoardIds}
           />
@@ -151,7 +151,7 @@ function SlackConfigForm({ v, wsId, slack, events }) {
         <DS.Select
           label="“Create task from Slack” adds to"
           value={defaultBoard}
-          options={[{ value: '', label: 'Starred or first board' }].concat(boards.map((b) => ({ value: b.id, label: b.name })))}
+          options={[{ value: '', label: 'Starred or first board' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))}
           onChange={setDefaultBoard}
         />
         <Meta style={{ marginTop: '6px' }}>The task is created as the Taskeni member with the same email as the Slack user.</Meta>

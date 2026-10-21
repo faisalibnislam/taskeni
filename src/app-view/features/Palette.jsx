@@ -38,7 +38,7 @@ export function Palette({ app, actions, onClose, initialQuery = '' }) {
     const match = (label) => !text || norm(label).includes(text);
     for (const a of actions) if (match(a.label) || (a.keywords && match(a.keywords))) out.push({ group: 'Actions', ...a });
     const boards = app.T.visibleBoards(S, me).filter((b) => !b.archived);
-    for (const b of boards) if (text && match(b.name)) out.push({ group: 'Boards', id: 'b:' + b.id, label: b.name, icon: b.icon || 'columns-3', hint: 'Board', run: () => app.go('/b/' + b.id) });
+    for (const b of boards) if (text && match(b.name)) out.push({ group: 'Boards', id: 'b:' + b.id, label: b.name, icon: b.icon || 'columns-3', board: b, hint: 'Board', run: () => app.go('/b/' + b.id) });
     if (text) {
       const local = app.T.visibleTasks(S, me).filter((t) => S.boards[t.boardId] && (norm(t.title).includes(text) || norm(t.key) === text)).slice(0, 8);
       const seen = new Set();
@@ -119,7 +119,7 @@ export function Palette({ app, actions, onClose, initialQuery = '' }) {
                   onClick={() => run(it)}
                   style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 9px', borderRadius: 'var(--radius-md)', cursor: it.disabled ? 'default' : 'pointer', opacity: it.disabled ? 0.5 : 1, color: 'var(--text-primary)', font: 'var(--type-body-sm)' }}
                 >
-                  <DS.Icon name={it.icon || 'arrow-right'} size={16} color={i === safeActive ? 'var(--accent-ink, var(--text-primary))' : 'var(--text-tertiary)'} />
+                  {it.board ? <DS.BoardIcon board={it.board} size="sm" /> : <DS.Icon name={it.icon || 'arrow-right'} size={16} color={i === safeActive ? 'var(--accent-ink, var(--text-primary))' : 'var(--text-tertiary)'} />}
                   <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.label}</span>
                   {it.hint ? <span style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '45%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{it.hint}</span> : null}
                   {it.keys ? <span className="tk-kbd">{keyLabel(it.keys[0])}</span> : null}

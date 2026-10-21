@@ -5,6 +5,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { actorFor, applyOps, type Op } from "./lib/service";
 import { boardSummary, findBoard, findTask, listsOf, resolveWorkspace, scopeFor, searchTasks, taskSummary, userNames, workspaceTasks, type Scope } from "./lib/reads";
 import { addDays, PRIORITIES, todayInZone, uid } from "../src/shared/core";
+import { boardColorOf } from "../src/shared/boardColors";
 
 /*
  * The task service as seen by agents (MCP tools) and the REST API. Every function takes the
@@ -38,7 +39,7 @@ export const listBoards = internalQuery({
     const boards = [];
     for (const b of s.boards.values()) {
       if (b.archived) continue;
-      boards.push({ id: b.cid, name: b.name, private: b.visibility === "private", lists: (await listsOf(ctx, b)).map((l) => ({ id: l.cid, name: l.name })) });
+      boards.push({ id: b.cid, name: b.name, icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, private: b.visibility === "private", lists: (await listsOf(ctx, b)).map((l) => ({ id: l.cid, name: l.name })) });
     }
     return { workspace: { id: s.wsId, name: s.ws.name }, workspaces, boards };
   },

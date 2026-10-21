@@ -111,7 +111,7 @@ export function Picker({ app, kind, ids, onClose }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div style={{ flex: '1 1 200px' }}>
-            <DS.Select label="Board" value={target ? target.id : ''} options={boards.map((b) => ({ value: b.id, label: b.name }))} onChange={(v) => setToBoard(v)} />
+            <DS.Select label="Board" value={target ? target.id : ''} options={boards.map((b) => ({ value: b.id, label: b.name, board: b }))} onChange={(v) => setToBoard(v)} />
           </div>
           <DS.Checkbox checked={copy} label="Copy instead of move" size="sm" onChange={() => setCopy(!copy)} />
         </div>

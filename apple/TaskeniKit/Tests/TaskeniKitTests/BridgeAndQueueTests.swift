@@ -55,6 +55,10 @@ struct BridgeTests {
         ]] as [String: Any])
         #expect(boards == .boards(workspaceId: "ws_1", [BoardRef(id: "b_1", name: "Design"), BoardRef(id: "b_3", name: "Launch")]))
         #expect(BridgeMessage(body: ["type": "boards"]) == nil)
+        let colored = BridgeMessage(body: ["type": "boards", "boards": [
+            ["id": "b_1", "name": "Design", "color": "#fec8c7"], ["id": "b_2", "name": "Ops", "color": "red"],
+        ]] as [String: Any])
+        #expect(colored == .boards(workspaceId: nil, [BoardRef(id: "b_1", name: "Design", colorHex: "#FEC8C7"), BoardRef(id: "b_2", name: "Ops")]))
         #expect(BridgeMessage(body: ["type": "shell", "version": NSNumber(value: 1)] as [String: Any]) == .shell(version: 1))
         #expect(BridgeMessage(body: ["type": "shell"]) == .shell(version: 1))
         #expect(BridgeMessage(body: #"{"type":"windowDrag"}"#) == .windowDrag)

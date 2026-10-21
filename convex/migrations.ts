@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { settledAtOf } from "./lib/settled";
+import { pickBoardColor } from "../src/shared/boardColors";
 
 /*
  * One-off data backfills. Run with `npx convex run migrations:<name>` after deploying; each
@@ -49,5 +50,32 @@ export const mergeUserSecrets = internalMutation({
     }
     if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.mergeUserSecrets, { cursor: page.continueCursor });
     return { merged, done: page.isDone };
+  },
+});
+
+/**
+ * Gives every board without a tile colour one (src/shared/boardColors.ts), keeping its icon.
+ * Works a workspace at a time so colours don't repeat within a workspace until all 20 are used;
+ * boards are coloured oldest first. Boards that already have a colour are left alone, so it can rerun.
+ *   npx convex run migrations:backfillBoardColors
+ */
+export const backfillBoardColors = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db.query("workspaces").paginate({ cursor: cursor ?? null, numItems: 25 });
+    let colored = 0;
+    for (const ws of page.page) {
+      const boards = await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", ws.cid)).take(2000);
+      const done = boards.filter((b) => b.color);
+      for (const b of boards) {
+        if (b.color) continue;
+        const color = pickBoardColor(done);
+        await ctx.db.patch(b._id, { color });
+        done.push({ ...b, color });
+        colored += 1;
+      }
+    }
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.backfillBoardColors, { cursor: page.continueCursor });
+    return { colored, done: page.isDone };
   },
 });

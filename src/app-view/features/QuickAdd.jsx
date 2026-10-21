@@ -203,7 +203,7 @@ export function QuickAdd({ app, opts, onClose }) {
           ) : null}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 200px' }}>
-              <DS.Select label="Board" value={board.id} options={boards.map((b) => ({ value: b.id, label: b.name }))} onChange={(v) => { setBoardId(v); const nb = S.boards[v]; setListId(nb && nb.listOrder[0]); setIgnored(new Set()); }} />
+              <DS.Select label="Board" value={board.id} options={boards.map((b) => ({ value: b.id, label: b.name, board: b }))} onChange={(v) => { setBoardId(v); const nb = S.boards[v]; setListId(nb && nb.listOrder[0]); setIgnored(new Set()); }} />
             </div>
             <div style={{ flex: '1 1 160px' }}>
               <DS.Select label="List" value={list ? list.id : ''} options={lists.map((l) => ({ value: l.id, label: l.name }))} onChange={(v) => setListId(v)} />

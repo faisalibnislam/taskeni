@@ -284,6 +284,8 @@ export type BoardTemplate = {
   name: string;
   description: string;
   icon: string;
+  /** Optional tile colour (a key from ./boardColors); without one the board gets an automatic colour. */
+  color?: string;
   lists: string[];
   labels: [string, string][];
   tasks: [number, string][];

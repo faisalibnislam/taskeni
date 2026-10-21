@@ -25,8 +25,8 @@ export default function ScrBoard({ v }) {
                     {v.board?.showName ? (
                       <div data-ctx={'boardcanvas:' + v.board?.id} style={{ display: "flex", alignItems: "center", gap: "10px 12px", flexWrap: "wrap" }}>
                         <span style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: "0" }}>
-                          <button type="button" onClick={v.board?.onIcon} title="Change board icon" aria-label="Change board icon" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", width: "36px", height: "36px", padding: "0", border: "1px solid transparent", borderRadius: "5px", background: "var(--surface-muted)", color: "var(--text-primary)", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhf"}>
-                            <DS.Icon name={v.board?.icon} size={18} />
+                          <button type="button" onClick={v.board?.onIcon} title={"Change icon and colour (" + (v.board?.lookName || "") + ")"} aria-label="Change board icon and colour" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", width: "36px", height: "36px", padding: "0", border: "none", borderRadius: "8px", background: "none", cursor: "pointer", transition: "var(--transition-control)" }} className={"tk-tile-btn"}>
+                            <DS.BoardIcon board={v.board?.look} size="xl" />
                           </button>
                           <button type="button" onClick={v.board?.onEditName} title="Rename board" style={{ flex: "0 1 auto", minWidth: "0", border: "none", background: "none", padding: "0", cursor: "text", textAlign: "left", font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", color: "var(--text-primary)", textWrap: "balance" }}>
                             {v.board?.name}

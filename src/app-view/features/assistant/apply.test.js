@@ -29,10 +29,10 @@ function fakeApp({ reject = null } = {}) {
       S.tasks[id] = { id, key: '', boardId, listId, order: 0, title, assigneeIds: [], labelIds: [], followers: ['u_me'], dueDate: null, done: false, completedAt: null, priority: 'none', comments: [], activity: [], checklists: [], ...extra };
       return id;
     },
-    buildBoard(name, tpl, description) {
+    buildBoard(name, tpl, description, look) {
       const id = Store.uid('b');
       const listIds = tpl.lists.map((n, i) => { const lid = Store.uid('l'); S.lists[lid] = { id: lid, boardId: id, name: n, order: i, archived: false }; return lid; });
-      S.boards[id] = { id, wsId: 'ws', name, description, visibility: 'workspace', memberIds: ['u_me'], labels: (tpl.labels || []).map((l) => ({ id: Store.uid('lb'), name: l[0], tone: l[1] })), listOrder: listIds, completionListId: listIds[listIds.length - 1], archived: false };
+      S.boards[id] = { id, wsId: 'ws', name, description, visibility: 'workspace', memberIds: ['u_me'], labels: (tpl.labels || []).map((l) => ({ id: Store.uid('lb'), name: l[0], tone: l[1] })), listOrder: listIds, completionListId: listIds[listIds.length - 1], archived: false, icon: (look && look.icon) || 'columns-3', color: (look && look.color) || 'sky' };
       (tpl.tasks || []).forEach(([li, title]) => app.addTask(id, listIds[li], title, true));
       return id;
     },

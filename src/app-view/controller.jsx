@@ -213,8 +213,20 @@ export default class TaskeniApp extends React.Component {
   nowMs() { return Date.now(); }
   member(id) { const u = this.S.users[id]; return u ? { id: u.id, name: u.name, color: u.color, role: u.title, src: u.avatar || null } : null; }
 
-  buildBoard(name, tpl, description) {
+  /* A new board's colour and icon: random, avoiding the ones the workspace's other boards show
+     until every one is used (src/shared/boardColors.ts). The server does the same for any board
+     that reaches it without them. */
+  autoBoardLook(wsId) {
+    const others = Object.values(this.S.boards).filter((b) => b.wsId === (wsId || this.S.currentWorkspaceId));
+    return this.T.autoBoardLook(others);
+  }
+  /** What a board tile needs ({ id, icon, color }), for DS.BoardIcon and the pickers. */
+  boardLook(b) { return b ? { id: b.id, icon: b.icon || 'columns-3', color: b.color } : null; }
+  buildBoard(name, tpl, description, look) {
     const T = this.T; const id = T.uid('b'); const wsId = this.S.currentWorkspaceId;
+    const auto = this.autoBoardLook(wsId);
+    const icon = (look && look.icon) || auto.icon;
+    const color = (look && look.color) || tpl.color || auto.color;
     const listIds = tpl.lists.map((n, i) => {
       const lid = T.uid('l');
       this.S.lists[lid] = { id: lid, boardId: id, name: n, order: i, archived: false };
@@ -225,7 +237,7 @@ export default class TaskeniApp extends React.Component {
       visibility: (this.S.workspaces[wsId] || {}).defaultVisibility || 'workspace',
       creatorId: this.S.session.userId, memberIds: [this.S.session.userId],
       starred: false, archived: false,
-      icon: this.state.ui.nbIcon || 'columns-3',
+      icon, color,
       labels: (tpl.labels || []).map((l) => ({ id: T.uid('lb'), name: l[0], tone: l[1] })),
       completionListId: listIds[listIds.length - 1], listOrder: listIds, createdAt: Date.now(),
     };
@@ -390,7 +402,7 @@ export default class TaskeniApp extends React.Component {
       { label: 'Add a task', icon: 'plus', disabled: b.archived, onSelect: () => this.openQuickAdd({ boardId: b.id }) },
       { separator: true },
       { label: 'Rename', icon: 'pencil', onSelect: () => this.openRenameBoard(b) },
-      { label: 'Board icon', icon: b.icon || 'columns-3', onSelect: () => this.openBoardIcon(b) },
+      { label: 'Icon and colour', icon: b.icon || 'columns-3', onSelect: () => this.openBoardIcon(b) },
       { label: 'Board members', icon: 'users', onSelect: () => this.openBoardMembers(b) },
       { label: 'Duplicate', icon: 'copy', onSelect: () => this.openDuplicateBoard(b) },
       { separator: true },
@@ -472,8 +484,10 @@ export default class TaskeniApp extends React.Component {
     });
     const labelMap = {};
     const labels = src.labels.map((l) => { const nl = { id: T.uid('lb'), name: l.name, tone: l.tone }; labelMap[l.id] = nl.id; return nl; });
+    // The copy keeps the icon and gets a colour of its own, so the two tell apart.
+    const auto = this.autoBoardLook(src.wsId);
     this.S.boards[nid] = Object.assign({}, src, {
-      id: nid, name: src.name + ' (copy)', starred: false, archived: false,
+      id: nid, name: src.name + ' (copy)', starred: false, archived: false, color: auto.color, icon: src.icon || auto.icon,
       creatorId: this.S.session.userId, memberIds: src.memberIds.slice(),
       labels, listOrder: listIds, completionListId: listMap[src.completionListId] || listIds[listIds.length - 1],
       createdAt: Date.now(),
@@ -1107,6 +1121,8 @@ export default class TaskeniApp extends React.Component {
       editingName: ui.editingBoardName, showName: !ui.editingBoardName,
       editingDesc: ui.editingBoardDesc, showDesc: !ui.editingBoardDesc,
       icon: b.icon || 'columns-3',
+      look: this.boardLook(b),
+      lookName: T.boardColorOf(b).name,
       onIcon: () => this.openBoardIcon(b),
       onEditName: () => this.setUI({ editingBoardName: true, boardNameDraft: b.name }),
       onNameDraft: (e) => this.setUI({ boardNameDraft: e.target.value }),
@@ -1147,7 +1163,7 @@ export default class TaskeniApp extends React.Component {
       settingsMenu: this.reg('board-settings:' + b.id, [
         { label: 'Rename board', icon: 'pencil', onSelect: () => this.setUI({ editingBoardName: true, boardNameDraft: b.name }) },
         { label: 'Edit description', icon: 'pencil', onSelect: () => this.setUI({ editingBoardDesc: true, boardDescDraft: b.description || '' }) },
-        { label: 'Board icon', icon: b.icon || 'columns-3', onSelect: () => this.openBoardIcon(b) },
+        { label: 'Icon and colour', icon: b.icon || 'columns-3', onSelect: () => this.openBoardIcon(b) },
         { label: 'Board members', icon: 'users', onSelect: () => this.openBoardMembers(b) },
         { label: 'Archived items', icon: 'folder', onSelect: () => this.openArchived(b) },
         { label: 'Labels', icon: 'tag', onSelect: () => this.openLabelEditor(b) },
@@ -2269,7 +2285,7 @@ export default class TaskeniApp extends React.Component {
       view: ui.myView || 'list', isList: (ui.myView || 'list') === 'list', isCalendar: ui.myView === 'calendar',
       views: [{ value: 'list', label: 'List' }, { value: 'calendar', label: 'Calendar' }],
       onView: (v) => this.setUI({ myView: v }),
-      boardOptions: boards.map((b) => ({ value: b.id, label: b.name })),
+      boardOptions: boards.map((b) => ({ value: b.id, label: b.name, board: this.boardLook(b) })),
       boardFilter: bf, priorityFilter: pf,
       onBoardFilter: (v) => this.setUI({ myBoards: v }),
       onPriorityFilter: (v) => this.setUI({ myPriority: v }),
@@ -2328,7 +2344,7 @@ export default class TaskeniApp extends React.Component {
       onMore: () => this.setUI({ actLimit: limit + 60 }),
       person, board,
       people: [{ value: 'all', label: 'Everyone' }].concat(ws.memberIds.filter((id) => S.users[id]).map((id) => ({ value: id, label: S.users[id].name }))),
-      boards: [{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name }))),
+      boards: [{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: this.boardLook(b) }))),
       onPerson: (v) => this.setUI({ actPerson: v, actLimit: 60 }),
       onBoard: (v) => this.setUI({ actBoard: v, actLimit: 60 }),
     };
@@ -2376,7 +2392,7 @@ export default class TaskeniApp extends React.Component {
     const boards = T.visibleBoards(S, me.id).filter((b) => !b.archived && (has(b.name) || has(b.description)));
     const tasks = T.visibleTasks(S, me.id).filter((t) => S.boards[t.boardId] && (has(t.title) || has(t.description) || has(t.key)));
     const groups = [];
-    if (boards.length) groups.push({ title: 'Boards', count: boards.length, items: boards.map((b) => ({ id: b.id, ctx: 'board:' + b.id, icon: b.icon || 'columns-3', title: b.name || 'Untitled board', context: ws.name + (b.visibility === 'private' ? ' · private board' : ''), onOpen: () => this.go('/b/' + b.id) })) });
+    if (boards.length) groups.push({ title: 'Boards', count: boards.length, items: boards.map((b) => ({ id: b.id, ctx: 'board:' + b.id, icon: b.icon || 'columns-3', board: this.boardLook(b), title: b.name || 'Untitled board', context: ws.name + (b.visibility === 'private' ? ' · private board' : ''), onOpen: () => this.go('/b/' + b.id) })) });
     if (tasks.length) groups.push({ title: 'Tasks', count: tasks.length, items: tasks.map((t) => ({ id: t.id, ctx: 'task:' + t.id, icon: t.done ? 'circle-check' : 'list', title: t.title || 'Untitled task', context: [ws.name, S.boards[t.boardId].name, (S.lists[t.listId] || {}).name].filter(Boolean).join(' · ') + (t.dueDate ? ' · due ' + T.fmtLong(t.dueDate) : ''), onOpen: () => this.openTask(t) })) });
     return {
       groups, empty: groups.length === 0,
@@ -2837,14 +2853,14 @@ export default class TaskeniApp extends React.Component {
       const collapsed = S.prefs.sidebarTouched ? !!S.prefs.sidebarCollapsed : isTablet;
       const myRole = T.roleOf(S, me.id);
       const myRoleLabel = (myRole === 'owner' ? 'Owner' : myRole === 'admin' ? 'Admin' : myRole === 'guest' ? 'Guest' : 'Member') + (me.title ? ' · ' + me.title : '');
-      const navBoards = boards.filter((b) => !b.archived).slice(0, 6).map((b) => ({ id: 'b:' + b.id, ctx: 'board:' + b.id, label: b.name, icon: b.icon || 'columns-3', count: Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived && !t.done).length }));
+      const navBoards = boards.filter((b) => !b.archived).slice(0, 6).map((b) => ({ id: 'b:' + b.id, ctx: 'board:' + b.id, label: b.name, icon: b.icon || 'columns-3', board: this.boardLook(b), count: Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived && !t.done).length }));
       const q = (this.state.searchQ || '').trim().toLowerCase();
       const hits = q ? {
         boards: boards.filter((b) => b.name.toLowerCase().indexOf(q) >= 0).slice(0, 4),
         tasks: T.visibleTasks(S, me.id).filter((t) => S.boards[t.boardId] && (String(t.title || '').toLowerCase().indexOf(q) >= 0 || String(t.key || '').toLowerCase().indexOf(q) >= 0)).slice(0, 8),
       } : { boards: [], tasks: [] };
       const searchGroups = [];
-      if (hits.boards.length) searchGroups.push({ title: 'Boards', items: hits.boards.map((b) => ({ ctx: 'board:' + b.id, icon: b.icon || 'columns-3', title: b.name, context: ws.name, onOpen: () => { this.setState({ searchOpen: false }); this.go('/b/' + b.id); } })) });
+      if (hits.boards.length) searchGroups.push({ title: 'Boards', items: hits.boards.map((b) => ({ ctx: 'board:' + b.id, icon: b.icon || 'columns-3', board: this.boardLook(b), title: b.name, context: ws.name, onOpen: () => { this.setState({ searchOpen: false }); this.go('/b/' + b.id); } })) });
       if (hits.tasks.length) searchGroups.push({ title: 'Tasks', items: hits.tasks.map((t) => ({ ctx: 'task:' + t.id, icon: 'circle-check', title: t.title, context: ws.name + ' · ' + S.boards[t.boardId].name + ' · ' + S.lists[t.listId].name, onOpen: () => { this.setState({ searchOpen: false }); this.openTask(t); } })) });
 
       vals.app = {
@@ -3216,7 +3232,7 @@ export default class TaskeniApp extends React.Component {
             const d = r.done[SPAN - 1];
             return {
               rowBorder: i < bbRows.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-              id: r.b.id, ctx: 'board:' + r.b.id, name: r.b.name,
+              id: r.b.id, ctx: 'board:' + r.b.id, name: r.b.name, look: this.boardLook(r.b),
               total: r.total + (r.total === 1 ? ' task' : ' tasks'),
               pctLabel: (r.total ? Math.round((d / r.total) * 100) : 0) + '%',
               onOpen: () => this.go('/b/' + r.b.id),
@@ -3324,7 +3340,7 @@ export default class TaskeniApp extends React.Component {
           emptyAction: dq ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsQ: '' }) }, 'Clear search') : filter === 'archived' ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsFilter: 'active' }) }, 'Show active boards') : this.el('Button', { variant: 'primary', iconLeft: 'plus', onClick: () => this.openNewBoard() }, 'New board'),
           boards: dirBoards.map((b) => ({
             id: b.id, ctx: 'board:' + b.id, name: b.name, description: b.description || 'No description yet.',
-            icon: b.icon || 'columns-3', isPrivate: b.visibility === 'private', archived: b.archived,
+            icon: b.icon || 'columns-3', look: this.boardLook(b), isPrivate: b.visibility === 'private', archived: b.archived,
             meta: boardMeta(b),
             members: b.memberIds.map((id) => this.member(id)).filter(Boolean),
             onOpen: () => this.go('/b/' + b.id),
@@ -3364,7 +3380,7 @@ export default class TaskeniApp extends React.Component {
       fields: d && d.fields ? d.fields.map((f) => ({
         isText: f.type === 'text', isArea: f.type === 'area', isSelect: f.type === 'select',
         isMembers: f.type === 'members', isPeople: f.type === 'people', groups: f.groups || [], canInvite: !!f.canInvite, inviteValue: f.inviteValue || '', onInviteInput: f.onInviteInput, onInvite: f.onInvite, isSwitch: f.type === 'switch', isNote: f.type === 'note',
-        isAvatar: f.type === 'avatar', isQr: f.type === 'qr', src: f.src || '', isIcons: f.type === 'icons', isArchive: f.type === 'archive', sections: f.sections || [], inputType: f.inputType || 'text',
+        isAvatar: f.type === 'avatar', isQr: f.type === 'qr', src: f.src || '', isIcons: f.type === 'icons', isBoardLook: f.type === 'boardlook', look: f.look || null, isArchive: f.type === 'archive', sections: f.sections || [], inputType: f.inputType || 'text',
         label: f.label, value: f.value, placeholder: f.placeholder || '', hint: f.hint || '', autoComplete: f.autoComplete,
         options: f.options || [], members: f.members || [], onChange: f.onChange,
       })) : [],
@@ -3596,8 +3612,7 @@ export default class TaskeniApp extends React.Component {
     if (step === 4) {
       const tpl = T.BOARD_TEMPLATES.find((t) => t.id === (ui.obTpl || 'blank')) || T.BOARD_TEMPLATES[0];
       const name = (ui.obBoard || '').trim() || tpl.name;
-      const bid = this.buildBoard(name, tpl);
-      S.boards[bid].icon = tpl.icon || 'columns-3';
+      const bid = this.buildBoard(name, tpl, '', { icon: tpl.icon });
       delete S.session.onboarding;
       this.touch(); this.go('/b/' + bid);
       this.pushToast({ tone: 'success', title: 'Welcome to Taskeni', description: name + ' is ready. Add your first task.' });
@@ -3918,9 +3933,10 @@ export default class TaskeniApp extends React.Component {
               });
               if (!listIds.length) return;
               const labels = (src.labels || []).map((l) => { const id = T.uid('lb'); labelMap[l.id] = id; return { id, name: l.name, tone: l.tone }; });
+              const auto = this.autoBoardLook(S.currentWorkspaceId);
               S.boards[nid] = {
                 id: nid, wsId: S.currentWorkspaceId, name: src.name, description: src.description || '', visibility: 'workspace',
-                creatorId: meId, memberIds: [meId], starred: false, archived: false, icon: src.icon || 'columns-3', labels,
+                creatorId: meId, memberIds: [meId], starred: false, archived: false, icon: src.icon || auto.icon, color: T.isBoardColor(src.color) ? src.color : auto.color, labels,
                 completionListId: listMap[src.completionListId] || listIds[listIds.length - 1], listOrder: listIds,
                 savedFilters: [], templates: [], fields: [], createdAt: Date.now(),
               };
@@ -3950,46 +3966,43 @@ export default class TaskeniApp extends React.Component {
   boardIcons() {
     return this.T.BOARD_ICONS;
   }
-  iconField(current, onPick) {
-    return {
-      type: 'icons', label: 'Board icon',
-      options: this.boardIcons().map(([name, label]) => {
-        const on = name === current;
-        return {
-          name, label, selected: on,
-          bg: on ? 'var(--tk-hero)' : 'var(--surface-muted)',
-          border: on ? 'var(--border-accent)' : 'transparent',
-          color: on ? 'var(--text-primary)' : 'var(--text-secondary)',
-          onSelect: () => onPick(name),
-        };
-      }),
-    };
+  /* The colour swatches and icon grid (DS.BoardLookPicker), as a dialog field. */
+  lookField(look, onColor, onIcon) {
+    return { type: 'boardlook', look: { color: look.color, icon: look.icon, icons: this.boardIcons(), onColor, onIcon } };
   }
+  /* Board menu → Icon and colour, and a click on the tile in the board header. Changes apply as
+     they're picked; the tile in the title previews them. */
   openBoardIcon(b) {
     const build = () => ({
-      kind: 'boardicon', title: 'Board icon', width: 460,
+      kind: 'boardicon', title: 'Icon and colour', width: 480,
       description: 'Shows next to ' + b.name + ' in the sidebar, search, and board lists.',
-      fields: [this.iconField(b.icon || 'columns-3', (name) => { b.icon = name; this.touch(); this.openDialog(build); })],
+      fields: [this.lookField({ color: this.T.boardColorOf(b).key, icon: b.icon || 'columns-3' },
+        (color) => { b.color = color; this.touch(); this.openDialog(build); },
+        (name) => { b.icon = name; this.touch(); this.openDialog(build); })],
       confirmLabel: 'Done', onConfirm: () => this.closeDialog(),
     });
     this.openDialog(build);
   }
   openNewBoard() {
-    this.setUI({ nbName: '', nbTpl: 'blank', nbIcon: 'columns-3', nbVis: (this.S.workspaces[this.S.currentWorkspaceId] || {}).defaultVisibility || 'workspace' });
+    // A random colour and icon, pre-selected; the person can change both before creating.
+    const auto = this.autoBoardLook();
+    this.setUI({ nbName: '', nbTpl: 'blank', nbIcon: auto.icon, nbColor: auto.color, nbVis: (this.S.workspaces[this.S.currentWorkspaceId] || {}).defaultVisibility || 'workspace' });
     const build = () => ({
       kind: 'newboard', title: 'New board', width: 480,
       fields: [
         { type: 'text', label: 'Board name', value: this.state.ui.nbName || '', placeholder: 'Product development', onChange: (e) => { this.setUI({ nbName: e.target.value }); this.openDialog(build); } },
         { type: 'select', label: 'Start from', value: this.state.ui.nbTpl || 'blank', options: this.T.BOARD_TEMPLATES.map((t) => ({ value: t.id, label: t.name, description: t.description })), onChange: (v) => { this.setUI({ nbTpl: v }); this.openDialog(build); } },
         { type: 'select', label: 'Visibility', value: this.state.ui.nbVis || 'workspace', options: [{ value: 'workspace', label: 'Everyone in the workspace' }, { value: 'private', label: 'Only members I add' }], onChange: (v) => { this.setUI({ nbVis: v }); this.openDialog(build); } },
-        this.iconField(this.state.ui.nbIcon || 'columns-3', (name) => { this.setUI({ nbIcon: name }); this.openDialog(build); }),
+        this.lookField({ color: this.state.ui.nbColor, icon: this.state.ui.nbIcon },
+          (color) => { this.setUI({ nbColor: color }); this.openDialog(build); },
+          (name) => { this.setUI({ nbIcon: name }); this.openDialog(build); }),
       ],
       confirmLabel: 'Create board',
       onConfirm: () => {
         const name = (this.state.ui.nbName || '').trim();
         if (!name) return;
         const tpl = this.T.BOARD_TEMPLATES.find((t) => t.id === (this.state.ui.nbTpl || 'blank'));
-        const id = this.buildBoard(name, tpl, '');
+        const id = this.buildBoard(name, tpl, '', { icon: this.state.ui.nbIcon, color: this.state.ui.nbColor });
         this.S.boards[id].visibility = this.state.ui.nbVis || 'workspace';
         this.closeDialog();
         this.touch();
@@ -4160,6 +4173,7 @@ export default class TaskeniApp extends React.Component {
       return;
     }
     const { board, lists, tasks, summary } = res;
+    Object.assign(board, this.autoBoardLook(ws.id));
     const apply = () => {
       S.boards[board.id] = board;
       lists.forEach((l) => { S.lists[l.id] = l; });

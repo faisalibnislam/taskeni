@@ -166,6 +166,7 @@ function BoardRow({ b, week, health, show }) {
     <div data-ctx={b.ctx} onClick={b.onOpen} className="tkhb" style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: '0 0 auto', padding: 12, borderRadius: 7, background: 'var(--tk-row)', cursor: 'pointer' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', width: '100%' }}>
         {hs ? <span title={health.why.join(' · ')} style={{ order: 2, flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: hs.bg, color: hs.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{health.open ? hs.label : 'All done'}</span> : null}
+        <DS.BoardIcon board={b.look || { id: b.id }} size="sm" style={{ order: 1 }} />
         <button type="button" onClick={(e) => { e.stopPropagation(); b.onOpen(); }} style={{ order: 1, flex: '0 1 auto', minWidth: 0, padding: 0, border: 'none', background: 'none', textAlign: 'left', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer' }}>{b.name}</button>
         <span style={{ order: 3, flex: '1 1 0' }} />
         {parts.length ? <span style={{ order: 4, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>This week</span> : null}
@@ -361,6 +362,7 @@ function ScopeBar({ app }) {
             {shown.map((b) => (
               <label key={b.id} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px', borderRadius: 'var(--radius-md)', cursor: 'pointer', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
                 <DS.Checkbox size="sm" checked={on.has(b.id)} onChange={() => set(on.has(b.id) ? picked.filter((x) => x !== b.id) : picked.concat([b.id]))} />
+                <DS.BoardIcon board={b} size="xs" />
                 <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
               </label>
             ))}

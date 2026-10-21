@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
+import { BoardIcon } from '../icon/BoardIcon.jsx';
 import { FieldMessage } from './FieldMessage.jsx';
 import { Floating, isInside } from '../overlays/Floating.jsx';
 
@@ -25,8 +26,9 @@ export function menuItemStyle(active, tone) {
 }
 
 /**
- * Single-select dropdown. Options are { value, label, icon, hint, description }: a hint sits on the
- * right ("GMT+6"), a description goes under the label. Long lists (more than 12
+ * Single-select dropdown. Options are { value, label, icon, board, hint, description }: a hint sits on the
+ * right ("GMT+6"), a description goes under the label; `board` ({ id, icon, color }) leads with
+ * that board's colour tile. Long lists (more than 12
  * options, or `searchable`) get a search box; type to filter, ↑ ↓ to move, Enter to pick.
  */
 export function Select({
@@ -123,7 +125,7 @@ export function Select({
         }}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
-          {selected && selected.icon ? <Icon name={selected.icon} size={15} color="var(--text-tertiary)" /> : null}
+          {selected && selected.board ? <BoardIcon board={selected.board} size="xs" /> : selected && selected.icon ? <Icon name={selected.icon} size={15} color="var(--text-tertiary)" /> : null}
           {selected ? selected.label : placeholder}
         </span>
         <Icon name="chevron-down" size={15} color="var(--text-tertiary)" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--duration-fast) var(--ease-standard)' }} />
@@ -170,7 +172,7 @@ export function Select({
                 background: activeIdx === i ? 'var(--surface-hover)' : o.value === current ? 'var(--surface-subtle)' : 'transparent',
               }}
             >
-              {o.icon ? <Icon name={o.icon} size={15} color="var(--text-tertiary)" style={o.description ? { marginTop: 2 } : undefined} /> : null}
+              {o.board ? <BoardIcon board={o.board} size="xs" style={o.description ? { marginTop: 2 } : undefined} /> : o.icon ? <Icon name={o.icon} size={15} color="var(--text-tertiary)" style={o.description ? { marginTop: 2 } : undefined} /> : null}
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', font: o.description ? 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)' : 'inherit', color: 'var(--text-primary)' }}>{o.label}</span>
                 {o.description ? <span style={{ display: 'block', marginTop: 2, font: 'var(--type-meta)', lineHeight: 1.45, color: 'var(--text-tertiary)', textWrap: 'pretty' }}>{o.description}</span> : null}

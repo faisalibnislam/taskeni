@@ -27,9 +27,7 @@ export default function ScrBoards({ v }) {
                     <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i0 : i0}>
                       <div data-ctx={b.ctx} style={{ position: "relative", padding: "18px", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)", transition: "var(--transition-surface)" }} className={"tkhe"}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px" }}>
-                          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", width: "32px", height: "32px", borderRadius: "5px", background: "var(--surface-muted)", color: "var(--text-primary)" }}>
-                            <DS.Icon name={b.icon} size={16} />
-                          </span>
+                          <DS.BoardIcon board={b.look} size="lg" />
                           {b.isPrivate ? (
                             <DS.Tag tone="gray" size="sm" icon="lock">
                               Private

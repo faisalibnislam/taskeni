@@ -38,9 +38,9 @@ function applyStore(app, c, R, bind) {
   /* ───────── boards, lists, labels ───────── */
   if (c.type === 'create_board') {
     const tpl = (T.BOARD_TEMPLATES || []).find((x) => x.id === c.template) || { lists: ['To do', 'In progress', 'Done'], labels: [], tasks: [] };
-    const id = app.buildBoard(c.name, tpl, c.description || '');
+    // The colour is picked automatically (no repeats in the workspace until all are used).
+    const id = app.buildBoard(c.name, tpl, c.description || '', { icon: c.icon || tpl.icon });
     const b = S.boards[id];
-    b.icon = c.icon || tpl.icon || 'columns-3';
     b.visibility = c.visibility === 'private' ? 'private' : 'workspace';
     bind(c.newId, id);
     (c.listIds || []).forEach((tmp, i) => bind(tmp, b.listOrder[i]));

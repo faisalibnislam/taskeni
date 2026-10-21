@@ -3,6 +3,7 @@
 import { canSeeBoardWith } from '@/shared/core';
 
 export * from '@/shared/core';
+export * from '@/shared/boardColors';
 
 /** Can this person see the board, given the workspace roles in the local store? */
 export function canSeeBoard(state, board, userId) {

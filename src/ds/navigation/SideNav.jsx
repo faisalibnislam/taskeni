@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
+import { BoardIcon } from '../icon/BoardIcon.jsx';
 
 function NavRow({ item, active, collapsed, onSelect }) {
   const [hover, setHover] = React.useState(false);
@@ -23,7 +24,7 @@ function NavRow({ item, active, collapsed, onSelect }) {
         cursor: 'pointer', textAlign: 'left', transition: 'var(--transition-control)',
       }}
     >
-      <Icon name={item.icon} size={17} />
+      {item.board ? <BoardIcon board={item.board} size="sm" /> : <Icon name={item.icon} size={17} />}
       {collapsed ? null : <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>}
       {!collapsed && item.count != null ? (
         <span style={{
@@ -37,7 +38,8 @@ function NavRow({ item, active, collapsed, onSelect }) {
   );
 }
 
-/** Desktop left sidebar: brand row, grouped nav sections, footer slot. */
+/** Desktop left sidebar: brand row, grouped nav sections, footer slot. An item with `board`
+    ({ id, icon, color }) shows that board's colour tile instead of a plain icon. */
 export function SideNav({ sections = [], active, onSelect, brand, footer, collapsed = false, style = {} }) {
   return (
     <nav style={{

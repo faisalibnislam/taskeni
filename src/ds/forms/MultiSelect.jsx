@@ -1,10 +1,12 @@
 import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
+import { BoardIcon } from '../icon/BoardIcon.jsx';
 import { Checkbox } from './Checkbox.jsx';
 import { menuPanelStyle, menuItemStyle } from './Select.jsx';
 import { Floating, isInside } from '../overlays/Floating.jsx';
 
-/** Multi-select with removable chips in the trigger. Options are { value, label, color }. */
+/** Multi-select with removable chips in the trigger. Options are { value, label, color, board }; `board`
+    ({ id, icon, color }) shows that board's colour tile. */
 export function MultiSelect({
   options = [],
   value,
@@ -62,7 +64,7 @@ export function MultiSelect({
                 borderRadius: 'var(--radius-md)', background: 'var(--surface-muted)',
                 font: 'var(--type-label-sm)', color: 'var(--text-primary)',
               }}>
-                {o.color ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: o.color }} /> : null}
+                {o.board ? <BoardIcon board={o.board} size="xs" /> : o.color ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: o.color }} /> : null}
                 {o.label}
                 <span
                   role="button"
@@ -82,7 +84,7 @@ export function MultiSelect({
           {options.map((o) => (
             <div key={o.value} onClick={() => toggle(o.value)} style={menuItemStyle(false)}>
               <Checkbox size="sm" checked={selected.includes(o.value)} onChange={() => {}} />
-              {o.color ? <span style={{ width: 8, height: 8, borderRadius: '50%', background: o.color }} /> : null}
+              {o.board ? <BoardIcon board={o.board} size="xs" /> : o.color ? <span style={{ width: 8, height: 8, borderRadius: '50%', background: o.color }} /> : null}
               <span style={{ flex: 1 }}>{o.label}</span>
             </div>
           ))}

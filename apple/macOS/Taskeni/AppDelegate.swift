@@ -190,7 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// The front window's boards as the web app lists them, else the API's list.
     var boardList: [BoardRef] {
         if let b = windows?.front?.boards, !b.isEmpty { return b }
-        return model.boards.map { BoardRef(id: $0.id, name: $0.name) }
+        return model.boards.map { BoardRef(id: $0.id, name: $0.name, colorHex: $0.colorHex) }
     }
 
     func refreshBoardMenus() {
@@ -230,6 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             for b in boards {
                 let i = MainMenu.item(b.name, #selector(openBoard(_:)), "", [], target: self)
                 i.representedObject = b.id
+                i.image = MainMenu.boardSwatch(b.colorHex)
                 sub.addItem(i)
             }
             holder.submenu = sub

@@ -32,7 +32,7 @@ export default function ScrSearch({ v }) {
                           {(g.items || []).map((r, i1) => (
                             <Fragment key={r != null && typeof r === 'object' && (r.id ?? r.key) != null ? String(r.id ?? r.key) + ':' + i1 : i1}>
                               <button data-ctx={r.ctx} type="button" onClick={r.onOpen} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "13px 14px", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)", textAlign: "left", cursor: "pointer", transition: "var(--transition-surface)" }} className={"tkhk"}>
-                                <DS.Icon name={r.icon} size={16} color="var(--text-tertiary)" />
+                                {r.board ? <DS.BoardIcon board={r.board} size="md" /> : <DS.Icon name={r.icon} size={16} color="var(--text-tertiary)" />}
                                 <span style={{ flex: "1", minWidth: "0" }}>
                                   <span style={{ display: "block", font: "var(--weight-medium) var(--text-sm)/1.35 var(--font-core)" }}>
                                     {r.title}

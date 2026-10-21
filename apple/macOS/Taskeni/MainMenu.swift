@@ -127,8 +127,28 @@ enum MainMenu {
             let it = item(b.name, #selector(MainWindowController.openBoard(_:)), i < 9 ? String(i + 1) : "", [.command, .option])
             it.representedObject = b.id
             it.tag = boardsTag
+            it.image = boardSwatch(b.colorHex)
             go.addItem(it)
         }
+    }
+
+    /// A board's colour tile for the Go and Dock menus: a small rounded square in the board's
+    /// pastel colour with a faint dark edge (so it holds up on light and dark menus). The web app's
+    /// tiles also carry the board's Lucide icon; native menus show the colour only.
+    static func boardSwatch(_ hex: String?) -> NSImage? {
+        guard let hex = BoardRef.validHex(hex), let v = UInt32(hex.dropFirst(), radix: 16) else { return nil }
+        let fill = NSColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+        let image = NSImage(size: NSSize(width: 14, height: 14), flipped: false) { rect in
+            let path = NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), xRadius: 3.5, yRadius: 3.5)
+            fill.setFill()
+            path.fill()
+            NSColor(srgbRed: 30 / 255, green: 33 / 255, blue: 32 / 255, alpha: 0.18).setStroke()
+            path.lineWidth = 0.75
+            path.stroke()
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 
     /// Shows the global shortcut next to File → Quick Add… (display only; Carbon handles the key).

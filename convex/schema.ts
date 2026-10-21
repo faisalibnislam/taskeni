@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { BOARD_COLORS } from "../src/shared/boardColors";
 
 /*
  * Taskeni data model.
@@ -14,6 +15,8 @@ import { v } from "convex/values";
  * typed as `v.any()` and validated by the sync layer before they are written.
  */
 
+/** A board's tile colour: a key from the shared palette (src/shared/boardColors.ts), never a hex. */
+const boardColor = v.union(...BOARD_COLORS.map((c) => v.literal(c.key)));
 const label = v.object({ id: v.string(), name: v.string(), tone: v.string() });
 const checklistItem = v.object({ id: v.string(), text: v.string(), done: v.boolean() });
 const checklist = v.object({ id: v.string(), title: v.string(), items: v.array(checklistItem) });
@@ -236,6 +239,7 @@ export default defineSchema({
     starred: v.optional(v.boolean()),
     archived: v.optional(v.boolean()),
     icon: v.optional(v.string()),
+    color: v.optional(boardColor),
     labels: v.array(label),
     completionListId: v.optional(v.union(v.string(), v.null())),
     listOrder: v.array(v.string()),

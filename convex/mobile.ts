@@ -8,6 +8,7 @@ import { OPEN } from "./lib/settled";
 import { appUrl } from "./lib/email";
 import { planFor } from "./lib/plan";
 import { addDays, todayInZone } from "../src/shared/core";
+import { boardColorOf } from "../src/shared/boardColors";
 
 /*
  * Reads and small writes for the iOS and Mac apps (REST: convex/rest.ts, with the device's API
@@ -66,7 +67,7 @@ export const home = internalQuery({
       const rows = tasks.filter((t) => t.boardId === b.cid);
       const bOpen = rows.filter(isOpen);
       boards.push({
-        id: b.cid, name: b.name, icon: b.icon ?? "columns-3", private: b.visibility === "private", starred: !!b.starred,
+        id: b.cid, name: b.name, icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, private: b.visibility === "private", starred: !!b.starred,
         open: bOpen.length, done: rows.length - bOpen.length, overdue: bOpen.filter((t) => t.dueDate && t.dueDate < today).length,
       });
     }
@@ -101,7 +102,7 @@ export const boardDetail = internalQuery({
     const visible = members.filter((m) => b.visibility !== "private" || b.memberIds.includes(m.userId)).map((m) => m.userId as string);
     const people = await peopleById(ctx, visible);
     return {
-      id: b.cid, name: b.name, description: b.description ?? "", icon: b.icon ?? "columns-3", private: b.visibility === "private",
+      id: b.cid, name: b.name, description: b.description ?? "", icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, private: b.visibility === "private",
       completion_list_id: b.completionListId ?? null,
       lists: lists.map((l) => ({ id: l.cid, name: l.name, open: tasks.filter((t) => t.listId === l.cid && !t.done).length, total: tasks.filter((t) => t.listId === l.cid).length })),
       labels: b.labels.map((l) => ({ id: l.id, name: l.name, tone: l.tone })),

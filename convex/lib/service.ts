@@ -10,6 +10,7 @@ import { runAutomations } from "./automations";
 import { dispatchEvents } from "./outbox";
 import { internal } from "../_generated/api";
 import { addDays } from "../../src/shared/core";
+import { isBoardColor, pickBoardColor, pickBoardIcon } from "../../src/shared/boardColors";
 import { settledAtOf } from "./settled";
 import { assertGuestRoom, assertSeatFree } from "./plan";
 import { dropEmbedding, dropTaskEmbeddings, markDirty, requeueTask } from "./embed";
@@ -60,7 +61,7 @@ const nullable = <T>(x: T | undefined) => (x === undefined ? null : x);
 
 /* Field whitelists. Anything else the client sends is ignored. */
 const WS_FIELDS = ["name", "icon", "avatar", "timezone", "defaultVisibility"] as const;
-const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "starred", "archived", "icon", "labels", "completionListId", "listOrder", "savedFilters", "templates", "fields"] as const;
+const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "starred", "archived", "icon", "color", "labels", "completionListId", "listOrder", "savedFilters", "templates", "fields"] as const;
 const LIST_FIELDS = ["name", "order", "archived", "wipLimit"] as const;
 const SERIES_FIELDS = ["listId", "rule", "template", "paused", "ended", "skipped", "generated"] as const;
 const TASK_FIELDS = [
@@ -140,6 +141,13 @@ function normalizeBoard(f: Fields): Fields {
   if ("listOrder" in out) out.listOrder = strArr(out.listOrder);
   if ("name" in out) out.name = str(out.name, 300) || "Untitled board";
   if ("visibility" in out) out.visibility = out.visibility === "private" ? "private" : "workspace";
+  if ("icon" in out) out.icon = str(out.icon, 60) || undefined;
+  // A palette key (src/shared/boardColors.ts); empty clears it (the app then shows the board's
+  // stable fallback colour), anything else is refused.
+  if ("color" in out) {
+    if (out.color == null || out.color === "") out.color = undefined;
+    else if (!isBoardColor(out.color)) throw new ConvexError("That isn't one of the board colours.");
+  }
   return out;
 }
 
@@ -294,6 +302,16 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op) {
     const wsId = str(o.f?.wsId, 200);
     const role = await roleIn(ctx, wsId, me.userId);
     if (!role || role === "guest") throw new ConvexError("You can't create boards in this workspace.");
+    // Every way a board gets made (the app, templates, imports, Keni AI, duplicates) lands here, so
+    // a board that arrives without a colour or icon gets one: random, avoiding the ones the
+    // workspace's other boards already show until every one is used.
+    let color = f.color as Doc<"boards">["color"];
+    let icon = f.icon as string | undefined;
+    if (!color || !icon) {
+      const others = await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(1000);
+      if (!color) color = pickBoardColor(others);
+      if (!icon) icon = pickBoardIcon(others);
+    }
     await ctx.db.insert("boards", {
       cid: o.id,
       wsId,
@@ -306,7 +324,8 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op) {
       creatorId: me.userId,
       starred: !!f.starred,
       archived: !!f.archived,
-      icon: (f.icon as string) || "columns-3",
+      icon,
+      color,
       completionListId: nullable(f.completionListId as string | null),
       savedFilters: f.savedFilters ?? [],
       templates: f.templates ?? [],

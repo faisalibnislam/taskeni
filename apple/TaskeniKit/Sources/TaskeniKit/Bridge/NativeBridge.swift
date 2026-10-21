@@ -119,9 +119,18 @@ public struct TimerInfo: Codable, Sendable, Equatable {
 public struct BoardRef: Equatable, Sendable, Identifiable {
     public var id: String
     public var name: String
-    public init(id: String, name: String) {
+    /// The board's tile colour as "#RRGGBB" (src/shared/boardColors.ts), when the page sent one.
+    public var colorHex: String?
+    public init(id: String, name: String, colorHex: String? = nil) {
         self.id = id
         self.name = name
+        self.colorHex = BoardRef.validHex(colorHex)
+    }
+
+    /// "#RRGGBB" (uppercased) or nil.
+    public static func validHex(_ s: String?) -> String? {
+        guard let s, s.count == 7, s.first == "#", s.dropFirst().allSatisfy(\.isHexDigit) else { return nil }
+        return s.uppercased()
     }
 }
 
@@ -196,7 +205,7 @@ public enum BridgeMessage: Equatable, Sendable {
                 guard let b = item as? [String: Any], let id = b["id"] as? String, !id.isEmpty,
                       let name = (b["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty
                 else { return nil }
-                return BoardRef(id: id, name: String(name.prefix(200)))
+                return BoardRef(id: id, name: String(name.prefix(200)), colorHex: b["color"] as? String)
             }
             self = .boards(workspaceId: str("workspaceId"), boards)
         case "shell":

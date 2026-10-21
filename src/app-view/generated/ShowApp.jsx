@@ -63,7 +63,7 @@ export default function ShowApp({ v }) {
                         {(g.items || []).map((r, i1) => (
                           <Fragment key={r != null && typeof r === 'object' && (r.id ?? r.key) != null ? String(r.id ?? r.key) + ':' + i1 : i1}>
                             <button data-ctx={r.ctx} type="button" onClick={r.onOpen} style={{ display: "flex", width: "100%", alignItems: "center", gap: "10px", padding: "9px 10px", border: "none", borderRadius: "var(--radius-lg)", background: "transparent", textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkh3"}>
-                              <DS.Icon name={r.icon} size={15} color="var(--text-tertiary)" />
+                              {r.board ? <DS.BoardIcon board={r.board} size="sm" /> : <DS.Icon name={r.icon} size={15} color="var(--text-tertiary)" />}
                               <span style={{ flex: "1", minWidth: "0" }}>
                                 <span style={{ display: "block", font: "var(--type-body-sm)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                   {r.title}

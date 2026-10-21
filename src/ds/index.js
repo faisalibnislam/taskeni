@@ -22,6 +22,8 @@ import { Switch } from './forms/Switch.jsx';
 import { Textarea } from './forms/Textarea.jsx';
 import { TimePicker } from './forms/TimePicker.jsx';
 import { ICONS, ICON_NAMES, Icon } from './icon/Icon.jsx';
+import { BoardIcon } from './icon/BoardIcon.jsx';
+import { BoardLookPicker } from './forms/BoardLookPicker.jsx';
 import { CommandSearch } from './menus/CommandSearch.jsx';
 import { DropdownMenu } from './menus/DropdownMenu.jsx';
 import { ContextMenu } from './menus/ContextMenu.jsx';
@@ -88,6 +90,8 @@ export {
   ICONS,
   ICON_NAMES,
   Icon,
+  BoardIcon,
+  BoardLookPicker,
   CommandSearch,
   DropdownMenu,
   ContextMenu,
@@ -161,6 +165,8 @@ export const DS = {
   ICONS,
   ICON_NAMES,
   Icon,
+  BoardIcon,
+  BoardLookPicker,
   CommandSearch,
   DropdownMenu,
   ContextMenu,

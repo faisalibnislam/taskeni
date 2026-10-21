@@ -385,6 +385,9 @@ export default function View({ v }) {
                   </div>
                 </div>
               ) : null}
+              {f.isBoardLook ? (
+                <DS.BoardLookPicker {...f.look} />
+              ) : null}
               {f.isNote ? (
                 <div style={{ padding: "12px 14px", borderRadius: "var(--radius-lg)", background: "var(--surface-subtle)", border: "1px solid var(--border-subtle)", font: "var(--type-body-sm)", color: "var(--text-secondary)", textWrap: "pretty" }}>
                   {f.label}

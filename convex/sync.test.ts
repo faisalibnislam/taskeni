@@ -2,7 +2,7 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import type { Id } from "./_generated/dataModel";
 
@@ -168,5 +168,58 @@ describe("recurring series", () => {
     // Saving again doesn't duplicate anything.
     const again = await apply(owner, [{ c: "series", id: "s_1", op: "put", f: { paused: false } }]);
     expect(again.generated).toBe(0);
+  });
+});
+
+describe("board colours", () => {
+  test("a board that arrives without a colour or icon gets both, without repeating the workspace's", async () => {
+    const { t, owner } = await setup();
+    await t.run(async (ctx) => {
+      const b = await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_a")).unique();
+      await ctx.db.patch(b!._id, { color: "coral", icon: "rocket" });
+    });
+    await apply(owner, [{ c: "boards", id: "b_new", op: "put", f: { wsId: "ws_a", name: "Ops", visibility: "workspace", memberIds: [owner.userId], labels: [], listOrder: [] } }]);
+    const made = await t.run((ctx) => ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_new")).unique());
+    expect(made?.color).toBeTruthy();
+    expect(made?.color).not.toBe("coral");
+    expect(made?.icon).toBeTruthy();
+    expect(made?.icon).not.toBe("rocket");
+  });
+
+  test("the client's colour and icon are kept, unknown colours are refused, and clearing works", async () => {
+    const { t, owner } = await setup();
+    await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { color: "sky", icon: "rocket" } }]);
+    const get = () => t.run((ctx) => ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_a")).unique());
+    expect(await get()).toMatchObject({ color: "sky", icon: "rocket" });
+    await expect(apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { color: "#FF0000" } }])).rejects.toThrow(/board colours/);
+    await expect(apply(owner, [{ c: "boards", id: "b_x", op: "put", f: { wsId: "ws_a", name: "X", color: "yellow" } }])).rejects.toThrow(/board colours/);
+    expect((await get())?.color).toBe("sky");
+    await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { color: null } }]);
+    expect((await get())?.color).toBeUndefined();
+  });
+
+  test("the backfill colours every board without one, no repeats within a workspace", async () => {
+    const { t, owner } = await setup();
+    const ops: Op[] = [];
+    for (let i = 0; i < 5; i++) ops.push({ c: "boards", id: "b_" + i, op: "put", f: { wsId: "ws_a", name: "B" + i, color: "mint" } });
+    await apply(owner, ops);
+    await t.run(async (ctx) => {
+      for (const b of await ctx.db.query("boards").collect()) await ctx.db.patch(b._id, { color: undefined });
+      const keep = await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_0")).unique();
+      await ctx.db.patch(keep!._id, { color: "coral" });
+    });
+    await t.mutation(internal.migrations.backfillBoardColors, {});
+    const boards = await t.run((ctx) => ctx.db.query("boards").collect());
+    expect(boards).toHaveLength(6);
+    expect(boards.find((b) => b.cid === "b_0")?.color).toBe("coral");
+    expect(new Set(boards.map((b) => b.color)).size).toBe(6);
+    expect(boards.every((b) => b.icon)).toBe(true);
+  });
+
+  test("boards reach the app with their colour", async () => {
+    const { owner } = await setup();
+    await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { color: "lilac" } }]);
+    const core = await owner.as.query(api.app.workspaceCore, { wsId: "ws_a" });
+    expect(core?.boards[0]).toMatchObject({ id: "b_a", color: "lilac" });
   });
 });
