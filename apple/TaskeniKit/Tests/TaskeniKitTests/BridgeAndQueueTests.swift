@@ -64,6 +64,8 @@ struct BridgeTests {
     @Test func macScripts() {
         let mac = NativeBridge.bootstrapScript(platform: .macos, deviceId: "d", deviceName: "Mac", linkedWorkspaceId: "ws_1")
         #expect(mac.contains(#"setAttribute("data-shell", "mac")"#))
+        #expect(mac.contains(#""features":["oauth"]"#))
+        #expect(NativeBridge.bootstrapScript(platform: .ios, deviceId: "d", deviceName: "Phone", linkedWorkspaceId: nil).contains(#""features":[]"#))
         #expect(!NativeBridge.bootstrapScript(platform: .ios, deviceId: "d", deviceName: "Phone", linkedWorkspaceId: nil).contains("data-shell"))
         #expect(NativeBridge.eventScript(.navigate(path: "/b/b_1?view=list")).contains(#"{"path":"\/b\/b_1?view=list","type":"navigate"}"#))
         #expect(NativeBridge.eventScript(.fullscreen(true)).contains(#"{"on":true,"type":"fullscreen"}"#))

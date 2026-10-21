@@ -15,6 +15,7 @@
 		10CDF33A247E59DF6FF030A5 /* SafariView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71B4CA4F4DC049CA5703D58A /* SafariView.swift */; };
 		1227D86DC1451535E475F756 /* TaskeniWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26496E5ADE2065B4F16ADF6E /* TaskeniWidgetsBundle.swift */; };
 		14963369EECD64E5BC6D0AEE /* MainMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8E978538594DE6C62D62F57 /* MainMenu.swift */; };
+		149683ABC2C995A2E6E68F66 /* OAuthSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50732AD34778A615F882734D /* OAuthSignIn.swift */; };
 		1629207ADE0DE2411B6A64A5 /* TaskeniKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0D7BCD8D5F2367BD0C691FC9 /* TaskeniKit */; };
 		1B3FD564264E81A0BB7C15CA /* MainWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B97E7C431A4C200298A97346 /* MainWindowController.swift */; };
 		20ABA3F3A87B0D75F4FD025F /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1125690997D0DF07A1C8A720 /* Notifier.swift */; };
@@ -147,6 +148,7 @@
 		4CD619BD600DC42F52F85245 /* Pickers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pickers.swift; sourceTree = "<group>"; };
 		4DBF84B75039A0EE344D1E82 /* InboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxView.swift; sourceTree = "<group>"; };
 		4E3F84D01AEEF56062B412BB /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		50732AD34778A615F882734D /* OAuthSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OAuthSignIn.swift; sourceTree = "<group>"; };
 		58D780A39185245ECCB5F119 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		596185808465495EADF13BA3 /* TaskeniWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TaskeniWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5CD423FAB84AD436D88CAF2D /* TaskeniUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskeniUITests.swift; sourceTree = "<group>"; };
@@ -496,6 +498,7 @@
 			children = (
 				C7C3D3146B6D6A0E7C65B600 /* BrowserDelegate.swift */,
 				B97E7C431A4C200298A97346 /* MainWindowController.swift */,
+				50732AD34778A615F882734D /* OAuthSignIn.swift */,
 				D60C63AC621147387A1A6DBE /* TaskeniWebView.swift */,
 				1601023FB1909F114EC2719B /* WebBridge.swift */,
 				DB3FA90E8BD9BA7C4A290C72 /* WindowButtons.swift */,
@@ -784,6 +787,7 @@
 				14963369EECD64E5BC6D0AEE /* MainMenu.swift in Sources */,
 				1B3FD564264E81A0BB7C15CA /* MainWindowController.swift in Sources */,
 				20ABA3F3A87B0D75F4FD025F /* Notifier.swift in Sources */,
+				149683ABC2C995A2E6E68F66 /* OAuthSignIn.swift in Sources */,
 				D0C7724D01CA34B09E1C8886 /* PushRegistrar.swift in Sources */,
 				CA3C092853062EF9934F2231 /* QuickAddPopover.swift in Sources */,
 				3F9F7E9A6CDD0ACA9E805F77 /* SettingsView.swift in Sources */,

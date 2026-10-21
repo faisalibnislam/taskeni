@@ -35,6 +35,11 @@ final class BrowserDelegate: NSObject, WKNavigationDelegate, WKUIDelegate, WKDow
         }
 
         let isMainFrame = action.targetFrame?.isMainFrame ?? true
+        // "Continue with Google" (and any other OAuth provider): run it in a system sign-in sheet.
+        if isMainFrame && OAuthSignIn.isOAuthStart(url) && !model.server.isInternal(url) {
+            OAuthSignIn.start(url, in: webView, appURL: model.server.appURL)
+            return (.cancel, preferences)
+        }
         if isMainFrame && !model.server.isInternal(url) {
             // External link: default browser.
             NSWorkspace.shared.open(url)

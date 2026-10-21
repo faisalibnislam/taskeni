@@ -143,16 +143,20 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
     const wsName = inviteOk ? invite!.workspaceName : null;
     // Continue with Google: Google sends the person back to this same page (an invite link keeps
     // its token), where Convex Auth finishes the sign-in and the effect above moves on. Google
-    // refuses sign-in inside app web views, so the iPhone and Mac apps keep email and password.
-    const inNativeApp = typeof window !== "undefined" && !!(window as unknown as { TaskeniNative?: unknown }).TaskeniNative;
+    // refuses sign-in inside app web views: the Mac app runs it in a system sign-in sheet and
+    // hands the code back (taskeni://auth-callback); apps without that keep email and password.
+    const shell = typeof window !== "undefined" ? (window as unknown as { TaskeniNative?: { features?: string[] } }).TaskeniNative : undefined;
+    const shellOAuth = !!(shell && Array.isArray(shell.features) && shell.features.includes("oauth"));
     const continueWithGoogle = () => {
       if (busy) return;
       setBusy(true);
       setError("");
-      signIn("google", { redirectTo: window.location.pathname + window.location.search })
+      const here = window.location.pathname + window.location.search;
+      const redirectTo = shellOAuth ? "taskeni://auth-callback?path=" + encodeURIComponent(here) : here;
+      signIn("google", { redirectTo })
         .catch((err) => { setError(messageFor(err, step)); setBusy(false); });
     };
-    const google = (note: string) => (inNativeApp ? undefined : { label: "Continue with Google", onClick: continueWithGoogle, disabled: busy, note });
+    const google = (note: string) => (shell && !shellOAuth ? undefined : { label: "Continue with Google", onClick: continueWithGoogle, disabled: busy, note });
     const V: Record<Step, Record<string, unknown>> = {
       signin: {
         title: wsName ? "Sign in to join " + wsName : "Sign in to Taskeni",
