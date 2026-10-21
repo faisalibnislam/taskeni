@@ -55,6 +55,10 @@ xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-macOS -configuration Debug
   -derivedDataPath build/DerivedData build
 open build/DerivedData/Build/Products/Debug/Taskeni.app
 
+# Install on this Mac: Release build signed with your team, copied to /Applications/Taskeni.app
+# (quits the running copy, replaces it, reopens it). Run it again for every new build.
+scripts/install-mac.sh
+
 # iPhone / iPad app (Simulator)
 xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-iOS -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData build
@@ -226,7 +230,12 @@ The script reads credentials only from that keychain profile; nothing secret liv
   again when the app next becomes active; nothing is PATCHed natively, so the web app's timer keeps
   running server-side until then.
 - **Keychain prompts on the Mac in development**: ad-hoc signatures change on every build, so macOS
-  may ask once per build to let Taskeni read its Keychain item. Choose "Always Allow".
+  may ask once per build to let Taskeni read its Keychain item. Sign with a team instead (a free
+  personal team works: `Config/Team.xcconfig` with `TASKENI_TEAM`, `TASKENI_SIGN_STYLE = Manual`,
+  `TASKENI_SIGN_IDENTITY = Apple Development` and an empty `TASKENI_ENTITLEMENTS_SUFFIX`): the
+  signature then stays the same across builds, so "Always Allow" sticks. Personal teams can't use
+  push or App Groups, so those stay off. Gatekeeper's `spctl` rejects Development-signed apps; that's
+  expected for builds made on this Mac, which run normally.
 - Repeat rules typed in quick add ("every monday") can't be sent through the REST API; the first
   occurrence becomes the due date and the UI says so.
 - `@person` and `#label` are sent as names, and the server matches them to members and the board's
