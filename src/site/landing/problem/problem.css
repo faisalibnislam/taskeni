@@ -9,7 +9,7 @@
 .ps-wide { max-width: 1360px; margin: 0 auto; padding: 0 var(--gutter); }
 
 /* ───────── step rail ───────── */
-.ps-railbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 20px; margin-bottom: 22px; }
+.ps-railbar { margin-bottom: 22px; }
 .ps-rail { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .ps-step { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; width: 100%; padding: 0 0 4px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
 .ps-step-bar { display: block; width: 100%; height: 3px; margin-bottom: 12px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
@@ -21,9 +21,8 @@
 .ps-step-line { font: 400 13.5px/1.45 var(--font-core); color: var(--ink-2); text-wrap: pretty; }
 .ps-step-was { font: 400 12.5px/1.4 var(--font-core); color: var(--ink-3); }
 .ps-step-was s { text-decoration-thickness: 1px; }
-.ps-play { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; margin-top: 18px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 500 13.5px/1 var(--font-core); cursor: pointer; white-space: nowrap; min-width: 124px; justify-content: center; transition: background-color 160ms ease, transform 140ms var(--ease-out); }
-.ps-play:hover { background: var(--muted); }
-.ps-play:active { transform: scale(.97); }
+
+
 .ps-rail-now { display: none; }
 
 /* ───────── stage: the outside world on the left, Taskeni on the right ───────── */
@@ -280,11 +279,9 @@ i[data-list="done"] { background: #B4D18E; }
   .ps-cal-day { min-height: 150px; }
 }
 @media (max-width: 900px) {
-  .ps-railbar { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .ps-rail { gap: 10px; }
   .ps-step-line { display: none; }
   .ps-step-title { font-size: 14.5px; }
-  .ps-play { justify-self: start; order: 2; height: 32px; min-width: 0; margin-top: 12px; font-size: 13px; }
   .ps-rail-now { display: block; margin: -6px 0 16px; font: 400 14.5px/1.5 var(--font-core); color: var(--ink-2); }
   .ps-rail-now b { font-weight: 500; color: var(--ink); }
   .ps-scraps { grid-template-columns: repeat(2, minmax(0, 1fr)); }

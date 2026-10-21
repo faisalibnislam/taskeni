@@ -65,10 +65,10 @@ function reducer(s, a) {
       return s.note && s.note.seq === a.seq ? { ...s, note: null } : s;
     case 'END':
       return { ...s, playing: false, finished: true };
-    case 'PAUSE':
-      return { ...s, playing: false, mode: null, say: 'Paused.' };
-    case 'PLAY':
-      return s.finished || s.step === 3 ? { ...INIT, seq: s.seq + 1, say: 'Playing from the start.' } : { ...s, playing: true, say: 'Playing.' };
+    // Back to autoplay after the visitor has left it alone (or after the last step): carry on from
+    // here, or start over once the story has ended.
+    case 'RESUME':
+      return s.finished || s.step === 3 ? { ...INIT, seq: s.seq + 1 } : { ...s, playing: true, mode: null };
     default:
       return s;
   }
@@ -142,12 +142,6 @@ function flyIn(el, src, rootBox, to, delay, root) {
 }
 
 /* ───────── small pieces ───────── */
-
-function PlayIcon({ playing }) {
-  return playing
-    ? <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2.5" width="2.6" height="9" rx="1" fill="currentColor" /><rect x="8.4" y="2.5" width="2.6" height="9" rx="1" fill="currentColor" /></svg>
-    : <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L4.9 2.1a.6.6 0 0 0-.9.5z" fill="currentColor" /></svg>;
-}
 
 /** The quick-add line with the parts the parser picked out underlined. */
 function ParsedLine() {
@@ -322,6 +316,22 @@ export function ProblemStory({ intro = null }) {
     return () => clearTimeout(t);
   }, [beat, inView, reduce]);
 
+  // Any touch inside the story stops autoplay; it picks up again 20 seconds after the last one.
+  const [touchedAt, setTouchedAt] = useState(0);
+  useEffect(() => {
+    const el = stageRef.current && stageRef.current.closest('section');
+    if (!el) return undefined;
+    const touch = () => setTouchedAt(Date.now());
+    el.addEventListener('pointerdown', touch);
+    el.addEventListener('keydown', touch);
+    return () => { el.removeEventListener('pointerdown', touch); el.removeEventListener('keydown', touch); };
+  }, []);
+  useEffect(() => {
+    if (s.playing || reduce || s.mode) return undefined;
+    const t = setTimeout(() => dispatch({ type: 'RESUME' }), 20000);
+    return () => clearTimeout(t);
+  }, [s.playing, s.mode, touchedAt, reduce]);
+
   // Notes fade after a few seconds.
   const note = s.note;
   useEffect(() => {
@@ -399,7 +409,6 @@ export function ProblemStory({ intro = null }) {
 
   const progress = s.step === 0 ? pulled.length / N : s.step === 1 ? VIEW_IDS.indexOf(s.view) / (VIEW_IDS.length - 1) : s.step === 2 ? phase / 4 : 1;
   const ViewEl = { board: BoardView, list: ListView, table: TableView, calendar: CalendarView, timeline: TimelineView }[view];
-  const playLabel = s.playing ? 'Pause' : s.finished ? 'Play again' : 'Play';
 
   return (
     <section className={'lp-sec ps' + (intro ? ' ps-first' : '')} data-field="page" aria-labelledby={intro ? 'lp-hero-h' : 'ps-h'}>
@@ -430,11 +439,6 @@ export function ProblemStory({ intro = null }) {
               </li>
             ))}
           </ol>
-          {!reduce ? (
-            <button type="button" className="ps-play" onClick={() => dispatch({ type: s.playing ? 'PAUSE' : 'PLAY' })}>
-              <PlayIcon playing={s.playing} /><span>{playLabel}</span>
-            </button>
-          ) : null}
         </div>
         <p className="ps-rail-now" aria-hidden="true"><b>{STEPS[s.step].title}.</b> {STEPS[s.step].line}</p>
 

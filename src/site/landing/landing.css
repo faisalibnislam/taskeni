@@ -180,10 +180,10 @@ html.lp-js .lp [data-rise] { transition: opacity 600ms var(--ease-out), transfor
 html.lp-js .lp [data-rise][data-wait] { opacity: 0; transform: translateY(24px); }
 
 /* the opening: headline and sign-up on the page colour, centred, with the story right under it */
-.lp-hero-intro { max-width: 1280px; margin: 0 auto 96px; padding: 0 var(--gutter); text-align: center; }
+.lp-hero-intro { max-width: 1280px; margin: 0 auto 52px; padding: 0 var(--gutter); text-align: center; }
 .lp-hero-intro .lp-h1 { font-size: clamp(34px, 4.6vw, 74px); white-space: nowrap; }
-.lp-hero-intro .lp-lead { max-width: 46ch; margin: 22px auto 0; font-size: 20px; }
-.lp-hero-cta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 18px; margin-top: 32px; }
+.lp-hero-intro .lp-lead { max-width: 46ch; margin: 16px auto 0; font-size: 20px; }
+.lp-hero-cta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 18px; margin-top: 26px; }
 .lp-btn-lg { height: 48px; padding: 0 22px; font-size: 15.5px; }
 .lp-btn-sun { background: #F8E77F; color: var(--ink); }
 .lp-btn-sun:hover { background: #F4DF63; color: var(--ink); }
@@ -198,7 +198,7 @@ html.lp-js .lp-mark path { animation: lp-draw 700ms 650ms var(--ease-out) both; 
 @keyframes lp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { html.lp-js .lp-mark path { animation: none; } }
 /* The story opens the page, so it clears the fixed nav. */
-.lp-sec.ps-first { padding-top: 144px; }
+.lp-sec.ps-first { padding-top: 112px; }
 
 /* ───────── smaller screens ───────── */
 @media (max-width: 960px) {
@@ -208,8 +208,8 @@ html.lp-js .lp-mark path { animation: lp-draw 700ms 650ms var(--ease-out) both; 
   .lp-show-pic { min-height: 0; padding: 24px; }
 }
 @media (max-width: 640px) {
-  .lp-sec.ps-first { padding-top: 112px; }
-  .lp-hero-intro { margin-bottom: 64px; }
+  .lp-sec.ps-first { padding-top: 96px; }
+  .lp-hero-intro { margin-bottom: 40px; }
   .lp-hero-intro .lp-h1 { white-space: normal; text-wrap: balance; }
   .lp-h1 { font-size: 42px; }
   .lp-close-act, .lp-close-act .lp-btn { width: 100%; }
