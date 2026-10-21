@@ -4,9 +4,42 @@
  * The Product launch board drawn five ways, plus Home. Each task keeps the same data-flip id in
  * every view, so ProblemStory can slide a card from where it was to where it is now.
  */
+import { useEffect, useState } from 'react';
 import { Icon } from '@/site/ui';
 import { TINT, Avatars } from '../bits';
-import { LISTS, LIST_NAME, TODAY, PEOPLE, SCRAP_BY, addDays, dayNum, weekday, shortDate, longDate, daysBetween, lateLabel, dueState } from './data';
+import { LISTS, LIST_NAME, TODAY, PEOPLE, SCRAP_BY, KENI_WEEK, addDays, dayNum, weekday, shortDate, longDate, daysBetween, lateLabel, dueState } from './data';
+
+/** The Keni AI mark. */
+export const KeniMark = ({ size = 16, className = 'ps-kmark' }) => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src="/brand/keni-ai-mark.svg" alt="" width={size} height={size} className={className} />
+);
+
+/**
+ * Text that arrives a piece at a time while `run` is on; the rest holds its space so nothing jumps.
+ * `full` shows it all at once (reduced motion, or a beat that has already passed).
+ */
+export function Typed({ text, run, full, by = 'char', every = 32, caret = true }) {
+  const units = by === 'word' ? text.split(' ') : [...text];
+  const total = units.length;
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!run || full) return undefined;
+    const id = setInterval(() => setN((x) => (x >= total ? x : x + 1)), every);
+    return () => clearInterval(id);
+  }, [run, full, total, every]);
+  const shown = full ? total : run ? n : 0;
+  const join = (a) => (by === 'word' ? a.join(' ') : a.join(''));
+  const head = join(units.slice(0, shown));
+  const rest = shown < total ? (by === 'word' && shown ? ' ' : '') + join(units.slice(shown)) : '';
+  return (
+    <>
+      {head}
+      {caret && run && !full && shown < total ? <span className="ps-caret" aria-hidden="true" /> : null}
+      {rest ? <span className="ps-ghost">{rest}</span> : null}
+    </>
+  );
+}
 
 export function SourceMark({ id, size = 18 }) {
   const s = SCRAP_BY[id];
@@ -22,15 +55,15 @@ export function SourceMark({ id, size = 18 }) {
   );
 }
 
-const Chip = ({ tint = 'sage', children, flip }) => (
-  <span className="ps-chip" data-flip={flip} style={{ background: TINT[tint][0], color: TINT[tint][1] }}>{children}</span>
+const Chip = ({ tint = 'sage', children, flip, due }) => (
+  <span className={due ? 'ps-chip ps-chip-due' : 'ps-chip'} data-flip={flip} style={{ background: TINT[tint][0], color: TINT[tint][1] }}>{children}</span>
 );
 
 function DueChip({ t, withTime }) {
   const d = dueState(t);
   if (!d) return null;
   return (
-    <Chip tint={d.tint}>
+    <Chip key={t.due} tint={d.tint} due>
       {d.late ? <Icon name="circle-alert" size={11} /> : <Icon name="calendar" size={11} />}
       {d.text}{withTime && t.time && !d.late ? ' · ' + t.time : ''}
     </Chip>
@@ -46,9 +79,9 @@ function PrChip({ t }) {
 
 /* ───────── Board ───────── */
 
-function Card({ t, fresh, ran }) {
+function Card({ t, fresh, ran, changed }) {
   return (
-    <div className="ps-card" data-flip={t.id} data-fresh={fresh ? '' : undefined} data-done={t.done ? '' : undefined}>
+    <div className="ps-card" data-flip={t.id} data-fresh={fresh ? '' : undefined} data-changed={changed ? '' : undefined} data-done={t.done ? '' : undefined}>
       {t.via ? <span className="ps-card-src"><SourceMark id={t.via} size={18} /></span> : null}
       <span className="ps-card-title">{t.title}</span>
       <span className="ps-card-meta">
@@ -64,7 +97,7 @@ function Card({ t, fresh, ran }) {
   );
 }
 
-export function BoardView({ tasks, fresh, ran }) {
+export function BoardView({ tasks, fresh, ran, changed = [] }) {
   return (
     <div className="ps-board">
       {LISTS.map(([id, name]) => {
@@ -72,7 +105,7 @@ export function BoardView({ tasks, fresh, ran }) {
         return (
           <div key={id} className="ps-col" data-list={id}>
             <div className="ps-col-head"><i data-list={id} />{name}<span>{here.length}</span></div>
-            {here.map((t) => <Card key={t.id} t={t} fresh={fresh.includes(t.id)} ran={ran && t.id === 'qa'} />)}
+            {here.map((t) => <Card key={t.id} t={t} fresh={fresh.includes(t.id)} ran={ran && t.id === 'qa'} changed={changed.includes(t.id)} />)}
           </div>
         );
       })}
@@ -82,17 +115,17 @@ export function BoardView({ tasks, fresh, ran }) {
 
 /* ───────── List ───────── */
 
-export function ListView({ tasks, fresh }) {
+export function ListView({ tasks, fresh, changed = [] }) {
   return (
     <div className="ps-list">
       {LISTS.map(([id, name]) => {
         const here = tasks.filter((t) => t.list === id).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
         if (!here.length) return null;
         return (
-          <div key={id} className="ps-list-group">
+          <div key={id} className="ps-list-group" style={{ flexGrow: here.length }}>
             <div className="ps-list-head"><i data-list={id} />{name}<span>{here.length}</span></div>
             {here.map((t) => (
-              <div key={t.id} className="ps-row" data-flip={t.id} data-fresh={fresh.includes(t.id) ? '' : undefined} data-done={t.done ? '' : undefined}>
+              <div key={t.id} className="ps-row" data-flip={t.id} data-fresh={fresh.includes(t.id) ? '' : undefined} data-changed={changed.includes(t.id) ? '' : undefined} data-done={t.done ? '' : undefined}>
                 <span className="ps-check" aria-hidden="true">{t.done ? <Icon name="check" size={11} /> : null}</span>
                 <span className="ps-row-title">{t.title}</span>
                 <span className="ps-row-meta">
@@ -200,21 +233,39 @@ export function TimelineView({ tasks, fresh }) {
   );
 }
 
-/* ───────── Home: every board at a glance, and what needs a look ───────── */
+/* ───────── Home: at a glance, every board, and what needs a look ───────── */
 
-export function HomeView({ tasks, trello }) {
+/**
+ * `keni` (step five only): `catching` while Catch me up reads; `week` is null, 'writing', 'typing',
+ * 'shown' or 'copied' for the Summarise beat. The layout is the same with or without it.
+ */
+export function HomeView({ tasks, trello, keni = {}, reduce }) {
   const open = tasks.filter((t) => !t.done);
   const overdue = open.filter((t) => t.due && t.due < TODAY);
   const today = open.filter((t) => t.due === TODAY);
+  const soon = open.filter((t) => t.due === addDays(TODAY, 1));
   const done = tasks.filter((t) => t.done);
+  const week = keni.week || null;
   const boards = [
     ['Product launch', overdue.length ? 'Needs attention' : 'On track', overdue.length ? 'amber' : 'leaf', overdue.length ? `${overdue.length} of ${open.length} open ${overdue.length === 1 ? 'is' : 'are'} overdue` : 'nothing overdue', Math.round(done.length / tasks.length * 100)],
     ['Content calendar', 'On track', 'leaf', 'nothing overdue', 64],
     ['Customer support', 'On track', 'leaf', 'nothing overdue', 58],
+    ['Design studio', 'On track', 'leaf', 'nothing overdue', 71],
     ...(trello ? [['Press kit', 'On track', 'leaf', 'imported from Trello', 50]] : []),
+  ];
+  // With the summary open, the panel keeps its height by showing fewer boards.
+  const shownBoards = week === 'typing' || week === 'shown' || week === 'copied' ? boards.slice(0, 3) : boards;
+  const look = [
+    ...overdue.map((t) => ({ t, icon: 'circle-alert', ink: '#96391F', tint: 'melon', chip: lateLabel(t.due) })),
+    ...today.map((t) => ({ t, icon: 'clock', ink: '#7A5A12', tint: 'amber', chip: 'Due today' })),
+    ...soon.map((t) => ({ t, icon: 'calendar', ink: '#4A514D', tint: 'sage', chip: 'Tomorrow' })),
   ];
   return (
     <div className="ps-home">
+      <div className="ps-home-top">
+        <b className="ps-home-h">At a glance</b>
+        <span className="ps-kbtn" data-busy={keni.catching ? '' : undefined}><KeniMark size={14} />{keni.catching ? 'Keni AI is reading…' : 'Catch me up'}</span>
+      </div>
       <div className="ps-home-score">
         {[[open.length, 'Open', 'sage'], [overdue.length, 'Overdue', 'melon'], [today.length, 'Due today', 'amber'], [done.length, 'Done', 'leaf']].map(([n, label, tint]) => (
           <span key={label} className="ps-score" style={{ background: TINT[tint][0] }}><b style={{ color: TINT[tint][1] }}>{n}</b><small>{label}</small></span>
@@ -222,8 +273,18 @@ export function HomeView({ tasks, trello }) {
       </div>
       <div className="ps-home-grid">
         <div className="ps-home-panel">
-          <b className="ps-home-h">Every board at a glance</b>
-          {boards.map(([name, status, tint, why, pct]) => (
+          <div className="ps-home-top">
+            <b className="ps-home-h">Every board at a glance</b>
+            <span className="ps-kbtn" data-busy={week === 'writing' ? '' : undefined}><KeniMark size={14} />{week === 'writing' ? 'Keni AI is writing…' : week && week !== 'writing' ? 'Rewrite summary' : 'Summarise'}</span>
+          </div>
+          {week && week !== 'writing' ? (
+            <div className="ps-sum">
+              <span className="ps-sum-top"><KeniMark size={14} />Summary</span>
+              <p className="ps-sum-text"><Typed text={KENI_WEEK} by="word" every={55} run={week === 'typing'} full={reduce || week !== 'typing'} /> <span className="ps-sum-by" data-wait={week === 'typing' && !reduce ? '' : undefined}>(by Keni AI)</span></p>
+              <span className="ps-sum-copy" data-copied={week === 'copied' ? '' : undefined}><Icon name={week === 'copied' ? 'check' : 'copy'} size={13} />{week === 'copied' ? 'Copied' : 'Copy'}</span>
+            </div>
+          ) : null}
+          {shownBoards.map(([name, status, tint, why, pct]) => (
             <div key={name} className="ps-health" data-flip={'b-' + name}>
               <span className="ps-health-top"><b>{name}</b><Chip tint={tint}>{status}</Chip></span>
               <small data-warn={tint === 'amber' ? '' : undefined}>{why}</small>
@@ -233,18 +294,11 @@ export function HomeView({ tasks, trello }) {
         </div>
         <div className="ps-home-panel">
           <b className="ps-home-h">Needs a look</b>
-          {overdue.map((t) => (
+          {look.map(({ t, icon, ink, tint, chip }) => (
             <div key={t.id} className="ps-look" data-flip={t.id}>
-              <Icon name="circle-alert" size={14} color="#96391F" />
+              <Icon name={icon} size={14} color={ink} />
               <span><b>{t.title}</b><small>{LIST_NAME[t.list]} · {PEOPLE[t.who[0]] || 'Unassigned'}</small></span>
-              <Chip tint="melon">{lateLabel(t.due)}</Chip>
-            </div>
-          ))}
-          {today.map((t) => (
-            <div key={t.id} className="ps-look" data-flip={t.id}>
-              <Icon name="clock" size={14} color="#7A5A12" />
-              <span><b>{t.title}</b><small>{LIST_NAME[t.list]} · {PEOPLE[t.who[0]] || 'Unassigned'}</small></span>
-              <Chip tint="amber">Due today</Chip>
+              <Chip tint={tint}>{chip}</Chip>
             </div>
           ))}
           <div className="ps-home-foot"><Icon name="mail" size={13} />Your own overdue and due-today work also comes in the 8:00 digest.</div>

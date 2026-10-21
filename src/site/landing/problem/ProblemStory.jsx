@@ -1,10 +1,13 @@
 'use client';
 
 /*
- * "Work gets lost between tools": a four-step story. Scraps of work from chat, email, Slack,
+ * "Work gets lost between tools": a five-step story. Scraps of work from chat, email, Slack,
  * GitHub, a spreadsheet, meeting notes and Trello fly into the Product launch board and become
  * tasks the way the product really brings them in; then the same tasks show in five views, a
- * board rule, a merged pull request and a reminder move them along, and Home says what's late.
+ * board rule, a merged pull request and a reminder move them along, Home says what's late, and
+ * Keni AI plays four of its helpers on the same board (./Keni.jsx).
+ *
+ * The window keeps one height for every step and view, and each view fills it (problem.css).
  *
  * It plays by itself while on screen until the visitor touches anything, and every step, scrap and
  * view is a real button. With reduced motion it shows the organised end state and never flies.
@@ -13,9 +16,10 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Icon } from '@/site/ui';
 import { Avatars, useReducedMotion } from '../bits';
-import { SCRAPS, SCRAP_BY, SCRAP_IDS, STEPS, VIEWS, VIEW_IDS, PHASE_NOTES, QA, QA_LINE, TODAY, buildTasks } from './data';
+import { SCRAPS, SCRAP_BY, SCRAP_IDS, STEPS, LAST, VIEWS, VIEW_IDS, PHASE_NOTES, QA, QA_LINE, TODAY, KENI, KENI_ASK, buildTasks } from './data';
 import { BoardView, ListView, TableView, CalendarView, TimelineView, HomeView, SourceMark } from './Views';
 import { Scrap } from './Scraps';
+import { KeniPanel, KeniLayer, KENI_END, keniBeat } from './Keni';
 import './problem.css';
 
 const N = SCRAPS.length;
@@ -23,7 +27,8 @@ const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 /* ───────── story state ───────── */
 
-const INIT = { step: 0, pulled: [], view: 'board', phase: 0, playing: true, finished: false, mode: null, note: null, seq: 0, say: '' };
+// k / kb: step five's Keni AI feature and the beat it's on.
+const INIT = { step: 0, pulled: [], view: 'board', phase: 0, k: 0, kb: 0, playing: true, finished: false, mode: null, note: null, seq: 0, say: '' };
 const withAll = (pulled) => [...pulled, ...SCRAP_IDS.filter((id) => !pulled.includes(id))];
 
 function reducer(s, a) {
@@ -46,11 +51,22 @@ function reducer(s, a) {
       if (step <= 1) next.phase = 0;
       if (step === 1 && !a.user) next.view = 'board';
       if (step === 2) Object.assign(next, { phase: 0, view: 'board', mode: 'phase' });
-      if (step === 3) next.phase = 4;
-      if (a.user) Object.assign(next, { playing: false, finished: false, say: `Step ${step + 1} of 4, ${STEPS[step].title}: ${STEPS[step].line}` });
+      if (step >= 3) next.phase = 4;
+      // Keni AI plays its four helpers in turn; picked by hand, it still plays them all once.
+      if (step === LAST) Object.assign(next, { k: 0, kb: 0, view: 'board', mode: a.user ? 'keni' : null });
+      if (a.user) Object.assign(next, { playing: false, finished: false, say: `Step ${step + 1} of ${STEPS.length}, ${STEPS[step].title}: ${STEPS[step].line}` });
       return next;
     }
+    case 'KENI': {
+      const next = { ...s, k: a.k, kb: 0, note: null };
+      if (a.user) Object.assign(next, { playing: false, finished: false, mode: 'keni1', say: `${KENI[a.k].name}: ${KENI[a.k].line}` });
+      return next;
+    }
+    case 'KB':
+      return { ...s, kb: s.kb + 1 };
     case 'VIEW': {
+      // The views belong to step two: picking one during Keni AI goes back there.
+      if (s.step === LAST && a.user) return { ...reducer(s, { type: 'STEP', step: 1, user: true }), view: a.view, say: `${VIEWS.find((v) => v.id === a.view).name} view.` };
       const next = { ...s, view: a.view };
       if (a.user) Object.assign(next, { playing: false, say: `${VIEWS.find((v) => v.id === a.view).name} view.` });
       return next;
@@ -68,18 +84,25 @@ function reducer(s, a) {
     // Back to autoplay after the visitor has left it alone (or after the last step): carry on from
     // here, or start over once the story has ended.
     case 'RESUME':
-      return s.finished || s.step === 3 ? { ...INIT, seq: s.seq + 1 } : { ...s, playing: true, mode: null };
+      return s.finished || s.step === LAST ? { ...INIT, seq: s.seq + 1 } : { ...s, playing: true, mode: null };
     default:
       return s;
   }
 }
 
 /** What the story does next on its own, and after how long. */
-function nextBeat(step, count, view, phase, playing, mode) {
+function nextBeat(step, count, view, phase, playing, mode, k, kb) {
   if (mode === 'all') return count < N ? { d: count ? 420 : 60, a: { type: 'PULL' }, own: true } : { d: 0, a: { type: 'MODE', mode: null }, own: true };
   if (mode === 'phase') {
     if (phase < 4) return { d: phase === 0 ? 900 : 1900, a: { type: 'PHASE', phase: phase + 1 }, own: !playing };
     return playing ? { d: 2600, a: { type: 'STEP', step: 3 } } : { d: 0, a: { type: 'MODE', mode: null }, own: true };
+  }
+  if (step === LAST && (playing || mode === 'keni' || mode === 'keni1')) {
+    const own = !playing;
+    const d = keniBeat(k, kb);
+    if (kb < KENI[k].beats.length - 1) return { d, a: { type: 'KB' }, own };
+    if (k < KENI.length - 1 && mode !== 'keni1') return { d, a: { type: 'KENI', k: k + 1 }, own };
+    return playing ? { d, a: { type: 'END' } } : { d, a: { type: 'MODE', mode: null }, own: true };
   }
   if (!playing) return null;
   if (step === 0) return count < N ? { d: count ? 1500 : 800, a: { type: 'PULL' } } : { d: 1900, a: { type: 'STEP', step: 1 } };
@@ -88,7 +111,8 @@ function nextBeat(step, count, view, phase, playing, mode) {
     return i < VIEW_IDS.length - 1 ? { d: 2300, a: { type: 'VIEW', view: VIEW_IDS[i + 1] } } : { d: 2300, a: { type: 'STEP', step: 2 } };
   }
   if (step === 2) return { d: 0, a: phase < 4 ? { type: 'MODE', mode: 'phase' } : { type: 'STEP', step: 3 } };
-  return { d: 6000, a: { type: 'END' } };
+  if (step === 3) return { d: 6000, a: { type: 'STEP', step: LAST } };
+  return null;
 }
 
 /* ───────── motion helpers (imperative, run from the layout effect) ───────── */
@@ -207,9 +231,12 @@ function Field({ pulled, reduce, dispatch, onPull, hitWindow, onDrag, mode }) {
 function PlanPanel({ view, dispatch }) {
   return (
     <div className="ps-panel">
-      <span className="lp-label">Plan</span>
-      <h3 className="ps-panel-h">Five views of the same tasks</h3>
-      <div className="ps-views">
+      <div className="ps-panel-head">
+        <span className="lp-label">Plan</span>
+        <h3 className="ps-panel-h">Five views of the same tasks</h3>
+        <p className="ps-panel-foot">All five on every plan, Free included. Each board reopens in the view you used last.</p>
+      </div>
+      <div className="ps-views ps-spread">
         {VIEWS.map((v) => (
           <button key={v.id} type="button" className="ps-view-btn" aria-pressed={view === v.id} onClick={() => dispatch({ type: 'VIEW', view: v.id, user: true })}>
             <span className="ps-view-ic"><Icon name={v.icon} size={18} /></span>
@@ -217,7 +244,6 @@ function PlanPanel({ view, dispatch }) {
           </button>
         ))}
       </div>
-      <p className="ps-panel-foot">All five on every plan, Free included. Each board reopens in the view you used last.</p>
     </div>
   );
 }
@@ -230,9 +256,14 @@ function RulesPanel({ phase, dispatch, reduce }) {
   ];
   return (
     <div className="ps-panel">
-      <span className="lp-label">Routine</span>
-      <h3 className="ps-panel-h">The board does the routine moves</h3>
-      <ol className="ps-rules">
+      <div className="ps-panel-head">
+        <span className="ps-panel-top">
+          <span className="lp-label">Routine</span>
+          {!reduce ? <button type="button" className="lp-btn lp-btn-line lp-btn-sm" onClick={() => dispatch({ type: 'RUN_PHASE' })}><Icon name="repeat" size={14} />Run it again</button> : null}
+        </span>
+        <h3 className="ps-panel-h">The board does the routine moves</h3>
+      </div>
+      <ol className="ps-rules ps-spread">
         {items.map((it) => {
           const state = phase >= it.at ? 'done' : phase === it.at - 1 ? 'next' : 'wait';
           return (
@@ -247,31 +278,37 @@ function RulesPanel({ phase, dispatch, reduce }) {
           );
         })}
       </ol>
-      {!reduce ? <button type="button" className="lp-btn lp-btn-line lp-btn-sm" onClick={() => dispatch({ type: 'RUN_PHASE' })}><Icon name="repeat" size={14} />Run it again</button> : null}
     </div>
   );
 }
 
 function StatusPanel({ tasks }) {
   const mine = tasks.filter((t) => t.who.includes('MR') && !t.done);
+  const late = mine.filter((t) => t.due && t.due < TODAY);
+  const today = mine.filter((t) => t.due === TODAY);
   return (
     <div className="ps-panel">
-      <span className="lp-label">Status</span>
-      <h3 className="ps-panel-h">Nobody has to ask for an update</h3>
+      <div className="ps-panel-head">
+        <span className="lp-label">Status</span>
+        <h3 className="ps-panel-h">Nobody has to ask for an update</h3>
+        <p className="ps-panel-foot">Home shows every board’s health with the reason, so Friday’s status round-up is already written.</p>
+      </div>
+      <div className="ps-spread">
       <div className="ps-was">
         <span className="ps-was-top"><SourceMark id="chat" size={18} />Team chat<em>Fri 3:40 PM</em></span>
         <span className="ps-was-text"><span className="lp-sr">No longer needed: </span>Can everyone send me a status update by 4?</span>
       </div>
       <div className="ps-mini">
         <span className="ps-mini-top"><Icon name="mail" size={14} /><b>Marco’s daily digest</b><span className="ps-tag">8:00</span></span>
-        <span className="ps-mini-row"><span className="ps-dot" data-tone="late" />1 overdue: Send the launch email</span>
-        <span className="ps-mini-row"><span className="ps-dot" data-tone="today" />Nothing due today</span>
+        <span className="ps-mini-row ps-mini-sum">{late.length} overdue</span>
+        {late.map((t) => <span key={t.id} className="ps-mini-row"><span className="ps-dot" data-tone="late" />{t.title}</span>)}
+        <span className="ps-mini-row"><span className="ps-dot" data-tone="today" />{today.length ? `${today.length} due today` : 'Nothing due today'}</span>
       </div>
       <div className="ps-mini">
         <span className="ps-mini-top"><Icon name="user" size={14} /><b>My tasks</b><span className="ps-mini-who"><Avatars who={['MR']} />Marco</span></span>
         {mine.map((t) => <span key={t.id} className="ps-mini-row"><span className="ps-dot" data-tone={t.due && t.due < TODAY ? 'late' : 'ok'} />{t.title}</span>)}
       </div>
-      <p className="ps-panel-foot">Home shows every board’s health with the reason, so Friday’s status round-up is already written.</p>
+      </div>
     </div>
   );
 }
@@ -292,11 +329,19 @@ export function ProblemStory({ intro = null }) {
 
   // What's on screen, derived: reduced motion skips straight to the organised state.
   const pulled = useMemo(() => (reduce || s.step >= 1 ? withAll(s.pulled) : s.pulled), [reduce, s.step, s.pulled]);
-  const phase = reduce ? (s.step >= 2 ? 4 : 0) : s.step === 3 ? 4 : s.step === 2 ? s.phase : 0;
-  const tasks = useMemo(() => buildTasks(pulled, phase), [pulled, phase]);
-  const view = s.step === 3 ? 'home' : s.view;
-  const fresh = s.note && s.note.kind === 'scrap' ? SCRAP_BY[s.note.id].fly : s.note && s.note.kind === 'phase' ? ({ 1: ['qa'], 2: ['qa'], 3: ['t61'], 4: ['n1'] })[s.note.id] || [] : [];
+  const phase = reduce ? (s.step >= 2 ? 4 : 0) : s.step >= 3 ? 4 : s.step === 2 ? s.phase : 0;
+  // Step five: which Keni AI feature is playing and how far it got (its outcome with reduced motion).
+  const keniOn = s.step === LAST;
+  const feat = KENI[s.k];
+  const kb = reduce ? KENI_END[s.k] : s.kb;
+  const moved = keniOn && feat.id === 'ask' && kb === 4;
+  const created = keniOn && feat.id === 'notes' && kb === 4;
+  const tasks = useMemo(() => buildTasks(pulled, phase, { moved, created }), [pulled, phase, moved, created]);
+  const view = s.step === 3 ? 'home' : keniOn ? feat.view : s.view;
+  const changed = keniOn && feat.id === 'ask' && kb >= 4 ? KENI_ASK.moved : [];
+  const fresh = created ? ['k1', 'k2'] : s.note && s.note.kind === 'scrap' ? SCRAP_BY[s.note.id].fly : s.note && s.note.kind === 'phase' ? ({ 1: ['qa'], 2: ['qa'], 3: ['t61'], 4: ['n1'] })[s.note.id] || [] : [];
   const trello = pulled.includes('trello');
+  const homeKeni = keniOn ? { catching: feat.id === 'catchup' && kb === 1, week: feat.id === 'week' ? [null, 'writing', 'typing', 'copied'][kb] : null } : {};
 
   // Start when the stage is on screen, pause when it leaves.
   useEffect(() => {
@@ -308,7 +353,7 @@ export function ProblemStory({ intro = null }) {
   }, []);
 
   // The story's own clock.
-  const beat = useMemo(() => nextBeat(s.step, s.pulled.length, s.view, s.phase, s.playing, s.mode), [s.step, s.pulled.length, s.view, s.phase, s.playing, s.mode]);
+  const beat = useMemo(() => nextBeat(s.step, s.pulled.length, s.view, s.phase, s.playing, s.mode, s.k, s.kb), [s.step, s.pulled.length, s.view, s.phase, s.playing, s.mode, s.k, s.kb]);
   useEffect(() => {
     // Autoplay waits for the stage to be on screen; what the visitor started (pull all, run again) carries on.
     if (!beat || reduce || (!inView && !beat.own)) return undefined;
@@ -331,6 +376,18 @@ export function ProblemStory({ intro = null }) {
     const t = setTimeout(() => dispatch({ type: 'RESUME' }), 20000);
     return () => clearTimeout(t);
   }, [s.playing, s.mode, touchedAt, reduce]);
+
+  // On narrow screens the rail scrolls sideways: keep the current step in sight (the rail only, never the page).
+  const railRef = useRef(null);
+  useEffect(() => {
+    const bar = railRef.current;
+    const btn = bar && bar.querySelectorAll('.ps-step')[s.step];
+    if (!btn || bar.scrollWidth <= bar.clientWidth + 1) return;
+    const li = btn.parentElement;
+    if (li.offsetLeft < bar.scrollLeft || li.offsetLeft + li.offsetWidth > bar.scrollLeft + bar.clientWidth) {
+      bar.scrollTo({ left: Math.max(0, li.offsetLeft - 16), behavior: reduce ? 'auto' : 'smooth' });
+    }
+  }, [s.step, reduce]);
 
   // Notes fade after a few seconds.
   const note = s.note;
@@ -407,7 +464,8 @@ export function ProblemStory({ intro = null }) {
     if (over) el.dataset.over = ''; else delete el.dataset.over;
   };
 
-  const progress = s.step === 0 ? pulled.length / N : s.step === 1 ? VIEW_IDS.indexOf(s.view) / (VIEW_IDS.length - 1) : s.step === 2 ? phase / 4 : 1;
+  const progress = s.step === 0 ? pulled.length / N : s.step === 1 ? VIEW_IDS.indexOf(s.view) / (VIEW_IDS.length - 1) : s.step === 2 ? phase / 4
+    : s.step === LAST ? (s.k + (kb + 1) / feat.beats.length) / KENI.length : 1;
   const ViewEl = { board: BoardView, list: ListView, table: TableView, calendar: CalendarView, timeline: TimelineView }[view];
 
   return (
@@ -424,7 +482,7 @@ export function ProblemStory({ intro = null }) {
       )}
 
       <div className="ps-wide" data-rise="" style={{ '--i': 1 }}>
-        <div className="ps-railbar">
+        <div className="ps-railbar" ref={railRef}>
           <ol className="ps-rail" aria-label="The story, step by step">
             {STEPS.map((st, i) => (
               <li key={st.n}>
@@ -448,6 +506,7 @@ export function ProblemStory({ intro = null }) {
             {s.step === 1 ? <PlanPanel view={s.view} dispatch={dispatch} /> : null}
             {s.step === 2 ? <RulesPanel phase={phase} dispatch={dispatch} reduce={reduce} /> : null}
             {s.step === 3 ? <StatusPanel tasks={tasks} /> : null}
+            {keniOn ? <KeniPanel k={s.k} kb={kb} dispatch={dispatch} reduce={reduce} /> : null}
           </div>
 
           <div ref={winRef} className="ps-win">
@@ -458,7 +517,7 @@ export function ProblemStory({ intro = null }) {
                 <span className="ps-win-crumb"><small>Taskeni Team</small><b>{view === 'home' ? 'Home' : 'Product launch'}</b></span>
               </span>
               <span className="ps-win-boards" aria-hidden="true">
-                <Icon name="layout-grid" size={13} />{trello ? 7 : 6} boards
+                <Icon name="layout-grid" size={13} />{trello ? 5 : 4} boards
                 {trello ? <span className="ps-win-new" data-flip="trello"><SourceMark id="trello" size={16} />Press kit</span> : null}
               </span>
               <span className="ps-win-tools" aria-hidden="true">
@@ -475,10 +534,11 @@ export function ProblemStory({ intro = null }) {
                 ))}
               </div>
             ) : null}
-            <div className="ps-win-body" aria-hidden="true">
+            <div className="ps-win-body" aria-hidden="true" data-keni={keniOn ? feat.id : undefined}>
               <div className="ps-view" key={view} data-view={view}>
-                {view === 'home' ? <HomeView tasks={tasks} trello={trello} /> : <ViewEl tasks={tasks} fresh={fresh} ran={s.step === 2 && phase >= 2} />}
+                {view === 'home' ? <HomeView tasks={tasks} trello={trello} keni={homeKeni} reduce={reduce} /> : <ViewEl tasks={tasks} fresh={fresh} changed={changed} ran={s.step === 2 && phase >= 2} />}
               </div>
+              {keniOn ? <KeniLayer k={s.k} kb={kb} reduce={reduce} /> : null}
               {s.step === 2 && phase >= 4 ? (
                 <div className="ps-pop">
                   <span className="ps-pop-top"><Icon name="bell" size={13} /><b>Reminder</b><em>now</em></span>
