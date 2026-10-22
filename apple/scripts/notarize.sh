@@ -39,10 +39,10 @@ PLIST
 
 echo "▸ Archiving (Release, hardened runtime)…"
 xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-macOS -configuration Release \
-  -archivePath "$ARCHIVE" archive
+  -archivePath "$ARCHIVE" -allowProvisioningUpdates archive
 
 echo "▸ Exporting with Developer ID…"
-xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$EXPORT" -exportOptionsPlist "$BUILD/ExportOptions.plist"
+xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$EXPORT" -exportOptionsPlist "$BUILD/ExportOptions.plist" -allowProvisioningUpdates
 
 APP="$EXPORT/Taskeni.app"
 codesign --verify --deep --strict --verbose=2 "$APP"

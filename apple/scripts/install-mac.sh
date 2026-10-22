@@ -18,7 +18,7 @@ fi
 
 echo "Building Taskeni (build $BUILD_NUMBER)…"
 xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-macOS -configuration Release \
-  -derivedDataPath build/DerivedData CURRENT_PROJECT_VERSION="$BUILD_NUMBER" build -quiet
+  -derivedDataPath build/DerivedData -allowProvisioningUpdates -allowProvisioningDeviceRegistration CURRENT_PROJECT_VERSION="$BUILD_NUMBER" build -quiet
 
 codesign --verify --deep --strict "$PRODUCT"
 

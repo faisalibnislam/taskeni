@@ -56,7 +56,8 @@ xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-macOS -configuration Debug
 open build/DerivedData/Build/Products/Debug/Taskeni.app
 
 # Install on this Mac: Release build signed with your team, copied to /Applications/Taskeni.app
-# (quits the running copy, replaces it, reopens it). Run it again for every new build.
+# (quits the running copy, replaces it, reopens it). Run it again for every new build. With a paid
+# team (automatic signing) it creates provisioning profiles and registers this Mac as a device.
 scripts/install-mac.sh
 
 # iPhone / iPad app (Simulator)
