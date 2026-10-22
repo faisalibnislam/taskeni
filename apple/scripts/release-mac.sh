@@ -167,8 +167,14 @@ if [ "$PUBLISH" = 1 ]; then
   echo "▸ Publishing to Vercel Blob…"
   # The image first (a new name per build, cached for good); then the feed and the pointer the
   # download page reads, which are overwritten and cached briefly.
-  vercel blob put "$DMG" --pathname "mac/$NAME.dmg" --access public --content-type application/x-apple-diskimage --non-interactive
-  vercel blob put "$OUT/appcast.xml" --pathname mac/appcast.xml --access public --allow-overwrite true --cache-control-max-age 60 --content-type "application/xml; charset=utf-8" --non-interactive
-  vercel blob put "$OUT/latest.json" --pathname mac/latest.json --access public --allow-overwrite true --cache-control-max-age 60 --content-type application/json --non-interactive
+  # The store's read-write token from the repository's .env.local (vercel env pull); never printed.
+  # Run from outside the repo so the CLI doesn't also pick up .env.local's OIDC token.
+  ROOT="$(cd .. && pwd)"; HERE="$(pwd)"
+  TOKEN="$(sed -n 's/^BLOB_READ_WRITE_TOKEN="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$ROOT/.env.local" 2>/dev/null)"
+  [ -n "$TOKEN" ] || { echo "No BLOB_READ_WRITE_TOKEN in $ROOT/.env.local (run: vercel env pull)." >&2; exit 1; }
+  put() { (cd /tmp && vercel blob put "$@" --rw-token "$TOKEN" --access public --non-interactive); }
+  put "$HERE/$DMG" --pathname "mac/$NAME.dmg" --content-type application/x-apple-diskimage
+  put "$HERE/$OUT/appcast.xml" --pathname mac/appcast.xml --allow-overwrite true --cache-control-max-age 60 --content-type "application/xml; charset=utf-8"
+  put "$HERE/$OUT/latest.json" --pathname mac/latest.json --allow-overwrite true --cache-control-max-age 60 --content-type application/json
   echo "✓ Live: https://taskeni.app/download (direct: https://taskeni.app/download/mac)"
 fi
