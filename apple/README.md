@@ -81,8 +81,9 @@ The primary path is **linking from the web app** — nobody has to copy a token.
 
 1. Open the app and sign in to Taskeni in the web view as usual.
 2. The web app sees the native shell (user agent ends in ` TaskeniApp/1.0 (iOS)` or
-   ` TaskeniApp/1.0 (macOS)`, and `window.TaskeniNative` exists) and asks once to link this
-   device. After **Allow**, it posts `{ type: "link", token, apiBase, workspaceId, workspaceName,
+   ` TaskeniApp/1.0 (macOS)`, and `window.TaskeniNative` exists) and links this device right away
+   (signing in inside the app is the consent; the device shows in Settings → API and agents, where
+   it can be disconnected). It posts `{ type: "link", token, apiBase, workspaceId, workspaceName,
    userName }` to the `taskeni` message handler.
 3. The app stores the token in the Keychain and refreshes its native screens and widgets.
 

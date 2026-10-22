@@ -95,7 +95,7 @@ struct QuickAddPopover: View {
     private var noToken: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Link your Taskeni account").font(.headline)
-            Text("Sign in to Taskeni in the main window and choose Allow when it asks to link this Mac. The menu bar, Shortcuts and the share extension then work too.")
+            Text("Sign in to Taskeni in the main window. The menu bar, Shortcuts and the share extension then work too.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

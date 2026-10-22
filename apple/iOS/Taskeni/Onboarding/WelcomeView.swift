@@ -102,8 +102,8 @@ struct WelcomeView: View {
     }
 }
 
-/// The web app's sign-in or sign-up page. After signing in, the web app asks to connect this
-/// device (Allow); the link closes this sheet and the native app takes over.
+/// The web app's sign-in or sign-up page. After signing in, the web app links this device by itself;
+/// the link closes this sheet and the native app takes over.
 struct AuthSheet: View {
     @Bindable var state: AppState
     let mode: WelcomeView.AuthMode

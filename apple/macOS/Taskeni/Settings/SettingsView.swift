@@ -59,7 +59,7 @@ private struct AccountTab: View {
                         }
                     }
                 } else {
-                    Text("Sign in to Taskeni in the main window and choose Allow when it asks to link this Mac.")
+                    Text("Sign in to Taskeni in the main window; this Mac connects to your account by itself.")
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Link This Mac…") {
                         (NSApp.delegate as? AppDelegate)?.requestLink(nil)

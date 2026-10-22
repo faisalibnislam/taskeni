@@ -4,8 +4,10 @@
  * and listens on `window.webkit.messageHandlers.taskeni`.
  *
  * Messages to the app:
- *   { type: 'link', token, apiBase, workspaceId, workspaceName, userName }  after "Allow" once,
- *        then silently whenever the open workspace changes (convex/devices.ts mints the token)
+ *   { type: 'link', token, apiBase, workspaceId, workspaceName, userName }  as soon as someone is
+ *        signed in inside the app (signing in there is the consent; the device is listed, and can be
+ *        disconnected, in Settings → API and agents), then whenever the open workspace changes
+ *        (convex/devices.ts mints the token)
  *   { type: 'unlinked' }                     on sign-out (AppRoot)
  *   { type: 'timer', state: 'started' | 'stopped', taskKey, taskTitle, boardName, startedAt }
  *   { type: 'badge', count }
@@ -19,9 +21,8 @@
  * plus { type: 'fullscreen', on } and { type: 'titlebar', inset } (MacShell). A listener that acts
  * on an event sets event.detail.handled = true, so the app can fall back (e.g. load the page).
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { api } from '../../../convex/_generated/api';
-import { DS } from '@/ds';
 import { uid } from '@/shared/core';
 import { sidebarModel } from './sidebar';
 
@@ -42,30 +43,19 @@ export function postNative(msg) {
   try { window.webkit.messageHandlers.taskeni.postMessage(msg); } catch { /* the app went away */ }
 }
 
-const DEVICE_WORDS = { ios: 'this iPhone or iPad', macos: 'this Mac' };
-const DECLINED_KEY = 'taskeni.native.declinedAt';
-const ASK_AGAIN_MS = 7 * 86400e3;
-
-function declinedRecently() {
-  try { return Date.now() - Number(localStorage.getItem(DECLINED_KEY) || 0) < ASK_AGAIN_MS; } catch { return false; }
-}
-
 export function NativeBridge({ app }) {
   const shell = nativeShell();
   const S = app.S;
   const me = S.session.userId;
   const wsId = S.currentWorkspaceId;
   const ws = wsId ? S.workspaces[wsId] : null;
-  const [busy, setBusy] = useState(false);
-  // The workspace this device's token points at (the app tells us on load); null = never approved here.
-  const [linkedWs, setLinkedWs] = useState(() => (shell ? shell.linkedWorkspaceId || null : null));
-  const [declined, setDeclined] = useState(declinedRecently);
-  const [forceAsk, setForceAsk] = useState(false);
-  const linkedTo = useRef(linkedWs);
+  // The workspace this device's token points at (the app tells us on load); null = not linked yet.
+  const linkedTo = useRef(shell ? shell.linkedWorkspaceId || null : null);
+  // One automatic attempt per workspace, so a failure doesn't retry on every render.
+  const tried = useRef(null);
 
   const link = useCallback(async () => {
     if (!shell || !wsId || !app.props.api || !app.props.api.convex) return;
-    setBusy(true);
     try {
       const r = await app.props.api.convex.mutation(api.devices.link, { wsId, deviceId: shell.deviceId, deviceName: shell.deviceName || '', platform: shell.platform === 'macos' ? 'macos' : 'ios' });
       postNative({
@@ -73,31 +63,24 @@ export function NativeBridge({ app }) {
         workspaceId: wsId, workspaceName: r.workspaceName, userName: (app.me && app.me.name) || '',
       });
       linkedTo.current = wsId;
-      setLinkedWs(wsId);
-      setForceAsk(false);
     } catch (err) {
       app.pushToast({ tone: 'error', title: 'Couldn’t connect the app', description: (err && err.data) || (err && err.message) || '' });
-    } finally {
-      setBusy(false);
     }
   }, [shell, wsId, app]);
 
-  // Already approved on this device: follow the open workspace silently.
+  // Signed in inside the app: connect it (and follow the open workspace) without asking.
   useEffect(() => {
-    if (!shell || !ws || ws.invitedOnly || !linkedTo.current || linkedTo.current === wsId) return;
-    linkedTo.current = wsId;
+    if (!shell || !ws || ws.invitedOnly || linkedTo.current === wsId || tried.current === wsId) return;
+    tried.current = wsId;
     link();
   }, [shell, ws, wsId, link]);
-  // First time on this device: ask (not again for a week after "Not now", unless the app asks).
-  const asking = !!(shell && ws && !ws.invitedOnly && !linkedWs && (forceAsk || !declined));
-  const notNow = () => { try { localStorage.setItem(DECLINED_KEY, String(Date.now())); } catch { /* private mode */ } setDeclined(true); setForceAsk(false); };
 
   // Requests from the app: link again, or stop the running timer (Live Activity "Stop").
   useEffect(() => {
     if (!shell) return undefined;
     const onEvent = (e) => {
       const d = (e && e.detail) || {};
-      if (d.type === 'requestLink') { if (linkedTo.current) link(); else setForceAsk(true); }
+      if (d.type === 'requestLink') link();
       if (d.type === 'navigate' && typeof d.path === 'string' && d.path.startsWith('/') && !d.path.startsWith('//')) {
         app.go(d.path);
         d.handled = true;
@@ -154,21 +137,5 @@ export function NativeBridge({ app }) {
     if (boardsJSON) postNative({ type: 'boards', workspaceId: wsId || null, boards: JSON.parse(boardsJSON) });
   }, [boardsJSON, wsId]);
 
-  if (!asking) return null;
-  const where = DEVICE_WORDS[shell.platform] || 'this device';
-  return (
-    <DS.Dialog
-      open
-      title={'Connect ' + where + '?'}
-      description={'The app’s own screens, widgets, Siri, the Share sheet and notifications need access to ' + ws.name + '. You can disconnect it any time in Settings → API and agents.'}
-      width={460}
-      onClose={notNow}
-      footer={(
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <DS.Button variant="subtle" onClick={notNow}>Not now</DS.Button>
-          <DS.Button variant="primary" disabled={busy} onClick={link}>{busy ? 'Connecting…' : 'Allow'}</DS.Button>
-        </div>
-      )}
-    />
-  );
+  return null;
 }
