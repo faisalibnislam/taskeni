@@ -131,6 +131,8 @@ targets:
       path: iOS/Taskeni/Info.plist
       properties:
         CFBundleDisplayName: Taskeni
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -174,6 +176,8 @@ targets:
       path: iOS/TaskeniShare/Info.plist
       properties:
         CFBundleDisplayName: Taskeni
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
         NSAppTransportSecurity:
@@ -207,6 +211,8 @@ targets:
       path: iOS/TaskeniWidgets/Info.plist
       properties:
         CFBundleDisplayName: Taskeni
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
         NSAppTransportSecurity:
