@@ -97,7 +97,7 @@ struct AssistantView: View {
     private var content: some View {
         if let status = store.status {
             if !status.configured {
-                notice(icon: "sparkles", title: "Keni AI isn’t available yet", message: "Keni AI isn’t set up on this server yet.")
+                notice(icon: nil, title: "Keni AI isn’t available yet", message: "Keni AI isn’t set up on this server yet.")
             } else {
                 conversation
             }
@@ -199,9 +199,14 @@ struct AssistantView: View {
         .padding(.top, 24)
     }
 
-    private func notice(icon: String, title: String, message: String, @ViewBuilder action: () -> some View = { EmptyView() }) -> some View {
+    /// `icon` nil shows the Keni AI mark.
+    private func notice(icon: String?, title: String, message: String, @ViewBuilder action: () -> some View = { EmptyView() }) -> some View {
         VStack(spacing: 12) {
-            Image(systemName: icon).font(.largeTitle).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+            if let icon {
+                Image(systemName: icon).font(.largeTitle).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+            } else {
+                KeniMark(size: 48)
+            }
             Text(title).font(.headline).foregroundStyle(Theme.ink)
             Text(message).font(.subheadline).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
             action()
@@ -249,7 +254,7 @@ struct AssistantView: View {
                 .fixedSize(horizontal: false, vertical: true)
             if status.canManage {
                 Button { Task { await store.turnOn() } } label: {
-                    Label("Turn on Keni AI", systemImage: "sparkles").font(.subheadline.weight(.semibold))
+                    KeniLabel(title: "Turn on Keni AI", size: 20).font(.subheadline.weight(.semibold))
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.action)
@@ -294,16 +299,26 @@ struct AssistantView: View {
     }
 }
 
-/// The Keni AI mark: a sparkle on the soft terracotta tile.
+/// The Keni AI mark, the same as on the web (public/brand/keni-ai-mark.svg): the yellow mark on
+/// its black tile, in both light and dark mode.
 struct KeniMark: View {
     var size: CGFloat = 28
     var body: some View {
-        Image(systemName: "sparkles")
-            .font(.system(size: size * 0.48, weight: .semibold))
-            .foregroundStyle(Theme.ink)
+        Image("KeniMark")
+            .renderingMode(.original)
+            .resizable()
+            .interpolation(.high)
             .frame(width: size, height: size)
-            .background(Theme.yellowSoft, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
             .accessibilityHidden(true)
+    }
+}
+
+/// A "Keni AI" label with the real mark, for toolbars, menus and the sidebar.
+struct KeniLabel: View {
+    var title = "Keni AI"
+    var size: CGFloat = 22
+    var body: some View {
+        Label { Text(title) } icon: { KeniMark(size: size) }
     }
 }
 

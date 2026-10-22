@@ -59,7 +59,7 @@ struct TaskeniCommands: Commands {
             Button("Inbox") { state.section = .inbox }.keyboardShortcut("2", modifiers: .command)
             Button("Search") { state.section = .search }.keyboardShortcut("f", modifiers: .command)
             Button("Boards") { state.section = .boards }.keyboardShortcut("3", modifiers: .command)
-            Button("Ask Keni AI") { state.showAssistant = true }.keyboardShortcut("k", modifiers: [.command, .shift])
+            Button { state.showAssistant = true } label: { KeniLabel(title: "Ask Keni AI") }.keyboardShortcut("k", modifiers: [.command, .shift])
                 .disabled(!state.isLinked)
             Divider()
             Button("Refresh") { Task { await state.refreshAll() } }.keyboardShortcut("r", modifiers: .command)
@@ -270,7 +270,7 @@ struct Sidebar: View {
                     .tag(AppSection.inbox)
                 Label("Search", systemImage: "magnifyingglass").tag(AppSection.search)
                 Label("All boards", systemImage: "square.grid.2x2").tag(AppSection.boards)
-                Button { state.showAssistant = true } label: { Label("Keni AI", systemImage: "sparkles") }
+                Button { state.showAssistant = true } label: { KeniLabel() }
                     .foregroundStyle(Theme.ink)
             }
             Section("Boards") {

@@ -44,8 +44,12 @@ struct HomeView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { state.showAssistant = true } label: { Label("Ask Keni AI", systemImage: "sparkles") }
+                Button { state.showAssistant = true } label: { KeniMark(size: 36) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Ask Keni AI")
             }
+            // The mark is its own tile, not inside the toolbar's glass pill (like the account photo).
+            .sharedBackgroundVisibility(.hidden)
             if showsAccountButton {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { state.showSettings = true } label: {
