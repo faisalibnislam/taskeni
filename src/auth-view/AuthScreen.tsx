@@ -55,7 +55,10 @@ function oauthRedirectTo(): string {
   params.delete("start");
   const q = params.toString();
   const here = window.location.pathname + (q ? "?" + q : "");
-  return shellOAuth() ? "/oauth/done?path=" + encodeURIComponent(here) : here;
+  if (!shellOAuth()) return here;
+  // The iPhone/iPad sign-in sheet closes itself on the redirect back to the app, so /oauth/done
+  // skips its page there (app=ios); the Mac's browser tab shows it.
+  return "/oauth/done?" + (shellFeature("appleNative") ? "app=ios&" : "") + "path=" + encodeURIComponent(here);
 }
 
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -176,6 +179,14 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
     window.history.replaceState(window.history.state, "", window.location.pathname + (q ? "?" + q : ""));
     signInWith(provider).catch((err) => setError(messageFor(err, "signin")));
   }, [isLoading, isAuthenticated, signInWith]);
+
+  // In the iPhone/iPad app the sign-in page may be out of sight (the welcome screen's Google and
+  // Apple buttons): the app shows problems natively.
+  useEffect(() => {
+    if (!error || !shellFeature("appleNative")) return;
+    const bridge = (window as unknown as { webkit?: { messageHandlers?: { taskeni?: { postMessage(m: unknown): void } } } }).webkit?.messageHandlers?.taskeni;
+    bridge?.postMessage({ type: "authError", message: error });
+  }, [error]);
 
   const v = useMemo(() => {
     const set = (key: keyof typeof form) => (e: { target: { value: string } }) => {

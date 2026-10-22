@@ -34,6 +34,15 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
     /// Finished download to offer in the share sheet ("Save to Files").
     var shareURL: URL?
 
+    /// "Continue with Google / Apple" started from this web view: waiting for Google's or Apple's
+    /// sheet, then finishing (the page signs in and links the app). Native screens show progress and
+    /// errors from this, so the page itself can stay out of sight.
+    enum SignInPhase: Equatable { case idle, waiting, finishing }
+    var signInPhase: SignInPhase = .idle
+    /// Why the last sign-in didn't finish (shown natively), if it didn't.
+    var signInError: String?
+    @ObservationIgnored private var finishingTimeout: Task<Void, Never>?
+
     init(state: AppState, embed: Bool) {
         self.state = state
         self.embed = embed
@@ -146,6 +155,37 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         if UIApplication.shared.applicationState != .active { pendingStopTimer = key }
     }
 
+    // MARK: sign-in progress
+
+    func beginSignIn() {
+        finishingTimeout?.cancel()
+        signInError = nil
+        signInPhase = .waiting
+    }
+
+    /// Google or Apple said yes: the page now signs in (and links the app).
+    func markFinishing() {
+        signInPhase = .finishing
+        finishingTimeout?.cancel()
+        finishingTimeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(30))
+            guard let self, !Task.isCancelled, self.signInPhase == .finishing else { return }
+            self.endSignIn(error: "Signing in is taking longer than usual. Check your connection and try again.")
+        }
+    }
+
+    /// Loads the page that started a Google sign-in with its code (OAuthSignIn).
+    func finishSignIn(loading url: URL) {
+        markFinishing()
+        webView.load(URLRequest(url: url))
+    }
+
+    func endSignIn(error: String? = nil) {
+        finishingTimeout?.cancel()
+        signInPhase = .idle
+        if let error { signInError = error }
+    }
+
     // MARK: bridge
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -157,7 +197,10 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         if origin.port != 0 { comps.port = origin.port }
         guard let pageURL = comps.url, state.server.isAppOrigin(pageURL), let msg = BridgeMessage(body: message.body) else { return }
         switch msg {
+        case .authError(let message):
+            endSignIn(error: message)
         case .link(let link):
+            endSignIn()
             state.link(link, from: pageURL)
             installUserScripts()
             loadedRevision = state.webRevision
@@ -170,7 +213,12 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         case .badge(let count):
             Task { await AppBadge.set(count) }
         case .appleSignIn(let nonce):
-            AppleSignIn.shared.start(nonce: nonce, in: webView.window) { [weak self] event in self?.send(event) }
+            beginSignIn()
+            AppleSignIn.shared.start(nonce: nonce, in: webView.window) { [weak self] event in
+                guard let self else { return }
+                if case .appleCredential = event { self.markFinishing() } else { self.endSignIn() }
+                self.send(event)
+            }
         case .boards, .shell, .windowDrag, .titlebarDoubleClick:
             break // Mac window chrome; the web app only sends these in the Mac app.
         }
@@ -193,7 +241,11 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         let isMainFrame = action.targetFrame?.isMainFrame ?? true
         // "Continue with Google": Google refuses web views, so it runs in the system sign-in sheet.
         if isMainFrame && OAuthHandoff.isStart(url) && !state.server.isAppOrigin(url) {
-            OAuthSignIn.shared.start(url, in: webView, appURL: state.server.appURL) { [weak self] in self?.reload() }
+            beginSignIn()
+            OAuthSignIn.shared.start(url, from: self, appURL: state.server.appURL) { [weak self] in
+                self?.endSignIn()
+                self?.reload()
+            }
             return (.cancel, preferences)
         }
         if isMainFrame && !state.server.isInternal(url) {
@@ -223,6 +275,7 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         let ns = error as NSError
         if ns.code == NSURLErrorCancelled || (ns.domain == "WebKitErrorDomain" && ns.code == 102) { return }
+        if signInPhase == .finishing { endSignIn(error: "Couldn't finish signing in. \(ns.localizedDescription)") }
         loadError = ns.code == NSURLErrorNotConnectedToInternet
             ? "You're offline. Home and Quick add still work; new tasks are sent when you're back."
             : "Couldn't open Taskeni. \(ns.localizedDescription)"

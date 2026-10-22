@@ -51,6 +51,15 @@
 .tk-google-btn:hover:not(:disabled) { background: #F8F9FA !important; }
 .tk-google-btn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 .tk-apple-btn:hover:not(:disabled) { background: #1F1F1F !important; }
+/* On dark pages Apple's button is white (Apple's guidelines). */
+:root[data-theme="dark"] .tk-apple-btn { background: #FFFFFF !important; color: #000000 !important; border-color: #FFFFFF !important; }
+:root[data-theme="dark"] .tk-apple-btn path { fill: #000000; }
+:root[data-theme="dark"] .tk-apple-btn:hover:not(:disabled) { background: #E8E8E8 !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tk-apple-btn { background: #FFFFFF !important; color: #000000 !important; border-color: #FFFFFF !important; }
+  :root:not([data-theme="light"]) .tk-apple-btn path { fill: #000000; }
+  :root:not([data-theme="light"]) .tk-apple-btn:hover:not(:disabled) { background: #E8E8E8 !important; }
+}
 .tk-apple-btn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 /* Board colour and icon pickers (ds/forms/BoardLookPicker): a native radio covers each tile, so the
    tile shows the radio's keyboard focus and a hover ring. */

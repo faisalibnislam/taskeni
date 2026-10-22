@@ -60,7 +60,7 @@ final class WebBridge: NSObject, WKScriptMessageHandler {
             sender?.pageHandlesShell(version: version)
         case .windowDrag, .titlebarDoubleClick:
             break
-        case .appleSignIn:
+        case .appleSignIn, .authError:
             break // iPhone/iPad only; on the Mac, Apple sign-in runs in the default browser (OAuthSignIn).
         }
     }

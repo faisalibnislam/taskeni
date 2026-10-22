@@ -5,8 +5,10 @@ import { DS } from '@/ds';
 export default function AuthReady({ v }) {
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "24px", padding: "40px 20px", background: "var(--surface-page)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <img src="/brand/taskeni-logo.svg" alt="Taskeni" style={{ display: "block", height: "32px", width: "auto" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          {/* The mark, and the wordmark drawn in the text colour so it reads in dark mode too. */}
+          <img src="/brand/taskeni-mark.svg" alt="" style={{ display: "block", width: "32px", height: "32px" }} />
+          <span role="img" aria-label="Taskeni" style={{ display: "block", width: "81px", height: "19px", background: "var(--text-primary)", WebkitMask: "url(/brand/taskeni-wordmark.svg) center / contain no-repeat", mask: "url(/brand/taskeni-wordmark.svg) center / contain no-repeat" }} />
         </div>
         <div style={{ width: "100%", maxWidth: "420px" }}>
           <div style={{ width: "100%", padding: "32px", borderRadius: "14px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)" }}>

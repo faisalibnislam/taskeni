@@ -184,6 +184,8 @@ public enum BridgeMessage: Equatable, Sendable {
     /// iPhone/iPad: "Continue with Apple". `nonce` is the SHA-256 (hex) of the page's one-time nonce,
     /// for Apple to put in the identity token.
     case appleSignIn(nonce: String)
+    /// iPhone/iPad: the sign-in page couldn't sign in (shown natively; the page may be hidden).
+    case authError(String)
 
     /// Parses `WKScriptMessage.body` (an NSDictionary for a posted object, or a JSON string).
     public init?(body: Any) {
@@ -240,6 +242,8 @@ public enum BridgeMessage: Equatable, Sendable {
             self = .windowDrag
         case "titlebarDoubleClick":
             self = .titlebarDoubleClick
+        case "authError":
+            self = .authError(String((str("message") ?? "Couldn't sign in. Try again.").prefix(300)))
         case "appleSignIn":
             guard let nonce = str("nonce"), nonce.count == 64, nonce.allSatisfy(\.isHexDigit) else { return nil }
             self = .appleSignIn(nonce: nonce)

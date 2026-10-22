@@ -1,26 +1,25 @@
 import AuthenticationServices
 import TaskeniKit
 import UIKit
-import WebKit
 
 /// "Continue with Google" on iPhone and iPad: the sign-in runs in the system sign-in sheet
 /// (ASWebAuthenticationSession, Safari's engine and its saved Google sign-in), which ends on
 /// `taskeni://auth-callback`; the web view that started it then loads its page with the code
-/// (see `OAuthHandoff`).
+/// (see `OAuthHandoff`) while the app shows that it's signing in.
 @MainActor
 final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProviding {
     static let shared = OAuthSignIn()
 
     private var session: ASWebAuthenticationSession?
     /// The web view that started the sign-in (the code goes back to it).
-    private weak var waiting: WKWebView?
+    private weak var waiting: WebController?
     private var appURL: URL?
 
     /// Starts the sign-in for `backendURL` (the backend's `/api/auth/signin/<provider>`).
     /// `onCancel` runs when the person closes the sheet, so the page can reset its button.
-    func start(_ backendURL: URL, in webView: WKWebView, appURL: URL, onCancel: @escaping @MainActor () -> Void) {
+    func start(_ backendURL: URL, from controller: WebController, appURL: URL, onCancel: @escaping @MainActor () -> Void) {
         session?.cancel()
-        waiting = webView
+        waiting = controller
         self.appURL = appURL
         // The completion runs off the main thread; hop back before touching anything.
         let completion: @Sendable (URL?, (any Error)?) -> Void = { url, error in
@@ -45,16 +44,16 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
     /// Returns false if the URL wasn't a usable sign-in callback.
     @discardableResult
     func handleCallback(_ url: URL) -> Bool {
-        guard OAuthHandoff.isCallback(url), let webView = waiting, let appURL,
+        guard OAuthHandoff.isCallback(url), let controller = waiting, let appURL,
               let target = OAuthHandoff.returnURL(from: url, appURL: appURL) else { return false }
         waiting = nil
-        webView.load(URLRequest(url: target))
+        controller.finishSignIn(loading: target)
         return true
     }
 
     nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         MainActor.assumeIsolated {
-            if let window = waiting?.window { return window }
+            if let window = waiting?.webView.window { return window }
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             if let key = scenes.flatMap(\.windows).first(where: \.isKeyWindow) { return key }
             // The sheet is started from a tap, so there is always a scene.
