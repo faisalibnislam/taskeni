@@ -1,4 +1,5 @@
 import SwiftUI
+import TaskeniKit
 import UIKit
 
 /// The sage palette from the web app (src/styles/skin.css, tokens/tints.css), light and dark.
@@ -94,6 +95,29 @@ struct Tone: Equatable {
         let names = ["yellow", "blue", "green", "peach", "lavender", "pink"]
         let h = key.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fffffff }
         return of(names[h % names.count])
+    }
+}
+
+/// A board's tile, as in the web app: its pastel colour with its icon in near-black ink, the same in
+/// light and dark mode (every tile clears 10:1 with the ink).
+struct BoardTile: View {
+    let id: String
+    var icon: String?
+    var colorHex: String?
+    var size: CGFloat = 30
+
+    var body: some View {
+        Image(systemName: BoardStyle.symbol(icon))
+            .font(.system(size: size * 0.45, weight: .semibold))
+            .foregroundStyle(Theme.inkFixed)
+            .frame(width: size, height: size)
+            .background(BoardTile.color(colorHex, id: id), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    /// The tile colour for a board (also used for small swatches).
+    static func color(_ hex: String?, id: String) -> Color {
+        Color(uiColor: UIColor(hex: UInt32(BoardStyle.hex(hex, id: id).dropFirst(), radix: 16) ?? 0xC1D9FF))
     }
 }
 

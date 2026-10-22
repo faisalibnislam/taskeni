@@ -556,7 +556,8 @@ final class AppState {
             s.labelTags = labels.map { LabelTag(id: $0.0, name: $0.0, tone: $0.1) }
             return s
         }
-        boards = [Board(id: "b_marketing", name: "Marketing"), Board(id: "b_website", name: "Website"), Board(id: "b_operations", name: "Operations")]
+        boards = [Board(id: "b_marketing", name: "Marketing", colorHex: "#FFCBAF", icon: "megaphone"), Board(id: "b_website", name: "Website", colorHex: "#C1D9FF", icon: "code"),
+                  Board(id: "b_operations", name: "Operations", private: true, colorHex: "#A8EABD", icon: "briefcase")]
         defaultBoardID = "b_marketing"
         home = HomeData(
             today: t,
@@ -573,9 +574,9 @@ final class AppState {
                        task("t8", "TSK-24", "Book venue for team offsite", "Operations", day(4)),
                        task("t9", "TSK-26", "Press kit screenshots", "Website", day(6), "low", ["Priya Shah"], [("Design", "lavender")])],
             later: [task("t10", "TSK-30", "Customer story: Northlight", "Marketing", nil), task("t11", "TSK-31", "Audit color contrast", "Website", day(14))],
-            boards: [.init(id: "b_marketing", name: "Marketing", starred: true, open: 12, done: 9, overdue: 1),
-                     .init(id: "b_website", name: "Website", open: 8, done: 14, overdue: 0),
-                     .init(id: "b_operations", name: "Operations", private: true, open: 6, done: 3, overdue: 2)],
+            boards: [.init(id: "b_marketing", name: "Marketing", icon: "megaphone", starred: true, open: 12, done: 9, overdue: 1, colorHex: "#FFCBAF"),
+                     .init(id: "b_website", name: "Website", icon: "code", open: 8, done: 14, overdue: 0, colorHex: "#C1D9FF"),
+                     .init(id: "b_operations", name: "Operations", icon: "briefcase", private: true, open: 6, done: 3, overdue: 2, colorHex: "#A8EABD")],
             unread: 3)
         let now = Date().timeIntervalSince1970 * 1000
         inbox = NotificationsResponse(unread: 3, items: [

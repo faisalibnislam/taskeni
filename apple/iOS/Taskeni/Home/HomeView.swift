@@ -254,14 +254,9 @@ struct StatCard: View {
 struct BoardGlanceCard: View {
     let board: HomeData.BoardGlance
     var body: some View {
-        let tone = Tone.hashed(board.id)
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Image(systemName: "square.grid.2x2.fill")
-                    .font(.footnote)
-                    .foregroundStyle(tone.fg)
-                    .frame(width: 30, height: 30)
-                    .background(tone.bg, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                BoardTile(id: board.id, icon: board.icon, colorHex: board.colorHex, size: 30)
                 Spacer()
                 ProgressRing(value: board.progress, size: 32, line: 3.5)
             }

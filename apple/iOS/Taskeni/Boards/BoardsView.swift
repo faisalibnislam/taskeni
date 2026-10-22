@@ -7,7 +7,7 @@ struct BoardsView: View {
 
     private var boards: [HomeData.BoardGlance] {
         if let b = state.home?.boards, !b.isEmpty { return b }
-        return state.boards.map { HomeData.BoardGlance(id: $0.id, name: $0.name, private: $0.private) }
+        return state.boards.map { HomeData.BoardGlance(id: $0.id, name: $0.name, icon: $0.icon ?? "columns-3", private: $0.private, colorHex: $0.colorHex) }
     }
 
     var body: some View {
@@ -46,12 +46,7 @@ struct BoardsView: View {
     private func row(_ b: HomeData.BoardGlance) -> some View {
         NavigationLink(value: Route.board(b.id)) {
             HStack(spacing: 12) {
-                let tone = Tone.hashed(b.id)
-                Image(systemName: "square.grid.2x2.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(tone.fg)
-                    .frame(width: 36, height: 36)
-                    .background(tone.bg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 36)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 4) {
                         Text(b.name).font(.body.weight(.medium)).foregroundStyle(Theme.ink)

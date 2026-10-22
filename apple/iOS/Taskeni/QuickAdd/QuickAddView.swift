@@ -68,9 +68,10 @@ struct QuickAddView: View {
                                         Haptics.select()
                                         boardID = b.id
                                     } label: {
-                                        HStack(spacing: 5) {
-                                            if b.private { Image(systemName: "lock.fill").font(.caption2) }
+                                        HStack(spacing: 6) {
+                                            BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
                                             Text(b.name)
+                                            if b.private { Image(systemName: "lock.fill").font(.caption2) }
                                         }
                                         .font(.subheadline.weight(.medium))
                                         .padding(.horizontal, 14)

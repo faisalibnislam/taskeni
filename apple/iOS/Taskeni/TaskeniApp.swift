@@ -251,7 +251,7 @@ struct Sidebar: View {
 
     private var boards: [HomeData.BoardGlance] {
         if let b = state.home?.boards, !b.isEmpty { return b }
-        return state.boards.map { HomeData.BoardGlance(id: $0.id, name: $0.name, private: $0.private) }
+        return state.boards.map { HomeData.BoardGlance(id: $0.id, name: $0.name, icon: $0.icon ?? "columns-3", private: $0.private, colorHex: $0.colorHex) }
     }
 
     var body: some View {
@@ -267,12 +267,9 @@ struct Sidebar: View {
             Section("Boards") {
                 ForEach(boards) { b in
                     HStack(spacing: 10) {
-                        let tone = Tone.hashed(b.id)
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(tone.solid)
-                            .frame(width: 18, height: 18)
-                            .overlay(Image(systemName: b.private ? "lock.fill" : "square.grid.2x2.fill").font(.system(size: 9)).foregroundStyle(Theme.inkFixed.opacity(0.7)))
+                        BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 22)
                         Text(b.name).lineLimit(1)
+                        if b.private { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
                         Spacer()
                         if b.overdue > 0 {
                             Text("\(b.overdue)").font(.caption.weight(.semibold)).foregroundStyle(Theme.danger)

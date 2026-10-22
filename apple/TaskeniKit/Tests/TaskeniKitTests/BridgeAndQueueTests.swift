@@ -108,6 +108,23 @@ struct BridgeTests {
         #expect(OAuthHandoff.returnURL(from: URL(string: "taskeni://open?path=%2Fsignin&code=abc")!, appURL: app) == nil)
     }
 
+    @Test func boardStyle() {
+        // The same fallback colours as src/shared/boardColors.ts (values from fallbackBoardColor).
+        #expect(BoardStyle.hex(nil, id: "b_1") == "#CBD5FF")
+        #expect(BoardStyle.hex(nil, id: "board_abc") == "#C1D9FF")
+        #expect(BoardStyle.hex(nil, id: "b_ünï") == "#CBD5FF")
+        #expect(BoardStyle.hex(nil, id: "k57x9q2") == "#A6E1FE")
+        // The server's colour wins; then the stored key; junk falls through.
+        #expect(BoardStyle.hex("#b9e7ae", key: "sky", id: "b_1") == "#B9E7AE")
+        #expect(BoardStyle.hex(nil, key: "sky", id: "b_1") == "#8EE7FC")
+        #expect(BoardStyle.hex("red", key: "nope", id: "b_1") == "#CBD5FF")
+        #expect(BoardStyle.symbol("megaphone") == "megaphone")
+        #expect(BoardStyle.symbol(nil) == BoardStyle.symbol("columns-3"))
+        #expect(BoardStyle.symbol("unknown-icon") == BoardStyle.symbol("columns-3"))
+        let decoded = try? JSONDecoder.taskeniTest.decode(HomeData.BoardGlance.self, from: Data(##"{"id":"b","name":"B","icon":"rocket","private":false,"starred":true,"open":1,"done":0,"overdue":0,"color":"mint","color_hex":"#A8EABD"}"##.utf8))
+        #expect(decoded?.colorHex == "#A8EABD")
+    }
+
     @Test func pushPayload() {
         let info: [AnyHashable: Any] = ["aps": ["category": "TASK"], "path": "/b/b_1/t/t_1", "taskKey": "TSK-12"]
         #expect(PushPayload.path(from: info) == "/b/b_1/t/t_1")
@@ -219,3 +236,20 @@ struct OfflineQueueTests {
         #expect(left.first?.failure == "No board gone.")
     }
 }
+
+extension JSONDecoder {
+    static var taskeniTest: JSONDecoder {
+        let d = JSONDecoder()
+        d.keyDecodingStrategy = .convertFromSnakeCase
+        return d
+    }
+}
+
+#if canImport(AppKit)
+import AppKit
+@Test func boardSymbolsExist() {
+    for name in ["columns-3", "layout-grid", "list", "table-2", "calendar", "calendar-days", "clock", "repeat", "star", "flag", "folder", "inbox", "tag", "users", "user", "house", "settings", "sliders-horizontal", "message-square", "paperclip", "link", "lock", "eye", "bell", "search", "pencil", "copy", "upload", "download", "circle-check", "palette", "calculator", "megaphone", "briefcase", "code", "rocket", "shopping-cart", "headphones", "graduation-cap", "chart-column"] {
+        #expect(NSImage(systemSymbolName: BoardStyle.symbol(name), accessibilityDescription: nil) != nil, "\(name) → \(BoardStyle.symbol(name))")
+    }
+}
+#endif

@@ -210,7 +210,7 @@ struct ShareView: View {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
                                     ForEach(model.boards) { b in
-                                        chip(b.name, icon: b.private ? "lock.fill" : nil, on: b.id == model.boardID) { model.boardID = b.id }
+                                        chip(b.name, icon: b.private ? "lock.fill" : nil, on: b.id == model.boardID, board: b) { model.boardID = b.id }
                                     }
                                 }
                             }
@@ -256,11 +256,16 @@ struct ShareView: View {
         Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
     }
 
-    private func chip(_ title: String, icon: String?, on: Bool, action: @escaping () -> Void) -> some View {
+    private func chip(_ title: String, icon: String?, on: Bool, board: Board? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 5) {
-                if let icon { Image(systemName: icon).font(.caption) }
+            HStack(spacing: 6) {
+                if let board {
+                    BoardTile(id: board.id, icon: board.icon, colorHex: board.colorHex, size: 20)
+                } else if let icon {
+                    Image(systemName: icon).font(.caption)
+                }
                 Text(title)
+                if board != nil, let icon { Image(systemName: icon).font(.caption) }
             }
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 14)

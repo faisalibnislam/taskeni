@@ -65,8 +65,10 @@ public struct HomeData: Codable, Sendable, Equatable {
         public var open: Int
         public var done: Int
         public var overdue: Int
+        /// The board's tile colour ("#RRGGBB", `color_hex` on the wire); older servers don't send it.
+        public var colorHex: String?
 
-        public init(id: String, name: String, icon: String = "columns-3", private isPrivate: Bool = false, starred: Bool = false, open: Int = 0, done: Int = 0, overdue: Int = 0) {
+        public init(id: String, name: String, icon: String = "columns-3", private isPrivate: Bool = false, starred: Bool = false, open: Int = 0, done: Int = 0, overdue: Int = 0, colorHex: String? = nil) {
             self.id = id
             self.name = name
             self.icon = icon
@@ -75,6 +77,7 @@ public struct HomeData: Codable, Sendable, Equatable {
             self.open = open
             self.done = done
             self.overdue = overdue
+            self.colorHex = colorHex
         }
 
         /// 0…1, share of the board's recent tasks that are done.
@@ -143,6 +146,8 @@ public struct BoardDetail: Codable, Sendable, Equatable, Identifiable {
     public var name: String
     public var description: String
     public var icon: String
+    /// The board's tile colour ("#RRGGBB"); older servers don't send it.
+    public var colorHex: String?
     public var `private`: Bool
     public var completionListId: String?
     public var lists: [List]
