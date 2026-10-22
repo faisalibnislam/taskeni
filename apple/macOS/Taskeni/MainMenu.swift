@@ -19,7 +19,7 @@ enum MainMenu {
 
         // App
         let appMenu = submenu(main, "Taskeni")
-        appMenu.addItem(withTitle: "About Taskeni", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(item("About Taskeni", #selector(AppDelegate.showAbout), "", target: app))
         appMenu.addItem(item("Check for Updates…", #selector(SPUStandardUpdaterController.checkForUpdates(_:)), "", target: app.updater))
         appMenu.addItem(.separator())
         appMenu.addItem(item("Settings…", #selector(AppDelegate.showSettings), ",", target: app))

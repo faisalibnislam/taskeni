@@ -77,4 +77,4 @@ export type FeaturePage = {
 
 export type HelpCategory = { slug: string; title: string; description: string; icon: string };
 
-export type ChangelogEntry = { date: string /* YYYY-MM-DD */; title: string; body: string /* markdown */; tags?: string[] };
+export type ChangelogEntry = { date: string /* YYYY-MM-DD */; title: string; body: string /* markdown */; tags?: string[]; /** The release, #.#.## (from 1.0.00 on). */ version?: string };

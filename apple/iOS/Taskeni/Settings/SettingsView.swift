@@ -98,7 +98,7 @@ struct SettingsView: View {
                 if state.isLinked {
                     Button("Sign out", role: .destructive) { confirmSignOut = true }
                 }
-                LabeledContent("Version", value: "\(BuildInfo.version) (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"))")
+                LabeledContent("Version", value: BuildInfo.version)
                     .contentShape(Rectangle())
                     .onTapGesture {
                         versionTaps += 1

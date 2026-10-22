@@ -1,4 +1,9 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { NextConfig } from "next";
+
+/** Taskeni's one version number (#.#.##), shared with the Apple apps: see scripts/version.mjs. */
+const TASKENI_VERSION = readFileSync(join(process.cwd(), "VERSION"), "utf8").trim();
 
 /*
  * One project, two hosts. The marketing site (taskeni.app, and taskeni.localhost in development)
@@ -10,6 +15,7 @@ const onSite = [{ type: "host" as const, value: SITE_HOST }];
 const APP_URL = "https://app.taskeni.app";
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_TASKENI_VERSION: TASKENI_VERSION },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

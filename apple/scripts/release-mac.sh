@@ -5,10 +5,10 @@
 #
 #   scripts/release-mac.sh                 build, sign and notarize into build/release/ (nothing is published)
 #   scripts/release-mac.sh --publish       …then upload to Vercel Blob (store taskeni-downloads):
-#                                          mac/Taskeni-<version>-<build>.dmg, mac/appcast.xml, mac/latest.json
+#                                          mac/b<build>/Taskeni-<version>.dmg, mac/appcast.xml, mac/latest.json
 #   scripts/release-mac.sh --skip-notarize build and sign only (a dry run; the image won't open on other Macs)
 #
-# Options: --version 1.2.0 (default: MARKETING_VERSION in project.yml), --notes notes.md (release
+# Options: --version 1.2.00 (default: ../VERSION), --notes notes.md (release
 # notes shown in the update window; Markdown paragraphs and "- " lists).
 #
 # Needs: Config/Team.xcconfig (team 7K32QQ2FX8), the Developer ID Application certificate, the
@@ -32,9 +32,12 @@ done
 if [ "$PUBLISH" = 1 ] && [ "$NOTARIZE" = 0 ]; then echo "--publish needs a notarized build." >&2; exit 1; fi
 
 PROFILE="${NOTARY_PROFILE:-airly-notary}"
-[ -n "$VERSION" ] || VERSION="$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([0-9.]*\)"\{0,1\}/\1/p' project.yml | head -1)"
+# One version for every platform, in ../VERSION (#.#.##; see scripts/version.mjs). The build
+# number is internal (Apple and Sparkle need one that only goes up) and is never shown.
+[ -n "$VERSION" ] || VERSION="$(tr -d '[:space:]' < ../VERSION)"
+echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]{2}$' || { echo "Version \"$VERSION\" isn't #.#.## (for example 1.0.00)." >&2; exit 1; }
 BUILD_NUMBER="$(git rev-list --count HEAD)"
-NAME="Taskeni-$VERSION-$BUILD_NUMBER"
+NAME="Taskeni-$VERSION"
 OUT="build/release"
 ARCHIVE="$OUT/Taskeni.xcarchive"
 EXPORT="$OUT/export"
@@ -51,7 +54,7 @@ TEAM="$(sed -n 's/^TASKENI_TEAM *= *//p' Config/Team.xcconfig | tr -d '[:space:]
 IDENTITY="$(security find-identity -v -p codesigning | sed -n "s/.*\"\(Developer ID Application: .*($TEAM)\)\"/\1/p" | head -1)"
 [ -n "$IDENTITY" ] || { echo "No Developer ID Application certificate for $TEAM." >&2; exit 1; }
 
-echo "▸ Taskeni $VERSION ($BUILD_NUMBER)"
+echo "▸ Taskeni $VERSION"
 rm -rf "$OUT" && mkdir -p "$OUT"
 xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-macOS -derivedDataPath build/DerivedData -resolvePackageDependencies >/dev/null
 
@@ -108,7 +111,8 @@ echo "▸ Signing the update for Sparkle…"
 SIG="$("$SPARKLE_BIN/sign_update" --account taskeni "$DMG")"   # sparkle:edSignature="…" length="…"
 SIZE="$(stat -f%z "$DMG")"
 SHA256="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
-DMG_URL="$BLOB_STORE_URL/mac/$NAME.dmg"
+# A folder per build, so the file people download is simply Taskeni-<version>.dmg.
+DMG_URL="$BLOB_STORE_URL/mac/b$BUILD_NUMBER/$NAME.dmg"
 DATE_RFC="$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')"
 DATE_ISO="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 
@@ -173,7 +177,7 @@ if [ "$PUBLISH" = 1 ]; then
   TOKEN="$(sed -n 's/^BLOB_READ_WRITE_TOKEN="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$ROOT/.env.local" 2>/dev/null)"
   [ -n "$TOKEN" ] || { echo "No BLOB_READ_WRITE_TOKEN in $ROOT/.env.local (run: vercel env pull)." >&2; exit 1; }
   put() { (cd /tmp && vercel blob put "$@" --rw-token "$TOKEN" --access public --non-interactive); }
-  put "$HERE/$DMG" --pathname "mac/$NAME.dmg" --content-type application/x-apple-diskimage
+  put "$HERE/$DMG" --pathname "mac/b$BUILD_NUMBER/$NAME.dmg" --content-type application/x-apple-diskimage
   put "$HERE/$OUT/appcast.xml" --pathname mac/appcast.xml --allow-overwrite true --cache-control-max-age 60 --content-type "application/xml; charset=utf-8"
   put "$HERE/$OUT/latest.json" --pathname mac/latest.json --allow-overwrite true --cache-control-max-age 60 --content-type application/json
   echo "✓ Live: https://taskeni.app/download (direct: https://taskeni.app/download/mac)"

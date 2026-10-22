@@ -9,7 +9,7 @@
 # Needs: Config/Team.xcconfig, Xcode signed in to the team (automatic signing creates the App IDs
 # and profiles), the app record for app.taskeni.ios in App Store Connect, and the App Store Connect
 # API key HS88CK5RQF in ~/.appstoreconnect/private_keys/ (validate/upload). The version is
-# MARKETING_VERSION in project.yml (or --version 1.1.0); the build number is the commit count.
+# ../VERSION (or --version 1.1.00); the hidden build number is the commit count.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -26,7 +26,10 @@ done
 KEY_ID="HS88CK5RQF"
 ISSUER="9479ebb4-e44a-45b4-bfef-e625408057ae"
 KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
-[ -n "$VERSION" ] || VERSION="$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([0-9.]*\)"\{0,1\}/\1/p' project.yml | head -1)"
+# One version for every platform, in ../VERSION (#.#.##; see scripts/version.mjs). The build
+# number is internal (Apple and Sparkle need one that only goes up) and is never shown.
+[ -n "$VERSION" ] || VERSION="$(tr -d '[:space:]' < ../VERSION)"
+echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]{2}$' || { echo "Version \"$VERSION\" isn't #.#.## (for example 1.0.00)." >&2; exit 1; }
 BUILD_NUMBER="$(git rev-list --count HEAD)"
 OUT="build/testflight"
 ARCHIVE="$OUT/Taskeni-iOS.xcarchive"
@@ -36,7 +39,7 @@ IPA="$OUT/Taskeni.ipa"
 [ -f "$KEY_PATH" ] || { echo "Missing $KEY_PATH." >&2; exit 1; }
 TEAM="$(sed -n 's/^TASKENI_TEAM *= *//p' Config/Team.xcconfig | tr -d '[:space:]')"
 
-echo "▸ Taskeni for iPhone and iPad $VERSION ($BUILD_NUMBER)"
+echo "▸ Taskeni for iPhone and iPad $VERSION"
 rm -rf "$OUT" && mkdir -p "$OUT"
 cat > "$OUT/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -71,7 +74,7 @@ xcrun altool --validate-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$IS
 if [ "$UPLOAD" = 1 ]; then
   echo "▸ Uploading…"
   xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
-  echo "✓ Uploaded $VERSION ($BUILD_NUMBER). It shows in App Store Connect › TestFlight after Apple processes it (usually 5–30 minutes)."
+  echo "✓ Uploaded $VERSION. It shows in App Store Connect › TestFlight after Apple processes it (usually 5–30 minutes)."
 else
-  echo "✓ $IPA ($VERSION, build $BUILD_NUMBER) — validated, not uploaded."
+  echo "✓ $IPA ($VERSION) — validated, not uploaded."
 fi

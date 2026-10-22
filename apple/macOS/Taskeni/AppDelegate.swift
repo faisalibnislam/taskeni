@@ -126,6 +126,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.activate()
     }
 
+    /// "Version 1.0.00", without the build number in brackets.
+    @objc func showAbout() {
+        NSApp.activate()
+        NSApp.orderFrontStandardAboutPanel(options: [.applicationVersion: BuildInfo.version, .version: ""])
+    }
+
     @objc func showSettings() {
         if settingsWindow == nil {
             let host = NSHostingController(rootView: SettingsView(model: model))

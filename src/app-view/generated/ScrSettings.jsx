@@ -416,6 +416,9 @@ export default function ScrSettings({ v }) {
                   </div>
                 ) : null}
                 <SettingsExtras v={v} />
+                <p style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", margin: "28px 0 8px", textAlign: "center" }}>
+                  Taskeni {process.env.NEXT_PUBLIC_TASKENI_VERSION}
+                </p>
               </div>
   );
 }

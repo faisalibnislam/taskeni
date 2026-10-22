@@ -19,7 +19,10 @@ export default function ChangelogPage() {
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 14 }}>
           {CHANGELOG.map((e) => (
             <li key={e.date + e.title} className="site-card" style={{ display: "grid", gridTemplateColumns: "140px minmax(0, 1fr)", gap: 20, padding: 26 }}>
-              <time dateTime={e.date} style={{ ...T.meta, paddingTop: 6 }}>{formatDate(e.date)}</time>
+              <div style={{ paddingTop: 6 }}>
+                <time dateTime={e.date} style={T.meta}>{formatDate(e.date)}</time>
+                {e.version ? <div style={{ ...T.meta, marginTop: 4 }}>Version {e.version}</div> : null}
+              </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {(e.tags ?? []).map((t) => <span key={t} style={{ padding: "2px 8px", borderRadius: 6, background: TAG_BG[t.toLowerCase()] ?? "#E3E7E4", font: "var(--weight-medium) 12px/1.5 var(--font-core)" }}>{t}</span>)}
