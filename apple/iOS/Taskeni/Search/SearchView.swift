@@ -31,7 +31,11 @@ struct SearchView: View {
                     Section {
                         ForEach(boards) { b in
                             Button { state.openBoard(b.id) } label: {
-                                Label(b.name, systemImage: b.private ? "lock.square" : "square.grid.2x2").foregroundStyle(Theme.ink)
+                                HStack(spacing: 12) {
+                                    BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 28)
+                                    Text(b.name).foregroundStyle(Theme.ink)
+                                    if b.private { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
+                                }
                             }
                         }
                     } header: { SectionLabel(title: "Boards", count: nil, color: Theme.ink3) }
