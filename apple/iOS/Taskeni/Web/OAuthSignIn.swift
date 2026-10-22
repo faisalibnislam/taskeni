@@ -57,7 +57,9 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
             if let window = waiting?.window { return window }
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             if let key = scenes.flatMap(\.windows).first(where: \.isKeyWindow) { return key }
-            return scenes.first.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: .zero)
+            // The sheet is started from a tap, so there is always a scene.
+            guard let scene = scenes.first else { preconditionFailure("No window scene for the sign-in sheet") }
+            return UIWindow(windowScene: scene)
         }
     }
 }

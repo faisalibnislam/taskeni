@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Builds the iPhone and iPad app for TestFlight: a Release archive signed by team 7K32QQ2FX8,
+# exported for App Store Connect (production push, App Group, widgets and share extension).
+#
+#   scripts/testflight-ios.sh            archive + export build/testflight/Taskeni.ipa, and validate it
+#                                        with App Store Connect (nothing is uploaded)
+#   scripts/testflight-ios.sh --upload   …then upload it; it appears in TestFlight after processing
+#
+# Needs: Config/Team.xcconfig, Xcode signed in to the team (automatic signing creates the App IDs
+# and profiles), the app record for app.taskeni.ios in App Store Connect, and the App Store Connect
+# API key HS88CK5RQF in ~/.appstoreconnect/private_keys/ (validate/upload). The version is
+# MARKETING_VERSION in project.yml (or --version 1.1.0); the build number is the commit count.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+UPLOAD=0; VERSION=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --upload) UPLOAD=1 ;;
+    --version) VERSION="$2"; shift ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+KEY_ID="HS88CK5RQF"
+ISSUER="9479ebb4-e44a-45b4-bfef-e625408057ae"
+KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
+[ -n "$VERSION" ] || VERSION="$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([0-9.]*\)"\{0,1\}/\1/p' project.yml | head -1)"
+BUILD_NUMBER="$(git rev-list --count HEAD)"
+OUT="build/testflight"
+ARCHIVE="$OUT/Taskeni-iOS.xcarchive"
+IPA="$OUT/Taskeni.ipa"
+
+[ -f Config/Team.xcconfig ] || { echo "Config/Team.xcconfig is missing." >&2; exit 1; }
+[ -f "$KEY_PATH" ] || { echo "Missing $KEY_PATH." >&2; exit 1; }
+TEAM="$(sed -n 's/^TASKENI_TEAM *= *//p' Config/Team.xcconfig | tr -d '[:space:]')"
+
+echo "▸ Taskeni for iPhone and iPad $VERSION ($BUILD_NUMBER)"
+rm -rf "$OUT" && mkdir -p "$OUT"
+cat > "$OUT/ExportOptions.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>teamID</key><string>${TEAM}</string>
+  <key>signingStyle</key><string>automatic</string>
+  <key>uploadSymbols</key><true/>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+</dict></plist>
+PLIST
+
+echo "▸ Archiving (Release)…"
+xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-iOS -configuration Release -derivedDataPath build/DerivedData \
+  -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" -allowProvisioningUpdates \
+  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" archive -quiet
+
+echo "▸ Exporting for App Store Connect…"
+xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$OUT" -exportOptionsPlist "$OUT/ExportOptions.plist" -allowProvisioningUpdates -quiet
+
+# Push from TestFlight and App Store builds needs the production APNs entitlement.
+APP_DIR="$(mktemp -d)"
+ditto -x -k "$IPA" "$APP_DIR"
+codesign -d --entitlements :- "$APP_DIR/Payload/Taskeni.app" 2>/dev/null | grep -A1 "aps-environment" | grep -q production \
+  || { echo "The exported app isn't signed for production push (aps-environment)." >&2; exit 1; }
+rm -rf "$APP_DIR"
+
+echo "▸ Validating with App Store Connect…"
+xcrun altool --validate-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+
+if [ "$UPLOAD" = 1 ]; then
+  echo "▸ Uploading…"
+  xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+  echo "✓ Uploaded $VERSION ($BUILD_NUMBER). It shows in App Store Connect › TestFlight after Apple processes it (usually 5–30 minutes)."
+else
+  echo "✓ $IPA ($VERSION, build $BUILD_NUMBER) — validated, not uploaded."
+fi
