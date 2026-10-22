@@ -48,7 +48,7 @@ export const listTokens = query({
     const rows = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(100);
     return rows
       .filter((r) => !r.revokedAt)
-      .map((r) => ({ id: r._id, name: r.name, wsId: r.wsId, scope: r.scope, prefix: r.prefix, createdAt: r.createdAt, lastUsedAt: r.lastUsedAt ?? null }));
+      .map((r) => ({ id: r._id, name: r.name, wsId: r.wsId, scope: r.scope, prefix: r.prefix, createdAt: r.createdAt, lastUsedAt: r.lastUsedAt ?? null, device: !!r.deviceId }));
   },
 });
 

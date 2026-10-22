@@ -186,6 +186,23 @@ struct BoardSettingsView: View {
                 } footer: {
                     Text(visibility == "private" ? "Only the people added (and workspace owners and admins) can see this board." : "Everyone in the workspace can see and work on this board.")
                 }
+                if !isGuest {
+                    Section {
+                        NavigationLink { BoardAutomationsView(boardId: boardId) } label: {
+                            SettingsLabel(title: "Automations", icon: "bolt.fill", tone: "yellow")
+                        }
+                        NavigationLink { BoardFormView(boardId: boardId) } label: {
+                            SettingsLabel(title: "Request form", icon: "tray.and.arrow.down.fill", tone: "blue")
+                        }
+                        if visibility != "private" {
+                            NavigationLink { BoardShareLinksView(boardId: boardId) } label: {
+                                SettingsLabel(title: "Share with clients", icon: "link", tone: "green")
+                            }
+                        }
+                    } footer: {
+                        Text("Rules that act on tasks for you, a form anyone can send requests through, and read-only links for people outside the workspace.")
+                    }
+                }
                 BoardLookPicker(color: $color, icon: $icon)
                 Section {
                     Button("Archive board") { confirmArchive = true }

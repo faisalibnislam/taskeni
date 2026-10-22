@@ -59,6 +59,8 @@ struct TaskeniCommands: Commands {
             Button("Inbox") { state.section = .inbox }.keyboardShortcut("2", modifiers: .command)
             Button("Search") { state.section = .search }.keyboardShortcut("f", modifiers: .command)
             Button("Boards") { state.section = .boards }.keyboardShortcut("3", modifiers: .command)
+            Button("Ask Keni AI") { state.showAssistant = true }.keyboardShortcut("k", modifiers: [.command, .shift])
+                .disabled(!state.isLinked)
             Divider()
             Button("Refresh") { Task { await state.refreshAll() } }.keyboardShortcut("r", modifiers: .command)
         }
@@ -106,6 +108,9 @@ struct MainShell: View {
             QuickAddView(state: state)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $state.showAssistant) {
+            NavigationStack { AssistantView(isSheet: true) }
         }
         .overlay(alignment: .top) { ToastHost(state: state) }
         .dropDestination(for: String.self) { items, _ in
@@ -265,6 +270,8 @@ struct Sidebar: View {
                     .tag(AppSection.inbox)
                 Label("Search", systemImage: "magnifyingglass").tag(AppSection.search)
                 Label("All boards", systemImage: "square.grid.2x2").tag(AppSection.boards)
+                Button { state.showAssistant = true } label: { Label("Keni AI", systemImage: "sparkles") }
+                    .foregroundStyle(Theme.ink)
             }
             Section("Boards") {
                 ForEach(boards) { b in

@@ -40,6 +40,8 @@ final class AppState {
     var quickAddBoardID: String?
     /// Settings as a sheet (iPhone and narrow iPad windows; the sidebar shows it as a section).
     var showSettings = false
+    /// The Keni AI assistant, as a sheet.
+    var showAssistant = false
     var toast: ToastMessage?
     /// True while the iPad sidebar layout is showing (boards are sidebar sections there).
     var usesSidebar = false
@@ -427,6 +429,8 @@ final class AppState {
 
     func open(_ url: URL) {
         if OAuthHandoff.isCallback(url) { OAuthSignIn.shared.handleCallback(url); return }
+        // Integration sign-ins (Slack) finish inside their system sheet; a stray copy is ignored.
+        if url.scheme == "taskeni", url.host == "integration-done" { return }
         if url.scheme == DeepLink.scheme, let link = DeepLink(url: url) {
             switch link {
             case .quickAdd: showQuickAdd = true

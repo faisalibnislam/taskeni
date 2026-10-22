@@ -44,14 +44,16 @@ export const status = query({
   },
 });
 
+/** `app: true` from the iPhone/iPad app: Slack's callback then ends on `taskeni://integration-done`
+ * (the system sign-in sheet closes on it) instead of the web app's settings page. */
 export const startInstall = mutation({
-  args: { wsId: v.string() },
-  handler: async (ctx, { wsId }) => {
+  args: { wsId: v.string(), app: v.optional(v.boolean()) },
+  handler: async (ctx, { wsId, app }) => {
     const me = await requireViewer(ctx);
     await requireRole(ctx, wsId, me.userId, ["owner", "admin"]);
     if (!env.SLACK_CLIENT_ID) throw new ConvexError("The Slack app isn't configured on this server yet.");
     const state = randomToken();
-    await ctx.db.insert("oauthStates", { state, kind: "slack", wsId, userId: me.userId, expiresAt: Date.now() + 10 * 60e3 });
+    await ctx.db.insert("oauthStates", { state, kind: app ? "slack-app" : "slack", wsId, userId: me.userId, expiresAt: Date.now() + 10 * 60e3 });
     const params = new URLSearchParams({ client_id: env.SLACK_CLIENT_ID, scope: SCOPES, redirect_uri: `${siteUrl()}/slack/oauth`, state });
     return { url: `https://slack.com/oauth/v2/authorize?${params}` };
   },
@@ -89,12 +91,17 @@ export const consumeState = internalMutation({
   args: { state: v.string() },
   handler: async (ctx, { state }) => {
     const row = await ctx.db.query("oauthStates").withIndex("by_state", (q) => q.eq("state", state)).unique();
-    if (!row) return null;
+    if (!row || (row.kind !== "slack" && row.kind !== "slack-app")) return null;
     await ctx.db.delete(row._id);
-    if (row.expiresAt < Date.now() || row.kind !== "slack") return null;
-    return { wsId: row.wsId, userId: row.userId };
+    return { wsId: row.wsId, userId: row.userId, app: row.kind === "slack-app", expired: row.expiresAt < Date.now() };
   },
 });
+
+/** Where the round trip ends: the web app's settings page, or the app's fixed callback address. */
+function slackResult(result: string, app: boolean) {
+  const to = app ? `taskeni://integration-done?kind=slack&result=${result}` : appUrl(`/settings/integrations?slack=${result}`);
+  return new Response(null, { status: 302, headers: { Location: to } });
+}
 
 export const saveInstall = internalMutation({
   args: { wsId: v.string(), userId: v.id("users"), secret: v.string(), config: v.any(), teamId: v.string() },
@@ -108,12 +115,13 @@ export const saveInstall = internalMutation({
 
 export const oauthCallback = httpAction(async (ctx, req) => {
   const url = new URL(req.url);
-  const back = (q: string) => Response.redirect(appUrl(`/settings/integrations?slack=${q}`), 302);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state") || "";
+  // The state row says where to send the person back (and is used up either way).
+  const who = state ? await ctx.runMutation(internal.slack.consumeState, { state }) : null;
+  const back = (q: string) => slackResult(q, !!who?.app);
   if (!code) return back("cancelled");
-  const who = await ctx.runMutation(internal.slack.consumeState, { state });
-  if (!who) return back("expired");
+  if (!who || who.expired) return back("expired");
   const res = await fetch("https://slack.com/api/oauth.v2.access", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },

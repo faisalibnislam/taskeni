@@ -68,6 +68,12 @@ struct SettingsView: View {
             } header: {
                 Text(account.workspace?.name ?? state.linkInfo?.workspaceName ?? "Workspace")
             }
+            Section {
+                NavigationLink { IntegrationsView() } label: { SettingsLabel(title: "Integrations", icon: "puzzlepiece.extension.fill", tone: "peach") }
+                NavigationLink { DevelopersView() } label: { SettingsLabel(title: "API and agents", icon: "chevron.left.forwardslash.chevron.right", tone: "lavender") }
+            } header: {
+                Text("Connected apps")
+            }
             Section("Quick add") {
                 Picker("Default board", selection: Binding(get: { state.defaultBoardID }, set: { state.defaultBoardID = $0 })) {
                     if state.boards.isEmpty { Text(state.prefs.defaultBoardName ?? "—").tag(state.defaultBoardID) }

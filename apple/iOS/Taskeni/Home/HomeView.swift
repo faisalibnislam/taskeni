@@ -43,6 +43,9 @@ struct HomeView: View {
         .navigationTitle(greeting)
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { state.showAssistant = true } label: { Label("Ask Keni AI", systemImage: "sparkles") }
+            }
             if showsAccountButton {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { state.showSettings = true } label: {

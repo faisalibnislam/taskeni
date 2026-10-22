@@ -34,7 +34,18 @@ public actor ConvexClient {
 
     static let keychainService = "app.taskeni.convex"
 
-    public init(server: ServerConfig, deviceToken: String, session: URLSession = TaskeniAPI.defaultSession) {
+    /// Like the REST session, but with room for slow actions (Keni AI answers can take a minute).
+    public static let defaultSession: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 120
+        c.timeoutIntervalForResource = 180
+        c.waitsForConnectivity = false
+        c.httpCookieStorage = nil
+        c.urlCache = nil
+        return URLSession(configuration: c)
+    }()
+
+    public init(server: ServerConfig, deviceToken: String, session: URLSession = ConvexClient.defaultSession) {
         cloudURL = Self.cloudURL(for: server.apiURL)
         self.deviceToken = deviceToken
         account = TokenStore.account(for: server.apiURL)
