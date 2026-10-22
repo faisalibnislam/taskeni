@@ -1,4 +1,5 @@
 import { httpRouter } from "convex/server";
+import { httpAction } from "./_generated/server";
 import { auth } from "./auth";
 import { mcp } from "./mcp";
 import { handle as restApi } from "./rest";
@@ -11,7 +12,32 @@ import { webhook as polarWebhook } from "./billing";
 
 const http = httpRouter();
 
-auth.addHttpRoutes(http);
+/*
+ * Convex Auth's routes, with one change: its OAuth cookies (state, PKCE verifier, nonce, where to
+ * return) are set SameSite=None; Secure; Partitioned, and Safari's engine (every iPhone and iPad
+ * sign-in, and Safari on the Mac) doesn't send a partitioned cookie on the redirect back from
+ * Google or Apple, so the backend asks for the token without its verifier and Google refuses.
+ * The routes are registered on a side router and copied here with "Partitioned" taken off their
+ * Set-Cookie headers (also on the ones that clear the cookies, so they still match).
+ */
+const authRoutes = httpRouter();
+auth.addHttpRoutes(authRoutes);
+type RawHandler = (ctx: unknown, request: Request) => Promise<Response>;
+for (const [path, method, handler] of authRoutes.getRoutes()) {
+  const inner = (handler as unknown as { _handler: RawHandler })._handler;
+  const wrapped = httpAction(async (ctx, request) => withoutPartitioned(await inner(ctx, request)));
+  if (path.endsWith("*")) http.route({ pathPrefix: path.slice(0, -1), method, handler: wrapped });
+  else http.route({ path, method, handler: wrapped });
+}
+
+function withoutPartitioned(res: Response): Response {
+  const cookies = res.headers.getSetCookie();
+  if (!cookies.some((c) => /;\s*partitioned/i.test(c))) return res;
+  const headers = new Headers(res.headers);
+  headers.delete("set-cookie");
+  for (const c of cookies) headers.append("set-cookie", c.replace(/;\s*partitioned/gi, ""));
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
 
 // MCP server (+ OAuth discovery and authorization routes) at /mcp.
 mcp.registerRoutes(http);
