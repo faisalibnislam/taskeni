@@ -169,6 +169,8 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
             Task { await TimerActivityController.shared.stop(taskKey: key) }
         case .badge(let count):
             Task { await AppBadge.set(count) }
+        case .appleSignIn(let nonce):
+            AppleSignIn.shared.start(nonce: nonce, in: webView.window) { [weak self] event in self?.send(event) }
         case .boards, .shell, .windowDrag, .titlebarDoubleClick:
             break // Mac window chrome; the web app only sends these in the Mac app.
         }

@@ -2,6 +2,10 @@ import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
 import { Email } from "@convex-dev/auth/providers/Email";
 import Google from "@auth/core/providers/google";
+import Apple from "@auth/core/providers/apple";
+import { customFetch } from "@auth/core";
+import { ConvexCredentials } from "@convex-dev/auth/providers/ConvexCredentials";
+import { createAccount } from "@convex-dev/auth/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { ConvexError } from "convex/values";
@@ -9,6 +13,7 @@ import { sendEmail, type EmailLogCtx } from "./lib/email";
 import { resetCodeEmail } from "./lib/emailTemplates";
 import { issueVerification } from "./emails";
 import { getFlags } from "./lib/settings";
+import { APPLE_ISSUER, appleClientSecret, appleEmailVerified, verifyAppleIdentityToken } from "./lib/apple";
 
 const RESET_MINUTES = 15;
 
@@ -61,12 +66,13 @@ async function endAllSessions(ctx: Ctx, userId: UserId) {
 }
 
 /**
- * Sign in with Google. A Google account whose email Google has confirmed joins the Taskeni account
- * with that email. If that account's email was never confirmed (someone could have signed up with
- * an address they don't own), Google's confirmation wins: the email is marked confirmed, the
- * password on it is removed (the owner can set one with "Forgot password") and its sessions end.
+ * Sign in with Google or Apple. An account whose email the provider has confirmed joins the Taskeni
+ * account with that email. If that account's email was never confirmed (someone could have signed
+ * up with an address they don't own), the provider's confirmation wins: the email is marked
+ * confirmed, the password on it is removed (the owner can set one with "Forgot password") and its
+ * sessions end. Apple's "Hide My Email" addresses are their own accounts.
  */
-async function upsertGoogleUser(ctx: Ctx, existingUserId: UserId | null, profile: Record<string, unknown>): Promise<UserId> {
+async function upsertOAuthUser(ctx: Ctx, existingUserId: UserId | null, profile: Record<string, unknown>, providerName: string): Promise<UserId> {
   const email = String(profile.email ?? "").trim().toLowerCase();
   const verified = profile.emailVerified === true;
   const name = typeof profile.name === "string" ? profile.name.trim() : "";
@@ -76,7 +82,7 @@ async function upsertGoogleUser(ctx: Ctx, existingUserId: UserId | null, profile
     if (user && verified && !user.emailVerificationTime) await ctx.db.patch(existingUserId, { emailVerificationTime: Date.now() });
     return existingUserId;
   }
-  if (!email) throw new ConvexError("Your Google account didn't share an email address, so Taskeni can't sign you in with it.");
+  if (!email) throw new ConvexError(`Your ${providerName} account didn't share an email address, so Taskeni can't sign you in with it.`);
   if (verified) {
     const matches = (await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).take(5)).filter((u) => !u.deleted);
     const match = matches.find((u) => u.emailVerificationTime) ?? matches[0];
@@ -124,6 +130,39 @@ async function upsertDefault(ctx: Ctx, args: { existingUserId: UserId | null; pr
   return userId;
 }
 
+/**
+ * Sign in with Apple on the website and the Mac app (AUTH_APPLE_ID is the Services ID). Apple's
+ * client secret is a JWT that expires, so the token request is signed as it goes out (Apple's own
+ * fetch, which patches its discovery document, does the rest).
+ */
+function apple() {
+  const provider = Apple({
+    clientSecret: "signed for each token request",
+    profile(p) {
+      const n = (p as { user?: { name?: { firstName?: string; lastName?: string } } }).user?.name;
+      const name = [n?.firstName, n?.lastName].filter(Boolean).join(" ").trim();
+      return {
+        id: p.sub,
+        ...(name ? { name } : {}),
+        email: String(p.email ?? "").trim().toLowerCase(),
+        emailVerified: appleEmailVerified(p.email_verified),
+      };
+    },
+  });
+  const fetches = provider as unknown as Record<symbol, typeof fetch>;
+  const appleFetch = fetches[customFetch];
+  fetches[customFetch] = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.origin === APPLE_ISSUER && url.pathname === "/auth/token" && init?.body) {
+      const body = new URLSearchParams(init.body as URLSearchParams | string);
+      body.set("client_secret", await appleClientSecret());
+      return appleFetch(input, { ...init, body });
+    }
+    return appleFetch(input, init);
+  };
+  return provider;
+}
+
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [
     // Sign in with Google (AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET on the deployment). Only the basic
@@ -137,6 +176,23 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
           image: p.picture,
           emailVerified: p.email_verified === true,
         };
+      },
+    }),
+    apple(),
+    // Sign in with Apple from the iPhone/iPad app's native sheet: the page sends the identity token
+    // Apple gave the app (and the nonce it was bound to); the account is the same "apple" one.
+    ConvexCredentials({
+      id: "apple-native",
+      authorize: async (params, ctx) => {
+        const claims = await verifyAppleIdentityToken(String(params.identityToken ?? ""), String(params.nonce ?? ""));
+        // Apple only shares the name the first time, with the app, not in the token.
+        const name = String(params.name ?? "").trim().slice(0, 120);
+        const { user } = await createAccount(ctx, {
+          provider: "apple",
+          account: { id: claims.sub },
+          profile: { email: String(claims.email ?? "").trim().toLowerCase(), emailVerified: appleEmailVerified(claims.email_verified), ...(name ? { name } : {}) },
+        });
+        return { userId: user._id };
       },
     }),
     Password({
@@ -170,7 +226,8 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       // Convex Auth types ctx loosely; it is this app's mutation context.
       const c = ctx as unknown as Ctx;
       const existing = args.existingUserId as UserId | null;
-      if (args.provider.id === "google") return upsertGoogleUser(c, existing, args.profile);
+      if (args.provider.id === "google") return upsertOAuthUser(c, existing, args.profile, "Google");
+      if (args.provider.id === "apple") return upsertOAuthUser(c, existing, args.profile, "Apple");
       return upsertDefault(c, { ...args, existingUserId: existing });
     },
   },

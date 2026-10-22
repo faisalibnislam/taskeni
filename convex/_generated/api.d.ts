@@ -34,6 +34,7 @@ import type * as inbound from "../inbound.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_accountDeletion from "../lib/accountDeletion.js";
 import type * as lib_admin from "../lib/admin.js";
+import type * as lib_apple from "../lib/apple.js";
 import type * as lib_assistant from "../lib/assistant.js";
 import type * as lib_assistantThreads from "../lib/assistantThreads.js";
 import type * as lib_automations from "../lib/automations.js";
@@ -108,6 +109,7 @@ declare const fullApi: ApiFromModules<{
   jobs: typeof jobs;
   "lib/accountDeletion": typeof lib_accountDeletion;
   "lib/admin": typeof lib_admin;
+  "lib/apple": typeof lib_apple;
   "lib/assistant": typeof lib_assistant;
   "lib/assistantThreads": typeof lib_assistantThreads;
   "lib/automations": typeof lib_automations;

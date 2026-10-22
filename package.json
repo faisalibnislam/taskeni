@@ -19,6 +19,7 @@
     "@convex-dev/rate-limiter": "^0.4.2",
     "@vercel/analytics": "2.0.1",
     "convex": "^1.46.0",
+    "jose": "^6.2.13",
     "next": "16.4.0",
     "otpauth": "^9.5.2",
     "qrcode": "^1.5.4",

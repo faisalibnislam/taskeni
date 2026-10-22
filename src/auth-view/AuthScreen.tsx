@@ -9,7 +9,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
 import AuthView from "./generated/AuthView";
 
@@ -35,24 +35,55 @@ function afterSignIn(): string {
   return "/home";
 }
 
-/** Apps that run "Continue with Google" outside their web view (Google refuses web views). */
-function shellOAuth(): boolean {
+/** What the app around this page can do (window.TaskeniNative.features). */
+function shellFeature(name: string): boolean {
   if (typeof window === "undefined") return false;
   const shell = (window as unknown as { TaskeniNative?: { features?: string[] } }).TaskeniNative;
-  return !!(shell && Array.isArray(shell.features) && shell.features.includes("oauth"));
+  return !!(shell && Array.isArray(shell.features) && shell.features.includes(name));
 }
 
+/** Apps that run Google and Apple sign-in outside their web view (Google refuses web views). */
+const shellOAuth = () => shellFeature("oauth");
+
 /**
- * Where Google sends the person back: this same page (an invite link keeps its token; ?start= is
- * dropped), where Convex Auth finishes the sign-in. The apps sign in in a browser, which lands on
- * /oauth/done and hands the code back to the app (taskeni://auth-callback).
+ * Where Google or Apple sends the person back: this same page (an invite link keeps its token;
+ * ?start= is dropped), where Convex Auth finishes the sign-in. The apps sign in in a browser, which
+ * lands on /oauth/done and hands the code back to the app (taskeni://auth-callback).
  */
-function googleRedirectTo(): string {
+function oauthRedirectTo(): string {
   const params = new URLSearchParams(window.location.search);
   params.delete("start");
   const q = params.toString();
   const here = window.location.pathname + (q ? "?" + q : "");
   return shellOAuth() ? "/oauth/done?path=" + encodeURIComponent(here) : here;
+}
+
+const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+
+/**
+ * Sign in with Apple in the iPhone and iPad app ("appleNative"): the app shows Apple's own sheet and
+ * hands back the identity token. This page makes a one-time nonce and the app asks Apple to put its
+ * SHA-256 in the token, so the backend can tell the token was made for this sign-in. Null when the
+ * person closes the sheet.
+ */
+async function nativeAppleCredential(): Promise<{ identityToken: string; nonce: string; name: string } | null> {
+  const nonce = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+  const hashed = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce)));
+  return new Promise((resolve) => {
+    const onEvent = (e: Event) => {
+      const d = ((e as CustomEvent).detail || {}) as { type?: string; identityToken?: unknown; name?: unknown; handled?: boolean };
+      if (d.type !== "appleCredential" && d.type !== "appleCancelled") return;
+      window.removeEventListener("taskeni-native", onEvent);
+      d.handled = true;
+      resolve(d.type === "appleCredential" && typeof d.identityToken === "string"
+        ? { identityToken: d.identityToken, nonce, name: typeof d.name === "string" ? d.name : "" }
+        : null);
+    };
+    window.addEventListener("taskeni-native", onEvent);
+    const bridge = (window as unknown as { webkit?: { messageHandlers?: { taskeni?: { postMessage(m: unknown): void } } } }).webkit?.messageHandlers?.taskeni;
+    if (bridge) bridge.postMessage({ type: "appleSignIn", nonce: hashed });
+    else { window.removeEventListener("taskeni-native", onEvent); resolve(null); }
+  });
 }
 
 function messageFor(err: unknown, step: Step): string {
@@ -118,19 +149,33 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
     if (!inviteToken || (invite !== undefined && !inviteOk)) router.replace(afterSignIn());
   }, [isAuthenticated, boot, inviteToken, inviteOk, invite, acceptInvitation, router]);
 
-  // ?start=google (the iPhone and iPad apps' "Continue with Google"): start it straight away, once.
-  // The address loses ?start= first, so coming back (or cancelling and reloading) doesn't repeat it.
-  const autoGoogle = useRef(false);
+  // Continue with Google or Apple. Resolves false when the person closes Apple's sheet in the app.
+  const signInWith = useCallback(async (provider: "google" | "apple"): Promise<boolean> => {
+    if (provider === "apple" && shellFeature("appleNative")) {
+      const credential = await nativeAppleCredential();
+      if (!credential) return false;
+      await signIn("apple-native", credential);
+      return true;
+    }
+    await signIn(provider, { redirectTo: oauthRedirectTo() });
+    return true;
+  }, [signIn]);
+
+  // ?start=google or ?start=apple (the iPhone and iPad apps' welcome buttons): start it straight
+  // away, once. The address loses ?start= first, so coming back (or cancelling and reloading)
+  // doesn't repeat it.
+  const autoStart = useRef(false);
   useEffect(() => {
-    if (autoGoogle.current || isLoading || isAuthenticated) return;
+    if (autoStart.current || isLoading || isAuthenticated) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("start") !== "google" || params.has("code")) return;
-    autoGoogle.current = true;
+    const provider = params.get("start");
+    if ((provider !== "google" && provider !== "apple") || params.has("code")) return;
+    autoStart.current = true;
     params.delete("start");
     const q = params.toString();
     window.history.replaceState(window.history.state, "", window.location.pathname + (q ? "?" + q : ""));
-    signIn("google", { redirectTo: googleRedirectTo() }).catch((err) => setError(messageFor(err, "signin")));
-  }, [isLoading, isAuthenticated, signIn]);
+    signInWith(provider).catch((err) => setError(messageFor(err, "signin")));
+  }, [isLoading, isAuthenticated, signInWith]);
 
   const v = useMemo(() => {
     const set = (key: keyof typeof form) => (e: { target: { value: string } }) => {
@@ -175,17 +220,20 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         .finally(() => setBusy(false));
     };
     const wsName = inviteOk ? invite!.workspaceName : null;
-    // Continue with Google (see googleRedirectTo). Apps that can't run it outside their web view
-    // keep email and password.
+    // Continue with Google or Apple (see oauthRedirectTo). Apps that can't run them outside their
+    // web view keep email and password.
     const inShell = typeof window !== "undefined" && !!(window as unknown as { TaskeniNative?: unknown }).TaskeniNative;
-    const continueWithGoogle = () => {
+    const continueWith = (provider: "google" | "apple") => () => {
       if (busy) return;
       setBusy(true);
       setError("");
-      signIn("google", { redirectTo: googleRedirectTo() })
+      signInWith(provider)
+        .then((started) => { if (!started) setBusy(false); })
         .catch((err) => { setError(messageFor(err, step)); setBusy(false); });
     };
-    const google = (note: string) => (inShell && !shellOAuth() ? undefined : { label: "Continue with Google", onClick: continueWithGoogle, disabled: busy, note });
+    const oauth = !inShell || shellOAuth();
+    const google = (note: string) => (oauth ? { label: "Continue with Google", onClick: continueWith("google"), disabled: busy, note } : undefined);
+    const apple = oauth ? { label: "Continue with Apple", onClick: continueWith("apple"), disabled: busy } : undefined;
     const V: Record<Step, Record<string, unknown>> = {
       signin: {
         title: wsName ? "Sign in to join " + wsName : "Sign in to Taskeni",
@@ -193,6 +241,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         fields: [F("auEmail", "Email", "email", "you@company.com"), F("auPw", "Password", "password", "Your password")],
         showForgot: true,
         google: google(""),
+        apple,
         submitLabel: busy ? "Signing in…" : "Sign in",
         altText: "New to Taskeni?", altLabel: "Create an account", onAlt: () => go("signup"),
       },
@@ -205,7 +254,8 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
           F("auPw", "Password", "password", "At least 8 characters", PASSWORD_RULE),
         ],
         showTerms: true,
-        google: google("By continuing with Google, you agree to the Terms of Service and Privacy Policy."),
+        google: google("By continuing with Google or Apple, you agree to the Terms of Service and Privacy Policy."),
+        apple,
         submitLabel: busy ? "Creating account…" : "Create account",
         altText: "Already have an account?", altLabel: "Sign in", onAlt: () => go("signin"),
       },
@@ -290,7 +340,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
       termsUrl: "#terms",
       privacyUrl: "#privacy",
       fullBtn: { style: { width: "100%", justifyContent: "center" }, disabled: busy },
-      auth: Object.assign({ showForgot: false, showTerms: false, google: undefined }, V[step], {
+      auth: Object.assign({ showForgot: false, showTerms: false, google: undefined, apple: undefined }, V[step], {
         termsOn,
         termsBg: termsOn ? "var(--text-primary)" : "var(--surface-default)",
         termsBorder: termsOn ? "var(--text-primary)" : "var(--border-strong)",
@@ -305,7 +355,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         },
       }),
     };
-  }, [form, step, busy, error, notice, cooldown, isLoading, invite, inviteOk, emailValue, inviteError, signIn, signOut, verifySecondStep]);
+  }, [form, step, busy, error, notice, cooldown, isLoading, invite, inviteOk, emailValue, inviteError, signIn, signInWith, signOut, verifySecondStep]);
 
   return <AuthView v={v} />;
 }

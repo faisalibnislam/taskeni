@@ -35,6 +35,11 @@ type Env = {
   readonly APNS_PRIVATE_KEY: string | undefined;
   readonly APNS_TEAM_ID: string | undefined;
   readonly APP_URL: string | undefined;
+  readonly AUTH_APPLE_BUNDLE_ID: string | undefined;
+  readonly AUTH_APPLE_ID: string | undefined;
+  readonly AUTH_APPLE_KEY_ID: string | undefined;
+  readonly AUTH_APPLE_PRIVATE_KEY: string | undefined;
+  readonly AUTH_APPLE_TEAM_ID: string | undefined;
   readonly EMAIL_DEV_LOG: string | undefined;
   readonly EMAIL_DEV_TO: string | undefined;
   readonly EMAIL_FROM: string | undefined;

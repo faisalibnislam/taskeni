@@ -7,7 +7,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Taskeni for Mac is available to download",
     tags: ["New"],
     body: `- **[Download Taskeni for Mac](/download).** Every board in its own window or tab, quick add from the menu bar (⌃⌥Space), today's tasks and the running timer in the menu bar, notifications with a badge on the Dock icon, the Share menu, and Shortcuts. It's signed and notarized by Apple, runs on Apple silicon and Intel Macs with macOS 15 Sequoia or later, and checks for updates by itself.
-- **Continue with Google** works in the Mac app (in your default browser) and in the coming iPhone and iPad app (in the system sign-in sheet).`,
+- **Continue with Apple** on the website, in the Mac app, and in the coming iPhone and iPad app (with Face ID, in Apple's own sheet). You can keep your email private with Hide My Email.
+- **Continue with Google** works in the Mac app (in your default browser) and in the coming iPhone and iPad app (in the system sign-in sheet), and no longer fails in Safari.`,
   },
   {
     date: "2026-10-17",

@@ -35,9 +35,10 @@ public enum NativeBridge {
             "deviceId": deviceId,
             "deviceName": deviceName,
             "linkedWorkspaceId": linkedWorkspaceId ?? NSNull(),
-            // What this shell can do for the web app. "oauth": the app runs "Continue with Google"
+            // What this shell can do for the web app. "oauth": the app runs Google and Apple sign-in
             // outside the web view (Google refuses sign-in there); see `OAuthHandoff`.
-            "features": ["oauth"],
+            // "appleNative" (iPhone/iPad): Sign in with Apple in the app's own sheet (`appleSignIn`).
+            "features": platform == .ios ? ["oauth", "appleNative"] : ["oauth"],
         ]
         let json = (try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
@@ -62,6 +63,10 @@ public enum NativeBridge {
         /// (a window with a visible tab bar, or before the web app supports the inset layout), and
         /// where the buttons end, in CSS px from the left (they don't scale with page zoom).
         case titlebar(inset: Bool, buttonsRight: Double? = nil)
+        /// iPhone/iPad: Apple's sheet finished; the page signs in with the identity token.
+        case appleCredential(identityToken: String, name: String)
+        /// iPhone/iPad: the person closed Apple's sheet (or it failed).
+        case appleCancelled
     }
 
     /// In-app navigation without a page load: the web app routes on popstate (controller `go`).
@@ -94,6 +99,8 @@ public enum NativeBridge {
         case .titlebar(let inset, let right):
             detail = ["type": "titlebar", "inset": inset]
             if let right, right.isFinite { detail["buttonsRight"] = (right * 10).rounded() / 10 }
+        case .appleCredential(let token, let name): detail = ["type": "appleCredential", "identityToken": token, "name": name]
+        case .appleCancelled: detail = ["type": "appleCancelled"]
         }
         return (try? JSONSerialization.data(withJSONObject: detail, options: [.sortedKeys]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
@@ -174,6 +181,9 @@ public enum BridgeMessage: Equatable, Sendable {
     case windowDrag
     /// Double click on a drag zone: do what System Settings says (zoom, minimise or nothing).
     case titlebarDoubleClick
+    /// iPhone/iPad: "Continue with Apple". `nonce` is the SHA-256 (hex) of the page's one-time nonce,
+    /// for Apple to put in the identity token.
+    case appleSignIn(nonce: String)
 
     /// Parses `WKScriptMessage.body` (an NSDictionary for a posted object, or a JSON string).
     public init?(body: Any) {
@@ -230,6 +240,9 @@ public enum BridgeMessage: Equatable, Sendable {
             self = .windowDrag
         case "titlebarDoubleClick":
             self = .titlebarDoubleClick
+        case "appleSignIn":
+            guard let nonce = str("nonce"), nonce.count == 64, nonce.allSatisfy(\.isHexDigit) else { return nil }
+            self = .appleSignIn(nonce: nonce)
         default:
             return nil
         }

@@ -109,8 +109,22 @@ backend's `/api/auth/signin/<provider>`, the app cancels it and opens `/oauth/st
 
 `/oauth/done` opens `taskeni://auth-callback?path=…&code=…`; the app loads that page (same origin
 only) with `?code=` into the web view that started it, which finishes with the verifier it kept, and
-the usual "link this device" prompt follows. The iOS welcome screen's **Continue with Google** opens
+the device then links by itself. The iOS welcome screen's **Continue with Google** opens
 `/signin?start=google`, which starts Google straight away.
+
+### Continue with Apple
+
+- **Mac** (and the website): the same browser hand-off as Google, through the Services ID
+  `app.taskeni.signin` (return URL `https://intent-heron-742.convex.site/api/auth/callback/apple`).
+  The backend signs Apple's client secret for each token request (`convex/lib/apple.ts`).
+- **iPhone/iPad** (`features` includes `appleNative`): the page makes a one-time nonce and posts
+  `{ type: "appleSignIn", nonce: <SHA-256 hex> }`; the app shows Apple's sheet
+  (`iOS/Taskeni/Web/AppleSignIn.swift`, entitlement `com.apple.developer.applesignin`) and answers
+  with the event `{ type: "appleCredential", identityToken, name }` or `{ type: "appleCancelled" }`.
+  The page signs in with `apple-native`, which checks the token against Apple's keys, the bundle id
+  and the nonce. Both ways use the same account (provider `apple`, Apple's `sub`).
+- Backend env: `AUTH_APPLE_ID`, `AUTH_APPLE_TEAM_ID`, `AUTH_APPLE_KEY_ID`, `AUTH_APPLE_PRIVATE_KEY`
+  (key body without the BEGIN/END lines), `AUTH_APPLE_BUNDLE_ID`.
 
 The token is never written to UserDefaults, files or logs; the API client redacts it from its
 descriptions. Bridge messages are accepted only from the main frame on the configured web app origin.

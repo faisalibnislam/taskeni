@@ -42,6 +42,14 @@ const app = defineApp({
     APNS_KEY_ID: v.optional(v.string()),
     APNS_TEAM_ID: v.optional(v.string()),
     APNS_PRIVATE_KEY: v.optional(v.string()),
+    // Sign in with Apple (convex/lib/apple.ts): the Services ID used by the website (AUTH_APPLE_ID,
+    // also read by Convex Auth), the team, the Sign in with Apple key (id and .p8 contents) that
+    // signs the client secret, and the iPhone/iPad app's bundle id that native identity tokens are for.
+    AUTH_APPLE_ID: v.optional(v.string()),
+    AUTH_APPLE_TEAM_ID: v.optional(v.string()),
+    AUTH_APPLE_KEY_ID: v.optional(v.string()),
+    AUTH_APPLE_PRIVATE_KEY: v.optional(v.string()),
+    AUTH_APPLE_BUNDLE_ID: v.optional(v.string()),
     // Web Push.
     VAPID_PUBLIC_KEY: v.optional(v.string()),
     VAPID_PRIVATE_KEY: v.optional(v.string()),

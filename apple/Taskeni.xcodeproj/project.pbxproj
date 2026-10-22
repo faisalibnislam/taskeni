@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		063B9565ECEAA4A6A3B4E2AE /* AppleSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F0CD59940E6FFE552C3D229 /* AppleSignIn.swift */; };
 		09D9C04560AF87DB9AF1ED6E /* TaskActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64040D07A4E214263B557AA9 /* TaskActions.swift */; };
 		09E23B24625C8F7843218BC4 /* BrowserDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C3D3146B6D6A0E7C65B600 /* BrowserDelegate.swift */; };
 		0C4BE96BDD5EFA3314342BC5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CC004F7FC18DF35ADF960F67 /* Assets.xcassets */; };
@@ -144,6 +145,7 @@
 		131A633556A903246B9C7483 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		1601023FB1909F114EC2719B /* WebBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebBridge.swift; sourceTree = "<group>"; };
 		168C80AC176BAC9B686423B7 /* TaskeniShare-iOS.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = "TaskeniShare-iOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		1F0CD59940E6FFE552C3D229 /* AppleSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignIn.swift; sourceTree = "<group>"; };
 		25AF74EC614FB91D8A08B9EA /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		26496E5ADE2065B4F16ADF6E /* TaskeniWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskeniWidgetsBundle.swift; sourceTree = "<group>"; };
 		274C1E9F93DA7E7BFA1B4E8C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -417,6 +419,7 @@
 		85FE86D37A234557660F3518 /* Web */ = {
 			isa = PBXGroup;
 			children = (
+				1F0CD59940E6FFE552C3D229 /* AppleSignIn.swift */,
 				51E7096FE36E0E91F4F4BA4A /* OAuthSignIn.swift */,
 				98B39D0775906E90AA30C510 /* WebController.swift */,
 				FB148FB73061DD2FC950A30D /* WebScreen.swift */,
@@ -864,6 +867,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				294AA3A36B229BEF75272979 /* AppState.swift in Sources */,
+				063B9565ECEAA4A6A3B4E2AE /* AppleSignIn.swift in Sources */,
 				0C66327198266EE115D5E15E /* BoardsView.swift in Sources */,
 				962032BB955F578D9502E06F /* Components.swift in Sources */,
 				229B0609639A317AA422C73E /* HomeView.swift in Sources */,
