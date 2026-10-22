@@ -18,11 +18,15 @@ struct TaskDetailView: View {
     @State private var sendingComment = false
     @State private var sheet: Sheet?
     @State private var safari: URL?
+    /// The checklist an item is being typed into ("" = a new first checklist).
+    @State private var addingItemTo: String?
+    @State private var newItem = ""
+    @FocusState private var itemFocused: Bool
     @FocusState private var titleFocused: Bool
     @FocusState private var commentFocused: Bool
 
     enum Sheet: String, Identifiable {
-        case due, people, labels, description
+        case due, start, people, labels, description
         var id: String { rawValue }
     }
 
@@ -61,6 +65,7 @@ struct TaskDetailView: View {
                 properties(d)
                 if !d.description.isEmpty || d.canEdit { descriptionCard(d) }
                 ForEach(d.checklists) { checklist($0, d) }
+                if d.checklists.isEmpty && d.canEdit { newChecklist(d) }
                 if !d.blockedBy.isEmpty { refs("Blocked by", icon: "hand.raised", d.blockedBy) }
                 if !d.subtasks.isEmpty { refs("Subtasks", icon: "list.bullet.indent", d.subtasks) }
                 if let p = d.parent { refs("Part of", icon: "arrow.up.left", [p]) }
@@ -151,6 +156,10 @@ struct TaskDetailView: View {
         VStack(spacing: 0) {
             propertyRow("Due", icon: "calendar", action: { sheet = .due }) {
                 if let due = d.dueDate { DueChip(due: due, time: d.dueTime, today: state.today, done: d.done) } else { placeholder("Add a date") }
+            }
+            Divider().overlay(Theme.line)
+            propertyRow("Start", icon: "calendar.badge.clock", action: { sheet = .start }) {
+                if let start = d.startDate { Text(DueText.label(start, today: state.today)).foregroundStyle(Theme.ink) } else { placeholder("Add a date") }
             }
             Divider().overlay(Theme.line)
             Menu {
@@ -282,9 +291,70 @@ struct TaskDetailView: View {
                 .disabled(!d.canEdit)
                 .accessibilityAddTraits(item.done ? .isSelected : [])
             }
+            if d.canEdit { addItemRow(checklist: c.id, d) }
         }
         .padding(16)
         .card()
+    }
+
+    @ViewBuilder
+    private func addItemRow(checklist id: String, _ d: TaskDetail) -> some View {
+        if addingItemTo == id {
+            HStack(spacing: 10) {
+                Image(systemName: "square").foregroundStyle(Theme.ink3)
+                TextField("New item", text: $newItem)
+                    .focused($itemFocused)
+                    .submitLabel(.done)
+                    .onSubmit { addItem(to: id.isEmpty ? nil : id, d) }
+            }
+        } else {
+            Button {
+                newItem = ""
+                addingItemTo = id
+                itemFocused = true
+            } label: {
+                Label("Add an item", systemImage: "plus").font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink2)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// A task without checklists: start one.
+    private func newChecklist(_ d: TaskDetail) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Checklist").font(.headline).foregroundStyle(Theme.ink)
+            addItemRow(checklist: "", d)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func addItem(to checklist: String?, _ d: TaskDetail) {
+        let text = newItem.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { addingItemTo = nil; return }
+        newItem = ""
+        // Show it at once; the reload brings its real id.
+        if var dd = detail {
+            let temp = TaskDetail.Checklist.Item(id: "pending-\(UUID().uuidString)", text: text, done: false)
+            if let checklist, let i = dd.checklists.firstIndex(where: { $0.id == checklist }) { dd.checklists[i].items.append(temp) }
+            else if dd.checklists.isEmpty { dd.checklists.append(TaskDetail.Checklist(id: "pending", title: "Checklist", items: [temp])) }
+            else { dd.checklists[0].items.append(temp) }
+            detail = dd
+        }
+        Haptics.tap()
+        itemFocused = true
+        Task {
+            do {
+                try await state.session.requireAPI().addChecklistItem(d.key, text: text, checklist: checklist)
+                if checklist == nil { addingItemTo = nil }
+                await load()
+            } catch {
+                Haptics.warning()
+                state.toast = ToastMessage(text: "Couldn't add the item. \(state.message(for: error))", isError: true)
+                await load()
+            }
+        }
     }
 
     private func refs(_ title: String, icon: String, _ items: [TaskDetail.Ref]) -> some View {
@@ -446,6 +516,13 @@ struct TaskDetailView: View {
                 var e = TaskEdit()
                 e.dueDate = date.map { .set($0) } ?? .clear
                 e.dueTime = time.map { .set($0) } ?? .clear
+                apply(e)
+            }
+            .presentationDetents([.large])
+        case .start:
+            DueDateSheet(due: d.startDate, time: nil, today: state.today, showsTime: false, title: "Start date") { date, _ in
+                var e = TaskEdit()
+                e.startDate = date.map { .set($0) } ?? .clear
                 apply(e)
             }
             .presentationDetents([.large])

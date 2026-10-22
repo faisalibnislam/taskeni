@@ -221,6 +221,11 @@ public struct BoardTask: Codable, Sendable, Equatable, Hashable, Identifiable {
     }
 }
 
+public struct ChecklistItemRef: Codable, Sendable, Equatable {
+    public var id: String
+    public var checklist: String
+}
+
 public struct ListRef: Codable, Sendable, Equatable {
     public var id: String
     public var name: String
@@ -287,10 +292,20 @@ public struct TaskDetail: Codable, Sendable, Equatable, Identifiable {
             public var id: String
             public var text: String
             public var done: Bool
+            public init(id: String, text: String, done: Bool) {
+                self.id = id
+                self.text = text
+                self.done = done
+            }
         }
         public var id: String
         public var title: String
         public var items: [Item]
+        public init(id: String, title: String, items: [Item]) {
+            self.id = id
+            self.title = title
+            self.items = items
+        }
     }
     public struct Ref: Codable, Sendable, Equatable, Identifiable, Hashable {
         public var id: String
@@ -442,6 +457,11 @@ extension Endpoint {
         return Endpoint(method: "POST", path: ["tasks", keyOrId, "move"], query: [], body: try JSONCoding.encoder.encode(Body(list: list, index: index)))
     }
 
+    public static func addChecklistItem(_ keyOrId: String, text: String, checklist: String?) throws -> Endpoint {
+        struct Body: Encodable { var text: String; var checklist: String? }
+        return Endpoint(method: "POST", path: ["tasks", keyOrId, "checklist-items"], query: [], body: try JSONCoding.encoder.encode(Body(text: text, checklist: checklist)))
+    }
+
     public static func addList(board: String, name: String) throws -> Endpoint {
         struct Body: Encodable { var name: String }
         return Endpoint(method: "POST", path: ["boards", board, "lists"], query: [], body: try JSONCoding.encoder.encode(Body(name: name)))
@@ -477,6 +497,10 @@ extension TaskeniAPI {
     public func boardDetail(_ board: String, tasks: Bool = false) async throws -> BoardDetail { try await send(.boardDetail(board, tasks: tasks)) }
     @discardableResult
     public func moveTask(_ keyOrId: String, list: String, index: Int?) async throws -> TaskSummary { try await send(try .moveTask(keyOrId, list: list, index: index)) }
+    @discardableResult
+    public func addChecklistItem(_ keyOrId: String, text: String, checklist: String? = nil) async throws -> ChecklistItemRef {
+        try await send(try .addChecklistItem(keyOrId, text: text, checklist: checklist))
+    }
     public func addList(board: String, name: String) async throws -> ListRef { try await send(try .addList(board: board, name: name)) }
     @discardableResult
     public func renameList(_ list: String, name: String) async throws -> ListRef { try await send(try .renameList(list, name: name)) }

@@ -31,6 +31,7 @@ import { limits } from "./lib/limits";
  *   GET    /api/v1/tasks/:task/detail        everything a task screen shows
  *   GET    /api/v1/boards/:board?tasks=1     …with every task on the board (the apps' board views)
  *   POST   /api/v1/tasks/:task/move          { list, index? }  move to a position in a list
+ *   POST   /api/v1/tasks/:task/checklist-items { text, checklist? }  add a checklist item
  *   POST   /api/v1/boards/:board/lists       { name }          add a list
  *   PATCH  /api/v1/lists/:list               { name }          rename a list
  *   POST   /api/v1/tasks/:task/checklist     { item, done }
@@ -172,6 +173,10 @@ export const handle = httpAction(async (ctx, req) => {
     }
     if (req.method === "GET" && a === "boards" && b && !c) {
       return json(await ctx.runQuery(internal.mobile.boardDetail, { ...app, board: b, now: Date.now(), includeTasks: url.searchParams.get("tasks") === "1" }));
+    }
+    if (req.method === "POST" && a === "tasks" && b && c === "checklist-items") {
+      const p = await body(req);
+      return json(await ctx.runMutation(internal.mobile.addChecklistItem, { ...app, task: b, checklist: str(p.checklist), text: str(p.text) ?? "" }), 201);
     }
     if (req.method === "POST" && a === "tasks" && b && c === "move") {
       const p = await body(req);

@@ -307,6 +307,31 @@ export const markRead = internalMutation({
   },
 });
 
+/** Adds an item to a checklist (by id; none = the first, created as "Checklist" if the task has none). */
+export const addChecklistItem = internalMutation({
+  args: { ...base, task: v.string(), checklist: v.optional(v.string()), text: v.string() },
+  handler: async (ctx, a) => {
+    const s = await scopeFor(ctx, a.userId, a.tokenWs);
+    const t = await findTask(ctx, s, a.task);
+    const text = a.text.trim().slice(0, 500);
+    if (!text) throw new ConvexError("Write the item first.");
+    const checklists = t.checklists.map((c) => ({ ...c, items: [...c.items] }));
+    let target = a.checklist ? checklists.find((c) => c.id === a.checklist) : checklists[0];
+    if (a.checklist && !target) throw new ConvexError("That checklist isn't on this task anymore.");
+    if (!target) {
+      target = { id: uid("cl"), title: "Checklist", items: [] };
+      checklists.push(target);
+    }
+    const item = { id: uid("ci"), text, done: false };
+    target.items.push(item);
+    await applyOps(ctx, await actorFor(ctx, a.userId), [
+      { c: "tasks", id: t.cid, op: "put", f: { checklists } },
+      { c: "activity", id: uid("a"), op: "put", f: { taskId: t.cid, text: `added "${text}" to ${target.title}` } },
+    ], { source: "app" });
+    return { id: item.id, checklist: target.id };
+  },
+});
+
 export const setChecklistItem = internalMutation({
   args: { ...base, task: v.string(), item: v.string(), done: v.boolean() },
   handler: async (ctx, a) => {

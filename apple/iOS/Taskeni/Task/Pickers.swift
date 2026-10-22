@@ -4,6 +4,9 @@ import TaskeniKit
 /// Due date with quick picks, a calendar, and an optional time.
 struct DueDateSheet: View {
     let today: String
+    /// Start dates have no time.
+    var showsTime = true
+    var title = "Due date"
     let onSave: (String?, String?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var date: Date
@@ -11,8 +14,10 @@ struct DueDateSheet: View {
     @State private var hasTime: Bool
     @State private var time: Date
 
-    init(due: String?, time: String?, today: String, onSave: @escaping (String?, String?) -> Void) {
+    init(due: String?, time: String?, today: String, showsTime: Bool = true, title: String = "Due date", onSave: @escaping (String?, String?) -> Void) {
         self.today = today
+        self.showsTime = showsTime
+        self.title = title
         self.onSave = onSave
         let start = DueText.date(due) ?? DueText.date(today) ?? Date()
         _date = State(initialValue: start)
@@ -46,19 +51,19 @@ struct DueDateSheet: View {
                     .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
                 }
                 Section {
-                    DatePicker("Due date", selection: Binding(get: { date }, set: { date = $0; hasDate = true }), displayedComponents: .date)
+                    DatePicker(title, selection: Binding(get: { date }, set: { date = $0; hasDate = true }), displayedComponents: .date)
                         .datePickerStyle(.graphical)
                         .environment(\.calendar, utc)
                         .environment(\.timeZone, TimeZone(identifier: "UTC")!)
                         .tint(Theme.ink)
-                    Toggle("Time", isOn: $hasTime.animation())
-                    if hasTime {
+                    if showsTime { Toggle("Time", isOn: $hasTime.animation()) }
+                    if showsTime && hasTime {
                         DatePicker("At", selection: $time, displayedComponents: .hourAndMinute)
                     }
                 }
                 if hasDate {
                     Section {
-                        Button("Remove due date", role: .destructive) {
+                        Button("Remove \(title.lowercased())", role: .destructive) {
                             onSave(nil, nil)
                             dismiss()
                         }
@@ -67,7 +72,7 @@ struct DueDateSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .navigationTitle("Due date")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -75,7 +80,7 @@ struct DueDateSheet: View {
                     Button("Save") {
                         let comps = Calendar.current.dateComponents([.hour, .minute], from: time)
                         let hhmm = String(format: "%02d:%02d", comps.hour ?? 9, comps.minute ?? 0)
-                        onSave(DueText.string(date), hasTime ? hhmm : nil)
+                        onSave(DueText.string(date), showsTime && hasTime ? hhmm : nil)
                         dismiss()
                     }
                     .fontWeight(.semibold)
