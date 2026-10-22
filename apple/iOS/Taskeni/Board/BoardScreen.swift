@@ -23,6 +23,8 @@ struct BoardScreen: View {
 
     var body: some View {
         content
+            // Every state (loading, error, the views) fills the screen from the top.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
@@ -263,55 +265,115 @@ struct BoardScreen: View {
     }
 }
 
-/// While a board loads: the shape of the chosen view, not a spinner.
+/// While a board loads: the shape of the chosen view with a soft shimmer, not a spinner.
 private struct BoardSkeleton: View {
     let view: BoardViewKind
 
     var body: some View {
         Group {
             if view == .board {
-                ScrollView(.horizontal) {
+                // Two lists, the second peeking in, like the real board.
+                GeometryReader { geo in
+                    let width = min(max(geo.size.width - 56, 260), 340)
                     HStack(alignment: .top, spacing: 12) {
-                        ForEach(0..<2, id: \.self) { _ in
-                            VStack(alignment: .leading, spacing: 8) {
-                                RoundedRectangle(cornerRadius: 6).fill(Theme.muted).frame(width: 110, height: 14).padding(8)
-                                ForEach(0..<3, id: \.self) { _ in
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        RoundedRectangle(cornerRadius: 5).fill(Theme.muted).frame(height: 12)
-                                        RoundedRectangle(cornerRadius: 5).fill(Theme.muted).frame(width: 140, height: 12)
-                                        HStack { RoundedRectangle(cornerRadius: 5).fill(Theme.muted).frame(width: 60, height: 10); Spacer(); Circle().fill(Theme.muted).frame(width: 22, height: 22) }
-                                    }
-                                    .padding(12)
-                                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                }
-                            }
-                            .padding(10)
-                            .frame(width: 300)
-                            .background(Theme.column, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        }
+                        column(width: width, cards: 3)
+                        column(width: width, cards: 2)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                 }
-                .scrollDisabled(true)
             } else {
-                List { ForEach(0..<8, id: \.self) { _ in SkeletonRow() } }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
+                VStack(spacing: 12) {
+                    ForEach(0..<2, id: \.self) { section in
+                        VStack(alignment: .leading, spacing: 0) {
+                            bar(width: 110, height: 12).padding(.bottom, 10).padding(.leading, 6)
+                            VStack(spacing: 0) {
+                                ForEach(0..<(section == 0 ? 3 : 2), id: \.self) { i in
+                                    row
+                                    if i < (section == 0 ? 2 : 1) { Divider().overlay(Theme.line).padding(.leading, 48) }
+                                }
+                            }
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .modifier(Shimmer())
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Loading the board")
+    }
+
+    private func column(width: CGFloat, cards: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                bar(width: 90, height: 12)
+                bar(width: 22, height: 12)
+                Spacer()
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 8)
+            ForEach(0..<cards, id: \.self) { i in
+                VStack(alignment: .leading, spacing: 10) {
+                    bar(width: i == 1 ? 150 : 200, height: 12)
+                    bar(width: 120, height: 12)
+                    HStack {
+                        bar(width: 56, height: 10)
+                        Spacer()
+                        Circle().fill(Theme.muted).frame(width: 22, height: 22)
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+        }
+        .padding(10)
+        .frame(width: width, alignment: .top)
+        .background(Theme.column, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var row: some View {
+        HStack(spacing: 12) {
+            Circle().strokeBorder(Theme.muted, lineWidth: 2).frame(width: 22, height: 22)
+            VStack(alignment: .leading, spacing: 8) {
+                bar(width: 190, height: 12)
+                bar(width: 90, height: 10)
+            }
+            Spacer()
+        }
+        .padding(14)
+    }
+
+    private func bar(width: CGFloat, height: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: height / 2, style: .continuous).fill(Theme.muted).frame(width: width, height: height)
     }
 }
 
-/// A slow pulse for placeholders.
+/// A soft light that sweeps across placeholders (still when Reduce Motion is on).
 struct Shimmer: ViewModifier {
-    @State private var on = false
+    @State private var phase: CGFloat = -1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func body(content: Content) -> some View {
         content
-            .opacity(on ? 0.55 : 1)
-            .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: on)
-            .onAppear { on = true }
+            .overlay {
+                if !reduceMotion {
+                    GeometryReader { geo in
+                        LinearGradient(colors: [.clear, Color.white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: geo.size.width * 0.6)
+                            .offset(x: phase * geo.size.width * 1.6)
+                            .blendMode(.plusLighter)
+                    }
+                    .mask(content)
+                    .allowsHitTesting(false)
+                }
+            }
+            .onAppear {
+                withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) { phase = 1 }
+            }
     }
 }

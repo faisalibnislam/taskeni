@@ -109,6 +109,10 @@ final class BoardStore {
     func load(quietly: Bool = false) async {
         guard let api = state.session.api() else { error = "This device isn't signed in."; return }
         if !quietly { loading = detail == nil }
+        #if DEBUG
+        // `--slow-load`: hold the first load so the loading state can be checked.
+        if detail == nil, ProcessInfo.processInfo.arguments.contains("--slow-load") { try? await Task.sleep(for: .seconds(6)) }
+        #endif
         do {
             let d = try await api.boardDetail(boardId, tasks: true)
             detail = d

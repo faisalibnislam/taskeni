@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var showAllLater = false
     @State private var notifStatus: UNAuthorizationStatus?
     @AppStorage("notifCardDismissed") private var notifCardDismissed = false
+    @Environment(\.horizontalSizeClass) private var hSize
 
     private var h: HomeData? { state.home }
 
@@ -46,10 +47,15 @@ struct HomeView: View {
             if showsAccountButton {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showSettings = true } label: {
-                        Avatar(name: h?.me.name ?? state.linkInfo?.userName ?? "You", color: h?.me.color ?? "teal", image: h?.me.avatar, size: 32)
+                        Avatar(name: h?.me.name ?? state.linkInfo?.userName ?? "You", color: h?.me.color ?? "teal", image: h?.me.avatar, size: 36)
+                            .overlay(Circle().strokeBorder(Theme.line, lineWidth: 1))
+                            .contentShape(Circle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Account and settings")
                 }
+                // The photo is its own round button, not inside the toolbar's glass pill.
+                .sharedBackgroundVisibility(.hidden)
             }
         }
         .sheet(isPresented: $showSettings) {
@@ -167,20 +173,31 @@ struct HomeView: View {
             } header: { SectionLabel(title: "Later and no date", count: h.counts.later, color: Theme.ink3) }
         }
         if !h.boards.isEmpty {
+            // A grid that fits the screen (two across on iPhone, more on iPad): nothing scrolls
+            // sideways or gets cut off at the section's edges.
+            let shown = Array(h.boards.prefix(hSize == .regular ? 8 : 6))
             Section {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(h.boards) { b in
-                            Button { state.openBoard(b.id) } label: { BoardGlanceCard(board: b) }
-                                .buttonStyle(.plain)
-                        }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 12)], alignment: .leading, spacing: 12) {
+                    ForEach(shown) { b in
+                        Button { state.openBoard(b.id) } label: { BoardGlanceCard(board: b) }
+                            .buttonStyle(PressableCardStyle())
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 4)
                 }
+                .padding(.vertical, 2)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
-            } header: { SectionLabel(title: "Your boards", count: nil, color: Theme.ink3) }
+            } header: {
+                HStack {
+                    SectionLabel(title: "Your boards", count: h.boards.count, color: Theme.ink3)
+                    Spacer()
+                    if h.boards.count > shown.count || !state.usesSidebar {
+                        Button("See all") { state.section = .boards }
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Theme.ink2)
+                            .textCase(nil)
+                    }
+                }
+            }
         }
     }
 
@@ -256,25 +273,56 @@ struct StatCard: View {
 struct BoardGlanceCard: View {
     let board: HomeData.BoardGlance
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                BoardTile(id: board.id, icon: board.icon, colorHex: board.colorHex, size: 30)
-                Spacer()
-                ProgressRing(value: board.progress, size: 32, line: 3.5)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                BoardTile(id: board.id, icon: board.icon, colorHex: board.colorHex, size: 34)
+                Spacer(minLength: 4)
+                if board.overdue > 0 {
+                    Text("\(board.overdue) late")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Theme.danger)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(Theme.danger.opacity(0.12)))
+                } else if board.private {
+                    Image(systemName: "lock.fill").font(.caption).foregroundStyle(Theme.ink3).accessibilityLabel("Private")
+                }
             }
-            HStack(spacing: 4) {
-                Text(board.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
-                if board.private { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(Theme.ink3) }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(board.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                Text(board.open == 1 ? "1 open task" : "\(board.open) open tasks")
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink3)
             }
-            Text(board.overdue > 0 ? "\(board.open) open · \(board.overdue) overdue" : "\(board.open) open")
-                .font(.caption)
-                .foregroundStyle(board.overdue > 0 ? Theme.danger : Theme.ink3)
+            // How much of the board's recent work is done.
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.muted)
+                    Capsule().fill(Theme.success).frame(width: max(board.progress > 0 ? 6 : 0, geo.size.width * board.progress))
+                }
+            }
+            .frame(height: 5)
+            .accessibilityHidden(true)
         }
         .padding(14)
-        .frame(width: 170, alignment: .leading)
-        .card()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: 18)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(board.name), \(board.open) open\(board.overdue > 0 ? ", \(board.overdue) overdue" : ""), \(Int((board.progress * 100).rounded()))% done")
         .accessibilityHint("Opens the board")
+    }
+}
+
+/// Cards that dip slightly when pressed.
+struct PressableCardStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.9 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
