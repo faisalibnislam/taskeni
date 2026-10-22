@@ -10,6 +10,7 @@ struct BoardScreen: View {
     @State private var addingList = false
     @State private var listName = ""
     @State private var searching = false
+    @State private var showSettings = false
     @FocusState private var searchFocused: Bool
 
     init(boardId: String, state: AppState) {
@@ -53,6 +54,12 @@ struct BoardScreen: View {
             // Back from a task, or after quick add: show what changed.
             .onChange(of: state.showQuickAdd) { _, shown in if !shown { Task { await store.load(quietly: true) } } }
             .onChange(of: state.boardsPath) { _, _ in Task { await store.load(quietly: true) } }
+            .onReceive(NotificationCenter.default.publisher(for: .taskeniBoardChanged)) { note in
+                if note.object as? String == boardId { Task { await store.load(quietly: true) } }
+            }
+            .sheet(isPresented: $showSettings) {
+                NavigationStack { BoardSettingsView(boardId: boardId) }
+            }
     }
 
     @ViewBuilder
@@ -100,7 +107,8 @@ struct BoardScreen: View {
                     state.toast = ToastMessage(text: "Link copied", icon: "link")
                 } label: { Label("Copy link", systemImage: "link") }
                 ShareLink(item: store.webURL) { Label("Share", systemImage: "square.and.arrow.up") }
-                Button { state.openFullWeb(store.webURL) } label: { Label("Board settings and automations", systemImage: "slider.horizontal.3") }
+                Divider()
+                Button { showSettings = true } label: { Label("Board settings", systemImage: "slider.horizontal.3") }
             } label: {
                 Label("More", systemImage: "ellipsis")
             }

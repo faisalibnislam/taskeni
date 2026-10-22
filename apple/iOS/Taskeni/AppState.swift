@@ -38,8 +38,8 @@ final class AppState {
     var quickAddDraft: String?
     /// Board to preselect in quick add (opened from a board screen).
     var quickAddBoardID: String?
-    var showFullWebApp = false
-    var fullWebURL: URL?
+    /// Settings as a sheet (iPhone and narrow iPad windows; the sidebar shows it as a section).
+    var showSettings = false
     var toast: ToastMessage?
     /// True while the iPad sidebar layout is showing (boards are sidebar sections there).
     var usesSidebar = false
@@ -441,20 +441,23 @@ final class AppState {
         if server.isAppOrigin(url) { openWebPath(url.path) } else { UIApplication.shared.open(url) }
     }
 
-    /// App paths: /b/<board>/t/<task> → task screen; /b/<board> → board; others → full web app.
+    /// App paths: /b/<board>/t/<task> → task screen; /b/<board> → board; settings, members and the
+    /// rest → their native screens.
     func openWebPath(_ path: String) {
         let parts = path.split(separator: "/").map(String.init)
         if parts.count >= 4, parts[0] == "b", parts[2] == "t" { openTask(parts[3]); return }
         if parts.count >= 2, parts[0] == "b" { openBoard(parts[1]); return }
-        if parts.first == "inbox" { section = .inbox; return }
-        if parts.isEmpty || parts.first == "home" || parts.first == "my" {
-            showQuickAdd = false
-            showFullWebApp = false
+        showQuickAdd = false
+        switch parts.first {
+        case "inbox": section = .inbox
+        case "search": section = .search
+        case "boards": section = .boards; boardsPath = []
+        case "settings", "members":
+            if usesSidebar { section = .settings } else { showSettings = true }
+        default:
             section = .home
             homePath = []
-            return
         }
-        openFullWeb(server.appURL(path: path))
     }
 
     func openTask(_ key: String) {
@@ -478,11 +481,6 @@ final class AppState {
             section = .boards
             boardsPath = [.board(id)]
         }
-    }
-
-    func openFullWeb(_ url: URL? = nil) {
-        fullWebURL = url ?? server.appURL
-        showFullWebApp = true
     }
 
     func taskURL(_ boardId: String, _ taskId: String) -> URL { server.taskURL(boardId: boardId, taskId: taskId) }

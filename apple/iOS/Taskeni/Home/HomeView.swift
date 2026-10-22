@@ -6,7 +6,6 @@ import UserNotifications
 struct HomeView: View {
     @Bindable var state: AppState
     var showsAccountButton = true
-    @State private var showSettings = false
     @State private var showAllLater = false
     @State private var notifStatus: UNAuthorizationStatus?
     @AppStorage("notifCardDismissed") private var notifCardDismissed = false
@@ -46,7 +45,7 @@ struct HomeView: View {
         .toolbar {
             if showsAccountButton {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: {
+                    Button { state.showSettings = true } label: {
                         Avatar(name: h?.me.name ?? state.linkInfo?.userName ?? "You", color: h?.me.color ?? "teal", image: h?.me.avatar, size: 36)
                             .overlay(Circle().strokeBorder(Theme.line, lineWidth: 1))
                             .contentShape(Circle())
@@ -58,7 +57,7 @@ struct HomeView: View {
                 .sharedBackgroundVisibility(.hidden)
             }
         }
-        .sheet(isPresented: $showSettings) {
+        .sheet(isPresented: $state.showSettings) {
             NavigationStack { SettingsView(state: state, isSheet: true) }
         }
         .task { if state.home == nil { await state.refreshHome() } }

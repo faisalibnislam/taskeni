@@ -489,7 +489,6 @@ struct TaskDetailView: View {
             if let d = detail {
                 Menu {
                     Button { state.openBoard(d.boardId) } label: { Label("Open on board", systemImage: "square.grid.2x2") }
-                    Button { state.openFullWeb(state.taskURL(d.boardId, d.id)) } label: { Label("Open in full web app", systemImage: "safari") }
                     if multipleWindows {
                         Button { openWindow(value: d.key) } label: { Label("Open in New Window", systemImage: "macwindow.badge.plus") }
                     }

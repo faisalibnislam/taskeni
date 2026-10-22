@@ -107,9 +107,6 @@ struct MainShell: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $state.showFullWebApp) {
-            FullWebAppSheet(state: state)
-        }
         .overlay(alignment: .top) { ToastHost(state: state) }
         .dropDestination(for: String.self) { items, _ in
             guard let text = items.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return false }
@@ -252,6 +249,7 @@ struct PadShell: View {
 
 struct Sidebar: View {
     @Bindable var state: AppState
+    @State private var boardSettings: BoardRef?
 
     private var boards: [HomeData.BoardGlance] {
         if let b = state.home?.boards, !b.isEmpty { return b }
@@ -280,9 +278,7 @@ struct Sidebar: View {
                         }
                     }
                     .tag(AppSection.board(b.id))
-                    .contextMenu {
-                        Button { state.openFullWeb(state.server.appURL(path: "/b/\(b.id)")) } label: { Label("Open in full web app", systemImage: "safari") }
-                    }
+                    .contextMenu { BoardMenu(boardId: b.id, starred: b.starred, state: state) { boardSettings = BoardRef(id: b.id) } }
                 }
             }
             Section {
@@ -298,6 +294,9 @@ struct Sidebar: View {
             }
         }
         .refreshable { await state.refreshAll() }
+        .sheet(item: $boardSettings) { ref in
+            NavigationStack { BoardSettingsView(boardId: ref.id) }
+        }
     }
 }
 

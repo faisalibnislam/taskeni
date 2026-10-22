@@ -2,15 +2,12 @@ import SwiftUI
 import TaskeniKit
 import WebKit
 
-/// The app's web views, created once and reused: one embedded view for boards (switching boards
-/// is an in-app navigation, not a page load), one for sign-in, one full web app for everything
-/// without a native screen. All share the same website data store, so one sign-in covers them.
+/// The app's one web view: signing in (Google and Apple go through the web app's sign-in page).
+/// Everything else is native.
 @MainActor
 final class WebHub {
     static let shared = WebHub()
-    private(set) lazy var boards = WebController(state: .shared, embed: true)
     private(set) lazy var auth = WebController(state: .shared, embed: true)
-    private(set) lazy var full = WebController(state: .shared, embed: false)
 }
 
 /// Hosts a WebController: progress bar, first-load placeholder, error banner, Safari and share sheets.
@@ -92,30 +89,4 @@ struct ShareSheet: UIViewControllerRepresentable {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
-}
-
-/// The full web app in a sheet: settings, members, automations, and anything else without a native screen.
-struct FullWebAppSheet: View {
-    @Bindable var state: AppState
-    @Environment(\.dismiss) private var dismiss
-    private var controller: WebController { WebHub.shared.full }
-
-    var body: some View {
-        NavigationStack {
-            WebContainer(controller: controller)
-                .ignoresSafeArea(.container, edges: .bottom)
-                .navigationTitle(controller.title.isEmpty ? "Taskeni" : controller.title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
-                    ToolbarItemGroup(placement: .primaryAction) {
-                        if controller.canGoBack {
-                            Button { controller.goBack() } label: { Label("Back", systemImage: "chevron.backward") }
-                        }
-                        Button { controller.reload() } label: { Label("Reload", systemImage: "arrow.clockwise") }
-                    }
-                }
-        }
-        .onAppear { controller.load(state.fullWebURL ?? state.server.appURL) }
-    }
 }
