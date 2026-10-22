@@ -1,3 +1,4 @@
+import QuickLook
 import SwiftUI
 import TaskeniKit
 
@@ -17,7 +18,9 @@ struct TaskDetailView: View {
     @State private var comment = ""
     @State private var sendingComment = false
     @State private var sheet: Sheet?
-    @State private var safari: URL?
+    /// A downloaded file shown in Quick Look.
+    @State private var preview: URL?
+    @State private var opening: String?
     /// The checklist an item is being typed into ("" = a new first checklist).
     @State private var addingItemTo: String?
     @State private var newItem = ""
@@ -51,7 +54,7 @@ struct TaskDetailView: View {
         .sheet(item: $sheet) { which in
             if let d = detail { sheetView(which, d) }
         }
-        .sheet(item: $safari) { SafariView(url: $0).ignoresSafeArea() }
+        .quickLookPreview($preview)
     }
 
     // MARK: content
@@ -379,18 +382,39 @@ struct TaskDetailView: View {
         .card()
     }
 
+    /// Downloads a file under its own name and shows it in Quick Look (share, save, markup from there).
+    private func open(_ url: URL, name: String, id: String) {
+        opening = id
+        Task {
+            defer { opening = nil }
+            do {
+                let (tmp, _) = try await URLSession.shared.download(from: url)
+                let dir = FileManager.default.temporaryDirectory.appendingPathComponent("Files/\(id)", isDirectory: true)
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                let safe = name.replacingOccurrences(of: "/", with: "-")
+                let dest = dir.appendingPathComponent(safe.isEmpty ? "file" : safe)
+                try? FileManager.default.removeItem(at: dest)
+                try FileManager.default.moveItem(at: tmp, to: dest)
+                preview = dest
+            } catch {
+                state.toast = ToastMessage(text: "Couldn't open \(name). Check your connection and try again.", isError: true)
+            }
+        }
+    }
+
     private func files(_ d: TaskDetail) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Files", systemImage: "paperclip").font(.headline).foregroundStyle(Theme.ink)
             ForEach(d.files) { f in
                 Button {
-                    if let s = f.url, let url = URL(string: s) { safari = url }
+                    if let s = f.url, let url = URL(string: s) { open(url, name: f.name, id: f.id) }
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: icon(for: f.mime)).foregroundStyle(Theme.ink2).frame(width: 22)
                         Text(f.name).foregroundStyle(Theme.ink).lineLimit(1)
                         Spacer()
-                        if let size = f.size { Text(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)).font(.caption).foregroundStyle(Theme.ink3) }
+                        if opening == f.id { ProgressView() }
+                        else if let size = f.size { Text(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)).font(.caption).foregroundStyle(Theme.ink3) }
                     }
                     .padding(.vertical, 4)
                 }
