@@ -31,6 +31,8 @@ const op = v.object({
     v.literal("activity"),
     v.literal("notifications"),
     v.literal("invitations"),
+    v.literal("categories"),
+    v.literal("stars"),
   ),
   id: v.string(),
   op: v.union(v.literal("put"), v.literal("del")),

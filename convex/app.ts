@@ -21,6 +21,7 @@ const MAX_LISTS = 3000;
 const MAX_TASKS = 8000;
 const MAX_THREAD_ROWS = 20000;
 const MAX_NOTIFICATIONS = 300;
+const MAX_CATEGORIES = 100;
 
 function strip<T extends { _id: unknown; _creationTime: number; cid: string }>(d: T) {
   const { _id, _creationTime, cid, ...rest } = d;
@@ -178,11 +179,29 @@ export const workspaceCore = query({
       // Invite links are only for the people who can manage invitations.
       return canManage ? out : { ...out, token: undefined };
     });
+    // Sidebar: the workspace's categories (everyone sees all of them; each person only sees the
+    // boards in them they can see) and the viewer's own starred boards, as { id: boardCid, order }.
+    const categories = (
+      await ctx.db
+        .query("boardCategories")
+        .withIndex("by_ws", (q) => q.eq("wsId", wsId))
+        .take(MAX_CATEGORIES)
+    ).map(strip);
+    const stars = (
+      await ctx.db
+        .query("boardStars")
+        .withIndex("by_user_and_ws", (q) => q.eq("userId", scope.viewer.userId).eq("wsId", wsId))
+        .take(MAX_BOARDS)
+    )
+      .filter((s) => scope.ids.has(s.boardId))
+      .map((s) => ({ id: s.boardId, order: s.order }));
     return {
       boards: scope.boards.map(strip),
       lists: lists.map(strip),
       series: series.map(strip),
       invitations,
+      categories,
+      stars,
     };
   },
 });

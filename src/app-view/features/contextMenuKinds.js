@@ -42,10 +42,28 @@ export const MENUS = {
     ].concat(app.ctxItems('board-settings:' + id) || []);
   },
 
-  /** A board anywhere it's listed: sidebar, All boards, Home, search. */
-  board: (app, id) => {
+  /** A board anywhere it's listed: sidebar, All boards, Home, search. In the sidebar the row says
+      which section it's in (Starred, a category, Boards), for Move up / Move down there. */
+  board: (app, id, ctx, el) => {
     const b = app.S.boards[id];
-    return b ? app.boardItemMenu(b) : null;
+    const section = el && el.getAttribute ? el.getAttribute('data-nav-section') : null;
+    return b ? app.boardItemMenu(b, { submenu: true, section: section || null }) : null;
+  },
+
+  /** A sidebar category's header. */
+  navcat: (app, id) => {
+    const c = (app.S.categories || {})[id];
+    return c ? app.categoryMenu(c) : null;
+  },
+
+  /** The Starred and Boards headers in the sidebar. */
+  navsec: (app, id) => {
+    const shut = !!(app.S.prefs.navCollapsed || {})[id];
+    return [
+      { label: shut ? 'Expand' : 'Collapse', icon: shut ? 'chevron-down' : 'chevron-up', onSelect: () => app.setNavCollapsed(id, !shut) },
+      app.canOrganise() ? { label: 'New category', icon: 'plus', onSelect: () => app.openNewCategory() } : null,
+      id === 'boards' ? { label: 'All boards', icon: 'layout-grid', onSelect: () => app.go('/boards') } : null,
+    ].filter(Boolean);
   },
 
   /** Sidebar destinations. */
@@ -59,6 +77,7 @@ export const MENUS = {
       { label: 'Copy link', icon: 'link', onSelect: () => copy(app, url, 'Link copied') },
       id === 'boards' ? { separator: true } : null,
       id === 'boards' ? { label: 'New board', icon: 'plus', onSelect: () => app.openNewBoard() } : null,
+      id === 'boards' && app.canOrganise() ? { label: 'New category', icon: 'folder', onSelect: () => app.openNewCategory() } : null,
       id === 'members' ? { separator: true } : null,
       id === 'members' ? { label: 'Invite people', icon: 'plus', onSelect: () => app.openInvite() } : null,
       id === 'inbox' ? { separator: true } : null,

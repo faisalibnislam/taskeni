@@ -3,6 +3,7 @@ import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { settledAtOf } from "./lib/settled";
 import { pickBoardColor } from "../src/shared/boardColors";
+import { canSeeBoardWith } from "../src/shared/core";
 
 /*
  * One-off data backfills. Run with `npx convex run migrations:<name>` after deploying; each
@@ -77,5 +78,37 @@ export const backfillBoardColors = internalMutation({
     }
     if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.backfillBoardColors, { cursor: page.continueCursor });
     return { colored, done: page.isDone };
+  },
+});
+
+/**
+ * Stars became personal (boardStars). A board that was starred for the whole workspace becomes
+ * starred for every member who can see it, once; then the old flag is cleared from every board
+ * (starred or not), so a rerun finds nothing to do and never re-stars a board someone unstarred.
+ *   npx convex run migrations:migrateBoardStars
+ */
+export const migrateBoardStars = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db.query("boards").paginate({ cursor: cursor ?? null, numItems: 50 });
+    let starred = 0;
+    let cleared = 0;
+    for (const b of page.page) {
+      if (b.starred === undefined) continue;
+      if (b.starred) {
+        const people = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", b.wsId)).take(2000);
+        for (const m of people) {
+          if (!canSeeBoardWith(b, m.role, m.userId)) continue;
+          const has = await ctx.db.query("boardStars").withIndex("by_user_and_board", (q) => q.eq("userId", m.userId).eq("boardId", b.cid)).unique();
+          if (has) continue;
+          await ctx.db.insert("boardStars", { wsId: b.wsId, userId: m.userId, boardId: b.cid, order: b.createdAt ?? b._creationTime });
+          starred += 1;
+        }
+      }
+      await ctx.db.patch(b._id, { starred: undefined });
+      cleared += 1;
+    }
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.migrateBoardStars, { cursor: page.continueCursor });
+    return { starred, cleared, done: page.isDone };
   },
 });

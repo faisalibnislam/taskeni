@@ -59,6 +59,18 @@ struct BridgeTests {
             ["id": "b_1", "name": "Design", "color": "#fec8c7"], ["id": "b_2", "name": "Ops", "color": "red"],
         ]] as [String: Any])
         #expect(colored == .boards(workspaceId: nil, [BoardRef(id: "b_1", name: "Design", colorHex: "#FEC8C7"), BoardRef(id: "b_2", name: "Ops")]))
+        let sectioned = BridgeMessage(body: ["type": "boards", "boards": [
+            ["id": "b_1", "name": "Design", "section": "Starred"], ["id": "b_2", "name": "Ops", "section": " Marketing "],
+            ["id": "b_1", "name": "Design", "section": "Marketing"], ["id": "b_3", "name": "Launch", "section": "Boards"],
+        ]] as [String: Any])
+        guard case .boards(_, let list)? = sectioned else { Issue.record("no boards"); return }
+        #expect(list.map(\.section) == ["Starred", "Marketing", "Marketing", "Boards"])
+        #expect(BoardRef.grouped(list).map(\.title) == ["Starred", "Marketing", "Boards"])
+        #expect(BoardRef.grouped(list)[1].boards.map(\.id) == ["b_2", "b_1"])
+        // One section (or none) needs no headers.
+        #expect(BoardRef.grouped([BoardRef(id: "a", name: "A", section: "Boards"), BoardRef(id: "b", name: "B", section: "Boards")]).map(\.title) == [nil])
+        #expect(BoardRef.grouped([BoardRef(id: "a", name: "A")]).count == 1)
+        #expect(BoardRef.grouped([]).isEmpty)
         #expect(BridgeMessage(body: ["type": "shell", "version": NSNumber(value: 1)] as [String: Any]) == .shell(version: 1))
         #expect(BridgeMessage(body: ["type": "shell"]) == .shell(version: 1))
         #expect(BridgeMessage(body: #"{"type":"windowDrag"}"#) == .windowDrag)

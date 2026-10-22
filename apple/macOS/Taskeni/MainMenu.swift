@@ -114,8 +114,8 @@ enum MainMenu {
         return main
     }
 
-    /// Go menu: every board in the front window's workspace after the fixed items, the first nine
-    /// on ⌥⌘1–9.
+    /// Go menu: every board in the front window's workspace after the fixed items, grouped like the
+    /// sidebar (Starred, categories, Boards) when the page sends sections, the first nine on ⌥⌘1–9.
     static func setBoards(_ boards: [BoardRef]) {
         guard let go = goMenu else { return }
         while let last = go.items.last, last.tag == boardsTag { go.removeItem(last) }
@@ -123,12 +123,21 @@ enum MainMenu {
         let sep = NSMenuItem.separator()
         sep.tag = boardsTag
         go.addItem(sep)
-        for (i, b) in boards.enumerated() {
-            let it = item(b.name, #selector(MainWindowController.openBoard(_:)), i < 9 ? String(i + 1) : "", [.command, .option])
-            it.representedObject = b.id
-            it.tag = boardsTag
-            it.image = boardSwatch(b.colorHex)
-            go.addItem(it)
+        var i = 0
+        for run in BoardRef.grouped(boards) {
+            if let title = run.title {
+                let header = NSMenuItem.sectionHeader(title: title)
+                header.tag = boardsTag
+                go.addItem(header)
+            }
+            for b in run.boards {
+                let it = item(b.name, #selector(MainWindowController.openBoard(_:)), i < 9 ? String(i + 1) : "", [.command, .option])
+                it.representedObject = b.id
+                it.tag = boardsTag
+                it.image = boardSwatch(b.colorHex)
+                go.addItem(it)
+                i += 1
+            }
         }
     }
 

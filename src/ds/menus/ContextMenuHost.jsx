@@ -180,6 +180,12 @@ export function ContextMenuHost({ fallback = false, find = findCtx, skip = null,
       if (!groups.length) groups.push((pg && pg(e)) || [], browserItems(say));
       const items = joinGroups(groups);
       if (!items.length) return;
+      // From the keyboard (Shift+F10, the Menu key) there's no pointer: open at the focused element.
+      if (!e.clientX && !e.clientY) {
+        const r = (owner || t).getBoundingClientRect();
+        setMenu({ x: r.left + 12, y: r.bottom, items });
+        return;
+      }
       setMenu({ x: e.clientX, y: e.clientY, items });
     };
     document.addEventListener('contextmenu', onMenu);

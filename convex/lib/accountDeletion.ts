@@ -1,6 +1,6 @@
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { deleteWorkspace } from "./service";
+import { deleteWorkspace, dropStars } from "./service";
 import { scheduleSeatSync } from "./billing";
 import { purgeAssistant } from "./assistantThreads";
 
@@ -65,8 +65,9 @@ export async function eraseAccount(ctx: MutationCtx, userId: Id<"users">) {
       }
     }
   }
-  // Keni AI chats, in every workspace.
+  // Keni AI chats and starred boards, in every workspace.
   await purgeAssistant(ctx, { userId });
+  await dropStars(ctx, userId);
   const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", userId)).take(4000);
   for (const n of notes) await ctx.db.delete(n._id);
   // API and device tokens, browser push, and Apple push registrations.

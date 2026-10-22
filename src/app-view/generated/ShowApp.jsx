@@ -27,7 +27,7 @@ export default function ShowApp({ v }) {
             <div className="tk-sidebar" style={{ height: "auto", maxHeight: "100%", minHeight: "0", width: v.app?.railWidth, display: "flex", flexDirection: "column", borderRadius: "var(--radius-3xl)", boxShadow: "var(--shadow-card)", overflow: "hidden", background: "var(--surface-default)" }}>
               {/* Mac app only (src/styles/mac-shell.css): the window buttons' strip, drags the window. */}
               <div className="tk-mac-titlebar-space" data-tk-drag="" aria-hidden="true" />
-              <DS.SideNav sections={v.app?.navSections} active={v.app?.navActive} collapsed={v.app?.collapsed} onSelect={v.app?.onNav} brand={v.app?.brand} footer={v.app?.navFooter} {...v.app?.navProps} />
+              <DS.SideNav sections={v.app?.navSections} active={v.app?.navActive} collapsed={v.app?.collapsed} onSelect={v.app?.onNav} onMoveItem={v.app?.onNavMove} onMoveSection={v.app?.onNavMoveSection} brand={v.app?.brand} footer={v.app?.navFooter} {...v.app?.navProps} />
             </div>
           </div>
         ) : null}

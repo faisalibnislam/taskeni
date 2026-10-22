@@ -36,10 +36,17 @@ export const listBoards = internalQuery({
       if (w) workspaces.push({ id: w.cid, name: w.name, role: m.role });
     }
     const s = await scope(ctx, userId, workspace, tokenWs);
+    // The sidebar's grouping: the workspace category a board is in, and whether I starred it.
+    const categories = new Map((await ctx.db.query("boardCategories").withIndex("by_ws", (q) => q.eq("wsId", s.wsId)).take(100)).map((c) => [c.cid, c.name]));
+    const stars = new Set((await ctx.db.query("boardStars").withIndex("by_user_and_ws", (q) => q.eq("userId", userId).eq("wsId", s.wsId)).take(500)).map((r) => r.boardId));
     const boards = [];
     for (const b of s.boards.values()) {
       if (b.archived) continue;
-      boards.push({ id: b.cid, name: b.name, icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, private: b.visibility === "private", lists: (await listsOf(ctx, b)).map((l) => ({ id: l.cid, name: l.name })) });
+      boards.push({
+        id: b.cid, name: b.name, icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, private: b.visibility === "private",
+        category: (b.categoryId && categories.get(b.categoryId)) || null, starred: stars.has(b.cid),
+        lists: (await listsOf(ctx, b)).map((l) => ({ id: l.cid, name: l.name })),
+      });
     }
     return { workspace: { id: s.wsId, name: s.ws.name }, workspaces, boards };
   },

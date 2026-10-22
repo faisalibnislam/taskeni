@@ -258,7 +258,11 @@ export const createFromSlack = internalMutation({
     const cfg = integ.config as SlackConfig;
     const boards = await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", integ.wsId)).take(500);
     const visible = boards.filter((b) => !b.archived && canSeeBoardWith(b, member.role as Role, user._id));
-    const board = visible.find((b) => b.cid === cfg.defaultBoardId) ?? visible.find((b) => b.starred) ?? visible[0];
+    // No default board picked: this person's first starred board, else the first one.
+    const firstStar = (await ctx.db.query("boardStars").withIndex("by_user_and_ws", (q) => q.eq("userId", user._id).eq("wsId", integ.wsId)).take(500))
+      .filter((r) => visible.some((b) => b.cid === r.boardId))
+      .sort((x, y) => x.order - y.order)[0];
+    const board = visible.find((b) => b.cid === cfg.defaultBoardId) ?? visible.find((b) => b.cid === firstStar?.boardId) ?? visible[0];
     if (!board || !board.listOrder.length) return { error: "There's no board to add the task to. Pick one in Taskeni → Settings → Integrations." };
     const firstLine = text.split("\n").find((l) => l.trim()) ?? "Task from Slack";
     const title = firstLine.replace(/<[^>|]+\|([^>]+)>/g, "$1").replace(/[<>]/g, "").slice(0, 200);

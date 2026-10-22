@@ -236,10 +236,16 @@ export default defineSchema({
     visibility: v.string(), // workspace | private
     creatorId: v.optional(v.string()),
     memberIds: v.array(v.string()),
+    // Legacy workspace-wide star, replaced by per-person stars (boardStars) and cleared by
+    // migrations:migrateBoardStars. Nothing writes it any more.
     starred: v.optional(v.boolean()),
     archived: v.optional(v.boolean()),
     icon: v.optional(v.string()),
     color: v.optional(boardColor),
+    // Sidebar: the workspace category (boardCategories cid) the board sits in, or none (the
+    // "Boards" section), and its position there. Shared by everyone in the workspace.
+    categoryId: v.optional(v.union(v.string(), v.null())),
+    sidebarOrder: v.optional(v.union(v.number(), v.null())),
     labels: v.array(label),
     completionListId: v.optional(v.union(v.string(), v.null())),
     listOrder: v.array(v.string()),
@@ -251,7 +257,34 @@ export default defineSchema({
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])
-    .index("by_inbound", ["inboundToken"]),
+    .index("by_inbound", ["inboundToken"])
+    .index("by_category", ["categoryId"]),
+
+  /* Sidebar categories: named groups of boards, shared with the whole workspace. A board sits in
+     at most one (boards.categoryId). Members and admins manage them; guests only see them. */
+  boardCategories: defineTable({
+    cid: v.string(),
+    wsId: v.string(),
+    name: v.string(),
+    order: v.number(),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_cid", ["cid"])
+    .index("by_ws", ["wsId"]),
+
+  /* Starred boards: personal shortcuts at the top of the sidebar, one row per person and board,
+     in that person's own order. A starred board still shows in its category or in Boards. */
+  boardStars: defineTable({
+    wsId: v.string(),
+    userId: v.id("users"),
+    boardId: v.string(),
+    order: v.number(),
+  })
+    .index("by_user_and_ws", ["userId", "wsId"])
+    .index("by_user_and_board", ["userId", "boardId"])
+    .index("by_board", ["boardId"])
+    .index("by_ws", ["wsId"]),
 
   lists: defineTable({
     cid: v.string(),

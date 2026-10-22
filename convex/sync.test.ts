@@ -223,3 +223,125 @@ describe("board colours", () => {
     expect(core?.boards[0]).toMatchObject({ id: "b_a", color: "lilac" });
   });
 });
+
+describe("sidebar: categories and stars", () => {
+  const board = (id: string, extra: Record<string, unknown> = {}): Op => ({
+    c: "boards", id, op: "put", f: { wsId: "ws_a", name: "Board " + id, visibility: "workspace", labels: [], listOrder: [], ...extra },
+  });
+  const category = (id: string, name: string, order?: number): Op => ({ c: "categories", id, op: "put", f: { wsId: "ws_a", name, ...(order != null ? { order } : {}) } });
+
+  test("members manage categories; guests see them but can't change them or move boards", async () => {
+    const { t, owner } = await setup();
+    const member = await person(t, "Priya");
+    const guest = await person(t, "Gus");
+    await addMember(t, member.userId);
+    await addMember(t, guest.userId, "guest");
+    await apply(member, [category("cat_1", "Marketing")]);
+    await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { memberIds: [owner.userId, guest.userId] } }]);
+    const seen = await guest.as.query(api.app.workspaceCore, { wsId: "ws_a" });
+    expect(seen?.categories.map((c) => c.name)).toEqual(["Marketing"]);
+    await expect(apply(guest, [category("cat_2", "Mine")])).rejects.toThrow(/Guests/);
+    await expect(apply(guest, [{ c: "categories", id: "cat_1", op: "put", f: { name: "Renamed" } }])).rejects.toThrow(/Guests/);
+    await expect(apply(guest, [{ c: "categories", id: "cat_1", op: "del" }])).rejects.toThrow(/Guests/);
+    await expect(apply(guest, [{ c: "boards", id: "b_a", op: "put", f: { categoryId: "cat_1" } }])).rejects.toThrow(/Guests/);
+    await expect(apply(guest, [{ c: "boards", id: "b_a", op: "put", f: { sidebarOrder: 5 } }])).rejects.toThrow(/Guests/);
+    // …but a guest can star a board they're on.
+    await apply(guest, [{ c: "stars", id: "b_a", op: "put", f: { order: 1 } }]);
+    expect((await guest.as.query(api.app.workspaceCore, { wsId: "ws_a" }))?.stars).toEqual([{ id: "b_a", order: 1 }]);
+    const cats = await t.run((ctx) => ctx.db.query("boardCategories").collect());
+    expect(cats.map((c) => [c.name, c.createdBy])).toEqual([["Marketing", member.userId]]);
+  });
+
+  test("a board goes into one category, and only one that exists in its workspace", async () => {
+    const { t, owner } = await setup();
+    await apply(owner, [category("cat_1", "Marketing"), { c: "boards", id: "b_a", op: "put", f: { categoryId: "cat_1", sidebarOrder: 1024 } }]);
+    const core = await owner.as.query(api.app.workspaceCore, { wsId: "ws_a" });
+    expect(core?.boards[0]).toMatchObject({ id: "b_a", categoryId: "cat_1", sidebarOrder: 1024 });
+    await expect(apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { categoryId: "cat_nope" } }])).rejects.toThrow(/category/);
+    // Another workspace's category is refused too.
+    await t.run((ctx) => ctx.db.insert("boardCategories", { cid: "cat_other", wsId: "ws_b", name: "Theirs", order: 1, createdBy: "x", createdAt: 0 }));
+    await expect(apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { categoryId: "cat_other" } }])).rejects.toThrow(/category/);
+    await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { categoryId: null } }]);
+    expect((await t.run((ctx) => ctx.db.query("boards").collect()))[0].categoryId).toBeNull();
+  });
+
+  test("deleting a category returns its boards to Boards, private ones included", async () => {
+    const { t, owner } = await setup();
+    const member = await person(t, "Priya");
+    await addMember(t, member.userId);
+    await apply(owner, [
+      category("cat_1", "Hiring"),
+      board("b_secret", { visibility: "private", memberIds: [owner.userId], categoryId: "cat_1" }),
+      { c: "boards", id: "b_a", op: "put", f: { categoryId: "cat_1" } },
+    ]);
+    // The member can't see b_secret, but deleting the category still frees it.
+    await apply(member, [{ c: "categories", id: "cat_1", op: "del" }]);
+    const rows = await t.run((ctx) => ctx.db.query("boards").collect());
+    expect(rows.map((b) => [b.cid, b.categoryId])).toEqual([["b_a", null], ["b_secret", null]]);
+    expect(await t.run((ctx) => ctx.db.query("boardCategories").collect())).toHaveLength(0);
+  });
+
+  test("stars are per person, need access to the board, and keep their order", async () => {
+    const { t, owner } = await setup();
+    const member = await person(t, "Priya");
+    await addMember(t, member.userId);
+    await apply(owner, [board("b_b"), board("b_secret", { visibility: "private", memberIds: [owner.userId] })]);
+    await apply(owner, [{ c: "stars", id: "b_b", op: "put", f: { order: 2048 } }, { c: "stars", id: "b_a", op: "put", f: { order: 1024 } }]);
+    await apply(member, [{ c: "stars", id: "b_b", op: "put", f: { order: 5 } }]);
+    await expect(apply(member, [{ c: "stars", id: "b_secret", op: "put", f: { order: 1 } }])).rejects.toThrow(/access/);
+    const mine = (await owner.as.query(api.app.workspaceCore, { wsId: "ws_a" }))?.stars;
+    const theirs = (await member.as.query(api.app.workspaceCore, { wsId: "ws_a" }))?.stars;
+    expect(mine?.slice().sort((x, y) => x.order - y.order)).toEqual([{ id: "b_a", order: 1024 }, { id: "b_b", order: 2048 }]);
+    expect(theirs).toEqual([{ id: "b_b", order: 5 }]);
+    // Re-ordering is an update, unstarring removes only my row.
+    await apply(owner, [{ c: "stars", id: "b_a", op: "put", f: { order: 4096 } }, { c: "stars", id: "b_b", op: "del" }]);
+    expect((await owner.as.query(api.app.workspaceCore, { wsId: "ws_a" }))?.stars).toEqual([{ id: "b_a", order: 4096 }]);
+    expect((await member.as.query(api.app.workspaceCore, { wsId: "ws_a" }))?.stars).toEqual([{ id: "b_b", order: 5 }]);
+  });
+
+  test("category order and board order persist", async () => {
+    const { owner } = await setup();
+    await apply(owner, [category("cat_1", "One", 1024), category("cat_2", "Two", 2048), board("b_b", { sidebarOrder: 1024 })]);
+    await apply(owner, [{ c: "categories", id: "cat_2", op: "put", f: { order: 512 } }, { c: "boards", id: "b_a", op: "put", f: { sidebarOrder: 512 } }]);
+    const core = await owner.as.query(api.app.workspaceCore, { wsId: "ws_a" });
+    expect(core?.categories.slice().sort((x, y) => x.order - y.order).map((c) => c.name)).toEqual(["Two", "One"]);
+    expect(Object.fromEntries((core?.boards ?? []).map((b) => [b.id, b.sidebarOrder]))).toEqual({ b_a: 512, b_b: 1024 });
+  });
+
+  test("deleting a board, leaving, or deleting the workspace cleans up stars and categories", async () => {
+    const { t, owner } = await setup();
+    const member = await person(t, "Priya");
+    await addMember(t, member.userId);
+    await apply(owner, [category("cat_1", "One"), board("b_b"), { c: "stars", id: "b_b", op: "put", f: { order: 1 } }, { c: "stars", id: "b_a", op: "put", f: { order: 2 } }]);
+    await apply(member, [{ c: "stars", id: "b_b", op: "put", f: { order: 1 } }, { c: "stars", id: "b_a", op: "put", f: { order: 2 } }]);
+    await apply(owner, [{ c: "boards", id: "b_b", op: "del" }]);
+    expect((await t.run((ctx) => ctx.db.query("boardStars").collect())).map((s) => s.boardId)).toEqual(["b_a", "b_a"]);
+    await apply(member, [{ c: "members", id: "ws_a:" + member.userId, op: "del" }]);
+    expect((await t.run((ctx) => ctx.db.query("boardStars").collect())).map((s) => s.userId)).toEqual([owner.userId]);
+    await apply(owner, [{ c: "workspaces", id: "ws_a", op: "del" }]);
+    expect(await t.run((ctx) => ctx.db.query("boardStars").collect())).toHaveLength(0);
+    expect(await t.run((ctx) => ctx.db.query("boardCategories").collect())).toHaveLength(0);
+  });
+
+  test("the star migration stars a starred board for everyone who can see it, once", async () => {
+    const { t, owner } = await setup();
+    const member = await person(t, "Priya");
+    const guest = await person(t, "Gus");
+    await addMember(t, member.userId);
+    await addMember(t, guest.userId, "guest");
+    await apply(owner, [board("b_secret", { visibility: "private", memberIds: [owner.userId] })]);
+    await t.run(async (ctx) => {
+      for (const b of await ctx.db.query("boards").collect()) await ctx.db.patch(b._id, { starred: b.cid === "b_a" ? true : false });
+    });
+    await t.mutation(internal.migrations.migrateBoardStars, {});
+    const stars = await t.run((ctx) => ctx.db.query("boardStars").collect());
+    // b_a is workspace-visible: owner and member (the guest isn't on it); b_secret wasn't starred.
+    expect(stars.map((s) => s.userId).sort()).toEqual([owner.userId, member.userId].sort());
+    expect(stars.every((s) => s.boardId === "b_a" && s.wsId === "ws_a")).toBe(true);
+    expect((await t.run((ctx) => ctx.db.query("boards").collect())).every((b) => b.starred === undefined)).toBe(true);
+    // Rerunning changes nothing, even after someone unstarred.
+    await apply(member, [{ c: "stars", id: "b_a", op: "del" }]);
+    await t.mutation(internal.migrations.migrateBoardStars, {});
+    expect(await t.run((ctx) => ctx.db.query("boardStars").collect())).toHaveLength(1);
+  });
+});

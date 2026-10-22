@@ -227,11 +227,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             menu.addItem(.separator())
             let holder = NSMenuItem(title: "Boards", action: nil, keyEquivalent: "")
             let sub = NSMenu(title: "Boards")
-            for b in boards {
-                let i = MainMenu.item(b.name, #selector(openBoard(_:)), "", [], target: self)
-                i.representedObject = b.id
-                i.image = MainMenu.boardSwatch(b.colorHex)
-                sub.addItem(i)
+            for run in BoardRef.grouped(boards) {
+                if let title = run.title { sub.addItem(NSMenuItem.sectionHeader(title: title)) }
+                for b in run.boards {
+                    let i = MainMenu.item(b.name, #selector(openBoard(_:)), "", [], target: self)
+                    i.representedObject = b.id
+                    i.image = MainMenu.boardSwatch(b.colorHex)
+                    sub.addItem(i)
+                }
             }
             holder.submenu = sub
             menu.addItem(holder)

@@ -31,6 +31,10 @@ export default function ScrBoard({ v }) {
                           <button type="button" onClick={v.board?.onEditName} title="Rename board" style={{ flex: "0 1 auto", minWidth: "0", border: "none", background: "none", padding: "0", cursor: "text", textAlign: "left", font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", color: "var(--text-primary)", textWrap: "balance" }}>
                             {v.board?.name}
                           </button>
+                          {/* My star (personal): the board shows in the sidebar's Starred section. */}
+                          <button type="button" onClick={v.board?.onStar} aria-pressed={!!v.board?.starred} aria-label={v.board?.starLabel} title={v.board?.starLabel} className="tk-star-btn" data-on={v.board?.starred ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", width: "32px", height: "32px", padding: "0", border: "none", borderRadius: "var(--radius-md)", background: "none", cursor: "pointer", color: v.board?.starred ? "var(--text-warning)" : "var(--text-tertiary)", transition: "var(--transition-control)" }}>
+                            <DS.Icon name="star" size={19} strokeWidth={1.75} fill={v.board?.starred ? "currentColor" : "none"} />
+                          </button>
                         </span>
                         <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="220px" items={v.board?.visMenu} trigger={v.board?.visTrigger} />
                       </div>

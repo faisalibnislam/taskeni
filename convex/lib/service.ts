@@ -61,7 +61,11 @@ const nullable = <T>(x: T | undefined) => (x === undefined ? null : x);
 
 /* Field whitelists. Anything else the client sends is ignored. */
 const WS_FIELDS = ["name", "icon", "avatar", "timezone", "defaultVisibility"] as const;
-const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "starred", "archived", "icon", "color", "labels", "completionListId", "listOrder", "savedFilters", "templates", "fields"] as const;
+// `starred` is gone: stars are per person now (boardStars, the "stars" collection below).
+const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "archived", "icon", "color", "labels", "completionListId", "listOrder", "savedFilters", "templates", "fields", "categoryId", "sidebarOrder"] as const;
+const CATEGORY_FIELDS = ["name", "order"] as const;
+const MAX_CATEGORIES = 100;
+const MAX_STARS = 500;
 const LIST_FIELDS = ["name", "order", "archived", "wipLimit"] as const;
 const SERIES_FIELDS = ["listId", "rule", "template", "paused", "ended", "skipped", "generated"] as const;
 const TASK_FIELDS = [
@@ -148,7 +152,18 @@ function normalizeBoard(f: Fields): Fields {
     if (out.color == null || out.color === "") out.color = undefined;
     else if (!isBoardColor(out.color)) throw new ConvexError("That isn't one of the board colours.");
   }
+  if ("categoryId" in out) out.categoryId = typeof out.categoryId === "string" && out.categoryId ? str(out.categoryId, 200) : null;
+  if ("sidebarOrder" in out) out.sidebarOrder = finite(out.sidebarOrder);
   return out;
+}
+
+const finite = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+
+/** A sidebar category of this workspace, or a refusal. */
+async function categoryIn(ctx: MutationCtx, wsId: string, cid: string) {
+  const c = await ctx.db.query("boardCategories").withIndex("by_cid", (q) => q.eq("cid", cid)).unique();
+  if (!c || c.wsId !== wsId) throw new ConvexError("That category no longer exists.");
+  return c;
 }
 
 type CidTable = "boards" | "lists" | "tasks" | "comments" | "activity" | "series" | "notifications" | "invitations";
@@ -240,8 +255,9 @@ async function applyMember(ctx: MutationCtx, me: Viewer, o: Op) {
     if (!self && !isManager(myRole)) throw new ConvexError("Only the workspace owner or an admin can remove people.");
     await ctx.db.delete(row._id);
     if (row.role !== "guest") await scheduleSeatSync(ctx, wsId);
-    // Their Keni AI chats in this workspace go with them.
+    // Their Keni AI chats and their starred boards in this workspace go with them.
     await purgeAssistant(ctx, { wsId, userId: row.userId });
+    await dropStars(ctx, row.userId, wsId);
     // Drop them from private boards in this workspace too.
     const boards = await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(500);
     for (const b of boards) {
@@ -294,6 +310,8 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op) {
     const { role } = await requireBoard(ctx, board.cid, me.userId);
     if (!isManager(role) && board.creatorId !== me.userId) throw new ConvexError("Only the board's creator or an admin can delete it.");
     await deleteBoardContents(ctx, board.cid);
+    // Everyone's star on it goes with it (its category reference goes with the row).
+    for (const s of await ctx.db.query("boardStars").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(2000)) await ctx.db.delete(s._id);
     await ctx.db.delete(board._id);
     return;
   }
@@ -302,6 +320,7 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op) {
     const wsId = str(o.f?.wsId, 200);
     const role = await roleIn(ctx, wsId, me.userId);
     if (!role || role === "guest") throw new ConvexError("You can't create boards in this workspace.");
+    if (f.categoryId) await categoryIn(ctx, wsId, f.categoryId as string);
     // Every way a board gets made (the app, templates, imports, Keni AI, duplicates) lands here, so
     // a board that arrives without a colour or icon gets one: random, avoiding the ones the
     // workspace's other boards already show until every one is used.
@@ -322,8 +341,9 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op) {
       listOrder: (f.listOrder as string[]) || [],
       description: (f.description as string) || "",
       creatorId: me.userId,
-      starred: !!f.starred,
       archived: !!f.archived,
+      categoryId: (f.categoryId as string | null) ?? null,
+      sidebarOrder: (f.sidebarOrder as number | null) ?? null,
       icon,
       color,
       completionListId: nullable(f.completionListId as string | null),
@@ -336,6 +356,11 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op) {
   }
   const { role } = await requireBoard(ctx, board.cid, me.userId);
   if (role === "guest" && ("visibility" in f || "memberIds" in f)) throw new ConvexError("Guests can't change who sees a board.");
+  // Categories and the shared sidebar order belong to members; guests see them as they are.
+  if ("categoryId" in f || "sidebarOrder" in f) {
+    if (role === "guest") throw new ConvexError("Guests can't organise the workspace's boards.");
+    if (f.categoryId) await categoryIn(ctx, board.wsId, f.categoryId as string);
+  }
   if (Array.isArray(f.memberIds) && f.memberIds.length > board.memberIds.length) {
     const ws = await workspaceByCid(ctx, board.wsId);
     if (ws) await assertGuestRoom(ctx, ws, f.memberIds as string[]);
@@ -701,6 +726,73 @@ async function applyInvitation(ctx: MutationCtx, me: Viewer, o: Op) {
   if (patch.emailStatus === "queued") await ctx.scheduler.runAfter(0, internal.emails.sendInvite, { invitationCid: inv.cid });
 }
 
+/* ───────── sidebar: categories (shared) and stars (personal) ───────── */
+
+async function applyCategory(ctx: MutationCtx, me: Viewer, o: Op) {
+  const c = await ctx.db.query("boardCategories").withIndex("by_cid", (q) => q.eq("cid", o.id)).unique();
+  const wsId = c ? c.wsId : str(o.f?.wsId, 200);
+  const role = await roleIn(ctx, wsId, me.userId);
+  if (!role) throw new ConvexError("You're not a member of this workspace.");
+  if (role === "guest") throw new ConvexError("Guests can't change the workspace's categories.");
+  if (o.op === "del") {
+    if (!c) return;
+    // Its boards go back to Boards, including private ones the person deleting can't see.
+    for (const b of await ctx.db.query("boards").withIndex("by_category", (q) => q.eq("categoryId", c.cid)).take(1000)) {
+      if (b.wsId === c.wsId) await ctx.db.patch(b._id, { categoryId: null });
+    }
+    await ctx.db.delete(c._id);
+    return;
+  }
+  const f = pick(o.f, CATEGORY_FIELDS);
+  if ("name" in f) {
+    f.name = str(f.name, 100).trim();
+    if (!f.name) throw new ConvexError("Give the category a name.");
+  }
+  if ("order" in f) f.order = finite(f.order) ?? 0;
+  if (!c) {
+    if (!(await workspaceByCid(ctx, wsId))) throw new ConvexError("That workspace no longer exists.");
+    const existing = await ctx.db.query("boardCategories").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_CATEGORIES);
+    if (existing.length >= MAX_CATEGORIES) throw new ConvexError(`A workspace can have up to ${MAX_CATEGORIES} categories.`);
+    await ctx.db.insert("boardCategories", {
+      cid: o.id,
+      wsId,
+      name: (f.name as string) || "New category",
+      order: (f.order as number | undefined) ?? existing.reduce((m, x) => Math.max(m, x.order), 0) + 1024,
+      createdBy: me.userId,
+      createdAt: Date.now(),
+    });
+    return;
+  }
+  if (Object.keys(f).length) await ctx.db.patch(c._id, f as Partial<Doc<"boardCategories">>);
+}
+
+/** My star on a board (id = the board's cid): anyone who can see the board stars it for themselves. */
+async function applyStar(ctx: MutationCtx, me: Viewer, o: Op) {
+  const row = await ctx.db.query("boardStars").withIndex("by_user_and_board", (q) => q.eq("userId", me.userId).eq("boardId", o.id)).unique();
+  if (o.op === "del") {
+    if (row) await ctx.db.delete(row._id);
+    return;
+  }
+  const order = finite(o.f?.order) ?? Date.now();
+  if (row) {
+    if (row.order !== order) await ctx.db.patch(row._id, { order });
+    return;
+  }
+  const { board } = await requireBoard(ctx, o.id, me.userId);
+  const mine = await ctx.db.query("boardStars").withIndex("by_user_and_ws", (q) => q.eq("userId", me.userId).eq("wsId", board.wsId)).take(MAX_STARS);
+  if (mine.length >= MAX_STARS) throw new ConvexError(`You can star up to ${MAX_STARS} boards.`);
+  await ctx.db.insert("boardStars", { wsId: board.wsId, userId: me.userId, boardId: board.cid, order });
+}
+
+/** Someone leaving a workspace (or their account) takes their stars there with them. */
+export async function dropStars(ctx: MutationCtx, userId: Id<"users">, wsId?: string) {
+  const rows = await ctx.db
+    .query("boardStars")
+    .withIndex("by_user_and_ws", (q) => (wsId ? q.eq("userId", userId).eq("wsId", wsId) : q.eq("userId", userId)))
+    .take(4000);
+  for (const r of rows) await ctx.db.delete(r._id);
+}
+
 /* ───────── cascades ───────── */
 
 async function deleteTaskRows(ctx: MutationCtx, taskCid: string) {
@@ -736,7 +828,7 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     await deleteBoardContents(ctx, b.cid);
     await ctx.db.delete(b._id);
   }
-  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue"] as const) {
+  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue", "boardCategories", "boardStars"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000);
     for (const r of rows) await ctx.db.delete(r._id);
   }
@@ -778,6 +870,8 @@ export async function applyOps(ctx: MutationCtx, me: Viewer, ops: Op[], opts: { 
       case "activity": await applyActivity(ctx, me, o); break;
       case "notifications": await applyNotification(ctx, me, o); break;
       case "invitations": await applyInvitation(ctx, me, o); break;
+      case "categories": await applyCategory(ctx, me, o); break;
+      case "stars": await applyStar(ctx, me, o); break;
     }
   }
   // A new or edited schedule produces its upcoming occurrences right away.

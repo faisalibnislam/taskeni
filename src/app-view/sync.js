@@ -13,13 +13,14 @@
  */
 import { todayISO } from '@/shared/core';
 
-const COLLS = ['boards', 'lists', 'series', 'tasks'];
+const COLLS = ['categories', 'boards', 'lists', 'series', 'tasks'];
 const WS_FIELDS = ['name', 'icon', 'avatar', 'timezone', 'defaultVisibility', 'ownerId'];
 const PROFILE_FIELDS = ['name', 'title', 'color', 'avatar', 'timezone'];
 // Fields the server owns. Local values are provisional and never sent.
 const SERVER_OWNED = {
   tasks: new Set(['id', 'key', 'comments', 'activity', 'wsId', 'createdAt', 'createdBy', 'updatedAt', 'startedAt', 'settledAt']),
-  boards: new Set(['id', 'creatorId', 'createdAt']),
+  boards: new Set(['id', 'creatorId', 'createdAt', 'starred']),
+  categories: new Set(['id', 'wsId', 'createdBy', 'createdAt']),
   lists: new Set(['id', 'wsId']),
   series: new Set(['id', 'wsId', 'createdAt', 'createdBy']),
 };
@@ -64,6 +65,9 @@ export function buildState(parts) {
     workspaces: clone(boot.workspaces),
     currentWorkspaceId: boot.currentWorkspaceId,
     boards: byId(clone(core ? core.boards : [])),
+    // Sidebar: the workspace's shared categories, and my own starred boards ({ id: boardId, order }).
+    categories: byId(clone(core ? core.categories : [])),
+    stars: byId(clone(core ? core.stars : [])),
     lists: byId(clone(core ? core.lists : [])),
     series: byId(clone(core ? core.series : [])),
     tasks: {},
@@ -123,8 +127,8 @@ function diffDoc(prev, next) {
 }
 
 export function diffState(prev, next) {
-  const puts = { workspaces: [], members: [], users: [], boards: [], lists: [], series: [], tasks: [], comments: [], activity: [], notifications: [], invitations: [] };
-  const dels = { workspaces: [], members: [], boards: [], lists: [], series: [], tasks: [], comments: [], notifications: [], invitations: [] };
+  const puts = { workspaces: [], members: [], users: [], categories: [], boards: [], lists: [], series: [], tasks: [], comments: [], activity: [], notifications: [], invitations: [], stars: [] };
+  const dels = { workspaces: [], members: [], categories: [], boards: [], lists: [], series: [], tasks: [], comments: [], notifications: [], invitations: [], stars: [] };
   const me = next.session.userId;
 
   // Workspaces and their membership.
@@ -177,8 +181,15 @@ export function diffState(prev, next) {
     }
     for (const id of Object.keys(pm)) if (!nm[id]) dels[coll].push({ c: coll, id, op: 'del' });
   }
-  // Boards created locally carry their workspace.
+  // Boards and categories created locally carry their workspace.
   for (const o of puts.boards) if (!(prev.boards || {})[o.id]) o.f.wsId = next.boards[o.id].wsId;
+  for (const o of puts.categories) if (!(prev.categories || {})[o.id]) o.f.wsId = next.categories[o.id].wsId;
+
+  // My starred boards: one row each, keyed by the board.
+  const ps = prev.stars || {};
+  const ns = next.stars || {};
+  for (const id of Object.keys(ns)) if (!ps[id] || ps[id].order !== ns[id].order) puts.stars.push({ c: 'stars', id, op: 'put', f: { order: ns[id].order } });
+  for (const id of Object.keys(ps)) if (!ns[id]) dels.stars.push({ c: 'stars', id, op: 'del' });
 
   // Comments and activity live on tasks locally but are their own rows on the server.
   const tasksPrev = prev.tasks || {};
@@ -228,11 +239,12 @@ export function diffState(prev, next) {
   }
   for (const id of Object.keys(pi)) if (!ni[id]) dels.invitations.push({ c: 'invitations', id, op: 'del' });
 
+  // A new category goes before the boards moved into it; a new board before its star.
   return [
-    ...puts.workspaces, ...puts.users, ...puts.boards, ...puts.lists, ...puts.series, ...puts.tasks,
-    ...puts.comments, ...puts.activity, ...puts.notifications, ...puts.invitations, ...puts.members,
-    ...dels.notifications, ...dels.comments, ...dels.tasks, ...dels.series, ...dels.lists, ...dels.boards,
-    ...dels.invitations, ...dels.members, ...dels.workspaces,
+    ...puts.workspaces, ...puts.users, ...puts.categories, ...puts.boards, ...puts.lists, ...puts.series, ...puts.tasks,
+    ...puts.comments, ...puts.activity, ...puts.notifications, ...puts.invitations, ...puts.members, ...puts.stars,
+    ...dels.stars, ...dels.notifications, ...dels.comments, ...dels.tasks, ...dels.series, ...dels.lists, ...dels.boards,
+    ...dels.categories, ...dels.invitations, ...dels.members, ...dels.workspaces,
   ];
 }
 
@@ -248,6 +260,24 @@ export function applyOps(S, ops) {
   for (const o of ops) {
     const f = o.f || {};
     switch (o.c) {
+      case 'stars': {
+        if (!S.stars) S.stars = {};
+        if (o.op === 'del') delete S.stars[o.id];
+        else S.stars[o.id] = { id: o.id, order: f.order };
+        break;
+      }
+      case 'categories': {
+        if (!S.categories) S.categories = {};
+        if (o.op === 'del') {
+          delete S.categories[o.id];
+          // The server returns its boards to Boards; do the same until its snapshot arrives.
+          for (const b of Object.values(S.boards)) if (b.categoryId === o.id) b.categoryId = null;
+          break;
+        }
+        if (!S.categories[o.id]) S.categories[o.id] = { id: o.id };
+        Object.assign(S.categories[o.id], clone(f));
+        break;
+      }
       case 'boards': case 'lists': case 'series': case 'tasks': {
         const m = S[o.c];
         if (o.op === 'del') { delete m[o.id]; break; }

@@ -56,3 +56,7 @@
 .tk-look-opt:has(> input:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 4px; }
 /* The board header's colour tile is a button that opens Icon and colour. */
 .tk-tile-btn:hover > span { box-shadow: 0 0 0 2px var(--surface-page), 0 0 0 3px var(--border-strong), inset 0 0 0 1px rgba(30, 33, 32, .10) !important; }
+
+/* Star toggles (board header, All boards cards): a hover fill, and the outline star darkens. */
+.tk-star-btn:hover { background: var(--surface-hover) !important; }
+.tk-star-btn:not([aria-pressed="true"]):hover { color: var(--text-primary) !important; }

@@ -9,8 +9,8 @@
  *   { type: 'unlinked' }                     on sign-out (AppRoot)
  *   { type: 'timer', state: 'started' | 'stopped', taskKey, taskTitle, boardName, startedAt }
  *   { type: 'badge', count }
- *   { type: 'boards', workspaceId, boards: [{ id, name, color: '#RRGGBB' }] }   Mac: the open workspace's boards, in
- *        sidebar order, whenever they change (Go menu, Dock menu)
+ *   { type: 'boards', workspaceId, boards: [{ id, name, color: '#RRGGBB', section }] }   Mac: the open workspace's
+ *        boards in sidebar order, under their section (Starred, a category, Boards), whenever they change (Go menu, Dock menu)
  *   Mac window chrome, from features/MacShell: { type: 'shell', version } once per page load,
  *        { type: 'windowDrag' } and { type: 'titlebarDoubleClick' } from the empty top areas
  * Events from the app (window 'taskeni-native'): { type: 'requestLink' }, { type: 'stopTimer', taskKey },
@@ -23,8 +23,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { uid } from '@/shared/core';
+import { sidebarModel } from './sidebar';
 
 export const nativeShell = () => (typeof window !== 'undefined' && window.TaskeniNative && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.taskeni ? window.TaskeniNative : null);
+
+/** The sidebar's boards in order, each with the section it's under (a starred board twice). */
+function macBoards(app, S, me) {
+  const side = sidebarModel(S, me);
+  const row = (section) => (b) => ({ id: b.id, name: b.name, color: app.T.boardColorOf(b).hex, section });
+  return side.starred.map(row('Starred'))
+    .concat(...side.categories.map((c) => c.boards.map(row(c.category.name))))
+    .concat(side.boards.map(row('Boards')));
+}
 
 export function postNative(msg) {
   const shell = nativeShell();
@@ -137,10 +147,9 @@ export function NativeBridge({ app }) {
   const unread = shell ? S.notifications.filter((n) => n.userId === me && !n.read).length : 0;
   useEffect(() => { if (shell) postNative({ type: 'badge', count: unread }); }, [shell, unread]);
 
-  // Mac: the boards for the Go menu and the Dock menu (with their tile colours), when the list, a name or a colour changes.
-  const boardsJSON = shell && shell.platform === 'macos' && me
-    ? JSON.stringify(app.T.visibleBoards(S, me).filter((b) => !b.archived).map((b) => ({ id: b.id, name: b.name, color: app.T.boardColorOf(b).hex })))
-    : '';
+  // Mac: the boards for the Go menu and the Dock menu (with their tile colours), grouped like the
+  // sidebar (Starred, categories, Boards), when the list, a name, a colour or the grouping changes.
+  const boardsJSON = shell && shell.platform === 'macos' && me ? JSON.stringify(macBoards(app, S, me)) : '';
   useEffect(() => {
     if (boardsJSON) postNative({ type: 'boards', workspaceId: wsId || null, boards: JSON.parse(boardsJSON) });
   }, [boardsJSON, wsId]);

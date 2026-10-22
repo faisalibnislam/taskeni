@@ -121,10 +121,26 @@ public struct BoardRef: Equatable, Sendable, Identifiable {
     public var name: String
     /// The board's tile colour as "#RRGGBB" (src/shared/boardColors.ts), when the page sent one.
     public var colorHex: String?
-    public init(id: String, name: String, colorHex: String? = nil) {
+    /// The sidebar section the board is listed under ("Starred", a category's name, "Boards"),
+    /// when the page sent one. A starred board is listed twice: under Starred and its own section.
+    public var section: String?
+    public init(id: String, name: String, colorHex: String? = nil, section: String? = nil) {
         self.id = id
         self.name = name
         self.colorHex = BoardRef.validHex(colorHex)
+        let s = section?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.section = (s?.isEmpty ?? true) ? nil : String(s!.prefix(100))
+    }
+
+    /// The boards in runs of the same section, in order: [(section title or nil, boards)].
+    /// One untitled run when no board names a section, or every board is in the same one.
+    public static func grouped(_ boards: [BoardRef]) -> [(title: String?, boards: [BoardRef])] {
+        var runs: [(title: String?, boards: [BoardRef])] = []
+        for b in boards {
+            if let last = runs.last, last.title == b.section { runs[runs.count - 1].boards.append(b) } else { runs.append((b.section, [b])) }
+        }
+        if runs.count <= 1 { return boards.isEmpty ? [] : [(nil, boards)] }
+        return runs
     }
 
     /// "#RRGGBB" (uppercased) or nil.
@@ -205,7 +221,7 @@ public enum BridgeMessage: Equatable, Sendable {
                 guard let b = item as? [String: Any], let id = b["id"] as? String, !id.isEmpty,
                       let name = (b["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty
                 else { return nil }
-                return BoardRef(id: id, name: String(name.prefix(200)), colorHex: b["color"] as? String)
+                return BoardRef(id: id, name: String(name.prefix(200)), colorHex: b["color"] as? String, section: b["section"] as? String)
             }
             self = .boards(workspaceId: str("workspaceId"), boards)
         case "shell":

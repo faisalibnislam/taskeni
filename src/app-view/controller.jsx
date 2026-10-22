@@ -16,6 +16,7 @@ import { buildState, diffState, applyOps, reconcile, clone } from './sync';
 import View from './generated/View';
 import { GlobalLayer } from './features';
 import * as FX from './features/ops';
+import { sidebarModel, categoriesOf, placeAt } from './features/sidebar';
 import { isTrelloExport, mapTrelloExport } from './importers/trello';
 import { tasksToCsv, csvToTaskDrafts } from '@/shared/csv';
 import { timeZoneOptions, guessTimeZone } from '@/shared/timezones';
@@ -236,7 +237,7 @@ export default class TaskeniApp extends React.Component {
       id, wsId, name, description: description || tpl.description || '',
       visibility: (this.S.workspaces[wsId] || {}).defaultVisibility || 'workspace',
       creatorId: this.S.session.userId, memberIds: [this.S.session.userId],
-      starred: false, archived: false,
+      archived: false,
       icon, color,
       labels: (tpl.labels || []).map((l) => ({ id: T.uid('lb'), name: l[0], tone: l[1] })),
       completionListId: listIds[listIds.length - 1], listOrder: listIds, createdAt: Date.now(),
@@ -392,14 +393,18 @@ export default class TaskeniApp extends React.Component {
   reg(key, items) { if (!this._ctx) this._ctx = new Map(); this._ctx.set(key, items); return items; }
   ctxKey(key, items) { this.reg(key, items); return key; }
   ctxItems(key) { return this._ctx ? this._ctx.get(key) : null; }
-  /** The menu for a board wherever it appears: sidebar, All boards, Home, search. */
-  boardItemMenu(b) {
+  /** The menu for a board wherever it appears: sidebar, All boards, Home, search. Right-click
+      menus pass `submenu` (Move to category ▸) and, in the sidebar, the row's `section`
+      (Move up / Move down there). Dropdowns get "Move to category…" (a dialog) instead. */
+  boardItemMenu(b, opts = {}) {
     const url = location.origin + '/b/' + b.id;
     return [
       { label: 'Open board', icon: 'arrow-right', onSelect: () => this.go('/b/' + b.id) },
       { label: 'Open in new tab', icon: 'arrow-up-right', onSelect: () => window.open(url, '_blank', 'noopener') },
       { label: 'Copy link', icon: 'link', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {}); this.pushToast({ title: 'Link copied', description: 'Anyone opening it still needs access to this board.' }); } },
       { label: 'Add a task', icon: 'plus', disabled: b.archived, onSelect: () => this.openQuickAdd({ boardId: b.id }) },
+      { separator: true },
+    ].concat(this.boardSidebarItems(b, opts), [
       { separator: true },
       { label: 'Rename', icon: 'pencil', onSelect: () => this.openRenameBoard(b) },
       { label: 'Icon and colour', icon: b.icon || 'columns-3', onSelect: () => this.openBoardIcon(b) },
@@ -409,7 +414,244 @@ export default class TaskeniApp extends React.Component {
       b.archived
         ? { label: 'Restore board', icon: 'arrow-up-right', onSelect: () => { b.archived = false; this.touch(); this.pushToast({ tone: 'success', title: 'Board restored' }); } }
         : { label: 'Archive board', icon: 'folder', tone: 'danger', onSelect: () => this.openDialog({ kind: 'confirm', tone: 'danger', title: 'Archive this board?', description: b.name + ' leaves the boards list. You can restore it from All boards → Archived.', confirmLabel: 'Archive board', onConfirm: () => { this.archiveBoard(b.id); this.closeDialog(); } }) },
+    ]);
+  }
+
+  /* ───────── sidebar: my starred boards, the workspace's categories ───────── */
+  /* Stars are mine (S.stars, synced as "stars"); categories and the board order inside them and
+     in Boards are shared (S.categories, boards.categoryId / sidebarOrder). Guests can star but
+     can't organise. Orders are numbers with gaps (features/sidebar placeAt). */
+  isStarred(b) { return !!(b && this.S.stars && this.S.stars[b.id]); }
+  canOrganise() { return this.T.roleOf(this.S, this.S.session.userId) !== 'guest'; }
+  /** Stars (or re-orders) a board in Starred, before `beforeId` (null = at the end); on=false unstars. */
+  setStar(b, on, beforeId = null) {
+    const S = this.S;
+    if (!b) return;
+    if (!S.stars) S.stars = {};
+    if (!on) {
+      if (!S.stars[b.id]) return;
+      delete S.stars[b.id];
+      this.touch();
+      return;
+    }
+    const list = sidebarModel(S, S.session.userId).starred.filter((x) => x.id !== b.id).map((x) => ({ id: x.id, order: S.stars[x.id].order }));
+    const { order, renumber } = placeAt(list, beforeId, (x) => x.order);
+    renumber.forEach(([id, o]) => { S.stars[id] = { id, order: o }; });
+    S.stars[b.id] = { id: b.id, order };
+    this.touch();
+  }
+  toggleStar(b) { if (this.isStarred(b)) this.setStar(b, false); else this.setStar(b, true, null); }
+  /** Puts a board in a category (null = Boards), before `beforeId` there (null = at the end). */
+  placeBoard(b, categoryId, beforeId = null) {
+    if (!b) return;
+    if (!this.canOrganise()) { this.pushToast({ title: "Guests can't organise boards", description: 'Ask a member to move it. You can still star it for yourself.' }); return; }
+    const S = this.S;
+    const m = sidebarModel(S, S.session.userId);
+    const into = categoryId ? ((m.categories.find((c) => c.category.id === categoryId) || { boards: [] }).boards) : m.boards;
+    const list = into.filter((x) => x.id !== b.id);
+    const { order, renumber } = placeAt(list, beforeId, (x) => (typeof x.sidebarOrder === 'number' ? x.sidebarOrder : null));
+    renumber.forEach(([id, o]) => { if (S.boards[id]) S.boards[id].sidebarOrder = o; });
+    const moved = (b.categoryId || null) !== (categoryId || null);
+    b.categoryId = categoryId || null;
+    b.sidebarOrder = order;
+    // Moving a board into a collapsed category opens it, so the board doesn't vanish.
+    if (moved && categoryId) this.setNavCollapsed('cat:' + categoryId, false, true);
+    this.touch();
+  }
+  /** The sidebar section a board row is in: 'starred', 'boards' or 'cat:<id>', as a list of boards. */
+  navSectionBoards(sectionId) {
+    const m = sidebarModel(this.S, this.S.session.userId);
+    if (sectionId === 'starred') return m.starred;
+    if (sectionId === 'boards') return m.boards;
+    const c = m.categories.find((x) => 'cat:' + x.category.id === sectionId);
+    return c ? c.boards : [];
+  }
+  /** Keyboard alternative to dragging: one step up or down in its sidebar section. */
+  moveBoardBy(b, sectionId, delta) {
+    const list = this.navSectionBoards(sectionId);
+    const i = list.findIndex((x) => x.id === b.id);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    const rest = list.filter((x) => x.id !== b.id);
+    const before = delta < 0 ? list[j].id : (rest[j] ? rest[j].id : null);
+    if (sectionId === 'starred') this.setStar(b, true, before);
+    else this.placeBoard(b, sectionId === 'boards' ? null : sectionId.slice(4), before);
+  }
+  /** A drop from the sidebar (DS.SideNav onMoveItem). Dropping on Starred stars; elsewhere it moves. */
+  onNavMove({ id, from, to, before }) {
+    const b = this.S.boards[id];
+    if (!b || !to) return;
+    if (to === 'starred') {
+      const was = this.isStarred(b);
+      this.setStar(b, true, before);
+      if (!was) this.pushToast({ tone: 'success', title: 'Added to Starred', description: b.name + ' stays in ' + this.navSectionName(from) + ' too.' });
+      return;
+    }
+    // From Starred into a section moves the board there too (its star stays).
+    this.placeBoard(b, to === 'boards' ? null : to.slice(4), before);
+  }
+  navSectionName(sectionId) {
+    if (sectionId === 'starred') return 'Starred';
+    if (!sectionId || sectionId === 'boards') return 'Boards';
+    const c = (this.S.categories || {})[sectionId.slice(4)];
+    return c ? c.name : 'Boards';
+  }
+  /** The Move to category / Star / Move up-down items for a board's menus. */
+  boardSidebarItems(b, opts = {}) {
+    const out = [{ label: this.isStarred(b) ? 'Remove from Starred' : 'Add to Starred', icon: 'star', disabled: b.archived && !this.isStarred(b), onSelect: () => this.toggleStar(b) }];
+    if (this.canOrganise() && !b.archived) {
+      const cats = categoriesOf(this.S);
+      if (opts.submenu) {
+        out.push({
+          label: 'Move to category', icon: 'folder', submenu: cats.map((c) => ({
+            label: c.name, icon: b.categoryId === c.id ? 'check' : 'folder', disabled: b.categoryId === c.id, onSelect: () => this.moveBoardToast(b, c.id),
+          })).concat([
+            cats.length ? { separator: true } : null,
+            { label: 'Boards (no category)', icon: !b.categoryId || !(this.S.categories || {})[b.categoryId] ? 'check' : 'columns-3', disabled: !b.categoryId || !(this.S.categories || {})[b.categoryId], onSelect: () => this.moveBoardToast(b, null) },
+            { label: 'New category…', icon: 'plus', onSelect: () => this.openNewCategory(b) },
+          ].filter(Boolean)),
+        });
+      } else {
+        out.push({ label: 'Move to category…', icon: 'folder', onSelect: () => this.openMoveToCategory(b) });
+      }
+    }
+    const sec = opts.section;
+    if (sec && (sec === 'starred' || this.canOrganise())) {
+      const list = this.navSectionBoards(sec);
+      const i = list.findIndex((x) => x.id === b.id);
+      if (i >= 0 && list.length > 1) {
+        out.push({ label: 'Move up', icon: 'chevron-up', disabled: i === 0, onSelect: () => this.moveBoardBy(b, sec, -1) });
+        out.push({ label: 'Move down', icon: 'chevron-down', disabled: i === list.length - 1, onSelect: () => this.moveBoardBy(b, sec, 1) });
+      }
+    }
+    return out;
+  }
+  moveBoardToast(b, categoryId) {
+    this.placeBoard(b, categoryId, null);
+    this.pushToast({ tone: 'success', title: b.name + ' moved to ' + (categoryId ? this.navSectionName('cat:' + categoryId) : 'Boards') });
+  }
+  openMoveToCategory(b) {
+    const cats = categoriesOf(this.S);
+    const cur = b.categoryId && (this.S.categories || {})[b.categoryId] ? b.categoryId : '';
+    this.setUI({ mvCat: cur });
+    const build = () => ({
+      kind: 'movecat', title: 'Move to category', width: 420,
+      description: 'Categories group boards in the sidebar for everyone in the workspace.',
+      fields: [{
+        type: 'select', label: 'Category', value: this.state.ui.mvCat ?? cur,
+        options: [{ value: '', label: 'Boards (no category)' }].concat(cats.map((c) => ({ value: c.id, label: c.name })), [{ value: '__new', label: 'New category…' }]),
+        onChange: (v) => { if (v === '__new') { this.closeDialog(); this.openNewCategory(b); return; } this.setUI({ mvCat: v }); this.openDialog(build); },
+      }],
+      confirmLabel: 'Move',
+      onConfirm: () => { const v = this.state.ui.mvCat || null; this.closeDialog(); if ((b.categoryId || null) !== v || (v && !(this.S.categories || {})[v])) this.moveBoardToast(b, v); },
+    });
+    this.openDialog(build);
+  }
+  /** A new category at the end of the list; with a board, that board goes straight into it. */
+  createCategory(name, board) {
+    const S = this.S;
+    if (!S.categories) S.categories = {};
+    const id = this.T.uid('cat');
+    const cats = categoriesOf(S);
+    const order = cats.length ? (cats[cats.length - 1].order || 0) + 1024 : 1024;
+    S.categories[id] = { id, wsId: S.currentWorkspaceId, name, order, createdBy: S.session.userId, createdAt: Date.now() };
+    if (board) this.placeBoard(board, id, null);
+    else this.touch();
+    return id;
+  }
+  openNewCategory(board) {
+    if (!this.canOrganise()) return;
+    this.setUI({ ncName: '' });
+    const build = () => ({
+      kind: 'newcat', title: 'New category', width: 420,
+      description: board ? board.name + ' moves into it. Everyone in the workspace sees the category.' : 'Group boards in the sidebar. Everyone in the workspace sees it; drag boards in.',
+      fields: [{ type: 'text', label: 'Name', placeholder: 'Marketing', value: this.state.ui.ncName || '', onChange: (e) => { this.setUI({ ncName: e.target.value }); this.openDialog(build); } }],
+      confirmLabel: 'Create category',
+      onConfirm: () => {
+        const v = (this.state.ui.ncName || '').trim().slice(0, 100);
+        if (!v) { this.pushToast({ tone: 'error', title: 'Name the category' }); return; }
+        this.closeDialog();
+        this.createCategory(v, board || null);
+        this.pushToast({ tone: 'success', title: v + ' created', description: board ? board.name + ' is in it now.' : 'Drag boards into it, or use a board’s menu → Move to category.' });
+      },
+    });
+    this.openDialog(build);
+  }
+  openRenameCategory(c) {
+    if (!this.canOrganise()) return;
+    this.setUI({ rcName: c.name });
+    const build = () => ({
+      kind: 'rename', title: 'Rename category', width: 420,
+      fields: [{ type: 'text', label: 'Name', value: this.state.ui.rcName || '', onChange: (e) => { this.setUI({ rcName: e.target.value }); this.openDialog(build); } }],
+      confirmLabel: 'Save',
+      onConfirm: () => { const v = (this.state.ui.rcName || '').trim().slice(0, 100); if (v && this.S.categories[c.id]) { this.S.categories[c.id].name = v; this.touch(); } this.closeDialog(); },
+    });
+    this.openDialog(build);
+  }
+  confirmDeleteCategory(c) {
+    if (!this.canOrganise()) return;
+    const n = Object.values(this.S.boards).filter((b) => b.categoryId === c.id && !b.archived).length;
+    this.openDialog({
+      kind: 'confirm', tone: 'danger', title: 'Delete ' + c.name + '?',
+      description: (n ? (n === 1 ? 'Its board moves' : 'Its ' + n + ' boards move') + ' back to Boards. ' : '') + 'No boards or tasks are deleted. This changes the sidebar for everyone in the workspace.',
+      confirmLabel: 'Delete category',
+      onConfirm: () => {
+        this.closeDialog();
+        delete this.S.categories[c.id];
+        Object.values(this.S.boards).forEach((b) => { if (b.categoryId === c.id) b.categoryId = null; });
+        this.setNavCollapsed('cat:' + c.id, false, true);
+        this._undoLabel = 'Delete ' + c.name;
+        this.touch();
+        this.pushToast({ title: c.name + ' deleted', description: n ? 'Its boards are back in Boards.' : undefined, actionLabel: 'Undo', onAction: () => this.undoLast() });
+      },
+    });
+  }
+  /** Re-orders a category before `beforeId` (another section id: 'cat:<id>'; null = last). */
+  moveCategory(cid, beforeSection) {
+    if (!this.canOrganise()) return;
+    const S = this.S;
+    const c = (S.categories || {})[cid];
+    if (!c) return;
+    const list = categoriesOf(S).filter((x) => x.id !== cid);
+    const before = beforeSection && beforeSection.indexOf('cat:') === 0 ? beforeSection.slice(4) : null;
+    const { order, renumber } = placeAt(list, before, (x) => (typeof x.order === 'number' ? x.order : null));
+    renumber.forEach(([id, o]) => { S.categories[id].order = o; });
+    c.order = order;
+    this.touch();
+  }
+  moveCategoryBy(c, delta) {
+    const list = categoriesOf(this.S);
+    const i = list.findIndex((x) => x.id === c.id);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    const rest = list.filter((x) => x.id !== c.id);
+    const before = delta < 0 ? list[j].id : (rest[j] ? rest[j].id : null);
+    this.moveCategory(c.id, before ? 'cat:' + before : null);
+  }
+  categoryMenu(c) {
+    const list = categoriesOf(this.S);
+    const i = list.findIndex((x) => x.id === c.id);
+    const key = 'cat:' + c.id;
+    const shut = !!(this.S.prefs.navCollapsed || {})[key];
+    if (!this.canOrganise()) return [{ label: shut ? 'Expand' : 'Collapse', icon: shut ? 'chevron-down' : 'chevron-up', onSelect: () => this.setNavCollapsed(key, !shut) }];
+    return [
+      { label: 'Rename category', icon: 'pencil', onSelect: () => this.openRenameCategory(c) },
+      { label: shut ? 'Expand' : 'Collapse', icon: shut ? 'chevron-down' : 'chevron-up', onSelect: () => this.setNavCollapsed(key, !shut) },
+      { label: 'Move up', icon: 'chevron-up', disabled: i <= 0, onSelect: () => this.moveCategoryBy(c, -1) },
+      { label: 'Move down', icon: 'chevron-down', disabled: i < 0 || i >= list.length - 1, onSelect: () => this.moveCategoryBy(c, 1) },
+      { separator: true },
+      { label: 'New category', icon: 'plus', onSelect: () => this.openNewCategory() },
+      { separator: true },
+      { label: 'Delete category', icon: 'trash', tone: 'danger', onSelect: () => this.confirmDeleteCategory(c) },
     ];
+  }
+  /** Sidebar sections I've collapsed ('starred', 'boards', 'cat:<id>'), kept with my preferences. */
+  setNavCollapsed(key, shut, quiet) {
+    const cur = Object.assign({}, this.S.prefs.navCollapsed || {});
+    if (!!cur[key] === !!shut) return;
+    if (shut) cur[key] = true; else delete cur[key];
+    this.S.prefs.navCollapsed = cur;
+    if (!quiet) this.touch();
   }
   copyLink(t) {
     const url = location.origin + '/b/' + t.boardId + '/t/' + t.id;
@@ -487,7 +729,7 @@ export default class TaskeniApp extends React.Component {
     // The copy keeps the icon and gets a colour of its own, so the two tell apart.
     const auto = this.autoBoardLook(src.wsId);
     this.S.boards[nid] = Object.assign({}, src, {
-      id: nid, name: src.name + ' (copy)', starred: false, archived: false, color: auto.color, icon: src.icon || auto.icon,
+      id: nid, name: src.name + ' (copy)', archived: false, categoryId: src.categoryId || null, sidebarOrder: null, color: auto.color, icon: src.icon || auto.icon,
       creatorId: this.S.session.userId, memberIds: src.memberIds.slice(),
       labels, listOrder: listIds, completionListId: listMap[src.completionListId] || listIds[listIds.length - 1],
       createdAt: Date.now(),
@@ -1124,6 +1366,9 @@ export default class TaskeniApp extends React.Component {
       look: this.boardLook(b),
       lookName: T.boardColorOf(b).name,
       onIcon: () => this.openBoardIcon(b),
+      starred: this.isStarred(b),
+      starLabel: this.isStarred(b) ? 'Remove from Starred' : 'Add to Starred',
+      onStar: () => this.toggleStar(b),
       onEditName: () => this.setUI({ editingBoardName: true, boardNameDraft: b.name }),
       onNameDraft: (e) => this.setUI({ boardNameDraft: e.target.value }),
       onSaveName: () => { const v = (this.state.ui.boardNameDraft || '').trim(); if (v) { b.name = v; this.touch(); } this.setUI({ editingBoardName: false }); },
@@ -1161,6 +1406,9 @@ export default class TaskeniApp extends React.Component {
       ],
       settingsTrigger: this.el('IconButton', { icon: 'sliders-horizontal', label: 'Board settings', variant: 'secondary', size: 'sm' }),
       settingsMenu: this.reg('board-settings:' + b.id, [
+        { label: this.isStarred(b) ? 'Remove from Starred' : 'Add to Starred', icon: 'star', onSelect: () => this.toggleStar(b) },
+        ...(this.canOrganise() && !b.archived ? [{ label: 'Move to category…', icon: 'folder', onSelect: () => this.openMoveToCategory(b) }] : []),
+        { separator: true },
         { label: 'Rename board', icon: 'pencil', onSelect: () => this.setUI({ editingBoardName: true, boardNameDraft: b.name }) },
         { label: 'Edit description', icon: 'pencil', onSelect: () => this.setUI({ editingBoardDesc: true, boardDescDraft: b.description || '' }) },
         { label: 'Icon and colour', icon: b.icon || 'columns-3', onSelect: () => this.openBoardIcon(b) },
@@ -2853,7 +3101,45 @@ export default class TaskeniApp extends React.Component {
       const collapsed = S.prefs.sidebarTouched ? !!S.prefs.sidebarCollapsed : isTablet;
       const myRole = T.roleOf(S, me.id);
       const myRoleLabel = (myRole === 'owner' ? 'Owner' : myRole === 'admin' ? 'Admin' : myRole === 'guest' ? 'Guest' : 'Member') + (me.title ? ' · ' + me.title : '');
-      const navBoards = boards.filter((b) => !b.archived).slice(0, 6).map((b) => ({ id: 'b:' + b.id, ctx: 'board:' + b.id, label: b.name, icon: b.icon || 'columns-3', board: this.boardLook(b), count: Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived && !t.done).length }));
+      /* Sidebar boards: Starred (mine), the workspace's categories, then Boards (features/sidebar). */
+      const openCount = {};
+      for (const t of Object.values(S.tasks)) if (!t.archived && !t.done) openCount[t.boardId] = (openCount[t.boardId] || 0) + 1;
+      const side = sidebarModel(S, me.id);
+      const canOrg = myRole !== 'guest';
+      const navShut = S.prefs.navCollapsed || {};
+      const navRow = (b) => {
+        const on = this.isStarred(b);
+        return {
+          id: 'b:' + b.id, dragId: b.id, draggable: true, ctx: 'board:' + b.id, label: b.name, icon: b.icon || 'columns-3', board: this.boardLook(b), count: openCount[b.id] || 0,
+          star: { on, label: on ? 'Remove ' + b.name + ' from Starred' : 'Add ' + b.name + ' to Starred', onToggle: () => this.toggleStar(b) },
+        };
+      };
+      const sectionToggle = (key) => () => this.setNavCollapsed(key, !navShut[key]);
+      const headBtn = (key, icon, label, onClick) => this.el('IconButton', { key, icon, label, variant: 'subtle', size: 'sm', onClick, style: { width: 24, height: 24, minWidth: 24 } });
+      const newCatBtn = canOrg ? headBtn('new', 'plus', 'New category', () => this.openNewCategory()) : null;
+      const boardSections = [
+        {
+          id: 'starred', title: 'Starred', ctx: 'navsec:starred', collapsible: true, collapsed: !!navShut.starred, onToggle: sectionToggle('starred'),
+          items: side.starred.map(navRow), accepts: true, addOnly: true,
+          hint: 'Star boards to keep them here', dropHint: 'Drop to star this board',
+        },
+      ].concat(side.categories.map(({ category: c, boards: cb }) => ({
+        id: 'cat:' + c.id, title: c.name, ctx: 'navcat:' + c.id, collapsible: true, collapsed: !!navShut['cat:' + c.id], onToggle: sectionToggle('cat:' + c.id),
+        items: cb.map(navRow), accepts: canOrg, sortable: canOrg,
+        hint: canOrg ? 'Drag boards here' : 'No boards you can see',
+        actions: canOrg ? [
+          this.el('DropdownMenu', {
+            key: 'm', align: 'right', width: 200, onSelect: (it) => { if (it.onSelect) it.onSelect(); },
+            trigger: headBtn('t', 'ellipsis', 'Options for ' + c.name),
+            items: this.categoryMenu(c),
+          }),
+          newCatBtn,
+        ] : null,
+      })), [{
+        id: 'boards', title: 'Boards', ctx: 'navsec:boards', collapsible: true, collapsed: !!navShut.boards, onToggle: sectionToggle('boards'),
+        items: side.boards.map(navRow).concat([{ id: 'boards', ctx: 'nav:boards', label: 'All boards', icon: 'layout-grid' }]),
+        accepts: canOrg, actions: newCatBtn ? [newCatBtn] : null,
+      }]);
       const q = (this.state.searchQ || '').trim().toLowerCase();
       const hits = q ? {
         boards: boards.filter((b) => b.name.toLowerCase().indexOf(q) >= 0).slice(0, 4),
@@ -2866,22 +3152,25 @@ export default class TaskeniApp extends React.Component {
       vals.app = {
         isMobile, showSidebar: !isMobile, collapsed: collapsed,
         railWidth: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
-        navProps: { style: { width: '100%', height: 'auto', flex: '1 1 auto', minHeight: 0, border: 'none', borderRight: 'none', overflowY: 'auto' } },
+        navProps: { style: { width: '100%', height: 'auto', flex: '1 1 auto', minHeight: 0, border: 'none', borderRight: 'none' } },
         wsInitial: (ws.name || 'T').slice(0, 1).toUpperCase(), wsName: ws.name || '',
         navActive: r.name === 'board' && board ? 'b:' + board.id : r.name,
+        // The top links stay put; Starred, categories and Boards scroll; Workspace stays at the bottom.
         navSections: [
-          { title: ws.name, items: [
+          { id: 'main', region: 'top', title: ws.name, items: [
             { id: 'home', ctx: 'nav:home', label: 'Home', icon: 'house' },
             { id: 'my', ctx: 'nav:my', label: 'My tasks', icon: 'circle-check', count: myTasks.filter((t) => !t.done).length },
             { id: 'inbox', ctx: 'nav:inbox', label: 'Notifications', icon: 'bell', count: unread },
             { id: 'activity', ctx: 'nav:activity', label: 'Team activity', icon: 'message-square' },
             { id: 'reports', ctx: 'nav:reports', label: 'Reports', icon: 'chart-column' },
           ] },
-          { title: 'Boards', items: navBoards.concat([{ id: 'boards', ctx: 'nav:boards', label: 'All boards', icon: 'layout-grid' }]) },
-          { title: 'Workspace', items: [
+        ].concat(boardSections, [
+          { id: 'workspace', region: 'bottom', title: 'Workspace', items: [
             { id: 'members', ctx: 'nav:members', label: 'Members', icon: 'users', count: ws.memberIds.length },
           ] },
-        ],
+        ]),
+        onNavMove: (m) => this.onNavMove(m),
+        onNavMoveSection: ({ id, before }) => { if (id.indexOf('cat:') === 0) this.moveCategory(id.slice(4), before); },
         onNav: (id) => {
           if (id.indexOf('b:') === 0) this.go('/b/' + id.slice(2));
           else if (id === 'settings') this.go('/settings/account');
@@ -3346,6 +3635,10 @@ export default class TaskeniApp extends React.Component {
             onOpen: () => this.go('/b/' + b.id),
             menuTrigger: this.el('IconButton', { icon: 'ellipsis', label: 'Board actions for ' + b.name, variant: 'subtle', size: 'sm' }),
             menu: this.boardItemMenu(b),
+            starred: this.isStarred(b),
+            starLabel: (this.isStarred(b) ? 'Remove ' : 'Add ') + b.name + (this.isStarred(b) ? ' from Starred' : ' to Starred'),
+            onStar: () => this.toggleStar(b),
+            category: b.categoryId && (S.categories || {})[b.categoryId] ? S.categories[b.categoryId].name : '',
           })),
         };
       } else {
@@ -3936,7 +4229,7 @@ export default class TaskeniApp extends React.Component {
               const auto = this.autoBoardLook(S.currentWorkspaceId);
               S.boards[nid] = {
                 id: nid, wsId: S.currentWorkspaceId, name: src.name, description: src.description || '', visibility: 'workspace',
-                creatorId: meId, memberIds: [meId], starred: false, archived: false, icon: src.icon || auto.icon, color: T.isBoardColor(src.color) ? src.color : auto.color, labels,
+                creatorId: meId, memberIds: [meId], archived: false, icon: src.icon || auto.icon, color: T.isBoardColor(src.color) ? src.color : auto.color, labels,
                 completionListId: listMap[src.completionListId] || listIds[listIds.length - 1], listOrder: listIds,
                 savedFilters: [], templates: [], fields: [], createdAt: Date.now(),
               };
@@ -4084,7 +4377,7 @@ export default class TaskeniApp extends React.Component {
     if (!this.S || !this._shadow) return;
     const ops = diffState(this._shadow, this.S);
     // Undo covers what people edit (tasks, lists, boards, schedules, comments) — not inbox reads or preferences.
-    const inverse = this._undoing ? [] : diffState(this.S, this._shadow).filter((o) => ['tasks', 'lists', 'boards', 'series', 'comments'].indexOf(o.c) >= 0);
+    const inverse = this._undoing ? [] : diffState(this.S, this._shadow).filter((o) => ['tasks', 'lists', 'boards', 'series', 'comments', 'categories', 'stars'].indexOf(o.c) >= 0);
     this._undoing = false;
     const label = this._undoLabel || null;
     this._undoLabel = null;

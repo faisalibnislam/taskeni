@@ -61,17 +61,21 @@ export const home = internalQuery({
     const upcoming = open.filter((t) => t.dueDate && t.dueDate > today && t.dueDate <= weekEnd);
     const later = open.filter((t) => !t.dueDate || t.dueDate > weekEnd);
     const doneToday = mine.filter((t) => t.done && (t.completedAt ?? 0) >= a.now - 18 * 3600e3);
+    // Starred is personal: my own stars, in my order, first.
+    const stars = new Map(
+      (await ctx.db.query("boardStars").withIndex("by_user_and_ws", (q) => q.eq("userId", a.userId).eq("wsId", s.wsId)).take(500)).map((r) => [r.boardId, r.order]),
+    );
     const boards = [];
     for (const b of s.boards.values()) {
       if (b.archived) continue;
       const rows = tasks.filter((t) => t.boardId === b.cid);
       const bOpen = rows.filter(isOpen);
       boards.push({
-        id: b.cid, name: b.name, icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, private: b.visibility === "private", starred: !!b.starred,
+        id: b.cid, name: b.name, icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, private: b.visibility === "private", starred: stars.has(b.cid),
         open: bOpen.length, done: rows.length - bOpen.length, overdue: bOpen.filter((t) => t.dueDate && t.dueDate < today).length,
       });
     }
-    boards.sort((x, y) => Number(y.starred) - Number(x.starred) || x.name.localeCompare(y.name));
+    boards.sort((x, y) => Number(y.starred) - Number(x.starred) || (stars.get(x.id) ?? 0) - (stars.get(y.id) ?? 0) || x.name.localeCompare(y.name));
     const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", a.userId)).order("desc").take(200);
     const me = (await peopleById(ctx, [a.userId])).get(a.userId);
     const user = await ctx.db.get(a.userId);

@@ -38,7 +38,17 @@ export default function ScrBoards({ v }) {
                               Archived
                             </DS.Tag>
                           ) : null}
+                          {b.category ? (
+                            <DS.Tag tone="gray" size="sm" icon="folder">
+                              {b.category}
+                            </DS.Tag>
+                          ) : null}
                           <div style={{ flex: "1" }} />
+                          {b.archived ? null : (
+                            <button type="button" onClick={b.onStar} aria-pressed={!!b.starred} aria-label={b.starLabel} title={b.starLabel} className="tk-star-btn" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "var(--control-height-sm)", height: "var(--control-height-sm)", padding: "0", border: "none", borderRadius: "var(--radius-md)", background: "none", cursor: "pointer", color: b.starred ? "var(--text-warning)" : "var(--text-tertiary)", transition: "var(--transition-control)" }}>
+                              <DS.Icon name="star" size={16} strokeWidth={1.75} fill={b.starred ? "currentColor" : "none"} />
+                            </button>
+                          )}
                           <DS.DropdownMenu onSelect={v.menuSelect} align="right" width="210px" items={b.menu} trigger={b.menuTrigger} />
                         </div>
                         <button type="button" onClick={b.onOpen} style={{ display: "block", width: "100%", textAlign: "left", border: "none", background: "none", padding: "0", cursor: "pointer" }}>

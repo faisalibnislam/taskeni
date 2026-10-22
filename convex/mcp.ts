@@ -117,12 +117,12 @@ export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
     }),
     list_boards: tool({
       title: "List boards",
-      description: "My workspaces, and the boards (with their lists) I can see in one workspace.",
+      description: "My workspaces, and the boards (with their lists, sidebar category, and whether I starred them) I can see in one workspace.",
       args: { workspace },
       returns: v.object({
         workspace: v.object({ id: v.string(), name: v.string() }),
         workspaces: v.array(v.object({ id: v.string(), name: v.string(), role: v.string() })),
-        boards: v.array(v.object({ id: v.string(), name: v.string(), icon: v.string(), color: v.string(), color_hex: v.string(), private: v.boolean(), lists: v.array(v.object({ id: v.string(), name: v.string() })) })),
+        boards: v.array(v.object({ id: v.string(), name: v.string(), icon: v.string(), color: v.string(), color_hex: v.string(), private: v.boolean(), category: v.union(v.string(), v.null()), starred: v.boolean(), lists: v.array(v.object({ id: v.string(), name: v.string() })) })),
       }),
       annotations: READ,
       scope: "tasks:read",
