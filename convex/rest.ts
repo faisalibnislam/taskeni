@@ -29,6 +29,10 @@ import { limits } from "./lib/limits";
  *   GET    /api/v1/people
  *   GET    /api/v1/notifications             POST /api/v1/notifications/read { ids?, all?, read? }
  *   GET    /api/v1/tasks/:task/detail        everything a task screen shows
+ *   GET    /api/v1/boards/:board?tasks=1     …with every task on the board (the apps' board views)
+ *   POST   /api/v1/tasks/:task/move          { list, index? }  move to a position in a list
+ *   POST   /api/v1/boards/:board/lists       { name }          add a list
+ *   PATCH  /api/v1/lists/:list               { name }          rename a list
  *   POST   /api/v1/tasks/:task/checklist     { item, done }
  *
  * Every call runs through convex/agent.ts — the same permission checks as the web app.
@@ -166,7 +170,19 @@ export const handle = httpAction(async (ctx, req) => {
       const p = await body(req);
       return json(await ctx.runMutation(internal.mobile.markRead, { ...app, ids: strs(p.ids), all: p.all === true, read: typeof p.read === "boolean" ? p.read : undefined }));
     }
-    if (req.method === "GET" && a === "boards" && b && !c) return json(await ctx.runQuery(internal.mobile.boardDetail, { ...app, board: b, now: Date.now() }));
+    if (req.method === "GET" && a === "boards" && b && !c) {
+      return json(await ctx.runQuery(internal.mobile.boardDetail, { ...app, board: b, now: Date.now(), includeTasks: url.searchParams.get("tasks") === "1" }));
+    }
+    if (req.method === "POST" && a === "tasks" && b && c === "move") {
+      const p = await body(req);
+      return json(await ctx.runMutation(internal.mobile.moveTask, { ...app, task: b, list: str(p.list) ?? "", index: typeof p.index === "number" ? p.index : undefined }));
+    }
+    if (req.method === "POST" && a === "boards" && b && c === "lists") {
+      return json(await ctx.runMutation(internal.mobile.addList, { ...app, board: b, name: str((await body(req)).name) ?? "" }), 201);
+    }
+    if (req.method === "PATCH" && a === "lists" && b && !c) {
+      return json(await ctx.runMutation(internal.mobile.renameList, { ...app, list: b, name: str((await body(req)).name) ?? "" }));
+    }
     if (req.method === "GET" && a === "tasks" && b && c === "detail") return json(await ctx.runQuery(internal.mobile.taskDetail, { ...app, task: b }));
     if (req.method === "POST" && a === "tasks" && b && c === "checklist") {
       const p = await body(req);
@@ -188,7 +204,7 @@ export const handle = httpAction(async (ctx, req) => {
         const created = await ctx.runMutation(internal.agent.createTask, {
           ...base, source: "api", board: str(p.board) ?? "", list: str(p.list), title: str(p.title) ?? "",
           description: str(p.description), assignees: strs(p.assignees), due_date: nstr(p.due_date), due_time: nstr(p.due_time),
-          priority: str(p.priority), labels: strs(p.labels),
+          start_date: nstr(p.start_date), priority: str(p.priority), labels: strs(p.labels),
         });
         return json(created, 201);
       }
@@ -198,11 +214,12 @@ export const handle = httpAction(async (ctx, req) => {
       if (req.method === "PATCH") {
         const p = await body(req);
         let out: unknown = null;
-        const fields = ["title", "description", "assignees", "due_date", "due_time", "priority", "labels"];
+        const fields = ["title", "description", "assignees", "due_date", "due_time", "start_date", "priority", "labels"];
         if (fields.some((k) => k in p)) {
           out = await ctx.runMutation(internal.agent.updateTask, {
             ...base, source: "api", task: b, title: str(p.title), description: str(p.description), assignees: strs(p.assignees),
             due_date: "due_date" in p ? nstr(p.due_date) : undefined, due_time: "due_time" in p ? nstr(p.due_time) : undefined,
+            start_date: "start_date" in p ? nstr(p.start_date) : undefined,
             priority: str(p.priority), labels: strs(p.labels),
           });
         }

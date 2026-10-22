@@ -7,7 +7,7 @@ import { findBoard, findTask, listsOf, scopeFor, taskSummary, type Scope } from 
 import { OPEN } from "./lib/settled";
 import { appUrl } from "./lib/email";
 import { planFor } from "./lib/plan";
-import { addDays, todayInZone } from "../src/shared/core";
+import { addDays, todayInZone, uid } from "../src/shared/core";
 import { boardColorOf } from "../src/shared/boardColors";
 
 /*
@@ -95,7 +95,7 @@ export const home = internalQuery({
 });
 
 export const boardDetail = internalQuery({
-  args: { ...base, board: v.string(), now: v.number() },
+  args: { ...base, board: v.string(), now: v.number(), includeTasks: v.optional(v.boolean()) },
   handler: async (ctx, a) => {
     const s = await scopeFor(ctx, a.userId, a.tokenWs);
     const b = findBoard(s, a.board);
@@ -108,14 +108,117 @@ export const boardDetail = internalQuery({
     return {
       id: b.cid, name: b.name, description: b.description ?? "", icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, private: b.visibility === "private",
       completion_list_id: b.completionListId ?? null,
-      lists: lists.map((l) => ({ id: l.cid, name: l.name, open: tasks.filter((t) => t.listId === l.cid && !t.done).length, total: tasks.filter((t) => t.listId === l.cid).length })),
+      lists: lists.map((l) => ({ id: l.cid, name: l.name, open: tasks.filter((t) => t.listId === l.cid && !t.done).length, total: tasks.filter((t) => t.listId === l.cid).length, wip_limit: l.wipLimit ?? null })),
       labels: b.labels.map((l) => ({ id: l.id, name: l.name, tone: l.tone })),
       people: [...people.values()],
       open: tasks.filter((t) => !t.done).length,
       done: tasks.filter((t) => t.done).length,
       overdue: tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today).length,
       url: appUrl(`/b/${b.cid}`),
+      // The apps' board views (Board, List, Calendar, Timeline, Table): every task, in list order.
+      ...(a.includeTasks ? { tasks: await boardTaskRows(ctx, tasks, lists.map((l) => l.cid)) } : {}),
     };
+  },
+});
+
+/** The fields a board view shows for each task, ordered by list, then position. */
+async function boardTaskRows(ctx: QueryCtx, tasks: Doc<"tasks">[], listOrder: string[]) {
+  const listIndex = new Map(listOrder.map((id, i) => [id, i]));
+  const children = new Map<string, { done: number; total: number }>();
+  for (const t of tasks) {
+    if (!t.parentId) continue;
+    const c = children.get(t.parentId) ?? { done: 0, total: 0 };
+    c.total += 1;
+    if (t.done) c.done += 1;
+    children.set(t.parentId, c);
+  }
+  const rows = tasks
+    .filter((t) => listIndex.has(t.listId))
+    .sort((x, y) => listIndex.get(x.listId)! - listIndex.get(y.listId)! || x.order - y.order);
+  const out = [];
+  for (const t of rows) {
+    const items = t.checklists.flatMap((c) => c.items);
+    const sub = children.get(t.cid);
+    const cover = t.coverAttachmentId ? t.attachments.find((f) => f.id === t.coverAttachmentId) : undefined;
+    out.push({
+      id: t.cid, key: t.key, title: t.title, list_id: t.listId, order: t.order, done: t.done,
+      priority: t.priority ?? "none", due_date: t.dueDate ?? null, due_time: t.dueTime ?? null, start_date: t.startDate ?? null,
+      assignee_ids: t.assigneeIds, label_ids: t.labelIds,
+      checklist_done: items.filter((i) => i.done).length, checklist_total: items.length,
+      subtasks_done: sub?.done ?? 0, subtasks_total: sub?.total ?? 0, parent_id: t.parentId ?? null,
+      files: t.attachments.length,
+      cover_url: cover?.storageId && (cover.mime ?? "").startsWith("image/") ? await ctx.storage.getUrl(cover.storageId) : null,
+      created_at: t.createdAt, completed_at: t.completedAt ?? null,
+    });
+  }
+  return out;
+}
+
+/**
+ * Moves a task to a position in a list (index counts the list's other tasks; omitted = the end),
+ * like dragging it in the web app: the list is renumbered, and moving into the board's completion
+ * list completes the task, moving out of it reopens it.
+ */
+export const moveTask = internalMutation({
+  args: { ...base, task: v.string(), list: v.string(), index: v.optional(v.number()) },
+  handler: async (ctx, a) => {
+    const s = await scopeFor(ctx, a.userId, a.tokenWs);
+    const t = await findTask(ctx, s, a.task);
+    const board = s.boards.get(t.boardId)!;
+    const lists = await listsOf(ctx, board);
+    const to = lists.find((l) => l.cid === a.list);
+    const from = lists.find((l) => l.cid === t.listId);
+    if (!to) throw new ConvexError("That list isn't on this board anymore.");
+    const siblings = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000))
+      .filter((x) => x.listId === to.cid && x.cid !== t.cid && !x.archived && !x.deletedAt)
+      .sort((x, y) => x.order - y.order);
+    const at = a.index === undefined ? siblings.length : Math.max(0, Math.min(Math.floor(a.index), siblings.length));
+    const ordered = [...siblings.slice(0, at), t, ...siblings.slice(at)];
+    const ops: Op[] = [];
+    ordered.forEach((x, i) => {
+      if (x.cid === t.cid) return;
+      if (x.order !== i) ops.push({ c: "tasks", id: x.cid, op: "put", f: { order: i } });
+    });
+    const f: Record<string, unknown> = { listId: to.cid, order: at };
+    let text = from && from.cid !== to.cid ? `moved this from ${from.name} to ${to.name}` : "";
+    if (board.completionListId === to.cid && !t.done) {
+      f.done = true; f.completedAt = Date.now(); text = `completed this task by moving it to ${to.name}`;
+    } else if (board.completionListId && board.completionListId === from?.cid && board.completionListId !== to.cid && t.done) {
+      f.done = false; f.completedAt = null; text = `reopened this task by moving it to ${to.name}`;
+    }
+    ops.push({ c: "tasks", id: t.cid, op: "put", f });
+    if (text) ops.push({ c: "activity", id: uid("a"), op: "put", f: { taskId: t.cid, text } });
+    await applyOps(ctx, await actorFor(ctx, a.userId), ops, { source: "app" });
+    return await taskSummary(ctx, s, (await ctx.db.get(t._id))!);
+  },
+});
+
+export const addList = internalMutation({
+  args: { ...base, board: v.string(), name: v.string() },
+  handler: async (ctx, a) => {
+    const s = await scopeFor(ctx, a.userId, a.tokenWs);
+    const b = findBoard(s, a.board);
+    const name = a.name.trim().slice(0, 120);
+    if (!name) throw new ConvexError("Give the list a name.");
+    const id = uid("l");
+    await applyOps(ctx, await actorFor(ctx, a.userId), [
+      { c: "lists", id, op: "put", f: { boardId: b.cid, name, order: b.listOrder.length, archived: false } },
+      { c: "boards", id: b.cid, op: "put", f: { listOrder: [...b.listOrder, id] } },
+    ], { source: "app" });
+    return { id, name };
+  },
+});
+
+export const renameList = internalMutation({
+  args: { ...base, list: v.string(), name: v.string() },
+  handler: async (ctx, a) => {
+    const s = await scopeFor(ctx, a.userId, a.tokenWs);
+    const list = await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", a.list)).unique();
+    if (!list || list.archived || !s.boards.has(list.boardId)) throw new ConvexError("That list isn't on a board you can see.");
+    const name = a.name.trim().slice(0, 120);
+    if (!name) throw new ConvexError("Give the list a name.");
+    await applyOps(ctx, await actorFor(ctx, a.userId), [{ c: "lists", id: list.cid, op: "put", f: { name } }], { source: "app" });
+    return { id: list.cid, name };
   },
 });
 

@@ -180,6 +180,7 @@ const taskFields = {
   assignees: v.optional(v.array(v.string())),
   due_date: v.optional(v.union(v.string(), v.null())),
   due_time: v.optional(v.union(v.string(), v.null())),
+  start_date: v.optional(v.union(v.string(), v.null())),
   priority: v.optional(v.string()),
   labels: v.optional(v.array(v.string())),
 };
@@ -203,7 +204,7 @@ export const createTask = internalMutation({
         f: {
           boardId: board.cid, listId: list.cid, order, title, description: a.description ?? "",
           assigneeIds, priority: checkPriority(a.priority) ?? "none", labelIds: resolveLabels(board, a.labels ?? []),
-          dueDate: checkDate(a.due_date), dueTime: checkTime(a.due_time), followers: [...new Set([a.userId, ...assigneeIds])],
+          dueDate: checkDate(a.due_date), dueTime: checkTime(a.due_time), startDate: checkDate(a.start_date), followers: [...new Set([a.userId, ...assigneeIds])],
           done: board.completionListId === list.cid, completedAt: board.completionListId === list.cid ? Date.now() : null,
         },
       },
@@ -240,6 +241,7 @@ export const updateTask = internalMutation({
     }
     if (a.due_date !== undefined) { f.dueDate = checkDate(a.due_date); did.push(f.dueDate ? `set the due date to ${f.dueDate}` : "removed the due date"); }
     if (a.due_time !== undefined) f.dueTime = checkTime(a.due_time);
+    if (a.start_date !== undefined) { f.startDate = checkDate(a.start_date); did.push(f.startDate ? `set the start date to ${f.startDate}` : "removed the start date"); }
     if (a.priority !== undefined) { f.priority = checkPriority(a.priority); did.push(`set priority to ${a.priority}`); }
     if (a.labels !== undefined) { f.labelIds = resolveLabels(board, a.labels); did.push("changed the labels"); }
     if (a.add_checklist_items?.length || a.check_items?.length) {
