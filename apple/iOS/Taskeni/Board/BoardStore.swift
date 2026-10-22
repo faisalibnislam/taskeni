@@ -1,0 +1,261 @@
+import Foundation
+import Observation
+import SwiftUI
+import TaskeniKit
+
+/// The five ways to look at a board, as in the web app.
+enum BoardViewKind: String, CaseIterable, Identifiable {
+    case board, list, calendar, timeline, table
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .board: "Board"
+        case .list: "List"
+        case .calendar: "Calendar"
+        case .timeline: "Timeline"
+        case .table: "Table"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .board: "rectangle.split.3x1"
+        case .list: "list.bullet"
+        case .calendar: "calendar"
+        case .timeline: "chart.bar.xaxis"
+        case .table: "tablecells"
+        }
+    }
+}
+
+/// One board on screen: its lists, every task, the people and labels, the chosen view and filters.
+/// Changes show at once and are sent in the background; a failure puts things back and says so.
+/// While the board is on screen it refreshes every 20 seconds, so teammates' changes appear.
+@MainActor
+@Observable
+final class BoardStore {
+    let boardId: String
+    @ObservationIgnored private let state: AppState
+    @ObservationIgnored private var poller: Task<Void, Never>?
+
+    private(set) var detail: BoardDetail?
+    private(set) var tasks: [BoardTask] = []
+    private(set) var error: String?
+    private(set) var loading = false
+
+    var view: BoardViewKind {
+        didSet { UserDefaults.standard.set(view.rawValue, forKey: "boardView.\(boardId)") }
+    }
+    var search = ""
+    var mine = false
+    var dueThisWeek = false
+    var hideDone = false
+    var labelFilter: Set<String> = []
+    var peopleFilter: Set<String> = []
+    var priorityFilter: Set<String> = []
+
+    init(boardId: String, state: AppState) {
+        self.boardId = boardId
+        self.state = state
+        view = UserDefaults.standard.string(forKey: "boardView.\(boardId)").flatMap(BoardViewKind.init(rawValue:)) ?? .board
+    }
+
+    // MARK: reading
+
+    var lists: [BoardDetail.List] { detail?.lists ?? [] }
+    var today: String { state.today }
+    var me: String? { state.home?.me.id }
+    var completionListId: String? { detail?.completionListId }
+    var canEdit: Bool { true }
+
+    private var peopleById: [String: Person] { Dictionary((detail?.people ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
+    private var labelsById: [String: LabelTag] { Dictionary((detail?.labels ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
+
+    func people(_ ids: [String]) -> [Person] { ids.compactMap { peopleById[$0] } }
+    func labels(_ ids: [String]) -> [LabelTag] { ids.compactMap { labelsById[$0] } }
+    func listName(_ id: String) -> String { lists.first { $0.id == id }?.name ?? "" }
+
+    var filtersActive: Bool { mine || dueThisWeek || hideDone || !labelFilter.isEmpty || !peopleFilter.isEmpty || !priorityFilter.isEmpty }
+    var activeFilterCount: Int {
+        [mine, dueThisWeek, hideDone].filter { $0 }.count + labelFilter.count + peopleFilter.count + priorityFilter.count
+    }
+
+    func clearFilters() {
+        mine = false; dueThisWeek = false; hideDone = false
+        labelFilter = []; peopleFilter = []; priorityFilter = []
+    }
+
+    /// The tasks every view shows: filtered and searched.
+    var visibleTasks: [BoardTask] {
+        let q = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let weekEnd = DueText.add(7, to: today)
+        return tasks.filter { t in
+            if hideDone && t.done { return false }
+            if mine, let me, !t.assigneeIds.contains(me) { return false }
+            if dueThisWeek && (t.done || (t.dueDate ?? "9999") > weekEnd) { return false }
+            if !labelFilter.isEmpty && labelFilter.isDisjoint(with: t.labelIds) { return false }
+            if !peopleFilter.isEmpty && peopleFilter.isDisjoint(with: t.assigneeIds) { return false }
+            if !priorityFilter.isEmpty && !priorityFilter.contains(t.priority) { return false }
+            if !q.isEmpty && !t.title.lowercased().contains(q) && !t.key.lowercased().contains(q) { return false }
+            return true
+        }
+    }
+
+    func tasks(in listId: String) -> [BoardTask] {
+        visibleTasks.filter { $0.listId == listId }.sorted { $0.order < $1.order }
+    }
+
+    // MARK: loading
+
+    func load(quietly: Bool = false) async {
+        guard let api = state.session.api() else { error = "This device isn't signed in."; return }
+        if !quietly { loading = detail == nil }
+        do {
+            let d = try await api.boardDetail(boardId, tasks: true)
+            detail = d
+            tasks = d.tasks ?? []
+            error = nil
+        } catch {
+            if detail == nil { self.error = state.message(for: error) }
+        }
+        loading = false
+    }
+
+    func startLiveUpdates() {
+        poller?.cancel()
+        poller = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(20))
+                guard let self, !Task.isCancelled else { return }
+                await self.load(quietly: true)
+            }
+        }
+    }
+
+    func stopLiveUpdates() {
+        poller?.cancel()
+        poller = nil
+    }
+
+    // MARK: changes
+
+    /// Moves a task to `index` among the list's other tasks (nil = the end).
+    func move(_ taskId: String, to listId: String, index: Int?) {
+        guard let i = tasks.firstIndex(where: { $0.id == taskId }) else { return }
+        let before = tasks
+        var t = tasks[i]
+        let fromList = t.listId
+        var siblings = tasks.filter { $0.listId == listId && $0.id != taskId }.sorted { $0.order < $1.order }
+        let at = min(max(index ?? siblings.count, 0), siblings.count)
+        if fromList == listId, let old = tasks(in: listId).firstIndex(where: { $0.id == taskId }), old == at { return }
+        t.listId = listId
+        if listId == completionListId && !t.done { t.done = true }
+        else if fromList == completionListId && listId != completionListId && t.done { t.done = false }
+        siblings.insert(t, at: at)
+        var next = tasks.filter { $0.listId != listId && $0.id != taskId }
+        for (n, var s) in siblings.enumerated() { s.order = Double(n); next.append(s) }
+        withAnimation(.snappy) { tasks = next }
+        Haptics.select()
+        let key = t.key
+        Task {
+            do {
+                guard let api = state.session.api() else { throw APIError.missingToken }
+                try await api.moveTask(key, list: listId, index: at)
+                if fromList != listId && listId == completionListId { Haptics.success() }
+            } catch {
+                withAnimation(.snappy) { tasks = before }
+                fail("Couldn't move \(key)", error)
+            }
+        }
+    }
+
+    func setDone(_ taskId: String, _ done: Bool) {
+        guard let i = tasks.firstIndex(where: { $0.id == taskId }) else { return }
+        let before = tasks
+        withAnimation(.snappy) { tasks[i].done = done }
+        if done { Haptics.success() } else { Haptics.tap() }
+        let key = tasks[i].key
+        Task {
+            do {
+                guard let api = state.session.api() else { throw APIError.missingToken }
+                try await api.setDone(key, done)
+                // A board with a completion list moves the task there.
+                await load(quietly: true)
+                await state.refreshHome()
+            } catch {
+                withAnimation(.snappy) { tasks = before }
+                fail("Couldn't update \(key)", error)
+            }
+        }
+    }
+
+    /// Adds a task at the end of a list. The title understands the quick-add syntax (dates, !priority).
+    func addTask(_ title: String, list listId: String, due: String? = nil) {
+        let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        let boardLabels = detail?.labels ?? []
+        let draft = QuickAdd.parse(text, context: QuickAddContext(
+            today: today,
+            members: (detail?.people ?? []).map { QuickAddMember(id: $0.id, name: $0.name) },
+            labels: boardLabels.map { QuickAddLabel(id: $0.id, name: $0.name) }))
+        let priority = draft.priority.rawValue
+        let labelNames = draft.labelIds.compactMap { id in boardLabels.first { $0.id == id }?.name }
+        let temp = BoardTask(id: "pending-\(UUID().uuidString)", key: "", title: draft.title.isEmpty ? text : draft.title, listId: listId,
+                             order: Double(tasks(in: listId).count), priority: priority, dueDate: due ?? draft.dueDate, dueTime: draft.dueTime,
+                             assigneeIds: draft.assigneeIds, labelIds: draft.labelIds)
+        withAnimation(.snappy) { tasks.append(temp) }
+        Haptics.tap()
+        Task {
+            do {
+                guard let api = state.session.api() else { throw APIError.missingToken }
+                _ = try await api.createTask(NewTask(board: boardId, list: listId, title: temp.title, assignees: draft.assigneeIds.isEmpty ? nil : draft.assigneeIds,
+                                                     dueDate: temp.dueDate, dueTime: temp.dueTime, priority: priority == "none" ? nil : priority,
+                                                     labels: labelNames.isEmpty ? nil : labelNames))
+                await load(quietly: true)
+                await state.refreshHome()
+            } catch {
+                withAnimation(.snappy) { tasks.removeAll { $0.id == temp.id } }
+                fail("Couldn't add the task", error)
+            }
+        }
+    }
+
+    func addList(_ name: String) {
+        let text = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        Task {
+            do {
+                guard let api = state.session.api() else { throw APIError.missingToken }
+                _ = try await api.addList(board: boardId, name: text)
+                Haptics.success()
+                await load(quietly: true)
+            } catch { fail("Couldn't add the list", error) }
+        }
+    }
+
+    func renameList(_ id: String, to name: String) {
+        let text = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, var d = detail, let i = d.lists.firstIndex(where: { $0.id == id }) else { return }
+        let before = d.lists[i].name
+        d.lists[i].name = text
+        detail = d
+        Task {
+            do {
+                guard let api = state.session.api() else { throw APIError.missingToken }
+                try await api.renameList(id, name: text)
+            } catch {
+                if var d = detail, let j = d.lists.firstIndex(where: { $0.id == id }) { d.lists[j].name = before; detail = d }
+                fail("Couldn't rename the list", error)
+            }
+        }
+    }
+
+    private func fail(_ what: String, _ error: Error) {
+        Haptics.warning()
+        state.toast = ToastMessage(text: "\(what). \(state.message(for: error))", isError: true)
+    }
+
+    // MARK: links
+
+    var webURL: URL { state.server.appURL(path: "/b/\(boardId)") }
+    func taskURL(_ t: BoardTask) -> URL { state.server.appURL(path: "/b/\(boardId)/t/\(t.id)") }
+}

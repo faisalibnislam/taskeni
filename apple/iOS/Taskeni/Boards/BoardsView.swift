@@ -71,37 +71,3 @@ struct BoardsView: View {
         }
     }
 }
-
-/// One board in the embedded web app, with a native title and actions.
-struct BoardScreen: View {
-    let boardId: String
-    @Bindable var state: AppState
-    private var controller: WebController { WebHub.shared.boards }
-
-    private var name: String {
-        state.home?.boards.first { $0.id == boardId }?.name ?? state.boards.first { $0.id == boardId }?.name ?? "Board"
-    }
-
-    var body: some View {
-        WebContainer(controller: controller, placeholder: "Opening \(name)…")
-            .ignoresSafeArea(.container, edges: .bottom)
-            .navigationTitle(name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        state.quickAddBoardID = boardId
-                        state.showQuickAdd = true
-                    } label: { Label("Add a task", systemImage: "plus") }
-                    Menu {
-                        Button { controller.reload() } label: { Label("Reload", systemImage: "arrow.clockwise") }
-                        Button { state.openFullWeb(state.server.appURL(path: "/b/\(boardId)")) } label: { Label("Board settings and more", systemImage: "slider.horizontal.3") }
-                        ShareLink(item: state.server.appURL(path: "/b/\(boardId)")) { Label("Share link", systemImage: "square.and.arrow.up") }
-                    } label: { Label("More", systemImage: "ellipsis") }
-                }
-            }
-            .onAppear { controller.show(path: "/b/\(boardId)") }
-            .onChange(of: boardId) { _, id in controller.show(path: "/b/\(id)") }
-            .onChange(of: state.webRevision) { _, _ in controller.show(path: "/b/\(boardId)") }
-    }
-}

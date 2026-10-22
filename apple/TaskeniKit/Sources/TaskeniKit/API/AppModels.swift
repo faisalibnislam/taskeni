@@ -141,6 +141,14 @@ public struct BoardDetail: Codable, Sendable, Equatable, Identifiable {
         public var name: String
         public var open: Int
         public var total: Int
+        public var wipLimit: Int?
+        public init(id: String, name: String, open: Int = 0, total: Int = 0, wipLimit: Int? = nil) {
+            self.id = id
+            self.name = name
+            self.open = open
+            self.total = total
+            self.wipLimit = wipLimit
+        }
     }
     public var id: String
     public var name: String
@@ -157,6 +165,65 @@ public struct BoardDetail: Codable, Sendable, Equatable, Identifiable {
     public var done: Int
     public var overdue: Int
     public var url: String?
+    /// Every task, in list order (only when asked for with `boardDetail(_:tasks: true)`).
+    public var tasks: [BoardTask]?
+}
+
+/// A task as the board views show it (GET /boards/:board?tasks=1).
+public struct BoardTask: Codable, Sendable, Equatable, Hashable, Identifiable {
+    public var id: String
+    public var key: String
+    public var title: String
+    public var listId: String
+    public var order: Double
+    public var done: Bool
+    public var priority: String
+    public var dueDate: String?
+    public var dueTime: String?
+    public var startDate: String?
+    public var assigneeIds: [String]
+    public var labelIds: [String]
+    public var checklistDone: Int
+    public var checklistTotal: Int
+    public var subtasksDone: Int
+    public var subtasksTotal: Int
+    public var parentId: String?
+    public var files: Int
+    public var coverUrl: String?
+    public var createdAt: Double
+    public var completedAt: Double?
+
+    public init(id: String, key: String, title: String, listId: String, order: Double = 0, done: Bool = false, priority: String = "none",
+                dueDate: String? = nil, dueTime: String? = nil, startDate: String? = nil, assigneeIds: [String] = [], labelIds: [String] = [],
+                checklistDone: Int = 0, checklistTotal: Int = 0, subtasksDone: Int = 0, subtasksTotal: Int = 0, parentId: String? = nil,
+                files: Int = 0, coverUrl: String? = nil, createdAt: Double = 0, completedAt: Double? = nil) {
+        self.id = id
+        self.key = key
+        self.title = title
+        self.listId = listId
+        self.order = order
+        self.done = done
+        self.priority = priority
+        self.dueDate = dueDate
+        self.dueTime = dueTime
+        self.startDate = startDate
+        self.assigneeIds = assigneeIds
+        self.labelIds = labelIds
+        self.checklistDone = checklistDone
+        self.checklistTotal = checklistTotal
+        self.subtasksDone = subtasksDone
+        self.subtasksTotal = subtasksTotal
+        self.parentId = parentId
+        self.files = files
+        self.coverUrl = coverUrl
+        self.createdAt = createdAt
+        self.completedAt = completedAt
+    }
+}
+
+public struct ListRef: Codable, Sendable, Equatable {
+    public var id: String
+    public var name: String
 }
 
 public struct PeopleResponse: Codable, Sendable, Equatable {
@@ -314,6 +381,7 @@ public struct TaskEdit: Encodable, Sendable, Equatable {
     public var priority: Patch<String> = .keep
     public var dueDate: Patch<String> = .keep
     public var dueTime: Patch<String> = .keep
+    public var startDate: Patch<String> = .keep
     public var assignees: Patch<[String]> = .keep
     public var labels: Patch<[String]> = .keep
     public var list: Patch<String> = .keep
@@ -327,6 +395,7 @@ public struct TaskEdit: Encodable, Sendable, Equatable {
         case title, description, priority, assignees, labels, list, done
         case dueDate = "due_date"
         case dueTime = "due_time"
+        case startDate = "start_date"
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -343,6 +412,7 @@ public struct TaskEdit: Encodable, Sendable, Equatable {
         try put(priority, .priority)
         try put(dueDate, .dueDate)
         try put(dueTime, .dueTime)
+        try put(startDate, .startDate)
         try put(assignees, .assignees)
         try put(labels, .labels)
         try put(list, .list)
@@ -363,8 +433,23 @@ extension Endpoint {
         return Endpoint(method: "POST", path: ["notifications", "read"], query: [], body: try JSONCoding.encoder.encode(Body(ids: ids, all: all, read: read)))
     }
 
-    public static func boardDetail(_ board: String) -> Endpoint {
-        Endpoint(method: "GET", path: ["boards", board], query: [], body: nil)
+    public static func boardDetail(_ board: String, tasks: Bool = false) -> Endpoint {
+        Endpoint(method: "GET", path: ["boards", board], query: tasks ? [URLQueryItem(name: "tasks", value: "1")] : [], body: nil)
+    }
+
+    public static func moveTask(_ keyOrId: String, list: String, index: Int?) throws -> Endpoint {
+        struct Body: Encodable { var list: String; var index: Int? }
+        return Endpoint(method: "POST", path: ["tasks", keyOrId, "move"], query: [], body: try JSONCoding.encoder.encode(Body(list: list, index: index)))
+    }
+
+    public static func addList(board: String, name: String) throws -> Endpoint {
+        struct Body: Encodable { var name: String }
+        return Endpoint(method: "POST", path: ["boards", board, "lists"], query: [], body: try JSONCoding.encoder.encode(Body(name: name)))
+    }
+
+    public static func renameList(_ list: String, name: String) throws -> Endpoint {
+        struct Body: Encodable { var name: String }
+        return Endpoint(method: "PATCH", path: ["lists", list], query: [], body: try JSONCoding.encoder.encode(Body(name: name)))
     }
 
     public static func taskDetail(_ keyOrId: String) -> Endpoint {
@@ -389,7 +474,12 @@ extension TaskeniAPI {
     public func markRead(ids: [String]? = nil, all: Bool = false, read: Bool = true) async throws -> ChangedResponse {
         try await send(try .markRead(ids: ids, all: all, read: read))
     }
-    public func boardDetail(_ board: String) async throws -> BoardDetail { try await send(.boardDetail(board)) }
+    public func boardDetail(_ board: String, tasks: Bool = false) async throws -> BoardDetail { try await send(.boardDetail(board, tasks: tasks)) }
+    @discardableResult
+    public func moveTask(_ keyOrId: String, list: String, index: Int?) async throws -> TaskSummary { try await send(try .moveTask(keyOrId, list: list, index: index)) }
+    public func addList(board: String, name: String) async throws -> ListRef { try await send(try .addList(board: board, name: name)) }
+    @discardableResult
+    public func renameList(_ list: String, name: String) async throws -> ListRef { try await send(try .renameList(list, name: name)) }
     public func taskDetail(_ keyOrId: String) async throws -> TaskDetail { try await send(.taskDetail(keyOrId)) }
     @discardableResult
     public func editTask(_ keyOrId: String, _ edit: TaskEdit) async throws -> TaskSummary { try await send(try .editTask(keyOrId, edit)) }

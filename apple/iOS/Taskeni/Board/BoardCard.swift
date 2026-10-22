@@ -1,0 +1,116 @@
+import SwiftUI
+import TaskeniKit
+
+/// A task as a card on the board: cover, title, labels, and one quiet line of what matters (due,
+/// checklist, subtasks, files, people). Done tasks fade back with a strikethrough.
+struct BoardCard: View {
+    let task: BoardTask
+    let store: BoardStore
+
+    var body: some View {
+        let labels = store.labels(task.labelIds)
+        let people = store.people(task.assigneeIds)
+        VStack(alignment: .leading, spacing: 0) {
+            if let cover = task.coverUrl.flatMap(URL.init(string:)) {
+                AsyncImage(url: cover) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        Theme.muted
+                    }
+                }
+                .frame(height: 104)
+                .frame(maxWidth: .infinity)
+                .clipped()
+                .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                if !labels.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(labels.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) }
+                        if labels.count > 3 { Text("+\(labels.count - 3)").font(.caption2.weight(.medium)).foregroundStyle(Theme.ink3) }
+                    }
+                }
+                HStack(alignment: .top, spacing: 6) {
+                    Text(task.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
+                        .strikethrough(task.done, color: Theme.ink3)
+                        .lineLimit(4)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if task.priority != "none" { PriorityFlag(priority: task.priority) }
+                }
+                CardMeta(task: task, people: people, today: store.today)
+            }
+            .padding(12)
+        }
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
+        .shadow(color: .black.opacity(0.04), radius: 2, y: 1)
+        .opacity(task.id.hasPrefix("pending-") ? 0.6 : 1)
+        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens the task")
+    }
+}
+
+/// The small line under a task's title: due, checklist, subtasks, files, then the people.
+struct CardMeta: View {
+    let task: BoardTask
+    let people: [Person]
+    let today: String
+
+    var body: some View {
+        let hasMeta = task.dueDate != nil || task.checklistTotal > 0 || task.subtasksTotal > 0 || task.files > 0
+        if hasMeta || !people.isEmpty {
+            HStack(spacing: 10) {
+                if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: today, done: task.done) }
+                if task.checklistTotal > 0 {
+                    meta("checklist", "\(task.checklistDone)/\(task.checklistTotal)", done: task.checklistDone == task.checklistTotal)
+                }
+                if task.subtasksTotal > 0 {
+                    meta("square.stack.3d.up", "\(task.subtasksDone)/\(task.subtasksTotal)", done: task.subtasksDone == task.subtasksTotal)
+                }
+                if task.files > 0 { meta("paperclip", "\(task.files)", done: false) }
+                Spacer(minLength: 0)
+                if !people.isEmpty { AvatarStack(names: people.map(\.name), people: people, size: 22) }
+            }
+        }
+    }
+
+    private func meta(_ icon: String, _ text: String, done: Bool) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: icon).font(.caption2.weight(.semibold))
+            Text(text).font(.caption.monospacedDigit())
+        }
+        .foregroundStyle(done ? Theme.success : Theme.ink3)
+    }
+}
+
+/// Long-press actions for a task anywhere on the board.
+struct BoardTaskMenu: View {
+    let task: BoardTask
+    let store: BoardStore
+
+    var body: some View {
+        Button { store.setDone(task.id, !task.done) } label: {
+            Label(task.done ? "Mark not done" : "Mark done", systemImage: task.done ? "arrow.uturn.backward.circle" : "checkmark.circle")
+        }
+        Menu {
+            ForEach(store.lists) { list in
+                Button { store.move(task.id, to: list.id, index: nil) } label: {
+                    if list.id == task.listId { Label(list.name, systemImage: "checkmark") } else { Text(list.name) }
+                }
+                .disabled(list.id == task.listId)
+            }
+        } label: { Label("Move to", systemImage: "arrow.right.square") }
+        Divider()
+        Button {
+            UIPasteboard.general.url = store.taskURL(task)
+            Haptics.tap()
+        } label: { Label("Copy link", systemImage: "link") }
+        ShareLink(item: store.taskURL(task)) { Label("Share", systemImage: "square.and.arrow.up") }
+    }
+}

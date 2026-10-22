@@ -13,6 +13,7 @@ import { internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { settledAtOf } from "./lib/settled";
+import { randomToken, sha256Hex } from "./lib/random";
 import { BOARD_COLOR_KEYS } from "../src/shared/boardColors";
 
 const WS = "ws_seed_big";
@@ -412,5 +413,23 @@ export const seedShowDescriptions = internalMutation({
       if (board) await ctx.db.patch(board._id, { description: text[b] });
     }
     return null;
+  },
+});
+
+/**
+ * A device token for a seeded person, so the iPhone/iPad app can be tried against the showcase
+ * workspace in the Simulator (Settings → tap the version five times → paste the token).
+ *   npx convex run devSeed:appToken '{"userId":"…","wsId":"ws_seed_show"}'
+ */
+export const appToken = internalMutation({
+  args: { userId: v.id("users"), wsId: v.string() },
+  handler: async (ctx, a) => {
+    guard();
+    const token = "tk_" + randomToken() + randomToken().slice(0, 8);
+    await ctx.db.insert("apiTokens", {
+      userId: a.userId, wsId: a.wsId, name: "Simulator · iPhone/iPad app", hash: await sha256Hex(token), prefix: token.slice(0, 9),
+      scope: "write", createdAt: Date.now(), deviceId: "simulator-dev", platform: "ios",
+    });
+    return { token };
   },
 });
