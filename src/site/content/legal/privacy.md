@@ -1,14 +1,15 @@
 ---
 title: Privacy Policy
 description: What personal data Taskeni collects, why, who processes it, how long we keep it, and how to export, correct, or delete it.
-date: 2026-10-16
+date: 2026-10-22
 ---
 
-Last updated: October 16, 2026
+Last updated: October 22, 2026
 
 Plain-language summary first; the full terms follow.
 
 - We collect what we need to run Taskeni: your account details, what you and your team put in, and basic technical records.
+- You can sign in with an email and password, with Google, or with Apple. If you use Google or Apple, we receive your name and email address from them, never your password.
 - We don't sell personal data, show ads, or use advertising or tracking cookies.
 - Workspace content belongs to the workspace. For that content, the workspace's owner or organization decides, and we process it on their behalf.
 - Your data is stored by Convex in the United States. A short list of other providers helps us run the service.
@@ -19,7 +20,7 @@ Plain-language summary first; the full terms follow.
 
 Taskeni is run by an independent developer. In this policy, "Taskeni", "we", and "us" mean that operator and the service. You can reach us at support@taskeni.app.
 
-This policy covers the website at taskeni.app, the web app at app.taskeni.app, the Taskeni apps, the emails we send, and the developer features (REST API, MCP server, webhooks, calendar feed, email-to-task, and request forms).
+This policy covers the website at taskeni.app, the web app at app.taskeni.app, the Taskeni apps for iPhone, iPad, and Mac, the emails we send, and the developer features (REST API, MCP server, webhooks, calendar feed, email-to-task, and request forms).
 
 ### Our two roles
 
@@ -30,10 +31,21 @@ This policy covers the website at taskeni.app, the web app at app.taskeni.app, t
 
 ### Your account
 
-- Your name, email address, and password. Passwords are stored only as a salted hash.
+- Your name and email address, and a password if you choose to set one. Passwords are stored only as a salted hash.
 - Profile details you choose to add: job title, profile photo, avatar color, and time zone.
 - Your preferences, such as theme and notification settings.
 - Security records: sign-in sessions, whether your email address is verified, your two-step verification secret, and your backup codes (stored as hashes).
+
+### Signing in with Google or Apple
+
+If you choose "Continue with Google" or "Continue with Apple", that company confirms who you are and sends us:
+
+- **Google:** an identifier for your Google account, your name, your email address, whether Google has verified it, and a link to your profile photo.
+- **Apple:** an identifier for your Apple Account, your email address (or a private relay address, if you choose Hide My Email), and whether Apple has verified it. Apple shares your name only the first time you sign in, and only if you allow it.
+
+We never see your Google or Apple password. When the email address matches an existing Taskeni account, we sign you in to that account. If that account's email address was never confirmed, the confirmation from Google or Apple takes precedence: we mark the address as confirmed, remove the unconfirmed password, and end that account's other sessions, so nobody can claim an address they don't own.
+
+If you use Hide My Email, the emails we send you go through Apple's private relay service, which forwards them to your real address.
 
 ### Workspace content
 
@@ -55,7 +67,9 @@ Everything you and your team add: workspaces, boards, lists, tasks, descriptions
 ### Devices and notifications
 
 - **Browser notifications.** If you allow them, the push address and encryption keys your browser gives us.
-- **iPhone, iPad, and Mac apps.** A device identifier, the device name, a token that links the app to your account, and an Apple push token.
+- **iPhone, iPad, and Mac apps.** A device identifier, the device name, a token that links the app to your account, and an Apple push token. On your device, the apps keep the sign-in token in the Keychain and a small copy of your tasks so Home, widgets, and the Share sheet work quickly and offline.
+- **Mac app updates.** The Mac app is downloaded from taskeni.app. Once a day it checks taskeni.app for a newer version. The request includes the app's version and, like any web request, your IP address. It doesn't send anything about your workspaces.
+- **App Store and TestFlight.** Apple handles downloads of the iPhone and iPad app under its own privacy policy. If you agree to share crash reports and usage data with app developers in your device settings, Apple gives us those reports, which don't identify you.
 - **Presence.** Who is looking at a board or task right now. This clears about 30 seconds after you leave.
 
 ### Email records
@@ -76,6 +90,7 @@ Paid plans and Keni AI credit packs are sold through Polar, our merchant of reco
 
 If you're in the European Economic Area, the UK, or another place with similar laws, here is why we use your data and the legal basis for each use.
 
+- **To sign you in,** including with Google or Apple if you choose them. Basis: performing our contract with you.
 - **To provide Taskeni:** your account, syncing your work, notifications and emails you've chosen, and integrations you've connected. Basis: performing our contract with you.
 - **To keep Taskeni secure:** throttling sign-in attempts, rate limits, checking that email-to-task senders are who they say they are, and investigating abuse. Basis: our legitimate interest in protecting users and the service.
 - **To send service emails:** email verification, password reset codes, invitations, and receipts for request forms. Basis: contract, or our legitimate interest in running the service.
@@ -91,6 +106,7 @@ We don't send marketing email today. If we start, we'll ask first or give you a 
 
 - **People in your workspace.** Members see your name, email address, photo, and what you add to boards they can see. Guests see the boards shared with them.
 - **Service providers.** A short list of providers host and run Taskeni for us under contracts that limit how they use data. See our [subprocessors](https://taskeni.app/legal/subprocessors).
+- **Google and Apple, when you sign in with them.** They learn that you signed in to Taskeni, under their own privacy policies. We don't send them your workspace content.
 - **Polar, for payments.** When you buy a paid plan or Keni AI credits, Polar handles the purchase as merchant of record. See [Payments](#payments) above.
 - **Integrations you connect.** When you connect Slack, GitHub, an AI assistant, a webhook, or a calendar app, we send it the data that connection needs.
 - **When the law requires it.** We may disclose data to comply with a valid legal request, or to protect the rights and safety of users, the public, or Taskeni. Where we can, we'll tell the affected customer first.
@@ -108,14 +124,14 @@ Taskeni is run from Bangladesh, and your data is stored in the United States. So
 - **Content you added to shared workspaces:** it stays with the workspace after you leave or delete your account, because it belongs to the workspace.
 - **Workspace content:** until the workspace deletes it. Deleted tasks wait in Trash for 30 days and are then permanently deleted, with their comments and history. Files removed from tasks are deleted from storage after the same 30 days, once no task uses them. Deleting a workspace deletes its boards, lists, tasks, comments, and history.
 - **Webhook delivery logs:** 30 days.
-- **Short-lived links and codes:** password reset codes expire after 15 minutes, email verification links after 3 days, and invitations after 7 days.
+- **Short-lived links and codes:** sign-in cookies for Google and Apple last up to 15 minutes, password reset codes expire after 15 minutes, email verification links after 3 days, and invitations after 7 days.
 - **Keni AI usage records:** kept to account for Keni AI credits. They don't contain the content of requests.
 - **Backups and logs:** our providers keep backups and service logs for limited periods. Deleted data can remain there until it's overwritten on their normal schedule.
 - **Billing records:** kept as long as tax and accounting law requires.
 
 ## Cookies and local storage
 
-Taskeni doesn't use advertising or tracking cookies. The app keeps your sign-in and a few preferences in your browser's local storage. Details are on our [cookies page](https://taskeni.app/legal/cookies).
+Taskeni doesn't use advertising or tracking cookies. The app keeps your sign-in and a few preferences in your browser's local storage. Signing in with Google or Apple sets a few short-lived cookies that only protect that sign-in. Details are on our [cookies page](https://taskeni.app/legal/cookies).
 
 ## Your rights
 

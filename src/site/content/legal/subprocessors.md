@@ -1,10 +1,10 @@
 ---
 title: Subprocessors
 description: The providers that host and run Taskeni, what each one does, what data it handles, and where. Updated when the list changes.
-date: 2026-10-16
+date: 2026-10-22
 ---
 
-Last updated: October 16, 2026
+Last updated: October 22, 2026
 
 These are the companies that process personal data for us so we can run Taskeni. Each one handles only the data it needs for its job, under a contract that limits how it can use that data.
 
@@ -18,7 +18,7 @@ These are the companies that process personal data for us so we can run Taskeni.
 
 ### Vercel
 
-- **Purpose:** hosts and delivers the Taskeni web app and the taskeni.app website, and provides cookieless website analytics.
+- **Purpose:** hosts and delivers the Taskeni web app and the taskeni.app website, stores and delivers the Mac app downloads and its update checks, and provides cookieless website analytics.
 - **Data:** technical request data such as IP address, browser type, and requested pages, in service logs. Analytics are aggregated and don't identify visitors.
 - **Location:** United States, with a global network that delivers pages from servers near you.
 
@@ -54,6 +54,7 @@ Paid plans and Keni AI credit packs are sold through Polar (polar.sh), which act
 
 Some data leaves Taskeni because you or your workspace asked for it. These services aren't our subprocessors. They work under their own terms, and you can disconnect them at any time:
 
+- Google or Apple, if you choose to sign in with them
 - Slack, if a workspace connects it
 - GitHub, if a workspace adds Taskeni's webhook to a repository
 - AI assistants connected through Taskeni's MCP server

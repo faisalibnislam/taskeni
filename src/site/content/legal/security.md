@@ -1,16 +1,17 @@
 ---
 title: Security
 description: How Taskeni protects your account and your team's data, what we don't claim, and how to report a security issue.
-date: 2026-10-16
+date: 2026-10-22
 ---
 
-Last updated: October 15, 2026
+Last updated: October 22, 2026
 
 This page explains how Taskeni protects accounts and data, and how to tell us about a security problem. It sticks to what Taskeni does today.
 
 ## Signing in
 
 - **Passwords.** At least 8 characters, with at least one letter and one number. We store them only as a salted hash.
+- **Sign in with Google or Apple.** We never see your Google or Apple password. A Google or Apple sign-in only joins an existing Taskeni account through an email address that Google or Apple has confirmed, and each sign-in is protected by one-time values that expire after 15 minutes.
 - **Two-step verification.** Use an authenticator app for a 6-digit code at sign-in. You get 10 single-use backup codes in case you lose your phone, and you can make a new set at any time. We store backup codes only as hashes.
 - **Sign-in throttling.** After repeated wrong passwords, further attempts on that account are blocked for a while.
 - **Password reset.** We email an 8-digit code that expires after 15 minutes.
