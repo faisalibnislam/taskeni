@@ -39,6 +39,7 @@ struct TaskeniApp: App {
                 }
                 .tint(Theme.ink)
                 .overlay(alignment: .top) { ToastHost(state: state) }
+                .onAppear { AccountStore.shared.applyAppearance() }
             }
         }
     }
@@ -79,6 +80,9 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: state.isLinked)
         .tint(Theme.ink)
+        // Light, dark or automatic, as chosen in Settings (shared with the web app). Set on the
+        // window, so sheets and alerts follow it too.
+        .onAppear { AccountStore.shared.applyAppearance() }
     }
 }
 

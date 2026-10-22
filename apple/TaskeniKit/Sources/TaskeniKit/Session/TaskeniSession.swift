@@ -51,6 +51,16 @@ public struct TaskeniSession: Sendable {
         prefs.setLink(LinkInfo(apiBase: m.apiBase, workspaceId: m.workspaceId, workspaceName: m.workspaceName, userName: m.userName), for: appURL)
     }
 
+    /// Moves this device to another workspace with the token minted for it there (the app asked
+    /// for it over its own signed-in session, so no web page is involved).
+    public func relink(token: String, workspaceId: String, workspaceName: String?, userName: String?) throws {
+        guard TokenFormat.isValid(token) else { throw APIError.invalidResponse }
+        let config = server
+        let status = tokens.save(token, for: config.apiURL)
+        guard status == errSecSuccess else { throw LinkError.keychain(status) }
+        prefs.setLink(LinkInfo(apiBase: config.apiURL, workspaceId: workspaceId, workspaceName: workspaceName, userName: userName), for: config.appURL)
+    }
+
     /// Saves a pasted token (hidden fallback in Settings) for the current API base.
     public func saveManualToken(_ raw: String) throws {
         let token = TokenFormat.normalize(raw)
@@ -62,6 +72,7 @@ public struct TaskeniSession: Sendable {
     /// Forgets the token and linked account on this device (after the web app signed out).
     public func unlinkLocally() {
         let config = server
+        ConvexClient.forgetSession(for: config)
         tokens.delete(for: config.apiURL)
         prefs.setLink(nil, for: config.appURL)
     }

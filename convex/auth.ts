@@ -13,6 +13,8 @@ import { sendEmail, type EmailLogCtx } from "./lib/email";
 import { resetCodeEmail } from "./lib/emailTemplates";
 import { issueVerification } from "./emails";
 import { getFlags } from "./lib/settings";
+import { sha256Hex } from "./lib/random";
+import { internal } from "./_generated/api";
 import { APPLE_ISSUER, appleClientSecret, appleEmailVerified, verifyAppleIdentityToken } from "./lib/apple";
 
 const RESET_MINUTES = 15;
@@ -193,6 +195,17 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
           profile: { email: String(claims.email ?? "").trim().toLowerCase(), emailVerified: appleEmailVerified(claims.email_verified), ...(name ? { name } : {}) },
         });
         return { userId: user._id };
+      },
+    }),
+    // The iPhone/iPad/Mac apps: their device token (from linking) opens an ordinary session, so
+    // the apps can call the same functions as the web app (convex/devices.ts).
+    ConvexCredentials({
+      id: "device",
+      authorize: async (params, ctx) => {
+        const token = String(params.token ?? "");
+        if (!/^tk_[A-Za-z0-9_-]{20,}$/.test(token)) return null;
+        const userId = await ctx.runMutation(internal.devices.userForDeviceToken, { hash: await sha256Hex(token) });
+        return userId ? { userId } : null;
       },
     }),
     Password({

@@ -113,6 +113,11 @@ export const bootstrap = query({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .first();
     const sessionStartedAt = viewer.sessionId ? (await ctx.db.get(viewer.sessionId))?._creationTime ?? null : null;
+    // People who only use Google or Apple have no password to change.
+    const hasPassword = !!(await ctx.db
+      .query("authAccounts")
+      .withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", "password"))
+      .first());
 
     return {
       signedIn: true as const,
@@ -133,6 +138,7 @@ export const bootstrap = query({
           ? { enabled: true, enabledAt: secrets.totpEnabledAt ?? null, backupLeft: (secrets.backupCodes || []).length }
           : null,
         sessionStartedAt,
+        hasPassword,
       },
     };
   },

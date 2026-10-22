@@ -132,6 +132,21 @@ final class AppState {
         }
     }
 
+    /// Settings switched workspace (or joined one): keep the new token, start over on its data.
+    func switchLink(token: String, workspaceId: String, workspaceName: String, userName: String?) throws {
+        try session.relink(token: token, workspaceId: workspaceId, workspaceName: workspaceName, userName: userName)
+        refreshLinkState()
+        defaultBoardID = nil
+        clearData()
+        removeCache()
+        webRevision += 1
+        WidgetCenter.shared.reloadAllTimelines()
+        Task {
+            await refreshAll()
+            await PushRegistrar.shared.registerIfPossible()
+        }
+    }
+
     /// The web app signed out: forget the token on this device.
     func webSignedOut() async {
         session.unlinkLocally()
@@ -158,6 +173,7 @@ final class AppState {
     }
 
     private func afterUnlink() {
+        AccountStore.shared.reset()
         SharedStore.clearSnapshot()
         WidgetCenter.shared.reloadAllTimelines()
         Task {
@@ -196,7 +212,8 @@ final class AppState {
         async let h: Void = refreshHome()
         async let b: Void = refreshBoards()
         async let n: Void = refreshInbox()
-        _ = await (h, b, n)
+        async let a: Void = AccountStore.shared.load()
+        _ = await (h, b, n, a)
     }
 
     func refreshHome() async {

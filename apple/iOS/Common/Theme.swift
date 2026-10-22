@@ -41,6 +41,8 @@ enum Theme {
     static let warning = Color(uiColor: dyn(0x7A5A12, 0xE3C987))
 
     /// Primary action fill: ink with white text in light mode, light with dark text in dark mode.
+    /// Swipe-to-delete and similar filled destructive buttons: white text passes AA on it in both themes.
+    static let destructiveFill = Color(uiColor: UIColor(hex: 0xA23F28))
     static let action = Color(uiColor: dyn(0x1E2120, 0xEEF2EF))
     static let onAction = Color(uiColor: dyn(0xFFFFFF, 0x121514))
 

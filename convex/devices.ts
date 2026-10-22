@@ -2,7 +2,8 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireRole, requireViewer } from "./lib/viewer";
+import { getAuthSessionId } from "@convex-dev/auth/server";
+import { getViewer, requireRole, requireViewer } from "./lib/viewer";
 import { randomToken, sha256Hex } from "./lib/random";
 
 /*
@@ -42,7 +43,58 @@ export const link = mutation({
 async function revokeWithDevices(ctx: MutationCtx, tokenId: Id<"apiTokens">, at: number) {
   await ctx.db.patch(tokenId, { revokedAt: at });
   for (const d of await ctx.db.query("apnsDevices").withIndex("by_api_token", (q) => q.eq("apiTokenId", tokenId)).take(20)) await ctx.db.delete(d._id);
+  // The app's own sign-in sessions end with its token.
+  for (const ds of await ctx.db.query("deviceSessions").withIndex("by_api_token", (q) => q.eq("apiTokenId", tokenId)).take(50)) {
+    const session = await ctx.db.get(ds.sessionId);
+    if (session) {
+      for (const t of await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", ds.sessionId)).take(500)) await ctx.db.delete(t._id);
+      await ctx.db.delete(ds.sessionId);
+    }
+    await ctx.db.delete(ds._id);
+  }
 }
+
+/* ───────── the apps' own session ─────────
+ * The apps call the same Convex functions as the web app. They trade their device token for an
+ * ordinary Convex Auth session (the "device" provider in convex/auth.ts), then confirm it here.
+ */
+
+/** The person a live device token belongs to (only tokens made by linking a device, not API tokens). */
+export const userForDeviceToken = internalMutation({
+  args: { hash: v.string() },
+  handler: async (ctx, { hash }) => {
+    const row = await ctx.db.query("apiTokens").withIndex("by_hash", (q) => q.eq("hash", hash)).unique();
+    if (!row || row.revokedAt || !row.deviceId) return null;
+    const user = await ctx.db.get(row.userId);
+    if (!user || user.deleted || user.suspendedAt) return null;
+    await ctx.db.patch(row._id, { lastUsedAt: Date.now() });
+    return row.userId;
+  },
+});
+
+/**
+ * Right after the app signs in with its device token: ties the new session to the token (so
+ * unlinking ends it) and counts the account's second step as passed, since the token was only
+ * handed out by a session that had passed it.
+ */
+export const confirmDeviceSession = mutation({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const viewer = await getViewer(ctx);
+    const sessionId = await getAuthSessionId(ctx);
+    if (!viewer || !sessionId) throw new ConvexError("Sign in to continue.");
+    const hash = await sha256Hex(token);
+    const row = await ctx.db.query("apiTokens").withIndex("by_hash", (q) => q.eq("hash", hash)).unique();
+    if (!row || row.revokedAt || !row.deviceId || row.userId !== viewer.userId) throw new ConvexError("This device isn't linked anymore. Sign in again.");
+    if (!(await ctx.db.query("deviceSessions").withIndex("by_session", (q) => q.eq("sessionId", sessionId)).unique())) {
+      await ctx.db.insert("deviceSessions", { sessionId, apiTokenId: row._id, createdAt: Date.now() });
+    }
+    if (!(await ctx.db.query("sessionMfa").withIndex("by_session", (q) => q.eq("sessionId", sessionId)).unique())) {
+      await ctx.db.insert("sessionMfa", { sessionId, verifiedAt: Date.now() });
+    }
+    return { ok: true };
+  },
+});
 
 /* ───────── called by the REST API (convex/rest.ts) with the device's token ───────── */
 

@@ -83,6 +83,16 @@ export default defineSchema({
     verifiedAt: v.number(),
   }).index("by_session", ["sessionId"]),
 
+  // Sessions the iPhone/iPad/Mac apps opened with their device token (convex/devices.ts), so
+  // unlinking the device (revoking the token) ends them too.
+  deviceSessions: defineTable({
+    sessionId: v.id("authSessions"),
+    apiTokenId: v.id("apiTokens"),
+    createdAt: v.number(),
+  })
+    .index("by_session", ["sessionId"])
+    .index("by_api_token", ["apiTokenId"]),
+
   workspaces: defineTable({
     cid: v.string(),
     name: v.string(),
