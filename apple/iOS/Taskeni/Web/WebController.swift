@@ -189,6 +189,11 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
             return (.cancel, preferences)
         }
         let isMainFrame = action.targetFrame?.isMainFrame ?? true
+        // "Continue with Google": Google refuses web views, so it runs in the system sign-in sheet.
+        if isMainFrame && OAuthHandoff.isStart(url) && !state.server.isAppOrigin(url) {
+            OAuthSignIn.shared.start(url, in: webView, appURL: state.server.appURL) { [weak self] in self?.reload() }
+            return (.cancel, preferences)
+        }
         if isMainFrame && !state.server.isInternal(url) {
             safariURL = url
             return (.cancel, preferences)

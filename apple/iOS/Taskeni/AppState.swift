@@ -409,6 +409,7 @@ final class AppState {
     // MARK: - routing
 
     func open(_ url: URL) {
+        if OAuthHandoff.isCallback(url) { OAuthSignIn.shared.handleCallback(url); return }
         if url.scheme == DeepLink.scheme, let link = DeepLink(url: url) {
             switch link {
             case .quickAdd: showQuickAdd = true

@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import Sparkle
 import TaskeniKit
 
 /// The main menu, built in code. Window actions use the responder chain (target nil): the key
@@ -19,6 +20,7 @@ enum MainMenu {
         // App
         let appMenu = submenu(main, "Taskeni")
         appMenu.addItem(withTitle: "About Taskeni", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(item("Check for Updates…", #selector(SPUStandardUpdaterController.checkForUpdates(_:)), "", target: app.updater))
         appMenu.addItem(.separator())
         appMenu.addItem(item("Settings…", #selector(AppDelegate.showSettings), ",", target: app))
         appMenu.addItem(.separator())

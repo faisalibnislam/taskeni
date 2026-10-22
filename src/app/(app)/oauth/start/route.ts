@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /*
- * Where the Mac app's sign-in sheet starts "Continue with Google": macOS names the first address
- * in its "Taskeni wants to use … to sign in" prompt, so the sheet opens here (app.taskeni.app)
- * and is forwarded to the backend's OAuth start. Only that backend, and only its
+ * Where the apps start "Continue with Google" (the Mac's default browser, the iPhone/iPad sign-in
+ * sheet): iOS names the first address in its "Taskeni wants to use … to sign in" prompt, so the
+ * browser opens here (app.taskeni.app) and is forwarded to the backend's OAuth start. Only that backend, and only its
  * /api/auth/signin/<provider> pages, so this can't be used to bounce people elsewhere.
  */
 export function GET(req: NextRequest) {

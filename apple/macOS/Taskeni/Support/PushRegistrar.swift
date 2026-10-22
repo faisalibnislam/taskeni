@@ -1,4 +1,5 @@
 import AppKit
+import Security
 import TaskeniKit
 
 /// Registers for APNs and sends the device token to POST /api/v1/devices/push.
@@ -25,17 +26,21 @@ final class PushRegistrar {
     private func send() async {
         let session = TaskeniSession()
         guard let token = deviceToken, let api = session.api() else { return }
-        #if DEBUG
-        let env = PushRegistration.Environment.sandbox
-        #else
-        let env = PushRegistration.Environment.production
-        #endif
         do {
-            try await api.registerPush(PushRegistration(platform: .macos, token: token, environment: env,
+            try await api.registerPush(PushRegistration(platform: .macos, token: token, environment: Self.environment,
                                                         bundleId: Bundle.main.bundleIdentifier ?? "app.taskeni.mac"))
             session.prefs.pushToken = token
         } catch {
             // Server not ready or offline: try again next launch.
         }
+    }
+
+    /// The APNs environment this build is signed for: "production" in the Developer ID build from
+    /// taskeni.app, "development" in builds signed with Apple Development (Debug, install-mac.sh).
+    private static var environment: PushRegistration.Environment {
+        guard let task = SecTaskCreateFromSelf(nil),
+              let value = SecTaskCopyValueForEntitlement(task, "com.apple.developer.aps-environment" as CFString, nil) as? String
+        else { return .sandbox }
+        return value == "production" ? .production : .sandbox
     }
 }

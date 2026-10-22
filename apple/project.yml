@@ -27,6 +27,10 @@ settings:
 packages:
   TaskeniKit:
     path: TaskeniKit
+  # Mac app updates (the app is distributed from taskeni.app/download, not the App Store).
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.9.6"
 
 targets:
   # ───────────────────────── macOS ─────────────────────────
@@ -39,6 +43,7 @@ targets:
       - path: Shared
     dependencies:
       - package: TaskeniKit
+      - package: Sparkle
       - target: TaskeniShare-macOS
     info:
       path: macOS/Taskeni/Info.plist
@@ -57,6 +62,12 @@ targets:
           NSAllowsLocalNetworking: true
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
+        # Sparkle: the appcast is published by scripts/release-mac.sh; updates are EdDSA-signed
+        # with the private key "taskeni" in the release Mac's login Keychain (public half here).
+        SUFeedURL: https://taskeni.app/mac/appcast.xml
+        SUPublicEDKey: zEGvy22Aj+5Ad/QRzLnhaYsOQX75cCI8NiVFKdtbF/4=
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 86400
     settings:
       base:
         PRODUCT_NAME: Taskeni

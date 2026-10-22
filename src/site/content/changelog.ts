@@ -3,6 +3,13 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-10-22",
+    title: "Taskeni for Mac is available to download",
+    tags: ["New"],
+    body: `- **[Download Taskeni for Mac](/download).** Every board in its own window or tab, quick add from the menu bar (⌃⌥Space), today's tasks and the running timer in the menu bar, notifications with a badge on the Dock icon, the Share menu, and Shortcuts. It's signed and notarized by Apple, runs on Apple silicon and Intel Macs with macOS 15 Sequoia or later, and checks for updates by itself.
+- **Continue with Google** works in the Mac app (in your default browser) and in the coming iPhone and iPad app (in the system sign-in sheet).`,
+  },
+  {
     date: "2026-10-17",
     title: "Team analytics on Home",
     tags: ["New", "Improved"],

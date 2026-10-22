@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     u("/", 1),
     u("/pricing", 0.9),
+    u("/download", 0.7),
     u("/features", 0.8), ...FEATURES.map((f) => u(`/features/${f.slug}`, 0.8)),
     u("/teams", 0.7), ...TEAMS.map((t) => u(`/teams/${t.slug}`, 0.7)),
     u("/compare", 0.7), ...COMPARES.map((c) => u(`/compare/${c.slug}`, 0.8)),

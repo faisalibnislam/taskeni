@@ -8,9 +8,23 @@ struct WelcomeView: View {
     @Environment(\.horizontalSizeClass) private var hSize
 
     enum AuthMode: String, Identifiable {
-        case signIn = "/signin", signUp = "/signup"
+        case signIn, signUp, google
         var id: String { rawValue }
-        var title: String { self == .signIn ? "Sign in" : "Create account" }
+        /// The web page to open. `start=google`: the sign-in page starts "Continue with Google" straight away.
+        func url(_ server: ServerConfig) -> URL {
+            let page = server.appURL(path: self == .signUp ? "/signup" : "/signin")
+            guard self == .google, var c = URLComponents(url: page, resolvingAgainstBaseURL: false) else { return page }
+            c.queryItems = [URLQueryItem(name: "start", value: "google")]
+            return c.url ?? page
+        }
+        var title: String { self == .signUp ? "Create account" : "Sign in" }
+        var placeholder: String {
+            switch self {
+            case .signIn: "Opening sign in…"
+            case .signUp: "Opening sign up…"
+            case .google: "Opening Google…"
+            }
+        }
     }
 
     var body: some View {
@@ -35,6 +49,13 @@ struct WelcomeView: View {
                         feature("bell.badge", tone: "peach", "Never miss a mention", "Assignments, comments and reminders as notifications and widgets.")
                     }
                     VStack(spacing: 12) {
+                        Button { auth = .google } label: {
+                            HStack(spacing: 10) {
+                                Image("GoogleG").resizable().scaledToFit().frame(width: 18, height: 18).accessibilityHidden(true)
+                                Text("Continue with Google")
+                            }
+                        }
+                        .buttonStyle(GoogleButtonStyle())
                         Button("Create a free account") { auth = .signUp }
                             .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                         Button("Sign in") { auth = .signIn }
@@ -91,7 +112,7 @@ struct AuthSheet: View {
 
     var body: some View {
         NavigationStack {
-            WebContainer(controller: controller, placeholder: mode == .signIn ? "Opening sign in…" : "Opening sign up…")
+            WebContainer(controller: controller, placeholder: mode.placeholder)
                 .ignoresSafeArea(.container, edges: .bottom)
                 .navigationTitle(mode.title)
                 .navigationBarTitleDisplayMode(.inline)
@@ -105,8 +126,29 @@ struct AuthSheet: View {
                     }
                 }
         }
-        .onAppear { controller.load(state.server.appURL(path: mode.rawValue)) }
+        .onAppear { controller.load(mode.url(state.server)) }
         .onChange(of: state.isLinked) { _, linked in if linked { dismiss() } }
+    }
+}
+
+/// Google's sign-in button: their light and dark themes (white or #131314 fill, grey outline, the
+/// full-colour G), same size as the app's other buttons.
+struct GoogleButtonStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var scheme
+    func makeBody(configuration: Configuration) -> some View {
+        let dark = scheme == .dark
+        configuration.label
+            .font(.body.weight(.medium))
+            .padding(.horizontal, 22)
+            .frame(minHeight: 50)
+            .frame(maxWidth: .infinity)
+            .background(dark ? Color(red: 0.075, green: 0.075, blue: 0.078) : .white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(dark ? Color(red: 0.557, green: 0.569, blue: 0.561) : Color(red: 0.455, green: 0.467, blue: 0.459), lineWidth: 1))
+            .foregroundStyle(dark ? Color(red: 0.89, green: 0.89, blue: 0.89) : Color(red: 0.122, green: 0.122, blue: 0.122))
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 

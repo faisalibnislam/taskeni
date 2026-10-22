@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
 
 /*
- * The end of "Continue with Google" started from the Mac app. The sign-in itself runs in the
- * person's default browser; the backend sends that browser here with ?path=<page>&code=<code>, and
+ * The end of "Continue with Google" started from the Mac, iPhone or iPad app. The sign-in itself
+ * runs in a browser (the Mac's default browser, the system sign-in sheet on iPhone and iPad); the
+ * backend sends that browser here with ?path=<page>&code=<code>, and
  * this page hands the code to the app (taskeni://auth-callback), which finishes the sign-in with
  * the verifier its own window kept. The code is useless without that verifier.
  *

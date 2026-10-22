@@ -35,6 +35,26 @@ function afterSignIn(): string {
   return "/home";
 }
 
+/** Apps that run "Continue with Google" outside their web view (Google refuses web views). */
+function shellOAuth(): boolean {
+  if (typeof window === "undefined") return false;
+  const shell = (window as unknown as { TaskeniNative?: { features?: string[] } }).TaskeniNative;
+  return !!(shell && Array.isArray(shell.features) && shell.features.includes("oauth"));
+}
+
+/**
+ * Where Google sends the person back: this same page (an invite link keeps its token; ?start= is
+ * dropped), where Convex Auth finishes the sign-in. The apps sign in in a browser, which lands on
+ * /oauth/done and hands the code back to the app (taskeni://auth-callback).
+ */
+function googleRedirectTo(): string {
+  const params = new URLSearchParams(window.location.search);
+  params.delete("start");
+  const q = params.toString();
+  const here = window.location.pathname + (q ? "?" + q : "");
+  return shellOAuth() ? "/oauth/done?path=" + encodeURIComponent(here) : here;
+}
+
 function messageFor(err: unknown, step: Step): string {
   if (err instanceof ConvexError && typeof err.data === "string") return err.data;
   const raw = err instanceof Error ? err.message : String(err);
@@ -98,6 +118,20 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
     if (!inviteToken || (invite !== undefined && !inviteOk)) router.replace(afterSignIn());
   }, [isAuthenticated, boot, inviteToken, inviteOk, invite, acceptInvitation, router]);
 
+  // ?start=google (the iPhone and iPad apps' "Continue with Google"): start it straight away, once.
+  // The address loses ?start= first, so coming back (or cancelling and reloading) doesn't repeat it.
+  const autoGoogle = useRef(false);
+  useEffect(() => {
+    if (autoGoogle.current || isLoading || isAuthenticated) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("start") !== "google" || params.has("code")) return;
+    autoGoogle.current = true;
+    params.delete("start");
+    const q = params.toString();
+    window.history.replaceState(window.history.state, "", window.location.pathname + (q ? "?" + q : ""));
+    signIn("google", { redirectTo: googleRedirectTo() }).catch((err) => setError(messageFor(err, "signin")));
+  }, [isLoading, isAuthenticated, signIn]);
+
   const v = useMemo(() => {
     const set = (key: keyof typeof form) => (e: { target: { value: string } }) => {
       setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -141,24 +175,17 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
         .finally(() => setBusy(false));
     };
     const wsName = inviteOk ? invite!.workspaceName : null;
-    // Continue with Google: Google sends the person back to this same page (an invite link keeps
-    // its token), where Convex Auth finishes the sign-in and the effect above moves on. Google
-    // refuses sign-in inside app web views: the Mac app runs it in the default browser, which
-    // hands the code back to the app; apps without that keep email and password.
-    const shell = typeof window !== "undefined" ? (window as unknown as { TaskeniNative?: { features?: string[] } }).TaskeniNative : undefined;
-    const shellOAuth = !!(shell && Array.isArray(shell.features) && shell.features.includes("oauth"));
+    // Continue with Google (see googleRedirectTo). Apps that can't run it outside their web view
+    // keep email and password.
+    const inShell = typeof window !== "undefined" && !!(window as unknown as { TaskeniNative?: unknown }).TaskeniNative;
     const continueWithGoogle = () => {
       if (busy) return;
       setBusy(true);
       setError("");
-      const here = window.location.pathname + window.location.search;
-      // The Mac app signs in through the default browser, which lands on /oauth/done and hands the
-      // code back to the app (taskeni://auth-callback).
-      const redirectTo = shellOAuth ? "/oauth/done?path=" + encodeURIComponent(here) : here;
-      signIn("google", { redirectTo })
+      signIn("google", { redirectTo: googleRedirectTo() })
         .catch((err) => { setError(messageFor(err, step)); setBusy(false); });
     };
-    const google = (note: string) => (shell && !shellOAuth ? undefined : { label: "Continue with Google", onClick: continueWithGoogle, disabled: busy, note });
+    const google = (note: string) => (inShell && !shellOAuth() ? undefined : { label: "Continue with Google", onClick: continueWithGoogle, disabled: busy, note });
     const V: Record<Step, Record<string, unknown>> = {
       signin: {
         title: wsName ? "Sign in to join " + wsName : "Sign in to Taskeni",

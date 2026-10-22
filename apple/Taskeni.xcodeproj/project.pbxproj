@@ -13,6 +13,7 @@
 		0C66327198266EE115D5E15E /* BoardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6C6371C76C65954FF86D8F /* BoardsView.swift */; };
 		0DFCA72BAE34C73C60D6A2F2 /* TaskeniApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 443A5A4E31EEAB362AFA9DFC /* TaskeniApp.swift */; };
 		10CDF33A247E59DF6FF030A5 /* SafariView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71B4CA4F4DC049CA5703D58A /* SafariView.swift */; };
+		11F36ED4D5F6628BEE86D47F /* OAuthSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51E7096FE36E0E91F4F4BA4A /* OAuthSignIn.swift */; };
 		1227D86DC1451535E475F756 /* TaskeniWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26496E5ADE2065B4F16ADF6E /* TaskeniWidgetsBundle.swift */; };
 		14963369EECD64E5BC6D0AEE /* MainMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8E978538594DE6C62D62F57 /* MainMenu.swift */; };
 		149683ABC2C995A2E6E68F66 /* OAuthSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50732AD34778A615F882734D /* OAuthSignIn.swift */; };
@@ -50,6 +51,7 @@
 		A1C8B3C28328224C7F8F7693 /* Pickers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD619BD600DC42F52F85245 /* Pickers.swift */; };
 		B022C8948C8BE2CB04580F22 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3661D3CA0A0E60EA662F6D9 /* SearchView.swift */; };
 		B1FE47F066E28DD440AAA466 /* QuickAddView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCAE6FB507D205200154924A /* QuickAddView.swift */; };
+		B8D4D9B16011ED8F1EE84AAA /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 47B502A596ACF9B4670A85E6 /* Sparkle */; };
 		C36C079EB0EBD8CD21B2C3B3 /* TimerActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 729AB0E96C026B201E37D2E8 /* TimerActivityController.swift */; };
 		C4068317502233379FB4911F /* SharedIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F7FA1C49576C8DB0BB22A3 /* SharedIntents.swift */; };
 		CA3C092853062EF9934F2231 /* QuickAddPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73DE3120516B3C645702BD8D /* QuickAddPopover.swift */; };
@@ -149,6 +151,7 @@
 		4DBF84B75039A0EE344D1E82 /* InboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxView.swift; sourceTree = "<group>"; };
 		4E3F84D01AEEF56062B412BB /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		50732AD34778A615F882734D /* OAuthSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OAuthSignIn.swift; sourceTree = "<group>"; };
+		51E7096FE36E0E91F4F4BA4A /* OAuthSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OAuthSignIn.swift; sourceTree = "<group>"; };
 		58D780A39185245ECCB5F119 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		596185808465495EADF13BA3 /* TaskeniWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TaskeniWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5CD423FAB84AD436D88CAF2D /* TaskeniUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskeniUITests.swift; sourceTree = "<group>"; };
@@ -220,6 +223,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D7DCB96E5F6504A597F12710 /* TaskeniKit in Frameworks */,
+				B8D4D9B16011ED8F1EE84AAA /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -404,6 +408,7 @@
 		85FE86D37A234557660F3518 /* Web */ = {
 			isa = PBXGroup;
 			children = (
+				51E7096FE36E0E91F4F4BA4A /* OAuthSignIn.swift */,
 				98B39D0775906E90AA30C510 /* WebController.swift */,
 				FB148FB73061DD2FC950A30D /* WebScreen.swift */,
 			);
@@ -618,6 +623,7 @@
 			name = "Taskeni-macOS";
 			packageProductDependencies = (
 				3259B10A4CA41404A0500EC9 /* TaskeniKit */,
+				47B502A596ACF9B4670A85E6 /* Sparkle */,
 			);
 			productName = "Taskeni-macOS";
 			productReference = 0C9161F645CF81CBA44B5877 /* Taskeni-macOS.app */;
@@ -730,6 +736,7 @@
 			mainGroup = 1CF75696BD8665C352AAEF34;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				36FCDC25C8AB221F5AF753A0 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				02EB1345677A6C44D2D02FA6 /* XCLocalSwiftPackageReference "TaskeniKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -841,6 +848,7 @@
 				962032BB955F578D9502E06F /* Components.swift in Sources */,
 				229B0609639A317AA422C73E /* HomeView.swift in Sources */,
 				2BCA5B7B3556186364FCC1C6 /* InboxView.swift in Sources */,
+				11F36ED4D5F6628BEE86D47F /* OAuthSignIn.swift in Sources */,
 				A1C8B3C28328224C7F8F7693 /* Pickers.swift in Sources */,
 				B1FE47F066E28DD440AAA466 /* QuickAddView.swift in Sources */,
 				10CDF33A247E59DF6FF030A5 /* SafariView.swift in Sources */,
@@ -1317,6 +1325,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		36FCDC25C8AB221F5AF753A0 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.9.6;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		0D7BCD8D5F2367BD0C691FC9 /* TaskeniKit */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1325,6 +1344,11 @@
 		3259B10A4CA41404A0500EC9 /* TaskeniKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TaskeniKit;
+		};
+		47B502A596ACF9B4670A85E6 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 36FCDC25C8AB221F5AF753A0 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 		7F4756EA626419CA8F625FB0 /* TaskeniKit */ = {
 			isa = XCSwiftPackageProductDependency;

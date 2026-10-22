@@ -1,10 +1,18 @@
 import AppKit
+import Sparkle
 import SwiftUI
 import TaskeniKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     let model = AppModel.shared
+    /// Sparkle: checks taskeni.app's appcast daily (and from Taskeni › Check for Updates…), shows
+    /// what's new, then installs and relaunches. Debug builds don't check by themselves.
+    #if DEBUG
+    let updater = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
+    #else
+    let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+    #endif
     private(set) var windows: WindowManager!
     private(set) var statusItem: StatusItemController!
     private(set) var summary: DailySummaryScheduler?

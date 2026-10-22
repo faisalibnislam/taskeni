@@ -6,7 +6,7 @@ import { SUPPORT_EMAIL } from "./ui";
  */
 
 const COLUMNS: { title: string; links: [string, string][] }[] = [
-  { title: "Product", links: [["/features", "Features"], ["/pricing", "Pricing"], ["/features/apps", "Apps"], ["/changelog", "Changelog"], ["/security", "Security"]] },
+  { title: "Product", links: [["/features", "Features"], ["/pricing", "Pricing"], ["/features/apps", "Apps"], ["/download", "Download"], ["/changelog", "Changelog"], ["/security", "Security"]] },
   { title: "Teams", links: [["/teams/marketing", "Marketing"], ["/teams/design", "Design"], ["/teams/development", "Development"], ["/teams/agencies", "Agencies"]] },
   { title: "Compare", links: [["/compare/trello", "vs Trello"], ["/compare/asana", "vs Asana"], ["/compare/clickup", "vs ClickUp"], ["/compare/monday", "vs monday.com"], ["/compare/notion", "vs Notion"], ["/compare", "All comparisons"]] },
   { title: "Resources", links: [["/help", "Help center"], ["/blog", "Blog"], ["/contact", "Contact"], ["/features/mcp", "MCP server"], ["/help/integrations", "Integrations"]] },

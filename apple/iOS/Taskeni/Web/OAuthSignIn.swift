@@ -1,0 +1,63 @@
+import AuthenticationServices
+import TaskeniKit
+import UIKit
+import WebKit
+
+/// "Continue with Google" on iPhone and iPad: the sign-in runs in the system sign-in sheet
+/// (ASWebAuthenticationSession, Safari's engine and its saved Google sign-in), which ends on
+/// `taskeni://auth-callback`; the web view that started it then loads its page with the code
+/// (see `OAuthHandoff`).
+@MainActor
+final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProviding {
+    static let shared = OAuthSignIn()
+
+    private var session: ASWebAuthenticationSession?
+    /// The web view that started the sign-in (the code goes back to it).
+    private weak var waiting: WKWebView?
+    private var appURL: URL?
+
+    /// Starts the sign-in for `backendURL` (the backend's `/api/auth/signin/<provider>`).
+    /// `onCancel` runs when the person closes the sheet, so the page can reset its button.
+    func start(_ backendURL: URL, in webView: WKWebView, appURL: URL, onCancel: @escaping @MainActor () -> Void) {
+        session?.cancel()
+        waiting = webView
+        self.appURL = appURL
+        // The completion runs off the main thread; hop back before touching anything.
+        let completion: @Sendable (URL?, (any Error)?) -> Void = { url, error in
+            Task { @MainActor in
+                OAuthSignIn.shared.session = nil
+                // Closed, failed, or no usable code: the page resets its button.
+                if let url, error == nil, OAuthSignIn.shared.handleCallback(url) { return }
+                onCancel()
+            }
+        }
+        let session = ASWebAuthenticationSession(url: OAuthHandoff.startURL(for: backendURL, appURL: appURL),
+                                                 callback: .customScheme(OAuthHandoff.callbackScheme),
+                                                 completionHandler: completion)
+        session.presentationContextProvider = self
+        // Shares Safari's cookies, so a Google account already signed in there is offered.
+        session.prefersEphemeralWebBrowserSession = false
+        self.session = session
+        if !session.start() { self.session = nil; onCancel() }
+    }
+
+    /// `taskeni://auth-callback…`: loads the page that started the sign-in with the code.
+    /// Returns false if the URL wasn't a usable sign-in callback.
+    @discardableResult
+    func handleCallback(_ url: URL) -> Bool {
+        guard OAuthHandoff.isCallback(url), let webView = waiting, let appURL,
+              let target = OAuthHandoff.returnURL(from: url, appURL: appURL) else { return false }
+        waiting = nil
+        webView.load(URLRequest(url: target))
+        return true
+    }
+
+    nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        MainActor.assumeIsolated {
+            if let window = waiting?.window { return window }
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            if let key = scenes.flatMap(\.windows).first(where: \.isKeyWindow) { return key }
+            return scenes.first.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: .zero)
+        }
+    }
+}

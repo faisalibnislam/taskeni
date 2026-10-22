@@ -37,7 +37,7 @@ apple/
   iOS/TaskeniShare/        iOS share extension
   iOS/TaskeniWidgets/      Due today (Home + Lock Screen), Quick add widget + Control, timer Live Activity
   iOS/Common/              Theme + intents shared by the app, widgets and share extension
-  scripts/                 make-icons.sh, render-icon.swift, notarize.sh
+  scripts/                 install-mac.sh, release-mac.sh, make-icons.sh, render-icon.swift
 ```
 
 ## Build and test
@@ -93,6 +93,23 @@ Signing out in the web app (`{ type: "unlinked" }`) does the same locally.
 
 Fallback: Settings → *Advanced: paste a token* (Mac: disclosure in Account; iOS: tap the version
 number five times) accepts a personal access token from Taskeni → Settings → API and agents.
+
+### Continue with Google
+
+Google refuses sign-in inside web views, so the apps run it in a browser (`TaskeniKit/Bridge/OAuthHandoff.swift`).
+The bootstrap payload says `features: ["oauth"]`; the web app's Google button then asks the backend
+to send the browser to `/oauth/done?path=<page>` afterwards. When the web view navigates to the
+backend's `/api/auth/signin/<provider>`, the app cancels it and opens `/oauth/start?u=<that URL>`
+(app origin, so the system prompt names app.taskeni.app) in:
+
+- **Mac**: the default browser (`macOS/Taskeni/MainWindow/OAuthSignIn.swift`);
+- **iPhone/iPad**: the system sign-in sheet, ASWebAuthenticationSession with Safari's cookies
+  (`iOS/Taskeni/Web/OAuthSignIn.swift`). Closing the sheet reloads the page.
+
+`/oauth/done` opens `taskeni://auth-callback?path=…&code=…`; the app loads that page (same origin
+only) with `?code=` into the web view that started it, which finishes with the verifier it kept, and
+the usual "link this device" prompt follows. The iOS welcome screen's **Continue with Google** opens
+`/signin?start=google`, which starts Google straight away.
 
 The token is never written to UserDefaults, files or logs; the API client redacts it from its
 descriptions. Bridge messages are accepted only from the main frame on the configured web app origin.
@@ -236,18 +253,31 @@ Info.plist values:
 | Widgets showing live data, iOS share extension | App Group `group.app.taskeni` + Keychain group `$(AppIdentifierPrefix)app.taskeni.shared` so extensions can read the token. Without them widgets show "Open Taskeni to link", and the iOS share extension explains that sharing needs the App Group (iOS doesn't let share extensions open their app). |
 | Mac share extension posting directly | Same groups; without them it hands the task to the app via `taskeni://add` |
 | Installing on a real iPhone/iPad, TestFlight, App Store | Provisioning profiles |
-| Distributing the Mac app | Developer ID signing + notarization (`scripts/notarize.sh`) |
+| Distributing the Mac app | Developer ID signing + notarization (`scripts/release-mac.sh`) |
 
-### Notarizing the Mac app
+### Releasing the Mac app (taskeni.app/download)
+
+The Mac app is distributed directly, not through the Mac App Store: Developer ID, hardened runtime,
+notarized and stapled, in a signed, notarized disk image, with **Sparkle** updates.
 
 ```sh
-# once: store credentials in the Keychain (prompts for an app-specific password)
-xcrun notarytool store-credentials "taskeni-notary" --apple-id you@example.com --team-id ABCDE12345
-# then
-apple/scripts/notarize.sh            # archive → Developer ID export → notarize → staple → zip
+apple/scripts/release-mac.sh --skip-notarize      # dry run: build, sign, image, appcast in build/release
+apple/scripts/release-mac.sh --notes notes.md     # + notarize and staple the app and the image
+apple/scripts/release-mac.sh --notes notes.md --publish   # + upload: it's live
 ```
 
-The script reads credentials only from that keychain profile; nothing secret lives in the repo.
+- **Version**: `MARKETING_VERSION` in `project.yml` (or `--version 1.1.0`); the build number is the
+  commit count, so release from a committed tree. Sparkle compares build numbers.
+- **Notarization**: keychain profile `airly-notary` (override with `NOTARY_PROFILE`).
+- **Sparkle**: the EdDSA private key is "taskeni" in the login Keychain (`generate_keys --account
+  taskeni`; back it up with `-x <file>`, losing it means installed copies can't be updated); the
+  public key is `SUPublicEDKey` in `project.yml`. Feed: `https://taskeni.app/mac/appcast.xml`.
+- **Hosting**: Vercel Blob store `taskeni-downloads` (public): `mac/Taskeni-<version>-<build>.dmg`,
+  `mac/appcast.xml`, `mac/latest.json`. The site serves `/download` (page), `/download/mac` (the
+  newest image) and `/mac/appcast.xml` from them (`src/site/macRelease.ts`), so a release needs no
+  deploy.
+- **Push**: the exported app must carry `aps-environment = production` (the script checks); the app
+  reads its own entitlement to register the right APNs environment.
 
 ## Known limitations
 

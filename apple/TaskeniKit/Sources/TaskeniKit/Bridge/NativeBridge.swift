@@ -35,9 +35,9 @@ public enum NativeBridge {
             "deviceId": deviceId,
             "deviceName": deviceName,
             "linkedWorkspaceId": linkedWorkspaceId ?? NSNull(),
-            // What this shell can do for the web app. "oauth": the Mac app runs "Continue with
-            // Google" in a system sign-in sheet (Google refuses sign-in inside web views).
-            "features": platform == .macos ? ["oauth"] : [String](),
+            // What this shell can do for the web app. "oauth": the app runs "Continue with Google"
+            // outside the web view (Google refuses sign-in there); see `OAuthHandoff`.
+            "features": ["oauth"],
         ]
         let json = (try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"

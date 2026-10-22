@@ -81,7 +81,7 @@ struct BridgeTests {
         let mac = NativeBridge.bootstrapScript(platform: .macos, deviceId: "d", deviceName: "Mac", linkedWorkspaceId: "ws_1")
         #expect(mac.contains(#"setAttribute("data-shell", "mac")"#))
         #expect(mac.contains(#""features":["oauth"]"#))
-        #expect(NativeBridge.bootstrapScript(platform: .ios, deviceId: "d", deviceName: "Phone", linkedWorkspaceId: nil).contains(#""features":[]"#))
+        #expect(NativeBridge.bootstrapScript(platform: .ios, deviceId: "d", deviceName: "Phone", linkedWorkspaceId: nil).contains(#""features":["oauth"]"#))
         #expect(!NativeBridge.bootstrapScript(platform: .ios, deviceId: "d", deviceName: "Phone", linkedWorkspaceId: nil).contains("data-shell"))
         #expect(NativeBridge.eventScript(.navigate(path: "/b/b_1?view=list")).contains(#"{"path":"\/b\/b_1?view=list","type":"navigate"}"#))
         #expect(NativeBridge.eventScript(.fullscreen(true)).contains(#"{"on":true,"type":"fullscreen"}"#))
@@ -90,6 +90,22 @@ struct BridgeTests {
         let handled = NativeBridge.handledEventScript(.newTask)
         #expect(handled.contains(#"var d={"type":"newTask"}"#))
         #expect(handled.hasSuffix("return d.handled===true;})()"))
+    }
+
+    @Test func oauthHandoff() {
+        let app = URL(string: "https://app.taskeni.app")!
+        let backend = URL(string: "https://x.convex.site/api/auth/signin/google?code=v1&redirectTo=%2Foauth%2Fdone")!
+        #expect(OAuthHandoff.isStart(backend))
+        #expect(!OAuthHandoff.isStart(URL(string: "https://x.convex.site/api/v1/home")!))
+        let start = OAuthHandoff.startURL(for: backend, appURL: app).absoluteString
+        #expect(start.hasPrefix("https://app.taskeni.app/oauth/start?u=https%3A%2F%2Fx%2Econvex%2Esite%2Fapi%2Fauth%2Fsignin%2Fgoogle%3Fcode%3Dv1%26"))
+        let back = OAuthHandoff.returnURL(from: URL(string: "taskeni://auth-callback?path=%2Fsignin%3Fnext%3D%252Fb%252Fx&code=abc")!, appURL: app)
+        #expect(back?.absoluteString == "https://app.taskeni.app/signin?next=/b/x&code=abc")
+        // Another origin, a protocol-relative path or no code never leave the app's origin / do nothing.
+        #expect(OAuthHandoff.returnURL(from: URL(string: "taskeni://auth-callback?path=%2F%2Fevil.com&code=abc")!, appURL: app)?.absoluteString == "https://app.taskeni.app/signin?code=abc")
+        #expect(OAuthHandoff.returnURL(from: URL(string: "taskeni://auth-callback?path=https%3A%2F%2Fevil.com&code=abc")!, appURL: app)?.host == "app.taskeni.app")
+        #expect(OAuthHandoff.returnURL(from: URL(string: "taskeni://auth-callback?path=%2Fsignin")!, appURL: app) == nil)
+        #expect(OAuthHandoff.returnURL(from: URL(string: "taskeni://open?path=%2Fsignin&code=abc")!, appURL: app) == nil)
     }
 
     @Test func pushPayload() {
