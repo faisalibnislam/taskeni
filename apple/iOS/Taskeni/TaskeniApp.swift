@@ -136,7 +136,7 @@ struct PhoneShell: View {
     var body: some View {
         TabView(selection: Binding(get: { phoneSection }, set: { state.section = $0 })) {
             Tab("Home", systemImage: "house", value: AppSection.home) {
-                stack($state.homePath) { HomeView(state: state) }
+                stack($state.homePath) { WebHomeView(state: state) }
             }
             Tab("Boards", systemImage: "square.grid.2x2", value: AppSection.boards) {
                 stack($state.boardsPath) { BoardsView(state: state) }

@@ -15,6 +15,7 @@ enum AppSection: Hashable {
 enum Route: Hashable {
     case task(String) // key or id
     case board(String)
+    case myTasks
 }
 
 /// App-wide state for the iOS/iPadOS app: account link, cached data, edits, routing.

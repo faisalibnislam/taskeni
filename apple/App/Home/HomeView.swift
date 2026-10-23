@@ -2,7 +2,7 @@ import SwiftUI
 import TaskeniKit
 import UserNotifications
 
-/// Home: what's overdue, due today, and coming up for me, and how my boards are moving.
+/// My tasks: what's overdue, due today, coming up and later for me, and my boards.
 struct HomeView: View {
     @Environment(Router.self) private var router
     @Bindable var state: AppState
@@ -41,8 +41,8 @@ struct HomeView: View {
             .background(Theme.background)
             .refreshable { await state.refreshHome() }
         }
-        .navigationTitle(greeting)
-        .largeTitle()
+        .navigationTitle("My tasks")
+        .inlineTitle()
         .toolbar {
             ToolbarItem(placement: .trailingBar) {
                 Button { router.showAssistant = true } label: { KeniMark(size: Platform.toolbarTileSize) }
@@ -70,13 +70,6 @@ struct HomeView: View {
         }
         .task { if state.home == nil { await state.refreshHome() } }
         .task { notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
-    }
-
-    private var greeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        let first = (h?.me.name ?? state.linkInfo?.userName ?? "").split(separator: " ").first.map(String.init)
-        let part = hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-        return first.map { "\(part), \($0)" } ?? part
     }
 
     // MARK: header
@@ -204,17 +197,6 @@ struct HomeView: View {
                             .textCase(nil)
                     }
                 }
-            }
-        }
-        // How the team is doing (the web app's Home analytics); Reports from here on iPhone.
-        Section {
-            TeamAnalyticsView(embedded: true)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            if !router.usesSidebar {
-                NavigationLink { ReportsView() } label: { Label("Reports", systemImage: "chart.bar.xaxis") }
-                    .cardRow()
             }
         }
     }

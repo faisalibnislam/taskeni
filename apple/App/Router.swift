@@ -70,6 +70,11 @@ final class Router {
         }
     }
 
+    /// My tasks: a sidebar section on iPad, a page on Home on iPhone.
+    func openMyTasks() {
+        if usesSidebar { section = .myTasks } else { section = .home; homePath = [.myTasks] }
+    }
+
     func openBoard(_ id: String) {
         showQuickAdd = false
         if usesSidebar {

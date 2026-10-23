@@ -136,7 +136,7 @@ private struct GlanceCard: View {
             .frame(minHeight: 28)
             .padding(.leading, 2)
 
-            Button { router.section = .myTasks; if !router.usesSidebar { router.homePath = [] } } label: {
+            Button { router.openMyTasks() } label: {
                 VStack(spacing: 2) {
                     WebChip(text: "Assigned to you", fill: Web.heroWell)
                     Gauge(done: done, total: total)
@@ -173,7 +173,7 @@ private struct GlanceCard: View {
     }
 
     private func stat(_ label: String, icon: String, value: Int?) -> some View {
-        Button { router.section = .myTasks } label: {
+        Button { router.openMyTasks() } label: {
             HStack(spacing: 10) {
                 HStack(spacing: 8) {
                     Image(systemName: icon).font(.system(size: 12))
@@ -277,7 +277,7 @@ private struct YourTasksCard: View {
                 }
                 .padding(2)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Button { router.section = .myTasks } label: {
+                Button { router.openMyTasks() } label: {
                     HStack(spacing: 4) { Text("See all"); Image(systemName: "arrow.right").font(.system(size: 11, weight: .medium)) }
                 }
                 .buttonStyle(WebButtonStyle(kind: .subtle, height: 30))

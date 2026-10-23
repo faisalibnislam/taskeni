@@ -384,6 +384,7 @@ struct RouteView: View {
         switch route {
         case .task(let key): TaskDetailView(key: key, state: state)
         case .board(let id): BoardScreen(boardId: id, state: state)
+        case .myTasks: HomeView(state: state, showsAccountButton: false)
         }
     }
 }
