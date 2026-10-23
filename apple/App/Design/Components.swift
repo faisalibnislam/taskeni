@@ -178,13 +178,17 @@ struct DueChip: View {
         let d = DueText.days(from: today, to: due) ?? 99
         let overdue = d < 0 && !done
         let soon = d == 0 && !done
-        HStack(spacing: 3) {
-            Image(systemName: overdue ? "exclamationmark.circle.fill" : "calendar")
-                .imageScale(.small)
+        // The web's DueDateBadge: a small tinted chip, red when overdue, yellow when due today.
+        let tone = overdue ? Tone.of("red") : soon ? Tone.of("yellow") : Tone.of("gray")
+        HStack(spacing: 4) {
+            Image(systemName: "calendar").font(.system(size: 10, weight: .medium))
             Text(DueText.label(due, today: today) + (DueText.time(time).map { " " + $0 } ?? ""))
         }
-        .font(.geist(.caption).weight(overdue || soon ? .semibold : .regular))
-        .foregroundStyle(overdue ? Theme.danger : soon ? Theme.warning : Theme.ink3)
+        .font(.geist(size: 11.5, weight: .medium, relativeTo: .caption))
+        .foregroundStyle(done ? Theme.ink3 : tone.fg)
+        .padding(.horizontal, 6)
+        .frame(minHeight: 20)
+        .background(done ? Theme.muted : tone.bg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
         .lineLimit(1)
         .fixedSize()
         .accessibilityLabel((overdue ? "Overdue, due " : "Due ") + DueText.label(due, today: today))

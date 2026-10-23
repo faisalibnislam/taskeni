@@ -36,7 +36,7 @@ struct SplitShell: View {
         case .home:
             stack($router.homePath) { WebHomeView(state: state) }
         case .myTasks:
-            stack($router.homePath) { HomeView(state: state, showsAccountButton: false).webPageTitle("My tasks") }
+            stack($router.homePath) { MyTasksView(state: state).webPageTitle("My tasks") }
         case .boards:
             stack($router.boardsPath) { BoardsView(state: state) }
         case .board(let id):
@@ -384,7 +384,7 @@ struct RouteView: View {
         switch route {
         case .task(let key): TaskDetailView(key: key, state: state)
         case .board(let id): BoardScreen(boardId: id, state: state)
-        case .myTasks: HomeView(state: state, showsAccountButton: false)
+        case .myTasks: MyTasksView(state: state)
         }
     }
 }
