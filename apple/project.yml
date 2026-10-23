@@ -11,6 +11,10 @@ configFiles:
   Debug: Config/Base.xcconfig
   Release: Config/Base.xcconfig
 settings:
+  configs:
+    # Release builds favour a small app over the last bit of speed (about 10% smaller).
+    Release:
+      SWIFT_OPTIMIZATION_LEVEL: "-Osize"
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
