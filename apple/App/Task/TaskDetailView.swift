@@ -214,7 +214,8 @@ struct TaskDetailView: View {
                     .accessibilityLabel("\(TimerStore.format(tracked)) of \(TimerStore.format(estimate)) estimated")
             }
             if d.canEdit {
-                HStack(spacing: 10) {
+                // Wraps onto a second line on narrow screens rather than cutting the labels.
+                FlowLayout(spacing: 10, lineSpacing: 10) {
                     Button { toggleTimer(d, running: started != nil) } label: {
                         HStack(spacing: 6) {
                             if timerBusy { ProgressView().controlSize(.small) } else {
@@ -229,6 +230,8 @@ struct TaskDetailView: View {
                             }
                         }
                         .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .fixedSize()
                         .padding(.horizontal, 14)
                         .frame(height: 36)
                         .background(started == nil ? Theme.card : Theme.action, in: Capsule())
