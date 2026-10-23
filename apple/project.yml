@@ -59,7 +59,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
-        NSHumanReadableCopyright: © Airly Studio
+        NSHumanReadableCopyright: © Taskeni
         NSPrincipalClass: NSApplication
         CFBundleURLTypes:
           - CFBundleURLName: app.taskeni.link
@@ -100,7 +100,7 @@ targets:
         CFBundleDisplayName: Taskeni
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSHumanReadableCopyright: © Airly Studio
+        NSHumanReadableCopyright: © Taskeni
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
         NSAppTransportSecurity:

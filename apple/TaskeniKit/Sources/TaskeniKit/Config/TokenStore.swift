@@ -14,6 +14,13 @@ enum Keychain {
             #if os(macOS)
             q[kSecUseDataProtectionKeychain as String] = true
             #endif
+        } else {
+            #if os(macOS)
+            // The Mac's older file-based keychain ties each item to the app build that made it, and
+            // asks for the login password when another build (a Debug run, an older release) reads
+            // it. Never show that prompt: an item this build can't open is treated as missing.
+            q[kSecUseAuthenticationUI as String] = kSecUseAuthenticationUIFail
+            #endif
         }
         return q
     }
@@ -77,6 +84,13 @@ public struct TokenStore: Sendable {
     @discardableResult
     public func save(_ token: String, for apiURL: URL) -> OSStatus {
         let account = Self.account(for: apiURL)
+        #if os(macOS)
+        // With the shared group, the Mac keeps the token only there (no keychain prompts).
+        if let group = accessGroup {
+            Keychain.delete(service: Self.service, account: account, group: nil)
+            return Keychain.write(token, service: Self.service, account: account, group: group, label: "Taskeni API token")
+        }
+        #endif
         let status = Keychain.write(token, service: Self.service, account: account, group: nil, label: "Taskeni API token")
         if let group = accessGroup {
             let shared = Keychain.write(token, service: Self.service, account: account, group: group, label: "Taskeni API token")
@@ -98,10 +112,13 @@ public struct TokenStore: Sendable {
 public enum DeviceIdentity {
     static let service = "app.taskeni.device"
 
+    /// Kept in the shared access group when there is one (on the Mac that's the keychain that never
+    /// prompts); an id from the older per-app item is moved there when this build may read it.
     public static func id() -> String {
-        if let existing = Keychain.read(service: service, account: "device-id", group: nil) { return existing }
-        let fresh = UUID().uuidString
-        Keychain.write(fresh, service: service, account: "device-id", group: nil, label: "Taskeni device id")
-        return fresh
+        let group = BuildInfo.keychainGroup
+        if let group, let existing = Keychain.read(service: service, account: "device-id", group: group) { return existing }
+        let value = Keychain.read(service: service, account: "device-id", group: nil) ?? UUID().uuidString
+        Keychain.write(value, service: service, account: "device-id", group: group, label: "Taskeni device id")
+        return value
     }
 }

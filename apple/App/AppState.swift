@@ -535,7 +535,7 @@ final class AppState {
         isLinked = true
         let t = QuickAdd.today()
         let day = { (n: Int) in DueText.add(n, to: t) }
-        linkInfo = LinkInfo(apiBase: server.apiURL, workspaceId: "ws_demo", workspaceName: "Airly Studio", userName: "Priya Shah")
+        linkInfo = LinkInfo(apiBase: server.apiURL, workspaceId: "ws_demo", workspaceName: "Taskeni Team", userName: "Priya Shah")
         func task(_ id: String, _ key: String, _ title: String, _ board: String, _ due: String?, _ p: String = "none", _ who: [String] = ["Priya Shah"], _ labels: [(String, String)] = [], time: String? = nil) -> TaskSummary {
             var s = TaskSummary(id: id, key: key, title: title, board: board, boardId: "b_" + board.lowercased(), assignees: who, priority: p, labels: labels.map(\.0), dueDate: due, dueTime: time)
             s.labelTags = labels.map { LabelTag(id: $0.0, name: $0.0, tone: $0.1) }
@@ -546,7 +546,7 @@ final class AppState {
         defaultBoardID = "b_marketing"
         home = HomeData(
             today: t,
-            workspace: .init(id: "ws_demo", name: "Airly Studio", role: "owner", plan: "free"),
+            workspace: .init(id: "ws_demo", name: "Taskeni Team", role: "owner", plan: "free"),
             me: .init(id: "u_priya", name: "Priya Shah", color: "teal", avatar: nil, email: "priya@example.com"),
             counts: .init(overdue: 2, today: 3, upcoming: 4, later: 2, doneToday: 2),
             overdue: [task("t1", "TSK-9", "Send October invoices", "Operations", day(-2), "high", ["Priya Shah"], [("Finance", "green")]),
