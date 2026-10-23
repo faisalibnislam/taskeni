@@ -4,6 +4,16 @@ import type { ChangelogEntry } from "./types";
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-10-23",
+    version: "1.2.00",
+    title: "The apps look like Taskeni on the web",
+    tags: ["Improved"],
+    body: `- **Mac:** Taskeni for Mac shows the web app again, so every screen matches the browser exactly. The menu bar with today's tasks and the running timer, quick add (⌃⌥Space), notifications, the Share menu and Shortcuts are still there.
+- **iPad:** the web's layout, in a native app: the sidebar with your starred boards and categories, the top bar with search, Ask Keni AI and Add a task, and the same Home with At a glance and Your tasks.
+- **iPhone and iPad:** the web's typeface (Geist), its boards, cards, task page, My tasks, All boards, Search, Settings and New task dialog. Keni AI opens beside your work on iPad.
+- Dark mode follows the web's dark theme.`,
+  },
+  {
+    date: "2026-10-23",
     version: "1.1.00",
     title: "Taskeni for Mac is now a native app",
     tags: ["New", "Improved"],
