@@ -3,6 +3,7 @@ import TaskeniKit
 
 /// Swipe actions and the long-press menu shared by every native task list.
 struct TaskActions: ViewModifier {
+    @Environment(Router.self) private var router
     let task: TaskSummary
     @Bindable var state: AppState
     @Environment(\.openWindow) private var openWindow
@@ -53,7 +54,7 @@ struct TaskActions: ViewModifier {
                     }
                 } label: { Label("Priority", systemImage: "flag") }
                 Divider()
-                Button { state.openBoard(task.boardId) } label: { Label("Open \(task.board)", systemImage: "square.grid.2x2") }
+                Button { router.openBoard(task.boardId) } label: { Label("Open \(task.board)", systemImage: "square.grid.2x2") }
                 if multipleWindows {
                     Button { openWindow(value: task.key) } label: { Label("Open in New Window", systemImage: "macwindow.badge.plus") }
                 }

@@ -157,6 +157,7 @@ private struct TemplatePicker: View {
 
 /// A board's settings: name, description, look, who sees it, lists, labels, star, archive, delete.
 struct BoardSettingsView: View {
+    @Environment(Router.self) private var router
     let boardId: String
     @Environment(\.dismiss) private var dismiss
     private var admin: BoardAdmin { BoardAdmin.shared }
@@ -306,7 +307,7 @@ struct BoardSettingsView: View {
     private func leaveBoard() {
         let app = AppState.shared
         dismiss()
-        if app.usesSidebar { app.section = .boards } else { app.boardsPath = [] }
+        if router.usesSidebar { router.section = .boards } else { router.boardsPath = [] }
     }
 
     private func run(_ work: @escaping () async throws -> Void) {

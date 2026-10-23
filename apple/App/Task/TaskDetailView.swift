@@ -5,6 +5,7 @@ import TaskeniKit
 /// A task, natively: edit title, status, list, due date, priority, people, labels, description,
 /// tick checklist items, read and write comments.
 struct TaskDetailView: View {
+    @Environment(Router.self) private var router
     let key: String
     @Bindable var state: AppState
     @Environment(\.openWindow) private var openWindow
@@ -89,7 +90,7 @@ struct TaskDetailView: View {
 
     private func breadcrumb(_ d: TaskDetail) -> some View {
         HStack(spacing: 6) {
-            Button { state.openBoard(d.boardId) } label: {
+            Button { router.openBoard(d.boardId) } label: {
                 Label(d.board, systemImage: "square.grid.2x2").labelStyle(.titleAndIcon)
             }
             Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Theme.ink3)
@@ -512,7 +513,7 @@ struct TaskDetailView: View {
         ToolbarItem(placement: .trailingBar) {
             if let d = detail {
                 Menu {
-                    Button { state.openBoard(d.boardId) } label: { Label("Open on board", systemImage: "square.grid.2x2") }
+                    Button { router.openBoard(d.boardId) } label: { Label("Open on board", systemImage: "square.grid.2x2") }
                     if multipleWindows {
                         Button { openWindow(value: d.key) } label: { Label("Open in New Window", systemImage: "macwindow.badge.plus") }
                     }

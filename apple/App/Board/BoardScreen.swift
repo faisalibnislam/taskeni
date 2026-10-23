@@ -4,6 +4,7 @@ import TaskeniKit
 /// One board, natively: Board, List, Calendar, Timeline or Table (chosen from the title menu or
 /// the toolbar, remembered per board), with search, filters, and a + that adds a task here.
 struct BoardScreen: View {
+    @Environment(Router.self) private var router
     let boardId: String
     @Bindable var state: AppState
     @State private var store: BoardStore
@@ -52,8 +53,8 @@ struct BoardScreen: View {
             .onAppear { store.startLiveUpdates() }
             .onDisappear { store.stopLiveUpdates() }
             // Back from a task, or after quick add: show what changed.
-            .onChange(of: state.showQuickAdd) { _, shown in if !shown { Task { await store.load(quietly: true) } } }
-            .onChange(of: state.boardsPath) { _, _ in Task { await store.load(quietly: true) } }
+            .onChange(of: router.showQuickAdd) { _, shown in if !shown { Task { await store.load(quietly: true) } } }
+            .onChange(of: router.boardsPath) { _, _ in Task { await store.load(quietly: true) } }
             .onReceive(NotificationCenter.default.publisher(for: .taskeniBoardChanged)) { note in
                 if note.object as? String == boardId { Task { await store.load(quietly: true) } }
             }
@@ -91,8 +92,8 @@ struct BoardScreen: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .trailingBar) {
             Button {
-                state.quickAddBoardID = boardId
-                state.showQuickAdd = true
+                router.quickAddBoardID = boardId
+                router.showQuickAdd = true
             } label: { Label("New task", systemImage: "plus") }
         }
         ToolbarItem(placement: .trailingBar) {

@@ -4,6 +4,7 @@ import UserNotifications
 
 /// Home: what's overdue, due today, and coming up for me, and how my boards are moving.
 struct HomeView: View {
+    @Environment(Router.self) private var router
     @Bindable var state: AppState
     var showsAccountButton = true
     @State private var showAllLater = false
@@ -44,7 +45,7 @@ struct HomeView: View {
         .largeTitle()
         .toolbar {
             ToolbarItem(placement: .trailingBar) {
-                Button { state.showAssistant = true } label: { KeniMark(size: 36) }
+                Button { router.showAssistant = true } label: { KeniMark(size: 36) }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Ask Keni AI")
             }
@@ -52,7 +53,7 @@ struct HomeView: View {
             .sharedBackgroundVisibility(.hidden)
             if showsAccountButton {
                 ToolbarItem(placement: .trailingBar) {
-                    Button { state.showSettings = true } label: {
+                    Button { router.showSettings = true } label: {
                         Avatar(name: h?.me.name ?? state.linkInfo?.userName ?? "You", color: h?.me.color ?? "teal", image: h?.me.avatar, size: 36)
                             .overlay(Circle().strokeBorder(Theme.line, lineWidth: 1))
                             .contentShape(Circle())
@@ -64,7 +65,7 @@ struct HomeView: View {
                 .sharedBackgroundVisibility(.hidden)
             }
         }
-        .sheet(isPresented: $state.showSettings) {
+        .sheet(isPresented: Binding(get: { router.showSettings }, set: { router.showSettings = $0 })) {
             NavigationStack { SettingsView(state: state, isSheet: true) }
         }
         .task { if state.home == nil { await state.refreshHome() } }
@@ -185,7 +186,7 @@ struct HomeView: View {
             Section {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 12)], alignment: .leading, spacing: 12) {
                     ForEach(shown) { b in
-                        Button { state.openBoard(b.id) } label: { BoardGlanceCard(board: b) }
+                        Button { router.openBoard(b.id) } label: { BoardGlanceCard(board: b) }
                             .buttonStyle(PressableCardStyle())
                     }
                 }
@@ -196,8 +197,8 @@ struct HomeView: View {
                 HStack {
                     SectionLabel(title: "Your boards", count: h.boards.count, color: Theme.ink3)
                     Spacer()
-                    if h.boards.count > shown.count || !state.usesSidebar {
-                        Button("See all") { state.section = .boards }
+                    if h.boards.count > shown.count || !router.usesSidebar {
+                        Button("See all") { router.section = .boards }
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(Theme.ink2)
                             .textCase(nil)
@@ -209,7 +210,7 @@ struct HomeView: View {
 
     private func rows(_ tasks: [TaskSummary]) -> some View {
         ForEach(tasks) { task in
-            Button { state.openTask(task.key) } label: {
+            Button { router.openTask(task.key) } label: {
                 TaskRow(task: task, today: state.today) { state.toggleDone(task) }
             }
             .buttonStyle(.plain)

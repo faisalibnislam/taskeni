@@ -3,6 +3,7 @@ import TaskeniKit
 
 /// Notifications: mentions, assignments, comments, deadlines. Tap opens the task and marks it read.
 struct InboxView: View {
+    @Environment(Router.self) private var router
     @Bindable var state: AppState
     @State private var unreadOnly = false
 
@@ -72,7 +73,7 @@ struct InboxView: View {
     private func row(_ n: NotificationItem) -> some View {
         Button {
             if !n.read { state.markRead([n.id]) }
-            if let t = n.task { state.openTask(t.key) }
+            if let t = n.task { router.openTask(t.key) }
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 ZStack(alignment: .bottomTrailing) {

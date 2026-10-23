@@ -4,6 +4,7 @@ import TaskeniKit
 /// Quick add: one line in plain language ("Write brief tomorrow 3pm !high #design @priya"),
 /// live chips showing what was understood, a board, and an offline queue.
 struct QuickAddView: View {
+    @Environment(Router.self) private var router
     @Bindable var state: AppState
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
@@ -126,9 +127,9 @@ struct QuickAddView: View {
                 }
             }
             .onAppear {
-                boardID = state.quickAddBoardID ?? boardID ?? state.defaultBoardID
-                state.quickAddBoardID = nil
-                if let draft = state.quickAddDraft { text = draft; state.quickAddDraft = nil }
+                boardID = router.quickAddBoardID ?? boardID ?? state.defaultBoardID
+                router.quickAddBoardID = nil
+                if let draft = router.quickAddDraft { text = draft; router.quickAddDraft = nil }
                 focused = true
             }
             .task { if state.boards.isEmpty { await state.refreshBoards(); if boardID == nil { boardID = state.defaultBoardID } } }
@@ -201,7 +202,7 @@ struct QuickAddView: View {
                 switch try await state.add(line, boardID: board) {
                 case .created(let outcome):
                     Haptics.success()
-                    state.toast = ToastMessage(text: "Added \(outcome.task.key)" + (outcome.note.map { ". \($0)" } ?? ""), icon: "plus.circle.fill", undoTitle: "Open", undo: { [state] in state.openTask(outcome.task.key) })
+                    state.toast = ToastMessage(text: "Added \(outcome.task.key)" + (outcome.note.map { ". \($0)" } ?? ""), icon: "plus.circle.fill", undoTitle: "Open", undo: { [router] in router.openTask(outcome.task.key) })
                     Platform.announce("Added \(outcome.task.key)")
                 case .queued:
                     Haptics.tap()

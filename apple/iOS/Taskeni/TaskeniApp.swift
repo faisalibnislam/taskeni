@@ -12,6 +12,7 @@ struct TaskeniApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(state: state)
+                .environment(state.router)
                 .onOpenURL { state.open($0) }
                 .onReceive(NotificationCenter.default.publisher(for: .taskeniOpenURL)) { note in
                     if let url = note.object as? URL { state.open(url) }
@@ -35,6 +36,7 @@ struct TaskeniApp: App {
             if let key {
                 NavigationStack {
                     TaskDetailView(key: key, state: state)
+                        .environment(state.router)
                         .navigationDestination(for: Route.self) { route in RouteView(route: route, state: state) }
                 }
                 .tint(Theme.ink)

@@ -1,0 +1,79 @@
+import Observation
+import SwiftUI
+
+/// One window's place in the app: the section, each section's stack of pages, and its sheets.
+/// The iPhone/iPad app has one; every Mac window has its own, so two windows can show different
+/// boards. Shared screens read it from the environment (`@Environment(Router.self)`).
+@MainActor
+@Observable
+final class Router {
+    var section: AppSection = .home
+    var homePath: [Route] = []
+    var boardsPath: [Route] = []
+    var inboxPath: [Route] = []
+    var searchPath: [Route] = []
+    var showQuickAdd = false
+    var quickAddDraft: String?
+    /// Board to preselect in quick add (opened from a board screen).
+    var quickAddBoardID: String?
+    /// Settings as a sheet (iPhone and narrow iPad windows; the sidebar shows it as a section).
+    var showSettings = false
+    /// The Keni AI assistant, as a sheet.
+    var showAssistant = false
+    /// True while a sidebar layout is showing (iPad, Mac): boards are sidebar sections there.
+    var usesSidebar = false
+
+    init(section: AppSection = .home, sidebar: Bool = false) {
+        self.section = section
+        usesSidebar = sidebar
+    }
+
+    func reset() {
+        homePath = []
+        boardsPath = []
+        inboxPath = []
+        searchPath = []
+    }
+
+    /// App paths: /b/<board>/t/<task> → task screen; /b/<board> → board; settings, members and the
+    /// rest → their native screens.
+    func openWebPath(_ path: String) {
+        let parts = path.split(separator: "/").map(String.init)
+        if parts.count >= 4, parts[0] == "b", parts[2] == "t" { openTask(parts[3]); return }
+        if parts.count >= 2, parts[0] == "b" { openBoard(parts[1]); return }
+        showQuickAdd = false
+        switch parts.first {
+        case "inbox": section = .inbox
+        case "search": section = .search
+        case "boards": section = .boards; boardsPath = []
+        case "settings", "members":
+            if usesSidebar { section = .settings } else { showSettings = true }
+        default:
+            section = .home
+            homePath = []
+        }
+    }
+
+    func openTask(_ key: String) {
+        showQuickAdd = false
+        switch section {
+        case .home: homePath.append(.task(key))
+        case .boards, .board: boardsPath.append(.task(key))
+        case .inbox: inboxPath.append(.task(key))
+        case .search: searchPath.append(.task(key))
+        case .settings:
+            section = .home
+            homePath = [.task(key)]
+        }
+    }
+
+    func openBoard(_ id: String) {
+        showQuickAdd = false
+        if usesSidebar {
+            section = .board(id)
+        } else {
+            section = .boards
+            boardsPath = [.board(id)]
+        }
+    }
+}

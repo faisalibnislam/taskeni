@@ -4,6 +4,7 @@ import TaskeniKit
 /// All boards, with progress: starred first, then the rest, then archived ones to restore.
 /// New boards and each board's settings are made here too.
 struct BoardsView: View {
+    @Environment(Router.self) private var router
     @Bindable var state: AppState
     @State private var creating = false
     @State private var settingsFor: BoardSheetRef?
@@ -88,7 +89,7 @@ struct BoardsView: View {
             }
         }
         .sheet(isPresented: $creating) {
-            NewBoardSheet { id in state.openBoard(id) }
+            NewBoardSheet { id in router.openBoard(id) }
         }
         .sheet(item: $settingsFor) { ref in
             NavigationStack { BoardSettingsView(boardId: ref.id) }
@@ -138,13 +139,14 @@ struct BoardSheetRef: Identifiable, Hashable {
 
 /// The long-press menu for a board (Boards list and the iPad sidebar).
 struct BoardMenu: View {
+    @Environment(Router.self) private var router
     let boardId: String
     let starred: Bool
     let state: AppState
     let openSettings: () -> Void
 
     var body: some View {
-        Button { state.openBoard(boardId) } label: { Label("Open", systemImage: "square.grid.2x2") }
+        Button { router.openBoard(boardId) } label: { Label("Open", systemImage: "square.grid.2x2") }
         Button {
             Task { try? await BoardAdmin.shared.setStarred(boardId, !starred) }
         } label: { Label(starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star") }

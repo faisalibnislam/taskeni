@@ -74,6 +74,7 @@
 		7F669666405EB3C9E6FBCF80 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EF16D68E2F0C33AC4C75A41 /* Platform.swift */; };
 		7FE512D7BF3218F3FE272CEB /* MembersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEFF6ABC9F3F50202414C1C9 /* MembersView.swift */; };
 		80219F181F82F243CA695715 /* MacTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEE812AA10F826E5D752378C /* MacTheme.swift */; };
+		83DCF12EACD01EE17F5E9C74 /* Router.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C2E6BA3801E175CAD17419D /* Router.swift */; };
 		841E805EE0CFB370CDC8DE8A /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE985D0700858671590644ED /* AppState.swift */; };
 		84B5F11EC7588B03CC679866 /* BoardColumnsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0ED469894AF4693512F2CD /* BoardColumnsView.swift */; };
 		84C9D0E0C7E9C4B4E9F63772 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E539B2D806498FE68A05B9A /* WelcomeView.swift */; };
@@ -151,6 +152,7 @@
 		FE9A4BB2700F3F7582D9408A /* PlatformColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECD160E61C343ED9E01D4D7C /* PlatformColors.swift */; };
 		FF2651593FC0EBFC34F5EE16 /* BoardAutomationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A817602F26C788DB3527972 /* BoardAutomationsView.swift */; };
 		FF2A84801480D342E585885A /* SharedIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F7FA1C49576C8DB0BB22A3 /* SharedIntents.swift */; };
+		FF41A0DAF0D6475DB65DD513 /* Router.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C2E6BA3801E175CAD17419D /* Router.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -224,6 +226,7 @@
 		1601023FB1909F114EC2719B /* WebBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebBridge.swift; sourceTree = "<group>"; };
 		168C80AC176BAC9B686423B7 /* TaskeniShare-iOS.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = "TaskeniShare-iOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A817602F26C788DB3527972 /* BoardAutomationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardAutomationsView.swift; sourceTree = "<group>"; };
+		1C2E6BA3801E175CAD17419D /* Router.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Router.swift; sourceTree = "<group>"; };
 		202DAB5AC10E2BC37A5BAF94 /* IntegrationHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationHelpers.swift; sourceTree = "<group>"; };
 		26496E5ADE2065B4F16ADF6E /* TaskeniWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskeniWidgetsBundle.swift; sourceTree = "<group>"; };
 		26664DAE3D6C648780F09F15 /* BoardListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardListView.swift; sourceTree = "<group>"; };
@@ -545,6 +548,7 @@
 				19CFA6C07DFEBE491087BF2A /* SignIn */,
 				FBA9B62EF50C72CBF22890E6 /* Task */,
 				DE985D0700858671590644ED /* AppState.swift */,
+				1C2E6BA3801E175CAD17419D /* Router.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -1004,6 +1008,7 @@
 				D0C7724D01CA34B09E1C8886 /* PushRegistrar.swift in Sources */,
 				CA3C092853062EF9934F2231 /* QuickAddPopover.swift in Sources */,
 				701EDFA1EDA247B67A00B6B1 /* QuickAddView.swift in Sources */,
+				83DCF12EACD01EE17F5E9C74 /* Router.swift in Sources */,
 				36652E9976B768B9272B5764 /* SearchView.swift in Sources */,
 				00B8D025C339192240C03204 /* SecuritySettingsView.swift in Sources */,
 				90986ADFC173ED4A24DB1CA2 /* SettingsComponents.swift in Sources */,
@@ -1095,6 +1100,7 @@
 				FE9A4BB2700F3F7582D9408A /* PlatformColors.swift in Sources */,
 				9A7E57CFFE0FEB244B01E36F /* ProfileSettingsView.swift in Sources */,
 				7E979979D72B9440793706CD /* QuickAddView.swift in Sources */,
+				FF41A0DAF0D6475DB65DD513 /* Router.swift in Sources */,
 				10CDF33A247E59DF6FF030A5 /* SafariView.swift in Sources */,
 				4F692D3C308C51D82E12CE72 /* SearchView.swift in Sources */,
 				D48EE7080CA49FBF825BA4B0 /* SecuritySettingsView.swift in Sources */,

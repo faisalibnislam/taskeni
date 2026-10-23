@@ -3,6 +3,7 @@ import TaskeniKit
 
 /// Search tasks and comments across the boards you can see.
 struct SearchView: View {
+    @Environment(Router.self) private var router
     @Bindable var state: AppState
     @State private var query = ""
     @State private var results: [TaskSummary] = []
@@ -30,7 +31,7 @@ struct SearchView: View {
                 if let boards = state.home?.boards, !boards.isEmpty {
                     Section {
                         ForEach(boards) { b in
-                            Button { state.openBoard(b.id) } label: {
+                            Button { router.openBoard(b.id) } label: {
                                 HStack(spacing: 12) {
                                     BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 28)
                                     Text(b.name).foregroundStyle(Theme.ink)
@@ -50,7 +51,7 @@ struct SearchView: View {
                     ForEach(results) { task in
                         Button {
                             remember(query)
-                            state.openTask(task.key)
+                            router.openTask(task.key)
                         } label: {
                             TaskRow(task: task, today: state.today) { state.toggleDone(task) }
                         }
