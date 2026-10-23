@@ -18,6 +18,22 @@ final class PushRegistrar {
         if deviceToken != nil { await send() }
     }
 
+    /// Asks for permission, then registers (Settings › Notifications).
+    @discardableResult
+    func enable() async -> Bool {
+        TaskeniSession().prefs.notificationsEnabled = true
+        let granted = await Notifier.shared.requestAuthorization()
+        if granted { await registerIfPossible() }
+        return granted
+    }
+
+    func unregister() async {
+        let session = TaskeniSession()
+        if let token = session.prefs.pushToken, let api = session.api() { _ = try? await api.removePush(token: token) }
+        session.prefs.pushToken = nil
+        NSApp.unregisterForRemoteNotifications()
+    }
+
     func didRegister(_ token: Data) {
         deviceToken = PushRegistration.hex(token)
         Task { await send() }

@@ -1,0 +1,145 @@
+import SwiftUI
+import TaskeniKit
+
+/// The sage palette from the web app (src/styles/skin.css, tokens/tints.css), light and dark.
+enum Theme {
+    private static func dyn(_ light: UInt32, _ dark: UInt32) -> PlatformColor {
+        .dynamic(light: PlatformColor(hex: light), dark: PlatformColor(hex: dark))
+    }
+
+    // Surfaces
+    static let backgroundUI = dyn(0xEEF0EE, 0x121514)
+    static let cardUI = dyn(0xFFFFFF, 0x1A1E1C)
+    static let mutedUI = dyn(0xE3E7E4, 0x222725)
+    static let columnUI = dyn(0xE3E7E4, 0x0E100F)
+
+    static let background = Color(platform: backgroundUI)
+    static let card = Color(platform: cardUI)
+    static let muted = Color(platform: mutedUI)
+    static let column = Color(platform: columnUI)
+
+    // Text
+    static let ink = Color(platform: dyn(0x1E2120, 0xEEF2EF))
+    static let ink2 = Color(platform: dyn(0x4F5652, 0xBFC6C1))
+    static let ink3 = Color(platform: dyn(0x5B635E, 0xA3ABA6))
+    static let line = Color(platform: .dynamic(light: PlatformColor(red: 30 / 255, green: 33 / 255, blue: 32 / 255, alpha: 0.08), dark: PlatformColor(white: 0.95, alpha: 0.09)))
+
+    /// Ink that stays dark (on accent fills).
+    static let inkFixed = Color(platform: PlatformColor(hex: 0x1E2120))
+    static let creamFixed = Color(platform: PlatformColor(hex: 0xEEF0EE))
+
+    // Accents. `yellow` is the highlight accent: soft terracotta since the 2026-10 palette (dark ink
+    // on it is 4.9:1; never white text). The logo tile keeps the brand yellow (`brandYellow`).
+    static let yellow = Color(platform: PlatformColor(hex: 0xCF7656))
+    static let yellowUI = PlatformColor(hex: 0xCF7656)
+    static let yellowSoft = Color(platform: dyn(0xF7E6DE, 0x2E1F19))
+    static let brandYellow = Color(platform: PlatformColor(hex: 0xFBE77C))
+    static let danger = Color(platform: dyn(0xA23F28, 0xF2AE97))
+    static let success = Color(platform: dyn(0x4F6A2E, 0xB5D38C))
+    static let info = Color(platform: dyn(0x36707A, 0x9FD0D5))
+    static let warning = Color(platform: dyn(0x7A5A12, 0xE3C987))
+
+    /// Primary action fill: ink with white text in light mode, light with dark text in dark mode.
+    /// Swipe-to-delete and similar filled destructive buttons: white text passes AA on it in both themes.
+    static let destructiveFill = Color(platform: PlatformColor(hex: 0xA23F28))
+    static let action = Color(platform: dyn(0x1E2120, 0xEEF2EF))
+    static let onAction = Color(platform: dyn(0xFFFFFF, 0x121514))
+
+    static func priority(_ p: String) -> Color {
+        switch p {
+        case "urgent": return Color(platform: PlatformColor(hex: 0xC68577))
+        case "high": return Color(platform: PlatformColor(hex: 0xE08A4A))
+        case "medium": return Color(platform: PlatformColor(hex: 0x7AB5BA))
+        case "low": return Color(platform: PlatformColor(hex: 0x92A96B))
+        default: return Color(platform: PlatformColor(hex: 0x98A19B))
+        }
+    }
+
+    static let priorities: [(value: String, label: String)] = [("urgent", "Urgent"), ("high", "High"), ("medium", "Medium"), ("low", "Low"), ("none", "No priority")]
+}
+
+/// Label, avatar, and board tones (src/ds/tints.js): a soft fill, a readable ink, a dot, a solid.
+struct Tone: Equatable {
+    let bg: Color
+    let fg: Color
+    let dot: Color
+    let solid: Color
+
+    private static let aliases: [String: String] = [
+        "gray": "gray", "neutral": "gray", "amber": "yellow", "yellow": "yellow", "melon": "yellow",
+        "leaf": "green", "green": "green", "teal": "green", "blue": "blue", "orange": "peach", "peach": "peach",
+        "pink": "pink", "lavender": "lavender", "purple": "lavender", "danger": "red", "red": "red",
+    ]
+
+    private static func make(_ l: (UInt32, UInt32, UInt32, UInt32), _ d: (UInt32, UInt32, UInt32, UInt32)) -> Tone {
+        func c(_ a: UInt32, _ b: UInt32) -> Color { Color(platform: .dynamic(light: PlatformColor(hex: a), dark: PlatformColor(hex: b))) }
+        return Tone(bg: c(l.0, d.0), fg: c(l.1, d.1), dot: c(l.2, d.2), solid: c(l.3, d.3))
+    }
+
+    private static let table: [String: Tone] = [
+        "gray": make((0xE3E7E4, 0x4A514D, 0x98A19B, 0xC9D0CB), (0x262B29, 0xBFC6C1, 0x5E6662, 0xA3ABA6)),
+        "yellow": make((0xFEF6CC, 0x6B5800, 0xE3C534, 0xFBE77C), (0x2E2A14, 0xEBD56A, 0xC9AE33, 0xDCCB6C)),
+        "green": make((0xEDF4DE, 0x4E6630, 0x92A96B, 0xBEDC8C), (0x1F2818, 0xB9D68B, 0x7E9A55, 0xA9C77C)),
+        "blue": make((0xE2F0F1, 0x2F6B71, 0x7AB5BA, 0xAED8DC), (0x172628, 0x9FD0D5, 0x5E9AA0, 0x9CC6CA)),
+        "peach": make((0xFDEADB, 0x8A4A1C, 0xE8A06A, 0xF8C59C), (0x2E2017, 0xF0B587, 0xC98552, 0xE3B188)),
+        "pink": make((0xFBE6ED, 0x8C3650, 0xE295AA, 0xF4C2CE), (0x2E1A21, 0xEDAFC0, 0xC07A8D, 0xDDA9B6)),
+        "lavender": make((0xEDEAF7, 0x4E4582, 0xA99DD6, 0xD2CBEA), (0x221F31, 0xC3BAE8, 0x8C80BE, 0xB9B1D8)),
+        "red": make((0xFBEBE6, 0x963B2B, 0xC68577, 0xF2AE9F), (0x2E1B17, 0xF2AE9F, 0xB5705F, 0xE09A8B)),
+    ]
+
+    static func of(_ name: String?) -> Tone {
+        table[aliases[name ?? ""] ?? "gray"] ?? table["gray"]!
+    }
+
+    /// A stable tone for something without one (a board), from its id.
+    static func hashed(_ key: String) -> Tone {
+        let names = ["yellow", "blue", "green", "peach", "lavender", "pink"]
+        let h = key.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fffffff }
+        return of(names[h % names.count])
+    }
+}
+
+/// A board's tile, as in the web app: its pastel colour with its icon in near-black ink, the same in
+/// light and dark mode (every tile clears 10:1 with the ink).
+struct BoardTile: View {
+    let id: String
+    var icon: String?
+    var colorHex: String?
+    var size: CGFloat = 30
+
+    var body: some View {
+        Image(systemName: BoardStyle.symbol(icon))
+            .font(.system(size: size * 0.45, weight: .semibold))
+            .foregroundStyle(Theme.inkFixed)
+            .frame(width: size, height: size)
+            .background(BoardTile.color(colorHex, id: id), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    /// The tile colour for a board (also used for small swatches).
+    static func color(_ hex: String?, id: String) -> Color {
+        Color(platform: PlatformColor(hex: UInt32(BoardStyle.hex(hex, id: id).dropFirst(), radix: 16) ?? 0xC1D9FF))
+    }
+}
+
+
+extension Font {
+    /// The web app's display style: light, tightly tracked large numbers and titles.
+    static func display(_ size: CGFloat, weight: Font.Weight = .light) -> Font {
+        .system(size: size, weight: weight, design: .default)
+    }
+}
+
+/// Card surface used across native screens.
+struct CardBackground: ViewModifier {
+    var radius: CGFloat = 18
+    func body(content: Content) -> some View {
+        content
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.line))
+    }
+}
+
+extension View {
+    func card(radius: CGFloat = 18) -> some View { modifier(CardBackground(radius: radius)) }
+}

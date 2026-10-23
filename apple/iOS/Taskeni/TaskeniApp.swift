@@ -256,7 +256,7 @@ struct PadShell: View {
 
 struct Sidebar: View {
     @Bindable var state: AppState
-    @State private var boardSettings: BoardRef?
+    @State private var boardSettings: BoardSheetRef?
 
     private var boards: [HomeData.BoardGlance] {
         if let b = state.home?.boards, !b.isEmpty { return b }
@@ -287,7 +287,7 @@ struct Sidebar: View {
                         }
                     }
                     .tag(AppSection.board(b.id))
-                    .contextMenu { BoardMenu(boardId: b.id, starred: b.starred, state: state) { boardSettings = BoardRef(id: b.id) } }
+                    .contextMenu { BoardMenu(boardId: b.id, starred: b.starred, state: state) { boardSettings = BoardSheetRef(id: b.id) } }
                 }
             }
             Section {

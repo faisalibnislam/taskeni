@@ -3,7 +3,7 @@ name: Taskeni
 options:
   bundleIdPrefix: app.taskeni
   deploymentTarget:
-    macOS: "15.0"
+    macOS: "26.0"
     iOS: "26.1"
   createIntermediateGroups: true
   groupSortPosition: top
@@ -41,6 +41,8 @@ targets:
     sources:
       - path: macOS/Taskeni
         excludes: ["*.entitlements"]
+      # Screens, stores and design shared with the iPhone/iPad app.
+      - path: App
       - path: Shared
     dependencies:
       - package: TaskeniKit
@@ -122,6 +124,7 @@ targets:
     sources:
       - path: iOS/Taskeni
         excludes: ["*.entitlements"]
+      - path: App
       - path: iOS/Common
       - path: Shared
     dependencies:
@@ -172,7 +175,8 @@ targets:
     sources:
       - path: iOS/TaskeniShare
         excludes: ["*.entitlements"]
-      - path: iOS/Common/Theme.swift
+      - path: App/Design/Theme.swift
+      - path: App/Design/PlatformColors.swift
     dependencies:
       - package: TaskeniKit
     info:
@@ -206,6 +210,8 @@ targets:
       - path: iOS/TaskeniWidgets
         excludes: ["*.entitlements"]
       - path: iOS/Common
+      - path: App/Design/Theme.swift
+      - path: App/Design/PlatformColors.swift
     dependencies:
       - package: TaskeniKit
       - sdk: WidgetKit.framework

@@ -46,7 +46,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         webView = TaskeniWebView(frame: .zero, configuration: configuration)
         webView.allowsBackForwardNavigationGestures = true
         webView.allowsMagnification = true
-        webView.underPageBackgroundColor = Theme.background
+        webView.underPageBackgroundColor = MacTheme.background
         #if DEBUG
         webView.isInspectable = true
         #endif
@@ -61,7 +61,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none
-        window.backgroundColor = Theme.background
+        window.backgroundColor = MacTheme.background
         window.minSize = NSSize(width: 800, height: 520)
         window.isReleasedWhenClosed = false
         window.isRestorable = false // WindowManager saves and restores windows and tabs itself

@@ -39,7 +39,7 @@ struct QuickAddPopover: View {
         }
         .frame(width: 380)
         .frame(minHeight: 220, maxHeight: 560)
-        .background(Theme.backgroundColor)
+        .background(MacTheme.backgroundColor)
         .onAppear {
             if boardID == nil { boardID = model.defaultBoardID }
             fieldFocused = true
@@ -104,8 +104,8 @@ struct QuickAddPopover: View {
                 (NSApp.delegate as? AppDelegate)?.requestLink(nil)
             }
             .buttonStyle(.borderedProminent)
-            .tint(Theme.buttonColor)
-            .foregroundStyle(Theme.onButtonColor)
+            .tint(MacTheme.buttonColor)
+            .foregroundStyle(MacTheme.onButtonColor)
         }
     }
 
@@ -178,7 +178,7 @@ struct QuickAddPopover: View {
                         .font(.caption)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(Theme.accentColor.opacity(0.26)))
+                        .background(Capsule().fill(MacTheme.accentColor.opacity(0.26)))
                         .foregroundStyle(.primary)
                         .help(token.kind == .repeat ? "Repeat rules can't be set from quick add — the first date is used." : token.kind.rawValue.capitalized)
                 }
