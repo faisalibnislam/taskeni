@@ -143,7 +143,7 @@ export default function DownloadPage() {
 
       <Faq items={[
         { q: "Does the Mac app cost anything?", a: "No. It's free with every Taskeni plan, Free included, and uses the same account, workspaces and boards as the web app." },
-        { q: "Which Macs does it run on?", a: "Macs with Apple silicon or an Intel processor, on macOS 15 Sequoia or later." },
+        { q: "Which Macs does it run on?", a: "Macs with Apple silicon or an Intel processor, on macOS 26 Tahoe or later." },
         { q: "How does it stay up to date?", a: "Taskeni checks for a new version once a day and asks before installing it. You can also choose Taskeni › Check for Updates… at any time." },
         { q: "Is it safe to install?", a: "Yes. The app is signed with our Apple Developer ID and notarized by Apple, so macOS checks it before it opens. Updates are signed too." },
         { q: "How do I remove it?", a: "Quit Taskeni and drag it from Applications to the Trash. Your boards stay in your Taskeni account." },

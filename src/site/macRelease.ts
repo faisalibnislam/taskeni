@@ -35,7 +35,7 @@ export async function macRelease(): Promise<MacRelease | null> {
       url: r.url,
       size: Number(r.size) || 0,
       sha256: String(r.sha256 ?? ""),
-      minimumSystemVersion: String(r.minimumSystemVersion ?? "15.0"),
+      minimumSystemVersion: String(r.minimumSystemVersion ?? "26.0"),
       publishedAt: String(r.publishedAt ?? ""),
     };
   } catch {

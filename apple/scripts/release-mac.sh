@@ -46,7 +46,6 @@ DMG="$OUT/$NAME.dmg"
 SPARKLE_BIN="build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin"
 FEED_BASE="https://taskeni.app/mac"
 BLOB_STORE_URL="https://99hjnor5vkdn6n82.public.blob.vercel-storage.com"
-MIN_MACOS="15.0"
 
 [ -f Config/Team.xcconfig ] || { echo "Config/Team.xcconfig is missing." >&2; exit 1; }
 TEAM="$(sed -n 's/^TASKENI_TEAM *= *//p' Config/Team.xcconfig | tr -d '[:space:]')"
@@ -139,6 +138,9 @@ print("".join(out))
 PY
 )"
 fi
+
+# The oldest macOS the app runs on, from the built app itself.
+MIN_MACOS="$(/usr/libexec/PlistBuddy -c "Print LSMinimumSystemVersion" "$APP/Contents/Info.plist")"
 
 cat > "$OUT/appcast.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>

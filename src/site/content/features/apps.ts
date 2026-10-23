@@ -56,7 +56,7 @@ const page: FeaturePage = {
   faq: [
     {
       q: "Is there a Mac app?",
-      a: "Yes. [Download it here](/download). It runs on Macs with Apple silicon or Intel, on macOS 15 Sequoia or later, and is free on every plan.",
+      a: "Yes. [Download it here](/download). It runs on Macs with Apple silicon or Intel, on macOS 26 Tahoe or later, and is free on every plan.",
     },
     {
       q: "Is there an iPhone app?",
