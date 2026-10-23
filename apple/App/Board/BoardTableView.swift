@@ -61,7 +61,7 @@ struct BoardTableView: View {
                     }
                     .padding(.leading, 16)
                     .frame(width: titleWidth, alignment: .leading)
-                    .background(Theme.background)
+                    .background(Theme.card)
                     .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: 1) }
                     .zIndex(1)
 
@@ -84,6 +84,13 @@ struct BoardTableView: View {
                     }
                     .scrollIndicators(.hidden)
                 }
+                // As on the web: the table on a white panel.
+                .background(Theme.card)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.borderSubtle))
+                .padding(.horizontal, hSize == .regular ? 32 : 16)
+                .padding(.top, 4)
+                .padding(.bottom, 24)
             }
         }
     }

@@ -22,6 +22,8 @@ struct BoardCalendarView: View {
 
     static func startOfMonth(_ d: Date) -> Date { cal.date(from: cal.dateComponents([.year, .month], from: d)) ?? d }
 
+    @Environment(\.horizontalSizeClass) private var hSize
+
     var body: some View {
         let byDay = Dictionary(grouping: store.visibleTasks.filter { $0.dueDate != nil }, by: { $0.dueDate! })
         ScrollView {
@@ -34,9 +36,9 @@ struct BoardCalendarView: View {
                 agenda(byDay[selected] ?? [])
                 undated
             }
-            .padding(16)
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, hSize == .regular ? 32 : 16)
+            .padding(.vertical, hSize == .regular ? 4 : 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .alert("New task on \(DueText.label(addingFor ?? selected, today: store.today))", isPresented: Binding(get: { addingFor != nil }, set: { if !$0 { addingFor = nil } })) {
             TextField("Task title", text: $newTitle)
