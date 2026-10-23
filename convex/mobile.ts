@@ -75,6 +75,7 @@ export const home = internalQuery({
         open: bOpen.length, done: rows.length - bOpen.length, overdue: bOpen.filter((t) => t.dueDate && t.dueDate < today).length,
         // The web sidebar's grouping: the board's category and its shared place in the sidebar.
         category_id: b.categoryId ?? null, sidebar_order: b.sidebarOrder ?? null, star_order: stars.get(b.cid) ?? null,
+        description: (b.description ?? "").slice(0, 200), category: null as string | null,
       });
     }
     boards.sort((x, y) => Number(y.starred) - Number(x.starred) || (stars.get(x.id) ?? 0) - (stars.get(y.id) ?? 0) || x.name.localeCompare(y.name));
@@ -82,6 +83,8 @@ export const home = internalQuery({
     const categories = (await ctx.db.query("boardCategories").withIndex("by_ws", (q) => q.eq("wsId", s.wsId)).take(200))
       .sort((x, y) => x.order - y.order || x.name.localeCompare(y.name))
       .map((c) => ({ id: c.cid, name: c.name }));
+    const catName = new Map(categories.map((c) => [c.id, c.name]));
+    for (const b of boards) b.category = b.category_id ? catName.get(b.category_id) ?? null : null;
     const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", a.userId)).order("desc").take(200);
     const me = (await peopleById(ctx, [a.userId])).get(a.userId);
     const user = await ctx.db.get(a.userId);

@@ -79,7 +79,7 @@ struct TopBar: View {
                     .buttonStyle(WebButtonStyle(kind: .subtle))
                     .accessibilityLabel("Show sidebar")
             }
-            Button { router.section = .search } label: {
+            Button { router.go(.search) } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").font(.system(size: 14)).foregroundStyle(Theme.ink3)
                     Text("Search boards and tasks").foregroundStyle(Theme.ink3).lineLimit(1)
@@ -113,7 +113,7 @@ struct TopBar: View {
                 }
             }
             .buttonStyle(WebButtonStyle(kind: .ink))
-            Button { router.section = .inbox } label: {
+            Button { router.go(.inbox) } label: {
                 Image(systemName: "bell").font(.system(size: 15))
                     .frame(width: 36, height: 36)
                     .foregroundStyle(Theme.onAction)
@@ -319,7 +319,7 @@ struct WebSidebar: View {
 
     private func row(_ title: String, icon: String, section: AppSection, count: Int? = nil) -> some View {
         let on = router.section == section
-        return Button { router.section = section } label: {
+        return Button { router.go(section) } label: {
             HStack(spacing: 10) {
                 Image(systemName: icon).font(.system(size: 14)).frame(width: 18)
                 Text(title).font(.geist(size: 13, weight: .medium, relativeTo: .subheadline)).lineLimit(1)
@@ -338,7 +338,7 @@ struct WebSidebar: View {
 
     private func boardRow(_ b: HomeData.BoardGlance) -> some View {
         let on = router.section == .board(b.id)
-        return Button { router.section = .board(b.id) } label: {
+        return Button { router.go(.board(b.id)) } label: {
             HStack(spacing: 10) {
                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 18)
                 Text(b.name).font(.geist(size: 13, weight: .medium, relativeTo: .subheadline)).lineLimit(1)

@@ -77,9 +77,12 @@ public struct HomeData: Codable, Sendable, Equatable {
         public var categoryId: String?
         public var sidebarOrder: Double?
         public var starOrder: Double?
+        /// The board's description (first 200 characters) and its category's name.
+        public var description: String?
+        public var category: String?
 
         public init(id: String, name: String, icon: String = "columns-3", private isPrivate: Bool = false, starred: Bool = false, open: Int = 0, done: Int = 0, overdue: Int = 0, colorHex: String? = nil,
-                    categoryId: String? = nil, sidebarOrder: Double? = nil, starOrder: Double? = nil) {
+                    categoryId: String? = nil, sidebarOrder: Double? = nil, starOrder: Double? = nil, description: String? = nil, category: String? = nil) {
             self.id = id
             self.name = name
             self.icon = icon
@@ -92,6 +95,8 @@ public struct HomeData: Codable, Sendable, Equatable {
             self.categoryId = categoryId
             self.sidebarOrder = sidebarOrder
             self.starOrder = starOrder
+            self.description = description
+            self.category = category
         }
 
         /// 0…1, share of the board's recent tasks that are done.

@@ -70,6 +70,18 @@ final class Router {
         }
     }
 
+    /// Picks a sidebar section and starts it at its first page (as the web's navigation does).
+    func go(_ to: AppSection) {
+        switch to {
+        case .home, .myTasks: homePath = []
+        case .boards, .board: boardsPath = []
+        case .inbox: inboxPath = []
+        case .search: searchPath = []
+        default: break
+        }
+        section = to
+    }
+
     /// My tasks: a sidebar section on iPad, a page on Home on iPhone.
     func openMyTasks() {
         if usesSidebar { section = .myTasks } else { section = .home; homePath = [.myTasks] }

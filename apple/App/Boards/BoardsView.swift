@@ -17,77 +17,42 @@ struct BoardsView: View {
         return state.boards.map { HomeData.BoardGlance(id: $0.id, name: $0.name, icon: $0.icon ?? "columns-3", private: $0.private, colorHex: $0.colorHex) }
     }
 
+    @Environment(\.horizontalSizeClass) private var hSize
+
     var body: some View {
-        List {
-            if boards.isEmpty {
-                if state.home == nil {
-                    Section { ForEach(0..<4, id: \.self) { _ in SkeletonRow() } }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                header
+                if showArchived {
+                    archived
+                } else if boards.isEmpty {
+                    if state.home == nil {
+                        ForEach(0..<4, id: \.self) { _ in SkeletonRow() }
+                    } else {
+                        EmptyState(icon: "square.grid.2x2", title: "No boards yet", message: "Start from a template: lists and labels are ready in a moment.", actionTitle: "New board") {
+                            creating = true
+                        }
+                    }
                 } else {
-                    EmptyState(icon: "square.grid.2x2", title: "No boards yet", message: "Start from a template: lists and labels are ready in a moment.", actionTitle: "New board") {
-                        creating = true
-                    }
-                    .listRowBackground(Color.clear)
-                }
-            }
-            let starred = boards.filter(\.starred)
-            if !starred.isEmpty {
-                Section { ForEach(starred) { row($0) } } header: { SectionLabel(title: "Starred", count: nil, color: Theme.warning) }
-            }
-            let rest = boards.filter { !$0.starred }
-            if !rest.isEmpty {
-                Section { ForEach(rest) { row($0) } } header: { SectionLabel(title: starred.isEmpty ? "Boards" : "All boards", count: rest.count, color: Theme.ink3) }
-            }
-            if !admin.archivedBoards.isEmpty {
-                Section {
-                    Button {
-                        withAnimation(.snappy) { showArchived.toggle() }
-                    } label: {
-                        HStack {
-                            Text("Archived boards").foregroundStyle(Theme.ink2)
-                            Spacer()
-                            Text("\(admin.archivedBoards.count)").foregroundStyle(Theme.ink3)
-                            Image(systemName: "chevron.right")
-                                .font(.geist(.caption).weight(.semibold))
-                                .foregroundStyle(Theme.ink3)
-                                .rotationEffect(.degrees(showArchived ? 90 : 0))
-                                .accessibilityHidden(true)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .cardRow()
-                    if showArchived {
-                        ForEach(admin.archivedBoards) { b in
-                            HStack(spacing: 12) {
-                                BoardTile(id: b.id, icon: b.icon ?? "columns-3", colorHex: BoardStyle.hex(nil, key: b.color, id: b.id), size: 30)
-                                    .opacity(0.6)
-                                Text(b.name).foregroundStyle(Theme.ink2)
-                                Spacer()
-                                Button("Restore") { run { try await admin.setArchived(b.id, false) } }
-                                    .font(.geist(.subheadline).weight(.medium))
-                                    .buttonStyle(.borderless)
-                            }
-                            .cardRow()
-                        }
+                    // The web's board directory: cards two or more across, one across on a phone.
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: hSize == .regular ? 300 : 280), spacing: 16)], spacing: 16) {
+                        ForEach(boards.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) { card($0) }
                     }
                 }
             }
+            .padding(.horizontal, hSize == .regular ? 32 : 16)
+            .padding(.top, hSize == .regular ? 20 : 8)
+            .padding(.bottom, 24)
         }
-        .groupedList()
-        .scrollContentBackground(.hidden)
+        .scrollIndicators(.hidden)
         .background(Theme.background)
         .refreshable {
             await state.refreshAll()
             await admin.load()
         }
-        .navigationTitle("Boards")
-        .toolbar {
-            if AccountStore.shared.myRole != "guest" {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { creating = true } label: { Label("New board", systemImage: "rectangle.stack.badge.plus") }
-                }
-            }
-        }
+        .navigationTitle("All boards")
+        .inlineTitle()
+        .toolbar(router.usesSidebar ? .hidden : .automatic, for: .navigationBar)
         .sheet(isPresented: $creating) {
             NewBoardSheet { id in router.openBoard(id) }
         }
@@ -98,31 +63,112 @@ struct BoardsView: View {
         .task { await admin.load() }
     }
 
-    private func row(_ b: HomeData.BoardGlance) -> some View {
-        NavigationLink(value: Route.board(b.id)) {
-            HStack(spacing: 12) {
-                BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 36)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 4) {
-                        Text(b.name).font(.geist(.body).weight(.medium)).foregroundStyle(Theme.ink)
-                        if b.private { Image(systemName: "lock.fill").font(.geist(.caption2)).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
-                    }
-                    Text(b.overdue > 0 ? "\(b.open) open · \(b.overdue) overdue" : "\(b.open) open")
-                        .font(.geist(.caption))
-                        .foregroundStyle(b.overdue > 0 ? Theme.danger : Theme.ink3)
+    /// "All boards" with Active / Archived and New board, as on the web.
+    private var header: some View {
+        HStack(spacing: 8) {
+            if router.usesSidebar {
+                Text("All boards")
+                    .font(.geist(size: 30, weight: .light, relativeTo: .title))
+                    .tracking(-1.1)
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Spacer(minLength: 8)
+            WebSegmented(options: [(false, "Active"), (true, "Archived")], selection: $showArchived)
+            if AccountStore.shared.myRole != "guest" {
+                Button { creating = true } label: {
+                    HStack(spacing: 6) { Image(systemName: "plus").font(.system(size: 12, weight: .medium)); Text("New board") }
                 }
-                Spacer()
-                ProgressRing(value: b.progress, size: 30, line: 3)
+                .buttonStyle(WebButtonStyle(kind: .ink, height: 32))
             }
-            .padding(.vertical, 2)
         }
-        .cardRow()
-        .contextMenu { BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) } }
-        .swipeActions(edge: .leading) {
-            Button { run { try await admin.setStarred(b.id, !b.starred) } } label: {
-                Label(b.starred ? "Unstar" : "Star", systemImage: b.starred ? "star.slash" : "star")
+    }
+
+    /// One board as the web shows it: tile and category, star and more; name and description;
+    /// then the task counts.
+    private func card(_ b: HomeData.BoardGlance) -> some View {
+        Button { router.openBoard(b.id) } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 30)
+                    if let cat = b.category {
+                        HStack(spacing: 4) { Image(systemName: "folder").font(.system(size: 9)); Text(cat) }
+                            .font(.geist(size: 11, weight: .medium, relativeTo: .caption2))
+                            .foregroundStyle(Theme.ink2)
+                            .padding(.horizontal, 6)
+                            .frame(height: 20)
+                            .background(Theme.muted, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    }
+                    if b.private { Image(systemName: "lock").font(.system(size: 11)).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
+                    Spacer()
+                    Button { run { try await admin.setStarred(b.id, !b.starred); await state.refreshHome() } } label: {
+                        Image(systemName: b.starred ? "star.fill" : "star").font(.system(size: 14))
+                            .foregroundStyle(b.starred ? Theme.inkFixed.opacity(0.85) : Theme.ink2)
+                            .frame(width: 28, height: 28)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(b.starred ? "Unstar \(b.name)" : "Star \(b.name)")
+                    Menu {
+                        BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
+                    } label: {
+                        Image(systemName: "ellipsis").font(.system(size: 13)).foregroundStyle(Theme.ink2).frame(width: 28, height: 28)
+                    }
+                    .menuIndicator(.hidden)
+                    .accessibilityLabel("More for \(b.name)")
+                }
+                Text(b.name)
+                    .font(.geist(size: 13.5, weight: .medium, relativeTo: .subheadline))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                    .padding(.top, 12)
+                Text(b.description?.isEmpty == false ? b.description! : " ")
+                    .font(.geist(size: 12.5, relativeTo: .footnote))
+                    .foregroundStyle(Theme.ink2)
+                    .lineLimit(2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
+                    .padding(.top, 6)
+                Rectangle().fill(Web.borderSubtle).frame(height: 1).padding(.top, 14).padding(.horizontal, -16)
+                HStack {
+                    Text("\(b.open + b.done) \(b.open + b.done == 1 ? "task" : "tasks") · \(b.done) done")
+                    if b.overdue > 0 { Text("· \(b.overdue) overdue").foregroundStyle(Theme.danger) }
+                    Spacer()
+                }
+                .font(.geist(size: 12, relativeTo: .caption))
+                .foregroundStyle(Theme.ink3)
+                .padding(.top, 12)
             }
-            .tint(Theme.warning)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .webPanel()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableCardStyle())
+        .contextMenu { BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) } }
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var archived: some View {
+        if admin.archivedBoards.isEmpty {
+            EmptyState(icon: "archivebox", title: "No archived boards", message: "Boards you archive wait here, and can be restored at any time.")
+                .frame(maxWidth: .infinity)
+        } else {
+            VStack(spacing: 0) {
+                ForEach(admin.archivedBoards) { b in
+                    HStack(spacing: 12) {
+                        BoardTile(id: b.id, icon: b.icon ?? "columns-3", colorHex: BoardStyle.hex(nil, key: b.color, id: b.id), size: 30)
+                            .opacity(0.6)
+                        Text(b.name).font(.geist(size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.ink2)
+                        Spacer()
+                        Button("Restore") { run { try await admin.setArchived(b.id, false) } }
+                            .buttonStyle(WebButtonStyle(kind: .outline, height: 30))
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    if b.id != admin.archivedBoards.last?.id { Rectangle().fill(Web.borderSubtle).frame(height: 1) }
+                }
+            }
+            .webPanel()
         }
     }
 
