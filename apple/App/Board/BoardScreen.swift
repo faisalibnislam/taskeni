@@ -116,6 +116,7 @@ struct BoardScreen: View {
             } label: {
                 Label("More", systemImage: "ellipsis")
             }
+            .plainMenu()
         }
     }
 
@@ -129,6 +130,7 @@ struct BoardScreen: View {
             } label: {
                 pill(icon: store.view.icon, text: store.view.label, chevron: true, on: false)
             }
+            .plainMenu()
             .accessibilityLabel("View: \(store.view.label)")
             filterMenu
             Spacer(minLength: 0)
@@ -200,6 +202,7 @@ struct BoardScreen: View {
         } label: {
             pill(icon: "line.3.horizontal.decrease", text: store.filtersActive ? "Filter · \(store.activeFilterCount)" : "Filter", chevron: false, on: store.filtersActive)
         }
+        .plainMenu()
         .accessibilityValue(store.filtersActive ? "\(store.activeFilterCount) on" : "Off")
     }
 

@@ -162,6 +162,7 @@ struct QuickAddView: View {
                         if item.failure != nil { Button("Try again") { Task { await state.retryPending(item.id) } } }
                         Button("Remove", role: .destructive) { Task { await state.removePending(item.id) } }
                     } label: { Image(systemName: "ellipsis.circle").foregroundStyle(Theme.ink2) }
+                    .plainMenu()
                 }
                 .padding(12)
                 .card(radius: 14)

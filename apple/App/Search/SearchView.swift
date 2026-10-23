@@ -56,7 +56,7 @@ struct SearchView: View {
                             TaskRow(task: task, today: state.today) { state.toggleDone(task) }
                         }
                         .buttonStyle(.plain)
-                        .listRowBackground(Theme.card)
+                        .cardRow()
                         .taskActions(task, state: state)
                     }
                 } header: {

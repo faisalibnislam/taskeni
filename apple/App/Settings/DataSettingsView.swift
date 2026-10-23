@@ -24,6 +24,16 @@ struct DataSettingsView: View {
             } footer: {
                 Text("Boards, lists, tasks, comments and recent history you can see in this workspace. Attachments aren't included.")
             }
+            Section {
+                NavigationLink { ImportView() } label: { Label("Import from Trello or a Taskeni file", systemImage: "square.and.arrow.down.on.square") }
+            } footer: {
+                Text("Bring boards in from a Trello export or a Taskeni JSON export. You'll see what's in the file before anything is added.")
+            }
+            Section {
+                NavigationLink { TrashView() } label: { Label("Trash", systemImage: "trash") }
+            } footer: {
+                Text("Deleted tasks stay here for 30 days, so you can put them back.")
+            }
         }
         .settingsPage("Your data")
         #if os(iOS)

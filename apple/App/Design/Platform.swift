@@ -83,6 +83,15 @@ enum Platform {
         #endif
     }
 
+    /// Round or square buttons that sit in the toolbar (the account photo, the Keni AI tile).
+    static var toolbarTileSize: CGFloat {
+        #if os(iOS)
+        36
+        #else
+        24
+        #endif
+    }
+
     /// "iPhone", "iPad" or "Mac", for copy like "On this iPhone".
     static var deviceKind: String {
         #if os(iOS)
@@ -278,3 +287,26 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
 #endif
+
+extension View {
+    /// A list row on a white card (iPhone/iPad grouped lists); on the Mac, rows sit flat on the
+    /// window background with separators, as in Mail and Reminders.
+    func cardRow() -> some View {
+        #if os(iOS)
+        listRowBackground(Theme.card)
+        #else
+        listRowBackground(Color.clear)
+        #endif
+    }
+}
+
+extension View {
+    /// A menu drawn as its own label (pills, ⋯ buttons): no bezel or arrow on the Mac.
+    func plainMenu() -> some View {
+        #if os(macOS)
+        menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        #else
+        self
+        #endif
+    }
+}

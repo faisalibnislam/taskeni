@@ -35,6 +35,10 @@ struct SplitShell: View {
             stack($router.searchPath) { SearchView(state: state) }
         case .settings:
             NavigationStack { SettingsView(state: state) }
+        case .reports:
+            NavigationStack { ReportsView() }
+        case .analytics:
+            NavigationStack { TeamAnalyticsView() }
         }
     }
 
@@ -64,7 +68,10 @@ struct Sidebar: View {
                     .tag(AppSection.inbox)
                 Label("Search", systemImage: "magnifyingglass").tag(AppSection.search)
                 Label("All boards", systemImage: "square.grid.2x2").tag(AppSection.boards)
-                Button { router.showAssistant = true } label: { KeniLabel() }
+                Label("Team", systemImage: "chart.pie").tag(AppSection.analytics)
+                Label("Reports", systemImage: "chart.bar.xaxis").tag(AppSection.reports)
+                Button { router.showAssistant = true } label: { KeniLabel(size: 18).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
                     .foregroundStyle(Theme.ink)
             }
             Section("Boards") {

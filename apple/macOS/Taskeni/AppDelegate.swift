@@ -67,10 +67,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
         if model.hasToken {
             Task {
+                await AppState.shared.refreshAll()
                 await model.refreshAll()
                 refreshBoardMenus()
                 await PushRegistrar.shared.registerIfPossible()
             }
+        }
+    }
+
+    /// Back to Taskeni: fresh data in every window (like the iPhone app becoming active).
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard AppState.shared.isLinked else { return }
+        Task {
+            await AppState.shared.refreshAll()
+            await AppState.shared.flushQueue()
         }
     }
 

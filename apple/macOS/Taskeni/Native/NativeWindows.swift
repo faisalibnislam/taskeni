@@ -80,7 +80,7 @@ final class NativeWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case .boards, .board: _ = router.boardsPath.popLast()
         case .inbox: _ = router.inboxPath.popLast()
         case .search: _ = router.searchPath.popLast()
-        case .settings: break
+        case .settings, .reports, .analytics: break
         }
     }
 
@@ -114,6 +114,8 @@ final class NativeWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case .inbox: return server.appURL(path: "/inbox")
         case .search: return server.appURL(path: "/search")
         case .settings: return server.appURL(path: "/settings")
+        case .reports: return server.appURL(path: "/reports")
+        case .analytics: return server.appURL(path: "/home")
         }
     }
 
@@ -143,6 +145,8 @@ final class NativeWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case .inbox: return "inbox"
         case .search: return "search"
         case .settings: return "settings"
+        case .reports: return "reports"
+        case .analytics: return "analytics"
         }
     }
 
@@ -153,6 +157,8 @@ final class NativeWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case "inbox": return .inbox
         case "search": return .search
         case "settings": return .settings
+        case "reports": return .reports
+        case "analytics": return .analytics
         default: return .home
         }
     }

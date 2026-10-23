@@ -55,7 +55,7 @@ struct BoardsView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .listRowBackground(Theme.card)
+                    .cardRow()
                     if showArchived {
                         ForEach(admin.archivedBoards) { b in
                             HStack(spacing: 12) {
@@ -67,7 +67,7 @@ struct BoardsView: View {
                                     .font(.subheadline.weight(.medium))
                                     .buttonStyle(.borderless)
                             }
-                            .listRowBackground(Theme.card)
+                            .cardRow()
                         }
                     }
                 }
@@ -116,7 +116,7 @@ struct BoardsView: View {
             }
             .padding(.vertical, 2)
         }
-        .listRowBackground(Theme.card)
+        .cardRow()
         .contextMenu { BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) } }
         .swipeActions(edge: .leading) {
             Button { run { try await admin.setStarred(b.id, !b.starred) } } label: {

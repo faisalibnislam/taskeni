@@ -79,6 +79,7 @@ struct AssistantView: View {
                 }
                 .frame(maxWidth: 260)
             }
+            .plainMenu()
             .disabled(store.status?.configured != true || store.busy)
             .accessibilityLabel("\(store.current?.title ?? "New chat"), switch chats")
         }

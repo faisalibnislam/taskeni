@@ -106,6 +106,7 @@ struct BoardTaskMenu: View {
                 .disabled(list.id == task.listId)
             }
         } label: { Label("Move to", systemImage: "arrow.right.square") }
+        .plainMenu()
         Divider()
         Button {
             Clipboard.copy(store.taskURL(task))

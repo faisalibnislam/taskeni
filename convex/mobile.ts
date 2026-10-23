@@ -79,6 +79,8 @@ export const home = internalQuery({
     const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", a.userId)).order("desc").take(200);
     const me = (await peopleById(ctx, [a.userId])).get(a.userId);
     const user = await ctx.db.get(a.userId);
+    // My running time-tracking timer, if any (one per person, like the web app).
+    const running = tasks.find((t) => t.timer && typeof t.timer === "object" && (t.timer as { userId?: string }).userId === a.userId);
     return {
       today,
       workspace: { id: s.wsId, name: s.ws.name, role: s.role, plan: planFor(s.ws).id },
@@ -90,6 +92,9 @@ export const home = internalQuery({
       later: await pick(later, 30),
       boards,
       unread: notes.filter((n) => !n.read && (!n.wsId || n.wsId === s.wsId)).length,
+      running_timer: running
+        ? { id: running.cid, key: running.key, title: running.title, board: s.boards.get(running.boardId)?.name ?? "", board_id: running.boardId, started_at: (running.timer as { startedAt?: number }).startedAt ?? null }
+        : null,
     };
   },
 });
@@ -240,12 +245,12 @@ export const taskDetail = internalQuery({
     const board = s.boards.get(t.boardId)!;
     const comments = (await ctx.db.query("comments").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(1000)).slice(-60);
     const activity = (await ctx.db.query("activity").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(1000)).slice(-25);
-    const people = await peopleById(ctx, [...t.assigneeIds, ...comments.map((c) => c.authorId), ...activity.map((x) => x.userId), t.createdBy ?? ""].filter(Boolean));
+    const logs = Array.isArray(t.timeLogs) ? (t.timeLogs as { id?: string; userId?: string; minutes?: number; at?: number }[]) : [];
+    const people = await peopleById(ctx, [...t.assigneeIds, ...comments.map((c) => c.authorId), ...activity.map((x) => x.userId), ...logs.map((l) => l.userId ?? ""), t.createdBy ?? ""].filter(Boolean));
     const siblings = await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", t.boardId)).take(4000);
     const subtasks = siblings.filter((x) => x.parentId === t.cid && !x.deletedAt);
     const blockers = siblings.filter((x) => (t.blockedBy ?? []).includes(x.cid) && !x.deletedAt);
     const parent = t.parentId ? siblings.find((x) => x.cid === t.parentId) : null;
-    const logs = Array.isArray(t.timeLogs) ? (t.timeLogs as { minutes?: number }[]) : [];
     const files = [];
     for (const f of t.attachments) files.push({ id: f.id, name: f.name, mime: f.mime ?? null, size: f.size ?? null, url: f.storageId ? await ctx.storage.getUrl(f.storageId) : null });
     return {
@@ -263,6 +268,10 @@ export const taskDetail = internalQuery({
       estimate_minutes: typeof t.estimate === "number" ? t.estimate : null,
       tracked_minutes: logs.reduce((n, l) => n + (Number(l.minutes) || 0), 0),
       timer: t.timer && typeof t.timer === "object" ? { user_id: (t.timer as { userId?: string }).userId ?? null, started_at: (t.timer as { startedAt?: number }).startedAt ?? null } : null,
+      // Every time entry, newest first: the apps add and remove entries by writing the whole list back.
+      time_logs: logs
+        .map((l) => ({ id: l.id ?? "", user_id: l.userId ?? "", user_name: people.get(l.userId ?? "")?.name ?? "Someone", minutes: Number(l.minutes) || 0, at: Number(l.at) || 0, mine: l.userId === a.userId }))
+        .sort((x, y) => y.at - x.at),
       files,
       comments: comments.map((c) => ({ id: c.cid, author: people.get(c.authorId) ?? { id: c.authorId, name: "Someone", color: "gray", avatar: null }, body: c.body, at: c.createdAt, edited: !!c.editedAt, mine: c.authorId === a.userId })),
       activity: activity.reverse().map((x) => ({ who: people.get(x.userId)?.name ?? "Someone", text: x.text, at: x.at })),

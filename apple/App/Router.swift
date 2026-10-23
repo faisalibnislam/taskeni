@@ -45,6 +45,7 @@ final class Router {
         switch parts.first {
         case "inbox": section = .inbox
         case "search": section = .search
+        case "reports": if usesSidebar { section = .reports }
         case "boards": section = .boards; boardsPath = []
         case "settings", "members":
             if usesSidebar { section = .settings } else { showSettings = true }
@@ -61,7 +62,7 @@ final class Router {
         case .boards, .board: boardsPath.append(.task(key))
         case .inbox: inboxPath.append(.task(key))
         case .search: searchPath.append(.task(key))
-        case .settings:
+        case .settings, .reports, .analytics:
             section = .home
             homePath = [.task(key)]
         }

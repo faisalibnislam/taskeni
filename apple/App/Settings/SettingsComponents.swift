@@ -32,6 +32,9 @@ struct SettingsPage: ViewModifier {
     let title: String
     func body(content: Content) -> some View {
         content
+            #if os(macOS)
+            .formStyle(.grouped)
+            #endif
             .scrollContentBackground(.hidden)
             .background(Theme.background)
             .navigationTitle(title)

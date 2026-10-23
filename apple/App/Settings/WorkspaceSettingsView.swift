@@ -94,6 +94,7 @@ struct WorkspaceSettingsView: View {
                         } label: {
                             Text("Transfer ownership…")
                         }
+                        .plainMenu()
                         .disabled(account.members.count < 2)
                     } header: {
                         Text("Ownership")

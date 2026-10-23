@@ -26,8 +26,10 @@ final class AppModel {
     private(set) var isLoadingDue = false
     private(set) var dueLoadedAt: Date?
 
-    /// The web app's running time-tracking timer, if any (shown in the menu bar).
-    var timer: TimerInfo?
+    /// Your running time-tracking timer, if any (shown in the menu bar), from `TimerStore`.
+    var timer: TimerInfo? {
+        TimerStore.shared.running.map { TimerInfo(taskKey: $0.key, taskTitle: $0.title, boardName: $0.board, startedAt: $0.startedAt) }
+    }
     /// Unread notifications (Dock badge).
     var badgeCount = 0 {
         didSet { NSApp.dockTile.badgeLabel = badgeCount > 0 ? String(badgeCount) : nil }
@@ -97,7 +99,6 @@ final class AppModel {
         refreshTokenState()
         boards = []
         dueToday = []
-        timer = nil
         badgeCount = 0
         NotificationCenter.default.post(name: .taskeniLinkChanged, object: nil)
     }
@@ -114,7 +115,8 @@ final class AppModel {
     func refreshAll() async {
         async let b: Void = refreshBoards()
         async let d: Void = refreshDueToday()
-        _ = await (b, d)
+        async let t: Void = TimerStore.shared.refresh()
+        _ = await (b, d, t)
     }
 
     func refreshBoards() async {

@@ -8,7 +8,7 @@ import WidgetKit
 
 /// Where the app is: a top-level section, plus the task or board stacked on it.
 enum AppSection: Hashable {
-    case home, boards, inbox, search, settings
+    case home, boards, inbox, search, settings, reports, analytics
     case board(String)
 }
 
@@ -216,7 +216,8 @@ final class AppState {
         async let b: Void = refreshBoards()
         async let n: Void = refreshInbox()
         async let a: Void = AccountStore.shared.load()
-        _ = await (h, b, n, a)
+        async let t: Void = TimerStore.shared.refresh()
+        _ = await (h, b, n, a, t)
     }
 
     func refreshHome() async {

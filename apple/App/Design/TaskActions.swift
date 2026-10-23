@@ -44,6 +44,7 @@ struct TaskActions: ViewModifier {
                         Button("Remove due date", role: .destructive) { state.reschedule(task, to: nil) }
                     }
                 } label: { Label("Reschedule", systemImage: "calendar") }
+                .plainMenu()
                 Menu {
                     ForEach(Theme.priorities, id: \.value) { p in
                         Button {
@@ -53,6 +54,7 @@ struct TaskActions: ViewModifier {
                         }
                     }
                 } label: { Label("Priority", systemImage: "flag") }
+                .plainMenu()
                 Divider()
                 Button { router.openBoard(task.boardId) } label: { Label("Open \(task.board)", systemImage: "square.grid.2x2") }
                 if multipleWindows {

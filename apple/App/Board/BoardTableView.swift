@@ -38,6 +38,7 @@ struct BoardTableView: View {
                             .foregroundStyle(Theme.ink2)
                             .frame(height: headerHeight)
                         }
+                        .plainMenu()
                         .accessibilityLabel("Sort by \(sort.rawValue)")
                         ForEach(rows) { task in
                             NavigationLink(value: Route.task(task.key.isEmpty ? task.id : task.key)) {

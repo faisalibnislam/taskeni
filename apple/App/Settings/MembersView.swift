@@ -43,6 +43,11 @@ struct MembersView: View {
             } header: {
                 Text("\(account.members.count) \(account.members.count == 1 ? "member" : "members")")
             }
+            Section {
+                NavigationLink { WorkloadView() } label: { Label("Workload", systemImage: "chart.bar.doc.horizontal") }
+            } footer: {
+                Text("Who has what on their plate this week and the next five, by person.")
+            }
             if account.canManage {
                 Section {
                     if pending.isEmpty {
@@ -121,6 +126,7 @@ struct MembersView: View {
                     Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(Theme.ink3)
                 }
             }
+            .plainMenu()
             .accessibilityLabel("\(p.name)'s role: \(RoleTag.label(role))")
         } else {
             RoleTag(role: role)

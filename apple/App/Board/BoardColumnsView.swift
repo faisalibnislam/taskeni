@@ -151,6 +151,7 @@ private struct BoardColumn: View {
                     .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
             }
+            .plainMenu()
             .accessibilityLabel("\(list.name) options")
         }
         .padding(.leading, 14)

@@ -45,7 +45,7 @@ struct HomeView: View {
         .largeTitle()
         .toolbar {
             ToolbarItem(placement: .trailingBar) {
-                Button { router.showAssistant = true } label: { KeniMark(size: 36) }
+                Button { router.showAssistant = true } label: { KeniMark(size: Platform.toolbarTileSize) }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Ask Keni AI")
             }
@@ -206,6 +206,17 @@ struct HomeView: View {
                 }
             }
         }
+        // How the team is doing (the web app's Home analytics); Reports from here on iPhone.
+        Section {
+            TeamAnalyticsView(embedded: true)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            if !router.usesSidebar {
+                NavigationLink { ReportsView() } label: { Label("Reports", systemImage: "chart.bar.xaxis") }
+                    .cardRow()
+            }
+        }
     }
 
     private func rows(_ tasks: [TaskSummary]) -> some View {
@@ -214,7 +225,7 @@ struct HomeView: View {
                 TaskRow(task: task, today: state.today) { state.toggleDone(task) }
             }
             .buttonStyle(.plain)
-            .listRowBackground(Theme.card)
+            .cardRow()
             .taskActions(task, state: state)
         }
     }

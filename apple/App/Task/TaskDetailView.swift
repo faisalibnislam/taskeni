@@ -3,7 +3,7 @@ import SwiftUI
 import TaskeniKit
 
 /// A task, natively: edit title, status, list, due date, priority, people, labels, description,
-/// tick checklist items, read and write comments.
+/// tick checklist items, track time (timer, entries, estimate), read and write comments.
 struct TaskDetailView: View {
     @Environment(Router.self) private var router
     let key: String
@@ -28,6 +28,18 @@ struct TaskDetailView: View {
     @FocusState private var itemFocused: Bool
     @FocusState private var titleFocused: Bool
     @FocusState private var commentFocused: Bool
+    /// Time entries on this task, newest first.
+    @State private var entries: [TimerStore.Entry] = []
+    @State private var timerBusy = false
+    /// "Log time" or "Estimate", with the typed duration.
+    @State private var duration: DurationAsk?
+    @State private var durationText = ""
+    private var timers: TimerStore { TimerStore.shared }
+
+    enum DurationAsk: String, Identifiable {
+        case log, estimate
+        var id: String { rawValue }
+    }
 
     enum Sheet: String, Identifiable {
         case due, start, people, labels, description
@@ -56,6 +68,15 @@ struct TaskDetailView: View {
             if let d = detail { sheetView(which, d) }
         }
         .quickLookPreview($preview)
+        .alert(duration == .estimate ? "Estimate" : "Log time", isPresented: Binding(get: { duration != nil }, set: { if !$0 { duration = nil } })) {
+            TextField("1h 30m", text: $durationText)
+                .autocorrectionDisabled()
+                .noAutocapitalization()
+            Button("Cancel", role: .cancel) {}
+            Button(duration == .estimate ? "Save estimate" : "Log time") { saveDuration() }
+        } message: {
+            Text(duration == .estimate ? "How long should this take? Leave it empty to clear the estimate." : "How long did you spend? For example 45m, 1h 30m or 2h.")
+        }
     }
 
     // MARK: content
@@ -67,6 +88,7 @@ struct TaskDetailView: View {
                 titleField(d)
                 statusRow(d)
                 properties(d)
+                if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d) }
                 if !d.description.isEmpty || d.canEdit { descriptionCard(d) }
                 ForEach(d.checklists) { checklist($0, d) }
                 if d.checklists.isEmpty && d.canEdit { newChecklist(d) }
@@ -146,13 +168,170 @@ struct TaskDetailView: View {
             }
             .buttonStyle(.plain)
             .disabled(!d.canEdit || saving)
-            if let timer = d.timer, timer.startedAt != nil {
-                Label("Timer running", systemImage: "timer")
+            if let timer = d.timer, timer.startedAt != nil, !isMine(timer) {
+                Label("\(timerOwner(timer)) is tracking time", systemImage: "timer")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.warning)
+                    .foregroundStyle(Theme.ink2)
             }
             Spacer()
             if saving { ProgressView() }
+        }
+    }
+
+    // MARK: time
+
+    private func isMine(_ timer: TaskDetail.Timer) -> Bool {
+        let me = AccountStore.shared.me?.id ?? state.home?.me.id
+        return timer.userId != nil && timer.userId == me
+    }
+
+    private func timerOwner(_ timer: TaskDetail.Timer) -> String {
+        detail?.people.first { $0.id == timer.userId }?.name.split(separator: " ").first.map(String.init) ?? "Someone"
+    }
+
+    /// When this person's timer started on this task (nil when it isn't running here).
+    private func myStart(_ d: TaskDetail) -> Date? {
+        guard let t = d.timer, isMine(t), let ms = t.startedAt else { return nil }
+        return Date(ms: ms)
+    }
+
+    private func timeCard(_ d: TaskDetail) -> some View {
+        let started = myStart(d)
+        let tracked = Int(d.trackedMinutes.rounded())
+        let estimate = d.estimateMinutes.map { Int($0.rounded()) }
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Time", systemImage: "timer").font(.headline).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(TimerStore.format(tracked) + " tracked" + (estimate.map { " of " + TimerStore.format($0) } ?? ""))
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(Theme.ink2)
+            }
+            if let estimate, estimate > 0 {
+                ProgressView(value: Double(min(tracked, estimate)), total: Double(estimate))
+                    .tint(tracked > estimate ? Theme.danger : Theme.success)
+                    .accessibilityLabel("\(TimerStore.format(tracked)) of \(TimerStore.format(estimate)) estimated")
+            }
+            if d.canEdit {
+                HStack(spacing: 10) {
+                    Button { toggleTimer(d, running: started != nil) } label: {
+                        HStack(spacing: 6) {
+                            if timerBusy { ProgressView().controlSize(.small) } else {
+                                Image(systemName: started == nil ? "play.fill" : "stop.fill").accessibilityHidden(true)
+                            }
+                            if let started {
+                                TimelineView(.periodic(from: started, by: 1)) { ctx in
+                                    Text("Stop · " + Self.clock(ctx.date.timeIntervalSince(started))).monospacedDigit()
+                                }
+                            } else {
+                                Text("Start timer")
+                            }
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .frame(height: 36)
+                        .background(started == nil ? Theme.card : Theme.action, in: Capsule())
+                        .overlay(Capsule().strokeBorder(started == nil ? Theme.line : .clear))
+                        .foregroundStyle(started == nil ? Theme.ink : Theme.onAction)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(timerBusy)
+                    .accessibilityLabel(started == nil ? "Start timer" : "Stop timer and log the time")
+                    Button("Log time") { durationText = ""; duration = .log }
+                        .font(.subheadline.weight(.medium))
+                        .buttonStyle(.bordered)
+                    Button(estimate == nil ? "Add estimate" : "Estimate \(TimerStore.format(estimate ?? 0))") {
+                        durationText = estimate.map(TimerStore.format) ?? ""
+                        duration = .estimate
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .buttonStyle(.bordered)
+                }
+            }
+            if !entries.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(entries.prefix(6)) { e in
+                        HStack(spacing: 10) {
+                            Text(TimerStore.format(e.minutes)).font(.subheadline.monospacedDigit().weight(.medium)).foregroundStyle(Theme.ink)
+                                .frame(minWidth: 56, alignment: .leading)
+                            Text("\(e.userName) · \(e.at.formatted(.relative(presentation: .named)))")
+                                .font(.footnote).foregroundStyle(Theme.ink3).lineLimit(1)
+                            Spacer()
+                            if e.mine && d.canEdit {
+                                Button { removeEntry(e, d) } label: {
+                                    Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.ink3)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Remove \(TimerStore.format(e.minutes)) entry")
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
+                    if entries.count > 6 {
+                        Text("\(entries.count - 6) earlier \(entries.count - 6 == 1 ? "entry" : "entries")").font(.caption).foregroundStyle(Theme.ink3)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .card()
+    }
+
+    /// 0:42, 12:05, 1:03:20.
+    private static func clock(_ seconds: TimeInterval) -> String {
+        let s = max(0, Int(seconds))
+        let h = s / 3600, m = s % 3600 / 60, sec = s % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%d:%02d", m, sec)
+    }
+
+    private func toggleTimer(_ d: TaskDetail, running: Bool) {
+        timerBusy = true
+        Task {
+            defer { timerBusy = false }
+            do {
+                if running {
+                    if let m = try await timers.stop() { state.toast = ToastMessage(text: "\(TimerStore.format(m)) logged", icon: "timer") }
+                } else {
+                    try await timers.start(taskId: d.id, key: d.key, title: d.title, board: d.board)
+                    Haptics.tap()
+                }
+                await load()
+            } catch {
+                Haptics.warning()
+                state.toast = ToastMessage(text: errorText(error), isError: true)
+            }
+        }
+    }
+
+    private func saveDuration() {
+        guard let ask = duration, let d = detail else { return }
+        let minutes = TimerStore.parse(durationText)
+        Task {
+            do {
+                switch ask {
+                case .log:
+                    guard minutes > 0 else { state.toast = ToastMessage(text: "Enter a duration such as 45m or 1h 30m", isError: true); return }
+                    try await timers.log(minutes: minutes, taskId: d.id, key: d.key)
+                    state.toast = ToastMessage(text: "\(TimerStore.format(minutes)) logged", icon: "timer")
+                case .estimate:
+                    try await timers.setEstimate(minutes > 0 ? minutes : nil, taskId: d.id)
+                }
+                await load()
+            } catch {
+                state.toast = ToastMessage(text: errorText(error), isError: true)
+            }
+        }
+    }
+
+    private func removeEntry(_ e: TimerStore.Entry, _ d: TaskDetail) {
+        Task {
+            do {
+                try await timers.remove(e, taskId: d.id, key: d.key)
+                await load()
+            } catch {
+                state.toast = ToastMessage(text: errorText(error), isError: true)
+            }
         }
     }
 
@@ -582,6 +761,7 @@ struct TaskDetailView: View {
             if !titleFocused { title = d.title }
             error = nil
             board = await state.boardDetail(d.boardId)
+            entries = (try? await timers.entries(d.key.isEmpty ? d.id : d.key)) ?? entries
         } catch {
             if detail == nil { self.error = state.message(for: error) }
         }

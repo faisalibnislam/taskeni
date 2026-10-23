@@ -28,7 +28,7 @@ struct BoardListView: View {
                                 .tint(task.done ? Theme.ink3 : Theme.success)
                             }
                             .contextMenu { BoardTaskMenu(task: task, store: store) }
-                            .listRowBackground(Theme.card)
+                            .cardRow()
                         }
                         addRow(list)
                     }
@@ -70,7 +70,7 @@ struct BoardListView: View {
                     addFocused = true
                 }
                 .onChange(of: addFocused) { _, focused in if !focused && newTitle.isEmpty { addingIn = nil } }
-                .listRowBackground(Theme.card)
+                .cardRow()
         } else {
             Button {
                 addingIn = list.id
@@ -78,7 +78,7 @@ struct BoardListView: View {
             } label: {
                 Label("Add task", systemImage: "plus").foregroundStyle(Theme.ink2)
             }
-            .listRowBackground(Theme.card)
+            .cardRow()
         }
     }
 }
