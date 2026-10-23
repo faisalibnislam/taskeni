@@ -126,13 +126,56 @@ struct BoardTile: View {
 extension Font {
     /// The web app's display style: light, tightly tracked large numbers and titles.
     static func display(_ size: CGFloat, weight: Font.Weight = .light) -> Font {
-        .system(size: size, weight: weight, design: .default)
+        geist(size: size, weight: weight, relativeTo: .largeTitle)
     }
+
+    /// Geist, the web app's typeface, at the web's sizes for each text style (src/styles/skin.css:
+    /// 15px card titles, 14px body, 12–13px meta, light 24–30px titles). Scales with Dynamic Type.
+    /// Extensions don't bundle the font and fall back to the system font.
+    static func geist(_ style: Font.TextStyle) -> Font {
+        switch style {
+        case .largeTitle: return geist(size: 30, weight: .light, relativeTo: style)
+        case .title: return geist(size: 28, weight: .light, relativeTo: style)
+        case .title2: return geist(size: 24, weight: .light, relativeTo: style)
+        case .title3: return geist(size: 20, relativeTo: style)
+        case .headline: return geist(size: 15, weight: .medium, relativeTo: style)
+        case .body: return geist(size: 15, relativeTo: style)
+        case .callout: return geist(size: 14, relativeTo: style)
+        case .subheadline: return geist(size: 14, relativeTo: style)
+        case .footnote: return geist(size: 13, relativeTo: style)
+        case .caption: return geist(size: 12, relativeTo: style)
+        case .caption2: return geist(size: 11, relativeTo: style)
+        @unknown default: return geist(size: 15, relativeTo: style)
+        }
+    }
+
+    static func geist(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
+        .custom(Geist.name(weight), size: size, relativeTo: style)
+    }
+}
+
+/// The bundled Geist faces (Light to SemiBold: the web never goes heavier than 600).
+enum Geist {
+    static func name(_ weight: Font.Weight) -> String {
+        switch weight {
+        case .ultraLight, .thin, .light: return "Geist-Light"
+        case .medium: return "Geist-Medium"
+        case .semibold, .bold, .heavy, .black: return "Geist-SemiBold"
+        default: return "Geist-Regular"
+        }
+    }
+
+    #if os(iOS)
+    static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: UIFont.TextStyle = .body) -> UIFont {
+        let base = UIFont(name: name(weight), size: size) ?? .systemFont(ofSize: size)
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: base)
+    }
+    #endif
 }
 
 /// Card surface used across native screens.
 struct CardBackground: ViewModifier {
-    var radius: CGFloat = 18
+    var radius: CGFloat = 8
     func body(content: Content) -> some View {
         content
             .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -141,5 +184,5 @@ struct CardBackground: ViewModifier {
 }
 
 extension View {
-    func card(radius: CGFloat = 18) -> some View { modifier(CardBackground(radius: radius)) }
+    func card(radius: CGFloat = 8) -> some View { modifier(CardBackground(radius: radius)) }
 }

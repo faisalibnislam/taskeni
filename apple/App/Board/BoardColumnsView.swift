@@ -80,8 +80,8 @@ private struct BoardColumn: View {
             } isTargeted: { targeted = $0 }
         }
         .frame(width: width)
-        .background(Theme.column, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(targeted ? Theme.ink3 : .clear, lineWidth: 1.5))
+        .background(Theme.column, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(targeted ? Theme.ink3 : .clear, lineWidth: 1.5))
         .animation(.easeOut(duration: 0.15), value: targeted)
         .alert("Rename list", isPresented: $renaming) {
             TextField("List name", text: $newName)
@@ -110,10 +110,10 @@ private struct BoardColumn: View {
                     }
                     if tasks.isEmpty && !adding {
                         Text(store.filtersActive || !store.search.isEmpty ? "No matching tasks" : "No tasks yet")
-                            .font(.footnote)
+                            .font(.geist(.footnote))
                             .foregroundStyle(Theme.ink3)
                             .frame(maxWidth: .infinity, minHeight: 64)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+                            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
                     }
                     addRow
                 }
@@ -125,17 +125,17 @@ private struct BoardColumn: View {
         let over = list.wipLimit.map { count > $0 } ?? false
         return HStack(spacing: 8) {
             Text(list.name)
-                .font(.subheadline.weight(.semibold))
+                .font(.geist(.subheadline).weight(.semibold))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
             Text(list.wipLimit.map { "\(count)/\($0)" } ?? "\(count)")
-                .font(.caption.monospacedDigit().weight(.medium))
+                .font(.geist(.caption).monospacedDigit().weight(.medium))
                 .foregroundStyle(over ? Theme.danger : Theme.ink3)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 2)
                 .background(Capsule().fill(over ? Theme.danger.opacity(0.12) : Theme.muted))
             if list.id == store.completionListId {
-                Image(systemName: "checkmark.seal").font(.caption).foregroundStyle(Theme.success).accessibilityLabel("Completion list")
+                Image(systemName: "checkmark.seal").font(.geist(.caption)).foregroundStyle(Theme.success).accessibilityLabel("Completion list")
             }
             Spacer(minLength: 0)
             Menu {
@@ -146,7 +146,7 @@ private struct BoardColumn: View {
                 } label: { Label("Rename list", systemImage: "pencil") }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.geist(.subheadline).weight(.semibold))
                     .foregroundStyle(Theme.ink2)
                     .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
@@ -164,18 +164,18 @@ private struct BoardColumn: View {
         if adding {
             VStack(alignment: .leading, spacing: 8) {
                 TextField("Task title, e.g. “Write brief fri !high”", text: $newTitle, axis: .vertical)
-                    .font(.subheadline)
+                    .font(.geist(.subheadline))
                     .lineLimit(1...4)
                     .focused($addFocused)
                     .submitLabel(.done)
                     .onSubmit(submit)
                 HStack {
                     Button("Cancel") { adding = false; newTitle = "" }
-                        .font(.subheadline)
+                        .font(.geist(.subheadline))
                         .foregroundStyle(Theme.ink2)
                     Spacer()
                     Button("Add", action: submit)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.geist(.subheadline).weight(.semibold))
                         .buttonStyle(.borderedProminent)
                         .tint(Theme.action)
                         .foregroundStyle(Theme.onAction)
@@ -183,11 +183,11 @@ private struct BoardColumn: View {
                 }
             }
             .padding(12)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         } else {
             Button(action: startAdding) {
                 Label("Add task", systemImage: "plus")
-                    .font(.subheadline.weight(.medium))
+                    .font(.geist(.subheadline).weight(.medium))
                     .foregroundStyle(Theme.ink2)
                     .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
                     .padding(.horizontal, 4)
@@ -222,10 +222,10 @@ private struct AddListColumn: View {
             naming = true
         } label: {
             Label("Add list", systemImage: "plus")
-                .font(.subheadline.weight(.medium))
+                .font(.geist(.subheadline).weight(.medium))
                 .foregroundStyle(Theme.ink2)
                 .frame(width: width * 0.7, height: 52)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1.5, dash: [5, 5])))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1.5, dash: [5, 5])))
         }
         .buttonStyle(.plain)
         .alert("New list", isPresented: $naming) {

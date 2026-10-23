@@ -30,7 +30,7 @@ struct QuickAddView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 12) {
                         TextField("What needs doing?", text: $text, axis: .vertical)
-                            .font(.title3)
+                            .font(.geist(.title3))
                             .lineLimit(1...5)
                             .focused($focused)
                             .submitLabel(.send)
@@ -40,7 +40,7 @@ struct QuickAddView: View {
                             FlowLayout {
                                     ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
                                         Label(token.display, systemImage: icon(token.kind))
-                                            .font(.caption.weight(.semibold))
+                                            .font(.geist(.caption).weight(.semibold))
                                             .padding(.horizontal, 9)
                                             .frame(height: 26)
                                             .background(Theme.yellowSoft, in: Capsule())
@@ -51,16 +51,16 @@ struct QuickAddView: View {
                             .transition(.opacity.combined(with: .move(edge: .top)))
                         } else {
                             Text("Try “tomorrow 3pm”, “fri”, “!high”, “#design”, “@priya”.")
-                                .font(.footnote)
+                                .font(.geist(.footnote))
                                 .foregroundStyle(Theme.ink3)
                         }
                     }
                     .padding(16)
-                    .card(radius: 20)
+                    .card()
                     .animation(.snappy, value: parsed.tokens.count)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Board").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
+                        Text("Board").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
                                 ForEach(state.boards) { b in
@@ -72,9 +72,9 @@ struct QuickAddView: View {
                                         HStack(spacing: 6) {
                                             BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
                                             Text(b.name)
-                                            if b.private { Image(systemName: "lock.fill").font(.caption2) }
+                                            if b.private { Image(systemName: "lock.fill").font(.geist(.caption2)) }
                                         }
-                                        .font(.subheadline.weight(.medium))
+                                        .font(.geist(.subheadline).weight(.medium))
                                         .padding(.horizontal, 14)
                                         .frame(height: 36)
                                         .background(on ? Theme.action : Theme.card, in: Capsule())
@@ -90,7 +90,7 @@ struct QuickAddView: View {
                     }
 
                     if let error {
-                        Label(error, systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(Theme.danger)
+                        Label(error, systemImage: "exclamationmark.triangle.fill").font(.geist(.subheadline)).foregroundStyle(Theme.danger)
                     }
 
                     Button(action: add) {
@@ -105,7 +105,7 @@ struct QuickAddView: View {
                     .keyboardShortcut(.return, modifiers: .command)
 
                     Toggle("Add another after this one", isOn: $keepOpen)
-                        .font(.subheadline)
+                        .font(.geist(.subheadline))
                         .tint(Theme.success)
 
                     if !state.pending.isEmpty { pendingList }
@@ -122,7 +122,7 @@ struct QuickAddView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 if !state.isOnline {
                     ToolbarItem(placement: .principal) {
-                        Label("Offline", systemImage: "wifi.slash").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink2)
+                        Label("Offline", systemImage: "wifi.slash").font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink2)
                     }
                 }
             }
@@ -144,8 +144,8 @@ struct QuickAddView: View {
     private var pendingList: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Waiting to send").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
-                Text("\(state.pending.count)").font(.footnote).foregroundStyle(Theme.ink3)
+                Text("Waiting to send").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
+                Text("\(state.pending.count)").font(.geist(.footnote)).foregroundStyle(Theme.ink3)
             }
             ForEach(state.pending) { item in
                 HStack(alignment: .top, spacing: 10) {
@@ -154,7 +154,7 @@ struct QuickAddView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.title).foregroundStyle(Theme.ink)
                         Text(item.failure ?? "\(item.boardName ?? "Board") · sends when you're online")
-                            .font(.caption)
+                            .font(.geist(.caption))
                             .foregroundStyle(item.failure == nil ? Theme.ink3 : Theme.danger)
                     }
                     Spacer()
@@ -165,7 +165,7 @@ struct QuickAddView: View {
                     .plainMenu()
                 }
                 .padding(12)
-                .card(radius: 14)
+                .card()
             }
         }
     }

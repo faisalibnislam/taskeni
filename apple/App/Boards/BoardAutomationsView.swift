@@ -242,7 +242,7 @@ struct BoardAutomationsView: View {
                         Button { editing = rc } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(rc.name).foregroundStyle(Theme.ink)
-                                Text(rc.describe(facts)).font(.footnote).foregroundStyle(Theme.ink2)
+                                Text(rc.describe(facts)).font(.geist(.footnote)).foregroundStyle(Theme.ink2)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
@@ -279,7 +279,7 @@ struct BoardAutomationsView: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(r.name).foregroundStyle(Theme.ink)
-                Text(r.describe(facts)).font(.footnote).foregroundStyle(Theme.ink2)
+                Text(r.describe(facts)).font(.geist(.footnote)).foregroundStyle(Theme.ink2)
                 Group {
                     if let err = r.lastError {
                         Text("Last run failed: " + err).foregroundStyle(Theme.danger)
@@ -288,7 +288,7 @@ struct BoardAutomationsView: View {
                             .foregroundStyle(Theme.ink3)
                     }
                 }
-                .font(.caption)
+                .font(.geist(.caption))
             }
             Spacer(minLength: 8)
             Toggle(r.enabled ? "On" : "Off", isOn: Binding(get: { r.enabled }, set: { on in setEnabled(r, on) }))

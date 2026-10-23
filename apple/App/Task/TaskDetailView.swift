@@ -115,7 +115,7 @@ struct TaskDetailView: View {
             Button { router.openBoard(d.boardId) } label: {
                 Label(d.board, systemImage: "square.grid.2x2").labelStyle(.titleAndIcon)
             }
-            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Theme.ink3)
+            Image(systemName: "chevron.right").font(.geist(.caption2)).foregroundStyle(Theme.ink3)
             Menu {
                 ForEach(board?.lists ?? []) { l in
                     Button {
@@ -127,13 +127,13 @@ struct TaskDetailView: View {
             } label: {
                 HStack(spacing: 3) {
                     Text(d.list.isEmpty ? "List" : d.list)
-                    if d.canEdit { Image(systemName: "chevron.up.chevron.down").font(.caption2) }
+                    if d.canEdit { Image(systemName: "chevron.up.chevron.down").font(.geist(.caption2)) }
                 }
             }
             .disabled(!d.canEdit || board == nil)
             Spacer()
         }
-        .font(.subheadline.weight(.medium))
+        .font(.geist(.subheadline).weight(.medium))
         .foregroundStyle(Theme.ink2)
         .buttonStyle(.plain)
     }
@@ -141,7 +141,7 @@ struct TaskDetailView: View {
     private func titleField(_ d: TaskDetail) -> some View {
         TextField("Task title", text: $title, axis: .vertical)
             .textFieldStyle(.plain)
-            .font(.title2.weight(.semibold))
+            .font(.geist(.title2).weight(.semibold))
             .foregroundStyle(Theme.ink)
             .focused($titleFocused)
             .submitLabel(.done)
@@ -160,7 +160,7 @@ struct TaskDetailView: View {
                 apply(e, success: d.done ? "Reopened \(d.key)" : "Completed \(d.key)")
             } label: {
                 Label(d.done ? "Done" : "Mark done", systemImage: d.done ? "checkmark.circle.fill" : "circle")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.geist(.subheadline).weight(.semibold))
                     .padding(.horizontal, 14)
                     .frame(height: 38)
                     .background(d.done ? Tone.of("green").bg : Theme.card, in: Capsule())
@@ -171,7 +171,7 @@ struct TaskDetailView: View {
             .disabled(!d.canEdit || saving)
             if let timer = d.timer, timer.startedAt != nil, !isMine(timer) {
                 Label("\(timerOwner(timer)) is tracking time", systemImage: "timer")
-                    .font(.caption.weight(.semibold))
+                    .font(.geist(.caption).weight(.semibold))
                     .foregroundStyle(Theme.ink2)
             }
             Spacer()
@@ -202,10 +202,10 @@ struct TaskDetailView: View {
         let estimate = d.estimateMinutes.map { Int($0.rounded()) }
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("Time", systemImage: "timer").font(.headline).foregroundStyle(Theme.ink)
+                Label("Time", systemImage: "timer").font(.geist(.headline)).foregroundStyle(Theme.ink)
                 Spacer()
                 Text(TimerStore.format(tracked) + " tracked" + (estimate.map { " of " + TimerStore.format($0) } ?? ""))
-                    .font(.footnote.monospacedDigit())
+                    .font(.geist(.footnote).monospacedDigit())
                     .foregroundStyle(Theme.ink2)
             }
             if let estimate, estimate > 0 {
@@ -229,7 +229,7 @@ struct TaskDetailView: View {
                                 Text("Start timer")
                             }
                         }
-                        .font(.subheadline.weight(.semibold))
+                        .font(.geist(.subheadline).weight(.semibold))
                         .lineLimit(1)
                         .fixedSize()
                         .padding(.horizontal, 14)
@@ -242,13 +242,13 @@ struct TaskDetailView: View {
                     .disabled(timerBusy)
                     .accessibilityLabel(started == nil ? "Start timer" : "Stop timer and log the time")
                     Button("Log time") { durationText = ""; duration = .log }
-                        .font(.subheadline.weight(.medium))
+                        .font(.geist(.subheadline).weight(.medium))
                         .buttonStyle(.bordered)
                     Button(estimate == nil ? "Add estimate" : "Estimate \(TimerStore.format(estimate ?? 0))") {
                         durationText = estimate.map(TimerStore.format) ?? ""
                         duration = .estimate
                     }
-                    .font(.subheadline.weight(.medium))
+                    .font(.geist(.subheadline).weight(.medium))
                     .buttonStyle(.bordered)
                 }
             }
@@ -256,10 +256,10 @@ struct TaskDetailView: View {
                 VStack(spacing: 0) {
                     ForEach(entries.prefix(6)) { e in
                         HStack(spacing: 10) {
-                            Text(TimerStore.format(e.minutes)).font(.subheadline.monospacedDigit().weight(.medium)).foregroundStyle(Theme.ink)
+                            Text(TimerStore.format(e.minutes)).font(.geist(.subheadline).monospacedDigit().weight(.medium)).foregroundStyle(Theme.ink)
                                 .frame(minWidth: 56, alignment: .leading)
                             Text("\(e.userName) · \(e.at.formatted(.relative(presentation: .named)))")
-                                .font(.footnote).foregroundStyle(Theme.ink3).lineLimit(1)
+                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3).lineLimit(1)
                             Spacer()
                             if e.mine && d.canEdit {
                                 Button { removeEntry(e, d) } label: {
@@ -272,7 +272,7 @@ struct TaskDetailView: View {
                         .padding(.vertical, 6)
                     }
                     if entries.count > 6 {
-                        Text("\(entries.count - 6) earlier \(entries.count - 6 == 1 ? "entry" : "entries")").font(.caption).foregroundStyle(Theme.ink3)
+                        Text("\(entries.count - 6) earlier \(entries.count - 6 == 1 ? "entry" : "entries")").font(.geist(.caption)).foregroundStyle(Theme.ink3)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
                     }
                 }
@@ -416,12 +416,12 @@ struct TaskDetailView: View {
     private func rowContent<V: View>(_ label: String, icon: String, @ViewBuilder value: () -> V) -> some View {
         HStack {
             Label(label, systemImage: icon)
-                .font(.subheadline)
+                .font(.geist(.subheadline))
                 .foregroundStyle(Theme.ink2)
                 .frame(width: 120, alignment: .leading)
             Spacer(minLength: 8)
             value()
-                .font(.subheadline)
+                .font(.geist(.subheadline))
         }
         .frame(minHeight: 48)
         .contentShape(Rectangle())
@@ -434,12 +434,12 @@ struct TaskDetailView: View {
     private func descriptionCard(_ d: TaskDetail) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Description").font(.headline).foregroundStyle(Theme.ink)
+                Text("Description").font(.geist(.headline)).foregroundStyle(Theme.ink)
                 Spacer()
-                if d.canEdit { Button(d.description.isEmpty ? "Add" : "Edit") { sheet = .description }.font(.subheadline.weight(.medium)) }
+                if d.canEdit { Button(d.description.isEmpty ? "Add" : "Edit") { sheet = .description }.font(.geist(.subheadline).weight(.medium)) }
             }
             if d.description.isEmpty {
-                Text("No description yet.").font(.subheadline).foregroundStyle(Theme.ink3)
+                Text("No description yet.").font(.geist(.subheadline)).foregroundStyle(Theme.ink3)
             } else {
                 MarkdownText(d.description)
             }
@@ -453,9 +453,9 @@ struct TaskDetailView: View {
         let done = c.items.filter(\.done).count
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(c.title).font(.headline).foregroundStyle(Theme.ink)
+                Text(c.title).font(.geist(.headline)).foregroundStyle(Theme.ink)
                 Spacer()
-                Text("\(done)/\(c.items.count)").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.ink3)
+                Text("\(done)/\(c.items.count)").font(.geist(.subheadline).monospacedDigit()).foregroundStyle(Theme.ink3)
             }
             ProgressView(value: Double(done), total: Double(max(1, c.items.count)))
                 .tint(Theme.success)
@@ -466,7 +466,7 @@ struct TaskDetailView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Image(systemName: item.done ? "checkmark.square.fill" : "square")
                             .foregroundStyle(item.done ? Theme.success : Theme.ink3)
-                            .font(.body)
+                            .font(.geist(.body))
                         Text(item.text)
                             .foregroundStyle(item.done ? Theme.ink3 : Theme.ink)
                             .strikethrough(item.done, color: Theme.ink3)
@@ -500,7 +500,7 @@ struct TaskDetailView: View {
                 addingItemTo = id
                 itemFocused = true
             } label: {
-                Label("Add an item", systemImage: "plus").font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink2)
+                Label("Add an item", systemImage: "plus").font(.geist(.subheadline).weight(.medium)).foregroundStyle(Theme.ink2)
             }
             .buttonStyle(.plain)
         }
@@ -509,7 +509,7 @@ struct TaskDetailView: View {
     /// A task without checklists: start one.
     private func newChecklist(_ d: TaskDetail) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Checklist").font(.headline).foregroundStyle(Theme.ink)
+            Text("Checklist").font(.geist(.headline)).foregroundStyle(Theme.ink)
             addItemRow(checklist: "", d)
         }
         .padding(16)
@@ -546,7 +546,7 @@ struct TaskDetailView: View {
 
     private func refs(_ title: String, icon: String, _ items: [TaskDetail.Ref]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: icon).font(.headline).foregroundStyle(Theme.ink)
+            Label(title, systemImage: icon).font(.geist(.headline)).foregroundStyle(Theme.ink)
             ForEach(items) { r in
                 NavigationLink(value: Route.task(r.key)) {
                     HStack(spacing: 10) {
@@ -554,8 +554,8 @@ struct TaskDetailView: View {
                             .foregroundStyle(r.done == true ? Theme.success : Theme.ink3)
                         Text(r.title).foregroundStyle(Theme.ink).lineLimit(2)
                         Spacer()
-                        Text(r.key).font(.caption.monospacedDigit()).foregroundStyle(Theme.ink3)
-                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.ink3)
+                        Text(r.key).font(.geist(.caption).monospacedDigit()).foregroundStyle(Theme.ink3)
+                        Image(systemName: "chevron.right").font(.geist(.caption)).foregroundStyle(Theme.ink3)
                     }
                     .padding(.vertical, 4)
                 }
@@ -588,7 +588,7 @@ struct TaskDetailView: View {
 
     private func files(_ d: TaskDetail) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Files", systemImage: "paperclip").font(.headline).foregroundStyle(Theme.ink)
+            Label("Files", systemImage: "paperclip").font(.geist(.headline)).foregroundStyle(Theme.ink)
             ForEach(d.files) { f in
                 Button {
                     if let s = f.url, let url = URL(string: s) { open(url, name: f.name, id: f.id) }
@@ -598,7 +598,7 @@ struct TaskDetailView: View {
                         Text(f.name).foregroundStyle(Theme.ink).lineLimit(1)
                         Spacer()
                         if opening == f.id { ProgressView() }
-                        else if let size = f.size { Text(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)).font(.caption).foregroundStyle(Theme.ink3) }
+                        else if let size = f.size { Text(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)).font(.geist(.caption)).foregroundStyle(Theme.ink3) }
                     }
                     .padding(.vertical, 4)
                 }
@@ -613,20 +613,20 @@ struct TaskDetailView: View {
     private func comments(_ d: TaskDetail) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Comments").font(.headline).foregroundStyle(Theme.ink)
-                if !d.comments.isEmpty { Text("\(d.comments.count)").font(.subheadline).foregroundStyle(Theme.ink3) }
+                Text("Comments").font(.geist(.headline)).foregroundStyle(Theme.ink)
+                if !d.comments.isEmpty { Text("\(d.comments.count)").font(.geist(.subheadline)).foregroundStyle(Theme.ink3) }
             }
             if d.comments.isEmpty {
-                Text("No comments yet. Mention someone with @their name.").font(.subheadline).foregroundStyle(Theme.ink3)
+                Text("No comments yet. Mention someone with @their name.").font(.geist(.subheadline)).foregroundStyle(Theme.ink3)
             }
             ForEach(d.comments) { c in
                 HStack(alignment: .top, spacing: 10) {
                     Avatar(name: c.author.name, color: c.author.color, image: c.author.avatar, size: 30)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
-                            Text(c.mine ? "You" : c.author.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
-                            Text(c.date, format: .relative(presentation: .named)).font(.caption).foregroundStyle(Theme.ink3)
-                            if c.edited { Text("edited").font(.caption).foregroundStyle(Theme.ink3) }
+                            Text(c.mine ? "You" : c.author.name).font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink)
+                            Text(c.date, format: .relative(presentation: .named)).font(.geist(.caption)).foregroundStyle(Theme.ink3)
+                            if c.edited { Text("edited").font(.geist(.caption)).foregroundStyle(Theme.ink3) }
                         }
                         MarkdownText(c.body)
                     }
@@ -644,20 +644,20 @@ struct TaskDetailView: View {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(d.activity.enumerated()), id: \.offset) { _, a in
                     HStack(alignment: .firstTextBaseline) {
-                        Text("\(Text(a.who).fontWeight(.medium)) \(a.text)").font(.footnote).foregroundStyle(Theme.ink2)
+                        Text("\(Text(a.who).fontWeight(.medium)) \(a.text)").font(.geist(.footnote)).foregroundStyle(Theme.ink2)
                         Spacer()
-                        Text(a.date, format: .relative(presentation: .named)).font(.caption2).foregroundStyle(Theme.ink3)
+                        Text(a.date, format: .relative(presentation: .named)).font(.geist(.caption2)).foregroundStyle(Theme.ink3)
                     }
                 }
                 if let by = d.createdBy, let at = d.createdAt {
                     Text("Created by \(by), \(Date(timeIntervalSince1970: at / 1000).formatted(date: .abbreviated, time: .omitted))")
-                        .font(.caption)
+                        .font(.geist(.caption))
                         .foregroundStyle(Theme.ink3)
                 }
             }
             .padding(.top, 8)
         } label: {
-            Text("History").font(.headline).foregroundStyle(Theme.ink)
+            Text("History").font(.geist(.headline)).foregroundStyle(Theme.ink)
         }
         .tint(Theme.ink2)
         .padding(16)
@@ -671,13 +671,13 @@ struct TaskDetailView: View {
                 .focused($commentFocused)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.line))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line))
             Button {
                 send(d)
             } label: {
                 Group {
-                    if sendingComment { ProgressView().tint(Theme.onAction) } else { Image(systemName: "arrow.up").font(.body.weight(.bold)) }
+                    if sendingComment { ProgressView().tint(Theme.onAction) } else { Image(systemName: "arrow.up").font(.geist(.body).weight(.bold)) }
                 }
                 .frame(width: 40, height: 40)
                 .background(Theme.action, in: Circle())
@@ -867,7 +867,7 @@ struct MarkdownText: View {
     init(_ source: String) { self.source = source }
     var body: some View {
         Text(Self.render(source))
-            .font(.subheadline)
+            .font(.geist(.subheadline))
             .foregroundStyle(Theme.ink)
             .tint(Theme.info)
             .textSelection(.enabled)

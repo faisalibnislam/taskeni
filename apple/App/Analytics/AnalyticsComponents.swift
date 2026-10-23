@@ -11,6 +11,7 @@ struct AnalyticsCard<Content: View, Accessory: View>: View {
     var subtitle: String?
     @ViewBuilder var accessory: () -> Accessory
     @ViewBuilder var content: () -> Content
+    @Environment(\.horizontalSizeClass) private var hSize
 
     init(_ title: String, subtitle: String? = nil, @ViewBuilder accessory: @escaping () -> Accessory = { EmptyView() }, @ViewBuilder content: @escaping () -> Content) {
         self.title = title
@@ -23,18 +24,17 @@ struct AnalyticsCard<Content: View, Accessory: View>: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.headline).foregroundStyle(Theme.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(Theme.ink2) }
+                    WebSectionTitle(text: title)
+                    if let subtitle { Text(subtitle).font(.geist(size: 12, relativeTo: .caption)).foregroundStyle(Theme.ink3) }
                 }
                 Spacer(minLength: 8)
                 accessory()
             }
             content()
         }
-        .padding(16)
+        .padding(hSize == .regular ? 24 : 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
+        .webPanel()
     }
 }
 
@@ -46,9 +46,9 @@ struct BigNumber: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.system(.largeTitle, design: .default, weight: .light)).foregroundStyle(tone)
+            Text(value).font(.display(44)).tracking(-2).foregroundStyle(tone)
                 .monospacedDigit()
-            Text(caption).font(.footnote).foregroundStyle(Theme.ink2)
+            Text(caption).font(.geist(.footnote)).foregroundStyle(Theme.ink2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -67,13 +67,13 @@ struct CountTile: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Circle().fill(tone).frame(width: 8, height: 8)
-                    Text(label).font(.footnote.weight(.medium)).foregroundStyle(Theme.ink2).lineLimit(2)
+                    Text(label).font(.geist(.footnote).weight(.medium)).foregroundStyle(Theme.ink2).lineLimit(2)
                 }
-                Text("\(value)").font(.title2.weight(.semibold)).foregroundStyle(Theme.ink).monospacedDigit()
+                Text("\(value)").font(.geist(.title2).weight(.semibold)).foregroundStyle(Theme.ink).monospacedDigit()
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.muted.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Theme.muted.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -95,10 +95,10 @@ struct ShareRow: View {
         Button { action?() } label: {
             HStack(spacing: 10) {
                 Circle().fill(tone).frame(width: 8, height: 8)
-                Text(label).font(.subheadline).foregroundStyle(Theme.ink)
+                Text(label).font(.geist(.subheadline)).foregroundStyle(Theme.ink)
                 Spacer()
-                Text("\(count)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).monospacedDigit()
-                if count > 0 && action != nil { Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(Theme.ink3) }
+                Text("\(count)").font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink).monospacedDigit()
+                if count > 0 && action != nil { Image(systemName: "chevron.right").font(.geist(.caption2).weight(.semibold)).foregroundStyle(Theme.ink3) }
             }
             .contentShape(Rectangle())
         }
@@ -191,7 +191,7 @@ struct AnalyticsTaskList: View {
                     .foregroundStyle(t.done ? Theme.success : Theme.ink3)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(t.title).font(.body).foregroundStyle(Theme.ink).lineLimit(2)
+                    Text(t.title).font(.geist(.body)).foregroundStyle(Theme.ink).lineLimit(2)
                         .strikethrough(t.done, color: Theme.ink3)
                     HStack(spacing: 6) {
                         Text("\(t.key) · \(boards[t.boardId]?.name ?? "Board")").foregroundStyle(Theme.ink3)
@@ -199,7 +199,7 @@ struct AnalyticsTaskList: View {
                             Text(due.text).foregroundStyle(due.late ? Theme.danger : Theme.ink2)
                         }
                     }
-                    .font(.footnote)
+                    .font(.geist(.footnote))
                 }
                 Spacer(minLength: 6)
                 PriorityFlag(priority: t.priority)

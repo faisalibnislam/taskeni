@@ -90,7 +90,10 @@ struct Avatar: View {
     var image: String? = nil
     var size: CGFloat = 28
 
-    private var initials: String {
+    private var initials: String { Self.initialsOf(name) }
+
+    /// "Priya Raman" → "PR".
+    static func initialsOf(_ name: String) -> String {
         let s = name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
         return s.isEmpty ? "?" : s.uppercased()
     }
@@ -156,7 +159,7 @@ struct LabelChip: View {
     var body: some View {
         let t = Tone.of(tone)
         Text(name)
-            .font(.caption2.weight(.medium))
+            .font(.geist(.caption2).weight(.medium))
             .lineLimit(1)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
@@ -180,7 +183,7 @@ struct DueChip: View {
                 .imageScale(.small)
             Text(DueText.label(due, today: today) + (DueText.time(time).map { " " + $0 } ?? ""))
         }
-        .font(.caption.weight(overdue || soon ? .semibold : .regular))
+        .font(.geist(.caption).weight(overdue || soon ? .semibold : .regular))
         .foregroundStyle(overdue ? Theme.danger : soon ? Theme.warning : Theme.ink3)
         .lineLimit(1)
         .fixedSize()
@@ -193,7 +196,7 @@ struct PriorityFlag: View {
     var body: some View {
         if priority != "none" {
             Image(systemName: priority == "urgent" ? "flag.fill" : "flag")
-                .font(.caption.weight(.semibold))
+                .font(.geist(.caption).weight(.semibold))
                 .foregroundStyle(Theme.priority(priority))
                 .accessibilityLabel("\(priority.capitalized) priority")
         }
@@ -249,7 +252,7 @@ struct TaskRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(task.title)
-                        .font(.body)
+                        .font(.geist(.body))
                         .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
                         .strikethrough(task.done, color: Theme.ink3)
                         .lineLimit(3)
@@ -261,12 +264,12 @@ struct TaskRow: View {
                     if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: today, done: task.done) }
                     if showBoard {
                         Text(task.board)
-                            .font(.caption)
+                            .font(.geist(.caption))
                             .foregroundStyle(Theme.ink3)
                             .lineLimit(1)
                     }
                     Text(task.key)
-                        .font(.caption.monospacedDigit())
+                        .font(.geist(.caption).monospacedDigit())
                         .foregroundStyle(Theme.ink3.opacity(0.8))
                         .lineLimit(1)
                         .fixedSize()
@@ -277,7 +280,7 @@ struct TaskRow: View {
                 if !tags.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(tags.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) }
-                        if tags.count > 3 { Text("+\(tags.count - 3)").font(.caption2).foregroundStyle(Theme.ink3) }
+                        if tags.count > 3 { Text("+\(tags.count - 3)").font(.geist(.caption2)).foregroundStyle(Theme.ink3) }
                     }
                 }
             }
@@ -331,11 +334,11 @@ struct EmptyState: View {
                     .foregroundStyle(Theme.ink)
             }
             Text(title)
-                .font(.title3.weight(.semibold))
+                .font(.geist(.title3).weight(.semibold))
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)
             Text(message)
-                .font(.subheadline)
+                .font(.geist(.subheadline))
                 .foregroundStyle(Theme.ink2)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 320)
@@ -356,11 +359,11 @@ struct PrimaryButtonStyle: ButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.weight(.semibold))
+            .font(.geist(.body).weight(.semibold))
             .padding(.horizontal, 22)
             .frame(minHeight: 50)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(Theme.action, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Theme.action, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .foregroundStyle(Theme.onAction)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
@@ -372,12 +375,12 @@ struct SecondaryButtonStyle: ButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.weight(.semibold))
+            .font(.geist(.body).weight(.semibold))
             .padding(.horizontal, 22)
             .frame(minHeight: 50)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
             .foregroundStyle(Theme.ink)
             .opacity(configuration.isPressed ? 0.85 : 1)
     }
@@ -405,13 +408,13 @@ struct ToastView: View {
             Image(systemName: toast.isError ? "exclamationmark.triangle.fill" : toast.icon)
                 .foregroundStyle(toast.isError ? Theme.danger : Theme.success)
             Text(toast.text)
-                .font(.subheadline.weight(.medium))
+                .font(.geist(.subheadline).weight(.medium))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(2)
             Spacer(minLength: 8)
             if let title = toast.undoTitle, let undo = toast.undo {
                 Button(title) { undo(); dismiss() }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.geist(.subheadline).weight(.semibold))
                     .foregroundStyle(Theme.ink)
             }
         }

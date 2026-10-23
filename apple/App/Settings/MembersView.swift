@@ -24,7 +24,7 @@ struct MembersView: View {
                                 if p.id == account.me?.id { Text("(you)").foregroundStyle(Theme.ink3) }
                             }
                             Text([p.title, p.email].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · "))
-                                .font(.footnote).foregroundStyle(Theme.ink3).lineLimit(1)
+                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3).lineLimit(1)
                         }
                         Spacer(minLength: 8)
                         roleControl(p)
@@ -60,7 +60,7 @@ struct MembersView: View {
                                 Spacer()
                                 RoleTag(role: inv.role)
                             }
-                            Text(inviteStatus(inv)).font(.footnote).foregroundStyle(inv.emailStatus == "failed" ? Theme.danger : Theme.ink3)
+                            Text(inviteStatus(inv)).font(.geist(.footnote)).foregroundStyle(inv.emailStatus == "failed" ? Theme.danger : Theme.ink3)
                         }
                         .swipeActions {
                             Button("Revoke", role: .destructive) { run { try await account.revoke(inv) } }.tint(Theme.destructiveFill)
@@ -123,7 +123,7 @@ struct MembersView: View {
             } label: {
                 HStack(spacing: 3) {
                     RoleTag(role: role)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(Theme.ink3)
+                    Image(systemName: "chevron.up.chevron.down").font(.geist(.caption2)).foregroundStyle(Theme.ink3)
                 }
             }
             .plainMenu()

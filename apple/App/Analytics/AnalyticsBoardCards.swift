@@ -17,7 +17,7 @@ struct ToneChip: View {
     let color: Color
     var body: some View {
         Text(text)
-            .font(.caption.weight(.semibold))
+            .font(.geist(.caption).weight(.semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
@@ -61,7 +61,7 @@ struct BoardsGlanceCard: View {
             }
             if rows.isEmpty {
                 Text("No boards yet. Create one and its tasks show up here.")
-                    .font(.subheadline).foregroundStyle(Theme.ink2)
+                    .font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array((showAll ? rows : Array(rows.prefix(12))).enumerated()), id: \.element.id) { i, row in
@@ -71,7 +71,7 @@ struct BoardsGlanceCard: View {
                 }
                 if rows.count > 12 {
                     Button(showAll ? "Show fewer" : "View all \(rows.count) boards") { withAnimation(.snappy) { showAll.toggle() } }
-                        .font(.subheadline.weight(.medium))
+                        .font(.geist(.subheadline).weight(.medium))
                         .foregroundStyle(Theme.ink)
                 }
                 SparkLegend()
@@ -102,16 +102,16 @@ private struct BoardGlanceRow: View {
                     BoardTile(id: row.board.id, icon: row.board.icon, colorHex: row.board.color, size: 30)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
-                            Text(row.board.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            Text(row.board.name).font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
                             ToneChip(text: row.open == 0 && row.total > 0 ? "All done" : row.health.label, color: row.health.color)
                         }
-                        Text(row.why.joined(separator: " · ")).font(.caption).foregroundStyle(Theme.ink2).lineLimit(2)
+                        Text(row.why.joined(separator: " · ")).font(.geist(.caption)).foregroundStyle(Theme.ink2).lineLimit(2)
                         HStack(spacing: 8) {
                             if row.doneWeek > 0 { Text("\(row.doneWeek) done this week").foregroundStyle(Theme.success) }
                             if row.missedWeek > 0 { Text("\(row.missedWeek) missed").foregroundStyle(Theme.danger) }
                             Text("\(row.total) · \(row.pct)% done").foregroundStyle(Theme.ink3)
                         }
-                        .font(.caption.weight(.medium))
+                        .font(.geist(.caption).weight(.medium))
                     }
                 }
                 Spacer(minLength: 0)
@@ -160,7 +160,7 @@ private struct SparkLegend: View {
             item("Open", Theme.info)
             item("Overdue", Theme.danger)
         }
-        .font(.caption)
+        .font(.geist(.caption))
         .foregroundStyle(Theme.ink2)
         .accessibilityHidden(true)
     }
@@ -195,10 +195,10 @@ struct TeamOverviewCard: View {
 
     private func tile(_ title: String, value: Int, caption: String, rows: [(String, [AData.Task], Color)], total: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+            Text(title).font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("\(value)").font(.title.weight(.light)).foregroundStyle(Theme.ink).monospacedDigit()
-                Text(caption).font(.footnote).foregroundStyle(Theme.ink2)
+                Text("\(value)").font(.geist(.title).weight(.light)).foregroundStyle(Theme.ink).monospacedDigit()
+                Text(caption).font(.geist(.footnote)).foregroundStyle(Theme.ink2)
             }
             .accessibilityElement(children: .combine)
             StackedBar(parts: rows.map { ($0.1.count, $0.2) })
@@ -207,6 +207,6 @@ struct TeamOverviewCard: View {
             }
         }
         .padding(14)
-        .background(Theme.muted.opacity(0.45), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.muted.opacity(0.45), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

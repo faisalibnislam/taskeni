@@ -86,7 +86,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text(Date().formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                    .font(.subheadline)
+                    .font(.geist(.subheadline))
                     .foregroundStyle(Theme.ink2)
                 Spacer()
                 if let ws = h?.workspace.name ?? state.linkInfo?.workspaceName {
@@ -94,7 +94,7 @@ struct HomeView: View {
                         Image(systemName: "building.2").imageScale(.small)
                         Text(ws).lineLimit(1)
                     }
-                    .font(.caption.weight(.medium))
+                    .font(.geist(.caption).weight(.medium))
                     .foregroundStyle(Theme.ink2)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
@@ -115,7 +115,7 @@ struct HomeView: View {
             }
             if let done = h?.counts.doneToday, done > 0 {
                 Label(done == 1 ? "1 task done today" : "\(done) tasks done today", systemImage: "checkmark.seal.fill")
-                    .font(.footnote.weight(.medium))
+                    .font(.geist(.footnote).weight(.medium))
                     .foregroundStyle(Theme.success)
             }
             if notifStatus == .notDetermined && !notifCardDismissed && h != nil {
@@ -130,11 +130,11 @@ struct HomeView: View {
             }
             if !state.isOnline {
                 Label("Offline. Showing what was last loaded.", systemImage: "wifi.slash")
-                    .font(.footnote)
+                    .font(.geist(.footnote))
                     .foregroundStyle(Theme.ink2)
             } else if let error = state.homeError {
                 Label(error, systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
+                    .font(.geist(.footnote))
                     .foregroundStyle(Theme.danger)
             }
         }
@@ -154,7 +154,7 @@ struct HomeView: View {
         Section {
             if h.dueToday.isEmpty {
                 Label(nothing ? "Nothing due. Add something with the + button." : "Nothing else due today.", systemImage: "sun.max")
-                    .font(.subheadline)
+                    .font(.geist(.subheadline))
                     .foregroundStyle(Theme.ink2)
             } else {
                 rows(h.dueToday)
@@ -174,7 +174,7 @@ struct HomeView: View {
                     Button(showAllLater ? "Show fewer" : "Show all \(h.later.count)") {
                         withAnimation { showAllLater.toggle() }
                     }
-                    .font(.subheadline.weight(.medium))
+                    .font(.geist(.subheadline).weight(.medium))
                     .foregroundStyle(Theme.ink2)
                 }
             } header: { SectionLabel(title: "Later and no date", count: h.counts.later, color: Theme.ink3) }
@@ -199,7 +199,7 @@ struct HomeView: View {
                     Spacer()
                     if h.boards.count > shown.count || !router.usesSidebar {
                         Button("See all") { router.section = .boards }
-                            .font(.subheadline.weight(.medium))
+                            .font(.geist(.subheadline).weight(.medium))
                             .foregroundStyle(Theme.ink2)
                             .textCase(nil)
                     }
@@ -239,11 +239,11 @@ struct SectionLabel: View {
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 7, height: 7)
             Text(title)
-                .font(.footnote.weight(.semibold))
+                .font(.geist(.footnote).weight(.semibold))
                 .foregroundStyle(Theme.ink2)
                 .textCase(.uppercase)
                 .tracking(0.6)
-            if let count { Text("\(count)").font(.footnote.monospacedDigit()).foregroundStyle(Theme.ink3) }
+            if let count { Text("\(count)").font(.geist(.footnote).monospacedDigit()).foregroundStyle(Theme.ink3) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
@@ -261,7 +261,7 @@ struct StatCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: icon)
-                    .font(.footnote.weight(.semibold))
+                    .font(.geist(.footnote).weight(.semibold))
                     .foregroundStyle(tone.fg)
                 // Until Home loads, a placeholder block instead of a dash.
                 Text(value.map(String.init) ?? "00")
@@ -271,14 +271,14 @@ struct StatCard: View {
                     .contentTransition(.numericText())
                     .redacted(reason: value == nil ? .placeholder : [])
                 Text(label)
-                    .font(.caption.weight(.medium))
+                    .font(.geist(.caption).weight(.medium))
                     .foregroundStyle(Theme.ink2)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(tone.bg, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(tone.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -297,22 +297,22 @@ struct BoardGlanceCard: View {
                 Spacer(minLength: 4)
                 if board.overdue > 0 {
                     Text("\(board.overdue) late")
-                        .font(.caption2.weight(.semibold))
+                        .font(.geist(.caption2).weight(.semibold))
                         .foregroundStyle(Theme.danger)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
                         .background(Capsule().fill(Theme.danger.opacity(0.12)))
                 } else if board.private {
-                    Image(systemName: "lock.fill").font(.caption).foregroundStyle(Theme.ink3).accessibilityLabel("Private")
+                    Image(systemName: "lock.fill").font(.geist(.caption)).foregroundStyle(Theme.ink3).accessibilityLabel("Private")
                 }
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(board.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.geist(.subheadline).weight(.semibold))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
                 Text(board.open == 1 ? "1 open task" : "\(board.open) open tasks")
-                    .font(.caption)
+                    .font(.geist(.caption))
                     .foregroundStyle(Theme.ink3)
             }
             // How much of the board's recent work is done.
@@ -327,7 +327,7 @@ struct BoardGlanceCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: 18)
+        .card()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(board.name), \(board.open) open\(board.overdue > 0 ? ", \(board.overdue) overdue" : ""), \(Int((board.progress * 100).rounded()))% done")
         .accessibilityHint("Opens the board")
@@ -366,23 +366,23 @@ struct NotificationsCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "bell.badge.fill")
-                .font(.title3)
+                .font(.geist(.title3))
                 .foregroundStyle(Tone.of("peach").fg)
                 .frame(width: 40, height: 40)
-                .background(Tone.of("peach").bg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Tone.of("peach").bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             VStack(alignment: .leading, spacing: 8) {
-                Text("Know when someone needs you").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text("Know when someone needs you").font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink)
                 Text("Get a notification for mentions, new assignments, and reminders. Nothing else.")
-                    .font(.footnote).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                    .font(.geist(.footnote)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
                     Button("Turn on", action: enable)
-                        .font(.footnote.weight(.semibold))
+                        .font(.geist(.footnote).weight(.semibold))
                         .padding(.horizontal, 14)
                         .frame(height: 32)
                         .background(Theme.action, in: Capsule())
                         .foregroundStyle(Theme.onAction)
                     Button("Not now", action: dismiss)
-                        .font(.footnote.weight(.medium))
+                        .font(.geist(.footnote).weight(.medium))
                         .foregroundStyle(Theme.ink2)
                 }
                 .buttonStyle(.plain)

@@ -20,6 +20,8 @@ final class Router {
     var showSettings = false
     /// The Keni AI assistant, as a sheet.
     var showAssistant = false
+    /// A question to open the assistant with ("Catch me up"), used once.
+    var assistantQuestion: String?
     /// True while a sidebar layout is showing (iPad, Mac): boards are sidebar sections there.
     var usesSidebar = false
 
@@ -58,11 +60,11 @@ final class Router {
     func openTask(_ key: String) {
         showQuickAdd = false
         switch section {
-        case .home: homePath.append(.task(key))
+        case .home, .myTasks: homePath.append(.task(key))
         case .boards, .board: boardsPath.append(.task(key))
         case .inbox: inboxPath.append(.task(key))
         case .search: searchPath.append(.task(key))
-        case .settings, .reports, .analytics:
+        case .settings, .reports, .analytics, .members:
             section = .home
             homePath = [.task(key)]
         }

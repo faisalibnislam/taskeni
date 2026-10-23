@@ -28,12 +28,12 @@ struct BoardCard: View {
                 if !labels.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(labels.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) }
-                        if labels.count > 3 { Text("+\(labels.count - 3)").font(.caption2.weight(.medium)).foregroundStyle(Theme.ink3) }
+                        if labels.count > 3 { Text("+\(labels.count - 3)").font(.geist(.caption2).weight(.medium)).foregroundStyle(Theme.ink3) }
                     }
                 }
                 HStack(alignment: .top, spacing: 6) {
                     Text(task.title)
-                        .font(.subheadline.weight(.medium))
+                        .font(.geist(.subheadline).weight(.medium))
                         .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
                         .strikethrough(task.done, color: Theme.ink3)
                         .lineLimit(4)
@@ -45,12 +45,12 @@ struct BoardCard: View {
             }
             .padding(12)
         }
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line))
         .shadow(color: .black.opacity(0.04), radius: 2, y: 1)
         .opacity(task.id.hasPrefix("pending-") ? 0.6 : 1)
-        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: 8, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens the task")
     }
@@ -82,8 +82,8 @@ struct CardMeta: View {
 
     private func meta(_ icon: String, _ text: String, done: Bool) -> some View {
         HStack(spacing: 3) {
-            Image(systemName: icon).font(.caption2.weight(.semibold))
-            Text(text).font(.caption.monospacedDigit())
+            Image(systemName: icon).font(.geist(.caption2).weight(.semibold))
+            Text(text).font(.geist(.caption).monospacedDigit())
         }
         .foregroundStyle(done ? Theme.success : Theme.ink3)
     }

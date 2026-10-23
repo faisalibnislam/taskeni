@@ -31,9 +31,9 @@ struct BoardTableView: View {
                             Picker("Sort by", selection: $sort) { ForEach(Sort.allCases) { Text($0.rawValue).tag($0) } }
                         } label: {
                             HStack(spacing: 4) {
-                                Text("Title").font(.caption.weight(.semibold))
-                                Image(systemName: "arrow.up.arrow.down").font(.caption2.weight(.semibold))
-                                Text(sort == .title ? "" : "· \(sort.rawValue)").font(.caption2)
+                                Text("Title").font(.geist(.caption).weight(.semibold))
+                                Image(systemName: "arrow.up.arrow.down").font(.geist(.caption2).weight(.semibold))
+                                Text(sort == .title ? "" : "· \(sort.rawValue)").font(.geist(.caption2))
                             }
                             .foregroundStyle(Theme.ink2)
                             .frame(height: headerHeight)
@@ -45,7 +45,7 @@ struct BoardTableView: View {
                                 HStack(spacing: 10) {
                                     CheckCircle(done: task.done, size: 20) { store.setDone(task.id, !task.done) }
                                     Text(task.title)
-                                        .font(.subheadline)
+                                        .font(.geist(.subheadline))
                                         .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
                                         .strikethrough(task.done, color: Theme.ink3)
                                         .lineLimit(2)
@@ -69,7 +69,7 @@ struct BoardTableView: View {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(spacing: 0) {
                                 ForEach(columns, id: \.0) { c in
-                                    Text(c.0).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink2)
+                                    Text(c.0).font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink2)
                                         .frame(width: c.1, height: headerHeight, alignment: .leading)
                                         .padding(.leading, 12)
                                 }
@@ -90,18 +90,18 @@ struct BoardTableView: View {
 
     @ViewBuilder
     private func cells(_ t: BoardTask) -> some View {
-        cell(columns[0].1) { Text(store.listName(t.listId)).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(1) }
+        cell(columns[0].1) { Text(store.listName(t.listId)).font(.geist(.footnote)).foregroundStyle(Theme.ink2).lineLimit(1) }
         cell(columns[1].1) {
             let people = store.people(t.assigneeIds)
             if people.isEmpty { dash } else { AvatarStack(names: people.map(\.name), people: people, size: 22) }
         }
         cell(columns[2].1) { if let d = t.dueDate { DueChip(due: d, time: t.dueTime, today: store.today, done: t.done) } else { dash } }
-        cell(columns[3].1) { if let s = t.startDate { Text(DueText.label(s, today: store.today)).font(.footnote).foregroundStyle(Theme.ink2) } else { dash } }
+        cell(columns[3].1) { if let s = t.startDate { Text(DueText.label(s, today: store.today)).font(.geist(.footnote)).foregroundStyle(Theme.ink2) } else { dash } }
         cell(columns[4].1) {
             if t.priority == "none" { dash } else {
                 HStack(spacing: 4) {
                     PriorityFlag(priority: t.priority)
-                    Text(Theme.priorities.first { $0.value == t.priority }?.label ?? t.priority).font(.footnote).foregroundStyle(Theme.ink2)
+                    Text(Theme.priorities.first { $0.value == t.priority }?.label ?? t.priority).font(.geist(.footnote)).foregroundStyle(Theme.ink2)
                 }
             }
         }
@@ -111,14 +111,14 @@ struct BoardTableView: View {
         }
         cell(columns[6].1) {
             if t.checklistTotal == 0 { dash } else {
-                Text("\(t.checklistDone)/\(t.checklistTotal)").font(.footnote.monospacedDigit())
+                Text("\(t.checklistDone)/\(t.checklistTotal)").font(.geist(.footnote).monospacedDigit())
                     .foregroundStyle(t.checklistDone == t.checklistTotal ? Theme.success : Theme.ink2)
             }
         }
-        cell(columns[7].1) { Text(t.key).font(.footnote.monospacedDigit()).foregroundStyle(Theme.ink3) }
+        cell(columns[7].1) { Text(t.key).font(.geist(.footnote).monospacedDigit()).foregroundStyle(Theme.ink3) }
     }
 
-    private var dash: some View { Text("—").font(.footnote).foregroundStyle(Theme.ink3.opacity(0.6)).accessibilityLabel("None") }
+    private var dash: some View { Text("—").font(.geist(.footnote)).foregroundStyle(Theme.ink3.opacity(0.6)).accessibilityLabel("None") }
 
     private func cell<V: View>(_ width: CGFloat, @ViewBuilder _ content: () -> V) -> some View {
         content().frame(width: width, alignment: .leading).padding(.leading, 12)

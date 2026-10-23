@@ -16,7 +16,7 @@ struct BoardLookPicker: View {
                             .frame(width: 36, height: 36)
                             .overlay {
                                 if color == c.key {
-                                    Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Theme.inkFixed)
+                                    Image(systemName: "checkmark").font(.geist(.footnote).weight(.bold)).foregroundStyle(Theme.inkFixed)
                                 }
                             }
                             .overlay(Circle().strokeBorder(Theme.ink.opacity(color == c.key ? 0.6 : 0), lineWidth: 2).padding(-3))
@@ -33,7 +33,7 @@ struct BoardLookPicker: View {
                 ForEach(BoardAdmin.icons, id: \.self) { name in
                     Button { icon = name } label: {
                         Image(systemName: BoardStyle.symbol(name))
-                            .font(.body)
+                            .font(.geist(.body))
                             .foregroundStyle(icon == name ? Theme.inkFixed : Theme.ink2)
                             .frame(width: 42, height: 42)
                             .background(icon == name ? BoardTile.color(BoardStyle.hex(nil, key: color, id: ""), id: "") : Theme.muted,
@@ -69,7 +69,7 @@ struct NewBoardSheet: View {
                     HStack(spacing: 12) {
                         BoardTile(id: "", icon: icon, colorHex: BoardStyle.hex(nil, key: color, id: ""), size: 44)
                         TextField("Board name", text: $name)
-                            .font(.title3)
+                            .font(.geist(.title3))
                             .focused($focused)
                             .submitLabel(.done)
                     }
@@ -139,7 +139,7 @@ private struct TemplatePicker: View {
                         BoardTile(id: t.id, icon: t.icon, colorHex: nil, size: 32)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(t.name).foregroundStyle(Theme.ink)
-                            Text(t.lists.joined(separator: " · ")).font(.footnote).foregroundStyle(Theme.ink3).lineLimit(2)
+                            Text(t.lists.joined(separator: " · ")).font(.geist(.footnote)).foregroundStyle(Theme.ink3).lineLimit(2)
                         }
                         Spacer()
                         if selection == t.id { Image(systemName: "checkmark").foregroundStyle(Theme.ink).accessibilityLabel("Selected") }
@@ -187,7 +187,7 @@ struct BoardSettingsView: View {
                 Section {
                     HStack(spacing: 12) {
                         BoardTile(id: b.id, icon: icon, colorHex: BoardStyle.hex(nil, key: color, id: b.id), size: 44)
-                        TextField("Board name", text: $name).font(.title3)
+                        TextField("Board name", text: $name).font(.geist(.title3))
                     }
                     TextField("What this board is for", text: $detail, axis: .vertical).lineLimit(2...5)
                 }
@@ -341,8 +341,8 @@ struct BoardListsView: View {
                                 Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.success).accessibilityLabel("Completes tasks")
                             }
                             Spacer()
-                            if let w = l.wipLimit { Text("Limit \(Int(w))").font(.footnote).foregroundStyle(Theme.ink3) }
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+                            if let w = l.wipLimit { Text("Limit \(Int(w))").font(.geist(.footnote)).foregroundStyle(Theme.ink3) }
+                            Image(systemName: "chevron.right").font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
                         }
                         .contentShape(Rectangle())
                     }
@@ -475,7 +475,7 @@ struct BoardLabelsView: View {
                         HStack {
                             LabelChip(name: l.name, tone: l.tone)
                             Spacer()
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+                            Image(systemName: "chevron.right").font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
                         }
                         .contentShape(Rectangle())
                     }

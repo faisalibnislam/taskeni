@@ -139,7 +139,7 @@ struct BoardScreen: View {
                 searchFocused = true
             } label: {
                 Image(systemName: "magnifyingglass")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.geist(.subheadline).weight(.semibold))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 36, height: 34)
                     .background(Theme.card, in: Capsule())
@@ -154,9 +154,9 @@ struct BoardScreen: View {
 
     private func pill(icon: String, text: String, chevron: Bool, on: Bool) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: icon).font(.footnote.weight(.semibold))
-            Text(text).font(.subheadline.weight(.medium))
-            if chevron { Image(systemName: "chevron.down").font(.caption2.weight(.bold)).opacity(0.6) }
+            Image(systemName: icon).font(.geist(.footnote).weight(.semibold))
+            Text(text).font(.geist(.subheadline).weight(.medium))
+            if chevron { Image(systemName: "chevron.down").font(.geist(.caption2).weight(.bold)).opacity(0.6) }
         }
         .foregroundStyle(on ? Theme.onAction : Theme.ink)
         .padding(.horizontal, 12)
@@ -221,7 +221,7 @@ struct BoardScreen: View {
                 withAnimation(.snappy) { searching = false }
                 store.search = ""
             }
-            .font(.subheadline)
+            .font(.geist(.subheadline))
             .foregroundStyle(Theme.ink2)
         }
         .padding(.horizontal, 12)
@@ -246,7 +246,7 @@ struct BoardScreen: View {
                     chip(Theme.priorities.first { $0.value == p }?.label ?? p) { store.priorityFilter.remove(p) }
                 }
                 Button("Clear") { withAnimation(.snappy) { store.clearFilters() } }
-                    .font(.subheadline.weight(.medium))
+                    .font(.geist(.subheadline).weight(.medium))
                     .foregroundStyle(Theme.ink2)
             }
             .padding(.horizontal, 16)
@@ -261,8 +261,8 @@ struct BoardScreen: View {
             withAnimation(.snappy) { remove() }
         } label: {
             HStack(spacing: 5) {
-                Text(text).font(.subheadline.weight(.medium))
-                Image(systemName: "xmark").font(.caption2.weight(.bold))
+                Text(text).font(.geist(.subheadline).weight(.medium))
+                Image(systemName: "xmark").font(.geist(.caption2).weight(.bold))
             }
             .foregroundStyle(Theme.onAction)
             .padding(.horizontal, 12)
@@ -308,7 +308,7 @@ private struct BoardSkeleton: View {
                                     if i < (section == 0 ? 2 : 1) { Divider().overlay(Theme.line).padding(.leading, 48) }
                                 }
                             }
-                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
                     }
                 }
@@ -343,12 +343,12 @@ private struct BoardSkeleton: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
         }
         .padding(10)
         .frame(width: width, alignment: .top)
-        .background(Theme.column, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Theme.column, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private var row: some View {

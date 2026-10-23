@@ -50,7 +50,7 @@ struct WorkloadView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Open tasks by due week, with estimated hours. Open a cell to see its tasks or move one to someone else.")
-                            .font(.subheadline)
+                            .font(.geist(.subheadline))
                             .foregroundStyle(Theme.ink2)
                             .fixedSize(horizontal: false, vertical: true)
                         ScrollView(.horizontal) {
@@ -84,14 +84,14 @@ struct WorkloadView: View {
                 Text("Person").gridColumnAlignment(.leading).frame(width: 160, alignment: .leading)
                 ForEach(columns, id: \.self) { Text($0).frame(width: 88, alignment: .leading) }
             }
-            .font(.caption.weight(.semibold))
+            .font(.geist(.caption).weight(.semibold))
             .foregroundStyle(Theme.ink3)
             ForEach(rows) { r in
                 GridRow {
                     HStack(spacing: 8) {
                         Avatar(name: r.person.name, color: r.person.color ?? "gray", image: r.person.avatar, size: 26)
                         Text(r.person.name + (r.person.id == account.me?.id ? " (you)" : ""))
-                            .font(.subheadline.weight(.medium))
+                            .font(.geist(.subheadline).weight(.medium))
                             .foregroundStyle(Theme.ink)
                             .lineLimit(1)
                     }
@@ -103,7 +103,7 @@ struct WorkloadView: View {
                     cell(r.later, person: r.person, label: "later")
                     cell(r.noDate, person: r.person, label: "no due date")
                     Text("\(r.open)")
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .font(.geist(.subheadline).weight(.semibold).monospacedDigit())
                         .foregroundStyle(Theme.ink)
                         .frame(width: 88, alignment: .leading)
                         .accessibilityLabel("\(r.open) open")
@@ -121,9 +121,9 @@ struct WorkloadView: View {
                 if c.tasks.isEmpty {
                     Text("—").foregroundStyle(Theme.ink3)
                 } else {
-                    Text("\(c.tasks.count)").font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.ink)
+                    Text("\(c.tasks.count)").font(.geist(.subheadline).weight(.semibold).monospacedDigit()).foregroundStyle(Theme.ink)
                 }
-                if c.minutes > 0 { Text(Self.hours(c.minutes)).font(.caption).foregroundStyle(Theme.ink3) }
+                if c.minutes > 0 { Text(Self.hours(c.minutes)).font(.geist(.caption)).foregroundStyle(Theme.ink3) }
             }
             .padding(.horizontal, 8)
             .frame(width: 88, height: 48, alignment: .leading)
@@ -226,9 +226,9 @@ private struct OpenedCell: View {
                     HStack(spacing: 10) {
                         NavigationLink(value: Route.task(t.key)) {
                             HStack(spacing: 8) {
-                                Text(t.key).font(.footnote.monospacedDigit()).foregroundStyle(Theme.ink3)
+                                Text(t.key).font(.geist(.footnote).monospacedDigit()).foregroundStyle(Theme.ink3)
                                 Text(t.title).foregroundStyle(Theme.ink).lineLimit(2)
-                                if let e = t.estimate, e > 0 { Spacer(); Text(WorkloadView.hours(e)).font(.caption).foregroundStyle(Theme.ink3) }
+                                if let e = t.estimate, e > 0 { Spacer(); Text(WorkloadView.hours(e)).font(.geist(.caption)).foregroundStyle(Theme.ink3) }
                             }
                         }
                         Menu {

@@ -73,9 +73,15 @@ export const home = internalQuery({
       boards.push({
         id: b.cid, name: b.name, icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, private: b.visibility === "private", starred: stars.has(b.cid),
         open: bOpen.length, done: rows.length - bOpen.length, overdue: bOpen.filter((t) => t.dueDate && t.dueDate < today).length,
+        // The web sidebar's grouping: the board's category and its shared place in the sidebar.
+        category_id: b.categoryId ?? null, sidebar_order: b.sidebarOrder ?? null, star_order: stars.get(b.cid) ?? null,
       });
     }
     boards.sort((x, y) => Number(y.starred) - Number(x.starred) || (stars.get(x.id) ?? 0) - (stars.get(y.id) ?? 0) || x.name.localeCompare(y.name));
+    // Sidebar categories (shared groups of boards), in the workspace's order.
+    const categories = (await ctx.db.query("boardCategories").withIndex("by_ws", (q) => q.eq("wsId", s.wsId)).take(200))
+      .sort((x, y) => x.order - y.order || x.name.localeCompare(y.name))
+      .map((c) => ({ id: c.cid, name: c.name }));
     const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", a.userId)).order("desc").take(200);
     const me = (await peopleById(ctx, [a.userId])).get(a.userId);
     const user = await ctx.db.get(a.userId);
@@ -85,12 +91,17 @@ export const home = internalQuery({
       today,
       workspace: { id: s.wsId, name: s.ws.name, role: s.role, plan: planFor(s.ws).id },
       me: { ...me, email: user?.email ?? "" },
-      counts: { overdue: overdue.length, today: dueToday.length, upcoming: upcoming.length, later: later.length, done_today: doneToday.length },
+      counts: {
+        overdue: overdue.length, today: dueToday.length, upcoming: upcoming.length, later: later.length, done_today: doneToday.length,
+        // Home's "Assigned to you" gauge: my tasks, open and recently done.
+        assigned: mine.length, assigned_done: mine.length - open.length,
+      },
       overdue: await pick(overdue, 50),
       due_today: await pick(dueToday, 50),
       upcoming: await pick(upcoming, 50),
       later: await pick(later, 30),
       boards,
+      categories,
       unread: notes.filter((n) => !n.read && (!n.wsId || n.wsId === s.wsId)).length,
       running_timer: running
         ? { id: running.cid, key: running.key, title: running.title, board: s.boards.get(running.boardId)?.name ?? "", board_id: running.boardId, started_at: (running.timer as { startedAt?: number }).startedAt ?? null }

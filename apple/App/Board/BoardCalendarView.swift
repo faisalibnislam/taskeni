@@ -51,7 +51,7 @@ struct BoardCalendarView: View {
     private var monthHeader: some View {
         HStack {
             Text(month.formatted(.dateTime.month(.wide).year().locale(Locale.current)))
-                .font(.title3.weight(.semibold))
+                .font(.geist(.title3).weight(.semibold))
                 .foregroundStyle(Theme.ink)
                 .contentTransition(.numericText())
             Spacer()
@@ -61,7 +61,7 @@ struct BoardCalendarView: View {
                     selected = store.today
                 }
             }
-            .font(.subheadline.weight(.medium))
+            .font(.geist(.subheadline).weight(.medium))
             .buttonStyle(.bordered)
             .tint(Theme.ink2)
             Button { shift(-1) } label: { Image(systemName: "chevron.left").frame(width: 36, height: 36) }
@@ -78,7 +78,7 @@ struct BoardCalendarView: View {
         return VStack(spacing: 6) {
             HStack(spacing: 0) {
                 ForEach(Array(symbols.enumerated()), id: \.offset) { _, s in
-                    Text(s).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink3).frame(maxWidth: .infinity)
+                    Text(s).font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink3).frame(maxWidth: .infinity)
                 }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 4) {
@@ -88,7 +88,7 @@ struct BoardCalendarView: View {
             }
         }
         .padding(10)
-        .card(radius: 18)
+        .card()
     }
 
     private func dayCell(_ day: String, tasks: [BoardTask]) -> some View {
@@ -102,7 +102,7 @@ struct BoardCalendarView: View {
         } label: {
             VStack(spacing: 4) {
                 Text(String(Int(day.suffix(2)) ?? 0))
-                    .font(.subheadline.weight(isToday || isSelected ? .semibold : .regular).monospacedDigit())
+                    .font(.geist(.subheadline).weight(isToday || isSelected ? .semibold : .regular).monospacedDigit())
                     .foregroundStyle(isSelected ? Theme.onAction : isToday ? Theme.ink : Theme.ink2)
                     .frame(width: 32, height: 32)
                     .background(Circle().fill(isSelected ? Theme.action : .clear))
@@ -129,21 +129,21 @@ struct BoardCalendarView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(DueText.date(selected)?.formatted(.dateTime.weekday(.wide).month(.wide).day()) ?? selected)
-                    .font(.headline)
+                    .font(.geist(.headline))
                     .foregroundStyle(Theme.ink)
                 Spacer()
                 Button {
                     addingFor = selected
-                } label: { Label("Add", systemImage: "plus").font(.subheadline.weight(.medium)) }
+                } label: { Label("Add", systemImage: "plus").font(.geist(.subheadline).weight(.medium)) }
                     .foregroundStyle(Theme.ink2)
                     .disabled(store.lists.isEmpty)
             }
             if tasks.isEmpty {
                 Text("Nothing due this day.")
-                    .font(.subheadline)
+                    .font(.geist(.subheadline))
                     .foregroundStyle(Theme.ink3)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .card(radius: 14)
+                    .card()
             } else {
                 VStack(spacing: 8) {
                     ForEach(tasks.sorted { ($0.dueTime ?? "99") < ($1.dueTime ?? "99") }) { task in
@@ -151,7 +151,7 @@ struct BoardCalendarView: View {
                             BoardListRow(task: task, store: store)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
-                                .card(radius: 14)
+                                .card()
                         }
                         .buttonStyle(.plain)
                         .contextMenu { BoardTaskMenu(task: task, store: store) }
@@ -172,14 +172,14 @@ struct BoardCalendarView: View {
                             BoardListRow(task: task, store: store)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
-                                .card(radius: 14)
+                                .card()
                         }
                         .buttonStyle(.plain)
                     }
                 }
                 .padding(.top, 8)
             } label: {
-                Text("No due date · \(tasks.count)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink2)
+                Text("No due date · \(tasks.count)").font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink2)
             }
             .tint(Theme.ink2)
         }

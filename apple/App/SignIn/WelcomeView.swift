@@ -20,7 +20,7 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 28) {
                 HStack(spacing: 12) {
                     BrandMark(size: 44)
-                    Text("Taskeni").font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
+                    Text("Taskeni").font(.geist(.title2).weight(.bold)).foregroundStyle(Theme.ink)
                 }
                 Text("Your team's work, on one board everyone reads.")
                     .font(.display(hSize == .regular ? 52 : 38))
@@ -35,7 +35,7 @@ struct WelcomeView: View {
                 }
                 if state.server.mode != .production {
                     Label("Server: \(state.server.mode.label) (\(state.server.appURL.host ?? ""))", systemImage: "server.rack")
-                        .font(.caption)
+                        .font(.geist(.caption))
                         .foregroundStyle(Theme.ink3)
                 }
             }
@@ -61,7 +61,7 @@ struct WelcomeView: View {
                     }
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "apple.logo").font(.body.weight(.semibold)).accessibilityHidden(true)
+                        Image(systemName: "apple.logo").font(.geist(.body).weight(.semibold)).accessibilityHidden(true)
                         Text("Continue with Apple")
                     }
                 }
@@ -78,14 +78,14 @@ struct WelcomeView: View {
                 .buttonStyle(GoogleButtonStyle())
                 Button { email = .signIn } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "envelope").font(.body.weight(.semibold)).accessibilityHidden(true)
+                        Image(systemName: "envelope").font(.geist(.body).weight(.semibold)).accessibilityHidden(true)
                         Text("Continue with email")
                     }
                 }
                 .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                 Button { email = .signUp } label: {
                     (Text("New to Taskeni? ").foregroundStyle(Theme.ink2) + Text("Create an account").foregroundStyle(Theme.ink).fontWeight(.semibold))
-                        .font(.subheadline)
+                        .font(.geist(.subheadline))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -128,13 +128,13 @@ struct WelcomeView: View {
         let t = Tone.of(tone)
         return HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
-                .font(.body.weight(.semibold))
+                .font(.geist(.body).weight(.semibold))
                 .foregroundStyle(t.fg)
                 .frame(width: 40, height: 40)
-                .background(t.bg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(t.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline).foregroundStyle(Theme.ink)
-                Text(body).font(.subheadline).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.geist(.headline)).foregroundStyle(Theme.ink)
+                Text(body).font(.geist(.subheadline)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)
@@ -158,12 +158,12 @@ struct GoogleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let dark = scheme == .dark
         configuration.label
-            .font(.body.weight(.medium))
+            .font(.geist(.body).weight(.medium))
             .padding(.horizontal, 22)
             .frame(minHeight: 50)
             .frame(maxWidth: .infinity)
-            .background(dark ? Color(red: 0.075, green: 0.075, blue: 0.078) : .white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .background(dark ? Color(red: 0.075, green: 0.075, blue: 0.078) : .white, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .strokeBorder(dark ? Color(red: 0.557, green: 0.569, blue: 0.561) : Color(red: 0.455, green: 0.467, blue: 0.459), lineWidth: 1))
             .foregroundStyle(dark ? Color(red: 0.89, green: 0.89, blue: 0.89) : Color(red: 0.122, green: 0.122, blue: 0.122))
             .opacity(configuration.isPressed ? 0.85 : 1)
@@ -179,11 +179,11 @@ struct AppleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let dark = scheme == .dark
         configuration.label
-            .font(.body.weight(.medium))
+            .font(.geist(.body).weight(.medium))
             .padding(.horizontal, 22)
             .frame(minHeight: 50)
             .frame(maxWidth: .infinity)
-            .background(dark ? Color.white : Color.black, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(dark ? Color.white : Color.black, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .foregroundStyle(dark ? Color.black : Color.white)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
@@ -209,10 +209,10 @@ struct SigningInView: View {
                     .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
                 VStack(spacing: 6) {
                     Text(finishing ? "Signing you in" : provider == "apple" ? "Continuing with Apple" : "Continuing with Google")
-                        .font(.title3.weight(.semibold))
+                        .font(.geist(.title3).weight(.semibold))
                         .foregroundStyle(Theme.ink)
                     Text(finishing ? "Setting up Taskeni on this \(Platform.deviceKind)…" : "Finish in the window that opens.")
-                        .font(.subheadline)
+                        .font(.geist(.subheadline))
                         .foregroundStyle(Theme.ink2)
                 }
                 ProgressView().controlSize(.regular).tint(Theme.ink2)
@@ -223,7 +223,7 @@ struct SigningInView: View {
                 VStack {
                     Spacer()
                     Button("Cancel", action: onCancel)
-                        .font(.body.weight(.medium))
+                        .font(.geist(.body).weight(.medium))
                         .foregroundStyle(Theme.ink2)
                         .frame(minHeight: 44)
                         .padding(.bottom, 24)

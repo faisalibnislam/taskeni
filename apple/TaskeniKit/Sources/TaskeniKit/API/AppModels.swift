@@ -48,12 +48,18 @@ public struct HomeData: Codable, Sendable, Equatable {
         public var upcoming: Int
         public var later: Int
         public var doneToday: Int
-        public init(overdue: Int, today: Int, upcoming: Int, later: Int, doneToday: Int) {
+        /// Home's "Assigned to you" gauge: my tasks (open and recently done), and how many are done.
+        /// Older servers don't send them.
+        public var assigned: Int?
+        public var assignedDone: Int?
+        public init(overdue: Int, today: Int, upcoming: Int, later: Int, doneToday: Int, assigned: Int? = nil, assignedDone: Int? = nil) {
             self.overdue = overdue
             self.today = today
             self.upcoming = upcoming
             self.later = later
             self.doneToday = doneToday
+            self.assigned = assigned
+            self.assignedDone = assignedDone
         }
     }
     public struct BoardGlance: Codable, Sendable, Equatable, Hashable, Identifiable {
@@ -67,8 +73,13 @@ public struct HomeData: Codable, Sendable, Equatable {
         public var overdue: Int
         /// The board's tile colour ("#RRGGBB", `color_hex` on the wire); older servers don't send it.
         public var colorHex: String?
+        /// The web sidebar's grouping: the board's category, its shared sidebar place, my star order.
+        public var categoryId: String?
+        public var sidebarOrder: Double?
+        public var starOrder: Double?
 
-        public init(id: String, name: String, icon: String = "columns-3", private isPrivate: Bool = false, starred: Bool = false, open: Int = 0, done: Int = 0, overdue: Int = 0, colorHex: String? = nil) {
+        public init(id: String, name: String, icon: String = "columns-3", private isPrivate: Bool = false, starred: Bool = false, open: Int = 0, done: Int = 0, overdue: Int = 0, colorHex: String? = nil,
+                    categoryId: String? = nil, sidebarOrder: Double? = nil, starOrder: Double? = nil) {
             self.id = id
             self.name = name
             self.icon = icon
@@ -78,6 +89,9 @@ public struct HomeData: Codable, Sendable, Equatable {
             self.done = done
             self.overdue = overdue
             self.colorHex = colorHex
+            self.categoryId = categoryId
+            self.sidebarOrder = sidebarOrder
+            self.starOrder = starOrder
         }
 
         /// 0…1, share of the board's recent tasks that are done.
@@ -107,10 +121,21 @@ public struct HomeData: Codable, Sendable, Equatable {
     public var upcoming: [TaskSummary]
     public var later: [TaskSummary]
     public var boards: [BoardGlance]
+    /// Sidebar categories (shared groups of boards), in order; older servers don't send them.
+    public var categories: [Category]?
     public var unread: Int
 
+    public struct Category: Codable, Sendable, Equatable, Hashable, Identifiable {
+        public var id: String
+        public var name: String
+        public init(id: String, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
     public init(today: String, workspace: Workspace, me: Me, counts: Counts, overdue: [TaskSummary], dueToday: [TaskSummary],
-                upcoming: [TaskSummary], later: [TaskSummary], boards: [BoardGlance], unread: Int) {
+                upcoming: [TaskSummary], later: [TaskSummary], boards: [BoardGlance], categories: [Category]? = nil, unread: Int) {
         self.today = today
         self.workspace = workspace
         self.me = me
@@ -120,6 +145,7 @@ public struct HomeData: Codable, Sendable, Equatable {
         self.upcoming = upcoming
         self.later = later
         self.boards = boards
+        self.categories = categories
         self.unread = unread
     }
 }

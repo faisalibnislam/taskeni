@@ -34,7 +34,7 @@ struct WorkspaceSettingsView: View {
                     HStack(spacing: 14) {
                         WorkspaceTile(name: ws.name, avatar: ws.avatar, size: 56)
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(ws.name).font(.headline).foregroundStyle(Theme.ink)
+                            Text(ws.name).font(.geist(.headline)).foregroundStyle(Theme.ink)
                             if !readOnly {
                                 HStack(spacing: 8) {
                                     PhotosPicker(selection: $photo, matching: .images) { Text(ws.avatar == nil ? "Add picture" : "Change") }
@@ -44,7 +44,7 @@ struct WorkspaceSettingsView: View {
                                             .buttonStyle(.bordered)
                                     }
                                 }
-                                .font(.footnote.weight(.medium))
+                                .font(.geist(.footnote).weight(.medium))
                             }
                         }
                     }
@@ -259,9 +259,9 @@ struct WorkspacesView: View {
                     ForEach(account.myInvitations) { inv in
                         let wsName = account.workspaces.first { $0.id == inv.wsId }?.name ?? "A workspace"
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(wsName).font(.headline).foregroundStyle(Theme.ink)
+                            Text(wsName).font(.geist(.headline)).foregroundStyle(Theme.ink)
                             Text("As \(RoleTag.label(inv.role).lowercased())" + (inv.invitedBy.flatMap { account.users[$0]?.name }.map { " · from \($0)" } ?? ""))
-                                .font(.footnote).foregroundStyle(Theme.ink3)
+                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                             HStack {
                                 Button("Join") { run(inv.id) { try await account.accept(inv) } }
                                     .buttonStyle(.borderedProminent)
@@ -271,7 +271,7 @@ struct WorkspacesView: View {
                                     .buttonStyle(.bordered)
                                 if working == inv.id { ProgressView() }
                             }
-                            .font(.subheadline.weight(.medium))
+                            .font(.geist(.subheadline).weight(.medium))
                         }
                         .padding(.vertical, 4)
                     }
@@ -291,7 +291,7 @@ struct WorkspacesView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(ws.name).foregroundStyle(Theme.ink)
                                 Text("\(ws.memberIds?.count ?? 0) \((ws.memberIds?.count ?? 0) == 1 ? "person" : "people")")
-                                    .font(.footnote).foregroundStyle(Theme.ink3)
+                                    .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                             }
                             Spacer()
                             if working == ws.id { ProgressView() }

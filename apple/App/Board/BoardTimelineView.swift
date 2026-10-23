@@ -44,7 +44,7 @@ struct BoardTimelineView: View {
                     // Task names, fixed on the left.
                     VStack(alignment: .leading, spacing: 0) {
                         Text("\(rows.count) task\(rows.count == 1 ? "" : "s")")
-                            .font(.caption.weight(.semibold))
+                            .font(.geist(.caption).weight(.semibold))
                             .foregroundStyle(Theme.ink3)
                             .frame(height: headerHeight, alignment: .bottomLeading)
                             .padding(.bottom, 8)
@@ -52,12 +52,12 @@ struct BoardTimelineView: View {
                             NavigationLink(value: Route.task(row.task.key.isEmpty ? row.task.id : row.task.key)) {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(row.task.title)
-                                        .font(.footnote.weight(.medium))
+                                        .font(.geist(.footnote).weight(.medium))
                                         .foregroundStyle(row.task.done ? Theme.ink3 : Theme.ink)
                                         .strikethrough(row.task.done, color: Theme.ink3)
                                         .lineLimit(1)
                                     Text(store.listName(row.task.listId))
-                                        .font(.caption2)
+                                        .font(.geist(.caption2))
                                         .foregroundStyle(Theme.ink3)
                                         .lineLimit(1)
                                 }
@@ -100,7 +100,7 @@ struct BoardTimelineView: View {
                 }
                 if undatedCount > 0 {
                     Text("\(undatedCount) task\(undatedCount == 1 ? " has" : "s have") no dates, so \(undatedCount == 1 ? "it isn't" : "they aren't") shown.")
-                        .font(.footnote)
+                        .font(.geist(.footnote))
                         .foregroundStyle(Theme.ink3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
@@ -117,12 +117,12 @@ struct BoardTimelineView: View {
                 let isFirst = day.hasSuffix("-01") || i == 0
                 VStack(spacing: 3) {
                     Text(isFirst ? date.formatted(.dateTime.month(.abbreviated).locale(Locale.current)) : " ")
-                        .font(.caption2.weight(.semibold))
+                        .font(.geist(.caption2).weight(.semibold))
                         .foregroundStyle(Theme.ink2)
                         .fixedSize()
                         .frame(width: dayWidth, alignment: .leading)
                     Text(String(Int(day.suffix(2)) ?? 0))
-                        .font(.caption.monospacedDigit().weight(day == today ? .bold : .regular))
+                        .font(.geist(.caption).monospacedDigit().weight(day == today ? .bold : .regular))
                         .foregroundStyle(day == today ? Theme.onAction : Theme.ink3)
                         .frame(width: 24, height: 24)
                         .background(Circle().fill(day == today ? Theme.action : .clear))
@@ -164,7 +164,7 @@ struct BoardTimelineView: View {
         let width = CGFloat(row.span) * dayWidth - 6
         return NavigationLink(value: Route.task(row.task.key.isEmpty ? row.task.id : row.task.key)) {
             Text(row.task.title)
-                .font(.caption.weight(.medium))
+                .font(.geist(.caption).weight(.medium))
                 .foregroundStyle(Theme.inkFixed)
                 .strikethrough(row.task.done)
                 .lineLimit(1)

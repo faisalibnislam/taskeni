@@ -20,7 +20,7 @@ struct ImportView: View {
                     Label("In Trello, open the board menu → Print, export and share → Export as JSON.", systemImage: "1.circle")
                     Label("Choose the downloaded file here.", systemImage: "2.circle")
                 }
-                .font(.subheadline)
+                .font(.geist(.subheadline))
                 .foregroundStyle(Theme.ink2)
                 Button { picking = .trello } label: { Label("Import Trello JSON", systemImage: "square.and.arrow.down") }
                     .disabled(progress != nil)
@@ -76,7 +76,7 @@ struct ImportView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(b.name).foregroundStyle(Theme.ink)
                         Text("\(b.lists.count) \(b.lists.count == 1 ? "list" : "lists") · \(b.tasks.count) \(b.tasks.count == 1 ? "task" : "tasks") · \(b.labels.count) \(b.labels.count == 1 ? "label" : "labels")")
-                            .font(.footnote).foregroundStyle(Theme.ink3)
+                            .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                     }
                     .accessibilityElement(children: .combine)
                 }

@@ -38,10 +38,10 @@ struct BoardListView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "chevron.right")
-                                .font(.caption.weight(.bold))
+                                .font(.geist(.caption).weight(.bold))
                                 .rotationEffect(.degrees(folded.contains(list.id) ? 0 : 90))
-                            Text(list.name).font(.subheadline.weight(.semibold))
-                            Text("\(tasks.count)").font(.caption.monospacedDigit()).foregroundStyle(Theme.ink3)
+                            Text(list.name).font(.geist(.subheadline).weight(.semibold))
+                            Text("\(tasks.count)").font(.geist(.caption).monospacedDigit()).foregroundStyle(Theme.ink3)
                             Spacer()
                         }
                         .foregroundStyle(Theme.ink)
@@ -94,7 +94,7 @@ struct BoardListRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(task.title)
-                        .font(.body)
+                        .font(.geist(.body))
                         .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
                         .strikethrough(task.done, color: Theme.ink3)
                         .lineLimit(3)

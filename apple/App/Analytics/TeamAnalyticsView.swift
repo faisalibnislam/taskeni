@@ -75,7 +75,7 @@ struct TeamAnalyticsView: View {
             } else if !store.loaded {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("Working out the numbers…").font(.subheadline).foregroundStyle(Theme.ink2)
+                    Text("Working out the numbers…").font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, 30)
@@ -92,30 +92,23 @@ struct TeamAnalyticsView: View {
         }
     }
 
+    /// "TEAM ANALYTICS for [All boards]", as on the web's Home.
     private var scopeBar: some View {
         HStack(spacing: 8) {
-            if embedded {
-                Text("Team analytics").font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
-                    .accessibilityAddTraits(.isHeader)
-            } else {
-                Text("Team analytics for").font(.subheadline).foregroundStyle(Theme.ink2)
-            }
-            Spacer(minLength: 4)
+            WebSectionTitle(text: "Team analytics", color: Theme.ink2)
+            Text("for").font(.geist(size: 13, relativeTo: .footnote)).foregroundStyle(Theme.ink3)
             Button { pickingScope = true } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: 6) {
+                    Image(systemName: "square.split.2x1").font(.system(size: 12))
                     Text(scopeLabel).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+                    Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.ink3)
                 }
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Theme.card, in: Capsule())
-                .overlay(Capsule().strokeBorder(Theme.line))
+                .font(.geist(size: 13, weight: .medium, relativeTo: .footnote))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(WebButtonStyle(kind: .outline, height: 30))
             .accessibilityLabel("Boards: \(scopeLabel)")
             .accessibilityHint("Choose which boards the analytics cover")
+            Spacer(minLength: 0)
         }
     }
 

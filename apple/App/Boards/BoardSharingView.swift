@@ -70,7 +70,7 @@ struct BoardShareLinksView: View {
                         Toggle(isOn: $showPeople) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Show assignee names")
-                                Text("First names only.").font(.footnote).foregroundStyle(Theme.ink3)
+                                Text("First names only.").font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                             }
                         }
                         .tint(Theme.success)
@@ -88,7 +88,7 @@ struct BoardShareLinksView: View {
                     }
                     if let fresh {
                         Section("Your new link") {
-                            Text(fresh.absoluteString).font(.footnote.monospaced()).textSelection(.enabled).foregroundStyle(Theme.ink)
+                            Text(fresh.absoluteString).font(.geist(.footnote).monospaced()).textSelection(.enabled).foregroundStyle(Theme.ink)
                             ShareLink(item: fresh) { Label("Share link", systemImage: "square.and.arrow.up") }
                             Button { copy(fresh) } label: { Label("Copy link", systemImage: "doc.on.doc") }
                         }
@@ -100,8 +100,8 @@ struct BoardShareLinksView: View {
                     }
                     ForEach(links) { l in
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("…/s/\(l.prefix)…").font(.body.monospaced()).foregroundStyle(Theme.ink)
-                            Text(meta(l)).font(.footnote).foregroundStyle(Theme.ink3)
+                            Text("…/s/\(l.prefix)…").font(.geist(.body).monospaced()).foregroundStyle(Theme.ink)
+                            Text(meta(l)).font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                         .swipeActions {
                             Button("Revoke", role: .destructive) { revoking = l }.tint(Theme.destructiveFill)
@@ -222,7 +222,7 @@ struct BoardFormView: View {
                     Toggle(isOn: $enabled) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Accept requests")
-                            Text("Turning it off closes the link straight away.").font(.footnote).foregroundStyle(Theme.ink3)
+                            Text("Turning it off closes the link straight away.").font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                     }
                     .tint(Theme.success)
@@ -256,7 +256,7 @@ struct BoardFormView: View {
                 }
                 if let link {
                     Section {
-                        Text(link.absoluteString).font(.footnote.monospaced()).textSelection(.enabled).foregroundStyle(Theme.ink)
+                        Text(link.absoluteString).font(.geist(.footnote).monospaced()).textSelection(.enabled).foregroundStyle(Theme.ink)
                         ShareLink(item: link) { Label("Share link", systemImage: "square.and.arrow.up") }
                         Button {
                             Clipboard.copy(link)

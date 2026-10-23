@@ -25,7 +25,7 @@ struct SearchView: View {
                             }
                         }
                         Button("Clear recent searches", role: .destructive) { recentRaw = "" }
-                            .font(.subheadline)
+                            .font(.geist(.subheadline))
                     } header: { SectionLabel(title: "Recent", count: nil, color: Theme.ink3) }
                 }
                 if let boards = state.home?.boards, !boards.isEmpty {
@@ -35,14 +35,14 @@ struct SearchView: View {
                                 HStack(spacing: 12) {
                                     BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 28)
                                     Text(b.name).foregroundStyle(Theme.ink)
-                                    if b.private { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
+                                    if b.private { Image(systemName: "lock.fill").font(.geist(.caption2)).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
                                 }
                             }
                         }
                     } header: { SectionLabel(title: "Boards", count: nil, color: Theme.ink3) }
                 }
             } else if let error {
-                Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.danger).font(.subheadline)
+                Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.danger).font(.geist(.subheadline))
             } else if results.isEmpty && !searching && searched == query {
                 ContentUnavailableView.search(text: query)
                     .listRowBackground(Color.clear)

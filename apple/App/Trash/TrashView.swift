@@ -59,11 +59,11 @@ struct TrashView: View {
     private func row(_ t: Item) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(t.key).font(.footnote.monospacedDigit()).foregroundStyle(Theme.ink3)
+                Text(t.key).font(.geist(.footnote).monospacedDigit()).foregroundStyle(Theme.ink3)
                 Text(t.title).foregroundStyle(Theme.ink).lineLimit(2)
             }
             Text([t.board, "Deleted by \(t.deletedBy.isEmpty ? "someone" : t.deletedBy) on \(Self.day(t.deletedAt))", "Deleted forever on \(Self.day(t.purgeAt))"].joined(separator: " · "))
-                .font(.footnote)
+                .font(.geist(.footnote))
                 .foregroundStyle(Theme.ink3)
             HStack(spacing: 10) {
                 Button("Restore") { restore(t) }
@@ -74,7 +74,7 @@ struct TrashView: View {
                 }
                 if working == t.id { ProgressView() }
             }
-            .font(.subheadline.weight(.medium))
+            .font(.geist(.subheadline).weight(.medium))
             .disabled(working != nil)
         }
         .padding(.vertical, 4)

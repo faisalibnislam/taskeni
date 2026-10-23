@@ -57,7 +57,7 @@ struct SettingsView: View {
                         if !account.myInvitations.isEmpty {
                             Spacer()
                             Text("\(account.myInvitations.count) new")
-                                .font(.caption.weight(.semibold))
+                                .font(.geist(.caption).weight(.semibold))
                                 .foregroundStyle(Theme.onAction)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
@@ -137,13 +137,13 @@ struct SettingsView: View {
                            color: account.me?.color ?? state.home?.me.color ?? "teal",
                            image: account.me?.avatar ?? state.home?.me.avatar, size: 56)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(account.me?.name ?? state.home?.me.name ?? state.linkInfo?.userName ?? "Not signed in").font(.headline).foregroundStyle(Theme.ink)
+                        Text(account.me?.name ?? state.home?.me.name ?? state.linkInfo?.userName ?? "Not signed in").font(.geist(.headline)).foregroundStyle(Theme.ink)
                         if let email = account.account?.email ?? state.home?.me.email, !email.isEmpty {
-                            Text(email).font(.subheadline).foregroundStyle(Theme.ink2)
+                            Text(email).font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
                         }
                         if let role = account.myRole {
                             Text(RoleTag.label(role) + (account.me?.title.flatMap { $0.isEmpty ? nil : " · " + $0 } ?? ""))
-                                .font(.footnote)
+                                .font(.geist(.footnote))
                                 .foregroundStyle(Theme.ink3)
                         }
                     }
@@ -158,7 +158,7 @@ struct SettingsView: View {
             SettingsLabel(title: title, icon: icon, tone: tone)
             Spacer(minLength: 8)
             Image(systemName: external ? "arrow.up.right" : "chevron.right")
-                .font(.caption.weight(.semibold))
+                .font(.geist(.caption).weight(.semibold))
                 .foregroundStyle(Theme.ink3)
                 .accessibilityHidden(true)
         }
@@ -191,7 +191,7 @@ struct SettingsView: View {
                 state.prefs.serverMode = mode
                 state.reloadServer()
             }
-            if let serverError { Text(serverError).foregroundStyle(Theme.danger).font(.footnote) }
+            if let serverError { Text(serverError).foregroundStyle(Theme.danger).font(.geist(.footnote)) }
         } header: {
             Text("Server (advanced)")
         } footer: {
@@ -214,7 +214,7 @@ struct SettingsView: View {
                 }
             }
             .disabled(tokenInput.isEmpty)
-            if let tokenMessage { Text(tokenMessage).font(.footnote) }
+            if let tokenMessage { Text(tokenMessage).font(.geist(.footnote)) }
             LabeledContent("Widgets and share extension", value: SharedStore.isShared ? "Shared" : "Need App Group")
         } header: {
             Text("Paste a token (advanced)")

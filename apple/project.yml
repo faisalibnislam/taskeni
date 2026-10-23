@@ -159,6 +159,8 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent]
+        # Geist, the web app's typeface (SIL Open Font License, App/Resources/Fonts/Geist-OFL.txt).
+        UIAppFonts: [Geist-Light.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf]
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
     settings:

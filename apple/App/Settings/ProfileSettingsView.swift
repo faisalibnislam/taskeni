@@ -34,7 +34,7 @@ struct ProfileSettingsView: View {
                                 .buttonStyle(.bordered)
                         }
                     }
-                    .font(.subheadline.weight(.medium))
+                    .font(.geist(.subheadline).weight(.medium))
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)

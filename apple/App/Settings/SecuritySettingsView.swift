@@ -209,13 +209,13 @@ private struct TwoStepSetupSheet: View {
                         .scaledToFit()
                         .frame(width: 180, height: 180)
                         .padding(10)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
                         .frame(maxWidth: .infinity)
                         .accessibilityLabel("QR code to scan with an authenticator app on another device")
                 }
                 LabeledContent("Setup key") {
                     Text(Self.grouped(secret))
-                        .font(.footnote.monospaced())
+                        .font(.geist(.footnote).monospaced())
                         .textSelection(.enabled)
                         .multilineTextAlignment(.trailing)
                 }
@@ -233,7 +233,7 @@ private struct TwoStepSetupSheet: View {
                 TextField("6-digit code", text: $code)
                     .keyboard(.number)
                     .textContentType(.oneTimeCode)
-                    .font(.title3.monospacedDigit())
+                    .font(.geist(.title3).monospacedDigit())
                     .onChange(of: code) { _, c in
                         // Six digits is a whole code: check it straight away.
                         if c.filter(\.isNumber).count == 6 && !working { confirm() }
@@ -287,7 +287,7 @@ struct BackupCodesView: View {
         let content = Form {
             Section {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    ForEach(codes, id: \.self) { Text($0).font(.body.monospaced()).foregroundStyle(Theme.ink) }
+                    ForEach(codes, id: \.self) { Text($0).font(.geist(.body).monospaced()).foregroundStyle(Theme.ink) }
                 }
                 .padding(.vertical, 8)
                 .textSelection(.enabled)

@@ -96,7 +96,7 @@ struct DueDateSheet: View {
             if let d = DueText.date(day) { date = d; hasDate = true }
         } label: {
             Text(title)
-                .font(.subheadline.weight(.medium))
+                .font(.geist(.subheadline).weight(.medium))
                 .padding(.horizontal, 14)
                 .frame(height: 34)
                 .background(selected ? Theme.action : Theme.muted, in: Capsule())
@@ -167,7 +167,7 @@ struct LabelPickerSheet: View {
             List {
                 if labels.isEmpty {
                     Text("This board has no labels yet. Add them from the board's menu on the web.")
-                        .font(.subheadline)
+                        .font(.geist(.subheadline))
                         .foregroundStyle(Theme.ink3)
                 }
                 ForEach(labels) { l in
@@ -208,7 +208,7 @@ struct DescriptionEditorSheet: View {
         NavigationStack {
             TextEditor(text: $text)
                 .focused($focused)
-                .font(.body)
+                .font(.geist(.body))
                 .scrollContentBackground(.hidden)
                 .padding(.horizontal, 12)
                 .background(Theme.background)
@@ -221,7 +221,7 @@ struct DescriptionEditorSheet: View {
                     }
                     ToolbarItem(placement: .footerBar) {
                         Text("Markdown works: **bold**, *italic*, lists, links.")
-                            .font(.caption)
+                            .font(.geist(.caption))
                             .foregroundStyle(Theme.ink3)
                     }
                 }

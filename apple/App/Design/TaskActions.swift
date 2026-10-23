@@ -85,15 +85,15 @@ struct TaskPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Text(task.key).font(.caption.monospacedDigit()).foregroundStyle(Theme.ink3)
+                Text(task.key).font(.geist(.caption).monospacedDigit()).foregroundStyle(Theme.ink3)
                 Text("·").foregroundStyle(Theme.ink3)
-                Text(task.board).font(.caption).foregroundStyle(Theme.ink3)
+                Text(task.board).font(.geist(.caption)).foregroundStyle(Theme.ink3)
                 if !task.list.isEmpty {
-                    Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Theme.ink3)
-                    Text(task.list).font(.caption).foregroundStyle(Theme.ink3)
+                    Image(systemName: "chevron.right").font(.geist(.caption2)).foregroundStyle(Theme.ink3)
+                    Text(task.list).font(.geist(.caption)).foregroundStyle(Theme.ink3)
                 }
             }
-            Text(task.title).font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
+            Text(task.title).font(.geist(.title3).weight(.semibold)).foregroundStyle(Theme.ink)
             HStack(spacing: 10) {
                 if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: today, done: task.done) }
                 PriorityFlag(priority: task.priority)

@@ -13,7 +13,7 @@ struct SettingsLabel: View {
         let t = Tone.of(tone)
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.subheadline.weight(.semibold))
+                .font(.geist(.subheadline).weight(.semibold))
                 .foregroundStyle(t.fg)
                 .frame(width: 30, height: 30)
                 .background(t.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -78,7 +78,7 @@ struct TimeZonePicker: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Self.label(id)).foregroundStyle(Theme.ink)
-                        Text(Self.offset(id)).font(.caption).foregroundStyle(Theme.ink3)
+                        Text(Self.offset(id)).font(.geist(.caption)).foregroundStyle(Theme.ink3)
                     }
                     Spacer()
                     if id == selection { Image(systemName: "checkmark").foregroundStyle(Theme.ink).accessibilityLabel("Selected") }
@@ -141,7 +141,7 @@ struct RoleTag: View {
     var body: some View {
         let tone = Tone.of(role == "owner" ? "orange" : role == "admin" ? "teal" : role == "guest" ? "lavender" : "gray")
         Text(Self.label(role))
-            .font(.caption.weight(.semibold))
+            .font(.geist(.caption).weight(.semibold))
             .foregroundStyle(tone.fg)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)

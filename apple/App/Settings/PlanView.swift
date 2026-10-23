@@ -11,14 +11,14 @@ struct PlanView: View {
                 Section {
                     HStack(spacing: 14) {
                         Image(systemName: icon(b["plan"].string))
-                            .font(.title2.weight(.semibold))
+                            .font(.geist(.title2).weight(.semibold))
                             .foregroundStyle(Theme.inkFixed)
                             .frame(width: 52, height: 52)
-                            .background(Tone.of(tone(b["plan"].string)).solid, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(Tone.of(tone(b["plan"].string)).solid, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(b["planName"].string ?? "Free").font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
-                            Text(account.workspace?.name ?? "").font(.subheadline).foregroundStyle(Theme.ink3)
+                            Text(b["planName"].string ?? "Free").font(.geist(.title3).weight(.semibold)).foregroundStyle(Theme.ink)
+                            Text(account.workspace?.name ?? "").font(.geist(.subheadline)).foregroundStyle(Theme.ink3)
                         }
                     }
                     .padding(.vertical, 6)
@@ -45,7 +45,7 @@ struct PlanView: View {
                         }
                         if ai["exhausted"].bool == true {
                             Text("This month's credits are used up. They refill at the start of next month.")
-                                .font(.footnote).foregroundStyle(Theme.ink3)
+                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                     } header: {
                         Text("Keni AI")

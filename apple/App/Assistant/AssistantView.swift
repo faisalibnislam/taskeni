@@ -69,11 +69,11 @@ struct AssistantView: View {
             } label: {
                 HStack(spacing: 4) {
                     Text(store.current?.title ?? "Keni AI")
-                        .font(.headline)
+                        .font(.geist(.headline))
                         .foregroundStyle(Theme.ink)
                         .lineLimit(1)
                     Image(systemName: "chevron.down.circle.fill")
-                        .font(.footnote)
+                        .font(.geist(.footnote))
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(Theme.ink2)
                 }
@@ -117,7 +117,7 @@ struct AssistantView: View {
                 LazyVStack(alignment: .leading, spacing: 22) {
                     if store.messagesCursor != nil {
                         Button { Task { await store.loadMessages(earlier: true) } } label: {
-                            Label("Earlier messages", systemImage: "chevron.up").font(.subheadline.weight(.medium))
+                            Label("Earlier messages", systemImage: "chevron.up").font(.geist(.subheadline).weight(.medium))
                         }
                         .buttonStyle(.bordered)
                         .frame(maxWidth: .infinity)
@@ -132,11 +132,11 @@ struct AssistantView: View {
                     }
                     if let e = store.error {
                         Label(e, systemImage: "exclamationmark.triangle.fill")
-                            .font(.subheadline)
+                            .font(.geist(.subheadline))
                             .foregroundStyle(Theme.ink)
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Tone.of("amber").bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(Tone.of("amber").bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -168,10 +168,10 @@ struct AssistantView: View {
         VStack(alignment: .leading, spacing: 14) {
             KeniMark(size: 48)
             Text("Hi, I’m Keni AI")
-                .font(.title2.weight(.semibold))
+                .font(.geist(.title2).weight(.semibold))
                 .foregroundStyle(Theme.ink)
             Text("Ask about the work you can see, or describe a change to tasks, boards, lists, or rules. Nothing changes until you tap Apply.")
-                .font(.body)
+                .font(.geist(.body))
                 .foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
             if store.status?.ready == true {
@@ -182,14 +182,14 @@ struct AssistantView: View {
                             composerFocused = true
                         } label: {
                             HStack {
-                                Text(x).font(.subheadline).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+                                Text(x).font(.geist(.subheadline)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
                                 Spacer(minLength: 8)
-                                Image(systemName: "arrow.up.left").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+                                Image(systemName: "arrow.up.left").font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
-                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
+                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line))
                         }
                         .buttonStyle(.plain)
                     }
@@ -204,12 +204,12 @@ struct AssistantView: View {
     private func notice(icon: String?, title: String, message: String, @ViewBuilder action: () -> some View = { EmptyView() }) -> some View {
         VStack(spacing: 12) {
             if let icon {
-                Image(systemName: icon).font(.largeTitle).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+                Image(systemName: icon).font(.geist(.largeTitle)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
             } else {
                 KeniMark(size: 48)
             }
-            Text(title).font(.headline).foregroundStyle(Theme.ink)
-            Text(message).font(.subheadline).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
+            Text(title).font(.geist(.headline)).foregroundStyle(Theme.ink)
+            Text(message).font(.geist(.subheadline)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
             action()
         }
         .padding(32)
@@ -228,11 +228,11 @@ struct AssistantView: View {
                         offNotice(status)
                     } else if status.exhausted {
                         Text("This workspace has used its Keni AI credits for the month. They renew on the 1st.")
-                            .font(.subheadline)
+                            .font(.geist(.subheadline))
                             .foregroundStyle(Theme.ink)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background(Tone.of("amber").bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(Tone.of("amber").bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     } else {
                         inputRow
                     }
@@ -250,12 +250,12 @@ struct AssistantView: View {
     private func offNotice(_ status: KeniStatus) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Keni AI is off for this workspace. While it’s off, nothing from this workspace is sent anywhere." + (status.canManage ? "" : " An owner or admin can turn it on."))
-                .font(.subheadline)
+                .font(.geist(.subheadline))
                 .foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if status.canManage {
                 Button { Task { await store.turnOn() } } label: {
-                    KeniLabel(title: "Turn on Keni AI", size: 20).font(.subheadline.weight(.semibold))
+                    KeniLabel(title: "Turn on Keni AI", size: 20).font(.geist(.subheadline).weight(.semibold))
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.action)
@@ -269,18 +269,18 @@ struct AssistantView: View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField("Ask Keni AI, or describe a change…", text: Binding(get: { store.draft }, set: { store.draft = $0 }), axis: .vertical)
                 .lineLimit(1...6)
-                .font(.body)
+                .font(.geist(.body))
                 .focused($composerFocused)
                 .submitLabel(.send)
                 .onSubmit { send() }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.line))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line))
                 .accessibilityLabel("Ask Keni AI about your work, or describe a change")
             Button(action: send) {
                 Group {
-                    if store.busy { ProgressView().tint(Theme.onAction) } else { Image(systemName: "arrow.up").font(.body.weight(.bold)) }
+                    if store.busy { ProgressView().tint(Theme.onAction) } else { Image(systemName: "arrow.up").font(.geist(.body).weight(.bold)) }
                 }
                 .frame(width: 40, height: 40)
                 .background(canSend || store.busy ? Theme.action : Theme.muted, in: Circle())
@@ -329,12 +329,12 @@ private struct UserBubble: View {
         HStack {
             Spacer(minLength: 48)
             Text(text)
-                .font(.body)
+                .font(.geist(.body))
                 .foregroundStyle(Theme.ink)
                 .textSelection(.enabled)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(Theme.muted, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Theme.muted, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .accessibilityLabel("You asked: \(text)")
         }
     }
@@ -348,7 +348,7 @@ private struct ThinkingRow: View {
                 .scaleEffect(on ? 1.06 : 0.94)
                 .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: on)
             Text("Looking through the work you can see…")
-                .font(.subheadline)
+                .font(.geist(.subheadline))
                 .foregroundStyle(Theme.ink3)
         }
         .onAppear { on = true }
@@ -371,7 +371,7 @@ private struct AnswerView: View {
                 KeniMark(size: 26)
                 if !m.text.isEmpty {
                     Text(KeniText.markdown(m.text))
-                        .font(.body)
+                        .font(.geist(.body))
                         .foregroundStyle(Theme.ink)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -385,14 +385,14 @@ private struct AnswerView: View {
                         let tag = KeniText.stateTag(c.state)
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(tag.label)
-                                .font(.caption.weight(.semibold))
+                                .font(.geist(.caption).weight(.semibold))
                                 .foregroundStyle(Tone.of(tag.tone).fg)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
                                 .background(Tone.of(tag.tone).bg, in: Capsule())
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(c.line).font(.subheadline).foregroundStyle(c.state == "applied" ? Theme.ink : Theme.ink2)
-                                if let n = c.stateNote { Text(n).font(.caption).foregroundStyle(Theme.ink3) }
+                                Text(c.line).font(.geist(.subheadline)).foregroundStyle(c.state == "applied" ? Theme.ink : Theme.ink2)
+                                if let n = c.stateNote { Text(n).font(.geist(.caption)).foregroundStyle(Theme.ink3) }
                             }
                         }
                         .accessibilityElement(children: .combine)
@@ -403,7 +403,7 @@ private struct AnswerView: View {
             ForEach(store.links[m.id] ?? [], id: \.index) { l in
                 HStack(spacing: 8) {
                     Text(l.url.absoluteString)
-                        .font(.caption.monospaced())
+                        .font(.geist(.caption).monospaced())
                         .foregroundStyle(Theme.ink)
                         .lineLimit(2)
                         .textSelection(.enabled)
@@ -420,22 +420,22 @@ private struct AnswerView: View {
             }
             if store.canUndo(m) {
                 Button { Task { await store.undoLast(m.id) } } label: {
-                    Label("Undo these changes", systemImage: "arrow.uturn.backward").font(.subheadline.weight(.medium))
+                    Label("Undo these changes", systemImage: "arrow.uturn.backward").font(.geist(.subheadline).weight(.medium))
                 }
                 .buttonStyle(.bordered)
                 .padding(.leading, 36)
             }
             if !m.dropped.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Left out").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2)
+                    Text("Left out").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2)
                     ForEach(m.dropped, id: \.self) { d in
-                        Text("• " + d).font(.footnote).foregroundStyle(Theme.ink3)
+                        Text("• " + d).font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                     }
                 }
                 .padding(.leading, 36)
             }
-            if let note = m.note { Text(note).font(.caption).foregroundStyle(Theme.ink3).padding(.leading, 36) }
-            if let credits = m.credits { Text("Used \(KeniText.credits(credits)).").font(.caption).foregroundStyle(Theme.ink3).padding(.leading, 36) }
+            if let note = m.note { Text(note).font(.geist(.caption)).foregroundStyle(Theme.ink3).padding(.leading, 36) }
+            if let credits = m.credits { Text("Used \(KeniText.credits(credits)).").font(.geist(.caption)).foregroundStyle(Theme.ink3).padding(.leading, 36) }
         }
         .accessibilityElement(children: .contain)
     }
@@ -445,7 +445,7 @@ private struct AnswerView: View {
         let notUndoable = chosen.filter { !m.changes[$0].coversUndo }.count
         let applying = store.applying == m.id
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Proposed changes").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2)
+            Text("Proposed changes").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(proposed.enumerated()), id: \.element) { n, i in
                     let c = m.changes[i]
@@ -453,12 +453,12 @@ private struct AnswerView: View {
                     Button { store.toggle(m, i) } label: {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                                .font(.title3)
+                                .font(.geist(.title3))
                                 .foregroundStyle(on ? Theme.ink : Theme.ink3)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(c.line).font(.subheadline).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+                                Text(c.line).font(.geist(.subheadline)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
                                 if let w = c.warn ?? (c.coversUndo ? nil : "Undo doesn’t cover this.") {
-                                    Text(w).font(.caption).foregroundStyle(Theme.ink3).multilineTextAlignment(.leading)
+                                    Text(w).font(.geist(.caption)).foregroundStyle(Theme.ink3).multilineTextAlignment(.leading)
                                 }
                             }
                             Spacer(minLength: 0)
@@ -473,10 +473,10 @@ private struct AnswerView: View {
                     if n < proposed.count - 1 { Divider().padding(.leading, 44) }
                 }
             }
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line))
             Text("Nothing changes until you tap Apply. " + (notUndoable == 0 ? "One Undo reverts the whole batch." : notUndoable == chosen.count ? "Undo doesn’t cover these." : "One Undo reverts the rest of the batch."))
-                .font(.caption)
+                .font(.geist(.caption))
                 .foregroundStyle(Theme.ink3)
             HStack(spacing: 10) {
                 Spacer()
@@ -490,7 +490,7 @@ private struct AnswerView: View {
                         if applying { ProgressView().tint(Theme.onAction) } else { Image(systemName: "checkmark") }
                         Text(chosen.count == 1 ? "Apply 1 change" : "Apply \(chosen.count) changes")
                     }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.geist(.subheadline).weight(.semibold))
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.action)

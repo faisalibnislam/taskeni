@@ -47,7 +47,7 @@ struct BoardsView: View {
                             Spacer()
                             Text("\(admin.archivedBoards.count)").foregroundStyle(Theme.ink3)
                             Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
+                                .font(.geist(.caption).weight(.semibold))
                                 .foregroundStyle(Theme.ink3)
                                 .rotationEffect(.degrees(showArchived ? 90 : 0))
                                 .accessibilityHidden(true)
@@ -64,7 +64,7 @@ struct BoardsView: View {
                                 Text(b.name).foregroundStyle(Theme.ink2)
                                 Spacer()
                                 Button("Restore") { run { try await admin.setArchived(b.id, false) } }
-                                    .font(.subheadline.weight(.medium))
+                                    .font(.geist(.subheadline).weight(.medium))
                                     .buttonStyle(.borderless)
                             }
                             .cardRow()
@@ -104,11 +104,11 @@ struct BoardsView: View {
                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 36)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 4) {
-                        Text(b.name).font(.body.weight(.medium)).foregroundStyle(Theme.ink)
-                        if b.private { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
+                        Text(b.name).font(.geist(.body).weight(.medium)).foregroundStyle(Theme.ink)
+                        if b.private { Image(systemName: "lock.fill").font(.geist(.caption2)).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
                     }
                     Text(b.overdue > 0 ? "\(b.open) open · \(b.overdue) overdue" : "\(b.open) open")
-                        .font(.caption)
+                        .font(.geist(.caption))
                         .foregroundStyle(b.overdue > 0 ? Theme.danger : Theme.ink3)
                 }
                 Spacer()

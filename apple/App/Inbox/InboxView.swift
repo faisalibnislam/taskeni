@@ -37,11 +37,11 @@ struct InboxView: View {
                 Section {
                     ForEach(rows) { n in row(n) }
                 } header: {
-                    Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
+                    Text(title).font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
                 }
             }
             if let error = state.inboxError {
-                Label(error, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Theme.danger)
+                Label(error, systemImage: "exclamationmark.triangle").font(.geist(.footnote)).foregroundStyle(Theme.danger)
                     .listRowBackground(Color.clear)
             }
         }
@@ -81,7 +81,7 @@ struct InboxView: View {
                         Avatar(name: a.name, color: a.color, image: a.avatar, size: 36)
                     } else {
                         Image(systemName: icon(n.kind))
-                            .font(.footnote.weight(.semibold))
+                            .font(.geist(.footnote).weight(.semibold))
                             .foregroundStyle(Theme.ink)
                             .frame(width: 36, height: 36)
                             .background(Theme.yellowSoft, in: Circle())
@@ -97,12 +97,12 @@ struct InboxView: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(sentence(n))
-                        .font(.subheadline)
+                        .font(.geist(.subheadline))
                         .foregroundStyle(Theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        if let t = n.task { Text("\(t.key) · \(t.board)").font(.caption).foregroundStyle(Theme.ink3) }
-                        Text(n.date, format: .relative(presentation: .named)).font(.caption).foregroundStyle(Theme.ink3)
+                        if let t = n.task { Text("\(t.key) · \(t.board)").font(.geist(.caption)).foregroundStyle(Theme.ink3) }
+                        Text(n.date, format: .relative(presentation: .named)).font(.geist(.caption)).foregroundStyle(Theme.ink3)
                     }
                 }
                 Spacer(minLength: 4)

@@ -40,6 +40,7 @@ struct TaskeniApp: App {
                         .navigationDestination(for: Route.self) { route in RouteView(route: route, state: state) }
                 }
                 .tint(Theme.ink)
+                .font(.geist(.body))
                 .overlay(alignment: .top) { ToastHost(state: state) }
                 .onAppear { AccountStore.shared.applyAppearance() }
             }
@@ -84,6 +85,7 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: state.isLinked)
         .tint(Theme.ink)
+        .font(.geist(.body))
         // Light, dark or automatic, as chosen in Settings (shared with the web app). Set on the
         // window, so sheets and alerts follow it too.
         .onAppear { AccountStore.shared.applyAppearance() }
@@ -111,8 +113,8 @@ struct MainShell: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $state.showAssistant) {
-            NavigationStack { AssistantView(isSheet: true) }
+        .sheet(isPresented: $state.showAssistant, onDismiss: { state.router.assistantQuestion = nil }) {
+            NavigationStack { AssistantView(isSheet: true, question: state.router.assistantQuestion) }
                 // A full page on iPad, not a small form sheet: answers and changes need room.
                 .presentationSizing(.page)
         }
@@ -194,15 +196,15 @@ struct QuickAddBar: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "plus.circle.fill")
-                    .font(.title3)
+                    .font(.geist(.title3))
                     .foregroundStyle(Theme.ink)
                 Text(placement == .inline ? "Add" : "Add a task…")
-                    .font(.body)
+                    .font(.geist(.body))
                     .foregroundStyle(Theme.ink2)
                 Spacer(minLength: 0)
                 if !state.pending.isEmpty {
                     Label("\(state.pending.count)", systemImage: "clock.arrow.circlepath")
-                        .font(.caption.weight(.semibold))
+                        .font(.geist(.caption).weight(.semibold))
                         .foregroundStyle(Theme.ink3)
                 }
             }
@@ -221,6 +223,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
+        Appearance.apply()
         let done = UNNotificationAction(identifier: PushPayload.doneAction, title: "Mark done", options: [.authenticationRequired])
         center.setNotificationCategories([UNNotificationCategory(identifier: PushPayload.taskCategory, actions: [done], intentIdentifiers: [])])
         Task { @MainActor in await PushRegistrar.shared.registerIfPossible() }

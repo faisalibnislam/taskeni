@@ -130,7 +130,7 @@ struct ReportsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("How work is flowing on the boards you can see: how long tasks take, how many get done, and whether overdue work is piling up.")
-                    .font(.subheadline).foregroundStyle(Theme.ink2)
+                    .font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                 if store.notInPlan {
                     EmptyState(icon: "chart.bar.xaxis", title: "Reports aren't available here",
@@ -222,7 +222,7 @@ struct ReportsView: View {
         } else if !store.loaded {
             HStack(spacing: 10) {
                 ProgressView()
-                Text("Working out the numbers…").font(.subheadline).foregroundStyle(Theme.ink2)
+                Text("Working out the numbers…").font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 40)
         } else if store.taskCount == 0 {
@@ -234,11 +234,11 @@ struct ReportsView: View {
             overdueCard
             if store.truncated {
                 Label("This workspace has more tasks than one report reads, so the oldest ones may be missing. Filter by board for exact numbers.", systemImage: "info.circle")
-                    .font(.footnote).foregroundStyle(Theme.warning)
+                    .font(.geist(.footnote)).foregroundStyle(Theme.warning)
             }
             if let last = store.rows.last {
                 Text("Weeks end on \(AClock.short(last.end)) in the workspace's time zone. Private boards you aren't on are never counted.")
-                    .font(.footnote).foregroundStyle(Theme.ink3)
+                    .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
             }
         }
     }
@@ -255,7 +255,7 @@ struct ReportsView: View {
                 BigNumber(value: Self.days(latest?.p85), caption: "85th percentile")
             }
             if store.rows.allSatisfy({ $0.completed == 0 }) {
-                Text("No tasks were completed in this period.").font(.subheadline).foregroundStyle(Theme.ink2)
+                Text("No tasks were completed in this period.").font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
             } else {
                 Charts.Chart {
                     ForEach(store.rows) { w in
@@ -312,7 +312,7 @@ struct ReportsView: View {
                 BigNumber(value: "\(store.rows.first?.overdue ?? 0)", caption: "At the start of the period")
             }
             if store.rows.allSatisfy({ $0.overdue == 0 }) {
-                Text("Nothing was overdue at the end of any week.").font(.subheadline).foregroundStyle(Theme.ink2)
+                Text("Nothing was overdue at the end of any week.").font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
             } else {
                 Charts.Chart {
                     ForEach(store.rows) { w in
@@ -360,11 +360,11 @@ private struct ReportAxes: ViewModifier {
             .chartXAxis {
                 AxisMarks { v in
                     if count <= 4 || v.index % max(1, count / 6) == 0 {
-                        AxisValueLabel().font(.caption2)
+                        AxisValueLabel().font(.geist(.caption2))
                     }
                 }
             }
-            .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel().font(.caption2) } }
+            .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel().font(.geist(.caption2)) } }
     }
 }
 
@@ -377,7 +377,7 @@ private struct ReportCard<Content: View>: View {
     var body: some View {
         AnalyticsCard(title, subtitle: description) {
             Button(action: download) { Label("Download CSV", systemImage: "arrow.down.circle") }
-                .font(.footnote.weight(.medium))
+                .font(.geist(.footnote).weight(.medium))
                 .buttonStyle(.bordered)
                 .tint(Theme.ink)
                 .accessibilityLabel("Download \(title) as CSV")
@@ -400,9 +400,9 @@ private struct FilterMenu<P: View>: View {
             HStack(spacing: 4) {
                 Text("\(title):").foregroundStyle(Theme.ink2)
                 Text(value).foregroundStyle(Theme.ink).lineLimit(1)
-                Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Theme.ink2)
+                Image(systemName: "chevron.down").font(.geist(.caption2).weight(.semibold)).foregroundStyle(Theme.ink2)
             }
-            .font(.subheadline)
+            .font(.geist(.subheadline))
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(Theme.card, in: Capsule())

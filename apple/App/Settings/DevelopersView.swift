@@ -91,7 +91,7 @@ struct DevelopersView: View {
                 DisclosureGroup("Claude Code") {
                     IntegrationCopyRow(label: "Run", value: "claude mcp add --transport http taskeni \(mcpURL)")
                     Text("Run /mcp in Claude Code to sign in through your browser, or use an agent API key.")
-                        .font(.footnote).foregroundStyle(Theme.ink3)
+                        .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                 }
                 DisclosureGroup("Cursor") {
                     IntegrationCopyRow(label: "Add to .cursor/mcp.json", value: "{\n  \"mcpServers\": {\n    \"taskeni\": {\n      \"url\": \"\(mcpURL)\"\n    }\n  }\n}")
@@ -106,7 +106,7 @@ struct DevelopersView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c["name"].string ?? (c["kind"].string == "apiKey" ? "API key" : "Agent")).foregroundStyle(Theme.ink)
                             Text((c["kind"].string == "apiKey" ? "API key" : "Signed in") + " · last used \(IntegrationDates.relative(c["lastUsedAt"].double))")
-                                .font(.footnote).foregroundStyle(Theme.ink3)
+                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                         Spacer()
                         let write = c["scopes"].array.contains("tasks:write")
@@ -139,7 +139,7 @@ struct DevelopersView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(t["name"].string ?? "API token").foregroundStyle(Theme.ink)
-                            Text(tokenMeta(t)).font(.footnote).foregroundStyle(Theme.ink3).lineLimit(2)
+                            Text(tokenMeta(t)).font(.geist(.footnote)).foregroundStyle(Theme.ink3).lineLimit(2)
                         }
                         Spacer()
                         IntegrationTag(text: t["scope"].string == "write" ? "Read & write" : "Read", tone: t["scope"].string == "write" ? "peach" : "blue")
@@ -179,7 +179,7 @@ struct DevelopersView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text((t["name"].string ?? "Device").components(separatedBy: " · ").first ?? "Device").foregroundStyle(Theme.ink)
                             Text(isThisDevice(t) ? "This device" : "Last used \(IntegrationDates.relative(t["lastUsedAt"].double))")
-                                .font(.footnote).foregroundStyle(Theme.ink3)
+                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                     }
                     .swipeActions {
@@ -219,7 +219,7 @@ struct DevelopersView: View {
                             Text(h["url"].string ?? "").foregroundStyle(Theme.ink).lineLimit(1).truncationMode(.middle)
                             HStack(spacing: 6) {
                                 IntegrationTag(text: h["active"].bool == true ? "Active" : "Paused", tone: h["active"].bool == true ? "green" : "gray")
-                                Text("\(h["events"].array.count) events").font(.footnote).foregroundStyle(Theme.ink3)
+                                Text("\(h["events"].array.count) events").font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                             }
                         }
                     }
@@ -247,8 +247,8 @@ struct DevelopersView: View {
                 DisclosureGroup("Endpoints") {
                     ForEach(Self.endpoints, id: \.1) { e in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(e.0) \(e.1)").font(.footnote.monospaced()).foregroundStyle(Theme.ink)
-                            Text(e.2).font(.caption).foregroundStyle(Theme.ink3)
+                            Text("\(e.0) \(e.1)").font(.geist(.footnote).monospaced()).foregroundStyle(Theme.ink)
+                            Text(e.2).font(.geist(.caption)).foregroundStyle(Theme.ink3)
                         }
                         .textSelection(.enabled)
                     }
@@ -477,7 +477,7 @@ private struct AddWebhookSheet: View {
                                 if on { next.insert(e) } else { next.remove(e) }
                                 chosen = next
                             }))
-                            .font(.body.monospaced())
+                            .font(.geist(.body).monospaced())
                             .tint(Theme.success)
                         }
                     }
@@ -549,7 +549,7 @@ private struct WebhookDetailView: View {
                             guard !next.isEmpty else { error = "Keep at least one event, or pause the webhook."; return }
                             update(["events": .array(events.filter(next.contains).map { .string($0) })])
                         }))
-                        .font(.body.monospaced())
+                        .font(.geist(.body).monospaced())
                         .tint(Theme.success)
                     }
                 }
@@ -580,13 +580,13 @@ private struct WebhookDetailView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 8) {
                                 IntegrationTag(text: d["status"].string ?? "", tone: ["ok": "green", "pending": "amber", "failed": "danger"][d["status"].string ?? ""] ?? "gray")
-                                Text(d["event"].string ?? "").font(.footnote.monospaced()).foregroundStyle(Theme.ink)
+                                Text(d["event"].string ?? "").font(.geist(.footnote).monospaced()).foregroundStyle(Theme.ink)
                             }
                             Text([d["responseCode"].int.map { "HTTP \($0)" }, d["attempts"].int.map { "\($0) \($0 == 1 ? "attempt" : "attempts")" }, IntegrationDates.relative(d["at"].double)]
                                 .compactMap { $0 }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(Theme.ink3)
+                                .font(.geist(.caption)).foregroundStyle(Theme.ink3)
                             if let err = d["lastError"].string, d["status"].string != "ok" {
-                                Text(err).font(.caption).foregroundStyle(Theme.ink3).lineLimit(3)
+                                Text(err).font(.geist(.caption)).foregroundStyle(Theme.ink3).lineLimit(3)
                             }
                         }
                     }

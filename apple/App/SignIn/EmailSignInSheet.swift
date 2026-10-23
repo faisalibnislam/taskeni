@@ -125,7 +125,7 @@ struct EmailSignInSheet: View {
                     Button("Back to sign in") { switchTo(.signIn) }
                 }
             }
-            .font(.subheadline)
+            .font(.geist(.subheadline))
         }
         .settingsPage(title)
         .toolbar {
@@ -183,7 +183,7 @@ struct SignInNextStep: View {
                             .textContentType(.oneTimeCode)
                             .noAutocapitalization()
                             .autocorrectionDisabled()
-                            .font(.title3.monospacedDigit())
+                            .font(.geist(.title3).monospacedDigit())
                             .focused($focused)
                             .onSubmit(verify)
                             .onChange(of: code) { _, c in if c.filter(\.isNumber).count == 6 && c.count == 6 { verify() } }
@@ -211,7 +211,7 @@ struct SignInNextStep: View {
                                     WorkspaceTile(name: ws.name, size: 32)
                                     Text(ws.name).foregroundStyle(Theme.ink)
                                     Spacer()
-                                    if ws.id == current { Text("Last used").font(.footnote).foregroundStyle(Theme.ink3) }
+                                    if ws.id == current { Text("Last used").font(.geist(.footnote)).foregroundStyle(Theme.ink3) }
                                 }
                                 .contentShape(Rectangle())
                             }

@@ -83,7 +83,7 @@ struct IntegrationsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Connected to \(s["teamName"].string ?? "Slack")").foregroundStyle(Theme.ink)
                             Text("Posts to #\((s["channelName"].string ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "#"))) · connected \(IntegrationDates.relative(s["connectedAt"].double))")
-                                .font(.footnote).foregroundStyle(Theme.ink3)
+                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                         Spacer()
                         IntegrationTag(text: "Connected", tone: "green")
@@ -154,7 +154,7 @@ struct IntegrationsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Webhook connected").foregroundStyle(Theme.ink)
-                            Text("Since \(IntegrationDates.relative(gh["connectedAt"].double))").font(.footnote).foregroundStyle(Theme.ink3)
+                            Text("Since \(IntegrationDates.relative(gh["connectedAt"].double))").font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                         Spacer()
                         IntegrationTag(text: "Connected", tone: "green")
@@ -169,7 +169,7 @@ struct IntegrationsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Complete tasks when a linked PR merges")
                             Text("Moves the task to the board's completion list, acting as the person who connected GitHub.")
-                                .font(.footnote).foregroundStyle(Theme.ink3)
+                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                     }
                     .tint(Theme.success)
@@ -356,7 +356,7 @@ private struct SlackConfigView: View {
                         } label: {
                             HStack {
                                 Text(b.name).foregroundStyle(Theme.ink)
-                                if b.isPrivate { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
+                                if b.isPrivate { Image(systemName: "lock.fill").font(.geist(.caption2)).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
                                 Spacer()
                                 if boardIds.contains(b.id) { Image(systemName: "checkmark").foregroundStyle(Theme.ink).accessibilityLabel("Posted") }
                             }
@@ -436,7 +436,7 @@ private struct GitHubSetupSheet: View {
             Form {
                 Section {
                     Label("Copy the secret now. It isn't shown again; make a new one if you lose it.", systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote)
+                        .font(.geist(.footnote))
                         .foregroundStyle(Theme.warning)
                 }
                 Section("In GitHub") {

@@ -8,7 +8,7 @@ import WidgetKit
 
 /// Where the app is: a top-level section, plus the task or board stacked on it.
 enum AppSection: Hashable {
-    case home, boards, inbox, search, settings, reports, analytics
+    case home, myTasks, boards, inbox, search, settings, reports, analytics, members
     case board(String)
 }
 
