@@ -45,8 +45,7 @@ targets:
     sources:
       - path: macOS/Taskeni
         excludes: ["*.entitlements"]
-      # Screens, stores and design shared with the iPhone/iPad app.
-      - path: App
+      # The windows show the web app; only the shared intents come from the iPhone/iPad code.
       - path: Shared
     dependencies:
       - package: TaskeniKit

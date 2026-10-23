@@ -37,7 +37,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             self?.popover.performClose(nil)
         }))
 
-        // While your time-tracking timer runs, show "TSK-12 0:12" next to the mark.
+        // While the web app's time-tracking timer runs, show "TSK-12 0:12" next to the mark.
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.updateTimerTitle() }
         }
@@ -67,12 +67,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     }
 
     func stopTimer() {
-        guard model.timer != nil else { return }
-        Task {
-            if let minutes = try? await TimerStore.shared.stop() {
-                Notifier.shared.post(.created, title: "Timer stopped", body: "\(TimerStore.format(minutes)) logged.")
-            }
-        }
+        guard let key = model.timer?.taskKey else { return }
+        (NSApp.delegate as? AppDelegate)?.windows.sendToFront(.stopTimer(taskKey: key))
     }
 
     @objc private func clicked(_ sender: NSStatusBarButton) {
