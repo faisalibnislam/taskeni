@@ -4,6 +4,13 @@ import type { ChangelogEntry } from "./types";
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-10-23",
+    version: "1.2.02",
+    title: "Google and Apple sign-in go straight there on the Mac",
+    tags: ["Fixed"],
+    body: `- **Mac:** Continue with Google and Continue with Apple open Google's or Apple's own sign-in in a window over Taskeni, and bring you back signed in. Your default browser (or a browser picker) no longer gets in between.`,
+  },
+  {
+    date: "2026-10-23",
     version: "1.2.01",
     title: "No more keychain prompt on the Mac",
     tags: ["Fixed"],
