@@ -8,6 +8,8 @@ import TaskeniKit
 /// Push it, or present it in a sheet with `NavigationStack { AssistantView(isSheet: true) }`.
 struct AssistantView: View {
     var isSheet = false
+    /// Closes it when shown as the iPad's side panel (not a sheet, so `dismiss` doesn't apply).
+    var close: (() -> Void)? = nil
     /// A question to start with ("Ask Keni AI about this"); it replaces the draft.
     var question: String? = nil
 
@@ -83,7 +85,12 @@ struct AssistantView: View {
             .disabled(store.status?.configured != true || store.busy)
             .accessibilityLabel("\(store.current?.title ?? "New chat"), switch chats")
         }
-        if isSheet {
+        if let close {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(action: close) { Image(systemName: "xmark") }
+                    .accessibilityLabel("Close Keni AI")
+            }
+        } else if isSheet {
             ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
         }
         ToolbarItem(placement: .primaryAction) {

@@ -27,6 +27,25 @@ struct SplitShell: View {
             }
         }
         .background(Theme.background.ignoresSafeArea())
+        // Keni AI as the web's side panel: floating over the page on the right.
+        .overlay(alignment: .trailing) {
+            if router.showAssistant {
+                NavigationStack {
+                    AssistantView(isSheet: true, close: {
+                        withAnimation(.snappy) { router.showAssistant = false }
+                        router.assistantQuestion = nil
+                    }, question: router.assistantQuestion)
+                }
+                .frame(width: 440)
+                .frame(maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.borderSubtle))
+                .shadow(color: .black.opacity(0.12), radius: 24, y: 12)
+                .padding(12)
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: router.showAssistant)
     }
 
     @ViewBuilder

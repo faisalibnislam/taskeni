@@ -116,7 +116,8 @@ struct MainShell: View {
                 .presentationSizing(.form.fitted(horizontal: false, vertical: true))
                 .presentationCornerRadius(12)
         }
-        .sheet(isPresented: $state.showAssistant, onDismiss: { state.router.assistantQuestion = nil }) {
+        // iPhone: Keni AI in a sheet (iPad shows it as a side panel, in SplitShell).
+        .sheet(isPresented: Binding(get: { state.showAssistant && hSize != .regular }, set: { state.showAssistant = $0 }), onDismiss: { state.router.assistantQuestion = nil }) {
             NavigationStack { AssistantView(isSheet: true, question: state.router.assistantQuestion) }
                 // A full page on iPad, not a small form sheet: answers and changes need room.
                 .presentationSizing(.page)
