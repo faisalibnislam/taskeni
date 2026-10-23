@@ -4,6 +4,17 @@ import type { ChangelogEntry } from "./types";
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-10-23",
+    version: "1.1.00",
+    title: "Taskeni for Mac is now a native app",
+    tags: ["New", "Improved"],
+    body: `- **Built for the Mac.** Taskeni for Mac no longer shows the website in a window. Every screen is a real Mac screen, and it uses about a fifth of the memory it did before.
+- **Everything is there:** boards in Board, List, Calendar, Timeline and Table, task details, Home with the team's analytics, Reports, Inbox, Search, Settings, Keni AI, time tracking (with the running timer in the menu bar), Trash, and importing from Trello or a Taskeni file.
+- **Windows and tabs** remember where you were. Menus and keyboard shortcuts cover the essentials, and quick add still lives in the menu bar (⌃⌥Space).
+- **Sign in without a web page:** email and password, Continue with Google, or Continue with Apple, in your Mac's own sign-in window.
+- Already have the Mac app? Choose Taskeni › Check for Updates…, or wait for it to update by itself. You stay signed in.`,
+  },
+  {
+    date: "2026-10-23",
     version: "1.0.01",
     title: "One version number everywhere",
     tags: ["Improved"],
