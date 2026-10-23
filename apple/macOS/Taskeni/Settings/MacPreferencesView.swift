@@ -42,27 +42,24 @@ private struct AccountTab: View {
                         }
                     }
                     HStack {
-                        Button {
-                            testConnection()
-                        } label: {
-                            if testing { ProgressView().controlSize(.small) } else { Text("Test Connection") }
+                        Button("Profile, Workspace and More…") {
+                            (NSApp.delegate as? AppDelegate)?.showMainWindow()
+                            AppState.shared.router.section = .settings
                         }
-                        .disabled(testing)
                         Spacer()
-                        Button("Unlink This Mac…", role: .destructive) {
+                        Button("Sign Out…", role: .destructive) {
                             Task {
-                                await model.unlink(revoke: true)
-                                (NSApp.delegate as? AppDelegate)?.installUserScripts()
-                                message = "Unlinked. The token was revoked."
+                                await AppState.shared.signOut()
+                                message = "Signed out of this Mac."
                                 isError = false
                             }
                         }
                     }
                 } else {
-                    Text("Sign in to Taskeni in the main window; this Mac connects to your account by itself.")
+                    Text("Sign in in the Taskeni window. The menu bar, Shortcuts and the share extension then work too.")
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Link This Mac…") {
-                        (NSApp.delegate as? AppDelegate)?.requestLink(nil)
+                    Button("Sign In…") {
+                        (NSApp.delegate as? AppDelegate)?.showMainWindow()
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -74,7 +71,7 @@ private struct AccountTab: View {
             } header: {
                 Text("Account")
             } footer: {
-                Text("Linking gives the menu bar, Shortcuts and the share extension a device token, stored in your Keychain.")
+                Text("This Mac signs in with a device token kept in your Keychain. Sign out ends it.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -103,7 +100,7 @@ private struct AccountTab: View {
                         Button("Save", action: save)
                             .disabled(tokenInput.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
-                    Text("For a personal access token made in Taskeni → Settings → API and agents. Linking from the web app is easier.")
+                    Text("For a personal access token made in Taskeni → Settings → API and agents. Signing in is easier.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     #else
     let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
     #endif
-    private(set) var windows: WindowManager!
+    private(set) var windows: NativeWindowManager!
     private(set) var statusItem: StatusItemController!
     private(set) var summary: DailySummaryScheduler?
     private var settingsWindow: NSWindow?
@@ -26,8 +26,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        windows = WindowManager(model: model)
-        windows.onBoardsChanged = { [weak self] in self?.refreshBoardMenus() }
+        windows = NativeWindowManager()
+        // Signing in or out in a window (or Settings) updates the menu bar, Dock and menus.
+        NotificationCenter.default.addObserver(forName: .taskeniLinkChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.model.refreshTokenState()
+                Task {
+                    await self?.model.refreshAll()
+                    self?.refreshBoardMenus()
+                }
+            }
+        }
         statusItem = StatusItemController(model: model)
         NSApp.mainMenu = MainMenu.build(app: self)
 
@@ -93,10 +102,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         windows.showWindows()
     }
 
-    /// Opens a link in the key (or front-most) window: in-app routing when the web app is loaded.
+    /// Opens a Taskeni link in the front window (a board, a task, Settings…); other links in the browser.
     func open(_ url: URL) {
         windows.showWindows()
-        windows.frontOrNew().open(url)
+        AppState.shared.open(url)
     }
 
     func open(path: String) {
@@ -105,19 +114,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// The window that gets menu actions when no Taskeni window is key (Settings in front, or all
     /// windows closed): shown first.
-    private func frontWindow() -> MainWindowController {
+    private func frontWindow() -> NativeWindowController {
         windows.showWindows()
         return windows.frontOrNew()
-    }
-
-    /// Settings › Link: ask the web app to show its "Allow" prompt.
-    @objc func requestLink(_ sender: Any?) {
-        frontWindow().requestLink(sender)
-    }
-
-    /// Re-run after the link changes so every window's next page load sees it.
-    func installUserScripts() {
-        windows.installUserScripts()
     }
 
     @objc func newWindow(_ sender: Any?) {
@@ -153,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func serverChanged() {
-        windows.loadHomeIfNeeded()
+        AppState.shared.reloadServer()
         summary?.reschedule()
         Task {
             await model.refreshAll()
@@ -165,12 +164,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc func newTask(_ sender: Any?) { frontWindow().newTask(sender) }
     @objc func newWindowForTab(_ sender: Any?) {
-        if let f = windows.front, f.window?.isVisible == true { windows.newTab(in: f, url: nil) } else { newWindow(sender) }
+        windows.showWindows()
+        windows.newTab()
     }
     @objc func goBack(_ sender: Any?) { frontWindow().goBack(sender) }
     @objc func goForward(_ sender: Any?) { frontWindow().goForward(sender) }
     @objc func reloadPage(_ sender: Any?) { frontWindow().reloadPage(sender) }
-    @objc func reloadFromOrigin(_ sender: Any?) { frontWindow().reloadFromOrigin(sender) }
     @objc func goHome(_ sender: Any?) { frontWindow().goHome(sender) }
     @objc func goMyTasks(_ sender: Any?) { frontWindow().goMyTasks(sender) }
     @objc func goBoards(_ sender: Any?) { frontWindow().goBoards(sender) }
@@ -180,18 +179,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func setBoardView(_ sender: Any?) { frontWindow().setBoardView(sender) }
     @objc func toggleTaskeniSidebar(_ sender: Any?) { frontWindow().toggleTaskeniSidebar(sender) }
     @objc func focusWebSearch(_ sender: Any?) { frontWindow().focusWebSearch(sender) }
-    @objc func openShortcutsSheet(_ sender: Any?) { frontWindow().openShortcutsSheet(sender) }
     @objc func copyPageLink(_ sender: Any?) { windows.front?.copyPageLink(sender) }
     @objc func openInBrowser(_ sender: Any?) { windows.front?.openInBrowser(sender) }
-    @objc func zoomIn(_ sender: Any?) { windows.front?.zoomIn(sender) }
-    @objc func zoomOut(_ sender: Any?) { windows.front?.zoomOut(sender) }
-    @objc func actualSize(_ sender: Any?) { windows.front?.actualSize(sender) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
         case #selector(goBack(_:)), #selector(goForward(_:)), #selector(copyPageLink(_:)), #selector(openInBrowser(_:)),
-             #selector(setBoardView(_:)), #selector(toggleTaskeniSidebar(_:)), #selector(zoomIn(_:)), #selector(zoomOut(_:)),
-             #selector(actualSize(_:)):
+             #selector(setBoardView(_:)), #selector(toggleTaskeniSidebar(_:)):
             guard let f = windows.front else { item.state = .off; return false }
             return f.validateMenuItem(item)
         default:
@@ -201,10 +195,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     // MARK: boards (Go menu, Dock menu)
 
-    /// The front window's boards as the web app lists them, else the API's list.
+    /// The workspace's boards (Go and Dock menus).
     var boardList: [BoardRef] {
-        if let b = windows?.front?.boards, !b.isEmpty { return b }
-        return model.boards.map { BoardRef(id: $0.id, name: $0.name, colorHex: $0.colorHex) }
+        model.boards.map { BoardRef(id: $0.id, name: $0.name, colorHex: $0.colorHex) }
     }
 
     func refreshBoardMenus() {
@@ -292,11 +285,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             open(url)
             return
         }
-        // Continue with Google finishing through a link (see OAuthSignIn).
-        if OAuthSignIn.handleCallback(url, fallback: windows.front?.webView, appURL: model.server.appURL) {
-            windows.front?.showWindow(nil)
-            return
-        }
+        // Sign-in finishes inside the system sign-in sheet; a stray callback is ignored.
+        if OAuthHandoff.isCallback(url) { return }
         guard let link = DeepLink(url: url) else { return }
         switch link {
         case .quickAdd:
@@ -311,13 +301,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func openTask(_ key: String) async {
-        do {
-            let task = try await model.requireAPI().task(key)
-            open(model.webURL(for: task))
-        } catch {
-            showMainWindow()
-            presentError(error, title: "Couldn't open \(key)")
-        }
+        windows.showWindows()
+        AppState.shared.openTask(key)
     }
 
     /// Task hand-off from the share extension.

@@ -55,6 +55,9 @@ struct BoardScreen: View {
             // Back from a task, or after quick add: show what changed.
             .onChange(of: router.showQuickAdd) { _, shown in if !shown { Task { await store.load(quietly: true) } } }
             .onChange(of: router.boardsPath) { _, _ in Task { await store.load(quietly: true) } }
+            .onReceive(NotificationCenter.default.publisher(for: .taskeniSetBoardView)) { note in
+                if note.object as? String == boardId, let raw = note.userInfo?["view"] as? String, let kind = BoardViewKind(rawValue: raw) { switchView(kind) }
+            }
             .onReceive(NotificationCenter.default.publisher(for: .taskeniBoardChanged)) { note in
                 if note.object as? String == boardId { Task { await store.load(quietly: true) } }
             }

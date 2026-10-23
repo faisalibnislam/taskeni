@@ -77,3 +77,9 @@ final class Router {
         }
     }
 }
+
+extension Notification.Name {
+    /// The Mac's View menu picked a view for a board: `object` is the board id, `userInfo["view"]`
+    /// the view's raw value.
+    static let taskeniSetBoardView = Notification.Name("app.taskeni.setBoardView")
+}

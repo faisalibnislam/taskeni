@@ -99,9 +99,9 @@ struct QuickAddPopover: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Link This Mac…") {
+            Button("Sign In…") {
                 close()
-                (NSApp.delegate as? AppDelegate)?.requestLink(nil)
+                (NSApp.delegate as? AppDelegate)?.showMainWindow()
             }
             .buttonStyle(.borderedProminent)
             .tint(MacTheme.buttonColor)

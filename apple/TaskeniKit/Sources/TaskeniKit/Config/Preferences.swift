@@ -55,6 +55,11 @@ public struct Preferences: @unchecked Sendable {
     /// preset for that web app origin.
     public var server: ServerConfig {
         var config: ServerConfig
+        #if DEBUG
+        // Debug builds: `--server-local` points this run at the local dev servers without saving
+        // anything (the installed app shares these settings).
+        if ProcessInfo.processInfo.arguments.contains("--server-local") { return .localDev }
+        #endif
         switch serverMode {
         case .production: config = .production
         case .local: config = .localDev
