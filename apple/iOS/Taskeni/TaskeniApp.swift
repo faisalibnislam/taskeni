@@ -112,7 +112,9 @@ struct MainShell: View {
         .sheet(isPresented: $state.showQuickAdd) {
             QuickAddView(state: state)
                 .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
+                // iPad: a dialog sized to its content, like the web's New task.
+                .presentationSizing(.form.fitted(horizontal: false, vertical: true))
+                .presentationCornerRadius(12)
         }
         .sheet(isPresented: $state.showAssistant, onDismiss: { state.router.assistantQuestion = nil }) {
             NavigationStack { AssistantView(isSheet: true, question: state.router.assistantQuestion) }

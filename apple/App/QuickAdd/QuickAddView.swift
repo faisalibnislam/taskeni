@@ -25,119 +25,132 @@ struct QuickAddView: View {
     private var boardName: String { state.boards.first { $0.id == boardID }?.name ?? state.prefs.defaultBoardName ?? "Board" }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        TextField("What needs doing?", text: $text, axis: .vertical)
-                            .font(.geist(.title3))
-                            .lineLimit(1...5)
-                            .focused($focused)
-                            .submitLabel(.send)
-                            .onSubmit(add)
-                            .accessibilityLabel("New task")
-                        if !parsed.tokens.isEmpty {
-                            FlowLayout {
-                                    ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
-                                        Label(token.display, systemImage: icon(token.kind))
-                                            .font(.geist(.caption).weight(.semibold))
-                                            .padding(.horizontal, 9)
-                                            .frame(height: 26)
-                                            .background(Theme.yellowSoft, in: Capsule())
-                                            .foregroundStyle(Theme.ink)
-                                            .accessibilityLabel(spoken(token))
-                                    }
-                            }
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                        } else {
-                            Text("Try “tomorrow 3pm”, “fri”, “!high”, “#design”, “@priya”.")
-                                .font(.geist(.footnote))
-                                .foregroundStyle(Theme.ink3)
-                        }
-                    }
-                    .padding(16)
-                    .card()
-                    .animation(.snappy, value: parsed.tokens.count)
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Board").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(state.boards) { b in
-                                    let on = b.id == (boardID ?? state.defaultBoardID)
-                                    Button {
-                                        Haptics.select()
-                                        boardID = b.id
-                                    } label: {
-                                        HStack(spacing: 6) {
-                                            BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
-                                            Text(b.name)
-                                            if b.private { Image(systemName: "lock.fill").font(.geist(.caption2)) }
-                                        }
-                                        .font(.geist(.subheadline).weight(.medium))
-                                        .padding(.horizontal, 14)
-                                        .frame(height: 36)
-                                        .background(on ? Theme.action : Theme.card, in: Capsule())
-                                        .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
-                                        .foregroundStyle(on ? Theme.onAction : Theme.ink)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityAddTraits(on ? .isSelected : [])
-                                }
-                                if state.boards.isEmpty { Text(state.prefs.defaultBoardName ?? "Loading boards…").foregroundStyle(Theme.ink3) }
-                            }
-                        }
-                    }
-
-                    if let error {
-                        Label(error, systemImage: "exclamationmark.triangle.fill").font(.geist(.subheadline)).foregroundStyle(Theme.danger)
-                    }
-
-                    Button(action: add) {
-                        HStack {
-                            if isSending { ProgressView().tint(Theme.onAction) }
-                            Text(isSending ? "Adding…" : "Add to \(boardName)")
-                        }
-                    }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                    .disabled(!canAdd)
-                    .opacity(canAdd ? 1 : 0.5)
-                    .keyboardShortcut(.return, modifiers: .command)
-
-                    Toggle("Add another after this one", isOn: $keepOpen)
-                        .font(.geist(.subheadline))
-                        .tint(Theme.success)
-
-                    if !state.pending.isEmpty { pendingList }
-                }
-                .padding(16)
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Theme.background)
-            .navigationTitle("New task")
-            .inlineTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                if !state.isOnline {
-                    ToolbarItem(placement: .principal) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 8) {
+                    Text("New task")
+                        .font(.geist(size: 22, weight: .light, relativeTo: .title2))
+                        .tracking(-0.5)
+                        .foregroundStyle(Theme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    if !state.isOnline {
                         Label("Offline", systemImage: "wifi.slash").font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink2)
                     }
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.ink2).frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close")
                 }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Task").font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
+                    TextField("Review launch email tomorrow 3pm @lena #email !high", text: $text, axis: .vertical)
+                        .font(.geist(size: 15, relativeTo: .body))
+                        .lineLimit(2...5)
+                        .focused($focused)
+                        .submitLabel(.send)
+                        .onSubmit(add)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(focused ? Theme.ink.opacity(0.45) : Web.border))
+                        .accessibilityLabel("New task")
+                    if !parsed.tokens.isEmpty {
+                        FlowLayout {
+                            ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
+                                Label(token.display, systemImage: icon(token.kind))
+                                    .font(.geist(size: 12, weight: .medium, relativeTo: .caption))
+                                    .padding(.horizontal, 8)
+                                    .frame(height: 24)
+                                    .background(Theme.yellowSoft, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                    .foregroundStyle(Theme.ink)
+                                    .accessibilityLabel(spoken(token))
+                            }
+                        }
+                        .transition(.opacity)
+                    } else {
+                        Text("Use @person, #label, !priority, dates like “tomorrow 3pm” or “next fri”, and “every monday”.")
+                            .font(.geist(size: 12, relativeTo: .caption))
+                            .foregroundStyle(Theme.ink3)
+                    }
+                }
+                .animation(.snappy, value: parsed.tokens.count)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Board").font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
+                    Menu {
+                        ForEach(state.boards) { b in
+                            Button { Haptics.select(); boardID = b.id } label: {
+                                if b.id == (boardID ?? state.defaultBoardID) { Label(b.name, systemImage: "checkmark") } else { Text(b.name) }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if let b = state.boards.first(where: { $0.id == (boardID ?? state.defaultBoardID) }) {
+                                BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 18)
+                            }
+                            Text(state.boards.isEmpty ? (state.prefs.defaultBoardName ?? "Loading boards…") : boardName).lineLimit(1)
+                            Spacer()
+                            Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.ink3)
+                        }
+                        .font(.geist(size: 14, relativeTo: .subheadline))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 10)
+                        .frame(height: 36)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
+                    }
+                    .menuIndicator(.hidden)
+                    .disabled(state.boards.isEmpty)
+                    .accessibilityLabel("Board: \(boardName)")
+                }
+
+                if let error {
+                    Label(error, systemImage: "exclamationmark.triangle.fill").font(.geist(.subheadline)).foregroundStyle(Theme.danger)
+                }
+
+                Toggle("Add another after this one", isOn: $keepOpen)
+                    .font(.geist(size: 13, relativeTo: .footnote))
+                    .foregroundStyle(Theme.ink2)
+                    .tint(Theme.action)
+
+                HStack(spacing: 8) {
+                    Spacer()
+                    Button("Cancel") { dismiss() }
+                        .buttonStyle(WebButtonStyle(kind: .subtle))
+                    Button(action: add) {
+                        HStack(spacing: 6) {
+                            if isSending { ProgressView().controlSize(.small).tint(Theme.onAction) }
+                            Text(isSending ? "Creating…" : "Create task")
+                        }
+                    }
+                    .buttonStyle(WebButtonStyle(kind: .ink))
+                    .disabled(!canAdd)
+                    .opacity(canAdd ? 1 : 0.45)
+                    .keyboardShortcut(.return, modifiers: .command)
+                }
+
+                if !state.pending.isEmpty { pendingList }
             }
-            .onAppear {
-                boardID = router.quickAddBoardID ?? boardID ?? state.defaultBoardID
-                router.quickAddBoardID = nil
-                if let draft = router.quickAddDraft { text = draft; router.quickAddDraft = nil }
-                focused = true
-            }
-            .task { if state.boards.isEmpty { await state.refreshBoards(); if boardID == nil { boardID = state.defaultBoardID } } }
-            .task { await state.loadPeople() }
-            .task(id: boardID) {
-                guard let id = boardID ?? state.defaultBoardID else { return }
-                boardLabels = await state.boardDetail(id)?.labels ?? []
-            }
+            .padding(20)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Theme.card)
+        .onAppear {
+            boardID = router.quickAddBoardID ?? boardID ?? state.defaultBoardID
+            router.quickAddBoardID = nil
+            if let draft = router.quickAddDraft { text = draft; router.quickAddDraft = nil }
+            focused = true
+        }
+        .task { if state.boards.isEmpty { await state.refreshBoards(); if boardID == nil { boardID = state.defaultBoardID } } }
+        .task { await state.loadPeople() }
+        .task(id: boardID) {
+            guard let id = boardID ?? state.defaultBoardID else { return }
+            boardLabels = await state.boardDetail(id)?.labels ?? []
         }
     }
 
@@ -165,7 +178,7 @@ struct QuickAddView: View {
                     .plainMenu()
                 }
                 .padding(12)
-                .card()
+                .webPanel(fill: Web.row)
             }
         }
     }
