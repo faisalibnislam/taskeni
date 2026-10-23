@@ -324,7 +324,7 @@ private struct AgentKeySheet: View {
                 } else {
                     Section {
                         TextField("Claude Code on my laptop", text: $name)
-                        Picker("Access", selection: $write) {
+                        WebPicker("Access", selection: $write) {
                             Text("Read only").tag(false)
                             Text("Read & write").tag(true)
                         }
@@ -387,10 +387,10 @@ private struct TokenSheet: View {
                 } else {
                     Section {
                         TextField("Weekly report script", text: $name)
-                        Picker("Workspace", selection: $wsId) {
+                        WebPicker("Workspace", selection: $wsId) {
                             ForEach(AccountStore.shared.memberWorkspaces) { Text($0.name).tag($0.id) }
                         }
-                        Picker("Access", selection: $write) {
+                        WebPicker("Access", selection: $write) {
                             Text("Read").tag(false)
                             Text("Read & write").tag(true)
                         }

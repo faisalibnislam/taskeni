@@ -367,7 +367,7 @@ private struct AutomationEditor: View {
                     TextField("Rule name, e.g. Review handoff", text: $rule.name)
                 }
                 Section("When") {
-                    Picker("Trigger", selection: $rule.trigger.type) {
+                    WebPicker("Trigger", selection: $rule.trigger.type) {
                         ForEach(AutomationRule.triggers, id: \.value) { Text($0.label).tag($0.value) }
                     }
                     if ["moved_to_list", "created_in_list"].contains(rule.trigger.type) {
@@ -380,7 +380,7 @@ private struct AutomationEditor: View {
                 ForEach($rule.actions) { $a in
                     let index = rule.actions.firstIndex { $0.id == a.id } ?? 0
                     Section {
-                        Picker("Action", selection: $a.type) {
+                        WebPicker("Action", selection: $a.type) {
                             ForEach(AutomationRule.actionTypes, id: \.value) { Text($0.label).tag($0.value) }
                         }
                         .onChange(of: a.type) { _, _ in fillDefaults(&a) }
@@ -436,13 +436,13 @@ private struct AutomationEditor: View {
     private func parameter(_ a: Binding<AutomationRule.Action>) -> some View {
         switch a.wrappedValue.type {
         case "assign", "unassign":
-            Picker("Person", selection: a.userId) {
+            WebPicker("Person", selection: a.userId) {
                 ForEach(people) { Text($0.name).tag(Optional($0.id)) }
             }
         case "add_label", "remove_label":
             labelPicker("Label", a.labelId)
         case "set_priority":
-            Picker("Priority", selection: a.priority) {
+            WebPicker("Priority", selection: a.priority) {
                 ForEach(Theme.priorities, id: \.value) { Text($0.label).tag($0.value) }
             }
         case "set_due":
@@ -452,7 +452,7 @@ private struct AutomationEditor: View {
         case "comment":
             TextField("Comment, e.g. Ready for review", text: a.text, axis: .vertical).lineLimit(1...4)
         case "notify":
-            Picker("Who", selection: a.who) {
+            WebPicker("Who", selection: a.who) {
                 Text("Assignees").tag("assignees")
                 Text("Followers").tag("followers")
                 Text("Whoever created it").tag("creator")
@@ -469,7 +469,7 @@ private struct AutomationEditor: View {
         if facts.lists.isEmpty {
             Text("This board has no lists.").foregroundStyle(Theme.ink3)
         } else {
-            Picker(title, selection: selection) {
+            WebPicker(title, selection: selection) {
                 ForEach(facts.lists) { Text($0.name).tag(Optional($0.id)) }
             }
         }
@@ -480,7 +480,7 @@ private struct AutomationEditor: View {
         if facts.labels.isEmpty {
             Text("This board has no labels yet. Add them in Board settings → Labels.").foregroundStyle(Theme.ink3)
         } else {
-            Picker(title, selection: selection) {
+            WebPicker(title, selection: selection) {
                 ForEach(facts.labels) { Text($0.name).tag(Optional($0.id)) }
             }
         }

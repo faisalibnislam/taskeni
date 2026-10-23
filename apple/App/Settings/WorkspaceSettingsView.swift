@@ -59,7 +59,7 @@ struct WorkspaceSettingsView: View {
                         TextField("Workspace name", text: $name).multilineTextAlignment(.trailing).disabled(readOnly)
                     }
                     TimeZoneRow(title: "Time zone", selection: $timezone, disabled: readOnly)
-                    Picker("New boards are visible to", selection: $visibility) {
+                    WebPicker("New boards are visible to", selection: $visibility) {
                         Text("Everyone here").tag("workspace")
                         Text("Only people I add").tag("private")
                     }

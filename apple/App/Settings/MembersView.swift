@@ -115,7 +115,7 @@ struct MembersView: View {
         let role = account.role(of: p.id)
         if account.canManage && role != "owner" && p.id != account.me?.id {
             Menu {
-                Picker("Role", selection: Binding(get: { role }, set: { next in run { try await account.setRole(p.id, next) } })) {
+                WebPicker("Role", selection: Binding(get: { role }, set: { next in run { try await account.setRole(p.id, next) } })) {
                     Text("Admin").tag("admin")
                     Text("Member").tag("member")
                     Text("Guest").tag("guest")
@@ -182,7 +182,7 @@ private struct InviteSheet: View {
                     Text("Separate several with commas. Each person gets an email with a link that lasts 7 days.")
                 }
                 Section {
-                    Picker("Role", selection: $role) {
+                    WebPicker("Role", selection: $role) {
                         Text("Member").tag("member")
                         Text("Admin").tag("admin")
                         Text("Guest").tag("guest")

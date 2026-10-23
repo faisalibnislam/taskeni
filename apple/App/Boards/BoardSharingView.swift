@@ -61,7 +61,7 @@ struct BoardShareLinksView: View {
                     }
                 } else {
                     Section {
-                        Picker("Link expires after", selection: $expiry) {
+                        WebPicker("Link expires after", selection: $expiry) {
                             Text("7 days").tag("7")
                             Text("30 days").tag("30")
                             Text("90 days").tag("90")
@@ -237,7 +237,7 @@ struct BoardFormView: View {
                     Text("What people see")
                 }
                 Section {
-                    Picker("New requests go to", selection: $listId) {
+                    WebPicker("New requests go to", selection: $listId) {
                         ForEach(facts.lists) { Text($0.name).tag($0.id) }
                     }
                 }

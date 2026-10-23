@@ -47,7 +47,7 @@ struct SplitShell: View {
         case .search:
             stack($router.searchPath) { SearchView(state: state).webPageTitle("Search") }
         case .settings:
-            NavigationStack { SettingsView(state: state).webPageTitle("Settings") }
+            NavigationStack { WebSettingsTabs(state: state).webPageTitle("Settings") }
         case .reports:
             NavigationStack { ReportsView().webPageTitle("Reports") }
         case .analytics:

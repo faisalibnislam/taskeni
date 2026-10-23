@@ -86,6 +86,7 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.3), value: state.isLinked)
         .tint(Theme.ink)
         .font(.geist(.body))
+        .formStyle(WebFormStyle())
         // Light, dark or automatic, as chosen in Settings (shared with the web app). Set on the
         // window, so sheets and alerts follow it too.
         .onAppear { AccountStore.shared.applyAppearance() }

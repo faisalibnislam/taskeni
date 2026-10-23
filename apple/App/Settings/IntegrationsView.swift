@@ -375,7 +375,7 @@ private struct SlackConfigView: View {
                 }
             }
             Section {
-                Picker("Add tasks to", selection: $defaultBoard) {
+                WebPicker("Add tasks to", selection: $defaultBoard) {
                     Text("Starred or first board").tag("")
                     ForEach(boards) { Text($0.name).tag($0.id) }
                 }

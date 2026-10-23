@@ -80,7 +80,7 @@ struct NewBoardSheet: View {
                     } label: {
                         LabeledContent("Start from", value: BoardAdmin.templates.first { $0.id == template }?.name ?? "")
                     }
-                    Picker("Visible to", selection: $visibility) {
+                    WebPicker("Visible to", selection: $visibility) {
                         Text("Everyone here").tag("workspace")
                         Text("Only people I add").tag("private")
                     }
@@ -199,7 +199,7 @@ struct BoardSettingsView: View {
                         LabeledContent("Labels", value: "\(b.labels.count)")
                     }
                     if !isGuest {
-                        Picker("Visible to", selection: $visibility) {
+                        WebPicker("Visible to", selection: $visibility) {
                             Text("Everyone here").tag("workspace")
                             Text("Only people added").tag("private")
                         }
