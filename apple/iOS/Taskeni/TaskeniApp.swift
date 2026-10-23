@@ -111,6 +111,8 @@ struct MainShell: View {
         }
         .sheet(isPresented: $state.showAssistant) {
             NavigationStack { AssistantView(isSheet: true) }
+                // A full page on iPad, not a small form sheet: answers and changes need room.
+                .presentationSizing(.page)
         }
         .overlay(alignment: .top) { ToastHost(state: state) }
         .dropDestination(for: String.self) { items, _ in

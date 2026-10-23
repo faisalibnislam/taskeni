@@ -26,9 +26,19 @@ final class KeniStore {
     /// The Undo for each answer's last applied batch, while the app is open.
     private(set) var undo: [String: (ops: [JSONValue], indexes: [Int])] = [:]
 
-    var draft: String {
-        get { Self.drafts[wsId ?? ""] ?? "" }
-        set { Self.drafts[wsId ?? ""] = newValue }
+    /// The unsent question. Stored here (so the view updates as it changes) and kept per
+    /// workspace while the app is open.
+    var draft = "" {
+        didSet { Self.drafts[draftKey] = draft }
+    }
+    private var draftKey = ""
+
+    /// Picks up the unsent question for the current workspace (after switching workspace).
+    private func syncDraft() {
+        let key = wsId ?? ""
+        guard key != draftKey else { return }
+        draftKey = key
+        draft = Self.drafts[key] ?? ""
     }
 
     private static var drafts: [String: String] = [:]
@@ -49,6 +59,7 @@ final class KeniStore {
     // MARK: loading
 
     func start() async {
+        syncDraft()
         threadId = UserDefaults.standard.string(forKey: threadKey)
         await loadStatus()
         guard status?.configured == true else { return }
