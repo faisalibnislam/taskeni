@@ -15,6 +15,10 @@ struct WelcomeView: View {
     @State private var errorText: String?
     @Environment(\.horizontalSizeClass) private var hSize
     private var web: WebController { WebHub.shared.auth }
+    /// The sign-in web view is only made once Google or Apple is tapped: making a WKWebView takes
+    /// a moment, and doing it while the welcome screen first draws left it blank on launch.
+    private var quickPhase: WebController.SignInPhase { quick == nil ? .idle : web.signInPhase }
+    private var quickLoadError: String? { quick == nil ? nil : web.loadError }
 
     enum AuthMode: String, Identifiable {
         case signIn, signUp, google, apple
@@ -126,11 +130,11 @@ struct WelcomeView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: quick)
-        .onChange(of: web.signInPhase) { _, phase in
+        .onChange(of: quickPhase) { _, phase in
             guard quick != nil else { return }
             if phase != .idle { quickStarted = true } else if quickStarted { endQuick(error: web.signInError) }
         }
-        .onChange(of: web.loadError) { _, error in
+        .onChange(of: quickLoadError) { _, error in
             if quick != nil, let error { endQuick(error: error) }
         }
         .alert("Couldn't sign in", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {

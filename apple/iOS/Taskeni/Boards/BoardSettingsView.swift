@@ -75,16 +75,11 @@ struct NewBoardSheet: View {
                     }
                 }
                 Section {
-                    Picker("Start from", selection: $template) {
-                        ForEach(BoardAdmin.templates) { t in
-                            VStack(alignment: .leading) {
-                                Text(t.name)
-                                Text(t.detail).font(.footnote).foregroundStyle(Theme.ink3)
-                            }
-                            .tag(t.id)
-                        }
+                    NavigationLink {
+                        TemplatePicker(selection: $template)
+                    } label: {
+                        LabeledContent("Start from", value: BoardAdmin.templates.first { $0.id == template }?.name ?? "")
                     }
-                    .pickerStyle(.navigationLink)
                     Picker("Visible to", selection: $visibility) {
                         Text("Everyone here").tag("workspace")
                         Text("Only people I add").tag("private")
@@ -125,6 +120,38 @@ struct NewBoardSheet: View {
                 onCreated(id)
             } catch { self.error = errorText(error) }
         }
+    }
+}
+
+/// The board templates, on the app's own background like the rest of the sheet.
+private struct TemplatePicker: View {
+    @Binding var selection: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            ForEach(BoardAdmin.templates) { t in
+                Button {
+                    selection = t.id
+                    dismiss()
+                } label: {
+                    HStack(spacing: 12) {
+                        BoardTile(id: t.id, icon: t.icon, colorHex: nil, size: 32)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(t.name).foregroundStyle(Theme.ink)
+                            Text(t.lists.joined(separator: " · ")).font(.footnote).foregroundStyle(Theme.ink3).lineLimit(2)
+                        }
+                        Spacer()
+                        if selection == t.id { Image(systemName: "checkmark").foregroundStyle(Theme.ink).accessibilityLabel("Selected") }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(t.detail)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .settingsPage("Start from")
     }
 }
 
@@ -205,9 +232,32 @@ struct BoardSettingsView: View {
                 }
                 BoardLookPicker(color: $color, icon: $icon)
                 Section {
+                    // Each confirmation is attached to its own button, so on iPad the popover points at it.
                     Button("Archive board") { confirmArchive = true }
+                        .confirmationDialog("Archive \(board?.name ?? "this board")?", isPresented: $confirmArchive, titleVisibility: .visible) {
+                            Button("Archive board") {
+                                run {
+                                    try await admin.setArchived(boardId, true)
+                                    AppState.shared.toast = ToastMessage(text: "Board archived", undoTitle: "Undo", undo: { Task { try? await BoardAdmin.shared.setArchived(boardId, false) } })
+                                    leaveBoard()
+                                }
+                            }
+                        } message: {
+                            Text("Its tasks stay, and you can restore it from Boards any time.")
+                        }
                     if admin.canDelete(b) {
                         Button("Delete board…", role: .destructive) { confirmDelete = true }
+                            .confirmationDialog("Delete \(board?.name ?? "this board")?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                                Button("Delete board", role: .destructive) {
+                                    run {
+                                        try await admin.delete(boardId)
+                                        AppState.shared.toast = ToastMessage(text: "Board deleted")
+                                        leaveBoard()
+                                    }
+                                }
+                            } message: {
+                                Text("Every list, task, comment and file on it is removed for everyone. This can't be undone.")
+                            }
                     }
                 } footer: {
                     Text("Archived boards leave the sidebar and Home; you can restore them from Boards. Deleting removes every task on it for everyone.")
@@ -233,28 +283,6 @@ struct BoardSettingsView: View {
                     .disabled(!dirty || name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
-        }
-        .confirmationDialog("Archive \(board?.name ?? "this board")?", isPresented: $confirmArchive, titleVisibility: .visible) {
-            Button("Archive board") {
-                run {
-                    try await admin.setArchived(boardId, true)
-                    AppState.shared.toast = ToastMessage(text: "Board archived", undoTitle: "Undo", undo: { Task { try? await BoardAdmin.shared.setArchived(boardId, false) } })
-                    leaveBoard()
-                }
-            }
-        } message: {
-            Text("Its tasks stay, and you can restore it from Boards any time.")
-        }
-        .confirmationDialog("Delete \(board?.name ?? "this board")?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete board", role: .destructive) {
-                run {
-                    try await admin.delete(boardId)
-                    AppState.shared.toast = ToastMessage(text: "Board deleted")
-                    leaveBoard()
-                }
-            }
-        } message: {
-            Text("Every list, task, comment and file on it is removed for everyone. This can't be undone.")
         }
         .errorAlert($error)
         .task {

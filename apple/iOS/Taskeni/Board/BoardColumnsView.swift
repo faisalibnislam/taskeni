@@ -6,10 +6,26 @@ import TaskeniKit
 /// tasks at its foot and can be renamed; a last column adds a list.
 struct BoardColumnsView: View {
     let store: BoardStore
+    @Environment(\.horizontalSizeClass) private var hSize
+
+    /// A phone shows one list with the next peeking in. Wider screens (iPad) fit as many whole
+    /// lists as they can (at least 272pt each) sharing the width; when there are more, the next
+    /// one peeks in at the edge so it's clear the board scrolls.
+    private func columnWidth(_ available: CGFloat) -> CGFloat {
+        guard hSize == .regular else { return min(max(available - 56, 260), 340) }
+        let columns = store.lists.count + 1 // and "Add list"
+        var room = available - 32
+        var count = max(1, Int((room + 12) / (272 + 12)))
+        if columns > count {
+            room -= 48
+            count = max(1, Int((room + 12) / (272 + 12)))
+        }
+        return min((room - CGFloat(count - 1) * 12) / CGFloat(count), 380)
+    }
 
     var body: some View {
         GeometryReader { geo in
-            let width = min(max(geo.size.width - 56, 260), 340)
+            let width = columnWidth(geo.size.width)
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(store.lists) { list in
