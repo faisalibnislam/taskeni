@@ -120,7 +120,13 @@ final class ReportsStore {
 }
 
 struct ReportsView: View {
+    @Environment(\.horizontalSizeClass) private var hSize
     @State private var store = ReportsStore()
+
+    private var planName: String {
+        let p = AccountStore.shared.workspace?.plan ?? "free"
+        return p.prefix(1).uppercased() + p.dropFirst()
+    }
     @State private var file: CSVFile?
     @State private var error: String?
 
@@ -133,18 +139,35 @@ struct ReportsView: View {
                     .font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                 if store.notInPlan {
-                    EmptyState(icon: "chart.bar.xaxis", title: "Reports aren't available here",
-                               message: "Reports are not included in this workspace's plan.")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 30)
+                    // As on the web: a dashed panel that says which plans include reports.
+                    VStack(spacing: 10) {
+                        Image(systemName: "chart.bar.xaxis").font(.system(size: 20)).foregroundStyle(Theme.ink2)
+                            .frame(width: 44, height: 44)
+                            .background(Theme.muted, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        Text("Reports are part of Pro and Business")
+                            .font(.geist(size: 20, weight: .light, relativeTo: .title3))
+                            .foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.center)
+                        Text("Cycle time, throughput, and the overdue trend for any board or the whole workspace. This workspace is on \(planName). For a quick weekly snapshot on any plan, use This week on Home.")
+                            .font(.geist(size: 13, relativeTo: .footnote))
+                            .foregroundStyle(Theme.ink2)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 440)
+                    }
+                    .padding(.vertical, 40)
+                    .padding(.horizontal, 24)
+                    .frame(maxWidth: .infinity)
+                    .background(Theme.card.opacity(0.5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.border, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
                 } else {
                     filters
                     content
                 }
             }
-            .padding(16)
-            .frame(maxWidth: 1000)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, hSize == .regular ? 32 : 16)
+            .padding(.vertical, hSize == .regular ? 4 : 16)
+            .frame(maxWidth: 1000, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Theme.background)
         .navigationTitle("Reports")
