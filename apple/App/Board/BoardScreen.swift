@@ -96,7 +96,7 @@ struct BoardScreen: View {
                     .font(.geist(size: compact ? 22 : 30, weight: .light, relativeTo: .title))
                     .tracking(compact ? -0.6 : -1.1)
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
+                    .lineLimit(compact ? 2 : 1)
                     .accessibilityAddTraits(.isHeader)
                 Button {
                     let starred = glance?.starred ?? false
@@ -132,11 +132,18 @@ struct BoardScreen: View {
                 .accessibilityLabel("New task")
             }
             if let d = store.detail {
-                HStack(spacing: 8) {
-                    WebChipLabel(icon: d.private ? "lock" : "person.2", text: d.private ? "Private" : "Workspace visible",
-                                 tone: d.private ? .of("gray") : .of("green"))
-                    if !d.description.isEmpty {
-                        Text(d.description).font(.geist(size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.ink2).lineLimit(compact ? 2 : 1)
+                let chip = WebChipLabel(icon: d.private ? "lock" : "person.2", text: d.private ? "Private" : "Workspace visible",
+                                        tone: d.private ? .of("gray") : .of("green"))
+                let description = Text(d.description).font(.geist(size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.ink2)
+                if compact {
+                    VStack(alignment: .leading, spacing: 6) {
+                        chip
+                        if !d.description.isEmpty { description.lineLimit(2) }
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        chip
+                        if !d.description.isEmpty { description.lineLimit(1) }
                     }
                 }
             }
