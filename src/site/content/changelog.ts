@@ -4,6 +4,14 @@ import type { ChangelogEntry } from "./types";
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-10-23",
+    version: "1.2.01",
+    title: "No more keychain prompt on the Mac",
+    tags: ["Fixed"],
+    body: `- **Mac:** Taskeni no longer asks for your login keychain password when it opens.
+- The About window says © Taskeni.`,
+  },
+  {
+    date: "2026-10-23",
     version: "1.2.00",
     title: "The apps look like Taskeni on the web",
     tags: ["Improved"],

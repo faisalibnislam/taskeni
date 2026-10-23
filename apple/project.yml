@@ -19,7 +19,7 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     # Kept in step with ../VERSION by scripts/version.mjs.
-    MARKETING_VERSION: "1.2.00"
+    MARKETING_VERSION: "1.2.01"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: $(TASKENI_TEAM)
     CODE_SIGN_STYLE: $(TASKENI_SIGN_STYLE)
