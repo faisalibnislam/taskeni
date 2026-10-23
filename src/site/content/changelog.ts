@@ -3,6 +3,14 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-10-23",
+    version: "1.0.01",
+    title: "One version number everywhere",
+    tags: ["Improved"],
+    body: `- **Taskeni now has one version number** on the web, the Mac app, and the coming iPhone and iPad app, so it's easy to tell what you're running. You'll find it at the bottom of Settings, in the Mac app's About window, and next to each release here.
+- **Taskeni for Mac** downloads as a simply named file, and the About window shows just the version.`,
+  },
+  {
     date: "2026-10-22",
     version: "1.0.00",
     title: "Taskeni for Mac is available to download",
