@@ -269,7 +269,7 @@ private struct YourTasksCard: View {
         let tasks = list
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
-                WebSectionTitle(text: "Your tasks")
+                WebSectionTitle(text: "Your tasks").lineLimit(1).layoutPriority(-1)
                 Spacer(minLength: 4)
                 HStack(spacing: 2) {
                     viewButton("focus", "Cards", icon: "square.grid.2x2")
@@ -337,6 +337,7 @@ private struct YourTasksCard: View {
                 WebChip(text: label, color: on ? Theme.ink : Theme.ink2)
             }
             .foregroundStyle(on ? Theme.ink : Theme.ink2)
+            .fixedSize()
             .padding(.horizontal, 9)
             .frame(height: 26)
             .background(on ? Theme.card : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))

@@ -25,6 +25,24 @@ struct InboxView: View {
 
     var body: some View {
         List {
+            if router.usesSidebar {
+                // iPad: the web's controls at the top of the page.
+                HStack(spacing: 8) {
+                    WebSegmented(options: [(false, "All"), (true, "Unread")], selection: $unreadOnly.animation())
+                    Spacer()
+                    Button {
+                        Haptics.success()
+                        state.markRead(all: true)
+                    } label: {
+                        HStack(spacing: 6) { Image(systemName: "checkmark.circle").font(.system(size: 12)); Text("Mark all read") }
+                    }
+                    .buttonStyle(WebButtonStyle(kind: .outline, height: 30))
+                    .disabled(state.unread == 0)
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+            }
             if state.inbox == nil && state.inboxError == nil {
                 Section { ForEach(0..<4, id: \.self) { _ in SkeletonRow() } }
             } else if items.isEmpty {
@@ -49,22 +67,24 @@ struct InboxView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.background)
         .refreshable { await state.refreshInbox() }
-        .navigationTitle("Inbox")
+        .navigationTitle("Notifications")
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("Show", selection: $unreadOnly.animation()) {
-                    Text("All").tag(false)
-                    Text("Unread").tag(true)
+            if !router.usesSidebar {
+                ToolbarItem(placement: .principal) {
+                    Picker("Show", selection: $unreadOnly.animation()) {
+                        Text("All").tag(false)
+                        Text("Unread").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 180)
                 }
-                .pickerStyle(.segmented)
-                .frame(width: 180)
-            }
-            ToolbarItem(placement: .trailingBar) {
-                Button {
-                    Haptics.success()
-                    state.markRead(all: true)
-                } label: { Label("Mark all read", systemImage: "checkmark.circle") }
-                .disabled(state.unread == 0)
+                ToolbarItem(placement: .trailingBar) {
+                    Button {
+                        Haptics.success()
+                        state.markRead(all: true)
+                    } label: { Label("Mark all read", systemImage: "checkmark.circle") }
+                    .disabled(state.unread == 0)
+                }
             }
         }
         .task { await state.refreshInbox() }

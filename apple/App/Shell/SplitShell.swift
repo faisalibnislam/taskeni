@@ -36,24 +36,24 @@ struct SplitShell: View {
         case .home:
             stack($router.homePath) { WebHomeView(state: state) }
         case .myTasks:
-            stack($router.homePath) { HomeView(state: state, showsAccountButton: false) }
+            stack($router.homePath) { HomeView(state: state, showsAccountButton: false).webPageTitle("My tasks") }
         case .boards:
             stack($router.boardsPath) { BoardsView(state: state) }
         case .board(let id):
             stack($router.boardsPath) { BoardScreen(boardId: id, state: state) }
                 .id(id)
         case .inbox:
-            stack($router.inboxPath) { InboxView(state: state) }
+            stack($router.inboxPath) { InboxView(state: state).webPageTitle("Notifications") }
         case .search:
-            stack($router.searchPath) { SearchView(state: state) }
+            stack($router.searchPath) { SearchView(state: state).webPageTitle("Search") }
         case .settings:
-            NavigationStack { SettingsView(state: state) }
+            NavigationStack { SettingsView(state: state).webPageTitle("Settings") }
         case .reports:
-            NavigationStack { ReportsView() }
+            NavigationStack { ReportsView().webPageTitle("Reports") }
         case .analytics:
-            NavigationStack { TeamAnalyticsView() }
+            NavigationStack { TeamAnalyticsView().webPageTitle("Team analytics") }
         case .members:
-            NavigationStack { MembersView() }
+            NavigationStack { MembersView().webPageTitle("Members", keepsBar: true) }
         }
     }
 
