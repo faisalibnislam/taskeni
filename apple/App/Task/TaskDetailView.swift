@@ -140,6 +140,7 @@ struct TaskDetailView: View {
 
     private func titleField(_ d: TaskDetail) -> some View {
         TextField("Task title", text: $title, axis: .vertical)
+            .textFieldStyle(.plain)
             .font(.title2.weight(.semibold))
             .foregroundStyle(Theme.ink)
             .focused($titleFocused)
@@ -705,6 +706,7 @@ struct TaskDetailView: View {
                 } label: {
                     Label("More", systemImage: "ellipsis")
                 }
+                .menuIndicator(.hidden)
             }
         }
     }

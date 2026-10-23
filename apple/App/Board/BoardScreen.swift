@@ -116,7 +116,7 @@ struct BoardScreen: View {
             } label: {
                 Label("More", systemImage: "ellipsis")
             }
-            .plainMenu()
+            .menuIndicator(.hidden)
         }
     }
 
