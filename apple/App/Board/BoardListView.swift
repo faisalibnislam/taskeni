@@ -105,7 +105,10 @@ struct BoardListRow: View {
                 if !labels.isEmpty {
                     HStack(spacing: 4) { ForEach(labels.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) } }
                 }
-                CardMeta(task: task, people: store.people(task.assigneeIds), today: store.today)
+                HStack(spacing: 8) {
+                    if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: store.today, done: task.done) }
+                    CardMeta(task: task, people: store.people(task.assigneeIds), today: store.today)
+                }
             }
         }
         .padding(.vertical, 3)

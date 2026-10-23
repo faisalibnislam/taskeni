@@ -147,3 +147,20 @@ struct WebSegmented<Value: Hashable>: View {
         .background(Theme.muted, in: RoundedRectangle(cornerRadius: Web.control, style: .continuous))
     }
 }
+
+/// A small tinted chip with an icon ("Workspace visible", "Private").
+struct WebChipLabel: View {
+    let icon: String
+    let text: String
+    let tone: Tone
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon).font(.system(size: 10, weight: .medium))
+            Text(text).font(.geist(size: 11.5, weight: .medium, relativeTo: .caption2))
+        }
+        .foregroundStyle(tone.fg)
+        .padding(.horizontal, 7)
+        .frame(height: 22)
+        .background(tone.bg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+    }
+}

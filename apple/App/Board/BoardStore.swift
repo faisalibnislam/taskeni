@@ -7,6 +7,8 @@ import TaskeniKit
 enum BoardViewKind: String, CaseIterable, Identifiable {
     case board, list, calendar, timeline, table
     var id: String { rawValue }
+    /// The web's tab order: Board, List, Table, Calendar, Timeline.
+    static let webOrder: [BoardViewKind] = [.board, .list, .table, .calendar, .timeline]
     var label: String {
         switch self {
         case .board: "Board"

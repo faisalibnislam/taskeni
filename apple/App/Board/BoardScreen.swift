@@ -10,7 +10,6 @@ struct BoardScreen: View {
     @State private var store: BoardStore
     @State private var addingList = false
     @State private var listName = ""
-    @State private var searching = false
     @State private var showSettings = false
     @FocusState private var searchFocused: Bool
 
@@ -28,18 +27,12 @@ struct BoardScreen: View {
             // Every state (loading, error, the views) fills the screen from the top.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle(name)
+            .navigationTitle(router.usesSidebar ? name : "")
             .inlineTitle()
-            .navigationSubtitle(store.view.label)
-            .toolbarTitleMenu {
-                ForEach(BoardViewKind.allCases) { kind in
-                    Button { switchView(kind) } label: { Label(kind.label, systemImage: kind.icon) }
-                }
-            }
-            .toolbar { toolbar }
+            .toolbar(router.usesSidebar ? .hidden : .automatic, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    if searching { searchField } else { controlBar }
+                VStack(alignment: .leading, spacing: 0) {
+                    header
                     if store.filtersActive { activeFilters }
                 }
                 .background(Theme.background)
@@ -91,78 +84,123 @@ struct BoardScreen: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .trailingBar) {
-            Button {
-                router.quickAddBoardID = boardId
-                router.showQuickAdd = true
-            } label: { Label("New task", systemImage: "plus") }
-        }
-        ToolbarItem(placement: .trailingBar) {
-            Menu {
-                Button {
-                    listName = ""
-                    addingList = true
-                } label: { Label("New list", systemImage: "rectangle.badge.plus") }
-                Divider()
-                Button {
-                    Clipboard.copy(store.webURL)
-                    state.toast = ToastMessage(text: "Link copied", icon: "link")
-                } label: { Label("Copy link", systemImage: "link") }
-                ShareLink(item: store.webURL) { Label("Share", systemImage: "square.and.arrow.up") }
-                Divider()
-                Button { showSettings = true } label: { Label("Board settings", systemImage: "slider.horizontal.3") }
-            } label: {
-                Label("More", systemImage: "ellipsis")
-            }
-            .menuIndicator(.hidden)
-        }
-    }
+    private var compact: Bool { !router.usesSidebar }
 
-    /// Under the title: the view, the filters and search, always in reach.
-    private var controlBar: some View {
-        HStack(spacing: 8) {
-            Menu {
-                Picker("View", selection: Binding(get: { store.view }, set: { switchView($0) })) {
-                    ForEach(BoardViewKind.allCases) { Label($0.label, systemImage: $0.icon).tag($0) }
-                }
-            } label: {
-                pill(icon: store.view.icon, text: store.view.label, chevron: true, on: false)
-            }
-            .plainMenu()
-            .accessibilityLabel("View: \(store.view.label)")
-            filterMenu
-            Spacer(minLength: 0)
-            Button {
-                withAnimation(.snappy) { searching = true }
-                searchFocused = true
-            } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.geist(.subheadline).weight(.semibold))
+    /// The web's board header: tile, title and star; people, Invite, more and New task; the
+    /// visibility chip and description; then the views, search and the quick filters.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
+                BoardTile(id: boardId, icon: store.detail?.icon ?? glance?.icon, colorHex: store.detail?.colorHex ?? glance?.colorHex, size: compact ? 26 : 32)
+                Text(name)
+                    .font(.geist(size: compact ? 22 : 30, weight: .light, relativeTo: .title))
+                    .tracking(compact ? -0.6 : -1.1)
                     .foregroundStyle(Theme.ink)
-                    .frame(width: 36, height: 34)
-                    .background(Theme.card, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Theme.line))
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                Button {
+                    let starred = glance?.starred ?? false
+                    Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
+                } label: {
+                    Image(systemName: glance?.starred == true ? "star.fill" : "star").font(.system(size: 15))
+                        .foregroundStyle(glance?.starred == true ? Theme.yellow : Theme.ink2)
+                        .frame(width: 30, height: 30)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(glance?.starred == true ? "Unstar board" : "Star board")
+                Spacer(minLength: 8)
+                if !compact, let people = store.detail?.people, !people.isEmpty {
+                    AvatarStack(names: people.map(\.name), people: people, size: 26)
+                }
+                if !compact {
+                    Button { showSettings = true } label: {
+                        HStack(spacing: 6) { Image(systemName: "person.badge.plus").font(.system(size: 12)); Text("Invite") }
+                    }
+                    .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
+                }
+                moreMenu
+                Button {
+                    router.quickAddBoardID = boardId
+                    router.showQuickAdd = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus").font(.system(size: 12, weight: .medium))
+                        if !compact { Text("New task") }
+                    }
+                }
+                .buttonStyle(WebButtonStyle(kind: .ink, height: 32))
+                .accessibilityLabel("New task")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Search this board")
+            if let d = store.detail {
+                HStack(spacing: 8) {
+                    WebChipLabel(icon: d.private ? "lock" : "person.2", text: d.private ? "Private" : "Workspace visible",
+                                 tone: d.private ? .of("gray") : .of("green"))
+                    if !d.description.isEmpty {
+                        Text(d.description).font(.geist(size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.ink2).lineLimit(compact ? 2 : 1)
+                    }
+                }
+            }
+            ScrollView(.horizontal) {
+                WebSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
+                             selection: Binding(get: { store.view }, set: { switchView($0) }))
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    searchField
+                    quick("Mine", on: $store.mine)
+                    quick("Due this week", on: $store.dueThisWeek)
+                    quick("Hide done", on: $store.hideDone)
+                    filterMenu
+                }
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
+        .padding(.horizontal, compact ? 16 : 32)
+        .padding(.top, compact ? 4 : 20)
+        .padding(.bottom, 10)
     }
 
-    private func pill(icon: String, text: String, chevron: Bool, on: Bool) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon).font(.geist(.footnote).weight(.semibold))
-            Text(text).font(.geist(.subheadline).weight(.medium))
-            if chevron { Image(systemName: "chevron.down").font(.geist(.caption2).weight(.bold)).opacity(0.6) }
+    private var moreMenu: some View {
+        Menu {
+            Button {
+                listName = ""
+                addingList = true
+            } label: { Label("New list", systemImage: "rectangle.badge.plus") }
+            Divider()
+            Button {
+                Clipboard.copy(store.webURL)
+                state.toast = ToastMessage(text: "Link copied", icon: "link")
+            } label: { Label("Copy link", systemImage: "link") }
+            ShareLink(item: store.webURL) { Label("Share", systemImage: "square.and.arrow.up") }
+            Divider()
+            Button { showSettings = true } label: { Label("Board settings", systemImage: "slider.horizontal.3") }
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 32, height: 32)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
         }
-        .foregroundStyle(on ? Theme.onAction : Theme.ink)
-        .padding(.horizontal, 12)
-        .frame(height: 34)
-        .background(on ? Theme.action : Theme.card, in: Capsule())
-        .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+        .menuIndicator(.hidden)
+        .accessibilityLabel("More")
+    }
+
+    /// The web's quick filter pills (Mine, Due this week, Hide done): outline, ink when on.
+    private func quick(_ title: String, on: Binding<Bool>) -> some View {
+        Button { withAnimation(.snappy) { on.wrappedValue.toggle() } } label: {
+            Text(title)
+                .font(.geist(size: 13, weight: .medium, relativeTo: .footnote))
+                .foregroundStyle(on.wrappedValue ? Theme.onAction : Theme.ink)
+                .padding(.horizontal, 11)
+                .frame(height: 30)
+                .background(on.wrappedValue ? Theme.action : Theme.card, in: Capsule())
+                .overlay(Capsule().strokeBorder(on.wrappedValue ? .clear : Web.border))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on.wrappedValue ? [.isButton, .isSelected] : .isButton)
     }
 
     private var filterMenu: some View {
@@ -200,37 +238,39 @@ struct BoardScreen: View {
                 Button(role: .destructive) { withAnimation(.snappy) { store.clearFilters() } } label: { Label("Clear filters", systemImage: "xmark.circle") }
             }
         } label: {
-            pill(icon: "line.3.horizontal.decrease", text: store.filtersActive ? "Filter · \(store.activeFilterCount)" : "Filter", chevron: false, on: store.filtersActive)
+            HStack(spacing: 6) {
+                Image(systemName: "line.3.horizontal.decrease").font(.system(size: 12))
+                Text(store.filtersActive ? "Filter · \(store.activeFilterCount)" : "Filter")
+            }
+            .font(.geist(size: 13, weight: .medium, relativeTo: .footnote))
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 11)
+            .frame(height: 30)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
         }
-        .plainMenu()
+        .menuIndicator(.hidden)
         .accessibilityValue(store.filtersActive ? "\(store.activeFilterCount) on" : "Off")
     }
 
     private var searchField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Theme.ink3)
-            TextField("Search \(name)", text: $store.search)
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.ink3)
+            TextField("Search this board", text: $store.search)
+                .font(.geist(size: 13, relativeTo: .footnote))
                 .focused($searchFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
             if !store.search.isEmpty {
                 Button { store.search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.ink3) }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Clear search")
             }
-            Button("Cancel") {
-                withAnimation(.snappy) { searching = false }
-                store.search = ""
-            }
-            .font(.geist(.subheadline))
-            .foregroundStyle(Theme.ink2)
         }
-        .padding(.horizontal, 12)
-        .frame(height: 40)
-        .background(Theme.card, in: Capsule())
-        .overlay(Capsule().strokeBorder(Theme.line))
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-        .transition(.move(edge: .top).combined(with: .opacity))
+        .padding(.horizontal, 10)
+        .frame(width: 200, height: 30)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
     }
 
     /// The filters that are on, each removable, so it's clear why tasks are missing.

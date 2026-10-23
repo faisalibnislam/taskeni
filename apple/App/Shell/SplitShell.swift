@@ -149,16 +149,17 @@ struct AccountMenu: View {
 
     var body: some View {
         let me = state.home?.me
+        let profile = AccountStore.shared.me
+        let name = me?.name ?? profile?.name ?? state.linkInfo?.userName ?? "You"
+        let email = me?.email ?? profile?.email ?? ""
         Menu {
-            if let me {
-                Section(me.email.isEmpty ? me.name : "\(me.name) · \(me.email)") {}
-            }
+            Section(email.isEmpty ? name : "\(name) · \(email)") {}
             Button { router.section = .settings } label: { Label("Settings", systemImage: "gearshape") }
             Button { router.section = .members } label: { Label("Members", systemImage: "person.2") }
             Divider()
             Button(role: .destructive) { Task { await state.signOut() } } label: { Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right") }
         } label: {
-            Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 26)
+            Avatar(name: name, color: me?.color ?? profile?.color ?? "peach", image: me?.avatar ?? profile?.avatar, size: 26)
                 .frame(width: 36, height: 36)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))

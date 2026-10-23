@@ -10,6 +10,7 @@ struct TaskDetailView: View {
     @Bindable var state: AppState
     @Environment(\.openWindow) private var openWindow
     @Environment(\.supportsMultipleWindows) private var multipleWindows
+    @Environment(\.horizontalSizeClass) private var hSize
 
     @State private var detail: TaskDetail?
     @State private var board: BoardDetail?
@@ -83,11 +84,18 @@ struct TaskDetailView: View {
 
     private func content(_ d: TaskDetail) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                breadcrumb(d)
-                titleField(d)
-                statusRow(d)
+            VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 6) {
+                    breadcrumb(d)
+                    titleField(d)
+                    if let by = d.createdBy, let at = d.createdAt {
+                        Text("\(by) created this on \(Date(timeIntervalSince1970: at / 1000).formatted(date: .abbreviated, time: .omitted))")
+                            .font(.geist(size: 12, relativeTo: .caption))
+                            .foregroundStyle(Theme.ink3)
+                    }
+                }
                 properties(d)
+                statusRow(d)
                 if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d) }
                 if !d.description.isEmpty || d.canEdit { descriptionCard(d) }
                 ForEach(d.checklists) { checklist($0, d) }
@@ -99,10 +107,12 @@ struct TaskDetailView: View {
                 comments(d)
                 if !d.activity.isEmpty { activity(d) }
             }
-            .padding(.horizontal, 16)
+            .padding(hSize == .regular ? 24 : 16)
+            .webPanel()
+            .padding(.horizontal, hSize == .regular ? 32 : 12)
             .padding(.top, 8)
             .padding(.bottom, 24)
-            .frame(maxWidth: 760)
+            .frame(maxWidth: 820)
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -133,15 +143,16 @@ struct TaskDetailView: View {
             .disabled(!d.canEdit || board == nil)
             Spacer()
         }
-        .font(.geist(.subheadline).weight(.medium))
-        .foregroundStyle(Theme.ink2)
+        .font(.geist(size: 12, relativeTo: .caption))
+        .foregroundStyle(Theme.ink3)
         .buttonStyle(.plain)
     }
 
     private func titleField(_ d: TaskDetail) -> some View {
         TextField("Task title", text: $title, axis: .vertical)
             .textFieldStyle(.plain)
-            .font(.geist(.title2).weight(.semibold))
+            .font(.geist(size: 26, weight: .light, relativeTo: .title2))
+            .tracking(-0.7)
             .foregroundStyle(Theme.ink)
             .focused($titleFocused)
             .submitLabel(.done)
@@ -151,24 +162,29 @@ struct TaskDetailView: View {
             .accessibilityLabel("Title")
     }
 
+    /// The web's action row: Mark complete (ink) or Reopen, and Copy link.
     private func statusRow(_ d: TaskDetail) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Button {
                 Haptics.success()
                 var e = TaskEdit()
                 e.done = .set(!d.done)
                 apply(e, success: d.done ? "Reopened \(d.key)" : "Completed \(d.key)")
             } label: {
-                Label(d.done ? "Done" : "Mark done", systemImage: d.done ? "checkmark.circle.fill" : "circle")
-                    .font(.geist(.subheadline).weight(.semibold))
-                    .padding(.horizontal, 14)
-                    .frame(height: 38)
-                    .background(d.done ? Tone.of("green").bg : Theme.card, in: Capsule())
-                    .overlay(Capsule().strokeBorder(d.done ? .clear : Theme.line))
-                    .foregroundStyle(d.done ? Tone.of("green").fg : Theme.ink)
+                HStack(spacing: 7) {
+                    Image(systemName: d.done ? "arrow.uturn.backward.circle" : "checkmark.circle").font(.system(size: 13))
+                    Text(d.done ? "Reopen" : "Mark complete")
+                }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(WebButtonStyle(kind: d.done ? .outline : .ink))
             .disabled(!d.canEdit || saving)
+            Button {
+                if let url = d.url.flatMap(URL.init(string:)) { Clipboard.copy(url) }
+                state.toast = ToastMessage(text: "Link copied", icon: "link")
+            } label: {
+                HStack(spacing: 6) { Image(systemName: "link").font(.system(size: 12)); Text("Copy link") }
+            }
+            .buttonStyle(WebButtonStyle(kind: .outline))
             if let timer = d.timer, timer.startedAt != nil, !isMine(timer) {
                 Label("\(timerOwner(timer)) is tracking time", systemImage: "timer")
                     .font(.geist(.caption).weight(.semibold))
@@ -202,7 +218,7 @@ struct TaskDetailView: View {
         let estimate = d.estimateMinutes.map { Int($0.rounded()) }
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("Time", systemImage: "timer").font(.geist(.headline)).foregroundStyle(Theme.ink)
+                Label("Time", systemImage: "timer").font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
                 Spacer()
                 Text(TimerStore.format(tracked) + " tracked" + (estimate.map { " of " + TimerStore.format($0) } ?? ""))
                     .font(.geist(.footnote).monospacedDigit())
@@ -233,23 +249,21 @@ struct TaskDetailView: View {
                         .lineLimit(1)
                         .fixedSize()
                         .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .background(started == nil ? Theme.card : Theme.action, in: Capsule())
-                        .overlay(Capsule().strokeBorder(started == nil ? Theme.line : .clear))
+                        .frame(height: 34)
+                        .background(started == nil ? Theme.card : Theme.action, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(started == nil ? Web.border : .clear))
                         .foregroundStyle(started == nil ? Theme.ink : Theme.onAction)
                     }
                     .buttonStyle(.plain)
                     .disabled(timerBusy)
                     .accessibilityLabel(started == nil ? "Start timer" : "Stop timer and log the time")
                     Button("Log time") { durationText = ""; duration = .log }
-                        .font(.geist(.subheadline).weight(.medium))
-                        .buttonStyle(.bordered)
+                        .buttonStyle(WebButtonStyle(kind: .outline, height: 34))
                     Button(estimate == nil ? "Add estimate" : "Estimate \(TimerStore.format(estimate ?? 0))") {
                         durationText = estimate.map(TimerStore.format) ?? ""
                         duration = .estimate
                     }
-                    .font(.geist(.subheadline).weight(.medium))
-                    .buttonStyle(.bordered)
+                    .buttonStyle(WebButtonStyle(kind: .outline, height: 34))
                 }
             }
             if !entries.isEmpty {
@@ -278,8 +292,7 @@ struct TaskDetailView: View {
                 }
             }
         }
-        .padding(16)
-        .card()
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// 0:42, 12:05, 1:03:20.
@@ -344,11 +357,9 @@ struct TaskDetailView: View {
             propertyRow("Due", icon: "calendar", action: { sheet = .due }) {
                 if let due = d.dueDate { DueChip(due: due, time: d.dueTime, today: state.today, done: d.done) } else { placeholder("Add a date") }
             }
-            Divider().overlay(Theme.line)
             propertyRow("Start", icon: "calendar.badge.clock", action: { sheet = .start }) {
                 if let start = d.startDate { Text(DueText.label(start, today: state.today)).foregroundStyle(Theme.ink) } else { placeholder("Add a date") }
             }
-            Divider().overlay(Theme.line)
             Menu {
                     ForEach(Theme.priorities, id: \.value) { p in
                         Button {
@@ -371,7 +382,6 @@ struct TaskDetailView: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("property.priority")
-            Divider().overlay(Theme.line)
             propertyRow("Assignees", icon: "person.2", action: { sheet = .people }) {
                 if d.people.isEmpty { placeholder("Assign") } else {
                     HStack(spacing: 6) {
@@ -380,21 +390,17 @@ struct TaskDetailView: View {
                     }
                 }
             }
-            Divider().overlay(Theme.line)
             propertyRow("Labels", icon: "tag", action: { sheet = .labels }) {
                 if d.labelTags.isEmpty { placeholder("Add labels") } else {
                     HStack(spacing: 4) { ForEach(d.labelTags.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) } }
                 }
             }
             if d.estimateMinutes != nil || d.trackedMinutes > 0 {
-                Divider().overlay(Theme.line)
-                propertyRow("Time", icon: "clock") {
+                    propertyRow("Time", icon: "clock") {
                     Text(timeText(d)).foregroundStyle(Theme.ink)
                 }
             }
         }
-        .padding(.horizontal, 14)
-        .card()
         .disabled(!d.canEdit)
     }
 
@@ -414,16 +420,19 @@ struct TaskDetailView: View {
     }
 
     private func rowContent<V: View>(_ label: String, icon: String, @ViewBuilder value: () -> V) -> some View {
-        HStack {
-            Label(label, systemImage: icon)
-                .font(.geist(.subheadline))
-                .foregroundStyle(Theme.ink2)
-                .frame(width: 120, alignment: .leading)
-            Spacer(minLength: 8)
+        HStack(spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 13)).frame(width: 16)
+                Text(label)
+            }
+            .font(.geist(size: 13, relativeTo: .footnote))
+            .foregroundStyle(Theme.ink2)
+            .frame(width: 110, alignment: .leading)
             value()
-                .font(.geist(.subheadline))
+                .font(.geist(size: 13, relativeTo: .footnote))
+            Spacer(minLength: 0)
         }
-        .frame(minHeight: 48)
+        .frame(minHeight: 36)
         .contentShape(Rectangle())
     }
 
@@ -434,7 +443,7 @@ struct TaskDetailView: View {
     private func descriptionCard(_ d: TaskDetail) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Description").font(.geist(.headline)).foregroundStyle(Theme.ink)
+                Text("Description").font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
                 Spacer()
                 if d.canEdit { Button(d.description.isEmpty ? "Add" : "Edit") { sheet = .description }.font(.geist(.subheadline).weight(.medium)) }
             }
@@ -444,16 +453,14 @@ struct TaskDetailView: View {
                 MarkdownText(d.description)
             }
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
     }
 
     private func checklist(_ c: TaskDetail.Checklist, _ d: TaskDetail) -> some View {
         let done = c.items.filter(\.done).count
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(c.title).font(.geist(.headline)).foregroundStyle(Theme.ink)
+                Text(c.title).font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
                 Spacer()
                 Text("\(done)/\(c.items.count)").font(.geist(.subheadline).monospacedDigit()).foregroundStyle(Theme.ink3)
             }
@@ -480,8 +487,7 @@ struct TaskDetailView: View {
             }
             if d.canEdit { addItemRow(checklist: c.id, d) }
         }
-        .padding(16)
-        .card()
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -509,12 +515,10 @@ struct TaskDetailView: View {
     /// A task without checklists: start one.
     private func newChecklist(_ d: TaskDetail) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Checklist").font(.geist(.headline)).foregroundStyle(Theme.ink)
+            Text("Checklist").font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
             addItemRow(checklist: "", d)
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
     }
 
     private func addItem(to checklist: String?, _ d: TaskDetail) {
@@ -546,7 +550,7 @@ struct TaskDetailView: View {
 
     private func refs(_ title: String, icon: String, _ items: [TaskDetail.Ref]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: icon).font(.geist(.headline)).foregroundStyle(Theme.ink)
+            Label(title, systemImage: icon).font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
             ForEach(items) { r in
                 NavigationLink(value: Route.task(r.key)) {
                     HStack(spacing: 10) {
@@ -562,8 +566,7 @@ struct TaskDetailView: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(16)
-        .card()
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Downloads a file under its own name and shows it in Quick Look (share, save, markup from there).
@@ -588,7 +591,7 @@ struct TaskDetailView: View {
 
     private func files(_ d: TaskDetail) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Files", systemImage: "paperclip").font(.geist(.headline)).foregroundStyle(Theme.ink)
+            Label("Files", systemImage: "paperclip").font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
             ForEach(d.files) { f in
                 Button {
                     if let s = f.url, let url = URL(string: s) { open(url, name: f.name, id: f.id) }
@@ -606,14 +609,13 @@ struct TaskDetailView: View {
                 .disabled(f.url == nil)
             }
         }
-        .padding(16)
-        .card()
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func comments(_ d: TaskDetail) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Comments").font(.geist(.headline)).foregroundStyle(Theme.ink)
+                Text("Comments").font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
                 if !d.comments.isEmpty { Text("\(d.comments.count)").font(.geist(.subheadline)).foregroundStyle(Theme.ink3) }
             }
             if d.comments.isEmpty {
@@ -634,9 +636,7 @@ struct TaskDetailView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
     }
 
     private func activity(_ d: TaskDetail) -> some View {
@@ -657,11 +657,10 @@ struct TaskDetailView: View {
             }
             .padding(.top, 8)
         } label: {
-            Text("History").font(.geist(.headline)).foregroundStyle(Theme.ink)
+            Text("History").font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
         }
         .tint(Theme.ink2)
-        .padding(16)
-        .card()
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func composer(_ d: TaskDetail) -> some View {

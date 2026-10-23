@@ -24,59 +24,65 @@ struct BoardCard: View {
                 .clipped()
                 .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 8) {
+            // The web's TaskCard: labels, the title, priority and due, then the key, counts and people.
+            VStack(alignment: .leading, spacing: 0) {
                 if !labels.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(labels.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) }
                         if labels.count > 3 { Text("+\(labels.count - 3)").font(.geist(.caption2).weight(.medium)).foregroundStyle(Theme.ink3) }
                     }
+                    .padding(.bottom, 8)
                 }
-                HStack(alignment: .top, spacing: 6) {
-                    Text(task.title)
-                        .font(.geist(.subheadline).weight(.medium))
-                        .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
-                        .strikethrough(task.done, color: Theme.ink3)
-                        .lineLimit(4)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if task.priority != "none" { PriorityFlag(priority: task.priority) }
+                Text(task.title)
+                    .font(.geist(size: 13, relativeTo: .subheadline))
+                    .lineSpacing(2)
+                    .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
+                    .strikethrough(task.done, color: Theme.ink3)
+                    .lineLimit(4)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if task.priority != "none" || task.dueDate != nil {
+                    HStack(spacing: 6) {
+                        if task.priority != "none" { PriorityFlag(priority: task.priority) }
+                        if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: store.today, done: task.done) }
+                    }
+                    .padding(.top, 9)
                 }
                 CardMeta(task: task, people: people, today: store.today)
+                    .padding(.top, 10)
             }
             .padding(12)
         }
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line))
-        .shadow(color: .black.opacity(0.04), radius: 2, y: 1)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.line))
+        .shadow(color: .black.opacity(0.05), radius: 1, y: 1)
         .opacity(task.id.hasPrefix("pending-") ? 0.6 : 1)
-        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: 6, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens the task")
     }
 }
 
-/// The small line under a task's title: due, checklist, subtasks, files, then the people.
+/// The bottom line of a card, as on the web: the task key, then checklist, subtasks and files,
+/// then the people.
 struct CardMeta: View {
     let task: BoardTask
     let people: [Person]
     let today: String
 
     var body: some View {
-        let hasMeta = task.dueDate != nil || task.checklistTotal > 0 || task.subtasksTotal > 0 || task.files > 0
-        if hasMeta || !people.isEmpty {
-            HStack(spacing: 10) {
-                if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: today, done: task.done) }
-                if task.checklistTotal > 0 {
-                    meta("checklist", "\(task.checklistDone)/\(task.checklistTotal)", done: task.checklistDone == task.checklistTotal)
-                }
-                if task.subtasksTotal > 0 {
-                    meta("square.stack.3d.up", "\(task.subtasksDone)/\(task.subtasksTotal)", done: task.subtasksDone == task.subtasksTotal)
-                }
-                if task.files > 0 { meta("paperclip", "\(task.files)", done: false) }
-                Spacer(minLength: 0)
-                if !people.isEmpty { AvatarStack(names: people.map(\.name), people: people, size: 22) }
+        HStack(spacing: 10) {
+            Text(task.key).font(.geist(size: 12, relativeTo: .caption).monospacedDigit()).foregroundStyle(Theme.ink3)
+            Spacer(minLength: 0)
+            if task.checklistTotal > 0 {
+                meta("checkmark.circle", "\(task.checklistDone)/\(task.checklistTotal)", done: task.checklistDone == task.checklistTotal)
             }
+            if task.subtasksTotal > 0 {
+                meta("square.stack.3d.up", "\(task.subtasksDone)/\(task.subtasksTotal)", done: task.subtasksDone == task.subtasksTotal)
+            }
+            if task.files > 0 { meta("paperclip", "\(task.files)", done: false) }
+            if !people.isEmpty { AvatarStack(names: people.map(\.name), people: people, size: 22) }
         }
     }
 
