@@ -1,45 +1,18 @@
 import SwiftUI
 import TaskeniKit
 
-/// First run and signed-out state: what Taskeni is, and sign in / create account.
-///
-/// Google and Apple never show the web page: it loads out of sight (`start=google|apple`), hands
-/// over to Google's or Apple's own sheet, and signs in while a native screen shows progress; the
-/// link that follows switches the app to Home. Email opens the web page in a sheet.
+/// First run and signed-out state: what Taskeni is, and every way to sign in, all native
+/// (`SignInFlow`): Apple, Google, email and password. Signing in may ask for the two-step code and
+/// which workspace to open; someone new names their first workspace.
 struct WelcomeView: View {
     @Bindable var state: AppState
-    @State private var auth: AuthMode?
-    /// Google or Apple, running out of sight.
-    @State private var quick: AuthMode?
-    @State private var quickStarted = false
-    @State private var errorText: String?
+    @State private var flow = SignInFlow()
+    @State private var email: EmailMode?
     @Environment(\.horizontalSizeClass) private var hSize
-    private var web: WebController { WebHub.shared.auth }
-    /// The sign-in web view is only made once Google or Apple is tapped: making a WKWebView takes
-    /// a moment, and doing it while the welcome screen first draws left it blank on launch.
-    private var quickPhase: WebController.SignInPhase { quick == nil ? .idle : web.signInPhase }
-    private var quickLoadError: String? { quick == nil ? nil : web.loadError }
 
-    enum AuthMode: String, Identifiable {
-        case signIn, signUp, google, apple
+    enum EmailMode: String, Identifiable {
+        case signIn, signUp
         var id: String { rawValue }
-        /// The web page to open. `start=google` / `start=apple`: the sign-in page starts that sign-in
-        /// straight away (Apple's in the app's own sheet, see `AppleSignIn`).
-        func url(_ server: ServerConfig) -> URL {
-            let page = server.appURL(path: self == .signUp ? "/signup" : "/signin")
-            guard self == .google || self == .apple, var c = URLComponents(url: page, resolvingAgainstBaseURL: false) else { return page }
-            c.queryItems = [URLQueryItem(name: "start", value: rawValue)]
-            return c.url ?? page
-        }
-        var title: String { self == .signUp ? "Create account" : "Sign in" }
-        var placeholder: String {
-            switch self {
-            case .signIn: "Opening sign in…"
-            case .signUp: "Opening sign up…"
-            case .google: "Opening Google…"
-            case .apple: "Opening Sign in with Apple…"
-            }
-        }
     }
 
     var body: some View {
@@ -77,28 +50,40 @@ struct WelcomeView: View {
         // Signing in is always in reach, whatever the screen size.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {
-                Button { startQuick(.apple) } label: {
+                Button {
+                    Haptics.tap()
+                    Task {
+                        #if os(iOS)
+                        await flow.apple()
+                        #else
+                        await flow.oauth("apple")
+                        #endif
+                    }
+                } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "apple.logo").font(.body.weight(.semibold)).accessibilityHidden(true)
                         Text("Continue with Apple")
                     }
                 }
                 .buttonStyle(AppleButtonStyle())
-                Button { startQuick(.google) } label: {
+                Button {
+                    Haptics.tap()
+                    Task { await flow.oauth("google") }
+                } label: {
                     HStack(spacing: 10) {
                         Image("GoogleG").resizable().scaledToFit().frame(width: 18, height: 18).accessibilityHidden(true)
                         Text("Continue with Google")
                     }
                 }
                 .buttonStyle(GoogleButtonStyle())
-                Button { auth = .signIn } label: {
+                Button { email = .signIn } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "envelope").font(.body.weight(.semibold)).accessibilityHidden(true)
                         Text("Continue with email")
                     }
                 }
                 .buttonStyle(SecondaryButtonStyle(fullWidth: true))
-                Button { auth = .signUp } label: {
+                Button { email = .signUp } label: {
                     (Text("New to Taskeni? ").foregroundStyle(Theme.ink2) + Text("Create an account").foregroundStyle(Theme.ink).fontWeight(.semibold))
                         .font(.subheadline)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -108,59 +93,35 @@ struct WelcomeView: View {
             }
             .padding(.horizontal, 24)
             .padding(.top, 14)
+            .padding(.bottom, 12)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
             .background(Theme.background.opacity(0.94).ignoresSafeArea(edges: .bottom))
             .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 0.5) }
+            .disabled(flow.busy)
         }
-        .sheet(item: $auth) { mode in
-            AuthSheet(state: state, mode: mode)
-                .interactiveDismissDisabled(false)
+        .sheet(item: $email) { mode in
+            EmailSignInSheet(flow: flow, startAs: mode)
         }
-        // The sign-in page for Google and Apple, out of sight but in the window (its sheets need one).
-        .background {
-            if quick != nil {
-                WebViewHost(webView: web.webView).frame(width: 2, height: 2).opacity(0.01).allowsHitTesting(false).accessibilityHidden(true)
-            }
+        // Two-step code, choosing or naming the workspace (after Google or Apple, too).
+        .sheet(isPresented: Binding(get: { email == nil && flow.needsMore }, set: { if !$0 { flow.reset() } })) {
+            NavigationStack { SignInNextStep(flow: flow) }
         }
         .overlay {
-            if let quick {
-                SigningInView(provider: quick, finishing: web.signInPhase == .finishing) { endQuick(error: nil) }
+            if let provider = flow.provider {
+                SigningInView(provider: provider, finishing: flow.step == .finishing, onCancel: nil)
                     .transition(.opacity)
+            } else if flow.step == .finishing {
+                SigningInView(provider: nil, finishing: true, onCancel: nil).transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: quick)
-        .onChange(of: quickPhase) { _, phase in
-            guard quick != nil else { return }
-            if phase != .idle { quickStarted = true } else if quickStarted { endQuick(error: web.signInError) }
-        }
-        .onChange(of: quickLoadError) { _, error in
-            if quick != nil, let error { endQuick(error: error) }
-        }
-        .alert("Couldn't sign in", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
+        .animation(.easeInOut(duration: 0.25), value: flow.provider)
+        .alert("Couldn't sign in", isPresented: Binding(get: { email == nil && flow.error != nil }, set: { if !$0 { flow.error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(errorText ?? "")
+            Text(flow.error ?? "")
         }
-    }
-
-    private func startQuick(_ mode: AuthMode) {
-        Haptics.tap()
-        quickStarted = false
-        quick = mode
-        web.signInError = nil
-        web.load(mode.url(state.server))
-        // If neither Google's nor Apple's sheet appears (the page didn't load), don't wait forever.
-        Task {
-            try? await Task.sleep(for: .seconds(20))
-            if quick == mode && !quickStarted { endQuick(error: "Couldn't reach Taskeni. Check your connection and try again.") }
-        }
-    }
-
-    private func endQuick(error: String?) {
-        quick = nil
-        quickStarted = false
-        if let error, !state.isLinked { errorText = error }
+        .onChange(of: state.isLinked) { _, linked in if linked { email = nil } }
     }
 
     private func feature(_ icon: String, tone: String, _ title: String, _ body: String) -> some View {
@@ -180,39 +141,13 @@ struct WelcomeView: View {
     }
 }
 
-/// The web app's sign-in or sign-up page. After signing in, the web app links this device by itself;
-/// the link closes this sheet and the native app takes over.
-struct AuthSheet: View {
-    @Bindable var state: AppState
-    let mode: WelcomeView.AuthMode
-    @Environment(\.dismiss) private var dismiss
-    private var controller: WebController { WebHub.shared.auth }
-
-    var body: some View {
-        NavigationStack {
-            WebContainer(controller: controller, placeholder: mode.placeholder)
-                .ignoresSafeArea(.container, edges: .bottom)
-                .overlay {
-                    // Google or Apple said yes: the page signs in and links out of sight.
-                    if controller.signInPhase == .finishing {
-                        SigningInView(provider: nil, finishing: true, onCancel: nil).transition(.opacity)
-                    }
-                }
-                .animation(.easeInOut(duration: 0.2), value: controller.signInPhase)
-                .navigationTitle(mode.title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .primaryAction) {
-                        Menu {
-                            Button { controller.send(.requestLink) } label: { Label("Connect this device", systemImage: "link") }
-                            Button { controller.reload() } label: { Label("Reload", systemImage: "arrow.clockwise") }
-                        } label: { Label("More", systemImage: "ellipsis") }
-                    }
-                }
+extension SignInFlow {
+    /// A step after signing in that needs the person: the code, or the workspace.
+    var needsMore: Bool {
+        switch step {
+        case .secondStep, .chooseWorkspace, .createWorkspace: return true
+        default: return false
         }
-        .onAppear { controller.load(mode.url(state.server)) }
-        .onChange(of: state.isLinked) { _, linked in if linked { dismiss() } }
     }
 }
 
@@ -259,8 +194,8 @@ struct AppleButtonStyle: ButtonStyle {
 /// Signing in with Google or Apple: shown while their sheet is up (behind it) and while the app
 /// finishes, instead of the web page.
 struct SigningInView: View {
-    /// Google or Apple, or nil for "whichever" (the email sheet's own Google/Apple buttons).
-    let provider: WelcomeView.AuthMode?
+    /// "google" or "apple", or nil once it's only finishing.
+    let provider: String?
     let finishing: Bool
     let onCancel: (() -> Void)?
     @State private var pulse = false
@@ -273,10 +208,10 @@ struct SigningInView: View {
                     .scaleEffect(pulse ? 1.04 : 0.96)
                     .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
                 VStack(spacing: 6) {
-                    Text(finishing ? "Signing you in" : provider == .apple ? "Continuing with Apple" : "Continuing with Google")
+                    Text(finishing ? "Signing you in" : provider == "apple" ? "Continuing with Apple" : "Continuing with Google")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(Theme.ink)
-                    Text(finishing ? "Setting up Taskeni on this \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")…" : "Finish in the window that opens.")
+                    Text(finishing ? "Setting up Taskeni on this \(Platform.deviceKind)…" : "Finish in the window that opens.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.ink2)
                 }
