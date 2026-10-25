@@ -1794,7 +1794,7 @@ export default class TaskeniApp extends React.Component {
     const todayD = T.fromISO(S.demoDate);
 
     return Object.assign(base, {
-      crumb: b.name + ' · ' + (list ? list.name : 'No list'),
+      crumb: this.taskCrumb(t, b.name + ' · ' + (list ? list.name : 'No list')),
       title: t.title,
       editingTitle: !!ui.editingTitle, showTitle: !ui.editingTitle,
       onEditTitle: () => this.setUI({ editingTitle: true, titleDraft: t.title }),
@@ -2061,6 +2061,23 @@ export default class TaskeniApp extends React.Component {
         this.el('DropdownMenu', { key: 'm', align: 'right', width: 232, onSelect: (it) => { if (it.onSelect) it.onSelect(); }, items: this.taskMenu(t), trigger: this.el('IconButton', { icon: 'ellipsis', label: 'Task actions', variant: 'subtle', size: 'sm' }) }),
       ]),
     });
+  }
+
+  // A subtask's header leads with a chip back to its parent, so you can step up without closing.
+  taskCrumb(t, path) {
+    const parent = t.parentId && this.S.tasks[t.parentId];
+    if (!parent || parent.archived) return path;
+    return this.el('span', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, marginBottom: 2 } }, [
+      this.el('button', {
+        key: 'p', type: 'button', className: 'tkho', title: 'Back to ' + parent.key + ': ' + parent.title, onClick: () => this.openTask(parent),
+        style: { display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, maxWidth: '70%', height: 24, padding: '0 8px 0 6px', margin: '0 0 0 -6px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: 'var(--surface-subtle)', cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)' },
+      }, [
+        this.el('Icon', { key: 'i', name: 'arrow-left', size: 13, color: 'var(--text-secondary)' }),
+        this.el('span', { key: 'k', style: { flex: '0 0 auto', color: 'var(--text-tertiary)' } }, parent.key),
+        this.el('span', { key: 't', style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' } }, parent.title || 'Untitled task'),
+      ]),
+      this.el('span', { key: 's', style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, path),
+    ]);
   }
 
   previewVM() {
