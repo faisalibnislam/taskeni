@@ -22,6 +22,9 @@ crons.cron("prune webhook deliveries", "45 3 * * *", internal.webhooks.pruneDeli
 // Billing safety net: re-read paying workspaces' subscriptions from Polar in case a webhook was missed.
 crons.cron("reconcile billing", "15 4 * * *", internal.billing.reconcile, {});
 
+// Workspace audit logs keep a year.
+crons.cron("prune audit log", "55 3 * * *", internal.audit.prune, {});
+
 // The admin email log keeps 90 days.
 crons.cron("prune email log", "50 3 * * *", internal.admin.ops.pruneEmailLog, {});
 

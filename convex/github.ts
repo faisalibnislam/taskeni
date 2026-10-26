@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { requireRole, requireViewer } from "./lib/viewer";
 import { randomToken } from "./lib/random";
+import { audit } from "./lib/audit";
 import { actorFor, applyOps } from "./lib/service";
 import { uid } from "../src/shared/core";
 
@@ -27,6 +28,7 @@ export const connect = mutation({
     for (const r of old) await ctx.db.delete(r._id);
     const secret = randomToken();
     await ctx.db.insert("integrations", { wsId, kind: "github", secret, config: { autoComplete: true }, createdBy: me.userId, createdAt: Date.now() });
+    await audit(ctx, { wsId, actorId: me.userId, action: "github.connected", meta: { replaced: old.length > 0 } });
     // Shown once: paste both into GitHub → Settings → Webhooks.
     return { secret, webhookUrl: `${siteUrl()}/github/webhook?ws=${encodeURIComponent(wsId)}` };
   },
@@ -40,6 +42,7 @@ export const configure = mutation({
     const row = await ctx.db.query("integrations").withIndex("by_ws_and_kind", (q) => q.eq("wsId", wsId).eq("kind", "github")).first();
     if (!row) throw new ConvexError("GitHub isn't connected.");
     await ctx.db.patch(row._id, { config: { ...(row.config as object), autoComplete } });
+    await audit(ctx, { wsId, actorId: me.userId, action: "github.updated", meta: { autoComplete } });
     return null;
   },
 });
@@ -51,6 +54,7 @@ export const disconnect = mutation({
     await requireRole(ctx, wsId, me.userId, ["owner", "admin"]);
     const rows = await ctx.db.query("integrations").withIndex("by_ws_and_kind", (q) => q.eq("wsId", wsId).eq("kind", "github")).take(5);
     for (const r of rows) await ctx.db.delete(r._id);
+    if (rows.length) await audit(ctx, { wsId, actorId: me.userId, action: "github.disconnected" });
     return null;
   },
 });

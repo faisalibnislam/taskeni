@@ -331,16 +331,19 @@ export function SideNav({ sections = [], active, onSelect, brand, footer, collap
           ref={scrollRef}
           data-nav-scroll=""
           style={{
-            flex: '0 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain',
+            // Fills the space between the fixed parts, so its tint runs right up to both edge lines.
+            flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain',
             // Edge to edge so the section hairlines and the scrollbar reach the sidebar's sides.
-            margin: collapsed ? '0 -10px' : '0 -12px', padding: collapsed ? '0 10px' : '2px 12px',
+            margin: collapsed ? '0 -10px' : '0 -12px', padding: collapsed ? '8px 10px' : '8px 12px',
+            // Its edges are fixed lines: they stay put while the list scrolls under them.
+            borderTop: top.length ? '1px solid var(--border-subtle)' : 'none',
+            borderBottom: bottom.length ? '1px solid var(--border-subtle)' : 'none',
           }}
         >
-          {renderSecs(mid, 'scroll', !top.length, !bottom.length)}
+          {renderSecs(mid, 'scroll', true, true)}
         </div>
-      ) : null}
-      <div style={{ flex: '1 1 0', minHeight: 0 }} />
-      {bottom.length ? <div style={{ flex: '0 0 auto' }}>{renderSecs(bottom, 'bottom', false, true)}</div> : null}
+      ) : <div style={{ flex: '1 1 0', minHeight: 0 }} />}
+      {bottom.length ? <div style={{ flex: '0 0 auto', paddingTop: mid.length ? 6 : 0 }}>{renderSecs(bottom, 'bottom', !!mid.length, true)}</div> : null}
       {footer}
       {drag ? (
         <div aria-hidden="true" style={{

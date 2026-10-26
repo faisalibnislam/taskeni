@@ -306,9 +306,7 @@ export default function ScrSettings({ v }) {
                         {(v.set?.myWorkspaces || []).map((w, i0) => (
                           <Fragment key={w != null && typeof w === 'object' && (w.id ?? w.key) != null ? String(w.id ?? w.key) + ':' + i0 : i0}>
                             <div data-ctx={'workspace:' + w.id} style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap", padding: "14px", borderRadius: "6px", background: w.bg, border: `1px solid ${w.border ?? ''}` }}>
-                              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "32px", height: "32px", flex: "0 0 auto", borderRadius: "5px", background: "var(--accent-primary)", color: "var(--tk-on-accent)", font: "var(--weight-medium) 15px/1 var(--font-display)" }}>
-                                {w.initial}
-                              </span>
+                              {w.tile}
                               <span style={{ flex: "1", minWidth: "140px" }}>
                                 <span style={{ display: "block", font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)" }}>
                                   {w.name}

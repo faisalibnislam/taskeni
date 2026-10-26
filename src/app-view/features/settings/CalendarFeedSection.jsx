@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
+import { BrandIcon } from './BrandIcon';
 import { Section, Row, Note, SecretBox } from '../ui';
 import { Actions, Loading, Steps, run, useConfirm } from './shared';
 
@@ -65,7 +66,7 @@ export function CalendarFeedSection({ v }) {
   }
 
   return (
-    <Section title="Calendar feed" description={DESCRIPTION}>
+    <Section icon={<BrandIcon kind="calendar" />} title="Calendar feed" description={DESCRIPTION}>
       {body}
       {confirmDialog}
     </Section>

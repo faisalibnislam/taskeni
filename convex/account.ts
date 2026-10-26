@@ -10,6 +10,7 @@ import { sha256Hex } from "./lib/random";
 import { assertGuestRoom, assertSeatFree } from "./lib/plan";
 import { scheduleSeatSync } from "./lib/billing";
 import { eraseAccount, ownedSharedWorkspaces } from "./lib/accountDeletion";
+import { audit } from "./lib/audit";
 
 /* ───────── two-step verification ───────── */
 
@@ -185,7 +186,7 @@ export const invitationPreview = query({
   },
 });
 
-async function joinWorkspace(ctx: MutationCtx, userId: Id<"users">, inv: { _id: Id<"invitations">; wsId: string; role: string; boardId?: string | null }) {
+async function joinWorkspace(ctx: MutationCtx, userId: Id<"users">, inv: { _id: Id<"invitations">; wsId: string; role: string; boardId?: string | null; invitedBy?: string }) {
   const existing = await roleIn(ctx, inv.wsId, userId);
   const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", inv.wsId)).unique();
   if (!existing) {
@@ -193,6 +194,7 @@ async function joinWorkspace(ctx: MutationCtx, userId: Id<"users">, inv: { _id: 
     if (ws) await assertSeatFree(ctx, ws, role);
     await ctx.db.insert("members", { wsId: inv.wsId, userId, role, joinedAt: Date.now() });
     if (role !== "guest") await scheduleSeatSync(ctx, inv.wsId);
+    await audit(ctx, { wsId: inv.wsId, actorId: userId, action: "member.joined", targetId: userId, meta: { role, invitedBy: inv.invitedBy ?? null } });
   }
   if (inv.boardId) {
     const board = await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", inv.boardId!)).unique();

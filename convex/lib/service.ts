@@ -17,6 +17,7 @@ import { dropEmbedding, dropTaskEmbeddings, markDirty, requeueTask } from "./emb
 import type { Role } from "../../src/shared/core";
 import { cancelBillingForDeletedWorkspace, scheduleSeatSync } from "./billing";
 import { purgeAssistant } from "./assistantThreads";
+import { audit, dropAuditLog } from "./audit";
 
 /*
  * Task service: the one write path for the web app (sync.apply), the MCP server, the REST API,
@@ -191,7 +192,7 @@ async function scheduleReminder(ctx: MutationCtx, taskCid: string) {
 
 /* ───────── per-collection handlers ───────── */
 
-async function applyWorkspace(ctx: MutationCtx, me: Viewer, o: Op) {
+async function applyWorkspace(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
   const ws = await workspaceByCid(ctx, o.id);
   if (o.op === "del") {
     if (!ws) return;
@@ -214,12 +215,17 @@ async function applyWorkspace(ctx: MutationCtx, me: Viewer, o: Op) {
       taskSeq: 0,
     });
     await ctx.db.insert("members", { wsId: o.id, userId: me.userId, role: "owner", joinedAt: Date.now() });
+    await audit(ctx, { wsId: o.id, actorId: me.userId, action: "workspace.created", source, targetId: o.id, targetName: name });
     return;
   }
   const role = await roleIn(ctx, ws.cid, me.userId);
   if (Object.keys(f).length) {
     if (!isManager(role)) throw new ConvexError("Only the workspace owner or an admin can change workspace settings.");
+    const changes = (Object.keys(f) as (keyof typeof ws)[])
+      .filter((k) => (f[k] ?? null) !== (ws[k] ?? null))
+      .map((k) => (k === "avatar" || k === "icon" ? { field: k } : { field: k, from: ws[k] ?? null, to: f[k] ?? null }));
     await ctx.db.patch(ws._id, f as Partial<Doc<"workspaces">>);
+    if (changes.length) await audit(ctx, { wsId: ws.cid, actorId: me.userId, action: "workspace.settings_changed", source, targetId: ws.cid, targetName: ws.name, meta: { changes } });
   }
   // Ownership transfer: only the current owner, and only to an existing member.
   if (o.f && typeof o.f.ownerId === "string" && o.f.ownerId !== ws.ownerId) {
@@ -236,10 +242,11 @@ async function applyWorkspace(ctx: MutationCtx, me: Viewer, o: Op) {
       .withIndex("by_ws_and_user", (q) => q.eq("wsId", ws.cid).eq("userId", me.userId))
       .unique();
     if (mine) await ctx.db.patch(mine._id, { role: "admin" });
+    await audit(ctx, { wsId: ws.cid, actorId: me.userId, action: "workspace.ownership_transferred", source, targetId: next.userId });
   }
 }
 
-async function applyMember(ctx: MutationCtx, me: Viewer, o: Op) {
+async function applyMember(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
   const [wsId, userId] = o.id.split(":");
   const ws = await workspaceByCid(ctx, wsId);
   if (!ws) return;
@@ -255,6 +262,9 @@ async function applyMember(ctx: MutationCtx, me: Viewer, o: Op) {
     if (!self && !isManager(myRole)) throw new ConvexError("Only the workspace owner or an admin can remove people.");
     await ctx.db.delete(row._id);
     if (row.role !== "guest") await scheduleSeatSync(ctx, wsId);
+    await audit(ctx, self
+      ? { wsId, actorId: me.userId, action: "member.left", source, targetId: userId, meta: { role: row.role } }
+      : { wsId, actorId: me.userId, action: "member.removed", source, targetId: userId, meta: { role: row.role } });
     // Their Keni AI chats and their starred boards in this workspace go with them.
     await purgeAssistant(ctx, { wsId, userId: row.userId });
     await dropStars(ctx, row.userId, wsId);
@@ -273,6 +283,7 @@ async function applyMember(ctx: MutationCtx, me: Viewer, o: Op) {
   if (row.role !== role) {
     await ctx.db.patch(row._id, { role });
     if (row.role === "guest" || role === "guest") await scheduleSeatSync(ctx, wsId);
+    await audit(ctx, { wsId, actorId: me.userId, action: "member.role_changed", source, targetId: userId, meta: { from: row.role, to: role } });
   }
 }
 
@@ -303,12 +314,14 @@ async function applyUser(ctx: MutationCtx, me: Viewer, o: Op) {
   await ctx.db.patch(target, allowed as Partial<Doc<"users">>);
 }
 
-async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op) {
+async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
   const board = await boardByCid(ctx, o.id);
   if (o.op === "del") {
     if (!board) return;
     const { role } = await requireBoard(ctx, board.cid, me.userId);
     if (!isManager(role) && board.creatorId !== me.userId) throw new ConvexError("Only the board's creator or an admin can delete it.");
+    const tasks = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((t) => !t.deletedAt).length;
+    await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "board.deleted", source, targetId: board.cid, targetName: board.name, meta: { tasks } });
     await deleteBoardContents(ctx, board.cid);
     // Everyone's star on it goes with it (its category reference goes with the row).
     for (const s of await ctx.db.query("boardStars").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(2000)) await ctx.db.delete(s._id);
@@ -352,6 +365,7 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op) {
       fields: f.fields ?? [],
       createdAt: Date.now(),
     });
+    await audit(ctx, { wsId, actorId: me.userId, action: "board.created", source, targetId: o.id, targetName: (f.name as string) || "Untitled board", meta: { visibility: (f.visibility as string) || "workspace" } });
     return;
   }
   const { role } = await requireBoard(ctx, board.cid, me.userId);
@@ -366,6 +380,23 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op) {
     if (ws) await assertGuestRoom(ctx, ws, f.memberIds as string[]);
   }
   if (Object.keys(f).length) await ctx.db.patch(board._id, f as Partial<Doc<"boards">>);
+  await auditBoardChange(ctx, me, board, f, source);
+}
+
+/** The board changes worth a line in the audit log: name, archive, visibility, who's on a private board. */
+async function auditBoardChange(ctx: MutationCtx, me: Viewer, board: Doc<"boards">, f: Fields, source: string) {
+  const base = { wsId: board.wsId, actorId: me.userId, source, targetId: board.cid };
+  const name = typeof f.name === "string" && f.name ? f.name : board.name;
+  if (typeof f.name === "string" && f.name && f.name !== board.name) await audit(ctx, { ...base, action: "board.renamed", targetName: f.name, meta: { from: board.name, to: f.name } });
+  if ("archived" in f && !!f.archived !== !!board.archived) await audit(ctx, { ...base, action: f.archived ? "board.archived" : "board.restored", targetName: name });
+  if (typeof f.visibility === "string" && f.visibility !== board.visibility) await audit(ctx, { ...base, action: "board.visibility_changed", targetName: name, meta: { from: board.visibility, to: f.visibility } });
+  const visibility = (f.visibility as string) || board.visibility;
+  if (Array.isArray(f.memberIds) && visibility === "private") {
+    const next = f.memberIds as string[];
+    const added = next.filter((id) => !board.memberIds.includes(id));
+    const removed = board.memberIds.filter((id) => !next.includes(id));
+    if (added.length || removed.length) await audit(ctx, { ...base, action: "board.access_changed", targetName: name, meta: { added, removed } });
+  }
 }
 
 async function applyList(ctx: MutationCtx, me: Viewer, o: Op) {
@@ -433,15 +464,16 @@ async function applySeries(ctx: MutationCtx, me: Viewer, o: Op, touched: Set<str
 /** Work starts when a task is outside its board's first list (Reports → cycle time). */
 const startsWork = (board: Doc<"boards">, listId: string) => !!listId && board.listOrder.length > 0 && board.listOrder[0] !== listId;
 
-async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai: Map<string, boolean>) {
+async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai: Map<string, boolean>, source: string) {
   const task = await byCid(ctx, "tasks", o.id);
   const now = Date.now();
   const base = task ? { wsId: task.wsId, boardId: task.boardId, taskId: task.cid, actorId: me.userId, at: now } : null;
   if (o.op === "del") {
     if (!task || task.deletedAt) return;
-    await requireBoard(ctx, task.boardId, me.userId);
+    const { board } = await requireBoard(ctx, task.boardId, me.userId);
     // Deleting moves the task to Trash for 30 days (Settings → Data → Trash); a daily job purges it.
     await ctx.db.patch(task._id, { deletedAt: now, deletedBy: me.userId });
+    await audit(ctx, { wsId: task.wsId, actorId: me.userId, action: "task.trashed", source, targetId: task.cid, targetName: task.title, meta: { key: task.key, board: board.name } });
     await dropTaskEmbeddings(ctx, task.cid);
     ev.push({ ...base!, type: "task.deleted" });
     return;
@@ -677,13 +709,16 @@ async function applyNotification(ctx: MutationCtx, me: Viewer, o: Op) {
   });
 }
 
-async function applyInvitation(ctx: MutationCtx, me: Viewer, o: Op) {
+async function applyInvitation(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
   const inv = await byCid(ctx, "invitations", o.id);
   const wsId = inv ? inv.wsId : str(o.f?.wsId, 200);
   const role = await roleIn(ctx, wsId, me.userId);
   if (!isManager(role)) throw new ConvexError("Only the workspace owner or an admin can manage invitations.");
   if (o.op === "del") {
-    if (inv) await ctx.db.delete(inv._id);
+    if (inv) {
+      await ctx.db.delete(inv._id);
+      if (inv.status === "pending") await audit(ctx, { wsId, actorId: me.userId, action: "invitation.deleted", source, targetId: inv.cid, targetName: inv.email });
+    }
     return;
   }
   const f = pick(o.f, INVITE_FIELDS);
@@ -708,6 +743,8 @@ async function applyInvitation(ctx: MutationCtx, me: Viewer, o: Op) {
       emailStatus: "queued",
     });
     await ctx.scheduler.runAfter(0, internal.emails.sendInvite, { invitationCid: o.id });
+    const board = typeof f.boardId === "string" ? await boardByCid(ctx, f.boardId) : null;
+    await audit(ctx, { wsId, actorId: me.userId, action: "invitation.sent", source, targetId: o.id, targetName: email, meta: { role: inviteRole, board: board?.name ?? null } });
     return;
   }
   const patch: Fields = {};
@@ -724,6 +761,10 @@ async function applyInvitation(ctx: MutationCtx, me: Viewer, o: Op) {
   }
   if (Object.keys(patch).length) await ctx.db.patch(inv._id, patch as Partial<Doc<"invitations">>);
   if (patch.emailStatus === "queued") await ctx.scheduler.runAfter(0, internal.emails.sendInvite, { invitationCid: inv.cid });
+  const base = { wsId, actorId: me.userId, source, targetId: inv.cid, targetName: inv.email };
+  if (patch.role && patch.role !== inv.role) await audit(ctx, { ...base, action: "invitation.role_changed", meta: { from: inv.role, to: patch.role } });
+  if (patch.emailStatus === "queued") await audit(ctx, { ...base, action: "invitation.resent" });
+  else if (patch.status === "revoked" && inv.status !== "revoked") await audit(ctx, { ...base, action: "invitation.revoked" });
 }
 
 /* ───────── sidebar: categories (shared) and stars (personal) ───────── */
@@ -832,8 +873,9 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000);
     for (const r of rows) await ctx.db.delete(r._id);
   }
-  // Everyone's Keni AI chats in this workspace.
+  // Everyone's Keni AI chats in this workspace, and its audit log.
   await purgeAssistant(ctx, { wsId });
+  await dropAuditLog(ctx, wsId);
   // Integration secrets (Slack, GitHub) and the AI usage ledger.
   for (const r of await ctx.db.query("integrations").withIndex("by_ws_and_kind", (q) => q.eq("wsId", wsId)).take(100)) await ctx.db.delete(r._id);
   for (const r of await ctx.db.query("aiUsage").withIndex("by_ws_and_month", (q) => q.eq("wsId", wsId)).take(8000)) await ctx.db.delete(r._id);
@@ -857,19 +899,20 @@ export type Op = { c: string; id: string; op: "put" | "del"; f?: Record<string, 
 export async function applyOps(ctx: MutationCtx, me: Viewer, ops: Op[], opts: { source?: string } = {}) {
   if (ops.length > 2000) throw new ConvexError("Too many changes in one save.");
   const run: Run = { me, events: [], touchedSeries: new Set(), ai: new Map() };
+  const source = opts.source ?? "app";
   for (const o of ops) {
     switch (o.c) {
-      case "workspaces": await applyWorkspace(ctx, me, o); break;
-      case "members": await applyMember(ctx, me, o); break;
+      case "workspaces": await applyWorkspace(ctx, me, o, source); break;
+      case "members": await applyMember(ctx, me, o, source); break;
       case "users": await applyUser(ctx, me, o); break;
-      case "boards": await applyBoard(ctx, me, o); break;
+      case "boards": await applyBoard(ctx, me, o, source); break;
       case "lists": await applyList(ctx, me, o); break;
       case "series": await applySeries(ctx, me, o, run.touchedSeries); break;
-      case "tasks": await applyTask(ctx, me, o, run.events, run.ai); break;
+      case "tasks": await applyTask(ctx, me, o, run.events, run.ai, source); break;
       case "comments": await applyComment(ctx, me, o, run.events, run.ai); break;
       case "activity": await applyActivity(ctx, me, o); break;
       case "notifications": await applyNotification(ctx, me, o); break;
-      case "invitations": await applyInvitation(ctx, me, o); break;
+      case "invitations": await applyInvitation(ctx, me, o, source); break;
       case "categories": await applyCategory(ctx, me, o); break;
       case "stars": await applyStar(ctx, me, o); break;
     }

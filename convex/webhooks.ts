@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import { requireRole, requireViewer } from "./lib/viewer";
 import { randomToken } from "./lib/random";
 import { WEBHOOK_EVENTS } from "./lib/outbox";
+import { audit } from "./lib/audit";
 import type { Id } from "./_generated/dataModel";
 
 /*
@@ -63,6 +64,7 @@ export const create = mutation({
     if (existing.length >= 10) throw new ConvexError("A workspace can have up to 10 webhooks.");
     const secret = "whsec_" + randomToken();
     const id = await ctx.db.insert("webhooks", { wsId, url: url.trim(), secret, events: chosen, active: true, createdBy: me.userId, createdAt: Date.now() });
+    await audit(ctx, { wsId, actorId: me.userId, action: "webhook.created", targetId: id, targetName: url.trim(), meta: { events: chosen } });
     // The signing secret is shown once, now.
     return { id, secret };
   },
@@ -79,6 +81,9 @@ export const update = mutation({
     if (active !== undefined) patch.active = active;
     if (events) patch.events = events.filter((e) => (WEBHOOK_EVENTS as readonly string[]).includes(e));
     await ctx.db.patch(id, patch);
+    const toggled = patch.active !== undefined && patch.active !== h.active;
+    const changedEvents = !!patch.events && patch.events.join() !== h.events.join();
+    if (toggled || changedEvents) await audit(ctx, { wsId: h.wsId, actorId: me.userId, action: "webhook.updated", targetId: id, targetName: h.url, meta: toggled ? { active: patch.active } : { events: patch.events } });
     return null;
   },
 });
@@ -93,6 +98,7 @@ export const remove = mutation({
     const rows = await ctx.db.query("webhookDeliveries").withIndex("by_webhook", (q) => q.eq("webhookId", id)).take(1000);
     for (const r of rows) await ctx.db.delete(r._id);
     await ctx.db.delete(id);
+    await audit(ctx, { wsId: h.wsId, actorId: me.userId, action: "webhook.deleted", targetId: id, targetName: h.url });
     return null;
   },
 });

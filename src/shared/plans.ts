@@ -134,8 +134,7 @@ export const PLANS: Record<PlanId, Plan> = {
     highlights: [
       "Everything in Pro",
       "1,000 Keni AI credits per member a month, pooled",
-      "Audit log (coming soon)",
-      "Single sign-on (coming soon)",
+      "Audit log: who changed people, boards, and integrations",
       "Priority support",
     ],
   },

@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { requireRole, requireViewer } from "./lib/viewer";
 import { randomToken, sha256Hex } from "./lib/random";
 import { limits } from "./lib/limits";
+import { audit } from "./lib/audit";
 
 /*
  * Public REST API v1 with personal access tokens.
@@ -64,6 +65,7 @@ export const createToken = mutation({
       userId: me.userId, wsId, name: name.trim().slice(0, 80) || "API token", hash: await sha256Hex(token),
       prefix: token.slice(0, 9), scope, createdAt: Date.now(),
     });
+    await audit(ctx, { wsId, actorId: me.userId, action: "api_token.created", targetName: name.trim().slice(0, 80) || "API token", meta: { scope } });
     return { token };
   },
 });
@@ -74,6 +76,7 @@ export const revokeToken = mutation({
     const me = await requireViewer(ctx);
     const row = await ctx.db.get(id);
     if (!row || row.userId !== me.userId) return null;
+    if (!row.revokedAt && !row.deviceId) await audit(ctx, { wsId: row.wsId, actorId: me.userId, action: "api_token.revoked", targetName: row.name });
     await ctx.db.patch(id, { revokedAt: Date.now() });
     return null;
   },

@@ -7,6 +7,7 @@ import { requireBoard, requireViewer, workspaceByCid } from "./lib/viewer";
 import { randomToken, sha256Hex } from "./lib/random";
 import { planFor, requireFeature } from "./lib/plan";
 import { limits } from "./lib/limits";
+import { audit } from "./lib/audit";
 
 /*
  * Client share links (Pro and Business): a read-only view of one board at /s/<token>, for people
@@ -64,6 +65,7 @@ export const create = mutation({
       createdAt: now, expiresAt, showPeople, views: 0, revokedAt: null,
     });
     if (expiresAt !== null) await ctx.scheduler.runAt(expiresAt, internal.share.expire, { id });
+    await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "share_link.created", targetId: board.cid, targetName: board.name, meta: { expiresInDays, showPeople } });
     return { id, token };
   },
 });
@@ -73,8 +75,11 @@ export const revoke = mutation({
   handler: async (ctx, { id }) => {
     const link = await ctx.db.get(id);
     if (!link) return null;
-    await requireSharer(ctx, link.boardId);
-    if (!link.revokedAt) await ctx.db.patch(id, { revokedAt: Date.now() });
+    const { me, board } = await requireSharer(ctx, link.boardId);
+    if (!link.revokedAt) {
+      await ctx.db.patch(id, { revokedAt: Date.now() });
+      await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "share_link.revoked", targetId: board.cid, targetName: board.name });
+    }
     return null;
   },
 });

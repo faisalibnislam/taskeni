@@ -195,6 +195,18 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
   }
 }
 
+/* The sidebar's scrolling part (starred, categories, boards) reads as its own area between the
+   fixed top and Workspace: in light mode the sage 20% lighter (#D6DBD7 → #DEE2DF); in dark mode a
+   smaller step up from the panel (#1A1E1C → #212623), so it doesn't glare. */
+:root[data-theme="light"] .tk-sidebar [data-nav-scroll] { background: #DEE2DF; }
+:root[data-theme="dark"] .tk-sidebar [data-nav-scroll] { background: #212623; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .tk-sidebar [data-nav-scroll] { background: #DEE2DF; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tk-sidebar [data-nav-scroll] { background: #212623; }
+}
+
 /* Rows inside white cards (Home lists, board glance, recent boards): halfway between the page and the card. */
 :root { --tk-row: #F7F8F7; }
 :root[data-theme="dark"] { --tk-row: #161A18; }

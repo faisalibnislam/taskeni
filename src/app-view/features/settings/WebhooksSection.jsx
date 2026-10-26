@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
+import { BrandIcon } from './BrandIcon';
 import { Section, Note, SecretBox, Eyebrow, relDate } from '../ui';
 import { Actions, CodeBlock, Loading, Meta, run, useConfirm } from './shared';
 
@@ -15,10 +16,10 @@ export function WebhooksSection({ v, wsId, canManage }) {
   const [adding, setAdding] = useState(false);
 
   if (!canManage) {
-    return <Section title="Webhooks" description={DESCRIPTION}><Note>Ask an owner or admin to set up webhooks.</Note></Section>;
+    return <Section icon={<BrandIcon kind="webhooks" />} title="Webhooks" description={DESCRIPTION}><Note>Ask an owner or admin to set up webhooks.</Note></Section>;
   }
   return (
-    <Section
+    <Section icon={<BrandIcon kind="webhooks" />}
       title="Webhooks"
       description={DESCRIPTION}
       actions={<DS.Button variant="secondary" size="sm" iconLeft="plus" disabled={!data || data.hooks.length >= 10} onClick={() => setAdding(true)}>Add webhook</DS.Button>}

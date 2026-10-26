@@ -8,6 +8,7 @@ import { randomToken, sha256Hex } from "./lib/random";
 import { scopeFor, searchTasks, taskSummary } from "./lib/reads";
 import { appUrl } from "./lib/email";
 import { dropTaskEmbeddings, requeueTask } from "./lib/embed";
+import { audit } from "./lib/audit";
 import { buildCalendar, type CalendarEvent } from "../src/shared/ical";
 import { addDays, canSeeBoardWith, todayInZone, type Role } from "../src/shared/core";
 
@@ -131,6 +132,7 @@ export const restore = mutation({
     const board = s.boards.get(t.boardId)!;
     await ctx.db.patch(t._id, { deletedAt: null, deletedBy: null, ...(list ? {} : { listId: board.listOrder[0] ?? t.listId }) });
     await ctx.db.insert("activity", { cid: "a_" + randomToken().slice(0, 12), wsId: t.wsId, boardId: t.boardId, taskId: t.cid, userId: me.userId, text: "restored this from Trash", at: Date.now() });
+    await audit(ctx, { wsId: t.wsId, actorId: me.userId, action: "task.restored", targetId: t.cid, targetName: t.title, meta: { key: t.key, board: board.name } });
     await requeueTask(ctx, t.wsId, t.cid);
     return null;
   },
@@ -157,6 +159,7 @@ export const deleteForever = mutation({
     const role = await roleIn(ctx, t.wsId, me.userId);
     if (role !== "owner" && role !== "admin" && t.deletedBy !== me.userId) throw new ConvexError("Only an owner, an admin, or the person who deleted it can delete it forever.");
     await purgeTask(ctx, t);
+    await audit(ctx, { wsId: t.wsId, actorId: me.userId, action: "task.deleted_forever", targetId: t.cid, targetName: t.title, meta: { key: t.key } });
     return null;
   },
 });

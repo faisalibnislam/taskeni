@@ -89,8 +89,7 @@ const ROWS: { group: string; rows: Row[] }[] = [
   { group: "Security and support", rows: [
     { label: "Two-step verification", values: () => true },
     { label: "Data export any time", values: () => true },
-    { label: "Audit log", values: (p) => (p.features.auditLog ? "Coming soon" : false) },
-    { label: "Single sign-on", values: (p) => (p.id === "business" ? "Coming soon" : false) },
+    { label: "Audit log", values: (p) => p.features.auditLog },
     { label: "Support", values: (p) => (p.features.prioritySupport ? "Priority email" : "Email") },
   ] },
 ];

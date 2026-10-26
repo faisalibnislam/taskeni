@@ -132,6 +132,25 @@ export default defineSchema({
     githubAutoComplete: v.optional(v.boolean()),
   }).index("by_cid", ["cid"]),
 
+  // Workspace audit log (Settings → Audit log, Business plan): who changed members, roles, boards,
+  // integrations, tokens, and the plan. Written on every plan, read on Business; kept a year.
+  // People are stored by id and named at read time, so an erased account reads "Deleted user".
+  auditLog: defineTable({
+    wsId: v.string(),
+    at: v.number(),
+    actorId: v.optional(v.union(v.id("users"), v.null())), // null = Taskeni itself (billing, the operator)
+    action: v.string(), // see AUDIT_ACTIONS in src/shared/audit.ts
+    area: v.string(), // members | workspace | boards | tasks | integrations | billing
+    source: v.optional(v.string()), // app | api | mcp | slack | github | form | email | billing | operator
+    targetId: v.optional(v.string()),
+    targetName: v.optional(v.string()), // a snapshot for things that can be deleted (boards, tokens, …)
+    meta: v.optional(v.any()), // small details, e.g. { from: "member", to: "admin" }
+  })
+    .index("by_ws_and_at", ["wsId", "at"])
+    .index("by_ws_and_area_and_at", ["wsId", "area", "at"])
+    .index("by_ws_and_actorId_and_at", ["wsId", "actorId", "at"])
+    .index("by_at", ["at"]),
+
   /* ───────── admin panel (convex/admin/*) ───────── */
 
   // Every admin action, newest first. Kept forever; never shown outside the admin panel.

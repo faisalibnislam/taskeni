@@ -7,6 +7,7 @@ import { randomToken } from "./lib/random";
 import { appUrl } from "./lib/email";
 import { actorFor, applyOps } from "./lib/service";
 import { SLACK_EVENTS } from "./lib/outbox";
+import { audit } from "./lib/audit";
 import { canSeeBoardWith, fmtShort, uid, type Role } from "../src/shared/core";
 
 /*
@@ -70,6 +71,7 @@ export const configure = mutation({
     await ctx.db.patch(row._id, {
       config: { ...cfg, events: events.filter((e) => (SLACK_EVENTS as readonly string[]).includes(e)), boardIds, defaultBoardId },
     });
+    await audit(ctx, { wsId, actorId: me.userId, action: "slack.updated" });
     return null;
   },
 });
@@ -81,6 +83,7 @@ export const disconnect = mutation({
     await requireRole(ctx, wsId, me.userId, ["owner", "admin"]);
     const rows = await ctx.db.query("integrations").withIndex("by_ws_and_kind", (q) => q.eq("wsId", wsId).eq("kind", "slack")).take(5);
     for (const r of rows) await ctx.db.delete(r._id);
+    if (rows.length) await audit(ctx, { wsId, actorId: me.userId, action: "slack.disconnected" });
     return null;
   },
 });
@@ -109,6 +112,8 @@ export const saveInstall = internalMutation({
     const old = await ctx.db.query("integrations").withIndex("by_ws_and_kind", (q) => q.eq("wsId", a.wsId).eq("kind", "slack")).take(5);
     for (const r of old) await ctx.db.delete(r._id);
     await ctx.db.insert("integrations", { wsId: a.wsId, kind: "slack", secret: a.secret, config: a.config, createdBy: a.userId, createdAt: Date.now(), externalId: a.teamId });
+    const team = a.config && typeof a.config === "object" ? (a.config as { teamName?: unknown }).teamName : null;
+    await audit(ctx, { wsId: a.wsId, actorId: a.userId, action: "slack.connected", targetName: typeof team === "string" ? team : null });
     return null;
   },
 });

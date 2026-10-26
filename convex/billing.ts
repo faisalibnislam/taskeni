@@ -3,6 +3,7 @@ import { action, env, httpAction, internalAction, internalMutation, internalQuer
 import { internal } from "./_generated/api";
 import { requireRole, requireViewer, workspaceByCid } from "./lib/viewer";
 import { seatCount } from "./lib/plan";
+import { audit } from "./lib/audit";
 import { planOf, type BillingInterval } from "../src/shared/plans";
 import { currentOf, PAID_STATUSES, polar, PolarError, snapshotOf, verifyWebhook, type SubscriptionSnapshot } from "./lib/polar";
 import { getFlags } from "./lib/settings";
@@ -324,7 +325,9 @@ export const applySubscription = internalMutation({
       pendingProductId: snap.pendingProductId ?? undefined,
       modifiedAt: snap.modifiedAt,
     };
-    await ctx.db.patch(ws._id, { billing, plan: paid && p ? p.plan : undefined });
+    const nextPlan = paid && p ? p.plan : undefined;
+    await ctx.db.patch(ws._id, { billing, plan: nextPlan });
+    if ((ws.plan ?? "free") !== (nextPlan ?? "free")) await audit(ctx, { wsId, actorId: null, action: "plan.changed", source: "billing", meta: { from: ws.plan ?? "free", to: nextPlan ?? "free" } });
     // Seats drifted (members changed while a checkout was open, or a sync failed): fix them.
     if (paid && snap.seats !== null && snap.seats !== Math.max(1, await seatCount(ctx, wsId)) && !(b.seatSyncAt && b.seatSyncAt > Date.now())) {
       const at = Date.now() + 5_000;

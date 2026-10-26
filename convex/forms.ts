@@ -10,6 +10,7 @@ import { actorFor, applyOps, type Op } from "./lib/service";
 import { sendEmail } from "./lib/email";
 import { formDoneEmail, formReceiptEmail } from "./lib/emailTemplates";
 import { uid } from "../src/shared/core";
+import { audit } from "./lib/audit";
 
 /*
  * Request forms: a public, shareable page per board (/f/<token>) that files a task.
@@ -59,12 +60,15 @@ export const save = mutation({
     const fieldIds = a.fieldIds.filter((id) => fields.some((f) => f.id === id));
     const existing = await ctx.db.query("forms").withIndex("by_board", (q) => q.eq("boardId", a.boardId)).first();
     const doc = { enabled: a.enabled, title: a.title.trim().slice(0, 120) || `Request for ${board.name}`, intro: a.intro.slice(0, 2000), listId: a.listId, fieldIds };
+    const base = { wsId: board.wsId, actorId: me.userId, targetId: board.cid, targetName: board.name };
     if (existing) {
       await ctx.db.patch(existing._id, doc);
+      if (existing.enabled !== a.enabled) await audit(ctx, { ...base, action: a.enabled ? "form.enabled" : "form.disabled" });
       return { token: existing.token };
     }
     const token = randomToken();
     await ctx.db.insert("forms", { ...doc, wsId: board.wsId, boardId: board.cid, token, createdBy: me.userId });
+    await audit(ctx, { ...base, action: "form.created", meta: { enabled: a.enabled } });
     return { token };
   },
 });
@@ -74,11 +78,12 @@ export const rotate = mutation({
   args: { boardId: v.string() },
   handler: async (ctx, { boardId }) => {
     const me = await requireViewer(ctx);
-    await requireBoard(ctx, boardId, me.userId);
+    const { board } = await requireBoard(ctx, boardId, me.userId);
     const f = await ctx.db.query("forms").withIndex("by_board", (q) => q.eq("boardId", boardId)).first();
     if (!f) return null;
     const token = randomToken();
     await ctx.db.patch(f._id, { token, createdBy: me.userId });
+    await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "form.link_rotated", targetId: board.cid, targetName: board.name });
     return { token };
   },
 });

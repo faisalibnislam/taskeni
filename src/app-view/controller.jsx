@@ -2778,7 +2778,7 @@ export default class TaskeniApp extends React.Component {
     const tfaOn = !!(acctMe.tfa && acctMe.tfa.enabled);
     return {
       tab, isAccount: tab === 'account', isWorkspace: tab === 'workspace', isNotifications: tab === 'notifications', isData: tab === 'data', isWorkspaces: tab === 'workspaces',
-      tabs: [{ value: 'account', label: 'Account' }, { value: 'workspace', label: 'This workspace' }, { value: 'billing', label: 'Plan & billing' }, { value: 'workspaces', label: 'All workspaces', count: Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).length }, { value: 'notifications', label: 'Notifications' }, { value: 'data', label: 'Data' }, { value: 'integrations', label: 'Integrations' }, { value: 'developers', label: 'API and agents' }],
+      tabs: [{ value: 'account', label: 'Account', icon: 'user' }, { value: 'workspace', label: 'This workspace', icon: 'settings' }, { value: 'billing', label: 'Plan & billing', icon: 'star' }, { value: 'workspaces', label: 'All workspaces', icon: 'layout-grid', count: Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).length }, { value: 'notifications', label: 'Notifications', icon: 'bell' }, { value: 'data', label: 'Data', icon: 'folder' }, { value: 'integrations', label: 'Integrations', icon: 'link' }, { value: 'developers', label: 'API and agents', icon: 'zap' }].concat(myRole === 'owner' || myRole === 'admin' ? [{ value: 'audit', label: 'Audit log', icon: 'eye' }] : []),
       onTab: (v) => this.go('/settings/' + v),
       tabProps: { style: { margin: '22px 0 20px' } },
       subtitle: 'Your profile, workspaces, notifications, data, and connected apps.',

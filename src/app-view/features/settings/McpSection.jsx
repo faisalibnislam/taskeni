@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAction, useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
+import { BrandIcon } from './BrandIcon';
 import { Section, Row, Note, SecretBox, Eyebrow, relDate } from '../ui';
 import { CodeBlock, Loading, Meta, Steps, run, useConfirm } from './shared';
 
@@ -12,10 +13,13 @@ const SCOPE_CHOICES = [
 ];
 const scopeLabel = (s) => (s === 'tasks:read' ? 'read' : s === 'tasks:write' ? 'write' : s);
 
-function Guide({ title, children }) {
+function Guide({ title, icon, children }) {
   return (
     <div style={{ padding: '12px 0', borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-      <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>{title}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>
+        {icon ? <BrandIcon kind={icon} size={22} /> : null}
+        {title}
+      </div>
       {children}
     </div>
   );
@@ -28,6 +32,7 @@ export function McpSection({ v, site }) {
   return (
     <Section
       title="Agents (MCP)"
+      icon={<BrandIcon kind="agents" />}
       description="Let Claude, ChatGPT, Cursor, or Claude Code read and update your tasks. Agents act as you, see only what you can see, and can’t delete anything."
       actions={<DS.Button variant="secondary" size="sm" iconLeft="plus" onClick={() => setCreating(true)}>Create agent API key</DS.Button>}
     >
@@ -36,17 +41,17 @@ export function McpSection({ v, site }) {
         <Meta style={{ marginTop: '6px' }}>When an agent connects, Taskeni asks you to approve it and choose read or read & write access.</Meta>
       </div>
       <div style={{ marginTop: '12px' }}>
-        <Guide title="Claude">
+        <Guide title="Claude" icon="claude">
           <Steps items={['Open Settings → Connectors → Add custom connector.', 'Name it Taskeni and paste the server URL.', 'Connect, then approve it in Taskeni.']} />
         </Guide>
-        <Guide title="ChatGPT">
+        <Guide title="ChatGPT" icon="chatgpt">
           <Steps items={['Turn on developer mode in ChatGPT’s settings.', 'Create a connector and paste the server URL.', 'ChatGPT opens Taskeni so you can approve it.']} />
         </Guide>
-        <Guide title="Claude Code">
+        <Guide title="Claude Code" icon="claudeCode">
           <CodeBlock v={v} code={`claude mcp add --transport http taskeni ${url}`} />
           <Meta>Run /mcp in Claude Code to sign in through your browser, or use an agent API key with the header shown when you create one.</Meta>
         </Guide>
-        <Guide title="Cursor">
+        <Guide title="Cursor" icon="cursor">
           <CodeBlock v={v} label="Add to .cursor/mcp.json" code={cursor} />
         </Guide>
       </div>

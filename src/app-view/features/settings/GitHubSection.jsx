@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
+import { BrandIcon } from './BrandIcon';
 import { Section, Row, Note, SecretBox, relDate } from '../ui';
 import { Actions, Loading, Steps, run, useConfirm } from './shared';
 
@@ -37,7 +38,7 @@ export function GitHubSection({ v, wsId, canManage, status }) {
   const [busy, setBusy] = useState(false);
   const [ask, confirmDialog] = useConfirm();
 
-  if (status === undefined) return <Section title="GitHub" description={DESCRIPTION}><Loading /></Section>;
+  if (status === undefined) return <Section icon={<BrandIcon kind="github" />} title="GitHub" description={DESCRIPTION}><Loading /></Section>;
 
   const doConnect = async () => {
     setBusy(true);
@@ -48,11 +49,11 @@ export function GitHubSection({ v, wsId, canManage, status }) {
 
   const gh = status.github;
   if (setup) {
-    return <Section title="GitHub" description={DESCRIPTION}><WebhookSetup v={v} setup={setup} onDone={() => setSetup(null)} /></Section>;
+    return <Section icon={<BrandIcon kind="github" />} title="GitHub" description={DESCRIPTION}><WebhookSetup v={v} setup={setup} onDone={() => setSetup(null)} /></Section>;
   }
   if (!gh) {
     return (
-      <Section
+      <Section icon={<BrandIcon kind="github" />}
         title="GitHub"
         description={DESCRIPTION}
         actions={canManage ? <DS.Button variant="primary" size="sm" loading={busy} onClick={doConnect}>Connect GitHub</DS.Button> : null}
@@ -76,7 +77,7 @@ export function GitHubSection({ v, wsId, canManage, status }) {
   });
 
   return (
-    <Section
+    <Section icon={<BrandIcon kind="github" />}
       title="GitHub"
       description={DESCRIPTION}
       actions={canManage ? (

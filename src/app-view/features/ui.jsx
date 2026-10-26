@@ -4,13 +4,16 @@
  */
 import { DS } from '@/ds';
 
-export function Section({ title, description, actions, children, id }) {
+export function Section({ title, description, actions, children, id, icon }) {
   return (
     <section id={id} style={{ padding: '22px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-          <h2 style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', margin: 0 }}>{title}</h2>
-          {description ? <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0', textWrap: 'pretty' }}>{description}</p> : null}
+        <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+          {icon || null}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h2 style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', margin: icon ? '1px 0 0' : 0 }}>{title}</h2>
+            {description ? <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0', textWrap: 'pretty' }}>{description}</p> : null}
+          </div>
         </div>
         {actions ? <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>{actions}</div> : null}
       </div>

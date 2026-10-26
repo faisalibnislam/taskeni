@@ -8,6 +8,7 @@ import { insertNotification } from "./lib/notify";
 import { settledAtOf } from "./lib/settled";
 import { markDirty } from "./lib/embed";
 import { planFor, requireFeature } from "./lib/plan";
+import { audit } from "./lib/audit";
 import { addDays, PRIORITIES, todayInZone, uid } from "../src/shared/core";
 
 /* ───────── rules: list, save, delete (anyone on the board except guests) ───────── */
@@ -103,6 +104,7 @@ export const save = mutation({
       const row = await ctx.db.query("automations").withIndex("by_cid", (q) => q.eq("cid", args.id!)).unique();
       if (!row || row.boardId !== args.boardId) throw new ConvexError("That rule no longer exists.");
       await ctx.db.patch(row._id, { name, enabled: args.enabled, trigger, actions, lastError: null });
+      await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "automation.updated", targetId: board.cid, targetName: board.name, meta: { rule: name } });
       return { id: row.cid };
     }
     const existing = await ctx.db.query("automations").withIndex("by_board", (q) => q.eq("boardId", args.boardId)).take(51);
@@ -112,6 +114,7 @@ export const save = mutation({
       cid, wsId: board.wsId, boardId: board.cid, name, enabled: args.enabled, trigger, actions,
       createdBy: me.userId, createdAt: Date.now(), runs: 0, lastError: null,
     });
+    await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "automation.created", targetId: board.cid, targetName: board.name, meta: { rule: name } });
     return { id: cid };
   },
 });
@@ -125,6 +128,7 @@ export const setEnabled = mutation({
     const { board } = await boardContext(ctx, row.boardId, me.userId);
     if (enabled) requireFeature(await workspaceByCid(ctx, board.wsId), "automations");
     await ctx.db.patch(row._id, { enabled });
+    if (row.enabled !== enabled) await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: enabled ? "automation.enabled" : "automation.disabled", targetId: board.cid, targetName: board.name, meta: { rule: row.name } });
     return null;
   },
 });
@@ -135,8 +139,9 @@ export const remove = mutation({
     const me = await requireViewer(ctx);
     const row = await ctx.db.query("automations").withIndex("by_cid", (q) => q.eq("cid", id)).unique();
     if (!row) return null;
-    await boardContext(ctx, row.boardId, me.userId);
+    const { board } = await boardContext(ctx, row.boardId, me.userId);
     await ctx.db.delete(row._id);
+    await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "automation.deleted", targetId: board.cid, targetName: board.name, meta: { rule: row.name } });
     return null;
   },
 });

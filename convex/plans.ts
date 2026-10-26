@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { PLANS, type PlanId } from "../src/shared/plans";
+import { audit } from "./lib/audit";
 
 /*
  * Operator commands (run from a terminal with the deployment's key). Paying workspaces get their
@@ -17,6 +18,7 @@ export const setPlan = internalMutation({
     const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", wsId)).unique();
     if (!ws) throw new ConvexError("No workspace with that id.");
     await ctx.db.patch(ws._id, { plan: plan as PlanId });
+    if ((ws.plan ?? "free") !== plan) await audit(ctx, { wsId, actorId: null, action: "plan.changed", source: "operator", meta: { from: ws.plan ?? "free", to: plan } });
     return { workspace: ws.name, plan };
   },
 });

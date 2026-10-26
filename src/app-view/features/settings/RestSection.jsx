@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
+import { BrandIcon } from './BrandIcon';
 import { Section, Row, SecretBox, Eyebrow, relDate } from '../ui';
 import { CodeBlock, Loading, Meta, run, useConfirm, useWs } from './shared';
 
@@ -26,7 +27,7 @@ export function RestSection({ v, site }) {
   const base = site + '/api/v1';
   const [creating, setCreating] = useState(false);
   return (
-    <Section
+    <Section icon={<BrandIcon kind="rest" />}
       title="REST API"
       description="Personal tokens for scripts and other tools. A token works in one workspace, acts as you, and follows the same permissions as the app."
       actions={<DS.Button variant="secondary" size="sm" iconLeft="plus" onClick={() => setCreating(true)}>Create token</DS.Button>}

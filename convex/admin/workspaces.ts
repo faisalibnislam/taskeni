@@ -4,6 +4,7 @@ import { mutation, query, type QueryCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { audit, requireAdmin } from "../lib/admin";
+import { audit as workspaceAudit } from "../lib/audit";
 import { aiBudget } from "../lib/plan";
 import { PAID_STATUSES } from "../lib/polar";
 import { deleteWorkspace } from "../lib/service";
@@ -159,6 +160,7 @@ export const setPlan = mutation({
     const before = planOf(ws.plan);
     if (before.id === plan) return null;
     await ctx.db.patch(ws._id, { plan: plan === "free" ? undefined : plan });
+    await workspaceAudit(ctx, { wsId: ws.cid, actorId: null, action: "plan.changed", source: "operator", meta: { from: before.id, to: plan } });
     await audit(ctx, admin, "workspace.plan", ws.cid, `${ws.name}: ${before.name} → ${PLANS[plan].name}${plan === "free" ? "" : " (complimentary)"}`);
     return null;
   },

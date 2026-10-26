@@ -40,7 +40,7 @@ status, dates, assignee, labels, priority, description). Workspace export is JSO
 | Guests | 3 per board | Unlimited | Unlimited |
 | AI credits | 100 per workspace per month (a trial) | 300 per member per month, pooled | 1,000 per member per month, pooled |
 | Automations, reports, client share links | — | Yes | Yes |
-| Audit log, single sign-on | — | — | Coming soon |
+| Audit log (Settings → Audit log, kept a year) | — | — | Yes |
 | Priority support | — | — | Yes |
 
 Everything else (all views, unlimited boards and tasks, subtasks, dependencies, time tracking,

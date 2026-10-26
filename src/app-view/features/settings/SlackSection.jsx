@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
+import { BrandIcon } from './BrandIcon';
 import { Section, Row, Note, Eyebrow, relDate } from '../ui';
 import { Actions, Loading, Meta, run, useConfirm } from './shared';
 
@@ -25,10 +26,10 @@ export function SlackSection({ v, wsId, canManage, status }) {
   const [ask, confirmDialog] = useConfirm();
 
   const description = 'Post task updates to a Slack channel, unfurl task links, and turn a message into a task with the “Create task in Taskeni” shortcut.';
-  if (status === undefined) return <Section title="Slack" description={description}><Loading /></Section>;
+  if (status === undefined) return <Section icon={<BrandIcon kind="slack" />} title="Slack" description={description}><Loading /></Section>;
   if (!status.slackAvailable) {
     return (
-      <Section title="Slack" description={description}>
+      <Section icon={<BrandIcon kind="slack" />} title="Slack" description={description}>
         <Note>The Slack app isn’t configured on this server yet. See README → Slack app.</Note>
       </Section>
     );
@@ -44,7 +45,7 @@ export function SlackSection({ v, wsId, canManage, status }) {
   const slack = status.slack;
   if (!slack) {
     return (
-      <Section
+      <Section icon={<BrandIcon kind="slack" />}
         title="Slack"
         description={description}
         actions={canManage ? <DS.Button variant="primary" size="sm" loading={busy} onClick={connect}>Connect Slack</DS.Button> : null}
@@ -62,7 +63,7 @@ export function SlackSection({ v, wsId, canManage, status }) {
   });
 
   return (
-    <Section
+    <Section icon={<BrandIcon kind="slack" />}
       title="Slack"
       description={description}
       actions={canManage ? <DS.Button variant="destructive-subtle" size="sm" onClick={confirmDisconnect}>Disconnect</DS.Button> : null}

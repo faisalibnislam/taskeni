@@ -27,8 +27,8 @@ Taskeni has three plans: Free, Pro, and Business. Pro comes with a 14-day free t
 
 - Everything in Pro.
 - 1,000 Keni AI credits per member each month, pooled.
+- The audit log: who changed people, roles, boards, sharing, integrations, API tokens, and the plan, kept for a year (Settings → Audit log, owners and admins).
 - Priority support.
-- Audit log and single sign-on, both coming soon.
 
 ## On every plan
 

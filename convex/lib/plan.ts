@@ -1,7 +1,7 @@
 import { ConvexError } from "convex/values";
 import type { QueryCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
-import { monthlyCredits, planOf, type Plan } from "../../src/shared/plans";
+import { monthlyCredits, planOf, PLAN_ORDER, PLANS, type Plan } from "../../src/shared/plans";
 
 /*
  * What a workspace's plan allows (src/shared/plans.ts). `plan` follows the workspace's Polar
@@ -33,7 +33,11 @@ const FEATURE_NAMES: Record<PlanFeature, string> = {
 
 export function requireFeature(ws: Pick<Doc<"workspaces">, "plan"> | null | undefined, feature: PlanFeature) {
   const plan = planFor(ws);
-  if (!plan.features[feature]) throw new ConvexError(`${FEATURE_NAMES[feature]} ${feature === "automations" || feature === "reports" ? "are" : "is"} part of the Pro plan. This workspace is on ${plan.name}; an owner or admin can upgrade in Settings → Plan & billing.`);
+  if (!plan.features[feature]) {
+    // Named after the cheapest plan that has it (Pro for most features, Business for the audit log).
+    const from = PLAN_ORDER.map((id) => PLANS[id]).find((p) => p.features[feature]);
+    throw new ConvexError(`${FEATURE_NAMES[feature]} ${feature === "automations" || feature === "reports" ? "are" : "is"} part of the ${from ? from.name : "Pro"} plan. This workspace is on ${plan.name}; an owner or admin can upgrade in Settings → Plan & billing.`);
+  }
   return plan;
 }
 
