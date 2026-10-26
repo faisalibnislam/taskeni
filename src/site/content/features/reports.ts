@@ -67,7 +67,7 @@ const page: FeaturePage = {
     },
     {
       q: "Can I export the data?",
-      a: "Yes. Download any chart as CSV. For task-level data, Settings → Data → **Export CSV** exports every task, on every plan.",
+      a: "Yes. Download any chart as CSV. For task-level data, Settings → Data & Trash → **Export CSV** exports every task, on every plan.",
     },
   ],
 };

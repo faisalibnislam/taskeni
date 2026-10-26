@@ -144,7 +144,7 @@ export function trash(app, ids) {
   }
   const open = openTaskId(app);
   if (open && ids.includes(open)) { const b = ts[0] && ts[0].boardId; if (b) app.go('/b/' + b); else app.setUI({ openTaskId: null }); }
-  finish(app, ts.length > 1 ? ts.length + ' tasks moved to Trash' : 'Moved to Trash', [], 'Restore any time in Settings → Data → Trash for 30 days.');
+  finish(app, ts.length > 1 ? ts.length + ' tasks moved to Trash' : 'Moved to Trash', [], 'Restore any time in Settings → Data & Trash → Trash for 30 days.');
 }
 
 /** Moves tasks to another board's list. Comments, files, history, and the task key stay. */

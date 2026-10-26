@@ -6,7 +6,7 @@ order: 5
 
 The calendar feed puts your assigned tasks next to your meetings, in the calendar app you already use.
 
-1. Go to **Settings → Notifications** and scroll to **Calendar feed**.
+1. Go to **Settings → Integrations → Calendar feed**.
 2. Click **Create calendar link**.
 3. Copy the link now. It's only shown once.
 4. Add it to your calendar app:

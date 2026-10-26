@@ -1,4 +1,4 @@
-/* Settings → This workspace (appended): Keni AI and email-to-task. */
+/* Settings → Keni AI, and the email-to-task note on Integrations (used by SettingsPage.jsx). */
 import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
@@ -9,7 +9,7 @@ import { Loading, Meta, run, useWs } from './shared';
 const fmt = (n) => Math.round(n).toLocaleString();
 const startOfMinute = () => Math.floor(Date.now() / 60e3) * 60e3;
 
-function AiSection({ v }) {
+export function AiSection({ v }) {
   const { wsId } = useWs(v);
   const [now] = useState(startOfMinute);
   const status = useQuery(api.ai.status, wsId ? { wsId, now } : 'skip');
@@ -50,19 +50,10 @@ function AiSection({ v }) {
   );
 }
 
-function EmailToTaskSection() {
+export function EmailToTaskSection() {
   return (
     <Section title="Email to task" description="Forward an email to a board and it becomes a task: the subject is the title, the message the description, and attachments come along.">
       <Note>Each board can have its own private address. Set it from the board’s menu. Only members who can see the board can send to it.</Note>
     </Section>
-  );
-}
-
-export function WorkspaceExtras({ v }) {
-  return (
-    <>
-      <AiSection v={v} />
-      <EmailToTaskSection />
-    </>
   );
 }

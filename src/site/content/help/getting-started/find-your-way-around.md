@@ -38,4 +38,4 @@ Click the workspace name at the top of the sidebar to switch workspaces or creat
 - On a phone, the main sections move to a bar at the bottom of the screen.
 - Right-click anything (a task, list, board, comment, file, notification, or empty space) for its actions. On a phone, press and hold. With several tasks selected, the menu acts on all of them.
 - `⌘K` (`Ctrl+K` on Windows) opens the command palette, which searches and runs actions. See [Keyboard shortcuts](/help/getting-started/keyboard-shortcuts).
-- You can choose which screen Taskeni opens on in **Settings → Account → Working preferences → Open Taskeni on**.
+- You can choose which screen Taskeni opens on in **Settings → Preferences → Open Taskeni on**.

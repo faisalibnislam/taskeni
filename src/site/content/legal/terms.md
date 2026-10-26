@@ -105,8 +105,8 @@ Those services are run by other companies under their own terms and privacy poli
 
 ## 9. Ending your use, and your data
 
-- You can stop using Taskeni at any time. You can export a workspace as JSON from Settings → Data, and download your personal data from Settings → Account.
-- You can delete your account from Settings → Account. This removes your sign-in and takes you off every workspace and board. Comments you wrote in workspaces with other members stay there, credited to "Deleted user". Workspaces where you're the only member are deleted with your account. If you own a workspace that has other members, make someone else the owner first.
+- You can stop using Taskeni at any time. You can export a workspace as JSON from Settings → Data & Trash, and download your personal data from Settings → Your account.
+- You can delete your account from Settings → Your account. This removes your sign-in and takes you off every workspace and board. Comments you wrote in workspaces with other members stay there, credited to "Deleted user". Workspaces where you're the only member are deleted with your account. If you own a workspace that has other members, make someone else the owner first.
 - A workspace owner can delete the workspace, which deletes its boards, tasks, and comments.
 - We may suspend or close an account or workspace if you seriously or repeatedly break these terms, if the law requires it, or if continuing would put other people or the service at risk. Unless the law or a security risk prevents it, we'll tell you first and give you at least 30 days to export your data.
 - If we ever shut Taskeni down, we'll give you at least 60 days' notice so you can export your data.

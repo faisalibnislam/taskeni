@@ -77,7 +77,7 @@ function Center({ children }) {
 
 function Gate({ reason }) {
   const msg = reason === 'needs-2fa'
-    ? { title: 'Turn on two-step verification', body: 'The admin panel needs two-step verification on your account. Turn it on in Settings → Account, then come back.', link: '/settings/account', cta: 'Open account settings' }
+    ? { title: 'Turn on two-step verification', body: 'The admin panel needs two-step verification on your account. Turn it on in Settings → Security, then come back.', link: '/settings/security', cta: 'Open account settings' }
     : reason === 'needs-2fa-code'
       ? { title: 'Enter your code', body: 'Finish signing in with the code from your authenticator app.', link: '/home', cta: 'Continue' }
       : { title: 'Page not found', body: 'There’s nothing here.', link: '/home', cta: 'Go to Taskeni' };

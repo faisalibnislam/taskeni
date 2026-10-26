@@ -12,14 +12,14 @@ Click your picture in the top bar and choose **Sign out**.
 
 ## Sign out everywhere
 
-1. Go to **Settings → Account → Sessions**. It shows when you signed in on this device.
+1. Go to **Settings → Security → Signed-in devices**. It shows when you signed in on this device.
 2. Click **Sign out everywhere** and confirm.
 
 Every device signed in to your account is signed out, including the one you're using.
 
 ## Change your password
 
-1. Go to **Settings → Account → Password** and click **Change password**.
+1. Go to **Settings → Security → Password** and click **Change password**.
 2. Enter your **Current password**, then your **New password** twice.
 3. Click **Update password**.
 
@@ -30,5 +30,5 @@ If you can't sign in because you forgot your password, use **Forgot password?** 
 ## Good to know
 
 - Sessions end on their own after 30 days.
-- Signing out doesn't revoke API tokens or connected agents. Revoke those in **Settings → API and agents**. See [REST API](/help/integrations/rest-api) and [Connect an AI assistant with MCP](/help/integrations/connect-an-ai-assistant-with-mcp).
+- Signing out doesn't revoke API tokens or connected agents. Revoke those in **Settings → API & agents**. See [REST API](/help/integrations/rest-api) and [Connect an AI assistant with MCP](/help/integrations/connect-an-ai-assistant-with-mcp).
 - For more protection, turn on [Two-step verification](/help/account-and-security/two-step-verification).

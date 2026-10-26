@@ -60,7 +60,7 @@ const page: FeaturePage = {
     },
     {
       q: "Can I export time for billing?",
-      a: "Yes. Settings → Data → **Export CSV** includes estimated and tracked time for every task, which opens in Excel, Numbers, or Google Sheets.",
+      a: "Yes. Settings → Data & Trash → **Export CSV** includes estimated and tracked time for every task, which opens in Excel, Numbers, or Google Sheets.",
     },
     {
       q: "Does the timer keep running if I close the tab?",

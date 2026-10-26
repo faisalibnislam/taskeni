@@ -22,7 +22,7 @@ Assignees are matched to people in your workspace, and labels to the board's lab
 ## Export tasks to CSV
 
 - To export one board, open its settings menu → **Export CSV**.
-- To export every task you can see in the workspace, go to **Settings → Data → Spreadsheets → Export CSV**.
+- To export every task you can see in the workspace, go to **Settings → Data & Trash → Spreadsheets → Export CSV**.
 
 The file opens in Excel, Numbers, or Google Sheets, and includes each task's key, title, board, list, status, assignees, labels, priority, dates, estimate, time tracked, description, and custom fields.
 
@@ -31,4 +31,4 @@ The file opens in Excel, Numbers, or Google Sheets, and includes each task's key
 - Each import goes into one board. Import from that board's menu so the tasks land in the right place.
 - Right after an import, the confirmation message has an **Undo** button.
 - Coming from Trello? Use the Trello importer instead; it also brings checklists and archived cards. See [Import a Trello board](/help/getting-started/import-from-trello).
-- For a full copy of a workspace, use **Settings → Data → Export workspace as JSON**. See [Export your data](/help/account-and-security/export-your-data).
+- For a full copy of a workspace, use **Settings → Data & Trash → Download a copy (JSON)**. See [Export your data](/help/account-and-security/export-your-data).

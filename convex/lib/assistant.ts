@@ -322,7 +322,7 @@ export function validateChanges(data: AssistantData, raw: RawChange[]): { change
       const who = findPerson(s(r.person));
       const next = s(r.role).toLowerCase();
       if (!who) { refuse(`Change role: no one called ${quote(s(r.person))} in this workspace.`); continue; }
-      if (!["admin", "member", "guest"].includes(next)) { refuse(`${who.name}: roles are admin, member, or guest. Ownership moves only through Settings → This workspace.`); continue; }
+      if (!["admin", "member", "guest"].includes(next)) { refuse(`${who.name}: roles are admin, member, or guest. Ownership moves only through Settings → Members → Ownership.`); continue; }
       if (who.role === "owner") { refuse(`${who.name} owns the workspace; their role can’t change. The owner can transfer ownership in Settings.`); continue; }
       if (who.id === me.id) { refuse("Keni AI won’t change your own role. Ask another owner or admin."); continue; }
       if ((who.role ?? "member") === next) { refuse(`${who.name} is already ${next === "admin" ? "an admin" : "a " + next}.`); continue; }

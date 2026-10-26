@@ -1,4 +1,4 @@
-/* Settings → Integrations → Webhooks: signed outgoing event deliveries (owners and admins). */
+/* Settings → API & agents → Webhooks: signed outgoing event deliveries (owners and admins). */
 import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';

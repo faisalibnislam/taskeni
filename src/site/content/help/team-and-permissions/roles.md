@@ -30,4 +30,4 @@ They lose access to every board in the workspace. Tasks they were assigned to st
 - Only owners and admins can change roles or remove people.
 - The owner can't be removed and can't leave. Transfer ownership first. See [Manage workspaces](/help/team-and-permissions/manage-workspaces).
 - Guests don't count toward the Free plan's 10-member limit. Free allows 3 guests per board.
-- Anyone except the owner can leave a workspace from their own menu on the Members page, or from **Settings → This workspace → Leave workspace**.
+- Anyone except the owner can leave a workspace from their own menu on the Members page, or from **Settings → General → Danger zone → Leave workspace**.

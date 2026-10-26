@@ -8,16 +8,17 @@ Your profile is how teammates see you on cards, comments, and mentions. Preferen
 
 ## Update your profile
 
-1. Go to **Settings → Account**.
+1. Go to **Settings → Profile**.
 2. Click **Upload a picture** (or **Change picture**), then drag to position it. Pictures can be up to 6 MB.
-3. Edit your **Full name**, **Job title**, and **Personal time zone**.
-4. Click **Save profile**.
+3. Edit your **Full name**, **Job title**, and **Time zone**. Each change saves on its own: a text field when you click away or press Return, a menu as soon as you pick.
 
 ## Choose a theme
 
-Under **Appearance**, set **Theme** to **System**, **Light**, or **Dark**. System follows your device's setting. Your choice applies on every device you sign in on.
+Go to **Settings → Preferences**. Under **Appearance**, set **Theme** to **System**, **Light**, or **Dark**. System follows your device's setting. Your choice applies on every device you sign in on.
 
 ## Working preferences
+
+Also on **Settings → Preferences**, under **Working in Taskeni**:
 
 - **Open Taskeni on**: **Home**, **My tasks**, **All boards**, or **Notifications**.
 - **Task list density**: **Roomy** or **Compact**.

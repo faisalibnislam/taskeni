@@ -4,15 +4,17 @@
  */
 import { DS } from '@/ds';
 
-export function Section({ title, description, actions, children, id, icon }) {
+/** A settings card: title in plain sentence case, a one-line explanation, then its controls. `tone="danger"` outlines it in red. */
+export function Section({ title, description, actions, children, id, icon, tone }) {
+  const danger = tone === 'danger';
   return (
-    <section id={id} style={{ padding: '22px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' }}>
+    <section id={id} style={{ padding: '22px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid ' + (danger ? 'var(--border-danger, var(--text-danger))' : 'var(--border-subtle)'), boxShadow: 'var(--shadow-xs)', scrollMarginTop: '84px' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
           {icon || null}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', margin: icon ? '1px 0 0' : 0 }}>{title}</h2>
-            {description ? <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0', textWrap: 'pretty' }}>{description}</p> : null}
+            <h2 style={{ font: 'var(--type-card-title)', fontWeight: 'var(--weight-semibold)', margin: icon ? '4px 0 0' : 0, color: danger ? 'var(--text-danger)' : 'var(--text-primary)' }}>{title}</h2>
+            {description ? <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '4px 0 0', textWrap: 'pretty' }}>{description}</p> : null}
           </div>
         </div>
         {actions ? <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>{actions}</div> : null}

@@ -7,7 +7,7 @@ order: 5
 Move a Trello board over in a couple of minutes instead of rebuilding it card by card. Boards come across one at a time.
 
 1. In Trello, open the board menu → **Print, export and share** → **Export as JSON**, and save the file.
-2. In Taskeni, go to **All boards** and click **Import from Trello**. You can also use **Settings → Data → Import Trello JSON**, or the import option while you set up a new account.
+2. In Taskeni, go to **All boards** and click **Import from Trello**. You can also use **Settings → Data & Trash → Import Trello JSON**, or the import option while you set up a new account.
 3. Choose the downloaded file.
 4. Check the summary of what was found and what stays behind, then confirm.
 

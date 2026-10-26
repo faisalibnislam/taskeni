@@ -24,7 +24,7 @@ Only owners and admins can buy top-ups.
 
 ## Check your balance
 
-Go to **Settings → This workspace → Keni AI**. Owners and admins see the credits used this month and any top-up credits left.
+Go to **Settings → Keni AI**. Owners and admins see the credits used this month and any top-up credits left.
 
 ## Good to know
 

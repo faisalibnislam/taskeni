@@ -87,7 +87,7 @@ export async function gate(ctx: QueryCtx, userId: Id<"users">, wsId: string, now
   const s = await scopeFor(ctx, userId, wsId);
   if (!aiConfigured()) throw new ConvexError("Keni AI isn't set up on this server yet.");
   if (!(await getFlags(ctx)).ai) throw new ConvexError("Keni AI is paused for everyone for a little while. Try again later.");
-  if (!s.ws.ai?.enabled) throw new ConvexError("Keni AI is off for this workspace. An owner or admin can turn it on in Settings → This workspace.");
+  if (!s.ws.ai?.enabled) throw new ConvexError("Keni AI is off for this workspace. An owner or admin can turn it on in Settings → Keni AI.");
   if ((await aiBudget(ctx, s.ws, now)).left <= 0) throw new ConvexError("This workspace has used its Keni AI credits for the month. An owner or admin can buy more in Settings → Plan & billing, or the allowance renews on the 1st.");
   return s;
 }

@@ -28,13 +28,13 @@ const page: FeaturePage = {
     {
       title: "Connect in a minute",
       body:
-        "Copy the server URL from Settings → API and agents. When an assistant connects, Taskeni opens a consent page at `app.taskeni.app/connect` where you approve it and choose **read only** or **read & write** access.",
+        "Copy the server URL from Settings → API & agents. When an assistant connects, Taskeni opens a consent page at `app.taskeni.app/connect` where you approve it and choose **read only** or **read & write** access.",
       bullets: [
         "**Claude:** Settings → Connectors → Add custom connector, paste the URL, then approve it in Taskeni.",
         "**ChatGPT:** turn on developer mode in ChatGPT's settings, create a connector with the URL, and approve it in Taskeni.",
         "**Claude Code:** run `claude mcp add --transport http taskeni <server URL>`, then `/mcp` to sign in through your browser.",
         "**Cursor:** add the server URL to `.cursor/mcp.json`.",
-        "**Anything else:** create an agent API key in the same settings tab and send it as a Bearer token. The key is shown once.",
+        "**Anything else:** create an agent API key on the same settings page and send it as a Bearer token. The key is shown once.",
       ],
     },
     {
@@ -67,7 +67,7 @@ const page: FeaturePage = {
   faq: [
     {
       q: "Which assistants work with Taskeni?",
-      a: "Any client that supports remote MCP servers over HTTP, including Claude, ChatGPT (with developer mode), Cursor, and Claude Code. Settings → API and agents has setup steps for each.",
+      a: "Any client that supports remote MCP servers over HTTP, including Claude, ChatGPT (with developer mode), Cursor, and Claude Code. Settings → API & agents has setup steps for each.",
     },
     {
       q: "Is the MCP server on the Free plan?",

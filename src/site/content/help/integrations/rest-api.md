@@ -8,7 +8,7 @@ The REST API lets your scripts and tools list, create, and update tasks. A token
 
 ## Create a token
 
-1. Go to **Settings → API and agents → REST API** and click **Create token**.
+1. Go to **Settings → API & agents → REST API** and click **Create token**.
 2. Enter a **Name**, choose the **Workspace**, and choose **Access**: **Read** or **Read & write**.
 3. Click **Create token** and copy it. It starts with `tk_` and isn't shown again.
 

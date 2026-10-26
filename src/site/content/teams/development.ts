@@ -69,7 +69,7 @@ const page: FeaturePage = {
     },
     {
       q: "Can I use Claude Code or Cursor with Taskeni?",
-      a: "Yes. Add Taskeni's MCP server with `claude mcp add --transport http taskeni <server URL>` or in `.cursor/mcp.json`. Setup steps are in Settings → API and agents. See [MCP](/features/mcp).",
+      a: "Yes. Add Taskeni's MCP server with `claude mcp add --transport http taskeni <server URL>` or in `.cursor/mcp.json`. Setup steps are in Settings → API & agents. See [MCP](/features/mcp).",
     },
     {
       q: "Does Taskeni support story points?",

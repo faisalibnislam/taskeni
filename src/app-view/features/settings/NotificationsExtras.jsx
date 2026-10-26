@@ -1,9 +1,8 @@
-/* Settings → Notifications (appended): email cadence, desktop notifications, calendar feed. */
+/* Settings → Notifications: the email cadence and desktop notification sections (used by SettingsPage.jsx). */
 import { useState } from 'react';
 import { DS } from '@/ds';
 import { Section } from '../ui';
-import { Meta, run, setPref } from './shared';
-import { CalendarFeedSection } from './CalendarFeedSection';
+import { FULL, Meta, SettingRow, run, setPref } from './shared';
 
 const EMAIL_OPTIONS = [
   { value: 'daily', label: 'Daily digest at 8:00' },
@@ -11,14 +10,15 @@ const EMAIL_OPTIONS = [
   { value: 'off', label: 'Off' },
 ];
 
-function EmailSection({ v }) {
+export function EmailSection({ v }) {
   const prefs = v.ctrl.S.prefs || {};
   const value = EMAIL_OPTIONS.some((o) => o.value === prefs.email) ? prefs.email : 'daily';
   const set = (next) => setPref(v.ctrl, 'email', next);
   return (
-    <Section title="Email" description="What reaches your inbox outside Taskeni. The digest arrives at 8:00 in your personal time zone.">
-      <DS.Select label="Email me" value={value} options={EMAIL_OPTIONS} onChange={set} />
-      <Meta style={{ marginTop: '8px' }}>Invitations and security emails are always sent.</Meta>
+    <Section title="Email" description="What reaches your inbox when you’re not in Taskeni.">
+      <SettingRow first label="Email me" help="The daily digest arrives at 8:00 in your time zone. Invitations and security emails always come through.">
+        <DS.Select size="sm" style={FULL} value={value} options={EMAIL_OPTIONS} onChange={set} />
+      </SettingRow>
     </Section>
   );
 }
@@ -58,25 +58,19 @@ function BrowserPermission({ v }) {
   );
 }
 
-function DesktopSection({ v }) {
+export function DesktopSection({ v }) {
   const on = (v.ctrl.S.prefs || {}).push !== false;
   const set = (e) => setPref(v.ctrl, 'push', e.target.checked);
   return (
-    <Section title="Desktop notifications" description="A system notification when you’re mentioned, assigned, or something is due, even when Taskeni is in the background.">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <DS.Switch label="Send desktop notifications" description="Applies to every browser where you’ve enabled them." checked={on} onChange={set} />
-        {on ? <BrowserPermission v={v} /> : null}
-      </div>
+    <Section title="Desktop notifications" description="A pop-up on your computer when you’re mentioned, assigned, or something is due, even when Taskeni is in the background.">
+      <SettingRow first label="Send desktop notifications" help="Applies to every browser where you’ve allowed them.">
+        <DS.Switch checked={on} onChange={set} />
+      </SettingRow>
+      {on ? (
+        <SettingRow label="This browser" help="Each browser asks once for permission.">
+          <BrowserPermission v={v} />
+        </SettingRow>
+      ) : null}
     </Section>
-  );
-}
-
-export function NotificationsExtras({ v }) {
-  return (
-    <>
-      <EmailSection v={v} />
-      <DesktopSection v={v} />
-      <CalendarFeedSection v={v} />
-    </>
   );
 }

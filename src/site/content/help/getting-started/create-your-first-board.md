@@ -29,6 +29,6 @@ A board holds the lists and tasks for one project, team, or stream of work.
 - The last list on a new board is its completion list: moving a task there marks it done. You can change this. See [Lists, task limits, and the completion list](/help/boards-and-views/lists-and-the-completion-list).
 - Templates other than **Blank board** add a few starter tasks you can delete.
 - To bring people onto the board, click **Invite** in the board header. See [Invite your team](/help/team-and-permissions/invite-your-team).
-- Owners and admins set the default visibility for new boards in **Settings → This workspace → Default board visibility**.
+- Owners and admins set the default visibility for new boards in **Settings → General → New boards are visible to**.
 - To copy a board, open the board settings menu → **Duplicate board**, then choose **Structure only** or **Include tasks**.
 - Guests can't create boards.

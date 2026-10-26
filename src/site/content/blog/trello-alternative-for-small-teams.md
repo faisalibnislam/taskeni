@@ -85,7 +85,7 @@ Taskeni is task management for teams of 3 to 50, built around the same boards, l
 If you decide to try a switch, keep it small at first.
 
 1. **Start with one active board.** Pick the board that hurts most, usually the one with dates.
-2. **Import it.** Taskeni reads a Trello board's JSON export (in Trello: board menu, then Print, export and share, then Export as JSON) and brings over lists, cards, checklists, labels, and due dates. Attachments and comments stay in Trello. You can import from Settings → Data, while setting up your workspace, or from the Boards page. Coming from a tool other than Trello? Export a CSV and import it into a board.
+2. **Import it.** Taskeni reads a Trello board's JSON export (in Trello: board menu, then Print, export and share, then Export as JSON) and brings over lists, cards, checklists, labels, and due dates. Attachments and comments stay in Trello. You can import from Settings → Data & Trash, while setting up your workspace, or from the Boards page. Coming from a tool other than Trello? Export a CSV and import it into a board.
 3. **Set the board up properly.** Choose the completion list, add a task limit to In progress, and add the custom fields you used to keep in card descriptions.
 4. **Invite the people on that board.** Teammates join as members; clients and freelancers join as guests.
 5. **Leave finished work behind.** Old cards make a fine archive where they are.

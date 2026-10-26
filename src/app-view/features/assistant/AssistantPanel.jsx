@@ -179,7 +179,7 @@ function KeniPanel({ app, dock, wsId }) {
   };
   const openSettings = () => {
     keniDock.setExpanded(false);
-    app.go('/settings/workspace');
+    app.go('/settings/ai');
     setTimeout(() => document.getElementById('keni-ai-settings')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 200);
   };
 
@@ -306,7 +306,7 @@ function KeniPanel({ app, dock, wsId }) {
     if (!status.enabled) {
       composer = (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <Note>Keni AI is off for this workspace. While it’s off, nothing from this workspace is sent anywhere. {status.canManage ? 'You can turn it on in Settings → This workspace.' : 'An owner or admin can turn it on in Settings → This workspace.'}</Note>
+          <Note>Keni AI is off for this workspace. While it’s off, nothing from this workspace is sent anywhere. {status.canManage ? 'You can turn it on in Settings → Keni AI.' : 'An owner or admin can turn it on in Settings → Keni AI.'}</Note>
           {status.canManage ? <div><DS.Button size="sm" variant="secondary" iconRight="arrow-right" onClick={openSettings}>Open workspace settings</DS.Button></div> : null}
         </div>
       );

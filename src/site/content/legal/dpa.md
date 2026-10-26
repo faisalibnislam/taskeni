@@ -84,7 +84,7 @@ Taskeni is run from Bangladesh, and workspace data is stored in the United State
 
 ## Deletion and return at the end
 
-- At any time, you can export a workspace as JSON from Settings → Data. Files can be downloaded from their tasks.
+- At any time, you can export a workspace as JSON from Settings → Data & Trash. Files can be downloaded from their tasks.
 - When you stop using Taskeni, you can delete the workspace yourself, or ask us to delete it.
 - We delete customer personal data from our active systems within 30 days of your request, unless the law requires us to keep it.
 - Copies in our providers' backups are deleted when those backups are overwritten on their normal schedule.

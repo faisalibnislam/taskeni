@@ -6,7 +6,7 @@ order: 5
 
 Webhooks send a POST request to your server whenever tasks or comments change, so other systems can react.
 
-1. Go to **Settings → Integrations → Webhooks** and click **Add webhook**.
+1. Go to **Settings → API & agents → Webhooks** and click **Add webhook**.
 2. Enter the **Endpoint URL**. It must use `https://`.
 3. Pick the **Events**: `task.created`, `task.updated`, `task.moved`, `task.completed`, `task.reopened`, `task.deleted`, and `comment.created`.
 4. Click **Add webhook**.

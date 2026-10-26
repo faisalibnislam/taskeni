@@ -31,7 +31,7 @@ Turning one off stops that kind everywhere: in the inbox, on your desktop, and i
 - Tasks assigned to you that are due today.
 - Mentions, assignments, and comments from the last day that you haven't read yet.
 
-It arrives at 8:00 in your personal time zone, which you set in **Settings → Account**. If there's nothing to report, no email is sent.
+It arrives at 8:00 in your personal time zone, which you set in **Settings → Profile**. If there's nothing to report, no email is sent.
 
 ## Good to know
 

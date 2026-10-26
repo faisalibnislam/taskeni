@@ -6,7 +6,7 @@ order: 1
 
 Keni AI summarizes, suggests, and drafts so you can review and decide. It's off by default, and while it's off no workspace data is sent to the model provider.
 
-1. Go to **Settings → This workspace** and scroll to **Keni AI**.
+1. Go to **Settings → Keni AI**.
 2. Turn on **Turn on Keni AI for this workspace**.
 
 Everyone in the workspace can now use Keni AI. To turn it off again, use the same switch.

@@ -140,8 +140,8 @@ Depending on where you live, you can ask to access, export, correct, or delete y
 Much of this you can do yourself:
 
 - **Correct:** edit your name, title, photo, and time zone in your profile.
-- **Export:** download your personal data (profile, workspaces, tasks assigned to you, your comments, and notifications) from Settings → Account. Export a whole workspace as JSON from Settings → Data.
-- **Delete:** delete your account from Settings → Account.
+- **Export:** download your personal data (profile, workspaces, tasks assigned to you, your comments, and notifications) from Settings → Your account. Export a whole workspace as JSON from Settings → Data & Trash.
+- **Delete:** delete your account from Settings → Your account.
 - **Object to emails:** use the unsubscribe link in any notification or digest email, or change your settings in Settings → Notifications.
 
 For anything else, email support@taskeni.app. We'll reply within one month and may ask you to confirm your identity first. If your request is about content in a workspace someone else owns, we'll pass it to the workspace owner and help them respond.

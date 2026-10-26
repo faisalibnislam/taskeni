@@ -8,7 +8,7 @@ Taskeni gives you two ways to clear things away: archive, which hides something 
 
 ## Restore a deleted task
 
-1. Go to **Settings → Data** and scroll to **Trash**.
+1. Go to **Settings → Data & Trash** and scroll to **Trash**.
 2. Find the task. Each row shows its board, who deleted it and when, and when it will be deleted for good.
 3. Click **Restore**.
 

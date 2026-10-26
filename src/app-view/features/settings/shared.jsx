@@ -140,3 +140,19 @@ export class SectionBoundary extends Component {
     return <Note tone="warning">{this.props.title ? this.props.title + ' couldn’t load.' : 'This section couldn’t load.'} Reload the page to try again.</Note>;
   }
 }
+
+/** One setting: what it is and a plain explanation on the left, the control on the right (stacked on narrow screens). */
+export function SettingRow({ label, help, children, first }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '12px 20px', flexWrap: 'wrap', padding: '14px 0', borderTop: first ? 'none' : '1px solid var(--border-subtle)' }}>
+      <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+        <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>{label}</div>
+        {help ? <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: '3px', textWrap: 'pretty' }}>{help}</div> : null}
+      </div>
+      <div style={{ flex: '0 1 300px', minWidth: 0, display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>{children}</div>
+    </div>
+  );
+}
+
+// Dropdowns in a settings row fill it, like the text fields beside them.
+export const FULL = { maxWidth: 'none' };

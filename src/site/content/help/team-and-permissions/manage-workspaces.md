@@ -12,30 +12,29 @@ A workspace holds a team's boards, members, and settings. You can belong to seve
 2. Pick a workspace to switch to it, or click **New workspace**.
 3. For a new workspace, enter a name and time zone. You become its owner.
 
-**Settings → All workspaces** lists every workspace you belong to, with your role in each.
+**Settings → Your account → Your workspaces** lists every workspace you belong to, with your role in each.
 
 ## Change workspace settings
 
-1. Go to **Settings → This workspace**.
-2. Change the picture, **Workspace name**, **Workspace time zone**, or **Default board visibility**.
-3. Click **Save workspace**.
+1. Go to **Settings → General**.
+2. Change the picture, **Workspace name**, **Time zone**, or **New boards are visible to**. Changes save as you make them.
 
 The workspace time zone is used for recurring schedules and reminders. Only owners and admins can change these settings.
 
 ## Transfer ownership
 
-1. In **Settings → This workspace → Ownership**, choose a person under **Transfer to**.
+1. In **Settings → Members → Ownership**, choose a person under **Transfer to**.
 2. Click **Transfer ownership** and confirm.
 
 They become the owner, and you stay on as an admin.
 
 ## Leave a workspace
 
-In **Settings → This workspace**, click **Leave workspace**. You lose access to every board in it. An owner or admin can invite you back.
+In **Settings → General**, click **Leave workspace**. You lose access to every board in it. An owner or admin can invite you back.
 
 ## Delete a workspace
 
-1. In **Settings → This workspace**, click **Delete workspace**.
+1. In **Settings → General**, click **Delete workspace**.
 2. Confirm.
 
 Every board, list, task, comment, and uploaded file in the workspace is removed for everyone. This can't be undone.

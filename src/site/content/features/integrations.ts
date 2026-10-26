@@ -45,7 +45,7 @@ const page: FeaturePage = {
     {
       title: "REST API and webhooks",
       body:
-        "Create a personal API token in Settings → API and agents. Tokens work in one workspace, are scoped to read or read & write, act as you with the same permissions as the app, and can be revoked at any time. Taskeni stores only a hash of each token.",
+        "Create a personal API token in Settings → API & agents. Tokens work in one workspace, are scoped to read or read & write, act as you with the same permissions as the app, and can be revoked at any time. Taskeni stores only a hash of each token.",
       bullets: [
         "Endpoints to list boards, read a board summary, list and search tasks, read one task, create and update tasks, and post comments.",
         "Webhooks send signed JSON (HMAC-SHA256) for task created, updated, moved, completed, reopened, and deleted, and comment created. Failed deliveries retry for about 15 hours, and each webhook keeps a delivery log.",

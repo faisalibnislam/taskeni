@@ -72,7 +72,7 @@ const page: FeaturePage = {
     },
     {
       q: "Can I bring my Trello cards over?",
-      a: "Yes. **Import from Trello** (in Settings → Data, during onboarding, or on the Boards page) reads a Trello board's JSON export, one board at a time, and brings in its lists, cards, checklists, labels, and due dates. Attachments and comments stay in Trello. From any other tool, export a CSV and import it into a board. See [Taskeni vs Trello](/compare/trello).",
+      a: "Yes. **Import from Trello** (in Settings → Data & Trash, during onboarding, or on the Boards page) reads a Trello board's JSON export, one board at a time, and brings in its lists, cards, checklists, labels, and due dates. Attachments and comments stay in Trello. From any other tool, export a CSV and import it into a board. See [Taskeni vs Trello](/compare/trello).",
     },
   ],
 };

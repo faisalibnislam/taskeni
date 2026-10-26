@@ -34,6 +34,6 @@ With Keni AI on, **Summarise** adds a one-paragraph summary, and a **Catch me up
 
 ## Good to know
 
-- To open Taskeni straight to My tasks, set **Settings → Account → Working preferences → Open Taskeni on**.
+- To open Taskeni straight to My tasks, set **Settings → Preferences → Open Taskeni on**.
 - Workload hours come from task estimates. See [Time tracking and estimates](/help/planning-and-time/time-tracking-and-estimates).
 - To see your tasks in Apple Calendar, Google Calendar, or Outlook, see [Calendar feed (iCal)](/help/planning-and-time/calendar-feed).

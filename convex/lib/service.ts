@@ -471,7 +471,7 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
   if (o.op === "del") {
     if (!task || task.deletedAt) return;
     const { board } = await requireBoard(ctx, task.boardId, me.userId);
-    // Deleting moves the task to Trash for 30 days (Settings → Data → Trash); a daily job purges it.
+    // Deleting moves the task to Trash for 30 days (Settings → Data & Trash → Trash); a daily job purges it.
     await ctx.db.patch(task._id, { deletedAt: now, deletedBy: me.userId });
     await audit(ctx, { wsId: task.wsId, actorId: me.userId, action: "task.trashed", source, targetId: task.cid, targetName: task.title, meta: { key: task.key, board: board.name } });
     await dropTaskEmbeddings(ctx, task.cid);

@@ -1,4 +1,4 @@
-/* Settings → Notifications → Calendar feed: a private iCal link of tasks assigned to me. */
+/* Settings → Integrations → Calendar feed: a private iCal link of tasks assigned to me. */
 import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';

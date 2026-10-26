@@ -15,7 +15,7 @@ This page explains how Taskeni protects accounts and data, and how to tell us ab
 - **Two-step verification.** Use an authenticator app for a 6-digit code at sign-in. You get 10 single-use backup codes in case you lose your phone, and you can make a new set at any time. We store backup codes only as hashes.
 - **Sign-in throttling.** After repeated wrong passwords, further attempts on that account are blocked for a while.
 - **Password reset.** We email an 8-digit code that expires after 15 minutes.
-- **Sessions.** Sessions end after 30 days. Changing your password signs out your other devices, and "Sign out everywhere" in Settings → Account ends your sessions on other devices at once.
+- **Sessions.** Sessions end after 30 days. Changing your password signs out your other devices, and "Sign out everywhere" in Settings → Security ends your sessions on other devices at once.
 - **Email verification.** We ask you to confirm your email address with a link that expires after 3 days.
 
 ## Who can see what
@@ -52,8 +52,8 @@ This page explains how Taskeni protects accounts and data, and how to tell us ab
 
 ## Your data, your control
 
-- Export a whole workspace as JSON from Settings → Data, or download your personal data from Settings → Account, at any time.
-- Delete your account from Settings → Account.
+- Export a whole workspace as JSON from Settings → Data & Trash, or download your personal data from Settings → Your account, at any time.
+- Delete your account from Settings → Your account.
 - Deleted tasks wait in Trash for 30 days, so you can restore them, and are then permanently deleted.
 
 ## Certifications

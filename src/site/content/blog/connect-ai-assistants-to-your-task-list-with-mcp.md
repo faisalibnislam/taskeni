@@ -22,7 +22,7 @@ Two things make this different from giving an assistant a password:
 
 ## Connecting an assistant
 
-Every connection starts in Taskeni, at **Settings → API and agents**. Copy the **MCP server URL** shown there. Then pick the steps for your assistant.
+Every connection starts in Taskeni, at **Settings → API & agents**. Copy the **MCP server URL** shown there. Then pick the steps for your assistant.
 
 ### Claude
 
@@ -69,7 +69,7 @@ Pick read only if you mainly want questions answered. You can always connect aga
 
 ### Using an API key instead
 
-Some tools can't open a browser to sign in. For those, click **Create agent API key** in the same settings tab, give it a name ("Claude Code on my laptop"), and choose read only or read & write. Taskeni shows the key once, along with a ready-made command for Claude Code that sends it as a Bearer token. Anyone who has the key can act as you within its access, so treat it like a password, and disconnect it if it leaks.
+Some tools can't open a browser to sign in. For those, click **Create agent API key** on the same settings page, give it a name ("Claude Code on my laptop"), and choose read only or read & write. Taskeni shows the key once, along with a ready-made command for Claude Code that sends it as a Bearer token. Anyone who has the key can act as you within its access, so treat it like a password, and disconnect it if it leaks.
 
 ## The ten tools
 
@@ -147,4 +147,4 @@ If you'd rather not connect anything, every task has **Copy as brief** in its me
 
 - Setup details for each assistant are in the [help center](/help).
 - The full list of tools and limits is on the [MCP feature page](/features/mcp).
-- Don't have a workspace yet? [Start free](https://app.taskeni.app/signup) and connect your assistant in Settings → API and agents.
+- Don't have a workspace yet? [Start free](https://app.taskeni.app/signup) and connect your assistant in Settings → API & agents.

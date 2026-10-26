@@ -1,4 +1,4 @@
-/* Settings → API and agents → MCP connector: setup guides, connected agents, agent API keys. */
+/* Settings → API & agents → MCP connector: setup guides, connected agents, agent API keys. */
 import { useState } from 'react';
 import { useAction, useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';

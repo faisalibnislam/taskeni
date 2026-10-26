@@ -5,7 +5,7 @@ import { scheduleSeatSync } from "./billing";
 import { purgeAssistant } from "./assistantThreads";
 
 /*
- * Deleting an account, shared by Settings → Account (convex/account.ts, the person themselves)
+ * Deleting an account, shared by Settings → Your account (convex/account.ts, the person themselves)
  * and the admin panel (convex/admin/users.ts). An owner of a workspace with other people in it
  * has to hand it over first; a workspace where they're the last person goes with them (which
  * also ends its subscription, see deleteWorkspace).

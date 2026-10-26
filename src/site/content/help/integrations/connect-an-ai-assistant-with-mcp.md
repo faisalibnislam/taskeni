@@ -6,7 +6,7 @@ order: 7
 
 Taskeni's MCP server lets AI assistants work with your tasks. They act as you, see only what you can see, and can't delete anything.
 
-1. Go to **Settings → API and agents** and copy the **MCP server URL**.
+1. Go to **Settings → API & agents** and copy the **MCP server URL**.
 2. Add it to your assistant:
    - **Claude**: Settings → Connectors → Add custom connector. Name it Taskeni, paste the URL, and connect.
    - **ChatGPT**: turn on developer mode in ChatGPT's settings, create a connector, and paste the URL.

@@ -8,7 +8,7 @@ Two-step verification means someone who learns your password still can't sign in
 
 ## Turn it on
 
-1. Go to **Settings → Account → Two-step verification** and click **Set up authenticator app**.
+1. Go to **Settings → Security → Two-step verification** and click **Set up authenticator app**.
 2. Scan the QR code with an authenticator app such as 1Password, Google Authenticator, or Authy. Or add an account in the app, choose to enter a setup key, and paste the **Setup key**. Use your email as the account name and pick time-based.
 3. Enter the 6-digit **Code from the app** and click **Turn on**.
 4. Save your ten backup codes. Click **Download codes** to keep them as a file.

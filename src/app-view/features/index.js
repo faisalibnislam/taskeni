@@ -4,7 +4,7 @@
  * `v.ctrl` / `app` and call Convex directly where they need server data.
  */
 export { GlobalLayer } from './GlobalLayer';
-export { SettingsExtras } from './settings/SettingsExtras';
+export { SettingsPage } from './settings/SettingsPage';
 export { BoardCalendar } from './board/BoardCalendar';
 export { QuickFilters } from './board/QuickFilters';
 export { PresenceFaces } from './Presence';

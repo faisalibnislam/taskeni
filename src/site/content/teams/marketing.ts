@@ -80,7 +80,7 @@ const page: FeaturePage = {
     },
     {
       q: "We're on Trello today. Can we move?",
-      a: "Yes. Import a Trello board's JSON export, one board at a time, from Settings → Data or the Boards page, with its lists, cards, checklists, labels, and due dates. Other tools can come over through CSV import. See [Taskeni vs Trello](/compare/trello).",
+      a: "Yes. Import a Trello board's JSON export, one board at a time, from Settings → Data & Trash or the Boards page, with its lists, cards, checklists, labels, and due dates. Other tools can come over through CSV import. See [Taskeni vs Trello](/compare/trello).",
     },
   ],
 };

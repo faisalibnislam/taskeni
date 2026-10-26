@@ -91,7 +91,7 @@ const page: Compare = {
     },
     {
       title: "Import each board",
-      body: "In Trello, open the board menu, choose Print, export and share, then Export as JSON. In Taskeni, go to Settings → Data → Import from Trello (or Import from Trello on the Boards page) and choose the file. Lists, cards, descriptions, checklists, labels, start and due dates come across; file attachments, comments, custom fields, Power-Ups, and archived lists stay in Trello.",
+      body: "In Trello, open the board menu, choose Print, export and share, then Export as JSON. In Taskeni, go to Settings → Data & Trash → Import from Trello (or Import from Trello on the Boards page) and choose the file. Lists, cards, descriptions, checklists, labels, start and due dates come across; file attachments, comments, custom fields, Power-Ups, and archived lists stay in Trello.",
     },
     {
       title: "Add what Trello didn't have",
@@ -109,7 +109,7 @@ const page: Compare = {
     },
     {
       q: "Can I import my Trello boards?",
-      a: "Yes, one board at a time. Export the board from Trello as JSON (board menu → Print, export and share → Export as JSON), then choose the file in Taskeni under Settings → Data → Import from Trello. Lists, cards, descriptions, checklists, labels, dates, and matched assignees come across. Attachments, comments, custom fields, and Power-Up data stay in Trello.",
+      a: "Yes, one board at a time. Export the board from Trello as JSON (board menu → Print, export and share → Export as JSON), then choose the file in Taskeni under Settings → Data & Trash → Import from Trello. Lists, cards, descriptions, checklists, labels, dates, and matched assignees come across. Attachments, comments, custom fields, and Power-Up data stay in Trello.",
     },
     {
       q: "How much does Trello cost compared to Taskeni?",

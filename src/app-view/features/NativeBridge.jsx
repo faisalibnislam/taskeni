@@ -6,7 +6,7 @@
  * Messages to the app:
  *   { type: 'link', token, apiBase, workspaceId, workspaceName, userName }  as soon as someone is
  *        signed in inside the app (signing in there is the consent; the device is listed, and can be
- *        disconnected, in Settings → API and agents), then whenever the open workspace changes
+ *        disconnected, in Settings → API & agents), then whenever the open workspace changes
  *        (convex/devices.ts mints the token)
  *   { type: 'unlinked' }                     on sign-out (AppRoot)
  *   { type: 'timer', state: 'started' | 'stopped', taskKey, taskTitle, boardName, startedAt }

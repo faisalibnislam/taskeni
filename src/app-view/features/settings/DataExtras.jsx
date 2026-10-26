@@ -1,4 +1,4 @@
-/* Settings → Data (appended): imports from Trello and CSV, CSV export, and Trash. */
+/* Settings → Data & Trash: imports from Trello and CSV, CSV export, and Trash (used by SettingsPage.jsx). */
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
@@ -7,7 +7,7 @@ import { Actions, Loading, Meta, Steps, run, useConfirm, useWs } from './shared'
 
 const has = (v, name) => typeof v.ctrl[name] === 'function';
 
-function ImportSection({ v }) {
+export function ImportSection({ v }) {
   return (
     <>
       <Section title="Import from Trello" description="Bring a Trello board over with its lists, cards, checklists, labels, and due dates.">
@@ -33,7 +33,7 @@ function ImportSection({ v }) {
 
 const fmtDay = (at) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
-function TrashSection({ v }) {
+export function TrashSection({ v }) {
   const { S, wsId, meId, canManage } = useWs(v);
   const rows = useQuery(api.platform.trash, wsId ? { wsId } : 'skip');
   const restore = useMutation(api.platform.restore);
@@ -78,14 +78,5 @@ function TrashSection({ v }) {
       {body}
       {confirmDialog}
     </Section>
-  );
-}
-
-export function DataExtras({ v }) {
-  return (
-    <>
-      <ImportSection v={v} />
-      <TrashSection v={v} />
-    </>
   );
 }

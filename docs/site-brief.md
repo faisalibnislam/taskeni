@@ -18,7 +18,7 @@ Google Gemini and are off until a workspace owner or admin turns them on.
 
 **Importing**: Trello boards import one at a time from Trello's "Export as JSON" file (lists, cards,
 descriptions, checklists, labels, start/due dates, archived cards; assignees matched by email or
-name; attachments, comments, custom fields and Power-Ups are skipped) — Settings → Data, onboarding,
+name; attachments, comments, custom fields and Power-Ups are skipped) — Settings → Data & Trash, onboarding,
 or the Boards page. Any tool's tasks can come in through CSV import into one board (title, list or
 status, dates, assignee, labels, priority, description). Workspace export is JSON.
 

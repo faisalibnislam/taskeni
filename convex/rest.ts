@@ -40,7 +40,7 @@ import { audit } from "./lib/audit";
  * Every call runs through convex/agent.ts — the same permission checks as the web app.
  */
 
-/* ───────── token management (Settings → Account → API tokens) ───────── */
+/* ───────── token management (Settings → API & agents → REST API) ───────── */
 
 export const listTokens = query({
   args: {},
@@ -241,7 +241,7 @@ export const handle = httpAction(async (ctx, req) => {
       const p = await body(req);
       return json(await ctx.runMutation(internal.agent.addComment, { ...base, source: "api", task: b, body: str(p.body) ?? "" }), 201);
     }
-    return fail(404, "No such endpoint. See /api/v1 in the Taskeni docs (Settings → Account → API tokens).");
+    return fail(404, "No such endpoint. See /api/v1 in the Taskeni docs (Settings → API & agents → REST API).");
   } catch (e) {
     const msg = e instanceof ConvexError ? (typeof e.data === "string" ? e.data : "Request failed.") : "Something went wrong.";
     if (!(e instanceof ConvexError)) console.error(e);

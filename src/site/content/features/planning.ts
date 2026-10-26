@@ -66,7 +66,7 @@ const page: FeaturePage = {
     },
     {
       q: "Can I see my Taskeni tasks in Google Calendar?",
-      a: "Yes. Settings → Notifications → **Calendar feed** gives you a private link for the tasks assigned to you, by due date. Add it to Apple Calendar, Google Calendar, or Outlook. Calendars refresh on their own schedule, often every few hours.",
+      a: "Yes. Settings → Integrations → **Calendar feed** gives you a private link for the tasks assigned to you, by due date. Add it to Apple Calendar, Google Calendar, or Outlook. Calendars refresh on their own schedule, often every few hours.",
     },
     {
       q: "Can I set a reminder without a due date?",

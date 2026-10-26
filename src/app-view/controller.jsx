@@ -39,6 +39,9 @@ const PALETTE = {
   coralInk: '#C68577', greenInk: '#92A96B', blueInk: '#7AB5BA', yellowInk: '#7A6400',
 };
 
+/** The value of a switch change: DS.Switch passes its change event, other callers a boolean. */
+const checkedOf = (x) => (x && x.target ? !!x.target.checked : !!x);
+
 export default class TaskeniApp extends React.Component {
   state = {
     ready: false, fatal: null, rev: 0,
@@ -133,7 +136,7 @@ export default class TaskeniApp extends React.Component {
     const p = path.split('/').filter(Boolean);
     if (!p.length) return { name: 'home' };
     if (p[0] === 'b') return { name: 'board', boardId: p[1], taskId: p[2] === 't' ? p[3] : null, view: q.get('view') || 'board' };
-    if (p[0] === 'settings') return { name: 'settings', tab: p[1] || 'account' };
+    if (p[0] === 'settings') return { name: 'settings', tab: p[1] || null };
     return ['home', 'boards', 'my', 'inbox', 'search', 'members', 'activity', 'reports'].indexOf(p[0]) >= 0 ? { name: p[0] } : { name: 'home' };
   }
   go(h) {
@@ -366,7 +369,7 @@ export default class TaskeniApp extends React.Component {
       undoAction: () => { t.archived = false; this.logAct(t, 'restored this task'); this.touch(); this.pushToast({ tone: 'success', title: 'Task restored' }); },
     });
   }
-  /* Deleting moves a task to Trash for 30 days; Undo (or Settings → Data → Trash) brings it back. */
+  /* Deleting moves a task to Trash for 30 days; Undo (or Settings → Data & Trash → Trash) brings it back. */
   deleteTask(id) {
     const t = this.S.tasks[id]; if (!t) return;
     const boardId = t.boardId;
@@ -384,7 +387,7 @@ export default class TaskeniApp extends React.Component {
     if (this.state.route.taskId === id) this.go('/b/' + boardId);
     this.pushToast({
       title: 'Moved to Trash',
-      description: occurrence ? 'This one occurrence only; the schedule is unchanged. Restore it from Settings → Data → Trash for 30 days.' : t.key + ' can be restored from Settings → Data → Trash for 30 days.',
+      description: occurrence ? 'This one occurrence only; the schedule is unchanged. Restore it from Settings → Data & Trash for 30 days.' : t.key + ' can be restored from Settings → Data & Trash for 30 days.',
       actionLabel: 'Undo', onAction: () => this.undoLast(),
     });
   }
@@ -955,7 +958,7 @@ export default class TaskeniApp extends React.Component {
         }
         this.closeDialog();
         this.touch();
-        this.go(this.S.currentWorkspaceId ? '/home' : '/settings/workspaces');
+        this.go(this.S.currentWorkspaceId ? '/home' : '/settings/my-account');
         this.pushToast({ title: 'You left ' + ws.name });
       },
     });
@@ -2761,7 +2764,10 @@ export default class TaskeniApp extends React.Component {
     const T = this.T; const S = this.S; const ui = this.state.ui; const me = this.me; const r = this.state.route;
     const ws = S.workspaces[S.currentWorkspaceId];
     const myRole = T.roleOf(S, me.id);
-    const tab = r.tab || 'account';
+    // Pages of the settings side menu; the old tab names still land on their new page. On a phone,
+    // /settings on its own is the menu.
+    const OLD_TABS = { account: 'profile', workspace: 'general', workspaces: 'my-account', developers: 'api' };
+    const tab = r.tab ? (OLD_TABS[r.tab] || r.tab) : (this.state.w < 768 ? 'menu' : 'profile');
     const others = ws.memberIds.filter((id) => id !== me.id);
     const prefs = S.prefs.notify || {};
     const acctDirty = (ui.setName != null && ui.setName !== me.name)
@@ -2777,11 +2783,36 @@ export default class TaskeniApp extends React.Component {
     const acctMe = (S.accounts || []).find((x) => x.userId === me.id) || {};
     const tfaOn = !!(acctMe.tfa && acctMe.tfa.enabled);
     return {
-      tab, isAccount: tab === 'account', isWorkspace: tab === 'workspace', isNotifications: tab === 'notifications', isData: tab === 'data', isWorkspaces: tab === 'workspaces',
-      tabs: [{ value: 'account', label: 'Account', icon: 'user' }, { value: 'workspace', label: 'This workspace', icon: 'settings' }, { value: 'billing', label: 'Plan & billing', icon: 'star' }, { value: 'workspaces', label: 'All workspaces', icon: 'layout-grid', count: Object.values(S.workspaces).filter((w) => w.memberIds.indexOf(me.id) >= 0).length }, { value: 'notifications', label: 'Notifications', icon: 'bell' }, { value: 'data', label: 'Data', icon: 'folder' }, { value: 'integrations', label: 'Integrations', icon: 'link' }, { value: 'developers', label: 'API and agents', icon: 'zap' }].concat(myRole === 'owner' || myRole === 'admin' ? [{ value: 'audit', label: 'Audit log', icon: 'eye' }] : []),
+      tab,
       onTab: (v) => this.go('/settings/' + v),
-      tabProps: { style: { margin: '22px 0 20px' } },
-      subtitle: 'Your profile, workspaces, notifications, data, and connected apps.',
+      isMobile: this.state.w < 768,
+      myRole, canManageWs: myRole === 'owner' || myRole === 'admin', isOwner: ws.ownerId === me.id,
+      planId: ws.plan || 'free', memberCount: ws.memberIds.length,
+      // Settings save as you go: these write straight away and return false when the value is refused.
+      saveProfile: (patch) => {
+        if ('name' in patch) {
+          const name = String(patch.name || '').trim();
+          if (!name) { this.pushToast({ tone: 'error', title: 'Your name can’t be empty' }); return false; }
+          me.name = name;
+        }
+        if ('title' in patch) me.title = String(patch.title || '').trim();
+        if ('timezone' in patch) me.timezone = patch.timezone;
+        this.touch();
+        return true;
+      },
+      saveWs: (patch) => {
+        if (myRole !== 'owner' && myRole !== 'admin') { this.pushToast({ tone: 'error', title: 'Only owners and admins can change workspace settings' }); return false; }
+        if ('name' in patch) {
+          const n = String(patch.name || '').trim();
+          if (!n) { this.pushToast({ tone: 'error', title: 'The workspace name can’t be empty' }); return false; }
+          ws.name = n;
+          ws.icon = n.slice(0, 1).toUpperCase();
+        }
+        if ('timezone' in patch) ws.timezone = patch.timezone;
+        if ('defaultVisibility' in patch) ws.defaultVisibility = patch.defaultVisibility;
+        this.touch();
+        return true;
+      },
       roleLine: (myRole === 'owner' ? 'Owner' : myRole === 'admin' ? 'Admin' : myRole === 'guest' ? 'Guest' : 'Member') + (me.title ? ' · ' + me.title : ''),
       accountDirty: acctDirty, accountClean: !acctDirty,
       accountState: acctDirty ? 'Unsaved changes' : 'All changes saved',
@@ -2793,7 +2824,8 @@ export default class TaskeniApp extends React.Component {
       densityOptions: [{ value: 'roomy', label: 'Roomy' }, { value: 'compact', label: 'Compact' }],
       onDensity: (v) => { S.prefs.density = v; this.touch(); },
       railValue: !!S.prefs.sidebarCollapsed,
-      onRail: (v) => { S.prefs.sidebarCollapsed = v; S.prefs.sidebarTouched = true; this.touch(); },
+      // DS.Switch passes its change event; a plain boolean works too.
+      onRail: (v) => { S.prefs.sidebarCollapsed = checkedOf(v); S.prefs.sidebarTouched = true; this.touch(); },
       wsReadOnly: myRole === 'member',
       wsReadOnlyNote: 'Ask an owner or admin to change workspace settings. Workspace owner: ' + ((S.users[ws.ownerId] || {}).name || '—') + '.',
       wsDirty: wsDirty, wsClean: !wsDirty,
@@ -2984,7 +3016,7 @@ export default class TaskeniApp extends React.Component {
         { key: 'deadlines', label: 'Deadlines', description: 'Tell me on the day a task assigned to me is due.' },
       ].map((p) => ({
         label: p.label, description: p.description, on: prefs[p.key] !== false,
-        onChange: (v) => { S.prefs.notify = Object.assign({}, prefs, { [p.key]: v }); this.touch(); },
+        onChange: (v) => { S.prefs.notify = Object.assign({}, prefs, { [p.key]: checkedOf(v) }); this.touch(); },
       })),
     };
   }
@@ -3030,12 +3062,12 @@ export default class TaskeniApp extends React.Component {
     const role = this.T.roleOf(this.S, me.id);
     return [
       { section: me.name },
-      { label: 'Account settings', icon: 'user', onSelect: () => this.go('/settings/account') },
+      { label: 'Account settings', icon: 'user', onSelect: () => this.go('/settings/profile') },
       { label: 'Notification preferences', icon: 'bell', onSelect: () => this.go('/settings/notifications') },
       { label: 'My tasks', icon: 'circle-check', onSelect: () => this.go('/my') },
       { separator: true },
       { section: ws.name || 'Workspace' },
-      { label: 'Workspace settings', icon: 'settings', disabled: role === 'member', onSelect: () => this.go('/settings/workspace') },
+      { label: 'Workspace settings', icon: 'settings', disabled: role === 'member', onSelect: () => this.go('/settings/general') },
       { separator: true },
       { section: 'Appearance' },
       { theme: true },
@@ -3190,7 +3222,7 @@ export default class TaskeniApp extends React.Component {
         onNavMoveSection: ({ id, before }) => { if (id.indexOf('cat:') === 0) this.moveCategory(id.slice(4), before); },
         onNav: (id) => {
           if (id.indexOf('b:') === 0) this.go('/b/' + id.slice(2));
-          else if (id === 'settings') this.go('/settings/account');
+          else if (id === 'settings') this.go('/settings/profile');
           else this.go('/' + id);
         },
         // data-tk-drag: in the Mac app the brand area moves the window (features/MacShell).
@@ -3233,8 +3265,8 @@ export default class TaskeniApp extends React.Component {
             }), [
               { separator: true },
               { label: 'New workspace', icon: 'plus', onSelect: () => this.openNewWorkspace() },
-              { label: 'Manage workspaces', icon: 'folder', onSelect: () => this.go('/settings/workspaces') },
-              { label: 'Workspace settings', icon: 'settings', onSelect: () => this.go('/settings/workspace') },
+              { label: 'Manage workspaces', icon: 'folder', onSelect: () => this.go('/settings/my-account') },
+              { label: 'Workspace settings', icon: 'settings', onSelect: () => this.go('/settings/general') },
             ]),
           }),
         ]),
@@ -3286,7 +3318,7 @@ export default class TaskeniApp extends React.Component {
             fields: [{ type: 'note', label: 'Members, reports, settings, and search live here on small screens.' }],
             footerButtons: [
               { label: 'Members', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/members'); } },
-              { label: 'Settings', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/settings/account'); } },
+              { label: 'Settings', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/settings/profile'); } },
               { label: 'Reports', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/reports'); } },
               { label: 'Search', variant: 'primary', onClick: () => { this.closeDialog(); this.go('/search'); } },
             ],
@@ -3673,7 +3705,7 @@ export default class TaskeniApp extends React.Component {
       vals.act = r.name === 'activity' ? this.activityVM() : { days: [], people: [], boards: [], empty: true };
       vals.find = r.name === 'search' ? this.findVM() : { groups: [], empty: true };
       vals.team = r.name === 'members' ? this.teamVM() : { members: [], invites: [], roleOptions: [], noInvites: true };
-      vals.set = r.name === 'settings' ? this.setVM() : { tabs: [], prefs: [], visOptions: [], transferOptions: [], tabProps: {}, wsStats: [], dataStats: [], startOptions: [], densityOptions: [], myWorkspaces: [], myInvites: [], noMyInvites: true };
+      vals.set = r.name === 'settings' ? this.setVM() : { prefs: [], visOptions: [], transferOptions: [], wsStats: [], dataStats: [], startOptions: [], densityOptions: [], myWorkspaces: [], myInvites: [], noMyInvites: true };
     }
 
     vals.lift = this.liftVM();
@@ -3805,7 +3837,7 @@ export default class TaskeniApp extends React.Component {
     const S = this.S; const me = this.me;
     const blocking = Object.values(S.workspaces).filter((w) => !w.invitedOnly && w.ownerId === me.id && w.memberIds.length > 1);
     if (blocking.length) {
-      this.openDialog({ kind: 'confirm', title: 'Transfer ownership first', description: 'You own ' + blocking.map((w) => w.name).join(', ') + '. Make someone else the owner in Settings → This workspace, then delete your account.', confirmLabel: 'Open workspace settings', onConfirm: () => { this.closeDialog(); this.go('/settings/workspace'); } });
+      this.openDialog({ kind: 'confirm', title: 'Transfer ownership first', description: 'You own ' + blocking.map((w) => w.name).join(', ') + '. Make someone else the owner in Settings → Members, then delete your account.', confirmLabel: 'Open workspace settings', onConfirm: () => { this.closeDialog(); this.go('/settings/general'); } });
       return;
     }
     this.setUI({ delConfirm: '' });
@@ -4365,7 +4397,7 @@ export default class TaskeniApp extends React.Component {
       .catch((err) => this.pushToast({ tone: 'error', title: "Couldn't decline", description: errorText(err) }));
   }
 
-  /* Table view and Settings → Data: the tasks you're looking at (or the whole workspace) as a CSV
+  /* Table view and Settings → Data & Trash: the tasks you're looking at (or the whole workspace) as a CSV
      that opens cleanly in Excel, Numbers, and Google Sheets. */
   exportCsv(scope) {
     const S = this.S; const me = S.session.userId;
@@ -4433,7 +4465,7 @@ export default class TaskeniApp extends React.Component {
     }
   }
 
-  /* Settings → Data and the board menu: create tasks from a spreadsheet (CSV) on one board. */
+  /* Settings → Data & Trash and the board menu: create tasks from a spreadsheet (CSV) on one board. */
   async importCsv(boardId) {
     const S = this.S;
     const boards = this.T.visibleBoards(S, S.session.userId).filter((b) => !b.archived && b.wsId === S.currentWorkspaceId);
@@ -4465,7 +4497,7 @@ export default class TaskeniApp extends React.Component {
     });
   }
 
-  /* Settings → Data, onboarding, and Boards: import a Trello board export (JSON) as a new board. */
+  /* Settings → Data & Trash, onboarding, and Boards: import a Trello board export (JSON) as a new board. */
   async importTrello() {
     const file = await this.pickFile('.json,application/json');
     if (!file) return;

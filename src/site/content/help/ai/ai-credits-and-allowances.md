@@ -20,7 +20,7 @@ Pooled means the whole team shares one total. A 6-person Pro workspace has 1,800
 
 ## See your usage
 
-1. Go to **Settings → This workspace → Keni AI**.
+1. Go to **Settings → Keni AI**.
 2. The bar shows how many credits are used this month and the allowance on your plan, plus any top-up credits left.
 
 ## When credits run out

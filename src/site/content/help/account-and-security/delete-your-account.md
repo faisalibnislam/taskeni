@@ -8,7 +8,7 @@ Deleting your account removes your sign-in and takes you off every workspace and
 
 1. If you own a workspace that has other members, make someone else the owner first. See [Manage workspaces](/help/team-and-permissions/manage-workspaces).
 2. Download a copy of anything you want to keep. See [Export your data](/help/account-and-security/export-your-data).
-3. Go to **Settings → Account → Delete your account** and click **Delete account**.
+3. Go to **Settings → Your account → Danger zone** and click **Delete account**.
 4. Type your email address to confirm, then click **Delete account**.
 
 ## What happens

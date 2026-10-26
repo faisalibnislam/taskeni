@@ -139,14 +139,14 @@ export const MENUS = {
     ];
   },
 
-  /** A workspace in Settings → All workspaces. */
+  /** A workspace in Settings → Your account → Your workspaces. */
   workspace: (app, id) => {
     const w = app.S.workspaces[id];
     if (!w) return null;
     const cur = id === app.S.currentWorkspaceId;
     return [
       cur ? { label: 'Current workspace', icon: 'check', disabled: true } : { label: 'Switch to ' + w.name, icon: 'arrow-right', onSelect: () => app.switchWorkspace(id) },
-      cur ? { label: 'Workspace settings', icon: 'settings', onSelect: () => app.go('/settings/workspace') } : null,
+      cur ? { label: 'Workspace settings', icon: 'settings', onSelect: () => app.go('/settings/general') } : null,
       cur ? { label: 'Invite people', icon: 'plus', onSelect: () => app.openInvite() } : null,
       { label: 'Copy name', icon: 'copy', onSelect: () => copy(app, w.name, 'Copied') },
     ].filter(Boolean);
