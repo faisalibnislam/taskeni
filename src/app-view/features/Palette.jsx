@@ -131,7 +131,7 @@ export function Palette({ app, actions, onClose, initialQuery = '' }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', font: 'var(--type-meta)', color: 'var(--text-tertiary)', flexWrap: 'wrap' }}>
           <span><span className="tk-kbd">↑</span> <span className="tk-kbd">↓</span> to move</span>
           <span><span className="tk-kbd">↩</span> to run</span>
-          {smart.loading ? <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><DS.Icon name="keni-ai" size={13} /> Keni AI is searching by meaning…</span> : null}
+          {smart.loading ? <span role="status" data-keni-think="" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><DS.Icon name="keni-ai" size={13} /> Keni AI is searching by meaning…</span> : null}
           <span style={{ marginLeft: 'auto' }}><span className="tk-kbd">?</span> all shortcuts</span>
         </div>
       </div>

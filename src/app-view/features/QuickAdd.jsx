@@ -12,6 +12,7 @@ import { api } from '../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { parseQuickAdd } from '@/shared/quickAdd';
 import { errorText } from './ui';
+import { keniRun, thinkingWhile } from './assistant/motion';
 
 const KIND_ICON = { assignee: 'user', label: 'tag', priority: 'flag', date: 'calendar', time: 'clock', repeat: 'repeat' };
 
@@ -109,7 +110,7 @@ export function QuickAdd({ app, opts, onClose }) {
   const extractWithAI = async () => {
     setBusy(true);
     try {
-      const res = await app.props.api.convex.action(api.ai.parseNotes, { wsId, boardId: board.id, text });
+      const res = await keniRun(() => app.props.api.convex.action(api.ai.parseNotes, { wsId, boardId: board.id, text }));
       if (!res.tasks.length) { app.pushToast({ title: 'No action items found', description: 'Try one task per line instead.' }); return; }
       setDrafts(res.tasks.map((t) => ({ on: true, title: t.title, assigneeIds: t.assigneeId ? [t.assigneeId] : [], labelIds: t.labelIds, priority: t.priority, dueDate: t.dueDate, dueTime: null })));
     } catch (err) {
@@ -143,7 +144,7 @@ export function QuickAdd({ app, opts, onClose }) {
   ) : multi ? (
     <>
       <DS.Button variant="subtle" onClick={onClose}>Cancel</DS.Button>
-      {ai && ai.enabled ? <DS.Button variant="secondary" iconLeft="keni-ai" disabled={busy} onClick={extractWithAI}>{busy ? 'Keni AI is reading…' : 'Find action items'}</DS.Button> : null}
+      {ai && ai.enabled ? <DS.Button variant="secondary" iconLeft="keni-ai" disabled={busy} {...thinkingWhile(busy)} onClick={extractWithAI}>{busy ? 'Keni AI is reading…' : 'Find action items'}</DS.Button> : null}
       <DS.Button variant="primary" onClick={splitLines}>One task per line ({lines.length})</DS.Button>
     </>
   ) : (

@@ -12,6 +12,7 @@ import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { weeklyReview } from '@/shared/weekly';
 import { errorText } from '../ui';
+import { keniRun, thinkingWhile } from '../assistant/motion';
 
 const card = { padding: '18px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' };
 const h2 = { margin: 0, font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)' };
@@ -219,7 +220,7 @@ function BoardsCard({ app, ai, bb }) {
   };
   const summarise = async () => {
     setBusy(true);
-    try { setProse((await app.props.api.convex.action(api.ai.weeklyProse, { wsId: S.currentWorkspaceId, facts: facts() })).text); }
+    try { setProse((await keniRun(() => app.props.api.convex.action(api.ai.weeklyProse, { wsId: S.currentWorkspaceId, facts: facts() }))).text); }
     catch (err) { app.pushToast({ tone: 'error', title: "Couldn't write the summary", description: errorText(err) }); }
     finally { setBusy(false); }
   };
@@ -234,7 +235,7 @@ function BoardsCard({ app, ai, bb }) {
           <h2 style={h2}>Every board at a glance</h2>
           <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>This week {fmt(r.from)} – {fmt(r.to)} · lines show the last 14 days</span>
         </span>
-        {ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
+        {ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} {...thinkingWhile(busy)} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
       </div>
       <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
         <Num n={r.done.length} label="Done" tone="success" onOpen={() => show('Done this week', r.done)} />
@@ -277,7 +278,7 @@ function useCatchUp(app) {
   });
   const run = async () => {
     setBusy(true);
-    try { setRes(await app.props.api.convex.action(api.ai.catchUpHome, { wsId: S.currentWorkspaceId, since })); }
+    try { setRes(await keniRun(() => app.props.api.convex.action(api.ai.catchUpHome, { wsId: S.currentWorkspaceId, since }))); }
     catch (err) { app.pushToast({ tone: 'error', title: "Couldn't catch you up", description: errorText(err) }); }
     finally { setBusy(false); }
   };
@@ -688,13 +689,13 @@ function CatchUpInner({ app, shown, setShown }) {
   const run = async () => { setShown(true); if (!cu.res) await cu.run(); };
   return (
     <>
-      <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={cu.busy} title={'What changed on your boards since ' + cu.sinceText} onClick={run}>{cu.busy ? 'Keni AI is reading…' : 'Catch me up'}</DS.Button>
+      <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={cu.busy} {...thinkingWhile(cu.busy)} title={'What changed on your boards since ' + cu.sinceText} onClick={run}>{cu.busy ? 'Keni AI is reading…' : 'Catch me up'}</DS.Button>
       {shown && (cu.res || cu.busy) ? (
         <DS.Dialog open title="Catch me up" width={560} onClose={() => setShown(false)}>
           {cu.busy && !cu.res ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>Keni AI is reading what changed since {cu.sinceText}…</p> : <CatchUpResult app={app} cu={cu} />}
           {cu.res ? (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
-              <DS.Button variant="subtle" size="sm" iconLeft="keni-ai" disabled={cu.busy} onClick={cu.run}>{cu.busy ? 'Refreshing…' : 'Refresh'}</DS.Button>
+              <DS.Button variant="subtle" size="sm" iconLeft="keni-ai" disabled={cu.busy} {...thinkingWhile(cu.busy)} onClick={cu.run}>{cu.busy ? 'Refreshing…' : 'Refresh'}</DS.Button>
             </div>
           ) : null}
         </DS.Dialog>

@@ -15,6 +15,7 @@ import { Markdown, toggleTaskInSource } from '@/shared/markdown';
 import { addSteps, openTaskId } from '../ops';
 import { PresenceFaces } from '../Presence';
 import { errorText } from '../ui';
+import { keniRun, thinkingWhile } from '../assistant/motion';
 
 function boardPeople(app, t) {
   const S = app.S;
@@ -161,13 +162,13 @@ function AiHelpers({ app, t }) {
   const catchUp = async () => {
     setBusy('catchup');
     const since = (app.S.prefs.seen && app.S.prefs.seen[t.id]) || Date.now() - 7 * 86400e3;
-    try { setSummary(await convex.action(api.ai.catchUpTask, { wsId, taskId: t.id, since })); }
+    try { setSummary(await keniRun(() => convex.action(api.ai.catchUpTask, { wsId, taskId: t.id, since }))); }
     catch (err) { app.pushToast({ tone: 'error', title: "Couldn't summarise", description: errorText(err) }); }
     finally { setBusy(null); }
   };
   const suggest = async () => {
     setBusy('steps');
-    try { const r = await convex.action(api.ai.breakdown, { wsId, taskId: t.id }); setSteps(r.steps.map((text) => ({ text, on: true }))); }
+    try { const r = await keniRun(() => convex.action(api.ai.breakdown, { wsId, taskId: t.id })); setSteps(r.steps.map((text) => ({ text, on: true }))); }
     catch (err) { app.pushToast({ tone: 'error', title: "Couldn't suggest steps", description: errorText(err) }); }
     finally { setBusy(null); }
   };
@@ -185,8 +186,8 @@ function AiHelpers({ app, t }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={!!busy} onClick={catchUp}>{busy === 'catchup' ? 'Keni AI is reading…' : 'Catch me up'}</DS.Button>
-        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={!!busy} onClick={suggest}>{busy === 'steps' ? 'Keni AI is thinking…' : 'Suggest steps'}</DS.Button>
+        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={!!busy} {...thinkingWhile(busy === 'catchup')} onClick={catchUp}>{busy === 'catchup' ? 'Keni AI is reading…' : 'Catch me up'}</DS.Button>
+        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={!!busy} {...thinkingWhile(busy === 'steps')} onClick={suggest}>{busy === 'steps' ? 'Keni AI is thinking…' : 'Suggest steps'}</DS.Button>
       </div>
       {summary ? (
         <div role="region" aria-label="Summary" style={{ padding: 12, borderRadius: 'var(--radius-lg)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>

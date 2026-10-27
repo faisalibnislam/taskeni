@@ -1,0 +1,51 @@
+/* Keni AI's mark in motion (see app-view/features/assistant/motion.jsx). The mark's parts carry
+   kn-t (tile), kn-st (stair) and kn-q kn-q1..3 (the three squares, big to small). Moves are in
+   the mark's own 512-unit grid. */
+.kn-t, .kn-st, .kn-q { transform-box: fill-box; transform-origin: center; }
+
+/* Idle: the squares breathe in turn. */
+.kn-idle .kn-q { animation: kn-breathe 3.2s ease-in-out infinite; }
+.kn-idle .kn-q2 { animation-delay: .3s; }
+.kn-idle .kn-q3 { animation-delay: .6s; }
+@keyframes kn-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(.78); } }
+
+/* Hover: the squares lift and lean toward you. */
+.kn-live .kn-q, .kn-live .kn-st { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.kn-live :is(button, a):hover .kn-q { animation: none; }
+.kn-live :is(button, a):hover .kn-q1 { transform: translate(8px, -22px); }
+.kn-live :is(button, a):hover .kn-q2 { transform: translate(14px, -40px) rotate(12deg); }
+.kn-live :is(button, a):hover .kn-q3 { transform: translate(18px, -10px); }
+.kn-live :is(button, a):hover .kn-st { transform: translateY(4px); }
+
+/* Thinking: the squares trade sizes while a request runs. */
+html[data-keni-think] .kn-live .kn-q1, [data-keni-think] .kn-q1 { animation: kn-think1 1.2s steps(1) infinite; }
+html[data-keni-think] .kn-live .kn-q2, [data-keni-think] .kn-q2 { animation: kn-think2 1.2s steps(1) infinite; }
+html[data-keni-think] .kn-live .kn-q3, [data-keni-think] .kn-q3 { animation: kn-think3 1.2s steps(1) infinite; }
+html[data-keni-think] .kn-live .kn-q, [data-keni-think] .kn-q { transition: none; }
+@keyframes kn-think1 { 0% { transform: scale(1); } 33% { transform: scale(.45); } 66% { transform: scale(.7); } }
+@keyframes kn-think2 { 0% { transform: scale(.7); } 33% { transform: scale(1.5); } 66% { transform: scale(.45); } }
+@keyframes kn-think3 { 0% { transform: scale(.45); } 33% { transform: scale(1.2); } 66% { transform: scale(2); } }
+
+/* Done: a hop, a spin and a flash. */
+.kn-live.kn-ok .kn-t { animation: kn-pop .5s cubic-bezier(.3, 1.8, .5, 1); }
+.kn-live.kn-ok .kn-q { animation: kn-jump .6s cubic-bezier(.3, 1.6, .5, 1); }
+.kn-live.kn-ok .kn-q2 { animation-delay: .08s; }
+.kn-live.kn-ok .kn-q3 { animation-delay: .16s; }
+.kn-live.kn-ok .kn-st { animation: kn-flash .6s; }
+@keyframes kn-pop { 50% { transform: scale(1.1); } }
+@keyframes kn-jump { 40% { transform: translateY(-50px) rotate(90deg); } }
+@keyframes kn-flash { 30% { fill: #FFFFFF; } }
+
+/* Can't do that: a small head shake. */
+.kn-live.kn-no :is(.kn-t, .kn-st, .kn-q) { animation: kn-shake .45s; }
+@keyframes kn-shake { 20%, 60% { transform: translateX(-22px); } 40%, 80% { transform: translateX(22px); } }
+
+/* Hello: a wave when the panel opens. */
+.kn-live.kn-hi .kn-q { animation: kn-wave .9s cubic-bezier(.3, 1.6, .5, 1); }
+.kn-live.kn-hi .kn-q1 { animation-delay: .1s; }
+.kn-live.kn-hi .kn-q3 { animation-delay: .2s; }
+@keyframes kn-wave { 30% { transform: translateY(-30px) scale(1.15); } 60% { transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-t, .kn-st, .kn-q { animation: none !important; transition: none !important; transform: none !important; }
+}

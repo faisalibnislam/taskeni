@@ -16,6 +16,7 @@ import { DS } from '@/ds';
 import { errorText, Note } from '../ui';
 import { keyLabel } from '../keys';
 import { applyChanges, coversUndo } from './apply';
+import { KeniLive, keniReact, keniRun, thinkingWhile } from './motion';
 import { DOCK_MIN_WINDOW, keniDock, MAX_WIDTH, MIN_WIDTH, useKeniDock } from './dock';
 
 const EXAMPLES = ['What’s overdue for me this week?', 'Move everything tagged launch to next Monday', 'Set up a board for our product launch'];
@@ -94,6 +95,8 @@ function KeniPanel({ app, dock, wsId }) {
     const t = setTimeout(() => inputRef.current && inputRef.current.querySelector('textarea')?.focus(), 30);
     return () => clearTimeout(t);
   }, [dock.focus]);
+  // Keni AI waves when the panel opens.
+  useEffect(() => { const t = setTimeout(() => keniReact('hi'), 120); return () => clearTimeout(t); }, []);
   // Newest message in view.
   useEffect(() => { const el = logRef.current; if (el) el.scrollTop = el.scrollHeight; }, [lastId, showPending, threadId]);
 
@@ -109,7 +112,7 @@ function KeniPanel({ app, dock, wsId }) {
     setPending({ question, messageId: null });
     setQ('');
     try {
-      const r = await ask({ wsId, question, threadId: threadId || null });
+      const r = await keniRun(() => ask({ wsId, question, threadId: threadId || null }));
       if (r.threadId !== threadId) setThreadId(r.threadId);
       setPending({ question, messageId: r.messageId });
     } catch (err) {
@@ -157,6 +160,7 @@ function KeniPanel({ app, dock, wsId }) {
       if (r.links.length) linksFor.set(m.id, r.links);
       if (r.undoId) undoIds.set(m.id, r.undoId);
       bump((n) => n + 1);
+      keniReact(r.results.some((x) => x && x.state === 'failed') ? 'no' : 'ok');
     } finally {
       setApplying(null);
     }
@@ -242,8 +246,7 @@ function KeniPanel({ app, dock, wsId }) {
   );
   const header = (
     <header data-tk-drag="" style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '10px 10px 10px 12px', borderBottom: '1px solid var(--border-subtle)', minHeight: 56 }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/keni-ai-mark.svg" alt="" width={22} height={22} style={{ display: 'block', flex: '0 0 auto' }} />
+      <KeniLive><DS.Icon name="keni-ai" size={22} /></KeniLive>
       <h2 className="tk-sr-only">Keni AI</h2>
       {switcher}
       {mode !== 'sheet' ? <DS.IconButton icon={mode === 'full' ? 'minimize-2' : 'maximize-2'} size="sm" variant="subtle" label={mode === 'full' ? 'Dock Keni AI beside the page' : 'Expand Keni AI'} aria-pressed={mode === 'full'} onClick={() => keniDock.setExpanded(mode !== 'full')} /> : null}
@@ -271,8 +274,7 @@ function KeniPanel({ app, dock, wsId }) {
         {msgs.status === 'CanLoadMore' ? <div><DS.Button size="sm" variant="subtle" iconLeft="chevron-up" onClick={() => msgs.loadMore(30)}>Earlier messages</DS.Button></div> : null}
         {empty ? (
           <div style={{ margin: 'auto 0', display: 'flex', flexDirection: 'column', gap: 12, padding: '8px 4px' }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/keni-ai-mark.svg" alt="" width={40} height={40} style={{ display: 'block' }} />
+            <KeniLive><DS.Icon name="keni-ai" size={40} /></KeniLive>
             <p style={{ margin: 0, font: 'var(--type-h3)', color: 'var(--text-primary)', letterSpacing: 'var(--tracking-tight)' }}>Hi, I’m Keni AI</p>
             <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>Ask about the work you can see, or describe a change to tasks, boards, lists, or rules. Nothing changes until you click Apply.</p>
             {ready ? (
@@ -325,7 +327,7 @@ function KeniPanel({ app, dock, wsId }) {
           />
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
             <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Enter to ask · Shift+Enter for a new line</span>
-            <DS.Button variant="primary" size="sm" iconLeft="keni-ai" onClick={() => submit()} disabled={busy || !q.trim()}>{busy ? 'Thinking…' : 'Ask'}</DS.Button>
+            <DS.Button variant="primary" size="sm" iconLeft="keni-ai" onClick={() => submit()} disabled={busy || !q.trim()} {...thinkingWhile(busy)}>{busy ? 'Thinking…' : 'Ask'}</DS.Button>
           </div>
         </div>
       );
