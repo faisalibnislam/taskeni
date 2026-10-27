@@ -1,7 +1,7 @@
 /*
  * Colored marks for the integrations and agents in Settings, so each one is recognisable at a glance.
- * GitHub, Claude and Cursor are their own logos (paths from Simple Icons, CC0 1.0); Slack and OpenAI
- * don't publish theirs there, so they, and Taskeni's own features, get a tile in a matching color.
+ * GitHub, Claude and Cursor are their own logos (paths from Simple Icons, CC0 1.0); Slack is its
+ * four-color mark on a white tile. OpenAI and Taskeni's own features get a tile in a matching color.
  */
 import { DS } from '@/ds';
 
@@ -11,6 +11,14 @@ const PATHS = {
   cursor: 'M11.503.131 1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23',
 };
 
+// Slack's mark, one path per color, on a 122.8 grid.
+const SLACK = [
+  ['#E01E5A', 'M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.5 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6z'],
+  ['#36C5F0', 'M45.2 25.8c-7.1 0-12.9-5.8-12.9-12.9S38.1 0 45.2 0s12.9 5.8 12.9 12.9v12.9H45.2zm0 6.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58.1 0 52.3 0 45.2s5.8-12.9 12.9-12.9h32.3z'],
+  ['#2EB67D', 'M97 45.2c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.2zm-6.5 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C64.7 5.8 70.5 0 77.6 0s12.9 5.8 12.9 12.9v32.3z'],
+  ['#ECB22E', 'M77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.6z'],
+];
+
 // [tile background, mark color, what's drawn]
 const MARKS = {
   github: ['#181717', '#FFFFFF', { path: 'github' }],
@@ -18,7 +26,7 @@ const MARKS = {
   claudeCode: ['#1F1E1D', '#D97757', { path: 'claude' }],
   cursor: ['#000000', '#FFFFFF', { path: 'cursor' }],
   chatgpt: ['#10A37F', '#FFFFFF', { icon: 'message-square' }],
-  slack: ['#4A154B', '#FFFFFF', { text: '#' }],
+  slack: ['#FFFFFF', '#FFFFFF', { slack: true }],
   agents: ['#6D5BD0', '#FFFFFF', { icon: 'zap' }],
   rest: ['#2563EB', '#FFFFFF', { text: '{ }' }],
   webhooks: ['#E8590C', '#FFFFFF', { icon: 'link' }],
@@ -32,8 +40,10 @@ export function BrandIcon({ kind, size = 32 }) {
   const [bg, fg, what] = m;
   const glyph = Math.round(size * 0.56);
   return (
-    <span aria-hidden='true' style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: size, height: size, flex: '0 0 auto', borderRadius: Math.round(size * 0.26), background: bg, color: fg, boxShadow: 'inset 0 0 0 1px rgba(255, 255, 255, .08)' }}>
-      {what.path ? (
+    <span aria-hidden='true' style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: size, height: size, flex: '0 0 auto', borderRadius: Math.round(size * 0.26), background: bg, color: fg, boxShadow: what.slack ? 'inset 0 0 0 1px rgba(0, 0, 0, .1)' : 'inset 0 0 0 1px rgba(255, 255, 255, .08)' }}>
+      {what.slack ? (
+        <svg width={glyph} height={glyph} viewBox='0 0 122.8 122.8' style={{ display: 'block' }}>{SLACK.map(([c, d]) => <path key={c} d={d} fill={c} />)}</svg>
+      ) : what.path ? (
         <svg width={glyph} height={glyph} viewBox='0 0 24 24' fill='currentColor' style={{ display: 'block' }}><path d={PATHS[what.path]} /></svg>
       ) : what.icon ? (
         <DS.Icon name={what.icon} size={glyph} color={fg} />

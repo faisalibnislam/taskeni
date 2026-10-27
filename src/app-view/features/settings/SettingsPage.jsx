@@ -37,7 +37,7 @@ const PAGES = [
   { group: 'Workspace', id: 'general', label: 'General', icon: 'settings', tone: 'gray', blurb: 'This workspace’s name, picture, time zone and defaults.' },
   { group: 'Workspace', id: 'members', label: 'Members', icon: 'users', tone: 'blue', blurb: 'Who’s in the workspace, and who owns it.' },
   { group: 'Workspace', id: 'billing', label: 'Plan & billing', icon: 'star', tone: 'yellow', blurb: 'Your plan, seats, invoices and Keni AI credits.' },
-  { group: 'Workspace', id: 'ai', label: 'Keni AI', icon: 'sparkles', tone: 'lavender', blurb: 'Summaries, suggested steps and the Keni AI panel for this workspace.' },
+  { group: 'Workspace', id: 'ai', label: 'Keni AI', icon: 'keni-ai', tone: 'yellow', blurb: 'Summaries, suggested steps and the Keni AI panel for this workspace.' },
   { group: 'Workspace', id: 'data', label: 'Data & Trash', icon: 'table-2', tone: 'green', blurb: 'Bring work in, take a copy out, and get deleted tasks back.' },
   { group: 'Workspace', id: 'audit', label: 'Audit log', icon: 'eye', tone: 'gray', blurb: 'A record of who changed people, boards, integrations and the plan.' },
   { group: 'Connections', id: 'integrations', label: 'Integrations', icon: 'link', tone: 'peach', blurb: 'Connect Slack, GitHub, email and your calendar.' },
@@ -87,6 +87,8 @@ const SEARCH = [
 ].map(([page, anchor, label, words]) => ({ page, anchor, label, words }));
 
 function Tile({ icon, tone, size = 26 }) {
+  // Keni AI is its own logo, which already sits on a tile.
+  if (icon === 'keni-ai') return <img src="/brand/keni-ai-mark.svg" alt="" aria-hidden="true" width={size} height={size} style={{ display: 'block', flex: '0 0 auto' }} />;
   const [bg, fg] = tint(tone);
   return (
     <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: size, height: size, flex: '0 0 auto', borderRadius: Math.round(size * 0.28), background: bg, color: fg }}>
