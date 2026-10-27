@@ -1,10 +1,11 @@
 import { ConvexError, v } from "convex/values";
-import { env, httpAction, internalMutation, internalQuery, mutation } from "./_generated/server";
+import { httpAction, internalMutation, internalQuery, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { requireRole, requireViewer } from "./lib/viewer";
 import { randomToken } from "./lib/random";
 import { audit } from "./lib/audit";
+import { publicSiteUrl } from "./lib/site";
 import { actorFor, applyOps } from "./lib/service";
 import { uid } from "../src/shared/core";
 
@@ -17,7 +18,7 @@ import { uid } from "../src/shared/core";
  */
 
 const KEY = /\b(TSK-\d+)\b/gi;
-const siteUrl = () => (env.CONVEX_SITE_URL || "").replace(/\/$/, "");
+const siteUrl = publicSiteUrl;
 
 export const connect = mutation({
   args: { wsId: v.string() },

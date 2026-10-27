@@ -12,6 +12,9 @@ const app = defineApp({
   env: {
     // Public URL of the web app (links in emails, consent page, iCal).
     APP_URL: v.optional(v.string()),
+    // Public origin of the HTTP actions (MCP server, REST API, webhooks, iCal), e.g. the custom
+    // domain https://mcp.taskeni.app. Unset: the deployment's own CONVEX_SITE_URL.
+    PUBLIC_SITE_URL: v.optional(v.string()),
     // Email, all through Resend. RESEND_API_KEY sends; RESEND_INBOUND_KEY (full access) reads received
     // mail for email-to-task; RESEND_WEBHOOK_SECRET verifies Resend's signed webhooks.
     // EMAIL_DEV_TO redirects every message to one inbox while testing.

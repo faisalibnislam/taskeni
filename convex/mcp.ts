@@ -5,11 +5,13 @@ import { components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { ToolCtx } from "@convex-dev/mcp";
 import { appUrl } from "./lib/email";
+import { convexSiteUrl, publicSiteUrl } from "./lib/site";
 import { limits } from "./lib/limits";
 import { getViewer } from "./lib/viewer";
 
 /*
- * Taskeni's remote MCP server (https://<deployment>.convex.site/mcp), for Claude, ChatGPT,
+ * Taskeni's remote MCP server (https://mcp.taskeni.app/mcp, or <deployment>.convex.site/mcp
+ * when PUBLIC_SITE_URL is unset), for Claude, ChatGPT,
  * Cursor, and Claude Code. OAuth 2.1 and API keys come from the @convex-dev/mcp component; people
  * approve agents on /connect in the web app.
  *
@@ -48,8 +50,24 @@ const taskFields = {
   labels: v.optional(v.array(v.string())),
 };
 
-export const mcp: McpServer<Id<"users">> = new McpServer(components.mcp, {
+/*
+ * The server URL, OAuth issuer, discovery documents and every new token are on PUBLIC_SITE_URL.
+ * Agent API keys and connections made before that was set are bound to the …convex.site URL
+ * (tokens are audience-bound, RFC 8707), so they're still accepted: an API key pasted into
+ * Claude Code or Cursor keeps working. OAuth connectors added with the old URL need adding again
+ * with the new one once their refresh token is used, since the token endpoint only issues for it.
+ */
+class TaskeniMcp extends McpServer<Id<"users">> {
+  private legacy = publicSiteUrl() === convexSiteUrl() ? null
+    : new McpServer<Id<"users">>(components.mcp, { name: "taskeni", version: "1.0.0", consentUrl: appUrl("/connect"), siteUrl: convexSiteUrl(), tools: {} });
+  async authenticate(ctx: ToolCtx, request: Request) {
+    return (await super.authenticate(ctx, request)) ?? (this.legacy ? await this.legacy.authenticate(ctx, request) : null);
+  }
+}
+
+export const mcp: McpServer<Id<"users">> = new TaskeniMcp(components.mcp, {
   name: "taskeni",
+  siteUrl: publicSiteUrl(),
   title: "Taskeni",
   version: "1.0.0",
   consentUrl: appUrl("/connect"),

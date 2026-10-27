@@ -57,6 +57,7 @@ import type * as lib_scheduler from "../lib/scheduler.js";
 import type * as lib_service from "../lib/service.js";
 import type * as lib_settings from "../lib/settings.js";
 import type * as lib_settled from "../lib/settled.js";
+import type * as lib_site from "../lib/site.js";
 import type * as lib_time from "../lib/time.js";
 import type * as lib_totp from "../lib/totp.js";
 import type * as lib_viewer from "../lib/viewer.js";
@@ -134,6 +135,7 @@ declare const fullApi: ApiFromModules<{
   "lib/service": typeof lib_service;
   "lib/settings": typeof lib_settings;
   "lib/settled": typeof lib_settled;
+  "lib/site": typeof lib_site;
   "lib/time": typeof lib_time;
   "lib/totp": typeof lib_totp;
   "lib/viewer": typeof lib_viewer;

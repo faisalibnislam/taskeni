@@ -8,6 +8,7 @@ import { appUrl } from "./lib/email";
 import { actorFor, applyOps } from "./lib/service";
 import { SLACK_EVENTS } from "./lib/outbox";
 import { audit } from "./lib/audit";
+import { convexSiteUrl, publicSiteUrl } from "./lib/site";
 import { canSeeBoardWith, fmtShort, uid, type Role } from "../src/shared/core";
 
 /*
@@ -21,7 +22,8 @@ import { canSeeBoardWith, fmtShort, uid, type Role } from "../src/shared/core";
  */
 
 const SCOPES = ["incoming-webhook", "chat:write", "links:read", "links:write", "users:read", "users:read.email", "commands"].join(",");
-const siteUrl = () => (env.CONVEX_SITE_URL || "").replace(/\/$/, "");
+// Slack's OAuth redirect stays on the deployment's own host: it must match the Slack app's settings.
+const siteUrl = convexSiteUrl;
 
 type SlackSecret = { botToken: string; webhookUrl: string };
 type SlackConfig = { teamId: string; teamName: string; channelId: string; channelName: string; events: string[]; boardIds: string[]; defaultBoardId: string | null };
@@ -39,8 +41,8 @@ export const status = query({
       slackAvailable: !!(env.SLACK_CLIENT_ID && env.SLACK_CLIENT_SECRET && env.SLACK_SIGNING_SECRET),
       slack: row ? { ...(row.config as SlackConfig), connectedAt: row.createdAt } : null,
       slackEvents: SLACK_EVENTS,
-      github: gh ? { connectedAt: gh.createdAt, autoComplete: !!(gh.config as { autoComplete?: boolean }).autoComplete, webhookUrl: `${siteUrl()}/github/webhook?ws=${encodeURIComponent(wsId)}` } : null,
-      siteUrl: siteUrl(),
+      github: gh ? { connectedAt: gh.createdAt, autoComplete: !!(gh.config as { autoComplete?: boolean }).autoComplete, webhookUrl: `${publicSiteUrl()}/github/webhook?ws=${encodeURIComponent(wsId)}` } : null,
+      siteUrl: publicSiteUrl(),
     };
   },
 });

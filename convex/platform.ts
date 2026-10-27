@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { env, httpAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import { httpAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -9,12 +9,13 @@ import { scopeFor, searchTasks, taskSummary } from "./lib/reads";
 import { appUrl } from "./lib/email";
 import { dropTaskEmbeddings, requeueTask } from "./lib/embed";
 import { audit } from "./lib/audit";
+import { publicSiteUrl } from "./lib/site";
 import { buildCalendar, type CalendarEvent } from "../src/shared/ical";
 import { addDays, canSeeBoardWith, todayInZone, type Role } from "../src/shared/core";
 
 /* ───────── calendar subscription feed (iCal) ───────── */
 
-const siteUrl = () => (env.CONVEX_SITE_URL || "").replace(/\/$/, "");
+const siteUrl = publicSiteUrl;
 
 export const icalStatus = query({
   args: {},

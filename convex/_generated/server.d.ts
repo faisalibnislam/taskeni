@@ -51,6 +51,7 @@ type Env = {
   readonly POLAR_PRODUCTS: string | undefined;
   readonly POLAR_SERVER: string | undefined;
   readonly POLAR_WEBHOOK_SECRET: string | undefined;
+  readonly PUBLIC_SITE_URL: string | undefined;
   readonly RESEND_API_KEY: string | undefined;
   readonly RESEND_INBOUND_KEY: string | undefined;
   readonly RESEND_WEBHOOK_SECRET: string | undefined;
