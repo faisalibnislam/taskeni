@@ -276,7 +276,7 @@ export function GlobalLayer({ app }) {
       { id: 'a:help', label: 'Keyboard shortcuts', icon: 'keyboard', keys: ['?'], run: () => setOverlay({ kind: 'help' }) },
     ];
     if (T.length) {
-      const what = T.length > 1 ? ' (' + T.length + ' tasks)' : t ? ' — ' + t.key : '';
+      const what = T.length > 1 ? ' (' + T.length + ' tasks)' : t ? ' — ' + t.title : '';
       list.unshift(
         { id: 'a:done', label: 'Mark done / reopen' + what, icon: 'circle-check', keys: ['mod+enter'], run: () => ops.setDone(app, T) },
         { id: 'a:me', label: 'Assign to me' + what, icon: 'user', keys: ['a'], run: () => ops.assignToMe(app, T) },

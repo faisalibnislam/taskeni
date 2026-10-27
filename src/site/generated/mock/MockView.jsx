@@ -72,7 +72,7 @@ export default function MockView({ v }) {
                         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                           {(col.cards || []).map((c, i1) => (
                             <Fragment key={c != null && typeof c === 'object' && (c.id ?? c.key) != null ? String(c.id ?? c.key) + ':' + i1 : i1}>
-                              <DS.TaskCard title={c.title} id={c.key} labels={c.labels} priority={c.priority} due={c.due} dueStatus={c.dueStatus} assignees={c.assignees} checklist={c.checklist} comments={c.comments} />
+                              <DS.TaskCard title={c.title} labels={c.labels} priority={c.priority} due={c.due} dueStatus={c.dueStatus} assignees={c.assignees} checklist={c.checklist} comments={c.comments} />
                             </Fragment>
                           ))}
                         </div>
@@ -122,7 +122,7 @@ export default function MockView({ v }) {
                         <div style={{ border: "1px solid var(--border-subtle)", borderRadius: "8px", overflow: "hidden", background: "var(--surface-default)" }}>
                           {(col.cards || []).map((c, i1) => (
                             <Fragment key={c != null && typeof c === 'object' && (c.id ?? c.key) != null ? String(c.id ?? c.key) + ':' + i1 : i1}>
-                              <DS.TaskListRow title={c.title} id={c.key} priority={c.priority} labels={c.labels} due={c.due} dueStatus={c.dueStatus} assignee={c.assignee} subtasks={c.checklist} />
+                              <DS.TaskListRow title={c.title} priority={c.priority} labels={c.labels} due={c.due} dueStatus={c.dueStatus} assignee={c.assignee} subtasks={c.checklist} />
                             </Fragment>
                           ))}
                         </div>
@@ -255,7 +255,7 @@ export default function MockView({ v }) {
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                           {(g.rows || []).map((c, i1) => (
                             <Fragment key={c != null && typeof c === 'object' && (c.id ?? c.key) != null ? String(c.id ?? c.key) + ':' + i1 : i1}>
-                              <DS.TaskListRow title={c.title} id={c.key} priority={c.priority} due={c.due} dueStatus={c.dueStatus} assignee={c.assignee} {...v.rowProps} />
+                              <DS.TaskListRow title={c.title} priority={c.priority} due={c.due} dueStatus={c.dueStatus} assignee={c.assignee} {...v.rowProps} />
                             </Fragment>
                           ))}
                         </div>

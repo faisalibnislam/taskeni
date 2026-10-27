@@ -358,7 +358,7 @@ export default class TaskeniApp extends React.Component {
     copy.order = Object.values(this.S.tasks).filter((x) => x.listId === t.listId).length;
     this.S.tasks[copy.id] = copy;
     this.touch();
-    this.pushToast({ tone: 'success', title: 'Task duplicated', description: copy.key + ' created without comments or history.' });
+    this.pushToast({ tone: 'success', title: 'Task duplicated', description: 'The copy has no comments or history.' });
   }
   archiveTask(id) {
     const t = this.S.tasks[id]; if (!t) return;
@@ -382,12 +382,12 @@ export default class TaskeniApp extends React.Component {
     delete this.S.tasks[id];
     this.S.notifications = this.S.notifications.filter((n) => n.taskId !== id);
     this.closeDialog();
-    this._undoLabel = 'Delete ' + t.key;
+    this._undoLabel = 'Delete task';
     this.touch();
     if (this.state.route.taskId === id) this.go('/b/' + boardId);
     this.pushToast({
       title: 'Moved to Trash',
-      description: occurrence ? 'This one occurrence only; the schedule is unchanged. Restore it from Settings → Data & Trash for 30 days.' : t.key + ' can be restored from Settings → Data & Trash for 30 days.',
+      description: occurrence ? 'This one occurrence only; the schedule is unchanged. Restore it from Settings → Data & Trash for 30 days.' : 'You can restore it from Settings → Data & Trash for 30 days.',
       actionLabel: 'Undo', onAction: () => this.undoLast(),
     });
   }
@@ -1235,7 +1235,7 @@ export default class TaskeniApp extends React.Component {
   confirmDeleteTask(t) {
     this.openDialog({
       kind: 'confirm', tone: 'danger', title: 'Delete this task?',
-      description: t.key + ' — "' + t.title + '" moves to Trash for everyone on this board. You can restore it, with its comments and files, for 30 days.',
+      description: '"' + t.title + '" moves to Trash for everyone on this board. You can restore it, with its comments and files, for 30 days.',
       confirmLabel: 'Move to Trash', onConfirm: () => this.deleteTask(t.id),
     });
   }
@@ -1797,7 +1797,7 @@ export default class TaskeniApp extends React.Component {
     const todayD = T.fromISO(S.demoDate);
 
     return Object.assign(base, {
-      crumb: this.taskCrumb(t, b.name + ' · ' + (list ? list.name : 'No list')),
+      crumb: this.taskCrumb(t, [b.name + ' · ' + (list ? list.name : 'No list') + ' · ', this.keyCopy(t)]),
       title: t.title,
       editingTitle: !!ui.editingTitle, showTitle: !ui.editingTitle,
       onEditTitle: () => this.setUI({ editingTitle: true, titleDraft: t.title }),
@@ -2066,17 +2066,25 @@ export default class TaskeniApp extends React.Component {
     });
   }
 
+  // The task's key (TSK-12), kept quiet in the header: GitHub, Keni AI and search use it. Click to copy.
+  keyCopy(t) {
+    return this.el('button', {
+      key: 'key', type: 'button', className: 'tkho', title: 'Copy ' + t.key + ' (mention it in a pull request to link it)',
+      onClick: () => { try { navigator.clipboard.writeText(t.key); } catch (e) { /* no clipboard */ } this.pushToast({ tone: 'success', title: 'Copied ' + t.key }); },
+      style: { border: 0, padding: '0 3px', margin: '0 -3px', borderRadius: 'var(--radius-sm)', background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' },
+    }, t.key);
+  }
+
   // A subtask's header leads with a chip back to its parent, so you can step up without closing.
   taskCrumb(t, path) {
     const parent = t.parentId && this.S.tasks[t.parentId];
     if (!parent || parent.archived) return path;
     return this.el('span', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, marginBottom: 2 } }, [
       this.el('button', {
-        key: 'p', type: 'button', className: 'tkho', title: 'Back to ' + parent.key + ': ' + parent.title, onClick: () => this.openTask(parent),
+        key: 'p', type: 'button', className: 'tkho', title: 'Back to ' + (parent.title || 'the main task'), onClick: () => this.openTask(parent),
         style: { display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, maxWidth: '70%', height: 24, padding: '0 8px 0 6px', margin: '0 0 0 -6px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: 'var(--surface-subtle)', cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)' },
       }, [
         this.el('Icon', { key: 'i', name: 'arrow-left', size: 13, color: 'var(--text-secondary)' }),
-        this.el('span', { key: 'k', style: { flex: '0 0 auto', color: 'var(--text-tertiary)' } }, parent.key),
         this.el('span', { key: 't', style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' } }, parent.title || 'Untitled task'),
       ]),
       this.el('span', { key: 's', style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, path),
@@ -2603,7 +2611,7 @@ export default class TaskeniApp extends React.Component {
       let d = days[days.length - 1];
       if (!d || d.iso !== iso) { d = { iso, label: iso === T.todayISO() ? 'Today' : iso === T.addDays(T.todayISO(), -1) ? 'Yesterday' : T.fmtWeekdayLong(iso), items: [] }; days.push(d); }
       const u = S.users[a.userId] || { name: 'Someone', color: 'gray' };
-      d.items.push({ ctx: 'task:' + t.id, name: u.name, color: u.color, src: u.avatar || null, text: a.text, target: t.title, context: t.key + ' · ' + ((S.boards[t.boardId] || {}).name || '') + ' · ' + ((S.lists[t.listId] || {}).name || ''), when: new Date(a.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), onOpen: () => this.openTask(t) });
+      d.items.push({ ctx: 'task:' + t.id, name: u.name, color: u.color, src: u.avatar || null, text: a.text, target: t.title, context: ((S.boards[t.boardId] || {}).name || '') + ' · ' + ((S.lists[t.listId] || {}).name || ''), when: new Date(a.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), onOpen: () => this.openTask(t) });
     });
     days.forEach((d) => { d.count = d.items.length + (d.items.length === 1 ? ' update' : ' updates'); });
     return {
@@ -4015,12 +4023,12 @@ export default class TaskeniApp extends React.Component {
       hasParent: !!parent, parentTitle: parent ? parent.title : '', onOpenParent: () => parent && this.openTask(parent),
       noDeps: !blockers.length && !blocking.length,
       deps: blockers.map((x) => ({ rel: 'Blocked by', x, rm: true })).concat(blocking.map((x) => ({ rel: 'Blocking', x, rm: false }))).map((d) => ({
-        ctx: 'task:' + d.x.id, rel: d.rel, title: d.x.key + '  ' + d.x.title, status: d.x.done ? 'Done' : 'Open', tone: d.x.done ? 'leaf' : d.rel === 'Blocked by' ? 'amber' : 'gray',
+        ctx: 'task:' + d.x.id, rel: d.rel, title: d.x.title, status: d.x.done ? 'Done' : 'Open', tone: d.x.done ? 'leaf' : d.rel === 'Blocked by' ? 'amber' : 'gray',
         canRemove: d.rm, onOpen: () => this.openTask(d.x),
         onRemove: () => this.patchTask(t.id, { blockedBy: (t.blockedBy || []).filter((id) => id !== d.x.id) }, 'removed blocker ' + d.x.key),
       })),
       blockerTrigger: this.trig('Add blocker', 'plus'),
-      blockerMenu: cand.length ? cand.map((x) => ({ label: x.key + ' · ' + x.title, icon: x.done ? 'circle-check' : 'list', onSelect: () => this.patchTask(t.id, { blockedBy: (t.blockedBy || []).concat([x.id]) }, 'marked this blocked by ' + x.key) })) : [{ label: 'No other tasks on this board', disabled: true }],
+      blockerMenu: cand.length ? cand.map((x) => ({ label: x.title, icon: x.done ? 'circle-check' : 'list', onSelect: () => this.patchTask(t.id, { blockedBy: (t.blockedBy || []).concat([x.id]) }, 'marked this blocked by ' + x.key) })) : [{ label: 'No other tasks on this board', disabled: true }],
       timeSummary: this.fmtMins(tracked) + ' tracked' + (t.estimate ? ' of ' + this.fmtMins(t.estimate) + ' estimated' : ''),
       hasEstimate: !!t.estimate, timePct: t.estimate ? Math.min(100, Math.round(tracked / t.estimate * 100)) : 0,
       estimateLabel: t.estimate ? 'Estimate ' + this.fmtMins(t.estimate) : 'Add estimate',
@@ -4169,7 +4177,7 @@ export default class TaskeniApp extends React.Component {
         const s0 = Math.max(0, idx(t.startDate || t.dueDate)); const e0 = Math.min(N - 1, idx(t.dueDate || t.startDate));
         const overdue = t.dueDate && t.dueDate < S.demoDate && !t.done;
         return {
-          ctx: 'task:' + t.id, title: t.title, meta: t.key + ' · ' + ((S.lists[t.listId] || {}).name || ''),
+          ctx: 'task:' + t.id, title: t.title, meta: (S.lists[t.listId] || {}).name || '',
           left: (s0 / N * 100) + '%', width: ((e0 - s0 + 1) / N * 100) + '%',
           bg: t.done ? 'var(--tk-soft-green, #BEDC8C)' : overdue ? 'light-dark(' + PALETTE.coral + ', var(--red-100))' : 'var(--tk-hero)',
           border: t.done ? PALETTE.greenInk : overdue ? PALETTE.coralInk : 'rgba(28,28,25,.14)',
@@ -4227,7 +4235,7 @@ export default class TaskeniApp extends React.Component {
               rows: rowsOf(tasks, (t) => {
                 const l = S.lists[t.listId];
                 const back = l && !l.archived && b.listOrder.indexOf(l.id) >= 0 ? l : S.lists[b.listOrder[0]];
-                return { title: t.title, meta: t.key + ' · returns to ' + (back ? back.name : 'the first list'), onRestore: () => {
+                return { title: t.title, meta: 'Returns to ' + (back ? back.name : 'the first list'), onRestore: () => {
                   t.archived = false; delete t.archivedWithList; if (back) t.listId = back.id;
                   t.updatedAt = Date.now(); this.logAct(t, 'restored this task');
                   this.touch(); this.pushToast({ tone: 'success', title: 'Task restored', description: t.title }); this.openDialog(build);
@@ -4607,7 +4615,7 @@ export default class TaskeniApp extends React.Component {
     if (r.name === 'board') {
       const b = S.boards[r.boardId];
       const t = r.taskId ? S.tasks[r.taskId] : null;
-      return [t ? t.key || t.title : null, b ? b.name : 'Board', 'Taskeni'].filter(Boolean).join(' · ');
+      return [t ? t.title || 'Task' : null, b ? b.name : 'Board', 'Taskeni'].filter(Boolean).join(' · ');
     }
     const unread = S.notifications.filter((n) => n.userId === S.session.userId && !n.read).length;
     return (unread ? '(' + unread + ') ' : '') + (names[r.name] || 'Home') + ' · Taskeni';

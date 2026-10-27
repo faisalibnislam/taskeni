@@ -6,9 +6,9 @@ import { Tag } from '../metadata/Tag.jsx';
 import { PriorityBadge } from '../metadata/PriorityBadge.jsx';
 import { DueDateBadge } from '../metadata/DueDateBadge.jsx';
 
-/** A single row in the list view. Denser than a board card; one line, right-aligned metadata. */
+/** A single row in the list view. Denser than a board card; one line, right-aligned metadata. Task keys aren't shown. */
 export function TaskListRow({
-  title, id, done = false, priority, labels = [], due, dueStatus = 'later',
+  title, done = false, priority, labels = [], due, dueStatus = 'later',
   assignee, subtasks, selected = false, indent = 0, onToggle, onClick, style = {},
 }) {
   const [hover, setHover] = React.useState(false);
@@ -43,7 +43,6 @@ export function TaskListRow({
       ) : null}
       {labels.slice(0, 2).map((l) => <Tag key={l.label} tone={l.tone} size="sm">{l.label}</Tag>)}
       {due ? <DueDateBadge date={due} status={dueStatus} size="sm" /> : null}
-      {id ? <span style={{ font: 'var(--type-mono)', color: 'var(--text-tertiary)', width: 58, textAlign: 'right' }}>{id}</span> : null}
       {assignee ? <Avatar name={assignee.name} src={assignee.src} color={assignee.color} size="sm" /> : <span style={{ width: 24 }} />}
     </div>
   );

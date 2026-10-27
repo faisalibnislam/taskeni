@@ -67,7 +67,7 @@ export function BoardCalendar({ v }) {
                 <div data-drop-date={day.iso} style={{ background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-2xl)', overflow: 'hidden' }}>
                   {day.rows.map((row) => (
                     <div key={row.id} data-task-id={row.id}>
-                      <DS.TaskListRow title={row.title} id={row.key} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} onToggle={row.onToggle} onClick={row.onOpen} />
+                      <DS.TaskListRow title={row.title} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} onToggle={row.onToggle} onClick={row.onOpen} />
                     </div>
                   ))}
                 </div>
@@ -86,7 +86,7 @@ export function BoardCalendar({ v }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '60vh', overflowY: 'auto' }} className="tkscroll">
           {c.unscheduled.map((cv) => (
             <div key={cv.id} data-card={cv.id} data-task-id={cv.id} onPointerDown={cv.onPointerDown} style={{ touchAction: 'manipulation' }}>
-              <DS.TaskCard title={cv.title} id={cv.key} labels={cv.labels} priority={cv.priority} assignees={cv.assignees} done={cv.done} onClick={cv.onOpen} />
+              <DS.TaskCard title={cv.title} labels={cv.labels} priority={cv.priority} assignees={cv.assignees} done={cv.done} onClick={cv.onOpen} />
               <DS.Button variant="subtle" size="sm" iconLeft="calendar" onClick={cv.onSchedule} style={{ marginTop: 4 }}>Set a date</DS.Button>
             </div>
           ))}

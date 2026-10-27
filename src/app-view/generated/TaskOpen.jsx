@@ -5,10 +5,10 @@ import { TaskExtras, TaskMarkdown, CommentComposer, PinTag } from '../features';
 
 export default function TaskOpen({ v }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label={v.task?.title ? "Task " + (v.task?.key || "") + ": " + v.task?.title : "Task"} style={{ position: "fixed", inset: "0", zIndex: "var(--z-drawer)", display: "flex", alignItems: "center", justifyContent: "center", padding: "28px" }}>
+    <div role="dialog" aria-modal="true" aria-label={v.task?.title ? "Task: " + v.task?.title : "Task"} style={{ position: "fixed", inset: "0", zIndex: "var(--z-drawer)", display: "flex", alignItems: "center", justifyContent: "center", padding: "28px" }}>
         <div className="tk-anim-scrim" onClick={v.task?.onClose} style={{ position: "absolute", inset: "0", background: "rgba(20, 20, 14, .32)", backdropFilter: "blur(2px)", WebkitBackdropFilter: "blur(2px)" }} />
         <div className="tk-anim-sheet" style={{ position: "relative", width: "min(860px, 100%)", height: "min(88vh, 920px)", boxShadow: "0 30px 80px rgba(10, 10, 6, .28)", borderRadius: "8px" }}>
-          <DS.Drawer open={v.task?.open} title={v.task?.key} subtitle={v.task?.crumb} width={v.task?.width} actions={v.task?.headerActions} onClose={v.task?.onClose} inline={true}>
+          <DS.Drawer open={v.task?.open} subtitle={v.task?.crumb} width={v.task?.width} actions={v.task?.headerActions} onClose={v.task?.onClose} inline={true}>
             {v.task?.missing ? (
               <div style={{ padding: "30px 0" }}>
                 <DS.EmptyState icon="triangle-alert" title="This task was deleted" description="It is no longer on this board. Anything you had open here is gone." size="lg" action={v.task?.missingAction} />

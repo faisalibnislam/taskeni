@@ -27,7 +27,7 @@ export function Picker({ app, kind, ids, onClose }) {
   const boardIds = Array.from(new Set(tasks.map((t) => t.boardId)));
   const board = boardIds.length === 1 ? S.boards[boardIds[0]] : null;
   const many = tasks.length > 1;
-  const subject = many ? tasks.length + ' tasks' : tasks[0] ? tasks[0].key : '';
+  const subject = many ? tasks.length + ' tasks' : tasks[0] ? '“' + tasks[0].title + '”' : '';
   const [due, setDue] = useState(!many && tasks[0] ? tasks[0].dueDate || '' : '');
   const [toBoard, setToBoard] = useState(board ? board.id : '');
   const [copy, setCopy] = useState(false);

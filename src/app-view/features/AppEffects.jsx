@@ -47,7 +47,7 @@ export function AppEffects({ app }) {
       const t = n.taskId && S.tasks[n.taskId];
       const actor = n.actorId && S.users[n.actorId];
       showLocalNotification({
-        title: t ? t.key + ' ' + t.title : 'Taskeni',
+        title: t ? t.title : 'Taskeni',
         body: (actor ? actor.name : 'Taskeni') + ' ' + n.text,
         url: t ? '/b/' + t.boardId + '/t/' + t.id : '/inbox',
         tag: n.id,

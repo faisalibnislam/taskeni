@@ -7,9 +7,9 @@ import { PriorityBadge } from '../metadata/PriorityBadge.jsx';
 import { DueDateBadge } from '../metadata/DueDateBadge.jsx';
 import { RecurrenceIndicator } from '../metadata/RecurrenceIndicator.jsx';
 
-/** Compact board card. Density matters — padding stays at --pad-card-compact. */
+/** Compact board card. Density matters — padding stays at --pad-card-compact. Task keys (TSK-12) aren't shown on cards. */
 export function TaskCard({
-  title, id, labels = [], priority, due, dueStatus = 'later', assignees = [],
+  title, labels = [], priority, due, dueStatus = 'later', assignees = [],
   comments, attachments, checklist, recurrence, cover, dragging = false,
   selected = false, done = false, onClick, style = {},
 }) {
@@ -54,8 +54,7 @@ export function TaskCard({
             {recurrence ? <RecurrenceIndicator cadence={recurrence} size="sm" /> : null}
           </div>
         ) : null}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
-          {id ? <span style={{ font: 'var(--type-mono)', color: 'var(--text-tertiary)' }}>{id}</span> : null}
+        {meta.length || assignees.length ? <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
           <div style={{ flex: 1 }} />
           {meta.map(([icon, n]) => (
             <span key={icon} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--text-tertiary)', font: 'var(--type-label-sm)' }}>
@@ -67,7 +66,7 @@ export function TaskCard({
             : assignees.length > 1
               ? <AvatarGroup members={assignees} size="sm" max={3} />
               : null}
-        </div>
+        </div> : null}
       </div>
     </article>
   );

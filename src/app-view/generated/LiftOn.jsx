@@ -7,7 +7,7 @@ export default function LiftOn({ v }) {
     <div style={{ position: "fixed", inset: "0", zIndex: "90", pointerEvents: "none" }}>
         <div style={{ position: "absolute", top: "0", left: "0", width: v.lift?.w, transform: v.lift?.transform, transition: v.lift?.transition, willChange: "transform" }}>
           {v.lift?.isCard ? (
-            <DS.TaskCard title={v.lift?.card?.title} id={v.lift?.card?.key} labels={v.lift?.card?.labels} priority={v.lift?.card?.priority} due={v.lift?.card?.due} dueStatus={v.lift?.card?.dueStatus} assignees={v.lift?.card?.assignees} comments={v.lift?.card?.comments} attachments={v.lift?.card?.attachments} checklist={v.lift?.card?.checklist} recurrence={v.lift?.card?.recurrence} cover={v.lift?.card?.cover} done={v.lift?.card?.done} dragging={true} />
+            <DS.TaskCard title={v.lift?.card?.title} labels={v.lift?.card?.labels} priority={v.lift?.card?.priority} due={v.lift?.card?.due} dueStatus={v.lift?.card?.dueStatus} assignees={v.lift?.card?.assignees} comments={v.lift?.card?.comments} attachments={v.lift?.card?.attachments} checklist={v.lift?.card?.checklist} recurrence={v.lift?.card?.recurrence} cover={v.lift?.card?.cover} done={v.lift?.card?.done} dragging={true} />
           ) : null}
           {v.lift?.isList ? (
             <div style={{ padding: "10px 12px", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-accent)", boxShadow: "var(--shadow-drag)", display: "flex", alignItems: "center", gap: "8px" }}>

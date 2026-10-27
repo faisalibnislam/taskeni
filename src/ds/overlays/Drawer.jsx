@@ -13,10 +13,10 @@ export function Drawer({ open = false, onClose, title, subtitle, children, foote
       borderRadius: inline ? 'var(--radius-2xl)' : 0,
       boxShadow: inline ? 'var(--shadow-card)' : 'var(--shadow-dialog)', overflow: 'hidden', ...style,
     }}>
-      <header style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '18px 18px 14px 22px', borderBottom: '1px solid var(--border-subtle)' }}>
+      <header style={{ display: 'flex', alignItems: title ? 'flex-start' : 'center', gap: 10, padding: title ? '18px 18px 14px 22px' : '12px 18px 12px 22px', borderBottom: '1px solid var(--border-subtle)' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          {subtitle ? <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginBottom: 4 }}>{subtitle}</div> : null}
-          <h2 style={{ font: 'var(--type-h3)', letterSpacing: 'var(--tracking-tight)', textWrap: 'pretty' }}>{title}</h2>
+          {subtitle ? <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginBottom: title ? 4 : 0 }}>{subtitle}</div> : null}
+          {title ? <h2 style={{ font: 'var(--type-h3)', letterSpacing: 'var(--tracking-tight)', textWrap: 'pretty' }}>{title}</h2> : null}
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
           {actions}
