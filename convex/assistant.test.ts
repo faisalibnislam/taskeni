@@ -12,6 +12,7 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import mcpTest from "@convex-dev/mcp/test";
 import presenceTest from "@convex-dev/presence/test";
 import { api } from "./_generated/api";
+import { DECLINED } from "./assistant";
 import schema from "./schema";
 import { validateChanges, type AssistantData, type RawChange } from "./lib/assistant";
 
@@ -62,7 +63,7 @@ async function setup() {
 }
 
 /** Gemini answers with `out` each time; the request bodies are kept. */
-function mockGemini(out: () => { answer: string; changes: RawChange[] }) {
+function mockGemini(out: () => { scope?: string; answer: string; changes: RawChange[] }) {
   const bodies: { systemInstruction: { parts: { text: string }[] }; contents: { role: string; parts: { text: string }[] }[] }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: { body?: string }) => {
     bodies.push(JSON.parse(String(init?.body)));
@@ -110,6 +111,32 @@ describe("Keni AI chats", () => {
     await member.as.mutation(api.assistant.deleteThread, { threadId: r.threadId });
     expect((await member.as.query(api.assistant.threads, { wsId: "ws_a", paginationOpts: page })).page).toEqual([]);
     expect(await t.run((ctx) => ctx.db.query("assistantMessages").collect())).toEqual([]);
+  });
+
+  test("questions outside work get a fixed reply, no changes, and are counted but still charged", async () => {
+    const { t, member } = await setup();
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    let scope = "off_topic";
+    const bodies = mockGemini(() => ({ scope, answer: "Here's a cocktail recipe…", changes: [{ type: "archive_task", task: "TSK-1" }] }));
+    const r = await member.as.action(api.assistant.ask, { wsId: "ws_a", question: "Give me a cocktail recipe" });
+    expect(r).toMatchObject({ declined: "off_topic", answer: DECLINED.off_topic, changes: [] });
+    expect(r.credits).toBeGreaterThan(0);
+    expect(bodies[0].systemInstruction.parts[0].text).toContain("Scope: you only help with work in this workspace");
+
+    scope = "crisis";
+    const c = await member.as.action(api.assistant.ask, { wsId: "ws_a", question: "I don't feel safe at home", threadId: r.threadId });
+    expect(c).toMatchObject({ declined: "crisis", answer: DECLINED.crisis, changes: [] });
+    expect(c.answer).toMatch(/emergency/);
+
+    scope = "work";
+    const w = await member.as.action(api.assistant.ask, { wsId: "ws_a", question: "Archive the brief", threadId: r.threadId });
+    expect(w).toMatchObject({ declined: null, answer: "Here's a cocktail recipe…" });
+    expect(w.changes).toHaveLength(1);
+
+    // Usage keeps the category for admin metrics, never the question.
+    const rows = await t.run((ctx) => ctx.db.query("aiUsage").collect());
+    expect(rows.map((x) => x.declined ?? null)).toEqual(["off_topic", "crisis", null]);
+    expect(JSON.stringify(rows)).not.toContain("cocktail");
   });
 
   test("follow-ups send the chat's recent messages, with what happened to each change", async () => {

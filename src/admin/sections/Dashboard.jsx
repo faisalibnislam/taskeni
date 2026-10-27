@@ -325,7 +325,7 @@ export default function Dashboard() {
       <Card title={`Keni AI this month · ${monthName}`} description={`Credits used and what they cost in Gemini at ${fmtUsd(ai.creditUsd, 4)} a credit. ${fmtPct(ai.monthElapsed)} of the month has passed.`}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <Grid min={180}>
-            <Stat label="Credits used" value={atLeast(capped.aiUsage, fmtCredits(ai.credits))} hint={`${fmtNum(ai.calls)} Keni AI calls`} />
+            <Stat label="Credits used" value={atLeast(capped.aiUsage, fmtCredits(ai.credits))} hint={`${fmtNum(ai.calls)} Keni AI calls${ai.declined ? `, ${fmtNum(ai.declined)} turned down` : ''}`} />
             <Stat label="Gemini cost so far" value={fmtCost(ai.cost)} />
             <Stat label="Month at this pace (estimate)" value={fmtCost(projectedCost)} />
             <Stat
@@ -365,6 +365,7 @@ export default function Dashboard() {
                 { key: 'tier', label: 'Plan', render: (r) => <Pill tone={TIER_TONE[r.tier]}>{TIER_LABEL[r.tier]}</Pill> },
                 { key: 'credits', label: 'Credits', align: 'right', render: (r) => tab(fmtCredits(r.credits)) },
                 { key: 'cost', label: 'Gemini cost', align: 'right', render: (r) => tab(fmtCost(r.cost)) },
+                { key: 'declined', label: 'Turned down', align: 'right', render: (r) => tab(fmtNum(r.declined ?? 0)) },
               ]}
               rows={ai.top.map((r) => ({ ...r, _key: r.cid }))}
             />

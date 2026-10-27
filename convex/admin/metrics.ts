@@ -157,6 +157,8 @@ export const overview = query({
     const monthElapsed = Math.min(1, Math.max(1 / daysInMonth, (now - monthStart) / (daysInMonth * DAY)));
     const creditsByWs = new Map<string, number>();
     let aiCalls = 0;
+    let aiDeclined = 0;
+    const declinedByWs = new Map<string, number>();
     const aiScan = await scan(
       ctx,
       ctx.db.query("aiUsage").withIndex("by_creation_time", (q) => q.gte("_creationTime", monthStart)),
@@ -165,6 +167,7 @@ export const overview = query({
       (row) => {
         if (row.month !== month) return;
         aiCalls++;
+        if (row.declined) { aiDeclined++; declinedByWs.set(row.wsId, (declinedByWs.get(row.wsId) ?? 0) + 1); }
         const credits = row.credits ?? row.tokens / 1000;
         creditsByWs.set(row.wsId, (creditsByWs.get(row.wsId) ?? 0) + credits);
       },
@@ -183,7 +186,7 @@ export const overview = query({
     const top = [...creditsByWs.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10)
-      .map(([cid, credits]) => ({ cid, name: wsInfo.get(cid)?.name ?? null, tier: wsInfo.get(cid)?.tier ?? "free", credits: round2(credits), cost: round4(credits * CREDIT_USD) }));
+      .map(([cid, credits]) => ({ cid, name: wsInfo.get(cid)?.name ?? null, tier: wsInfo.get(cid)?.tier ?? "free", credits: round2(credits), cost: round4(credits * CREDIT_USD), declined: declinedByWs.get(cid) ?? 0 }));
 
     const tiers = TIERS.map((tier) => ({
       tier,
@@ -272,6 +275,8 @@ export const overview = query({
         month,
         monthElapsed,
         calls: aiCalls,
+        /** Chat questions Keni AI turned down (off-topic, unsafe, or crisis); counts only. */
+        declined: aiDeclined,
         credits: round2(aiCredits),
         cost: round4(aiCredits * CREDIT_USD),
         creditUsd: CREDIT_USD,

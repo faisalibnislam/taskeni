@@ -586,6 +586,8 @@ export default defineSchema({
     model: v.string(),
     tokens: v.number(),
     credits: v.optional(v.number()), // cost in AI credits (src/shared/plans.ts); old rows: tokens / 1000
+    // Keni AI turned the question down: "off_topic", "unsafe" or "crisis". Counted for admin metrics; the question isn't kept here.
+    declined: v.optional(v.string()),
     at: v.number(),
   }).index("by_ws_and_month", ["wsId", "month"]),
 

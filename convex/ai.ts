@@ -65,7 +65,7 @@ export const setEnabled = mutation({
 export const recordUsage = internalMutation({
   args: {
     wsId: v.string(), userId: v.string(), feature: v.string(), model: v.string(), tokens: v.number(),
-    inputTokens: v.optional(v.number()), outputTokens: v.optional(v.number()),
+    inputTokens: v.optional(v.number()), outputTokens: v.optional(v.number()), declined: v.optional(v.string()),
   },
   handler: async (ctx, a) => {
     const at = Date.now();
@@ -77,7 +77,7 @@ export const recordUsage = internalMutation({
       const over = Math.min(credits, Math.max(0, b.used + credits - b.allowance));
       if (over > 0 && b.topup > 0) await ctx.db.patch(ws._id, { aiTopupCredits: Math.max(0, Math.round((b.topup - over) * 100) / 100) });
     }
-    await ctx.db.insert("aiUsage", { wsId: a.wsId, userId: a.userId, feature: a.feature, model: a.model, tokens: a.tokens, credits, month: monthKey(at), at });
+    await ctx.db.insert("aiUsage", { wsId: a.wsId, userId: a.userId, feature: a.feature, model: a.model, tokens: a.tokens, credits, ...(a.declined ? { declined: a.declined } : {}), month: monthKey(at), at });
     return null;
   },
 });

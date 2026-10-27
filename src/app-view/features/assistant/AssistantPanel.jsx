@@ -114,6 +114,7 @@ function KeniPanel({ app, dock, wsId }) {
     try {
       const r = await keniRun(() => ask({ wsId, question, threadId: threadId || null }));
       if (r.threadId !== threadId) setThreadId(r.threadId);
+      if (r.declined) keniReact('no');
       setPending({ question, messageId: r.messageId });
     } catch (err) {
       setPending(null);

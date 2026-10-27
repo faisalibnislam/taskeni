@@ -288,6 +288,15 @@ const S = (description?: string, extra: Partial<{ enum: string[] }> = {}): GSche
 const LIST = (description?: string): GSchema => ({ type: "ARRAY", items: { type: "STRING" }, ...(description ? { description } : {}) });
 const N = (type: "NUMBER" | "INTEGER" | "BOOLEAN", description?: string): GSchema => ({ type, nullable: true, ...(description ? { description } : {}) });
 
+/* What Keni AI will talk about. Work in this workspace only; everything else gets a fixed reply. */
+const SCOPES = ["work", "off_topic", "unsafe", "crisis"] as const;
+type Scope = (typeof SCOPES)[number];
+export const DECLINED: Record<Exclude<Scope, "work">, string> = {
+  off_topic: "I can only help with work in this workspace: your tasks, boards, and team. Try asking what's due this week, or describe a change you'd like to make.",
+  unsafe: "I can't help with that. I can only help with work in this workspace: your tasks, boards, and team.",
+  crisis: "I'm sorry you're dealing with this. I'm not able to help with it here, but please reach out to someone who can: if anyone is in immediate danger, call your local emergency number, or talk to a doctor, a crisis line, or someone you trust.",
+};
+
 /**
  * Every object lists its fields in order (type, task, board, list first). Without an explicit
  * order the model fills this wide schema unreliably: values land in the wrong field or go
@@ -303,6 +312,7 @@ function ordered(schema: GSchema): GSchema {
 const SCHEMA: GSchema = ordered({
   type: "OBJECT",
   properties: {
+    scope: { type: "STRING", enum: [...SCOPES], description: "work, unless the request is off_topic, unsafe or crisis as the instructions define them." },
     answer: { type: "STRING", description: "A short, plain answer for the person (under 120 words). Explain anything you can't do and why." },
     changes: {
       type: "ARRAY",
@@ -379,7 +389,7 @@ const SCHEMA: GSchema = ordered({
       },
     },
   },
-  required: ["answer", "changes"],
+  required: ["scope", "answer", "changes"],
 });
 
 function systemPrompt(c: { today: string; timezone: string; me: string; role: Role; plan: { automations: boolean; shareLinks: boolean; name: string } }) {
@@ -390,6 +400,7 @@ function systemPrompt(c: { today: string; timezone: string; me: string; role: Ro
   const planNote = c.plan.automations && c.plan.shareLinks ? "" : ` This workspace is on ${c.plan.name}, which doesn't include ${[c.plan.automations ? "" : "board automations", c.plan.shareLinks ? "" : "share links"].filter(Boolean).join(" or ")}.`;
   return [
     `You are Keni AI, the assistant built into Taskeni, a team's task manager. If asked who or what you are, say you're Keni AI, Taskeni's assistant; never name or describe the underlying model, its maker, or any provider. Today is ${c.today} (${c.timezone}). The person asking is ${c.me}, ${roleWord} in this workspace. ${limits}${planNote}`,
+    "Scope: you only help with work in this workspace: its tasks, boards, lists, people, and rules, and planning, organising, or writing that work (task titles, descriptions, checklists, comments). Set scope to work for those. Anything else is off_topic: general knowledge, trivia, news, coding help, homework, jokes, stories, personal advice, and health, medical, legal, financial, or relationship advice, even when it's phrased as a task. Set scope to unsafe for requests about illegal drugs, misusing alcohol or medicine, gambling, weapons, crime, hacking, self-harm methods, sexual content, hate, or harassing someone. Set scope to crisis when the person says they or someone else may be in danger, hurt themselves, or face abuse or a medical emergency. A task that only mentions such a topic as work (for example a pharmacy's stock list or a bar's opening checklist) is still work. For anything other than work, propose no changes.",
     "Answer questions using only the workspace, boards, people, and tasks given, and the earlier messages in this chat (for follow-ups like “move those to Friday”). Be brief and specific; mention task keys. If the data doesn't answer it, say so.",
     `When the person asks for changes, propose them in "changes" (one entry per thing to change) instead of only describing them. Use task keys, and exact board, list, label, field, rule, and people names. Resolve relative dates against today. Nothing changes until the person reviews your list and clicks Apply.`,
     "Allowed types and their fields. Tasks: create (title, board, list; optional parent [makes a subtask], date [due], time, start, people, labels, priority, description); move (task, list; add board to move it to another board); rename (task, title); describe (task, description in Markdown, mode replace or append); due (task, date or null, optional time); start (task, date or null); reminder (task, reminder); repeat (task, repeat {freq, interval, unit, weekdays, month_day, start, time, ends, until, count}; freq none stops it repeating); assign, unassign, follow, unfollow (task, person); label, unlabel (task, label); priority (task, priority); complete; reopen; comment (task, body); checklist (task, checklist title, items); check, uncheck (task, item, optional checklist); block, unblock (task, blocker); estimate (task, minutes or null); log_time (task, minutes; logged as the person asking); field (task, field, field_value or null); archive_task (task). Put each value in its own field: priority in priority, checklist items in items (one checklist entry with all its items), minutes in minutes.",
@@ -402,7 +413,7 @@ function systemPrompt(c: { today: string; timezone: string; me: string; role: Ro
   ].join(" ");
 }
 
-export type AskResult = { threadId: Id<"assistantThreads">; messageId: Id<"assistantMessages">; answer: string; changes: Change[]; dropped: string[]; credits: number; note: string | null };
+export type AskResult = { threadId: Id<"assistantThreads">; messageId: Id<"assistantMessages">; answer: string; changes: Change[]; dropped: string[]; credits: number; note: string | null; declined: Scope | null };
 
 export const ask = action({
   args: { wsId: v.string(), question: v.string(), threadId: v.optional(v.union(v.id("assistantThreads"), v.null())) },
@@ -411,7 +422,7 @@ export const ask = action({
     if (!q) throw new ConvexError("Ask a question or describe a change.");
     const userId = await caller(ctx);
     const c = await ctx.runQuery(internal.assistant.context, { userId, wsId, now: Date.now(), threadId: threadId ?? null, question: q });
-    const r = await generateJson<{ answer?: string; changes?: RawChange[] }>({
+    const r = await generateJson<{ scope?: string; answer?: string; changes?: RawChange[] }>({
       tier: "main",
       system: systemPrompt(c),
       history: c.history,
@@ -420,15 +431,18 @@ export const ask = action({
       maxOutputTokens: 4000,
       timeoutMs: 45_000,
     });
-    await ctx.runMutation(internal.ai.recordUsage, { wsId, userId, feature: "assistant", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens });
-    const { changes, dropped } = validateChanges(c.data, Array.isArray(r.data.changes) ? r.data.changes : []);
-    const answer = String(r.data.answer ?? "").trim().slice(0, 4000);
+    const scope = SCOPES.includes(r.data.scope as Scope) ? (r.data.scope as Scope) : "work";
+    const declined = scope === "work" ? null : scope;
+    await ctx.runMutation(internal.ai.recordUsage, { wsId, userId, feature: "assistant", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens, ...(declined ? { declined } : {}) });
+    // Turned down: a fixed reply, never the model's own words, and nothing to apply.
+    const { changes, dropped } = declined ? { changes: [], dropped: [] } : validateChanges(c.data, Array.isArray(r.data.changes) ? r.data.changes : []);
+    const answer = declined ? DECLINED[declined] : String(r.data.answer ?? "").trim().slice(0, 4000);
     const credits = creditsFor(r.model, r.inputTokens, r.outputTokens);
     const note = c.openShown < c.openTotal ? `Keni AI looked at the ${c.openShown} open tasks due soonest (of ${c.openTotal}).` : null;
     const saved: { threadId: Id<"assistantThreads">; messageId: Id<"assistantMessages"> } = await ctx.runMutation(internal.assistant.saveExchange, {
       userId, wsId, threadId: threadId ?? null, question: q, answer, changes, dropped, credits, note,
     });
-    return { ...saved, answer, changes, dropped, credits, note };
+    return { ...saved, answer, changes, dropped, credits, note, declined };
   },
 });
 

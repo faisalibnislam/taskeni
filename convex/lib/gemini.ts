@@ -117,6 +117,8 @@ export async function generateJson<T>(opts: { tier: "fast" | "main"; system: str
     throw new ConvexError(res.status === 429 ? "Keni AI is busy. Try again in a minute." : "Keni AI couldn't handle that request.");
   }
   if (body.promptFeedback?.blockReason) throw new ConvexError("Keni AI can't help with this content.");
+  // Gemini's own safety filter can also stop the answer itself.
+  if (["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"].includes(body.candidates?.[0]?.finishReason ?? "")) throw new ConvexError("Keni AI can't help with this content.");
   const text = (body.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
   let data: T;
   try {
