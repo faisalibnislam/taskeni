@@ -86,16 +86,27 @@ ignores anything not addressed to `INBOUND_EMAIL_DOMAIN`.
 
 ### Slack app
 
-Create an app at api.slack.com/apps → *From scratch*:
+The whole app is in [`docs/slack-app-manifest.yml`](docs/slack-app-manifest.yml), pointed at the
+production backend. Create it at api.slack.com/apps → *Create New App* → *From an app manifest*
+(for another deployment, swap `intent-heron-742.convex.site` and the unfurl domain first). It sets:
 - **OAuth & Permissions** → Redirect URL `https://<deployment>.convex.site/slack/oauth`; bot
   scopes `incoming-webhook`, `chat:write`, `links:read`, `links:write`, `users:read`,
   `users:read.email`, `commands`.
 - **Event Subscriptions** → Request URL `https://<deployment>.convex.site/slack/events`; bot
-  event `link_shared`; App unfurl domain = your app's domain.
+  event `link_shared`; unfurl domain `taskeni.app` (covers `APP_URL`, `app.taskeni.app`).
 - **Interactivity & Shortcuts** → Request URL `https://<deployment>.convex.site/slack/interactivity`;
-  add a *message* shortcut with callback ID `create_task` ("Create task in Taskeni").
-- Copy the client ID, client secret, and signing secret into `.env.local` and run `npm run env:sync`.
-  Then Settings → Integrations → Connect Slack.
+  a *message* shortcut with callback ID `create_task` ("Create task in Taskeni").
+
+Then, from *Basic Information* → *App Credentials*, run `bash scripts/set-slack-keys.sh`: it asks
+for the client ID, client secret, and signing secret (secrets hidden), saves them to `.env.local`,
+and sets only those three on the cloud deployment (`sync-env.mjs --cloud --only …`; it loads nvm
+if `node` isn't on PATH). Back in Slack, *Event Subscriptions* shows the request URL as unverified until the
+signing secret is set: click *Retry*. Then Taskeni → Settings → Integrations → Connect Slack.
+
+Slack must reach the backend over the internet, so a local backend (`127.0.0.1`) gets no OAuth
+callback, events, or shortcuts. Test on production, or make a second Slack app whose URLs point
+at a tunnel to the local backend's HTTP port. Installing into Slack workspaces other than the one
+that owns the app needs *Manage Distribution* → *Activate Public Distribution*.
 
 ### GitHub
 

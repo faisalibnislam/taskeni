@@ -7,6 +7,9 @@
  *   node scripts/sync-env.mjs --cloud    # the cloud deployment behind the linked Vercel project
  *                                        # (uses its Convex deploy key via `vercel env pull`)
  *
+ *   node scripts/sync-env.mjs --cloud --only SLACK_CLIENT_ID,SLACK_CLIENT_SECRET
+ *                                        # just these keys; no Web Push keys
+ *
  * Keys copied when present in .env.local: GEMINI_API_KEY, GEMINI_MODEL, GEMINI_MODEL_FAST,
  * SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, SLACK_SIGNING_SECRET, RESEND_WEBHOOK_SECRET.
  */
@@ -18,6 +21,9 @@ import webpush from "web-push";
 
 const SYNC = ["GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_MODEL_FAST", "SLACK_CLIENT_ID", "SLACK_CLIENT_SECRET", "SLACK_SIGNING_SECRET", "RESEND_WEBHOOK_SECRET"];
 const cloud = process.argv.includes("--cloud");
+const onlyAt = process.argv.indexOf("--only");
+const only = onlyAt === -1 ? null : (process.argv[onlyAt + 1] || "").split(",").filter(Boolean);
+if (only && (!only.length || only.some((k) => !SYNC.includes(k)))) throw new Error(`--only takes keys from: ${SYNC.join(", ")}`);
 
 function readEnvFile(path) {
   if (!existsSync(path)) return {};
@@ -57,13 +63,13 @@ function convex(args, input) {
 
 const existing = new Set(convex(["list"]).split("\n").map((l) => l.split("=")[0]).filter(Boolean));
 let set = 0;
-for (const key of SYNC) {
+for (const key of only ?? SYNC) {
   if (!local[key]) continue;
   convex(["set", key, "--", local[key]]);
   console.log(`✔ ${key}`);
   set++;
 }
-if (!existing.has("VAPID_PUBLIC_KEY") || !existing.has("VAPID_PRIVATE_KEY")) {
+if (!only && (!existing.has("VAPID_PUBLIC_KEY") || !existing.has("VAPID_PRIVATE_KEY"))) {
   const keys = webpush.generateVAPIDKeys();
   convex(["set", "VAPID_PUBLIC_KEY", "--", keys.publicKey]);
   convex(["set", "VAPID_PRIVATE_KEY", "--", keys.privateKey]);
@@ -71,6 +77,6 @@ if (!existing.has("VAPID_PUBLIC_KEY") || !existing.has("VAPID_PRIVATE_KEY")) {
   console.log("✔ VAPID keys created for Web Push");
   set++;
 }
-const missing = SYNC.filter((k) => !local[k] && !existing.has(k));
+const missing = (only ?? SYNC).filter((k) => !local[k] && !existing.has(k));
 console.log((cloud ? "Cloud: " : "Local: ") + (set ? `done (${set} updated).` : "nothing to update."));
 if (missing.includes("GEMINI_API_KEY")) console.log("Note: add GEMINI_API_KEY to .env.local to turn on Keni AI, then run this again.");

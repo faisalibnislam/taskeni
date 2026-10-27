@@ -1,0 +1,53 @@
+# Taskeni's Slack app. Paste at api.slack.com/apps → Create New App → From an app manifest.
+#
+# URLs point at the production backend (Convex deployment intent-heron-742). They must match
+# convex/http.ts and the OAuth redirect built in convex/slack.ts from CONVEX_SITE_URL. If the
+# backend's site URL changes (a custom domain), change all three URLs here and in the app.
+#
+# Scopes match SCOPES in convex/slack.ts:
+#   incoming-webhook   the channel picked at install; board events are posted there
+#   chat:write         the bot posts as itself
+#   links:read/write   link_shared events and chat.unfurl for task links
+#   users:read(.email) the message shortcut matches the Slack user to a Taskeni account by email
+#   commands           the "Create task in Taskeni" message shortcut
+_metadata:
+  major_version: 1
+  minor_version: 1
+display_information:
+  name: Taskeni
+  description: Board updates, task link previews, and turning messages into tasks.
+  background_color: "#1f2937"
+features:
+  bot_user:
+    display_name: Taskeni
+    always_online: false
+  shortcuts:
+    - name: Create task in Taskeni
+      type: message
+      callback_id: create_task
+      description: File this message as a task on your Taskeni board
+  unfurl_domains:
+    - taskeni.app   # covers app.taskeni.app
+oauth_config:
+  redirect_urls:
+    - https://intent-heron-742.convex.site/slack/oauth
+  scopes:
+    bot:
+      - incoming-webhook
+      - chat:write
+      - links:read
+      - links:write
+      - users:read
+      - users:read.email
+      - commands
+settings:
+  event_subscriptions:
+    request_url: https://intent-heron-742.convex.site/slack/events
+    bot_events:
+      - link_shared
+  interactivity:
+    is_enabled: true
+    request_url: https://intent-heron-742.convex.site/slack/interactivity
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false
