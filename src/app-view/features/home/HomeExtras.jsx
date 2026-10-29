@@ -11,6 +11,7 @@ import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { weeklyReview } from '@/shared/weekly';
+import { boardStatus, loadOf } from '@/shared/team';
 import { errorText } from '../ui';
 import { keniRun, thinkingWhile } from '../assistant/motion';
 
@@ -24,7 +25,7 @@ const h2 = { margin: 0, font: 'var(--type-section)', textTransform: 'uppercase',
 // redraws the whole app on any UI change, such as switching a tab in Your tasks).
 const sameData = (a, b) => !!a.v && !!b.v && a.v.ctrl === b.v.ctrl && a.v.homeKey && a.v.homeKey === b.v.homeKey;
 
-function cached(app, name, compute) {
+export function cached(app, name, compute) {
   const idx = app.homeIdx();
   const memo = idx.memo || (idx.memo = {});
   if (!(name in memo)) memo[name] = compute(idx);
@@ -37,7 +38,7 @@ function cached(app, name, compute) {
    for longer lists, and the list can be grouped by board. */
 const PRIO_RANK = { urgent: 0, high: 1, medium: 2, low: 3, none: 4 };
 
-function dueInfo(T, today, t) {
+export function dueInfo(T, today, t) {
   if (!t.dueDate) return null;
   if (t.done) return { status: 'done', label: T.fmtShort(t.dueDate) };
   const days = Math.round((new Date(t.dueDate + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400e3);
@@ -48,7 +49,7 @@ function dueInfo(T, today, t) {
   return { status: 'later', label: T.fmtShort(t.dueDate) };
 }
 
-function TaskLine({ app, t, onOpen }) {
+export function TaskLine({ app, t, onOpen }) {
   const S = app.S;
   const due = dueInfo(app.T, S.demoDate, t);
   const people = (t.assigneeIds || []).map((id) => S.users[id]).filter(Boolean);
@@ -74,7 +75,7 @@ function TaskLine({ app, t, onOpen }) {
   );
 }
 
-function TaskListDialog({ app, title, tasks, onClose }) {
+export function TaskListDialog({ app, title, tasks, onClose }) {
   const S = app.S;
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('none');
@@ -318,17 +319,13 @@ function HomeExtrasCard({ v }) {
   const ai = useQuery(api.ai.status, wsId ? { wsId, now: hour } : 'skip');
   if (!app) return null;
   const aiOn = !!(ai && ai.configured && ai.enabled);
-  return (
-    <>
-      <ScopeBar app={app} />
-      <BoardsCard app={app} ai={aiOn} bb={(v && v.bb) || { boards: [] }} />
-    </>
-  );
+  // The board filter (ScopeBar) sits at the top of the Team page, above every card it scopes.
+  return <BoardsCard app={app} ai={aiOn} bb={(v && v.bb) || { boards: [] }} />;
 }
 
 /* Which boards the team analytics cover (every card below At a glance and Your tasks). A
    searchable checklist, so it works with hundreds of boards; nothing picked means all boards. */
-function ScopeBar({ app }) {
+export function ScopeBar({ app }) {
   const S = app.S;
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -443,6 +440,7 @@ function ViewAll({ count, noun, onClick }) {
   );
 }
 
+const LOAD_TAGS = { high: ['High load', 'var(--text-danger)', 'var(--surface-danger-subtle)'], room: ['Has room', 'var(--text-success)', 'var(--surface-success-subtle)'] };
 const PERSON_SORTS = [
   { value: 'overdue', label: 'Most overdue', cmp: (a, b) => b.overdue - a.overdue || b.open - a.open || a.name.localeCompare(b.name) },
   { value: 'open', label: 'Most open', cmp: (a, b) => b.open - a.open || b.overdue - a.overdue },
@@ -503,14 +501,14 @@ function PeopleLoadCard({ v }) {
   const people = (v && v.ov && v.ov.people) || [];
   // Load against the team average: "High load" at 1.5x or more, "Has room" at half or less.
   const teamAvg = people.length ? people.reduce((n, p) => n + p.open, 0) / people.length : 0;
-  const loadTag = (p) => (p.open >= teamAvg * 1.5 && p.open - teamAvg >= 3 ? ['High load', 'var(--text-danger)', 'var(--surface-danger-subtle)']
-    : p.open <= teamAvg * 0.5 && teamAvg - p.open >= 2 ? ['Has room', 'var(--text-success)', 'var(--surface-success-subtle)'] : null);
+  const loadTag = (p) => LOAD_TAGS[loadOf(p.open, teamAvg)] || null;
   const unassigned = app ? cached(app, 'unassigned', (idx) => idx.all.filter((t) => !t.done && !(t.assigneeIds || []).length)) : [];
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const cmp = (PERSON_SORTS.find((x) => x.value === sort) || PERSON_SORTS[0]).cmp;
   const list = people.filter((p) => { const hay = (p.name + ' ' + (p.role || '')).toLowerCase(); return words.every((w) => hay.includes(w)); }).sort(cmp);
   const max = Math.max(1, ...people.map((p) => p.open + p.done));
-  const openCard = (p) => app && app.S.users[p.id] && setPerson(app.S.users[p.id]);
+  // On the Team page a person opens their 1:1 page; elsewhere, their scorecard.
+  const openCard = (p) => app && app.S.users[p.id] && (app.state.route.name === 'team' ? app.go('/team/' + p.id) : setPerson(app.S.users[p.id]));
   const card = (p) => <PersonCard key={p.id || p.name} p={p} max={max} tag={loadTag(p)} teamAvg={teamAvg} onOpen={canSeeScorecard(app, p.id) ? openCard : null} />;
   const TOP = 5;
   return (
@@ -638,13 +636,13 @@ function TeamBreakdownCard({ v }) {
      On track        — everything else (a board with no open work reads "All done")
    Boards show as same-size cards tinted by status, worst first: three at once, "Show all" for the rest, and the status
    chips filter to one status. */
-const HEALTH = {
+export const HEALTH = {
   risk: { label: 'At risk', ink: 'var(--text-danger)', bg: 'var(--surface-danger-subtle)', bar: 'var(--state-danger)', rank: 0 },
   attention: { label: 'Needs attention', ink: 'var(--text-warning)', bg: 'var(--surface-warning-subtle)', bar: 'var(--state-warning)', rank: 1 },
   good: { label: 'On track', ink: 'var(--text-success)', bg: 'var(--surface-success-subtle)', bar: 'var(--state-success)', rank: 2 },
 };
 
-function boardHealth(app) {
+export function boardHealth(app) {
   const S = app.S, T = app.T, today = S.demoDate;
   const me = S.session.userId;
   const since = new Date(T.addDays(today, -13) + 'T00:00:00').getTime();
@@ -656,9 +654,7 @@ function boardHealth(app) {
     const doneRecent = all.filter((t) => t.done && (t.completedAt || 0) >= since);
     const unassigned = open.filter((t) => !(t.assigneeIds || []).length);
     const pct = all.length ? Math.round(((all.length - open.length) / all.length) * 100) : 0;
-    const share = open.length ? overdue.length / open.length : 0;
-    const status = (overdue.length >= 2 && share >= 0.4) || (overdue.length >= 3 && !doneRecent.length) ? 'risk'
-      : overdue.length || (open.length && !doneRecent.length) || (open.length >= 3 && unassigned.length / open.length > 0.5) ? 'attention' : 'good';
+    const status = boardStatus({ open: open.length, overdue: overdue.length, doneRecent: doneRecent.length, unassigned: unassigned.length });
     const why = [];
     if (overdue.length) why.push(overdue.length + ' of ' + open.length + ' open ' + (overdue.length === 1 ? 'is' : 'are') + ' overdue');
     if (doneRecent.length) why.push(doneRecent.length + ' done in 14 days');
@@ -922,7 +918,7 @@ function weekWindows(T, today, n = 8) {
 }
 
 // When the task entered the list it sits in now: its last move into that list, else when it was made.
-function enteredStage(t, listName) {
+export function enteredStage(t, listName) {
   let at = t.createdAt || 0;
   for (const a of t.activity || []) {
     const x = a.text || '';

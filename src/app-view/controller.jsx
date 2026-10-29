@@ -137,6 +137,7 @@ export default class TaskeniApp extends React.Component {
     if (!p.length) return { name: 'home' };
     if (p[0] === 'b') return { name: 'board', boardId: p[1], taskId: p[2] === 't' ? p[3] : null, view: q.get('view') || 'board' };
     if (p[0] === 'settings') return { name: 'settings', tab: p[1] || null };
+    if (p[0] === 'team') return { name: 'team', personId: p[1] || null };
     return ['home', 'boards', 'my', 'inbox', 'search', 'members', 'activity', 'reports'].indexOf(p[0]) >= 0 ? { name: p[0] } : { name: 'home' };
   }
   go(h) {
@@ -1576,6 +1577,28 @@ export default class TaskeniApp extends React.Component {
     this.touch();
     this.pushToast({ tone: 'success', title: 'Comment posted', description: mentioned.length ? 'Notified ' + mentioned.map((m) => m.name.split(' ')[0]).join(', ') : undefined });
   }
+  /* Team page: reassign a task, set its due date, or nudge whoever has it. */
+  setAssignees(t, ids) {
+    const added = ids.filter((id) => (t.assigneeIds || []).indexOf(id) < 0);
+    t.assigneeIds = ids;
+    t.followers = (t.followers || []).concat(ids).filter((v, i, a) => a.indexOf(v) === i);
+    added.forEach((id) => { if (id !== this.S.session.userId) this.notify(id, 'assigned', t, 'assigned you to'); });
+    this.logAct(t, 'changed the assignees');
+    this.touch();
+  }
+  setDue(t, iso) {
+    t.dueDate = iso || null;
+    this.logAct(t, iso ? 'moved the due date to ' + this.T.fmtShort(iso) : 'cleared the due date');
+    this.touch();
+  }
+  nudge(t) {
+    const me = this.S.session.userId;
+    const to = (t.assigneeIds || []).filter((id) => id !== me);
+    if (!to.length) return;
+    to.forEach((id) => this.notify(id, 'nudge', t, 'nudged you about'));
+    this.touch();
+    this.pushToast({ tone: 'success', title: 'Nudge sent', description: to.map((id) => ((this.S.users[id] || {}).name || 'Someone').split(' ')[0]).join(', ') + ' will see it in Notifications.' });
+  }
   notify(userId, kind, t, text) {
     this.S.notifications = [{ id: this.T.uid('n'), userId, kind, taskId: t.id, boardId: t.boardId, actorId: this.S.session.userId, text, at: Date.now(), read: false }].concat(this.S.notifications);
   }
@@ -2629,11 +2652,12 @@ export default class TaskeniApp extends React.Component {
     const T = this.T; const S = this.S; const me = this.me;
     const prefs = S.prefs.notify || {};
     const kindOn = { assigned: prefs.assigned !== false, mention: prefs.mentions !== false, comment: prefs.comments !== false, deadline: prefs.deadlines !== false };
-    const ICON = { mention: 'message-square', assigned: 'user', deadline: 'clock', comment: 'message-square', automation: 'zap', form: 'file-text', system: 'mail' };
+    const ICON = { mention: 'message-square', assigned: 'user', deadline: 'clock', comment: 'message-square', automation: 'zap', form: 'file-text', system: 'mail', nudge: 'bell', team: 'users' };
     const items = S.notifications
       .filter((n) => n.userId === me.id && kindOn[n.kind] !== false)
       .filter((n) => {
-        if (!n.taskId) return n.kind === 'system'; // account messages (e.g. an invitation email bounced)
+        // Account messages (e.g. an invitation email bounced), and Team page alerts and digests.
+        if (!n.taskId) return n.kind === 'system' || n.kind === 'team';
         const t = S.tasks[n.taskId];
         return t && !t.archived && T.canSeeBoard(S, S.boards[t.boardId], me.id);
       })
@@ -2645,12 +2669,17 @@ export default class TaskeniApp extends React.Component {
         return {
           id: n.id, unread: !n.read, ctx: 'notification:' + n.id,
           icon: ICON[n.kind] || 'message-square',
-          iconColor: n.kind === 'deadline' || n.kind === 'system' ? 'var(--state-warning)' : n.read ? 'var(--text-tertiary)' : 'var(--accent-primary)',
+          iconColor: n.kind === 'deadline' || n.kind === 'system' || n.kind === 'team' ? 'var(--state-warning)' : n.read ? 'var(--text-tertiary)' : 'var(--accent-primary)',
           bg: n.read ? 'var(--surface-default)' : 'var(--melon-25)',
-          text: !t ? n.text : actor ? actor.name + ' ' + n.text + ' "' + t.title + '"' : '"' + t.title + '" ' + n.text,
-          context: t ? S.boards[t.boardId].name + ' · ' + (S.lists[t.listId] || {}).name : 'Taskeni',
+          text: !t ? (actor ? actor.name + ' ' + n.text : n.text) : actor ? actor.name + ' ' + n.text + ' "' + t.title + '"' : '"' + t.title + '" ' + n.text,
+          context: t ? S.boards[t.boardId].name + ' · ' + (S.lists[t.listId] || {}).name : n.kind === 'team' ? 'Team' : 'Taskeni',
           when: T.relTime(n.at, this.nowMs()),
-          onOpen: () => { n.read = true; this.touch(); if (t) this.openTask(t); else this.go('/members'); },
+          onOpen: () => {
+            n.read = true; this.touch();
+            if (t) this.openTask(t);
+            else if (n.kind === 'team') this.go(n.actorId ? '/team/' + n.actorId : n.boardId && S.boards[n.boardId] ? '/b/' + n.boardId : '/team');
+            else this.go('/members');
+          },
         };
       }),
       empty: items.length === 0,
@@ -3216,6 +3245,8 @@ export default class TaskeniApp extends React.Component {
         navSections: [
           { id: 'main', region: 'top', title: ws.name, items: [
             { id: 'home', ctx: 'nav:home', label: 'Home', icon: 'house' },
+            // The Team page: owners and admins keep an eye on each person and board.
+            ...(myRole === 'owner' || myRole === 'admin' ? [{ id: 'team', ctx: 'nav:team', label: 'Team', icon: 'users' }] : []),
             { id: 'my', ctx: 'nav:my', label: 'My tasks', icon: 'circle-check', count: myTasks.filter((t) => !t.done).length },
             { id: 'inbox', ctx: 'nav:inbox', label: 'Notifications', icon: 'bell', count: unread },
             { id: 'activity', ctx: 'nav:activity', label: 'Team activity', icon: 'message-square' },
@@ -3328,6 +3359,7 @@ export default class TaskeniApp extends React.Component {
               { label: 'Members', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/members'); } },
               { label: 'Settings', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/settings/profile'); } },
               { label: 'Reports', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/reports'); } },
+              ...(myRole === 'owner' || myRole === 'admin' ? [{ label: 'Team', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/team'); } }] : []),
               { label: 'Search', variant: 'primary', onClick: () => { this.closeDialog(); this.go('/search'); } },
             ],
           });
@@ -3348,7 +3380,7 @@ export default class TaskeniApp extends React.Component {
         home: r.name === 'home', boards: r.name === 'boards',
         board: r.name === 'board' && canSee, noAccess: r.name === 'board' && !canSee,
         my: r.name === 'my', inbox: r.name === 'inbox', search: r.name === 'search', activity: r.name === 'activity',
-        members: r.name === 'members', settings: r.name === 'settings', reports: r.name === 'reports',
+        members: r.name === 'members', settings: r.name === 'settings', reports: r.name === 'reports', team: r.name === 'team',
       };
 
       if (!canSee && board) {
@@ -3366,7 +3398,8 @@ export default class TaskeniApp extends React.Component {
 
       /* home */
       const open = T.visibleTasks(S, me.id).filter((t) => !t.done);
-      const HI = r.name === 'home' ? this.homeIdx() : null;
+      // The team analytics live on the Team page; Home keeps your own work.
+      const HI = r.name === 'team' ? this.homeIdx() : null;
       vals.homeKey = HI ? HI.key : ''; // the Home analytics cards redraw only when this changes
       const all = HI ? HI.all : [];
       const overdue = myTasks.filter((t) => !t.done && t.dueDate && t.dueDate < S.demoDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
@@ -4611,7 +4644,7 @@ export default class TaskeniApp extends React.Component {
     const S = this.S; const r = this.state.route || {};
     if (!this.state.ready || !S) return 'Taskeni';
     if (S.session.onboarding) return 'Welcome · Taskeni';
-    const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Notifications', search: 'Search', members: 'Members', activity: 'Team activity', reports: 'Reports', settings: 'Settings' };
+    const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Notifications', search: 'Search', members: 'Members', activity: 'Team activity', reports: 'Reports', team: 'Team', settings: 'Settings' };
     if (r.name === 'board') {
       const b = S.boards[r.boardId];
       const t = r.taskId ? S.tasks[r.taskId] : null;

@@ -873,6 +873,9 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000);
     for (const r of rows) await ctx.db.delete(r._id);
   }
+  // Team page 1:1 notes and alert state.
+  for (const r of await ctx.db.query("teamNotes").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);
+  for (const r of await ctx.db.query("teamAlerts").withIndex("by_ws_and_key", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);
   // Everyone's Keni AI chats in this workspace, and its audit log.
   await purgeAssistant(ctx, { wsId });
   await dropAuditLog(ctx, wsId);

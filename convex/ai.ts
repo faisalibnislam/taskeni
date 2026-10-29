@@ -301,6 +301,37 @@ export const parseNotes = action({
   },
 });
 
+/* ───────── Team page: a briefing for owners and admins ───────── */
+
+export const managerGate = internalQuery({
+  args: { userId: v.id("users"), wsId: v.string(), now: v.number() },
+  handler: async (ctx, a) => {
+    await requireRole(ctx, a.wsId, a.userId, ["owner", "admin"]);
+    await gate(ctx, a.userId, a.wsId, a.now);
+    return null;
+  },
+});
+
+/** From the Team page's own numbers (each line starts with the person's or board's id in square brackets). */
+export const teamBriefing = action({
+  args: { wsId: v.string(), facts: v.string(), ids: v.array(v.string()) },
+  handler: async (ctx, a): Promise<{ points: { text: string; refs: string[] }[] }> => {
+    const userId = await caller(ctx);
+    await ctx.runQuery(internal.ai.managerGate, { userId, wsId: a.wsId, now: Date.now() });
+    const r = await generateJson<{ points: { text: string; refs: string[] }[] }>({
+      tier: "fast",
+      system: `You brief a team lead before their week, from the numbers given: 3–6 points, most important first. Say who needs support and why (the numbers), which boards are at risk, where work is stuck (blocked, waiting in review, nobody assigned), and who has room to take more. Plain and factual: no praise, no blame, no guesses about reasons or anyone's character, nothing that isn't in the facts. Each point lists in "refs" the ids in square brackets it is about. ${DATA_RULES}`,
+      prompt: asData("facts", a.facts.slice(0, 12000)),
+      schema: pointsSchema("refs"),
+      maxOutputTokens: 2048,
+    });
+    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "team_briefing", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens });
+    const ok = new Set(a.ids);
+    const points = (r.data.points ?? []).map((p) => ({ text: String(p.text).slice(0, 400), refs: (p.refs ?? []).filter((x) => ok.has(x)) })).filter((p) => p.text);
+    return { points };
+  },
+});
+
 /* ───────── Friday review: optional one-paragraph summary ───────── */
 
 export const weeklyGate = internalQuery({

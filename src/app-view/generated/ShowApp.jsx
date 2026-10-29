@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { SyncStatus, Reports } from '../features';
+import { SyncStatus, Reports, TeamPage } from '../features';
 import { keyLabel } from '../features/keys';
 import ScrHome from './ScrHome';
 import ScrBoards from './ScrBoards';
@@ -169,6 +169,7 @@ export default function ShowApp({ v }) {
             {v.scr?.search ? <ScrSearch v={v} /> : null}
             {v.scr?.members ? <ScrMembers v={v} /> : null}
             {v.scr?.reports ? <Reports v={v} /> : null}
+            {v.scr?.team ? <TeamPage v={v} /> : null}
             {v.scr?.settings ? <ScrSettings v={v} /> : null}
           </div>
           {v.app?.isMobile ? (

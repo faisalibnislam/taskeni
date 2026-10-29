@@ -9,6 +9,10 @@ crons.interval("materialize recurring series", { hours: 1 }, internal.jobs.runSc
 // Daily digest emails go out at 8:00 in each person's time zone.
 crons.cron("daily digest", "0 * * * *", internal.emails.planDigests, {});
 
+// Team page: alerts for owners and admins (a board turns At risk, someone reaches High load), and
+// the weekly owner digest on Monday at 8:00 in each workspace's time zone.
+crons.cron("team alerts and weekly digest", "10 * * * *", internal.team.sweep, {});
+
 // "Due date passed" automations.
 crons.cron("due date automations", "5 * * * *", internal.automations.dueSweep, {});
 

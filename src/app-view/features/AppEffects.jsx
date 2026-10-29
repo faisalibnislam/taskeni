@@ -103,5 +103,17 @@ export function AppEffects({ app }) {
     prevRoute.current = r.name;
   }, [r.name, app]);
 
+  // A different page starts at the top (opening a task over a page doesn't count).
+  const page = r.name === 'board' ? 'b:' + r.boardId : r.name + ':' + (r.personId || '') + ':' + (r.tab || '');
+  const prevPage = useRef(page);
+  useEffect(() => {
+    if (prevPage.current === page) return;
+    prevPage.current = page;
+    const el = document.querySelector('.tkpage');
+    let box = el && el.parentElement;
+    while (box && !(box.scrollHeight > box.clientHeight && /(auto|scroll)/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    if (box) box.scrollTop = 0;
+  }, [page]);
+
   return null;
 }

@@ -26,6 +26,7 @@ import type * as automations from "../automations.js";
 import type * as billing from "../billing.js";
 import type * as crons from "../crons.js";
 import type * as devSeed from "../devSeed.js";
+import type * as devTeam from "../devTeam.js";
 import type * as devices from "../devices.js";
 import type * as emails from "../emails.js";
 import type * as forms from "../forms.js";
@@ -77,6 +78,7 @@ import type * as slack from "../slack.js";
 import type * as smartSearch from "../smartSearch.js";
 import type * as support from "../support.js";
 import type * as sync from "../sync.js";
+import type * as team from "../team.js";
 import type * as webhooks from "../webhooks.js";
 
 import type {
@@ -104,6 +106,7 @@ declare const fullApi: ApiFromModules<{
   billing: typeof billing;
   crons: typeof crons;
   devSeed: typeof devSeed;
+  devTeam: typeof devTeam;
   devices: typeof devices;
   emails: typeof emails;
   forms: typeof forms;
@@ -155,6 +158,7 @@ declare const fullApi: ApiFromModules<{
   smartSearch: typeof smartSearch;
   support: typeof support;
   sync: typeof sync;
+  team: typeof team;
   webhooks: typeof webhooks;
 }>;
 

@@ -166,3 +166,46 @@ export function inboundReplyEmail(o: { title: string; key: string; boardName: st
   });
   return { subject, html, text: `Your email became "${o.title}" (${o.key}) on ${o.boardName}: ${o.url}` };
 }
+
+/* ───────── Team page: alerts and the weekly owner digest (owners and admins) ───────── */
+
+const teamFooter = (settingsUrl: string, unsubscribeUrl: string) =>
+  `For workspace owners and admins. <a href="${esc(settingsUrl)}" style="color:${C.soft}">Change email settings</a> · <a href="${esc(unsubscribeUrl)}" style="color:${C.soft}">Unsubscribe</a>`;
+
+export function teamAlertEmail(o: { workspace: string; alerts: string[]; teamUrl: string; settingsUrl: string; unsubscribeUrl: string }) {
+  const n = o.alerts.length;
+  const subject = n === 1 ? `${o.workspace}: ${o.alerts[0]}` : `${o.workspace}: ${n} things need a look`;
+  const rows = o.alerts.map((a) => `<tr><td style="padding:8px 0;border-top:1px solid ${C.line};font-size:14px">${esc(a)}</td></tr>`).join("");
+  const html = layout({
+    preheader: o.alerts.join(" · "),
+    heading: n === 1 ? "Something on your team needs a look" : `${n} things on your team need a look`,
+    body: p(`New on ${esc(o.workspace)} since the last check:`) + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>`,
+    action: { label: "Open the Team page", url: o.teamUrl },
+    footer: teamFooter(o.settingsUrl, o.unsubscribeUrl),
+  });
+  const text = [`New on ${o.workspace}:`, ...o.alerts.map((a) => `- ${a}`), "", `Team page: ${o.teamUrl}`, `Unsubscribe: ${o.unsubscribeUrl}`].join("\n");
+  return { subject, html, text };
+}
+
+export function teamDigestEmail(o: {
+  name: string; workspace: string; dateLabel: string; summary: string;
+  support: { name: string; why: string }[]; risk: { name: string; why: string }[];
+  teamUrl: string; settingsUrl: string; unsubscribeUrl: string;
+}) {
+  const section = (title: string, items: { name: string; why: string }[]) => items.length
+    ? `<p style="margin:18px 0 4px;font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:${C.soft}">${esc(title)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items
+      .map((i) => `<tr><td style="padding:8px 0;border-top:1px solid ${C.line};font-size:14px"><strong>${esc(i.name)}</strong><br><span style="color:${C.soft};font-size:12px">${esc(i.why)}</span></td></tr>`).join("")}</table>`
+    : "";
+  const subject = `${o.workspace} this week: ${o.summary}`;
+  const html = layout({
+    preheader: o.summary,
+    heading: `Your team this week${o.name ? ", " + o.name : ""}`,
+    body: p(`${esc(o.dateLabel)} · ${esc(o.summary)}.`) + section("Needs support", o.support) + section("Boards at risk", o.risk)
+      + (!o.support.length && !o.risk.length ? p("No one needs support and no board is at risk.") : ""),
+    action: { label: "Open the Team page", url: o.teamUrl },
+    footer: teamFooter(o.settingsUrl, o.unsubscribeUrl),
+  });
+  const list = (title: string, items: { name: string; why: string }[]) => (items.length ? `\n${title}:\n${items.map((i) => `- ${i.name}: ${i.why}`).join("\n")}` : "");
+  const text = [`${o.workspace}, ${o.dateLabel}: ${o.summary}`, list("Needs support", o.support), list("Boards at risk", o.risk), `\nTeam page: ${o.teamUrl}`, `Unsubscribe: ${o.unsubscribeUrl}`].join("\n");
+  return { subject, html, text };
+}

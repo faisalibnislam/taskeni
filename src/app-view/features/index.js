@@ -15,4 +15,5 @@ export { HomeExtras, PeopleLoad, TeamBreakdown, CatchUpButton, TeamInsights, Dee
 export { Workload } from './people/Workload';
 export { ServerSearch, SmartResults } from './people/ServerSearch';
 export { Reports } from './reports/Reports';
+export { TeamPage } from './team/TeamPage';
 export { ProofImage, PinTag } from './task/ProofImage';

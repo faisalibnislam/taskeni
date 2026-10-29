@@ -130,6 +130,8 @@ export default defineSchema({
     aiTopupCredits: v.optional(v.number()),
     // Integrations settings, keyed by kind. Secrets live in `integrations`, never here.
     githubAutoComplete: v.optional(v.boolean()),
+    // The Team page's weekly owner digest: the workspace-local date it last went out.
+    teamDigestDate: v.optional(v.string()),
   }).index("by_cid", ["cid"]),
 
   // Workspace audit log (Settings → Audit log, Business plan): who changed members, roles, boards,
@@ -683,5 +685,24 @@ export default defineSchema({
     wsId: v.string(),
     at: v.number(),
   }).index("by_at", ["at"]),
-});
 
+  /* Team page: private 1:1 notes about a teammate. Only the person who wrote a note can read it. */
+  teamNotes: defineTable({
+    wsId: v.string(),
+    authorId: v.id("users"),
+    subjectId: v.id("users"),
+    body: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_author_and_subject", ["authorId", "wsId", "subjectId", "createdAt"])
+    .index("by_ws", ["wsId"]),
+
+  /* Team page alerts: what is currently true (a board at risk, someone on high load), so owners
+     and admins hear once when it starts, not every hour it lasts. */
+  teamAlerts: defineTable({
+    wsId: v.string(),
+    key: v.string(), // "risk:<boardCid>" or "load:<userId>"
+    since: v.number(),
+  }).index("by_ws_and_key", ["wsId", "key"]),
+});

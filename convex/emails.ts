@@ -19,7 +19,7 @@ import { canSeeBoardWith, fmtShort, todayInZone, uid, type Role } from "../src/s
 const taskUrl = (boardId: string, taskId: string) => appUrl(`/b/${boardId}/t/${taskId}`);
 const DAY = 86400e3;
 
-async function unsubTokenFor(ctx: MutationCtx, userId: Id<"users">) {
+export async function unsubTokenFor(ctx: MutationCtx, userId: Id<"users">) {
   const row = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).first();
   if (row?.unsubToken) return row.unsubToken;
   const token = randomToken();
