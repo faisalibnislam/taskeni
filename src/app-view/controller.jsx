@@ -3664,7 +3664,17 @@ export default class TaskeniApp extends React.Component {
         const n = dueList.length;
         const idx = Math.max(0, Math.min(ui.dueIdx || 0, n - 1));
         const cur = dueList[idx];
-        const setIdx = (i) => this.setUI({ dueIdx: i });
+        const setIdx = (i) => this.setUI({ dueIdx: i, dueFlip: null });
+        // The deck goes round: after the last card comes the first. Next flips the front card to the
+        // back of the stack, Previous brings the last one back to the front (.tk-deck-* in hover.css).
+        const at = (k) => dueList[(((idx + k) % n) + n) % n];
+        const flip = (dir) => {
+          if (ui.dueFlip || n < 2) return;
+          this.setUI({ dueFlip: dir });
+          const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          setTimeout(() => this.setUI({ dueIdx: ((idx + (dir === 'next' ? 1 : -1)) % n + n) % n, dueFlip: dir + '-in' }), reduce ? 120 : 380);
+          setTimeout(() => this.setUI({ dueFlip: null }), reduce ? 240 : 700);
+        };
         Object.assign(vals.due, {
           showFocus: view === 'focus' && n > 0, showList: view === 'list' && n > 0,
           views: [{ key: 'focus', label: 'Cards', icon: 'layout-grid' }, { key: 'list', label: 'List', icon: 'list' }].map((v) => ({
@@ -3676,12 +3686,13 @@ export default class TaskeniApp extends React.Component {
             ctx: 'task:' + cur.id, title: cur.title,
             meta: [boardName(cur), cur.dueDate ? 'due ' + T.fmtShort(cur.dueDate) : ''].filter(Boolean).join(' · '),
             pos: (idx + 1) + ' of ' + n,
-            atStart: idx === 0, atEnd: idx >= n - 1, prevOp: idx === 0 ? 0.4 : 1, nextOp: idx >= n - 1 ? 0.4 : 1,
-            onPrev: () => setIdx(idx - 1), onNext: () => setIdx(idx + 1),
+            atStart: n < 2, atEnd: n < 2, prevOp: n < 2 ? 0.4 : 1, nextOp: n < 2 ? 0.4 : 1,
+            onPrev: () => flip('prev'), onNext: () => flip('next'),
+            anim: ui.dueFlip ? 'tk-deck-' + ui.dueFlip : undefined,
             onOpen: () => this.openTask(cur), onDone: () => this.toggleDone(cur.id),
-            back1: dueList[idx + 1] ? look(dueList[idx + 1]).fill : null,
-            back2: dueList[idx + 2] ? look(dueList[idx + 2]).fill : null,
-            upNext: dueList.slice(idx + 1, idx + 3).map((t, k) => ({ ctx: 'task:' + t.id, title: t.title, ink: look(t).ink, dueText: t.dueDate ? T.fmtShort(t.dueDate) : 'No date', onJump: () => setIdx(idx + 1 + k) })),
+            back1: n > 1 ? look(at(1)).fill : null,
+            back2: n > 2 ? look(at(2)).fill : null,
+            upNext: Array.from({ length: Math.min(2, n - 1) }, (_, k) => at(k + 1)).map((t, k) => ({ ctx: 'task:' + t.id, title: t.title, ink: look(t).ink, dueText: t.dueDate ? T.fmtShort(t.dueDate) : 'No date', onJump: () => setIdx((idx + 1 + k) % n) })),
           }, look(cur)) : { upNext: [] },
           tickets: dueList.slice(0, 20).map((t) => {
             const parts = t.dueDate ? T.fmtShort(t.dueDate).split(' ') : ['—', 'No date'];

@@ -12,7 +12,7 @@ export { PresenceFaces } from './Presence';
 export { TaskExtras, TaskMarkdown, CommentComposer } from './task/TaskExtras';
 export { SyncStatus } from './SyncStatus';
 export { HomeExtras, PeopleLoad, TeamBreakdown, CatchUpButton, TeamInsights, DeepDive, TeamSignals } from './home/HomeExtras';
-export { MyHome } from './home/MyHome';
+export { MyHome, HomeInbox } from './home/MyHome';
 export { ActivityPage } from './activity/ActivityPage';
 export { InboxPage } from './inbox/InboxPage';
 export { TaskFocus } from './task/TaskFocus';

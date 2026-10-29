@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { CatchUpButton, MyHome } from '../features';
+import { CatchUpButton, MyHome, HomeInbox } from '../features';
 
 export default function ScrHome({ v }) {
   return (
@@ -94,14 +94,14 @@ export default function ScrHome({ v }) {
                       ) : null}
                       {v.due?.showFocus ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px", flex: "1", minHeight: "0", paddingBottom: "16px" }}>
-                          <div style={{ position: "relative", flex: "0 0 auto", height: "228px" }}>
+                          <div style={{ position: "relative", flex: "0 0 auto", height: "228px", perspective: "900px" }}>
                             {v.due?.focus?.back2 ? (
                               <div style={{ position: "absolute", left: "28px", right: "28px", top: "0", height: "200px", borderRadius: "10px", background: v.due?.focus?.back2, opacity: ".7" }} />
                             ) : null}
                             {v.due?.focus?.back1 ? (
                               <div style={{ position: "absolute", left: "14px", right: "14px", top: "12px", height: "200px", borderRadius: "10px", background: v.due?.focus?.back1 }} />
                             ) : null}
-                            <div data-ctx={v.due?.focus?.ctx} style={{ position: "absolute", left: "0", right: "0", top: "24px", bottom: "0", boxSizing: "border-box", display: "flex", flexDirection: "column", padding: "14px 14px 14px 16px", borderRadius: "10px", background: v.due?.focus?.fill, color: "#1B1A14", boxShadow: "0 10px 24px rgba(27,26,20,.1)" }}>
+                            <div data-ctx={v.due?.focus?.ctx} className={v.due?.focus?.anim} style={{ position: "absolute", left: "0", right: "0", top: "24px", bottom: "0", boxSizing: "border-box", display: "flex", flexDirection: "column", padding: "14px 14px 14px 16px", borderRadius: "10px", background: v.due?.focus?.fill, color: "#1B1A14", boxShadow: "0 10px 24px rgba(27,26,20,.1)" }}>
                               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                                 <span style={{ font: "var(--type-chip)", textTransform: "uppercase", background: "rgba(255,255,255,.55)", padding: "5px 8px", borderRadius: "4px" }}>
                                   {v.due?.focus?.chip}
@@ -188,6 +188,7 @@ export default function ScrHome({ v }) {
                         </div>
                       ) : null}
                     </div>
+                    <HomeInbox v={v} />
                   </div>
                 </div>
                 <MyHome v={v} />

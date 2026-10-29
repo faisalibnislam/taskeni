@@ -40,7 +40,7 @@ export function Dialog({ open = false, onClose, title, description, children, fo
         </div>
         {onClose ? <IconButton icon="x" label="Close" variant="subtle" size="sm" onClick={onClose} /> : null}
       </div>
-      {children ? <div style={{ padding: '16px 24px 0' }}>{children}</div> : null}
+      {children ? <div style={{ padding: footer ? '16px 24px 0' : '16px 24px 22px' }}>{children}</div> : null}
       {footer ? (
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '20px 24px 20px', marginTop: 20, borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)' }}>
           {footer}
