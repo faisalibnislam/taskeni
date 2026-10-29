@@ -42,7 +42,32 @@
     /* Bottom clearance for the floating mobile nav. Needs a media query, so it cannot be inline. */
     /* Pages end 20px above the window, like the sidebar; the bottom comes from here so phones can add room for the floating nav. */
     .tkpage { padding-bottom: 20px; }
+    /* Page content is at most 1360px wide (--container-max, set for the app here), centred beside
+       the sidebar on wide windows; the side padding sits outside it. The top bar stays full width. */
+    :root { --container-max: 1360px; }
+    .tkpage { width: 100%; max-width: calc(var(--container-max) + 2 * var(--pad-page-x)); margin-inline: auto; box-sizing: border-box; }
     .tkboard { padding-bottom: 16px; }
+    /* Home: By person is as tall as Team activity beside it (which keeps its own height) and scrolls
+       inside. Only side by side; stacked on narrow screens, each card keeps its own height. */
+    [data-home-pair] { container-type: inline-size; }
+    @container (min-width: 736px) { [data-by-person] { height: 0; min-height: 100%; } }
+    /* The board's own scroll bar (BoardScrollbar) replaces the browser's sideways one. */
+    .tkboard { scrollbar-width: none; }
+    .tkboard::-webkit-scrollbar { display: none; }
+    .tk-board-hbar { flex: 0 0 auto; position: relative; height: 10px; margin: 10px var(--pad-page-x) 12px; border-radius: 999px; background: var(--surface-muted); cursor: pointer; touch-action: none; }
+    .tk-board-hbar[data-show="false"] { visibility: hidden; }
+    /* Cut-off lines (features/cutLines.js): a scrolling area marked data-cut-lines gets a very light
+       fixed line at an edge where its content is cut off, like the sidebar's scrolling part. "top" or
+       "bottom" draws only that edge (the other is already a card's border). */
+    [data-cut-lines] { --tk-cut-line: color-mix(in srgb, var(--border-default) 50%, transparent); border-top: 1px solid transparent; border-bottom: 1px solid transparent; }
+    [data-cut-lines="top"] { border-bottom: 0; }
+    [data-cut-lines="bottom"] { border-top: 0; }
+    [data-cut-lines]:not([data-cut-lines="bottom"])[data-cut-top] { border-top-color: var(--tk-cut-line); }
+    [data-cut-lines]:not([data-cut-lines="top"])[data-cut-bottom] { border-bottom-color: var(--tk-cut-line); }
+    .tk-board-hbar-thumb { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 999px; background: var(--text-tertiary); cursor: grab; transition: background var(--duration-fast) var(--ease-standard); }
+    .tk-board-hbar-thumb:hover { background: var(--text-secondary); }
+    .tk-board-hbar-thumb:active { background: var(--text-primary); cursor: grabbing; }
+    @media (max-width: 767px), (pointer: coarse) { .tk-board-hbar { display: none; } }
     body.tk-dragging, body.tk-dragging * { cursor: grabbing !important; user-select: none !important; touch-action: none !important; }
     body.tk-dragging { overscroll-behavior: contain; }
     /* Darker stroke on outlined controls (token override, so transparent borders stay transparent) */

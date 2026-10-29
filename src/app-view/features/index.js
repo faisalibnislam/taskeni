@@ -7,6 +7,7 @@ export { GlobalLayer } from './GlobalLayer';
 export { SettingsPage } from './settings/SettingsPage';
 export { BoardCalendar } from './board/BoardCalendar';
 export { QuickFilters } from './board/QuickFilters';
+export { BoardScrollbar } from './board/BoardScrollbar';
 export { PresenceFaces } from './Presence';
 export { TaskExtras, TaskMarkdown, CommentComposer } from './task/TaskExtras';
 export { SyncStatus } from './SyncStatus';

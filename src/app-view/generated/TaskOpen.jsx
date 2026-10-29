@@ -56,7 +56,7 @@ export default function TaskOpen({ v }) {
                 <div style={{ display: "grid", gap: "2px", gridTemplateColumns: "minmax(0, 1fr)" }}>
                   <DS.PropertyRow icon="users" label="Assignees">
                     <DS.Popover width="264px" align="start" title="Assignees" trigger={v.task?.assigneeTrigger}>
-                      <div style={{ display: "flex", flexDirection: "column", gap: "1px", maxHeight: "232px", overflowY: "auto", margin: "-4px" }} className={"tkscroll"}>
+                      <div data-cut-lines="" style={{ display: "flex", flexDirection: "column", gap: "1px", maxHeight: "232px", overflowY: "auto", margin: "-4px" }} className={"tkscroll"}>
                         {(v.task?.assigneeRows || []).map((p, i0) => (
                           <Fragment key={p != null && typeof p === 'object' && (p.id ?? p.key) != null ? String(p.id ?? p.key) + ':' + i0 : i0}>
                             <button type="button" onClick={p.onToggle} style={{ display: "flex", alignItems: "center", gap: "9px", width: "100%", padding: "6px 8px", border: "none", borderRadius: "var(--radius-md)", background: p.bg, textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhl"}>

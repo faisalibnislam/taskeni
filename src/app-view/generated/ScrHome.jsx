@@ -152,7 +152,7 @@ export default function ScrHome({ v }) {
                         </div>
                       ) : null}
                       {v.due?.showList ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "6px", flex: "1", minHeight: "0", overflowY: "auto", marginRight: "-20px", paddingRight: "20px", paddingBottom: "20px" }} className={"tkscroll"}>
+                        <div data-cut-lines="top" style={{ display: "flex", flexDirection: "column", gap: "6px", flex: "1", minHeight: "0", overflowY: "auto", margin: "0 -20px 0 -18px", padding: "0 20px 20px 18px" }} className={"tkscroll"}>
                           {(v.due?.tickets || []).map((t, i0) => (
                             <Fragment key={t != null && typeof t === 'object' && (t.id ?? t.key) != null ? String(t.id ?? t.key) + ':' + i0 : i0}>
                               <div data-ctx={t.ctx} style={{ flex: "0 0 auto", display: "flex", alignItems: "stretch", borderRadius: "7px", background: "var(--tk-row)", overflow: "hidden" }}>
@@ -218,8 +218,8 @@ export default function ScrHome({ v }) {
                 <TeamInsights v={v} />
                 <DeepDive v={v} />
                 <TeamSignals v={v} />
-                <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", marginBottom: "16px" }}>
-                  <section style={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: "18px 20px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
+                <div data-home-pair="" style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", marginBottom: "16px" }}>
+                  <section data-by-person="" style={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: "18px 20px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
                     <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", flexWrap: "wrap", marginBottom: "14px" }}>
                       <div style={{ flex: "1", minWidth: "160px" }}>
                         <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
@@ -254,7 +254,7 @@ export default function ScrHome({ v }) {
                             <DS.EmptyState icon={sec.emptyIcon} title={sec.emptyTitle} description={sec.emptyBody} />
                           </div>
                         ) : null}
-                        <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "292px", overflowY: "auto", paddingBottom: "30px" }} className={"tkscroll"}>
+                        <div data-cut-lines="top" style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "490px", overflowY: "auto", margin: "0 -18px", padding: "0 18px 30px" }} className={"tkscroll"}>
                           {(sec.boards || []).map((b, i1) => (
                             <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i1 : i1}>
                               <button data-ctx={b.ctx} type="button" onClick={b.onOpen} style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flex: "0 0 auto", padding: "14px", border: "none", borderRadius: "7px", background: "var(--tk-row)", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkhd"}>

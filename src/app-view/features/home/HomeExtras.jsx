@@ -106,7 +106,7 @@ function TaskListDialog({ app, title, tasks, onClose }) {
           {boards > 1 ? <DS.SegmentedControl value={group} onChange={setGroup} options={[{ value: 'none', label: 'All' }, { value: 'board', label: 'By board' }]} /> : null}
         </div>
       ) : null}
-      <div className="tkscroll" style={{ display: 'flex', flexDirection: 'column', maxHeight: '58vh', overflowY: 'auto', margin: '0 -10px', padding: '0 10px' }}>
+      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', maxHeight: '58vh', overflowY: 'auto', margin: '0 -10px', padding: '0 10px' }}>
         {!list.length ? (
           <p style={{ margin: 0, padding: '24px 0', textAlign: 'center', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{tasks.length ? 'No task matches “' + q.trim() + '”.' : 'No tasks.'}</p>
         ) : groups.map((g) => (
@@ -359,7 +359,7 @@ function ScopeBar({ app }) {
             <DS.Button variant="subtle" size="sm" onClick={() => set([])} disabled={!picked.length}>All boards</DS.Button>
             {words.length && match.length ? <DS.Button variant="subtle" size="sm" onClick={() => set([...new Set(picked.concat(match.map((b) => b.id)))])}>Add {match.length} shown</DS.Button> : null}
           </div>
-          <div className="tkscroll" role="listbox" aria-multiselectable="true" style={{ display: 'flex', flexDirection: 'column', maxHeight: 260, overflowY: 'auto', margin: '0 -6px' }}>
+          <div className="tkscroll" data-cut-lines="" role="listbox" aria-multiselectable="true" style={{ display: 'flex', flexDirection: 'column', maxHeight: 260, overflowY: 'auto', margin: '0 -6px' }}>
             {shown.map((b) => (
               <label key={b.id} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px', borderRadius: 'var(--radius-md)', cursor: 'pointer', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
                 <DS.Checkbox size="sm" checked={on.has(b.id)} onChange={() => set(on.has(b.id) ? picked.filter((x) => x !== b.id) : picked.concat([b.id]))} />
@@ -422,7 +422,7 @@ function PagedListDialog({ title, description, items, textOf, sorts, renderRow, 
       <span style={{ display: 'block', marginBottom: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
         {list.length ? 'Showing ' + Math.min(limit, list.length).toLocaleString() + ' of ' + list.length.toLocaleString() + (words.length ? ' matching' : '') : 'Nothing matches “' + q.trim() + '”.'}
       </span>
-      <div className="tkscroll" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '58vh', overflowY: 'auto', margin: '0 -6px', padding: '0 6px 4px' }}>
+      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '58vh', overflowY: 'auto', margin: '0 -6px', padding: '0 6px 4px' }}>
         {list.slice(0, limit).map(renderRow)}
         {list.length > limit ? (
           <span style={{ display: 'flex', justifyContent: 'center', padding: '6px 0' }}>
@@ -437,7 +437,7 @@ function PagedListDialog({ title, description, items, textOf, sorts, renderRow, 
 function ViewAll({ count, noun, onClick }) {
   return (
     <button type="button" onClick={onClick} className="tkhr"
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', height: 34, marginTop: 8, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', height: 34, flex: '0 0 auto', marginTop: 8, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-secondary)', cursor: 'pointer' }}>
       View all {count.toLocaleString()} {noun}<DS.Icon name="arrow-right" size={14} />
     </button>
   );
@@ -533,7 +533,8 @@ function PeopleLoadCard({ v }) {
           <DS.Icon name="arrow-right" size={14} color="var(--text-tertiary)" />
         </button>
       ) : null}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {/* Scrolls inside when the card is shorter than its rows (beside Team activity, which sets the height). */}
+      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: '1 1 auto', minHeight: 0, overflowY: 'auto', margin: '0 -20px', padding: '0 20px' }}>
         {list.slice(0, TOP).map(card)}
         {!list.length ? <p style={{ margin: '10px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{people.length ? 'No one matches “' + q.trim() + '”.' : 'No one on this workspace yet.'}</p> : null}
       </div>

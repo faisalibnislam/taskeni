@@ -157,7 +157,7 @@ export function QuickAdd({ app, opts, onClose }) {
   return (
     <DS.Dialog open title={drafts ? 'Review ' + drafts.length + ' tasks' : 'New task'} width={560} onClose={onClose} footer={footer}>
       {drafts ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '52vh', overflowY: 'auto' }}>
+        <div data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '52vh', overflowY: 'auto' }}>
           <p style={{ margin: '0 0 8px', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>Nothing is created until you confirm. Untick anything you don’t want.</p>
           {drafts.map((d, i) => (
             <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0', borderTop: '1px solid var(--border-subtle)' }}>

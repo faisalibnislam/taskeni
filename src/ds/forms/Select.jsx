@@ -154,7 +154,7 @@ export function Select({
             />
           </div>
         ) : null}
-        <div id={listId} role="listbox" style={{ padding: 4, overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <div id={listId} role="listbox" data-cut-lines="" style={{ padding: 4, overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           {shown.map((o, i) => (
             <button
               key={o.value}

@@ -83,7 +83,7 @@ export function BoardCalendar({ v }) {
         </div>
         <p style={{ margin: '0 0 10px', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{c.dragHint}</p>
         {c.noUnscheduled ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>Every open task has a date.</p> : null}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '60vh', overflowY: 'auto' }} className="tkscroll">
+        <div data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '60vh', overflowY: 'auto' }} className="tkscroll">
           {c.unscheduled.map((cv) => (
             <div key={cv.id} data-card={cv.id} data-task-id={cv.id} onPointerDown={cv.onPointerDown} style={{ touchAction: 'manipulation' }}>
               <DS.TaskCard title={cv.title} labels={cv.labels} priority={cv.priority} assignees={cv.assignees} done={cv.done} onClick={cv.onOpen} />

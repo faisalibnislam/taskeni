@@ -88,7 +88,7 @@ export function Picker({ app, kind, ids, onClose }) {
   } else if (kind === 'assign') {
     title = 'Assign ' + subject;
     body = (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 340, overflowY: 'auto' }}>
+      <div data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 340, overflowY: 'auto' }}>
         {people.map((u) => {
           const on = tasks.every((t) => (t.assigneeIds || []).includes(u.id));
           return (

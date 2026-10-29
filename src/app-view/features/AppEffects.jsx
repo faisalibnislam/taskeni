@@ -10,6 +10,7 @@ import { useEffect, useRef } from 'react';
 import { api } from '../../../convex/_generated/api';
 import { installPushApi, registerServiceWorker, setBadge, showLocalNotification } from './pwa';
 import { applyTheme } from './theme';
+import { installCutLines } from './cutLines';
 
 const NOTIFY_KIND = { mention: 'mentions', assigned: 'assigned', deadline: 'deadlines', comment: 'comments' };
 
@@ -24,6 +25,9 @@ export function AppEffects({ app }) {
     registerServiceWorker({ onNavigate: (path) => app.go(path) });
     if (app.props.api && app.props.api.convex) installPushApi(app.props.api.convex, api);
   }, [app]);
+
+  // Very light lines where a scrolling area cuts its content off (see cutLines.js).
+  useEffect(() => installCutLines(), []);
 
   const unread = S.notifications.filter((n) => n.userId === me && !n.read).length;
   useEffect(() => { setBadge(unread); }, [unread]);

@@ -100,7 +100,7 @@ export function Palette({ app, actions, onClose, initialQuery = '' }) {
           />
           <span className="tk-kbd">Esc</span>
         </div>
-        <div id={listId} role="listbox" aria-label="Results" style={{ maxHeight: 'min(56vh, 420px)', overflowY: 'auto', padding: 6 }}>
+        <div id={listId} role="listbox" aria-label="Results" data-cut-lines="" style={{ maxHeight: 'min(56vh, 420px)', overflowY: 'auto', padding: 6 }}>
           {!items.length ? (
             <div style={{ padding: '28px 14px', textAlign: 'center', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>Nothing matches “{q}”.</div>
           ) : items.map((it, i) => {

@@ -79,7 +79,7 @@ export function MemberPicker({
               style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}
             />
           </div>
-          <div style={{ maxHeight: 208, overflowY: 'auto', padding: 4 }}>
+          <div data-cut-lines="" style={{ maxHeight: 208, overflowY: 'auto', padding: 4 }}>
             {list.map((m) => (
               <button
                 key={m.id}

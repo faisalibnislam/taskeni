@@ -202,7 +202,7 @@ export default function View({ v }) {
                 </div>
               ) : null}
               {f.isPeople ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "18px", maxHeight: "min(calc(100vh - 260px), 460px)", overflowY: "auto", margin: "0 -8px", padding: "0 8px" }}>
+                <div data-cut-lines="" style={{ display: "flex", flexDirection: "column", gap: "18px", maxHeight: "min(calc(100vh - 260px), 460px)", overflowY: "auto", margin: "0 -8px", padding: "0 8px" }}>
                   {f.canInvite ? (
                     <div>
                       <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>

@@ -36,7 +36,7 @@ export function CommandSearch({
         />
         <span style={{ padding: '2px 6px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-muted)', color: 'var(--text-tertiary)', font: 'var(--weight-medium) var(--text-2xs)/1.4 var(--font-core)' }}>Esc</span>
       </div>
-      <div style={{ maxHeight: 300, overflowY: 'auto', padding: 6 }}>
+      <div data-cut-lines="" style={{ maxHeight: 300, overflowY: 'auto', padding: 6 }}>
         {filtered.length === 0 ? (
           <div style={{ padding: '28px 14px', textAlign: 'center', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>
             No matches for “{text}”

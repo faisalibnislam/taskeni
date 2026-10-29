@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { BoardCalendar, QuickFilters, PresenceFaces } from '../features';
+import { BoardCalendar, QuickFilters, PresenceFaces, BoardScrollbar } from '../features';
 
 export default function ScrBoard({ v }) {
   return (
@@ -247,7 +247,10 @@ export default function ScrBoard({ v }) {
                 </div>
               ) : null}
     {v.board?.viewBoard ? (
-                <div data-ctx={'boardcanvas:' + v.board?.id} style={{ flex: "1 0 auto", minHeight: "440px", display: "flex", gap: "var(--gap-board-column)", padding: "4px var(--pad-page-x) 0", overflowX: "auto", alignItems: "flex-start" }} className={"tkscroll tkboard"}>
+                <>
+                {/* Fills the window under the header: each list's cards scroll inside it, and the
+                    board scrolls sideways with the bar below (BoardScrollbar). */}
+                <div data-ctx={'boardcanvas:' + v.board?.id} style={{ flex: "1 1 0", minHeight: "320px", display: "flex", gap: "var(--gap-board-column)", padding: "4px var(--pad-page-x) 0", overflowX: "auto", alignItems: "flex-start" }} className={"tkscroll tkboard"}>
                   {(v.board?.lists || []).map((col, i0) => (
                     <Fragment key={col != null && typeof col === 'object' && (col.id ?? col.key) != null ? String(col.id ?? col.key) + ':' + i0 : i0}>
                       <section data-ctx={col.ctx} data-drop-list={col.id} style={{ position: "relative", display: "flex", flexDirection: "column", width: "var(--board-column-width)", flex: "0 0 auto", maxHeight: "100%", padding: "10px", borderRadius: "var(--radius-2xl)", background: "var(--tk-column)", transition: "var(--transition-control)" }}>
@@ -288,7 +291,7 @@ export default function ScrBoard({ v }) {
                             </>
                           ) : null}
                         </header>
-                        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: "var(--gap-board-card)", overflowY: "auto", padding: "1px 1px 2px" }} className={"tkscroll"}>
+                        <div data-cut-lines="" style={{ position: "relative", display: "flex", flexDirection: "column", gap: "var(--gap-board-card)", overflowY: "auto", minHeight: "0", flex: "0 1 auto", margin: "0 -10px", padding: "1px 11px 2px" }} className={"tkscroll"}>
                           {col.emptyVisible ? (
                             <div style={{ padding: "14px 10px", borderRadius: "var(--radius-lg)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)", textWrap: "pretty" }}>
                               {col.emptyText}
@@ -358,6 +361,8 @@ export default function ScrBoard({ v }) {
                     ) : null}
                   </div>
                 </div>
+                <BoardScrollbar />
+                </>
               ) : null}
     </>
   );

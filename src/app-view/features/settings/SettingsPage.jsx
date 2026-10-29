@@ -596,7 +596,7 @@ export function SettingsPage({ v }) {
         <>
           <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: '0 0 22px' }}>Settings</h1>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '32px' }}>
-            <aside style={{ flex: '0 0 236px', position: 'sticky', top: '92px', maxHeight: 'calc(100vh - 110px)', overflowY: 'auto', paddingBottom: '16px' }}>
+            <aside data-cut-lines="" style={{ flex: '0 0 236px', position: 'sticky', top: '92px', maxHeight: 'calc(100vh - 110px)', overflowY: 'auto', paddingBottom: '16px' }}>
               <SettingsMenu v={v} current={tab} onGo={go} />
             </aside>
             {content}

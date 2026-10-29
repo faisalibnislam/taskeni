@@ -264,7 +264,7 @@ function KeniPanel({ app, dock, wsId }) {
   else {
     const empty = (!threadId && !showPending) || (threadId && msgs.status !== 'LoadingFirstPage' && !messages.length && !showPending);
     body = (
-      <div ref={logRef} role="log" aria-label="Keni AI conversation" aria-busy={busy || undefined} className="tkscroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 16px 8px', paddingInline: gutter, display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div ref={logRef} role="log" aria-label="Keni AI conversation" aria-busy={busy || undefined} className="tkscroll" data-cut-lines="" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 16px 8px', paddingInline: gutter, display: 'flex', flexDirection: 'column', gap: 18 }}>
         {confirmDelete && current ? (
           <div role="alertdialog" aria-label="Delete this chat?" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-danger-subtle)', border: '1px solid var(--border-subtle)' }}>
             <span style={{ flex: '1 1 180px', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>Delete “{current.title}”? Its messages go too.</span>
