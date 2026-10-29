@@ -14,23 +14,23 @@ struct BoardListView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 22) {
                 ForEach(store.lists) { list in
                     let tasks = store.tasks(in: list.id)
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Button {
-                            withAnimation(.snappy) { if folded.contains(list.id) { folded.remove(list.id) } else { folded.insert(list.id) } }
+                            Haptics.select()
+                            tkWithAnimation(TK.Motion.normal) { if folded.contains(list.id) { folded.remove(list.id) } else { folded.insert(list.id) } }
                         } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 10, weight: .semibold))
+                            HStack(spacing: 8) {
+                                TKIcon("chevron-right", size: 14)
                                     .rotationEffect(.degrees(folded.contains(list.id) ? 0 : 90))
-                                    .foregroundStyle(Theme.ink3)
-                                Text(list.name).font(.geist(size: 13, weight: .medium, relativeTo: .footnote))
-                                Text("\(tasks.count)").font(.geist(size: 12, relativeTo: .caption).monospacedDigit()).foregroundStyle(Theme.ink3)
+                                    .foregroundStyle(TK.ink3)
+                                Text(list.name).font(TK.Font.label).foregroundStyle(TK.ink2)
+                                Text("\(tasks.count)").font(TK.Font.labelSm).monospacedDigit().foregroundStyle(TK.ink3)
                                 Spacer()
                             }
-                            .foregroundStyle(Theme.ink)
+                            .frame(minHeight: 28)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -40,32 +40,33 @@ struct BoardListView: View {
                             VStack(spacing: 0) {
                                 if tasks.isEmpty {
                                     Text("No tasks in this list yet.")
-                                        .font(.geist(size: 13, relativeTo: .footnote))
-                                        .foregroundStyle(Theme.ink3)
+                                        .font(TK.Font.bodySm)
+                                        .foregroundStyle(TK.ink3)
                                         .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(.horizontal, 14)
-                                        .frame(minHeight: 40)
-                                    Rectangle().fill(Web.borderSubtle).frame(height: 1)
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 14)
+                                    Rectangle().fill(TK.borderSubtle).frame(height: 1)
                                 }
                                 ForEach(tasks) { task in
                                     NavigationLink(value: Route.task(task.key.isEmpty ? task.id : task.key)) {
                                         BoardListRow(task: task, store: store, dense: hSize == .regular)
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(TKRowPressStyle(radius: 0))
                                     .disabled(task.id.hasPrefix("pending-"))
-                                    .contextMenu { BoardTaskMenu(task: task, store: store) }
-                                    Rectangle().fill(Web.borderSubtle).frame(height: 1)
+                                    .boardTaskMenu(task, store: store)
+                                    Rectangle().fill(TK.borderSubtle).frame(height: 1)
                                 }
                                 addRow(list)
                             }
-                            .webPanel()
+                            .tkCard(padding: 0)
+                            .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                         }
                     }
                 }
             }
-            .padding(.horizontal, hSize == .regular ? 32 : 16)
+            .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
             .padding(.top, 4)
-            .padding(.bottom, 24)
+            .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
     }
@@ -73,7 +74,7 @@ struct BoardListView: View {
     @ViewBuilder
     private func addRow(_ list: BoardDetail.List) -> some View {
         if addingIn == list.id {
-            TextField("New task in \(list.name)", text: $newTitle)
+            TextField("", text: $newTitle, prompt: Text("New task in \(list.name)").foregroundStyle(TK.placeholder))
                 .focused($addFocused)
                 .submitLabel(.done)
                 .onSubmit {
@@ -82,23 +83,26 @@ struct BoardListView: View {
                     addFocused = true
                 }
                 .onChange(of: addFocused) { _, focused in if !focused && newTitle.isEmpty { addingIn = nil } }
-                .font(.geist(size: 13.5, relativeTo: .subheadline))
-                .padding(.horizontal, 14)
-                .frame(minHeight: 40)
+                .font(TK.Font.bodySm)
+                .foregroundStyle(TK.ink)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
         } else {
             Button {
                 addingIn = list.id
                 addFocused = true
             } label: {
-                Label("Add task", systemImage: "plus")
-                    .font(.geist(size: 13, relativeTo: .footnote))
-                    .foregroundStyle(Theme.ink2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 40)
-                    .contentShape(Rectangle())
+                HStack(spacing: 6) {
+                    TKIcon("plus", size: 15)
+                    Text("Add task").font(TK.Font.bodySm)
+                }
+                .foregroundStyle(TK.ink3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TKRowPressStyle(radius: 0))
         }
     }
 }
@@ -112,31 +116,42 @@ struct BoardListRow: View {
         let labels = store.labels(task.labelIds)
         let people = store.people(task.assigneeIds)
         HStack(spacing: 10) {
-            Button { store.setDone(task.id, !task.done) } label: {
-                Image(systemName: task.done ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 15))
-                    .foregroundStyle(task.done ? Theme.success : Theme.ink3)
-                    .frame(width: 24, height: 24)
+            Button {
+                Haptics.success()
+                store.setDone(task.id, !task.done)
+            } label: {
+                TKCheckbox(on: task.done).frame(width: 28, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(task.done ? "Mark not done" : "Mark done")
             if task.priority != "none" {
-                Circle().fill(Theme.priority(task.priority)).frame(width: 7, height: 7)
+                Circle().fill(TK.priority(task.priority).dot).frame(width: 7, height: 7)
                     .accessibilityLabel("\(task.priority.capitalized) priority")
             }
             Text(task.title)
-                .font(.geist(size: 13.5, relativeTo: .subheadline))
-                .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
-                .strikethrough(task.done, color: Theme.ink3)
+                .font(TK.Font.bodySm)
+                .foregroundStyle(task.done ? TK.ink3 : TK.ink)
+                .strikethrough(task.done, color: TK.ink3)
                 .lineLimit(dense ? 1 : 2)
-            Spacer(minLength: 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if task.checklistTotal > 0 && dense {
+                HStack(spacing: 3) {
+                    TKIcon("circle-check", size: 13)
+                    Text("\(task.checklistDone)/\(task.checklistTotal)").font(TK.Font.labelSm).monospacedDigit()
+                }
+                .foregroundStyle(TK.ink3)
+            }
             if dense { ForEach(labels.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) } }
             if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: store.today, done: task.done) }
-            if dense { Text(task.key).font(.geist(size: 12, relativeTo: .caption).monospacedDigit()).foregroundStyle(Theme.ink3).fixedSize() }
-            if !people.isEmpty { AvatarStack(names: people.map(\.name), people: people, size: 22) }
+            if let p = people.first {
+                Avatar(name: p.name, color: p.color, image: p.avatar, size: 24)
+            } else {
+                Color.clear.frame(width: 24, height: 24)
+            }
         }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 42)
+        .padding(.leading, 8)
+        .padding(.trailing, 12)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: task.done ? "Mark not done" : "Mark done") { store.setDone(task.id, !task.done) }

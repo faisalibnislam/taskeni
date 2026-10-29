@@ -197,6 +197,7 @@ struct WebSidebar: View {
     var collapse: () -> Void
     @Environment(Router.self) private var router
     @State private var boardSettings: BoardSheetRef?
+    @State private var boardMenu: HomeData.BoardGlance?
     @AppStorage("sidebarClosedGroups") private var closedGroups = ""
 
     private var boards: [HomeData.BoardGlance] {
@@ -293,6 +294,9 @@ struct WebSidebar: View {
         .scrollIndicators(.hidden)
         .background(Web.sidebar, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .refreshable { await state.refreshAll() }
+        .tkSheet(item: $boardMenu, title: { $0.name }) { b in
+            BoardMenu(boardId: b.id, starred: b.starred, state: state) { boardSettings = BoardSheetRef(id: b.id) }
+        }
         .sheet(item: $boardSettings) { ref in
             NavigationStack { BoardSettingsView(boardId: ref.id) }
         }
@@ -374,7 +378,7 @@ struct WebSidebar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(SidebarRowStyle(selected: on))
-        .contextMenu { BoardMenu(boardId: b.id, starred: b.starred, state: state) { boardSettings = BoardSheetRef(id: b.id) } }
+        .onLongPressGesture(minimumDuration: 0.4) { Haptics.tap(); boardMenu = b }
         .accessibilityLabel("\(b.name), \(b.open) open")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
@@ -416,18 +420,17 @@ struct ToastHost: View {
     var body: some View {
         ZStack {
             if let toast = state.toast {
-                ToastView(toast: toast) { withAnimation(.snappy) { state.toast = nil } }
+                ToastView(toast: toast) { tkWithAnimation(TK.Motion.fadeOut) { state.toast = nil } }
                     .padding(.top, 6)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .id(toast.id)
                     .task(id: toast.id) {
                         try? await Task.sleep(for: .seconds(toast.undo == nil ? 2.6 : 4.5))
-                        if state.toast?.id == toast.id { withAnimation(.snappy) { state.toast = nil } }
+                        if state.toast?.id == toast.id { tkWithAnimation(TK.Motion.fadeOut) { state.toast = nil } }
                     }
-                    .onTapGesture { withAnimation(.snappy) { state.toast = nil } }
             }
         }
-        .animation(.snappy, value: state.toast)
+        .tkAnimation(TK.Motion.slowOut, value: state.toast)
     }
 }
 

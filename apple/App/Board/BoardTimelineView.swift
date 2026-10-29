@@ -36,7 +36,7 @@ struct BoardTimelineView: View {
         let labelWidth: CGFloat = hSize == .regular ? 240 : 140
 
         if rows.isEmpty {
-            EmptyState(icon: "chart.bar.xaxis", title: "Nothing on the timeline yet",
+            EmptyState(icon: "chart-column", title: "Nothing on the timeline yet",
                        message: "Give tasks a start or due date and they show up here as bars.", actionTitle: nil, action: nil)
         } else {
             ScrollView(.vertical) {
@@ -44,34 +44,34 @@ struct BoardTimelineView: View {
                     // Task names, fixed on the left.
                     VStack(alignment: .leading, spacing: 0) {
                         Text("\(rows.count) task\(rows.count == 1 ? "" : "s")")
-                            .font(.geist(.caption).weight(.semibold))
-                            .foregroundStyle(Theme.ink3)
+                            .font(TK.Font.label)
+                            .foregroundStyle(TK.ink2)
                             .frame(height: headerHeight, alignment: .bottomLeading)
                             .padding(.bottom, 8)
                         ForEach(rows) { row in
                             NavigationLink(value: Route.task(row.task.key.isEmpty ? row.task.id : row.task.key)) {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(row.task.title)
-                                        .font(.geist(.footnote).weight(.medium))
-                                        .foregroundStyle(row.task.done ? Theme.ink3 : Theme.ink)
-                                        .strikethrough(row.task.done, color: Theme.ink3)
+                                        .font(TK.Font.of(13, .medium, .footnote))
+                                        .foregroundStyle(row.task.done ? TK.ink3 : TK.ink)
+                                        .strikethrough(row.task.done, color: TK.ink3)
                                         .lineLimit(1)
                                     Text(store.listName(row.task.listId))
-                                        .font(.geist(.caption2))
-                                        .foregroundStyle(Theme.ink3)
+                                        .font(TK.Font.meta)
+                                        .foregroundStyle(TK.ink3)
                                         .lineLimit(1)
                                 }
                                 .frame(width: labelWidth - 12, height: rowHeight, alignment: .leading)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .contextMenu { BoardTaskMenu(task: row.task, store: store) }
+                            .boardTaskMenu(row.task, store: store)
                         }
                     }
-                    .padding(.leading, 16)
+                    .padding(.leading, 14)
                     .frame(width: labelWidth + 4, alignment: .leading)
-                    .background(Theme.background)
-                    .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: 1) }
+                    .background(TK.surface)
+                    .overlay(alignment: .trailing) { Rectangle().fill(TK.borderSubtle).frame(width: 1) }
                     .zIndex(1)
 
                     ScrollViewReader { proxy in
@@ -85,7 +85,7 @@ struct BoardTimelineView: View {
                                     }
                                     if let t = DueText.days(from: firstDay, to: today) {
                                         Rectangle()
-                                            .fill(Theme.yellow)
+                                            .fill(TK.highlight)
                                             .frame(width: 2, height: CGFloat(rows.count) * rowHeight)
                                             .offset(x: CGFloat(t) * dayWidth + dayWidth / 2 - 1)
                                             .accessibilityHidden(true)
@@ -98,14 +98,24 @@ struct BoardTimelineView: View {
                         .onAppear { proxy.scrollTo(DueText.add(-2, to: today), anchor: .leading) }
                     }
                 }
+                .padding(.bottom, 8)
+                .background(TK.surface)
+                .clipShape(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle))
+                .tkShadow(.xs)
+                .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
+                .padding(.top, 4)
                 if undatedCount > 0 {
                     Text("\(undatedCount) task\(undatedCount == 1 ? " has" : "s have") no dates, so \(undatedCount == 1 ? "it isn't" : "they aren't") shown.")
-                        .font(.geist(.footnote))
-                        .foregroundStyle(Theme.ink3)
+                        .font(TK.Font.meta)
+                        .foregroundStyle(TK.ink3)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
+                        .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
+                        .padding(.vertical, 12)
                 }
+                Color.clear.frame(height: 100)
             }
+            .scrollIndicators(.hidden)
         }
     }
 
@@ -117,15 +127,15 @@ struct BoardTimelineView: View {
                 let isFirst = day.hasSuffix("-01") || i == 0
                 VStack(spacing: 3) {
                     Text(isFirst ? date.formatted(.dateTime.month(.abbreviated).locale(Locale.current)) : " ")
-                        .font(.geist(.caption2).weight(.semibold))
-                        .foregroundStyle(Theme.ink2)
+                        .font(TK.Font.labelSm)
+                        .foregroundStyle(TK.ink2)
                         .fixedSize()
                         .frame(width: dayWidth, alignment: .leading)
                     Text(String(Int(day.suffix(2)) ?? 0))
-                        .font(.geist(.caption).monospacedDigit().weight(day == today ? .bold : .regular))
-                        .foregroundStyle(day == today ? Theme.onAction : Theme.ink3)
+                        .font(TK.Font.of(12, day == today ? .medium : .regular, .caption).monospacedDigit())
+                        .foregroundStyle(day == today ? TK.onAccent : TK.ink3)
                         .frame(width: 24, height: 24)
-                        .background(Circle().fill(day == today ? Theme.action : .clear))
+                        .background(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).fill(day == today ? TK.accent : .clear))
                 }
                 .frame(width: dayWidth, height: headerHeight, alignment: .bottom)
                 .padding(.bottom, 8)
@@ -140,13 +150,13 @@ struct BoardTimelineView: View {
         let start = DueText.date(firstDay) ?? Date()
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
-        let weekend = Theme.muted
-        let line = Theme.line
+        let weekend = TK.subtle
+        let line = TK.borderSubtle
         return Canvas { ctx, size in
             for i in 0..<dayCount {
                 let x = CGFloat(i) * dayWidth
                 let wd = cal.component(.weekday, from: start.addingTimeInterval(Double(i) * 86_400))
-                if wd == 1 || wd == 7 { ctx.fill(Path(CGRect(x: x, y: 0, width: dayWidth, height: size.height)), with: .color(weekend.opacity(0.6))) }
+                if wd == 1 || wd == 7 { ctx.fill(Path(CGRect(x: x, y: 0, width: dayWidth, height: size.height)), with: .color(weekend)) }
                 ctx.fill(Path(CGRect(x: x, y: 0, width: 0.5, height: size.height)), with: .color(line))
             }
             for r in 0...rows {
@@ -164,20 +174,20 @@ struct BoardTimelineView: View {
         let width = CGFloat(row.span) * dayWidth - 6
         return NavigationLink(value: Route.task(row.task.key.isEmpty ? row.task.id : row.task.key)) {
             Text(row.task.title)
-                .font(.geist(.caption).weight(.medium))
-                .foregroundStyle(Theme.inkFixed)
+                .font(TK.Font.of(12, .medium, .caption))
+                .foregroundStyle(TK.inkFixed)
                 .strikethrough(row.task.done)
                 .lineLimit(1)
                 .padding(.horizontal, 8)
                 .frame(width: width, height: 30, alignment: .leading)
-                .background(fill.opacity(row.task.done ? 0.45 : 1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.inkFixed.opacity(0.08)))
+                .background(fill.opacity(row.task.done ? 0.45 : 1), in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.inkFixed.opacity(0.1)))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .offset(x: CGFloat(row.start) * dayWidth + 3)
         .frame(height: rowHeight, alignment: .leading)
-        .contextMenu { BoardTaskMenu(task: row.task, store: store) }
+        .boardTaskMenu(row.task, store: store)
         .accessibilityLabel("\(row.task.title), \(row.span) day\(row.span == 1 ? "" : "s")")
     }
 }

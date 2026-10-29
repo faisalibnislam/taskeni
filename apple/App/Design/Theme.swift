@@ -108,12 +108,20 @@ struct BoardTile: View {
     var size: CGFloat = 30
 
     var body: some View {
-        Image(systemName: BoardStyle.symbol(icon))
-            .font(.system(size: size * 0.45, weight: .semibold))
-            .foregroundStyle(Theme.inkFixed)
-            .frame(width: size, height: size)
-            .background(BoardTile.color(colorHex, id: id), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
-            .accessibilityHidden(true)
+        // DS.BoardIcon: the Lucide icon in tile ink on the pastel, a faint inset ring, the web's corner.
+        let radius: CGFloat = size <= 16 ? 4 : size <= 20 ? 5 : size <= 24 ? 6 : size <= 32 ? 7 : 8
+        Group {
+            if TKIconLibrary.icon(icon ?? "columns-3") != nil {
+                TKIcon(icon ?? "columns-3", size: (size * 0.53).rounded(), weight: size <= 20 ? 1.75 : 1.6)
+            } else {
+                Image(systemName: BoardStyle.symbol(icon)).font(.system(size: size * 0.45, weight: .semibold))
+            }
+        }
+        .foregroundStyle(Theme.inkFixed)
+        .frame(width: size, height: size)
+        .background(BoardTile.color(colorHex, id: id), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.inkFixed.opacity(0.1)))
+        .accessibilityHidden(true)
     }
 
     /// The tile colour for a board (also used for small swatches).

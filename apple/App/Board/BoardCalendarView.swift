@@ -36,42 +36,41 @@ struct BoardCalendarView: View {
                 agenda(byDay[selected] ?? [])
                 undated
             }
-            .padding(.horizontal, hSize == .regular ? 32 : 16)
-            .padding(.vertical, hSize == .regular ? 4 : 16)
+            .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
+            .padding(.top, 4)
+            .padding(.bottom, 120)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .alert("New task on \(DueText.label(addingFor ?? selected, today: store.today))", isPresented: Binding(get: { addingFor != nil }, set: { if !$0 { addingFor = nil } })) {
-            TextField("Task title", text: $newTitle)
-            Button("Cancel", role: .cancel) { newTitle = "" }
-            Button("Add") {
+        .scrollIndicators(.hidden)
+        .tkSheet(isPresented: Binding(get: { addingFor != nil }, set: { if !$0 { addingFor = nil } }),
+                 title: "New task on \(DueText.label(addingFor ?? selected, today: store.today))") {
+            TKNameForm(placeholder: "Task title", action: "Add task", text: $newTitle) {
                 if let day = addingFor, let first = store.lists.first { store.addTask(newTitle, list: first.id, due: day) }
                 newTitle = ""
             }
         }
     }
 
+    /// The web's calendar toolbar: earlier, Today, later, then the month.
     private var monthHeader: some View {
-        HStack {
-            Text(month.formatted(.dateTime.month(.wide).year().locale(Locale.current)))
-                .font(.geist(.title3).weight(.semibold))
-                .foregroundStyle(Theme.ink)
-                .contentTransition(.numericText())
-            Spacer()
-            Button("Today") {
-                withAnimation(.snappy) {
+        HStack(spacing: 8) {
+            TKIconButton(icon: "chevron-left", label: "Previous month", variant: .secondary, size: .md) { shift(-1) }
+                .frame(minWidth: 32, minHeight: 32)
+            TKButton("Today", variant: .secondary, size: .sm) {
+                tkWithAnimation(TK.Motion.normal) {
                     month = Self.startOfMonth(DueText.date(store.today) ?? Date())
                     selected = store.today
                 }
             }
-            .font(.geist(.subheadline).weight(.medium))
-            .buttonStyle(.bordered)
-            .tint(Theme.ink2)
-            Button { shift(-1) } label: { Image(systemName: "chevron.left").frame(width: 36, height: 36) }
-                .accessibilityLabel("Previous month")
-            Button { shift(1) } label: { Image(systemName: "chevron.right").frame(width: 36, height: 36) }
-                .accessibilityLabel("Next month")
+            TKIconButton(icon: "chevron-right", label: "Next month", variant: .secondary, size: .md) { shift(1) }
+                .frame(minWidth: 32, minHeight: 32)
+            Text(month.formatted(.dateTime.month(.wide).year().locale(Locale.current)))
+                .font(TK.Font.of(15, .medium, .headline))
+                .foregroundStyle(TK.ink)
+                .contentTransition(.numericText())
+                .padding(.leading, 4)
+            Spacer()
         }
-        .foregroundStyle(Theme.ink)
     }
 
     private func grid(_ byDay: [String: [BoardTask]]) -> some View {
@@ -80,7 +79,7 @@ struct BoardCalendarView: View {
         return VStack(spacing: 6) {
             HStack(spacing: 0) {
                 ForEach(Array(symbols.enumerated()), id: \.offset) { _, s in
-                    Text(s).font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink3).frame(maxWidth: .infinity)
+                    Text(s).font(TK.Font.labelSm).foregroundStyle(TK.ink3).frame(maxWidth: .infinity)
                 }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 4) {
@@ -90,7 +89,7 @@ struct BoardCalendarView: View {
             }
         }
         .padding(10)
-        .card()
+        .tkCard(padding: 0)
     }
 
     private func dayCell(_ day: String, tasks: [BoardTask]) -> some View {
@@ -98,21 +97,22 @@ struct BoardCalendarView: View {
         let isSelected = day == selected
         let open = tasks.filter { !$0.done }
         let overdue = !open.isEmpty && day < store.today
+        let shape = RoundedRectangle(cornerRadius: TK.R.md, style: .continuous)
         return Button {
             Haptics.select()
-            withAnimation(.snappy) { selected = day }
+            tkWithAnimation(TK.Motion.fast) { selected = day }
         } label: {
             VStack(spacing: 4) {
                 Text(String(Int(day.suffix(2)) ?? 0))
-                    .font(.geist(.subheadline).weight(isToday || isSelected ? .semibold : .regular).monospacedDigit())
-                    .foregroundStyle(isSelected ? Theme.onAction : isToday ? Theme.ink : Theme.ink2)
+                    .font(TK.Font.of(13, isToday || isSelected ? .medium : .regular, .subheadline).monospacedDigit())
+                    .foregroundStyle(isSelected ? TK.onAccent : isToday ? TK.ink : TK.ink2)
                     .frame(width: 32, height: 32)
-                    .background(Circle().fill(isSelected ? Theme.action : .clear))
-                    .overlay(Circle().strokeBorder(isToday && !isSelected ? Theme.ink : .clear, lineWidth: 1.5))
+                    .background(isSelected ? TK.accent : isToday ? TK.accentSubtle : .clear, in: shape)
+                    .overlay(shape.strokeBorder(isToday && !isSelected ? TK.ink : .clear))
                 HStack(spacing: 3) {
                     ForEach(0..<min(tasks.count, 3), id: \.self) { i in
                         Circle()
-                            .fill(overdue ? Theme.danger : tasks[i].done ? Theme.ink3.opacity(0.5) : Theme.yellow)
+                            .fill(overdue ? TK.danger : tasks[i].done ? TK.disabled : TK.highlight)
                             .frame(width: 5, height: 5)
                     }
                 }
@@ -130,35 +130,20 @@ struct BoardCalendarView: View {
     private func agenda(_ tasks: [BoardTask]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(DueText.date(selected)?.formatted(.dateTime.weekday(.wide).month(.wide).day()) ?? selected)
-                    .font(.geist(.headline))
-                    .foregroundStyle(Theme.ink)
+                TKSectionTitle(text: DueText.date(selected)?.formatted(.dateTime.weekday(.wide).month(.wide).day()) ?? selected)
                 Spacer()
-                Button {
-                    addingFor = selected
-                } label: { Label("Add", systemImage: "plus").font(.geist(.subheadline).weight(.medium)) }
-                    .foregroundStyle(Theme.ink2)
+                TKButton("Add", icon: "plus", variant: .subtle, size: .sm) { addingFor = selected }
                     .disabled(store.lists.isEmpty)
             }
             if tasks.isEmpty {
                 Text("Nothing due this day.")
-                    .font(.geist(.subheadline))
-                    .foregroundStyle(Theme.ink3)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .card()
+                    .font(TK.Font.bodySm)
+                    .foregroundStyle(TK.ink3)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                    .tkCard(padding: 0)
             } else {
-                VStack(spacing: 8) {
-                    ForEach(tasks.sorted { ($0.dueTime ?? "99") < ($1.dueTime ?? "99") }) { task in
-                        NavigationLink(value: Route.task(task.key.isEmpty ? task.id : task.key)) {
-                            BoardListRow(task: task, store: store)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .card()
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu { BoardTaskMenu(task: task, store: store) }
-                    }
-                }
+                taskPanel(tasks.sorted { ($0.dueTime ?? "99") < ($1.dueTime ?? "99") })
             }
         }
     }
@@ -167,29 +152,45 @@ struct BoardCalendarView: View {
     private var undated: some View {
         let tasks = store.visibleTasks.filter { $0.dueDate == nil && !$0.done }
         if !tasks.isEmpty {
-            DisclosureGroup(isExpanded: $showUndated) {
-                VStack(spacing: 8) {
-                    ForEach(tasks) { task in
-                        NavigationLink(value: Route.task(task.key.isEmpty ? task.id : task.key)) {
-                            BoardListRow(task: task, store: store)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .card()
-                        }
-                        .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 10) {
+                Button {
+                    Haptics.select()
+                    tkWithAnimation(TK.Motion.normal) { showUndated.toggle() }
+                } label: {
+                    HStack(spacing: 8) {
+                        TKIcon("chevron-right", size: 14).rotationEffect(.degrees(showUndated ? 90 : 0)).foregroundStyle(TK.ink3)
+                        Text("No due date").font(TK.Font.label).foregroundStyle(TK.ink2)
+                        Text("\(tasks.count)").font(TK.Font.labelSm).monospacedDigit().foregroundStyle(TK.ink3)
+                        Spacer()
                     }
+                    .frame(minHeight: 32)
+                    .contentShape(Rectangle())
                 }
-                .padding(.top, 8)
-            } label: {
-                Text("No due date · \(tasks.count)").font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink2)
+                .buttonStyle(.plain)
+                if showUndated { taskPanel(tasks) }
             }
-            .tint(Theme.ink2)
         }
+    }
+
+    /// Tasks as list rows on one white panel.
+    private func taskPanel(_ tasks: [BoardTask]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(tasks) { task in
+                NavigationLink(value: Route.task(task.key.isEmpty ? task.id : task.key)) {
+                    BoardListRow(task: task, store: store)
+                }
+                .buttonStyle(TKRowPressStyle(radius: 0))
+                .boardTaskMenu(task, store: store)
+                if task.id != tasks.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+            }
+        }
+        .tkCard(padding: 0)
+        .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
     }
 
     private func shift(_ months: Int) {
         Haptics.select()
-        withAnimation(.snappy) { month = Self.cal.date(byAdding: .month, value: months, to: month) ?? month }
+        tkWithAnimation(TK.Motion.normal) { month = Self.cal.date(byAdding: .month, value: months, to: month) ?? month }
     }
 
     /// The month's days, padded with nils so the 1st falls on its weekday.

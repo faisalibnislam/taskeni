@@ -11,6 +11,9 @@ struct BoardScreen: View {
     @State private var addingList = false
     @State private var listName = ""
     @State private var showSettings = false
+    @State private var showMore = false
+    @State private var showFilters = false
+    @State private var sharing = false
     @FocusState private var searchFocused: Bool
 
     init(boardId: String, state: AppState) {
@@ -26,22 +29,20 @@ struct BoardScreen: View {
         content
             // Every state (loading, error, the views) fills the screen from the top.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Theme.background.ignoresSafeArea())
-            .navigationTitle(router.usesSidebar ? name : "")
-            .inlineTitle()
-            .toolbar(router.usesSidebar ? .hidden : .automatic, for: .navigationBar)
+            .tkPage()
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     if store.filtersActive { activeFilters }
                 }
-                .background(Theme.background)
+                .background(TK.page)
             }
-            .alert("New list", isPresented: $addingList) {
-                TextField("List name", text: $listName)
-                Button("Cancel", role: .cancel) {}
-                Button("Add") { store.addList(listName) }
+            .tkSheet(isPresented: $addingList, title: "New list") {
+                TKNameForm(placeholder: "List name", action: "Add list", text: $listName) { store.addList(listName) }
             }
+            .tkSheet(isPresented: $showMore, title: name) { moreMenu }
+            .tkSheet(isPresented: $showFilters, title: "Filters") { BoardFilterSheet(store: store) }
+            .sheet(isPresented: $sharing) { ShareSheet(items: [store.webURL]).presentationDetents([.medium, .large]) }
             .task { await store.load() }
             .onAppear { store.startLiveUpdates() }
             .onDisappear { store.stopLiveUpdates() }
@@ -62,7 +63,7 @@ struct BoardScreen: View {
     @ViewBuilder
     private var content: some View {
         if let error = store.error, store.detail == nil {
-            EmptyState(icon: "wifi.exclamationmark", title: "Couldn't open \(name)", message: error, actionTitle: "Try again") {
+            EmptyState(icon: "cloud-off", title: "Couldn't open \(name)", message: error, actionTitle: "Try again") {
                 Task { await store.load() }
             }
         } else if store.detail == nil {
@@ -86,204 +87,162 @@ struct BoardScreen: View {
 
     private var compact: Bool { !router.usesSidebar }
 
-    /// The web's board header: tile, title and star; people, Invite, more and New task; the
-    /// visibility chip and description; then the views, search and the quick filters.
+    /// The web's board header: back, tile, title and star; more and New task; the visibility chip
+    /// and description; then the views, search, Filter and the quick filters.
     private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: compact ? 8 : 10) {
+            if compact { TKBackButton(title: router.section == .boards ? "All boards" : router.section == .home ? "Home" : "Back") }
             HStack(alignment: .center, spacing: 10) {
-                BoardTile(id: boardId, icon: store.detail?.icon ?? glance?.icon, colorHex: store.detail?.colorHex ?? glance?.colorHex, size: compact ? 26 : 32)
+                BoardTile(id: boardId, icon: store.detail?.icon ?? glance?.icon, colorHex: store.detail?.colorHex ?? glance?.colorHex, size: compact ? 32 : 36)
                 Text(name)
-                    .font(.geist(size: compact ? 22 : 30, weight: .light, relativeTo: .title))
+                    .font(compact ? TK.Font.titleLg : TK.Font.of(30, .light, .title))
                     .tracking(compact ? -0.6 : -1.1)
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(compact ? 2 : 1)
+                    .foregroundStyle(TK.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .accessibilityAddTraits(.isHeader)
-                Button {
-                    let starred = glance?.starred ?? false
-                    Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
-                } label: {
-                    Image(systemName: glance?.starred == true ? "star.fill" : "star").font(.system(size: 15))
-                        .foregroundStyle(glance?.starred == true ? Theme.yellow : Theme.ink2)
-                        .frame(width: 30, height: 30)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(glance?.starred == true ? "Unstar board" : "Star board")
-                Spacer(minLength: 8)
+                starButton
+                Spacer(minLength: 4)
                 if !compact, let people = store.detail?.people, !people.isEmpty {
-                    AvatarStack(names: people.map(\.name), people: people, size: 26)
+                    AvatarStack(names: people.map(\.name), people: people, size: 28)
+                    TKButton("Invite", icon: "users", variant: .secondary, size: .sm) { showSettings = true }
                 }
-                if !compact {
-                    Button { showSettings = true } label: {
-                        HStack(spacing: 6) { Image(systemName: "person.badge.plus").font(.system(size: 12)); Text("Invite") }
-                    }
-                    .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
+                TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
+                    .frame(minWidth: 32, minHeight: 32)
+                if compact {
+                    TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
+                        .frame(minWidth: 32, minHeight: 32)
+                } else {
+                    TKButton("New task", icon: "plus", variant: .primary, size: .sm) { newTask() }
                 }
-                moreMenu
-                Button {
-                    router.quickAddBoardID = boardId
-                    router.showQuickAdd = true
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "plus").font(.system(size: 12, weight: .medium))
-                        if !compact { Text("New task") }
-                    }
-                }
-                .buttonStyle(WebButtonStyle(kind: .ink, height: 32))
-                .accessibilityLabel("New task")
             }
             if let d = store.detail {
-                let chip = WebChipLabel(icon: d.private ? "lock" : "person.2", text: d.private ? "Private" : "Workspace visible",
-                                        tone: d.private ? .of("gray") : .of("green"))
-                let description = Text(d.description).font(.geist(size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.ink2)
+                let chip = TKTag(text: d.private ? "Private" : "Workspace visible", fill: d.private ? TK.muted : TK.successSubtle,
+                                 ink: d.private ? TK.ink2 : TK.success, icon: d.private ? "lock" : "users")
                 if compact {
-                    VStack(alignment: .leading, spacing: 6) {
-                        chip
-                        if !d.description.isEmpty { description.lineLimit(2) }
+                    // One line on a phone: the chip, then as much of the description as fits.
+                    HStack(spacing: 8) {
+                        chip.fixedSize()
+                        if !d.description.isEmpty { Text(d.description).font(TK.Font.meta).foregroundStyle(TK.ink2).lineLimit(1) }
                     }
                 } else {
                     HStack(spacing: 8) {
                         chip
-                        if !d.description.isEmpty { description.lineLimit(1) }
+                        if !d.description.isEmpty { Text(d.description).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1) }
                     }
                 }
             }
             ScrollView(.horizontal) {
-                WebSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
-                             selection: Binding(get: { store.view }, set: { switchView($0) }))
+                TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
+                            selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
+                    .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .padding(.top, 2)
+            HStack(spacing: 8) {
+                TKSearchField(placeholder: "Search this board", text: $store.search)
+                    .frame(maxWidth: compact ? .infinity : 240)
+                filterButton
+            }
             ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    searchField
+                HStack(spacing: 6) {
                     quick("Mine", on: $store.mine)
                     quick("Due this week", on: $store.dueThisWeek)
                     quick("Hide done", on: $store.hideDone)
-                    filterMenu
                 }
+                .padding(.vertical, 1)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
-        .padding(.horizontal, compact ? 16 : 32)
-        .padding(.top, compact ? 4 : 20)
-        .padding(.bottom, 10)
+        .padding(.horizontal, compact ? TK.pagePad : 32)
+        .padding(.top, compact ? 0 : 20)
+        .padding(.bottom, 8)
     }
 
+    private var starButton: some View {
+        let starred = glance?.starred == true
+        return Button {
+            Haptics.tap()
+            Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
+        } label: {
+            TKIcon("star", size: 19, weight: 1.75)
+                .foregroundStyle(starred ? TK.warning : TK.ink3)
+                .background { if starred { StarFill().foregroundStyle(TK.warning).scaleEffect(19 / 16) } }
+                .frame(width: 32, height: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(TKRowPressStyle(radius: TK.R.md))
+        .accessibilityLabel(starred ? "Unstar board" : "Star board")
+    }
+
+    private func newTask() {
+        router.quickAddBoardID = boardId
+        router.showQuickAdd = true
+    }
+
+    /// The board's more menu, as custom rows.
     private var moreMenu: some View {
-        Menu {
-            Button {
+        VStack(spacing: 0) {
+            TKMenuRow(icon: "plus", title: "New list") {
+                showMore = false
                 listName = ""
-                addingList = true
-            } label: { Label("New list", systemImage: "rectangle.badge.plus") }
-            Divider()
-            Button {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { addingList = true }
+            }
+            TKMenuRow(icon: "link", title: "Copy link") {
+                showMore = false
                 Clipboard.copy(store.webURL)
                 state.toast = ToastMessage(text: "Link copied", icon: "link")
-            } label: { Label("Copy link", systemImage: "link") }
-            ShareLink(item: store.webURL) { Label("Share", systemImage: "square.and.arrow.up") }
-            Divider()
-            Button { showSettings = true } label: { Label("Board settings", systemImage: "slider.horizontal.3") }
-        } label: {
-            Image(systemName: "ellipsis").font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.ink)
-                .frame(width: 32, height: 32)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
+            }
+            TKMenuRow(icon: "share-2", title: "Share") {
+                showMore = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { sharing = true }
+            }
+            TKMenuRow(icon: "users", title: "Invite people") {
+                showMore = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showSettings = true }
+            }
+            TKMenuRow(icon: "sliders-horizontal", title: "Board settings") {
+                showMore = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showSettings = true }
+            }
         }
-        .menuIndicator(.hidden)
-        .accessibilityLabel("More")
+        .padding(.horizontal, 8)
+        .padding(.bottom, 16)
     }
 
-    /// The web's quick filter pills (Mine, Due this week, Hide done): outline, ink when on.
+    /// The web's quick filter pills (Mine, Due this week, Hide done): white with a border; on, the
+    /// accent tint with an ink border.
     private func quick(_ title: String, on: Binding<Bool>) -> some View {
-        Button { withAnimation(.snappy) { on.wrappedValue.toggle() } } label: {
+        Button {
+            Haptics.select()
+            tkWithAnimation(TK.Motion.fast) { on.wrappedValue.toggle() }
+        } label: {
             Text(title)
-                .font(.geist(size: 13, weight: .medium, relativeTo: .footnote))
-                .foregroundStyle(on.wrappedValue ? Theme.onAction : Theme.ink)
+                .font(TK.Font.label)
+                .foregroundStyle(TK.ink)
                 .padding(.horizontal, 11)
                 .frame(height: 30)
-                .background(on.wrappedValue ? Theme.action : Theme.card, in: Capsule())
-                .overlay(Capsule().strokeBorder(on.wrappedValue ? .clear : Web.border))
+                .background(on.wrappedValue ? TK.accentSubtle : TK.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(on.wrappedValue ? TK.ink : TK.border))
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TKPressStyle())
         .accessibilityAddTraits(on.wrappedValue ? [.isButton, .isSelected] : .isButton)
     }
 
-    private var filterMenu: some View {
-        Menu {
-            Toggle(isOn: $store.mine) { Label("Assigned to me", systemImage: "person") }
-            Toggle(isOn: $store.dueThisWeek) { Label("Due this week", systemImage: "calendar") }
-            Toggle(isOn: $store.hideDone) { Label("Hide done", systemImage: "checkmark.circle") }
-            if let labels = store.detail?.labels, !labels.isEmpty {
-                Menu {
-                    ForEach(labels) { label in
-                        Toggle(label.name, isOn: Binding(get: { store.labelFilter.contains(label.id) }, set: { on in
-                            if on { store.labelFilter.insert(label.id) } else { store.labelFilter.remove(label.id) }
-                        }))
-                    }
-                } label: { Label("Labels", systemImage: "tag") }
-            }
-            if let people = store.detail?.people, !people.isEmpty {
-                Menu {
-                    ForEach(people) { p in
-                        Toggle(p.name, isOn: Binding(get: { store.peopleFilter.contains(p.id) }, set: { on in
-                            if on { store.peopleFilter.insert(p.id) } else { store.peopleFilter.remove(p.id) }
-                        }))
-                    }
-                } label: { Label("People", systemImage: "person.2") }
-            }
-            Menu {
-                ForEach(Theme.priorities, id: \.value) { p in
-                    Toggle(p.label, isOn: Binding(get: { store.priorityFilter.contains(p.value) }, set: { on in
-                        if on { store.priorityFilter.insert(p.value) } else { store.priorityFilter.remove(p.value) }
-                    }))
-                }
-            } label: { Label("Priority", systemImage: "flag") }
-            if store.filtersActive {
-                Divider()
-                Button(role: .destructive) { withAnimation(.snappy) { store.clearFilters() } } label: { Label("Clear filters", systemImage: "xmark.circle") }
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "line.3.horizontal.decrease").font(.system(size: 12))
-                Text(store.filtersActive ? "Filter · \(store.activeFilterCount)" : "Filter")
-            }
-            .font(.geist(size: 13, weight: .medium, relativeTo: .footnote))
-            .foregroundStyle(Theme.ink)
-            .padding(.horizontal, 11)
-            .frame(height: 30)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
+    private var filterButton: some View {
+        TKButton(store.filtersActive ? "Filter · \(store.activeFilterCount)" : "Filter", icon: "funnel", variant: .secondary, size: .md) {
+            showFilters = true
         }
-        .menuIndicator(.hidden)
         .accessibilityValue(store.filtersActive ? "\(store.activeFilterCount) on" : "Off")
     }
 
-    private var searchField: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.ink3)
-            TextField("Search this board", text: $store.search)
-                .font(.geist(size: 13, relativeTo: .footnote))
-                .focused($searchFocused)
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-            if !store.search.isEmpty {
-                Button { store.search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.ink3) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Clear search")
-            }
-        }
-        .padding(.horizontal, 10)
-        .frame(width: 200, height: 30)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
-    }
-
-    /// The filters that are on, each removable, so it's clear why tasks are missing.
+    /// The filters that are on, each removable (DS.Tag orange with a remove x), then Clear all.
     private var activeFilters: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 if store.mine { chip("Assigned to me") { store.mine = false } }
                 if store.dueThisWeek { chip("Due this week") { store.dueThisWeek = false } }
                 if store.hideDone { chip("Hiding done") { store.hideDone = false } }
@@ -292,29 +251,29 @@ struct BoardScreen: View {
                 ForEach(Array(store.priorityFilter).sorted(), id: \.self) { p in
                     chip(Theme.priorities.first { $0.value == p }?.label ?? p) { store.priorityFilter.remove(p) }
                 }
-                Button("Clear") { withAnimation(.snappy) { store.clearFilters() } }
-                    .font(.geist(.subheadline).weight(.medium))
-                    .foregroundStyle(Theme.ink2)
+                TKButton("Clear all", variant: .subtle, size: .sm) { tkWithAnimation(TK.Motion.fast) { store.clearFilters() } }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.horizontal, compact ? TK.pagePad : 32)
+            .padding(.bottom, 8)
         }
         .scrollIndicators(.hidden)
-        .background(Theme.background)
     }
 
     private func chip(_ text: String, remove: @escaping () -> Void) -> some View {
-        Button {
-            withAnimation(.snappy) { remove() }
+        let t = Tone.of("peach")
+        return Button {
+            tkWithAnimation(TK.Motion.fast) { remove() }
         } label: {
             HStack(spacing: 5) {
-                Text(text).font(.geist(.subheadline).weight(.medium))
-                Image(systemName: "xmark").font(.geist(.caption2).weight(.bold))
+                Text(text).font(TK.Font.of(12, .medium, .caption))
+                TKIcon("x", size: 11).opacity(0.7)
             }
-            .foregroundStyle(Theme.onAction)
-            .padding(.horizontal, 12)
-            .frame(height: 32)
-            .background(Capsule().fill(Theme.action))
+            .foregroundStyle(t.fg)
+            .padding(.horizontal, 8)
+            .frame(height: 22)
+            .background(t.bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Remove filter \(text)")
@@ -322,8 +281,7 @@ struct BoardScreen: View {
 
     private func switchView(_ kind: BoardViewKind) {
         guard kind != store.view else { return }
-        Haptics.select()
-        withAnimation(.easeInOut(duration: 0.2)) { store.view = kind }
+        tkWithAnimation(TK.Motion.normal) { store.view = kind }
     }
 }
 
@@ -352,10 +310,10 @@ private struct BoardSkeleton: View {
                             VStack(spacing: 0) {
                                 ForEach(0..<(section == 0 ? 3 : 2), id: \.self) { i in
                                     row
-                                    if i < (section == 0 ? 2 : 1) { Divider().overlay(Theme.line).padding(.leading, 48) }
+                                    if i < (section == 0 ? 2 : 1) { Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 48) }
                                 }
                             }
-                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                         }
                     }
                 }
@@ -390,12 +348,12 @@ private struct BoardSkeleton: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
             }
         }
         .padding(10)
         .frame(width: width, alignment: .top)
-        .background(Theme.column, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(TK.sunken, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
     }
 
     private var row: some View {
@@ -437,5 +395,125 @@ struct Shimmer: ViewModifier {
             .onAppear {
                 withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) { phase = 1 }
             }
+    }
+}
+
+/// A one-field form in a sheet (new list, rename list): the field, then the action.
+struct TKNameForm: View {
+    let placeholder: String
+    let action: String
+    @Binding var text: String
+    let done: () -> Void
+    @Environment(\.tkDismiss) private var dismiss
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(TK.placeholder))
+                .font(TK.Font.body)
+                .foregroundStyle(TK.ink)
+                .focused($focused)
+                .submitLabel(.done)
+                .onSubmit(submit)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+            HStack {
+                Spacer()
+                TKButton("Cancel", variant: .subtle) { dismiss() }
+                TKButton(action, variant: .primary) { submit() }
+                    .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 20)
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
+    }
+
+    private func submit() {
+        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        dismiss()
+        done()
+    }
+}
+
+/// The web's Filters popover as a sheet: people, labels, priority, then Clear all.
+struct BoardFilterSheet: View {
+    @Bindable var store: BoardStore
+    @Environment(\.tkDismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                group("Quick") {
+                    toggleRow("Assigned to me", icon: "user", on: store.mine) { store.mine.toggle() }
+                    toggleRow("Due this week", icon: "calendar", on: store.dueThisWeek) { store.dueThisWeek.toggle() }
+                    toggleRow("Hide done", icon: "circle-check", on: store.hideDone) { store.hideDone.toggle() }
+                }
+                if let people = store.detail?.people, !people.isEmpty {
+                    group("Assignees") {
+                        ForEach(people) { p in
+                            toggleRow(p.name, avatar: p, on: store.peopleFilter.contains(p.id)) { flip(&store.peopleFilter, p.id) }
+                        }
+                    }
+                }
+                if let labels = store.detail?.labels, !labels.isEmpty {
+                    group("Labels") {
+                        ForEach(labels) { l in
+                            toggleRow(l.name, dot: Tone.of(l.tone).dot, on: store.labelFilter.contains(l.id)) { flip(&store.labelFilter, l.id) }
+                        }
+                    }
+                }
+                group("Priority") {
+                    ForEach(Theme.priorities.filter { $0.value != "none" }, id: \.value) { p in
+                        toggleRow(p.label, dot: TK.priority(p.value).dot, on: store.priorityFilter.contains(p.value)) { flip(&store.priorityFilter, p.value) }
+                    }
+                }
+                HStack {
+                    TKButton("Clear all", icon: "x", variant: .subtle) { store.clearFilters() }
+                        .disabled(!store.filtersActive)
+                    Spacer()
+                    TKButton("Done", variant: .primary) { dismiss() }
+                }
+                .padding(.horizontal, 12)
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 20)
+        }
+        .scrollIndicators(.hidden)
+        .frame(maxHeight: 560)
+    }
+
+    private func flip(_ set: inout Set<String>, _ id: String) {
+        if set.contains(id) { set.remove(id) } else { set.insert(id) }
+    }
+
+    private func group<C: View>(_ title: String, @ViewBuilder _ rows: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(TK.Font.label).foregroundStyle(TK.ink2).padding(.horizontal, 12).padding(.bottom, 4)
+            rows()
+        }
+    }
+
+    private func toggleRow(_ title: String, icon: String? = nil, avatar: Person? = nil, dot: Color? = nil, on: Bool, _ flip: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.select()
+            tkWithAnimation(TK.Motion.fast, flip)
+        } label: {
+            HStack(spacing: 10) {
+                if let icon { TKIcon(icon, size: 16).foregroundStyle(TK.ink2).frame(width: 22) }
+                if let avatar { Avatar(name: avatar.name, color: avatar.color, image: avatar.avatar, size: 22) }
+                if let dot { Circle().fill(dot).frame(width: 8, height: 8).frame(width: 22) }
+                Text(title).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
+                Spacer(minLength: 8)
+                TKCheckbox(on: on)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TKRowPressStyle())
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }

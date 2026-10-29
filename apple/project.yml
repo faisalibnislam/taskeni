@@ -182,6 +182,9 @@ targets:
         excludes: ["*.entitlements"]
       - path: App/Design/Theme.swift
       - path: App/Design/PlatformColors.swift
+      - path: App/Kit/TKIcon.swift
+      - path: App/Resources/TKIcons.json
+        buildPhase: resources
     dependencies:
       - package: TaskeniKit
     info:
@@ -217,6 +220,9 @@ targets:
       - path: iOS/Common
       - path: App/Design/Theme.swift
       - path: App/Design/PlatformColors.swift
+      - path: App/Kit/TKIcon.swift
+      - path: App/Resources/TKIcons.json
+        buildPhase: resources
     dependencies:
       - package: TaskeniKit
       - sdk: WidgetKit.framework

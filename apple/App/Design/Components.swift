@@ -106,7 +106,7 @@ struct Avatar: View {
                 Image(platformImage: ui).resizable().scaledToFill().clipShape(Circle())
             } else {
                 Text(initials)
-                    .font(.system(size: size * 0.38, weight: .semibold))
+                    .font(TK.Font.of(size * 0.38, .medium, .caption))
                     .foregroundStyle(Theme.inkFixed)
             }
         }
@@ -134,7 +134,7 @@ struct AvatarStack: View {
             }
             if names.count > 3 {
                 Text("+\(names.count - 3)")
-                    .font(.system(size: size * 0.4, weight: .semibold))
+                    .font(TK.Font.of(size * 0.4, .medium, .caption2))
                     .foregroundStyle(Theme.ink2)
                     .frame(width: size, height: size)
                     .background(Circle().fill(Theme.muted))
@@ -157,17 +157,19 @@ struct LabelChip: View {
     let name: String
     var tone: String = "gray"
     var body: some View {
+        // DS.Tag size sm: 18pt, 11pt medium, 3pt corners.
         let t = Tone.of(tone)
         Text(name)
-            .font(.geist(.caption2).weight(.medium))
+            .font(TK.Font.of(11, .medium, .caption2))
             .lineLimit(1)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(t.bg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .padding(.horizontal, 6)
+            .frame(height: 18)
+            .background(t.bg, in: RoundedRectangle(cornerRadius: TK.R.sm, style: .continuous))
             .foregroundStyle(t.fg)
     }
 }
 
+/// DS.DueDateBadge size sm, with the time when there is one.
 struct DueChip: View {
     let due: String
     var time: String? = nil
@@ -176,39 +178,60 @@ struct DueChip: View {
 
     var body: some View {
         let d = DueText.days(from: today, to: due) ?? 99
-        let overdue = d < 0 && !done
-        let soon = d == 0 && !done
-        // The web's DueDateBadge: a small tinted chip, red when overdue, yellow when due today.
-        let tone = overdue ? Tone.of("red") : soon ? Tone.of("yellow") : Tone.of("gray")
+        let status = done ? "done" : d < 0 ? "overdue" : d == 0 ? "today" : d <= 7 ? "soon" : "later"
+        let (bg, fg): (Color, Color) = {
+            switch status {
+            case "overdue": return (TK.dangerSubtle, TK.danger)
+            case "today": return (TK.accentSubtle, TK.ink)
+            case "soon": return (TK.warningSubtle, TK.warning)
+            case "done": return (TK.successSubtle, TK.success)
+            default: return (TK.muted, TK.ink2)
+            }
+        }()
         HStack(spacing: 4) {
-            Image(systemName: "calendar").font(.system(size: 10, weight: .medium))
+            TKIcon(done ? "circle-check" : "calendar", size: 12)
             Text(DueText.label(due, today: today) + (DueText.time(time).map { " " + $0 } ?? ""))
         }
-        .font(.geist(size: 11.5, weight: .medium, relativeTo: .caption))
-        .foregroundStyle(done ? Theme.ink3 : tone.fg)
+        .font(TK.Font.of(11, .medium, .caption))
+        .foregroundStyle(fg)
         .padding(.horizontal, 6)
-        .frame(minHeight: 20)
-        .background(done ? Theme.muted : tone.bg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .frame(minHeight: 18)
+        .background(bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
         .lineLimit(1)
         .fixedSize()
-        .accessibilityLabel((overdue ? "Overdue, due " : "Due ") + DueText.label(due, today: today))
+        .accessibilityLabel((status == "overdue" ? "Overdue, due " : "Due ") + DueText.label(due, today: today))
     }
 }
 
+/// DS.PriorityBadge variant flag, no label: the flag in the priority colour on its tint.
 struct PriorityFlag: View {
     let priority: String
     var body: some View {
         if priority != "none" {
-            Image(systemName: priority == "urgent" ? "flag.fill" : "flag")
-                .font(.geist(.caption).weight(.semibold))
-                .foregroundStyle(Theme.priority(priority))
+            TKIcon("flag", size: 12, weight: 1.75)
+                .foregroundStyle(TK.priority(priority).dot)
+                .padding(.horizontal, 4)
+                .frame(height: 18)
+                .background(Self.tint(priority), in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                .accessibilityElement()
                 .accessibilityLabel("\(priority.capitalized) priority")
+        }
+    }
+
+    static func tint(_ p: String) -> Color {
+        switch p {
+        case "urgent": return TK.dangerSubtle
+        case "high": return Tone.of("peach").bg
+        case "medium": return TK.infoSubtle
+        case "low": return TK.successSubtle
+        default: return TK.muted
         }
     }
 }
 
 // MARK: - Checkbox
 
+/// DS.Checkbox as a tap target: an 18pt square that fills ink with a check (kept the old name).
 struct CheckCircle: View {
     let done: Bool
     var size: CGFloat = 24
@@ -218,22 +241,14 @@ struct CheckCircle: View {
     var body: some View {
         Button {
             Haptics.success()
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.55)) { pop = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { pop = false }
+            tkWithAnimation(TK.Motion.fast) { pop = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) { tkWithAnimation(TK.Motion.normal) { pop = false } }
             action()
         } label: {
-            ZStack {
-                Circle().strokeBorder(done ? Color.clear : Theme.ink3.opacity(0.55), lineWidth: 1.6)
-                if done {
-                    Circle().fill(Theme.success)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: size * 0.46, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-            }
-            .frame(width: size, height: size)
-            .scaleEffect(pop ? 1.18 : 1)
-            .contentShape(Circle().inset(by: -10))
+            TKCheckbox(on: done)
+                .scaleEffect(pop ? 1.12 : 1)
+                .frame(width: max(size, 24), height: max(size, 24))
+                .contentShape(Rectangle().inset(by: -10))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(done ? "Mark not done" : "Mark done")
@@ -312,7 +327,7 @@ struct ProgressRing: View {
                 .stroke(tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text("\(Int((value * 100).rounded()))")
-                .font(.system(size: size * 0.3, weight: .semibold).monospacedDigit())
+                .font(TK.Font.of(size * 0.3, .medium, .caption2).monospacedDigit())
                 .foregroundStyle(Theme.ink2)
         }
         .frame(width: size, height: size)
@@ -322,6 +337,7 @@ struct ProgressRing: View {
 
 // MARK: - Empty states
 
+/// The old empty state, drawn as DS.EmptyState (SF Symbol names map to the web's icons).
 struct EmptyState: View {
     let icon: String
     let title: String
@@ -330,63 +346,42 @@ struct EmptyState: View {
     var action: (() -> Void)? = nil
 
     var body: some View {
-        VStack(spacing: 14) {
-            ZStack {
-                Circle().fill(Theme.yellowSoft).frame(width: 76, height: 76)
-                Image(systemName: icon)
-                    .font(.system(size: 30, weight: .light))
-                    .foregroundStyle(Theme.ink)
-            }
-            Text(title)
-                .font(.geist(.title3).weight(.semibold))
-                .foregroundStyle(Theme.ink)
-                .multilineTextAlignment(.center)
-            Text(message)
-                .font(.geist(.subheadline))
-                .foregroundStyle(Theme.ink2)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 320)
-            if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .buttonStyle(PrimaryButtonStyle())
-                    .padding(.top, 4)
-            }
-        }
-        .padding(32)
-        .frame(maxWidth: .infinity)
+        TKEmptyState(icon: TKIconLibrary.lucide(icon), title: title, message: message, actionTitle: actionTitle, action: action)
     }
 }
 
 // MARK: - Buttons
 
+/// DS.Button primary, size lg (full-width sheet and sign-in actions).
 struct PrimaryButtonStyle: ButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.geist(.body).weight(.semibold))
-            .padding(.horizontal, 22)
-            .frame(minHeight: 50)
+            .font(TK.Font.of(15, .medium, .body))
+            .padding(.horizontal, 18)
+            .frame(minHeight: 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(Theme.action, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .foregroundStyle(Theme.onAction)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .background(configuration.isPressed ? TK.accentPressed : TK.accent, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+            .foregroundStyle(TK.onAccent)
+            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
+            .animation(TK.Motion.fast, value: configuration.isPressed)
     }
 }
 
+/// DS.Button secondary, size lg.
 struct SecondaryButtonStyle: ButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.geist(.body).weight(.semibold))
-            .padding(.horizontal, 22)
-            .frame(minHeight: 50)
+            .font(TK.Font.of(15, .medium, .body))
+            .padding(.horizontal, 18)
+            .frame(minHeight: 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
-            .foregroundStyle(Theme.ink)
-            .opacity(configuration.isPressed ? 0.85 : 1)
+            .background(configuration.isPressed ? TK.subtle : TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(configuration.isPressed ? TK.borderStrong : TK.border))
+            .foregroundStyle(TK.ink)
+            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
+            .animation(TK.Motion.fast, value: configuration.isPressed)
     }
 }
 
@@ -403,28 +398,36 @@ struct ToastMessage: Identifiable, Equatable {
     static func == (a: ToastMessage, b: ToastMessage) -> Bool { a.id == b.id }
 }
 
+/// DS.Toast: a white sheet with a hairline and the popover shadow, never a coloured fill.
 struct ToastView: View {
     let toast: ToastMessage
     let dismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: toast.isError ? "exclamationmark.triangle.fill" : toast.icon)
-                .foregroundStyle(toast.isError ? Theme.danger : Theme.success)
+        HStack(alignment: .center, spacing: 10) {
+            TKIcon(toast.isError ? "circle-alert" : TKIconLibrary.lucide(toast.icon, fallback: "circle-check"), size: 17)
+                .foregroundStyle(toast.isError ? TK.danger : TK.success)
             Text(toast.text)
-                .font(.geist(.subheadline).weight(.medium))
-                .foregroundStyle(Theme.ink)
+                .font(TK.Font.of(13, .medium, .subheadline))
+                .foregroundStyle(TK.ink)
                 .lineLimit(2)
-            Spacer(minLength: 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if let title = toast.undoTitle, let undo = toast.undo {
-                Button(title) { undo(); dismiss() }
-                    .font(.geist(.subheadline).weight(.semibold))
-                    .foregroundStyle(Theme.ink)
+                TKButton(title, variant: .secondary, size: .sm) { undo(); dismiss() }
             }
+            Button(action: dismiss) {
+                TKIcon("x", size: 14).foregroundStyle(TK.ink3).frame(width: 32, height: 32).contentShape(Rectangle())
+            }
+            .buttonStyle(TKRowPressStyle(radius: TK.R.md))
+            .accessibilityLabel("Dismiss")
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .glassEffect(.regular, in: .capsule)
+        .padding(.leading, 14)
+        .padding(.trailing, 6)
+        .padding(.vertical, 8)
+        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
+        .tkShadow(.popover)
+        .frame(maxWidth: 420)
         .padding(.horizontal, 16)
         .accessibilityElement(children: .combine)
     }

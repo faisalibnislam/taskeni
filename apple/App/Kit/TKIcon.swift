@@ -83,6 +83,31 @@ enum TKIconLibrary {
     }
 
     static var names: [String] { icons.keys.sorted() }
+
+    /// The web icon for a name that may still be an SF Symbol (older call sites pass those).
+    static func lucide(_ name: String, fallback: String = "info") -> String {
+        if icons[name] != nil { return name }
+        let base = name.replacingOccurrences(of: ".fill", with: "")
+        let map: [String: String] = [
+            "checkmark.circle": "circle-check", "checkmark": "check", "checkmark.seal": "circle-check",
+            "wifi.exclamationmark": "cloud-off", "exclamationmark.triangle": "triangle-alert", "exclamationmark.circle": "circle-alert",
+            "tray": "inbox", "tray.and.arrow.down": "inbox", "tray.full": "inbox", "archivebox": "inbox",
+            "square.grid.2x2": "layout-grid", "rectangle.3.group": "columns-3", "tablecells": "table-2",
+            "chart.bar": "chart-column", "chart.bar.xaxis": "chart-column", "list.bullet": "list", "list.bullet.indent": "list",
+            "person": "user", "person.2": "users", "person.3": "users", "person.crop.circle": "user", "person.crop.circle.badge.checkmark": "user",
+            "person.text.rectangle": "user", "person.badge.plus": "users", "building.2": "briefcase",
+            "magnifyingglass": "search", "gearshape": "settings", "slider.horizontal.3": "sliders-horizontal",
+            "envelope": "mail", "paperplane": "mail", "doc.text": "file-text", "doc.on.doc": "copy", "doc": "file-text",
+            "bell.badge": "bell", "lock": "lock", "calendar.badge.clock": "calendar-days", "timer": "clock",
+            "bolt": "zap", "sparkles": "sparkles", "hand.raised": "circle-alert", "questionmark.circle": "info",
+            "plus.circle": "plus", "arrow.up.circle": "upload", "square.and.arrow.down": "download", "square.and.arrow.up": "share-2",
+            "arrow.uturn.backward": "repeat", "arrow.up.left": "arrow-up-right", "shippingbox": "inbox",
+            "puzzlepiece.extension": "zap", "square.stack.3d.up": "layout-grid", "circle.lefthalf.filled": "palette",
+            "chevron.left.forwardslash.chevron.right": "code", "trash": "trash", "xmark": "x", "star": "star",
+            "flag": "flag", "tag": "tag", "link": "link", "pencil": "pencil", "clock": "clock", "calendar": "calendar",
+        ]
+        return map[base] ?? map[name] ?? fallback
+    }
 }
 
 #Preview {

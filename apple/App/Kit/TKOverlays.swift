@@ -123,6 +123,19 @@ extension View {
         })
     }
 
+    /// DS.Dialog with a single OK: errors and notices.
+    func tkAlert(_ message: Binding<String?>, title: String = "Something went wrong") -> some View {
+        let on = Binding(get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } })
+        let text = message.wrappedValue
+        return modifier(TKCoverHost(isPresented: on) { close in
+            TKStage(alignment: .center, close: close) { dismiss, _, _ in
+                TKDialogPanel(title: title, message: text ?? message.wrappedValue, destructive: false, dismiss: dismiss) {
+                    TKButton("OK", variant: .primary, action: dismiss)
+                }
+            }
+        })
+    }
+
     /// DS.Dialog as a confirmation: title, a line, Cancel and the action in a footer.
     func tkConfirm(isPresented: Binding<Bool>, title: String, message: String? = nil, confirmTitle: String, destructive: Bool = false, action: @escaping () -> Void) -> some View {
         modifier(TKCoverHost(isPresented: isPresented) { close in

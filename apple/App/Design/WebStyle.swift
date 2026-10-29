@@ -75,76 +75,67 @@ extension View {
             .padding(padding ?? 0)
             .background(fill, in: RoundedRectangle(cornerRadius: Web.panel, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Web.panel, style: .continuous).strokeBorder(Web.borderSubtle))
+            .tkShadow(.xs)
     }
 }
 
-/// The web's buttons: ink (primary), outline (secondary) and subtle (no fill).
+/// The web's buttons: ink (primary), outline (secondary) and subtle (no fill), with DS.Button's
+/// corners and pressed states.
 struct WebButtonStyle: ButtonStyle {
     enum Kind { case ink, outline, subtle, yellow }
     var kind: Kind = .ink
     var height: CGFloat = 36
 
     func makeBody(configuration: Configuration) -> some View {
+        let p = configuration.isPressed
+        let radius = height <= 30 ? TK.R.md : height <= 36 ? TK.R.lg : TK.R.xl
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         configuration.label
-            .font(.geist(size: 14, weight: .medium, relativeTo: .subheadline))
+            .font(height <= 32 ? TK.Font.of(13, .medium, .footnote) : TK.Font.of(14, .medium, .subheadline))
             .lineLimit(1)
-            .padding(.horizontal, kind == .subtle ? 8 : 14)
+            .padding(.horizontal, kind == .subtle ? 8 : height <= 32 ? 10 : 14)
             .frame(minHeight: height)
-            .foregroundStyle(foreground)
-            .background(background(configuration.isPressed), in: RoundedRectangle(cornerRadius: Web.control, style: .continuous))
+            .foregroundStyle(foreground(p))
+            .background(background(p), in: shape)
             .overlay {
-                if kind == .outline { RoundedRectangle(cornerRadius: Web.control, style: .continuous).strokeBorder(Web.border) }
+                switch kind {
+                case .outline: shape.strokeBorder(p ? TK.borderStrong : TK.border)
+                case .yellow: shape.strokeBorder(TK.inkFixed.opacity(p ? 0.2 : 0.12))
+                default: EmptyView()
+                }
             }
-            .contentShape(RoundedRectangle(cornerRadius: Web.control, style: .continuous))
-            .opacity(configuration.isPressed ? 0.85 : 1)
+            .contentShape(shape)
+            .scaleEffect(p ? TK.Motion.pressScale : 1)
+            .animation(TK.Motion.fast, value: p)
     }
 
-    private var foreground: Color {
+    private func foreground(_ p: Bool) -> Color {
         switch kind {
-        case .ink: return Theme.onAction
-        case .yellow: return Theme.inkFixed
-        case .outline, .subtle: return Theme.ink
+        case .ink: return TK.onAccent
+        case .yellow: return TK.inkFixed
+        case .outline: return TK.ink
+        case .subtle: return p ? TK.ink : TK.ink2
         }
     }
 
-    private func background(_ pressed: Bool) -> Color {
+    private func background(_ p: Bool) -> Color {
         switch kind {
-        case .ink: return Theme.action
-        case .yellow: return Web.keniYellow
-        case .outline: return pressed ? Theme.muted : Theme.card
-        case .subtle: return pressed ? Theme.muted : .clear
+        case .ink: return p ? TK.accentPressed : TK.accent
+        case .yellow: return p ? TK.keniYellowPressed : TK.keniYellow
+        case .outline: return p ? TK.subtle : TK.surface
+        case .subtle: return p ? TK.hover : .clear
         }
     }
 }
 
-/// The web's segmented control (DS.SegmentedControl, size sm): a sunken track with a white thumb.
+/// The web's segmented control, now drawn by the kit's TKSegmented.
 struct WebSegmented<Value: Hashable>: View {
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
     var height: CGFloat = 30
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(options.indices, id: \.self) { i in
-                let o = options[i]
-                let on = o.value == selection
-                Button { withAnimation(.snappy(duration: 0.2)) { selection = o.value } } label: {
-                    Text(o.label)
-                        .font(.geist(size: 13, weight: on ? .medium : .regular, relativeTo: .footnote))
-                        .foregroundStyle(on ? Theme.ink : Theme.ink2)
-                        .lineLimit(1)
-                        .padding(.horizontal, 10)
-                        .frame(height: height - 4)
-                        .background(on ? Theme.card : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                        .shadow(color: on ? .black.opacity(0.06) : .clear, radius: 1, y: 1)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-            }
-        }
-        .padding(2)
-        .background(Theme.muted, in: RoundedRectangle(cornerRadius: Web.control, style: .continuous))
+        TKSegmented(options: options, selection: $selection, size: height <= 30 ? .sm : .md)
     }
 }
 
@@ -155,13 +146,13 @@ struct WebChipLabel: View {
     let tone: Tone
     var body: some View {
         HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 10, weight: .medium))
-            Text(text).font(.geist(size: 11.5, weight: .medium, relativeTo: .caption2))
+            TKIcon(TKIconLibrary.lucide(icon), size: 12)
+            Text(text).font(TK.Font.of(12, .medium, .caption))
         }
         .foregroundStyle(tone.fg)
-        .padding(.horizontal, 7)
+        .padding(.horizontal, 8)
         .frame(height: 22)
-        .background(tone.bg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .background(tone.bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
     }
 }
 

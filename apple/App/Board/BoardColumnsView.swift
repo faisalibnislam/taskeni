@@ -28,8 +28,8 @@ struct BoardColumnsView: View {
                     AddListColumn(store: store, width: width)
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal, hSize == .regular ? 32 : 16)
-                .padding(.top, 8)
+                .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
+                .padding(.top, 4)
                 // Short lists sit at the top, not in the middle.
                 .frame(height: geo.size.height, alignment: .top)
             }
@@ -52,6 +52,7 @@ private struct BoardColumn: View {
     @State private var renaming = false
     @State private var newName = ""
     @State private var targeted = false
+    @State private var listMenu = false
     @FocusState private var addFocused: Bool
 
     var body: some View {
@@ -73,14 +74,32 @@ private struct BoardColumn: View {
                 return true
             } isTargeted: { targeted = $0 }
         }
+        .padding(.vertical, 10)
         .frame(width: width)
-        .background(Theme.column, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(targeted ? Theme.ink3 : .clear, lineWidth: 1.5))
-        .animation(.easeOut(duration: 0.15), value: targeted)
-        .alert("Rename list", isPresented: $renaming) {
-            TextField("List name", text: $newName)
-            Button("Cancel", role: .cancel) {}
-            Button("Rename") { store.renameList(list.id, to: newName) }
+        .background(TK.sunken, in: RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
+        // Dragging over a list: the web's hero wash with an ink hairline.
+        .overlay {
+            if targeted {
+                RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).fill(TK.hero.opacity(0.55))
+                    .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.ink))
+                    .allowsHitTesting(false)
+            }
+        }
+        .tkAnimation(TK.Motion.fast, value: targeted)
+        .tkSheet(isPresented: $listMenu, title: list.name) {
+            VStack(spacing: 0) {
+                TKMenuRow(icon: "plus", title: "Add a task") { listMenu = false; startAdding() }
+                TKMenuRow(icon: "pencil", title: "Rename list") {
+                    listMenu = false
+                    newName = list.name
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { renaming = true }
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 16)
+        }
+        .tkSheet(isPresented: $renaming, title: "Rename list") {
+            TKNameForm(placeholder: "List name", action: "Rename", text: $newName) { store.renameList(list.id, to: newName) }
         }
     }
 
@@ -100,94 +119,90 @@ private struct BoardColumn: View {
                             store.move(id, to: list.id, index: index)
                             return true
                         }
-                        .contextMenu { BoardTaskMenu(task: task, store: store) }
                     }
                     if tasks.isEmpty && !adding {
                         Text(store.filtersActive || !store.search.isEmpty ? "No matching tasks" : "No tasks yet")
-                            .font(.geist(.footnote))
-                            .foregroundStyle(Theme.ink3)
-                            .frame(maxWidth: .infinity, minHeight: 64)
-                            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+                            .font(TK.Font.bodySm)
+                            .foregroundStyle(TK.ink3)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                     }
                     addRow
                 }
                 .padding(.horizontal, 10)
-                .padding(.bottom, 12)
+                .padding(.top, 1)
+                .padding(.bottom, 2)
     }
 
+    /// The web's list header: ink dot, name, count (danger past the WIP limit), the completion tag,
+    /// then add and the list's menu.
     private func header(count: Int) -> some View {
         let over = list.wipLimit.map { count > $0 } ?? false
         return HStack(spacing: 8) {
+            Circle().fill(TK.accent).frame(width: 7, height: 7)
             Text(list.name)
-                .font(.geist(.subheadline).weight(.semibold))
-                .foregroundStyle(Theme.ink)
+                .font(TK.Font.of(13, .medium, .subheadline))
+                .foregroundStyle(TK.ink)
                 .lineLimit(1)
             Text(list.wipLimit.map { "\(count)/\($0)" } ?? "\(count)")
-                .font(.geist(.caption).monospacedDigit().weight(.medium))
-                .foregroundStyle(over ? Theme.danger : Theme.ink3)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .background(Capsule().fill(over ? Theme.danger.opacity(0.12) : Theme.muted))
+                .font(TK.Font.labelSm).monospacedDigit()
+                .foregroundStyle(over ? TK.danger : TK.ink3)
             if list.id == store.completionListId {
-                Image(systemName: "checkmark.seal").font(.geist(.caption)).foregroundStyle(Theme.success).accessibilityLabel("Completion list")
+                TKIcon("circle-check", size: 12)
+                    .foregroundStyle(TK.info)
+                    .padding(.horizontal, 5)
+                    .frame(height: 18)
+                    .background(TK.infoSubtle, in: RoundedRectangle(cornerRadius: TK.R.sm, style: .continuous))
+                    .accessibilityLabel("Completes tasks moved here")
             }
             Spacer(minLength: 0)
-            Menu {
-                Button { startAdding() } label: { Label("Add a task", systemImage: "plus") }
-                Button {
-                    newName = list.name
-                    renaming = true
-                } label: { Label("Rename list", systemImage: "pencil") }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.geist(.subheadline).weight(.semibold))
-                    .foregroundStyle(Theme.ink2)
-                    .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
-            }
-            .plainMenu()
-            .accessibilityLabel("\(list.name) options")
+            TKIconButton(icon: "plus", label: "Add a task to \(list.name)", variant: .subtle, size: .sm) { startAdding() }
+                .frame(minWidth: 32, minHeight: 32)
+            TKIconButton(icon: "ellipsis", label: "\(list.name) options", variant: .subtle, size: .sm) { listMenu = true }
+                .frame(minWidth: 32, minHeight: 32)
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 6)
-        .padding(.vertical, 8)
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .padding(.top, 0)
+        .padding(.bottom, 6)
     }
 
     @ViewBuilder
     private var addRow: some View {
         if adding {
             VStack(alignment: .leading, spacing: 8) {
-                TextField("Task title, e.g. “Write brief fri !high”", text: $newTitle, axis: .vertical)
-                    .font(.geist(.subheadline))
-                    .lineLimit(1...4)
+                TextField("", text: $newTitle, prompt: Text("Task title, then press Return").foregroundStyle(TK.placeholder), axis: .vertical)
+                    .font(TK.Font.bodySm)
+                    .foregroundStyle(TK.ink)
+                    .lineLimit(2...4)
                     .focused($addFocused)
                     .submitLabel(.done)
                     .onSubmit(submit)
-                HStack {
-                    Button("Cancel") { adding = false; newTitle = "" }
-                        .font(.geist(.subheadline))
-                        .foregroundStyle(Theme.ink2)
-                    Spacer()
-                    Button("Add", action: submit)
-                        .font(.geist(.subheadline).weight(.semibold))
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.action)
-                        .foregroundStyle(Theme.onAction)
+                HStack(spacing: 8) {
+                    TKButton("Add task", variant: .primary, size: .sm, action: submit)
                         .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
+                    TKButton("Cancel", variant: .subtle, size: .sm) { adding = false; newTitle = "" }
                 }
             }
-            .padding(12)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(10)
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.ink))
+            .tkShadow(.sm)
         } else {
             Button(action: startAdding) {
-                Label("Add task", systemImage: "plus")
-                    .font(.geist(.subheadline).weight(.medium))
-                    .foregroundStyle(Theme.ink2)
-                    .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-                    .padding(.horizontal, 4)
-                    .contentShape(Rectangle())
+                HStack(spacing: 6) {
+                    TKIcon("plus", size: 15)
+                    Text("Add task").font(TK.Font.bodySm)
+                }
+                .foregroundStyle(TK.ink3)
+                .padding(8)
+                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TKRowPressStyle(radius: TK.R.lg))
+            .padding(.top, 0)
         }
     }
 
@@ -215,17 +230,20 @@ private struct AddListColumn: View {
             name = ""
             naming = true
         } label: {
-            Label("Add list", systemImage: "plus")
-                .font(.geist(.subheadline).weight(.medium))
-                .foregroundStyle(Theme.ink2)
-                .frame(width: width * 0.7, height: 52)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1.5, dash: [5, 5])))
+            HStack(spacing: 7) {
+                TKIcon("plus", size: 15)
+                Text("Add another list").font(TK.Font.bodySm)
+            }
+            .foregroundStyle(TK.ink2)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(width: min(260, width * 0.8), alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .alert("New list", isPresented: $naming) {
-            TextField("List name", text: $name)
-            Button("Cancel", role: .cancel) {}
-            Button("Add") { store.addList(name) }
+        .buttonStyle(TKPressStyle())
+        .tkSheet(isPresented: $naming, title: "New list") {
+            TKNameForm(placeholder: "List name", action: "Add list", text: $name) { store.addList(name) }
         }
     }
 }
