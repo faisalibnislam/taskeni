@@ -2,7 +2,6 @@
  * Home's cards about your own work, below At a glance and Your tasks:
  *
  *   - My week ahead: your open tasks due each of the next 7 days, with what's overdue in front.
- *   - New for me: assigned to you, mentions, comments and nudges since your last visit (or unread).
  *   - Waiting on me: other people's tasks blocked by yours, and tasks you asked for (created) that
  *     wait in a review list for your sign-off.
  *   - Done lately: what you finished in the last 7 days, against your usual week.
@@ -22,12 +21,11 @@ import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { BANDS, PERIODS, bandReason } from '@/shared/team';
 import { HEALTH, TaskListDialog, healthOf } from './HomeExtras';
-import { focusFor } from '../inbox/InboxPage';
+import { Update, myNotifications, openNotification } from '../inbox/InboxPage';
 import { BAND_LOOK, card, fmtMin, h2, meta } from '../team/TeamPage';
 
 const DAY = 86400e3;
 const REVIEW_RE = /review|verif|approv|\bqa\b|testing/i;
-const NEW_KINDS = { assigned: 'Assigned', mention: 'Mention', comment: 'Comment', nudge: 'Nudge' };
 const pair = { display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', marginBottom: 16 };
 const startOf = (iso) => new Date(iso + 'T00:00:00').getTime();
 const ellipsis = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' };
@@ -55,13 +53,6 @@ function mine(app) {
     return { iso, dow: T.DOW[d.getDay()], day: d.getDate(), weekend: d.getDay() === 0 || d.getDay() === 6, tasks: open.filter((t) => t.dueDate === iso) };
   });
   const overdue = open.filter((t) => t.dueDate && t.dueDate < today).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-
-  // Notifications since the last visit to Home, or still unread.
-  const last = S.prefs.lastHomeAt || 0;
-  const fresh = S.notifications
-    .filter((n) => n.userId === me && NEW_KINDS[n.kind] && (!n.read || n.at >= last))
-    .filter((n) => { const t = S.tasks[n.taskId]; return t && !t.archived && boardIds.has(t.boardId); })
-    .sort((a, b) => b.at - a.at);
 
   // Others' work held up by mine, and work I asked for that waits for sign-off.
   const openIds = new Set(open.map((t) => t.id));
@@ -132,7 +123,7 @@ function mine(app) {
   }
   follow.sort((a, b) => b.at - a.at);
 
-  app._mine = { key, week, overdue, weekMax: Math.max(1, ...week.map((d) => d.tasks.length)), fresh, blocking, review, weeks, doneWeek, usual, time, myBoards, follow: follow.slice(0, 40) };
+  app._mine = { key, week, overdue, weekMax: Math.max(1, ...week.map((d) => d.tasks.length)), blocking, review, weeks, doneWeek, usual, time, myBoards, follow: follow.slice(0, 40) };
   return app._mine;
 }
 
@@ -192,38 +183,6 @@ function WeekAhead({ app, d }) {
         ))}
       </div>
       {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
-    </section>
-  );
-}
-
-/* ───────── New for me ───────── */
-
-function NewForMe({ app, d }) {
-  const S = app.S, T = app.T;
-  const unread = d.fresh.filter((n) => !n.read);
-  const markAll = () => { unread.forEach((n) => { n.read = true; }); app.touch(); };
-  return (
-    <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <Head title="New for me" note={S.prefs.lastHomeAt ? 'Assigned to you, mentions, comments and nudges since your last visit, ' + T.relTime(S.prefs.lastHomeAt, app.nowMs()) + '.' : 'Assigned to you, mentions, comments and nudges.'}>
-        {unread.length ? <DS.Button size="sm" variant="subtle" iconLeft="check" onClick={markAll}>Mark {unread.length} read</DS.Button> : null}
-      </Head>
-      <div className="tkscroll" data-cut-lines="" style={scroller}>
-        {d.fresh.map((n) => {
-          const t = S.tasks[n.taskId];
-          const who = S.users[n.actorId];
-          return (
-            <div key={n.id} data-ctx={'task:' + t.id} style={rowBox}>
-              {who ? <DS.Avatar name={who.name} src={who.avatar || null} color={who.color} size="sm" /> : <DS.Icon name="bell" size={16} />}
-              <button type="button" onClick={() => { n.read = true; app.touch(); app.openTask(t, focusFor(t, n)); }} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
-                <span style={{ font: (n.read ? 'var(--weight-regular)' : 'var(--weight-medium)') + ' var(--text-sm)/1.3 var(--font-core)', ...ellipsis }}>{(who ? who.name.split(' ')[0] + ' ' : '') + n.text + ' “' + t.title + '”'}</span>
-                <span style={{ ...meta, ...ellipsis }}>{NEW_KINDS[n.kind]} · {(S.boards[t.boardId] || {}).name} · {T.relTime(n.at, app.nowMs())}</span>
-              </button>
-              {!n.read ? <span aria-label="Unread" style={{ flex: '0 0 auto', width: 8, height: 8, borderRadius: '50%', background: 'var(--text-danger)' }} /> : null}
-            </div>
-          );
-        })}
-        {!d.fresh.length ? <Empty>Nothing new since you were last here.</Empty> : null}
-      </div>
     </section>
   );
 }
@@ -432,13 +391,63 @@ function MyHomeCards({ v }) {
   const d = mine(app);
   return (
     <div>
-      <div style={pair}><WeekAhead app={app} d={d} /><NewForMe app={app} d={d} /></div>
-      <div style={pair}><WaitingOnMe app={app} d={d} /><DoneLately app={app} d={d} /></div>
-      <div style={pair}><TrackRecord app={app} /><MyTime app={app} d={d} /></div>
-      <div style={pair}><MyBoards app={app} d={d} /><Following app={app} d={d} /></div>
+      <div style={pair}><WeekAhead app={app} d={d} /><WaitingOnMe app={app} d={d} /></div>
+      <div style={pair}><DoneLately app={app} d={d} /><TrackRecord app={app} /></div>
+      <div style={pair}><MyTime app={app} d={d} /><MyBoards app={app} d={d} /></div>
+      <div style={pair}><Following app={app} d={d} /></div>
     </div>
   );
 }
 
 // Redraw only when the data behind the cards changes (see `myKey` in the controller).
 export const MyHome = memo(MyHomeCards, (a, b) => !!a.v && !!b.v && a.v.ctrl === b.v.ctrl && a.v.myKey === b.v.myKey);
+
+/* Home's top row, beside At a glance and Your tasks: the latest in the Inbox, one row per task,
+   unread first. A row opens the task at that update; the header goes to the Inbox. */
+export function HomeInbox({ v }) {
+  const app = v && v.ctrl;
+  if (!app) return null;
+  const S = app.S;
+  const map = new Map();
+  for (const n of myNotifications(app)) {
+    if (n.archived) continue;
+    const key = n.taskId || n.id;
+    (map.get(key) || map.set(key, { key, t: n.taskId ? S.tasks[n.taskId] : null, items: [] }).get(key)).items.push(n);
+  }
+  const groups = [...map.values()];
+  groups.forEach((g) => { g.items.sort((a, b) => b.at - a.at); g.unread = g.items.some((n) => !n.read); });
+  groups.sort((a, b) => (b.unread - a.unread) || b.items[0].at - a.items[0].at);
+  const unread = groups.filter((g) => g.unread).length;
+  const open = (g) => {
+    const n = g.items.find((x) => !x.read) || g.items[0];
+    g.items.forEach((x) => { x.read = true; });
+    app.touch();
+    openNotification(app, n);
+  };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', flex: '1.3 1 300px', minWidth: 0, maxHeight: 460, overflow: 'hidden', padding: '16px 18px 0', borderRadius: 8, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, minHeight: 30 }}>
+        <span style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', whiteSpace: 'nowrap' }}>Inbox</span>
+        {unread ? <span style={{ minWidth: 20, padding: '1px 6px', borderRadius: 999, textAlign: 'center', background: '#A23F28', color: '#FFFFFF', font: 'var(--weight-medium) var(--text-2xs)/18px var(--font-core)' }}>{unread}</span> : null}
+        <span style={{ flex: 1 }} />
+        <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={() => app.go('/inbox')}>Open Inbox</DS.Button>
+      </div>
+      <div className="tkscroll" data-cut-lines="top" style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minHeight: 0, overflowY: 'auto', margin: '0 -18px', padding: '0 18px 16px' }}>
+        {groups.slice(0, 5).map((g) => (
+          <div key={g.key} role="button" tabIndex={0} className="tkhb" onClick={(e) => { if (!e.target.closest('button')) open(g); }} onKeyDown={(e) => { if (e.key === 'Enter') open(g); }}
+            style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 7, background: 'var(--tk-row)', cursor: 'pointer' }}>
+            {g.t ? <span style={{ font: (g.unread ? 'var(--weight-semibold, 600)' : 'var(--weight-medium)') + ' var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', ...ellipsis }}>{g.t.title}</span> : null}
+            <Update app={app} n={g.items.find((x) => !x.read) || g.items[0]} t={g.t} compact />
+          </div>
+        ))}
+        {!groups.length ? (
+          <div style={{ padding: '28px 8px', textAlign: 'center' }}>
+            <DS.Icon name="inbox" size={22} color="var(--text-tertiary)" />
+            <p style={{ margin: '8px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>You’re all caught up.</p>
+          </div>
+        ) : null}
+        {groups.length > 5 ? <button type="button" onClick={() => app.go('/inbox')} style={{ alignSelf: 'center', border: 'none', background: 'none', padding: '4px 0', cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>{groups.length - 5} more in your inbox</button> : null}
+      </div>
+    </div>
+  );
+}

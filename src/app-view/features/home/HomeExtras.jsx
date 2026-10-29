@@ -49,27 +49,35 @@ export function dueInfo(T, today, t) {
   return { status: 'later', label: T.fmtShort(t.dueDate) };
 }
 
+const PRIO_LABEL = { urgent: 'Urgent', high: 'High', medium: 'Medium', low: 'Low' };
+
 export function TaskLine({ app, t, onOpen }) {
   const S = app.S;
   const due = dueInfo(app.T, S.demoDate, t);
   const people = (t.assigneeIds || []).map((id) => S.users[id]).filter(Boolean);
   const board = S.boards[t.boardId];
+  const list = S.lists[t.listId];
+  const prio = t.priority && t.priority !== 'none' ? t.priority : null;
   return (
-    <div data-ctx={'task:' + t.id} className="tkhr" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 12, padding: '10px 10px', borderRadius: 'var(--radius-lg)' }}>
-      <button type="button" onClick={() => onOpen(t)} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer' }}>
-        <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: t.done ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: t.done ? 'line-through' : 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
-        <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.key}{board ? ' · ' + board.name : ''}</span>
+    <div data-ctx={'task:' + t.id} className="tkhb" role="button" tabIndex={0} onClick={(e) => { if (!e.target.closest('button')) onOpen(t); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(t); }}
+      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)', cursor: 'pointer' }}>
+      <button type="button" onClick={() => app.toggleDone(t.id)} aria-pressed={!!t.done} aria-label={t.done ? 'Mark ' + t.title + ' not done' : 'Mark ' + t.title + ' done'} title={t.done ? 'Mark not done' : 'Mark done'}
+        style={{ flex: '0 0 auto', width: 20, height: 20, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', border: '1.5px solid ' + (t.done ? 'var(--text-success)' : 'var(--border-strong)'), background: t.done ? 'var(--text-success)' : 'var(--surface-default)', cursor: 'pointer', padding: 0 }}>
+        {t.done ? <DS.Icon name="check" size={12} color="#FFFFFF" /> : null}
       </button>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        {due ? <DS.DueDateBadge size="sm" status={due.status} date={due.label} /> : <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No date</span>}
-        {t.priority && t.priority !== 'none' ? <DS.PriorityBadge level={t.priority} variant="dot" showLabel={false} /> : <span style={{ width: 7 }} />}
-        <span style={{ display: 'flex', width: 44, justifyContent: 'flex-end' }}>
-          {people.length ? people.slice(0, 2).map((u, i) => (
-            <span key={u.id || i} style={{ marginLeft: i ? -6 : 0, borderRadius: '50%', boxShadow: '0 0 0 2px var(--surface-default)' }}>
-              <DS.Avatar name={u.name} src={u.avatar} color={u.color} size="xs" />
-            </span>
-          )) : <span title="No one assigned" style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>—</span>}
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: t.done ? 'var(--text-tertiary)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
+          {board ? <DS.BoardIcon board={board} size="xs" /> : null}
+          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[board && board.name, list && list.name, t.key].filter(Boolean).join(' · ')}</span>
         </span>
+      </span>
+      <span style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10 }}>
+        {prio ? <span title={PRIO_LABEL[prio] + ' priority'} style={{ display: 'inline-flex', alignItems: 'center' }}><DS.PriorityBadge level={prio} variant="dot" showLabel={false} /></span> : null}
+        {due ? <DS.DueDateBadge size="sm" status={due.status} date={due.label} /> : <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No date</span>}
+        {people.length ? <DS.AvatarGroup members={people.map((u) => ({ id: u.id, name: u.name, src: u.avatar || null, color: u.color }))} size="xs" max={3} />
+          : <span title="No one assigned" style={{ width: 22, height: 22, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', border: '1px dashed var(--border-strong)' }}><DS.Icon name="user" size={11} color="var(--text-tertiary)" /></span>}
       </span>
     </div>
   );
@@ -90,36 +98,47 @@ export function TaskListDialog({ app, title, tasks, onClose }) {
       || (PRIO_RANK[a.priority || 'none'] - PRIO_RANK[b.priority || 'none']));
   const boards = new Set(tasks.map((t) => t.boardId)).size;
   const overdue = tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today).length;
-  const subtitle = tasks.length + (tasks.length === 1 ? ' task' : ' tasks') + ' · ' + boards + (boards === 1 ? ' board' : ' boards') + (overdue ? ' · ' + overdue + ' overdue' : '');
+  const done = tasks.filter((t) => t.done).length;
   const open = (t) => { onClose(); app.openTask(t); };
   const groups = group === 'board'
-    ? [...new Set(list.map((t) => t.boardId))].map((id) => ({ id, name: S.boards[id] ? S.boards[id].name : 'Board', items: list.filter((t) => t.boardId === id) }))
-    : [{ id: 'all', name: null, items: list }];
+    ? [...new Set(list.map((t) => t.boardId))].map((id) => ({ id, board: S.boards[id], items: list.filter((t) => t.boardId === id) }))
+    : [{ id: 'all', board: null, items: list }];
+  const stat = (n, label, tone) => (
+    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 5, padding: '4px 10px', borderRadius: 'var(--radius-pill, 999px)', background: tone === 'danger' ? 'var(--surface-danger-subtle)' : 'var(--surface-muted)', color: tone === 'danger' ? 'var(--text-danger)' : 'var(--text-secondary)', font: 'var(--type-label-sm)' }}>
+      <span style={{ fontVariantNumeric: 'tabular-nums', color: tone === 'danger' ? 'var(--text-danger)' : 'var(--text-primary)' }}>{n}</span>{label}
+    </span>
+  );
   return (
-    <DS.Dialog open title={title} description={subtitle} width={680} onClose={onClose}>
-      {tasks.length > 1 ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          {tasks.length > 6 ? (
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <DS.SearchField value={q} placeholder={'Search ' + tasks.length + ' tasks'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} />
-            </div>
-          ) : <span style={{ flex: 1 }} />}
-          {boards > 1 ? <DS.SegmentedControl value={group} onChange={setGroup} options={[{ value: 'none', label: 'All' }, { value: 'board', label: 'By board' }]} /> : null}
+    <DS.Dialog open title={title} width={640} onClose={onClose}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', margin: '-4px 0 14px' }}>
+        {stat(tasks.length, tasks.length === 1 ? 'task' : 'tasks')}
+        {stat(boards, boards === 1 ? 'board' : 'boards')}
+        {overdue ? stat(overdue, 'overdue', 'danger') : null}
+        {done ? stat(done, 'done') : null}
+        <span style={{ flex: 1 }} />
+        {boards > 1 ? <DS.SegmentedControl size="sm" value={group} onChange={setGroup} options={[{ value: 'none', label: 'All' }, { value: 'board', label: 'By board' }]} /> : null}
+      </div>
+      {tasks.length > 6 ? (
+        <div style={{ marginBottom: 12 }}>
+          <DS.SearchField value={q} placeholder={'Search ' + tasks.length + ' tasks'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} />
         </div>
       ) : null}
-      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', maxHeight: '58vh', overflowY: 'auto', margin: '0 -10px', padding: '0 10px' }}>
+      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxHeight: '58vh', overflowY: 'auto', margin: '0 -6px', padding: '0 6px 4px' }}>
         {!list.length ? (
-          <p style={{ margin: 0, padding: '24px 0', textAlign: 'center', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{tasks.length ? 'No task matches “' + q.trim() + '”.' : 'No tasks.'}</p>
+          <div style={{ padding: '28px 0', textAlign: 'center' }}>
+            <DS.Icon name="circle-check" size={22} color="var(--text-tertiary)" />
+            <p style={{ margin: '8px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{tasks.length ? 'No task matches “' + q.trim() + '”.' : 'No tasks here.'}</p>
+          </div>
         ) : groups.map((g) => (
-          <div key={g.id} style={{ display: 'flex', flexDirection: 'column' }}>
-            {g.name ? (
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, padding: '12px 10px 4px', position: 'sticky', top: 0, background: 'var(--surface-default)', zIndex: 1 }}>
-                <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>{g.name}</span>
+          <section key={g.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {g.board ? (
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 2px', position: 'sticky', top: 0, zIndex: 1, padding: '4px 0', background: 'var(--surface-default)', font: 'var(--type-label)', color: 'var(--text-primary)' }}>
+                <DS.BoardIcon board={g.board} size="xs" />{g.board.name}
                 <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{g.items.length}</span>
-              </div>
+              </h3>
             ) : null}
             {g.items.map((t) => <TaskLine key={t.id} app={app} t={t} onOpen={open} />)}
-          </div>
+          </section>
         ))}
       </div>
     </DS.Dialog>
