@@ -1,0 +1,188 @@
+import SwiftUI
+
+/// The web app's design tokens (src/styles/tokens/*.css as overridden by src/styles/skin.css), light
+/// and Dark Sage. Every custom component in App/Kit draws from these; nothing here is an iOS default.
+enum TK {
+    private static func c(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(platform: .dynamic(light: PlatformColor(hex: light), dark: PlatformColor(hex: dark)))
+    }
+    private static func ca(_ light: UInt32, _ la: CGFloat, _ dark: UInt32, _ da: CGFloat) -> Color {
+        Color(platform: .dynamic(light: PlatformColor(hex: light, alpha: la), dark: PlatformColor(hex: dark, alpha: da)))
+    }
+
+    // MARK: surfaces
+    static let page = c(0xEEF0EE, 0x121514)
+    static let surface = c(0xFFFFFF, 0x1A1E1C)            // --surface-default: cards, menus, sheets
+    static let subtle = c(0xF6F7F6, 0x161A18)
+    static let muted = c(0xE3E7E4, 0x222725)
+    static let sunken = c(0xE3E7E4, 0x0E100F)
+    static let hover = c(0xE3E7E4, 0x262B29)              // pressed rows (the web's hover)
+    static let active = c(0xD8DDD9, 0x2F3532)
+    static let inverse = c(0x1E2120, 0xEEF2EF)
+    static let accent = c(0x1E2120, 0xEEF2EF)             // primary button fill (ink)
+    static let accentPressed = c(0x353A37, 0xDAE0DC)
+    static let accentSubtle = c(0xF7E6DE, 0x2E1F19)
+    static let dangerSubtle = c(0xFBEDE8, 0x2E1D17)
+    static let dangerSubtlePressed = c(0xF5D6CC, 0x40271F) // --red-100
+    static let successSubtle = c(0xEEF4E6, 0x1D2519)
+    static let infoSubtle = c(0xEAF3F4, 0x162527)
+    static let warningSubtle = c(0xF8F1DF, 0x2A2414)
+    static let row = c(0xF7F8F7, 0x161A18)                // --tk-row: rows inside white cards
+    static let hero = c(0xC3CBC5, 0x2B3330)
+    static let scrim = ca(0x1D2520, 0.44, 0x040605, 0.62)
+    static let translucent = ca(0xFAFCF8, 0.82, 0x1A1E1C, 0.84)
+    static let sidebar = c(0xD6DBD7, 0x1A1E1C)
+
+    // MARK: text
+    static let ink = c(0x1E2120, 0xEEF2EF)
+    static let ink2 = c(0x4F5652, 0xBFC6C1)
+    static let ink3 = c(0x5B635E, 0xA3ABA6)
+    static let placeholder = c(0x6F7772, 0x8E9691)
+    static let disabled = c(0xA3ABA6, 0x5E6662)
+    static let onAccent = c(0xFFFFFF, 0x121514)           // --text-inverse
+    static let danger = c(0xA23F28, 0xF2AE97)
+    static let success = c(0x4F6A2E, 0xB5D38C)
+    static let warning = c(0x7A5A12, 0xE3C987)
+    static let info = c(0x36707A, 0x9FD0D5)
+    static let highlight = c(0xCF7656, 0xE3A58C)          // terracotta: never carries text in light mode
+    static let sage500 = c(0x7D857F, 0x7F8782)
+
+    // MARK: borders
+    static let borderSubtle = ca(0x1E2120, 0.08, 0xEEF2EF, 0.08)
+    static let border = ca(0x1E2120, 0.17, 0xEEF2EF, 0.15)
+    static let borderStrong = ca(0x1E2120, 0.28, 0xEEF2EF, 0.26)
+    static let focus = c(0x1E2120, 0xE3A58C)
+    static let focusRing = ca(0xCF7656, 0.45, 0xE3A58C, 0.45)
+
+    // MARK: states and data
+    static let stateSuccess = c(0xB4D18E, 0xA3C27E)
+    static let stateInfo = c(0xA9D0D4, 0x97C3C7)
+    static let stateWarning = c(0xE2C680, 0xD9BE78)
+    static let stateDanger = c(0xE8A38B, 0xE09A80)
+    static let dangerFill = c(0xCF7656, 0xE09A80)          // --state-danger as a button fill (destructive)
+    static let data = [c(0xE3A58C, 0xDDA088), c(0xA9D0D4, 0x97C3C7), c(0xB4D18E, 0xA3C27E), c(0xE2C680, 0xD9BE78), c(0xE6B8C4, 0xD9A9B6), c(0xC9C3E3, 0xB4AED6)]
+    static let keniYellow = Color(platform: PlatformColor(hex: 0xF8E77F))
+    static let keniYellowPressed = Color(platform: PlatformColor(hex: 0xF2DC5A))
+    static let inkFixed = Color(platform: PlatformColor(hex: 0x1E2120))
+
+    static func priority(_ p: String) -> (dot: Color, ink: Color) {
+        switch p {
+        case "urgent": return (c(0xB4553B, 0xE5876C), c(0x96391F, 0xF4AA95))
+        case "high": return (c(0xC8692A, 0xEC9C5F), c(0x8A4512, 0xF2B585))
+        case "medium": return (c(0x4A8C93, 0x7FBDC3), c(0x2D676D, 0x9FD0D5))
+        case "low": return (c(0x6A8642, 0xA3C27A), c(0x4A622C, 0xB9D68B))
+        default: return (c(0x7D857F, 0x7F8782), c(0x4F5652, 0xBFC6C1))
+        }
+    }
+
+    // MARK: radii (skin.css: tighter than the stock scale)
+    enum R {
+        static let xs: CGFloat = 2, sm: CGFloat = 3, md: CGFloat = 4, lg: CGFloat = 5, xl: CGFloat = 6
+        static let xxl: CGFloat = 7, card: CGFloat = 8
+    }
+
+    // MARK: spacing
+    static let pagePad: CGFloat = 16          // --pad-page-x-mobile
+    static let cardPad: CGFloat = 16
+
+    // MARK: type (font shorthands of tokens/typography.css and skin.css; scale with Dynamic Type)
+    enum Font {
+        static func of(_ size: CGFloat, _ weight: SwiftUI.Font.Weight = .regular, _ style: SwiftUI.Font.TextStyle = .body) -> SwiftUI.Font {
+            .geist(size: size, weight: weight, relativeTo: style)
+        }
+        static let titleLg = of(24, .light, .title2)          // page titles on phones (clamp 18–30; 24 reads better on iPhone)
+        static let h1 = of(32, .light, .largeTitle)
+        static let h2 = of(26, .light, .title)
+        static let h3 = of(20, .regular, .title3)
+        static let h4 = of(17, .medium, .headline)
+        static let cardTitle = of(15, .medium, .headline)
+        static let body = of(14, .regular, .body)
+        static let bodySm = of(13, .regular, .subheadline)
+        static let label = of(12, .medium, .footnote)
+        static let labelSm = of(11.5, .medium, .caption)
+        static let meta = of(12, .regular, .caption)
+        static let section = of(12.5, .medium, .footnote)    // uppercase panel titles
+        static let chip = of(10.5, .medium, .caption2)
+        static let metric = of(44, .light, .largeTitle)
+        static let metricSm = of(30, .light, .title)
+    }
+
+    // MARK: motion (tokens/motion.css): quick, damped, never bouncy
+    enum Motion {
+        static let instant = Animation.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.08)
+        static let fast = Animation.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.14)
+        static let normal = Animation.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.2)
+        static let slowOut = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.28)
+        static let fadeOut = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.2)
+        /// Finger-driven moves (sheets, swipes, page changes): a critically damped spring.
+        static let spring = Animation.spring(response: 0.32, dampingFraction: 1)
+        static let pressScale: CGFloat = 0.985
+    }
+}
+
+// MARK: - Elevation
+
+enum TKShadow { case xs, sm, card, popover, dialog, navFloat, drag }
+
+private struct TKShadowModifier: ViewModifier {
+    let level: TKShadow
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        // Light: wide, soft, very low opacity. Dark: a faint light hairline lifts it, shadows go darker.
+        let dark = scheme == .dark
+        let (r, y, a): (CGFloat, CGFloat, Double) = {
+            switch level {
+            case .xs: return (1, 1, dark ? 0.36 : 0.05)
+            case .sm: return (7, 4, dark ? 0.4 : 0.07)
+            case .card: return (15, 10, dark ? 0.42 : 0.07)
+            case .popover: return (17, 14, dark ? 0.55 : 0.10)
+            case .dialog: return (36, 32, dark ? 0.6 : 0.14)
+            case .navFloat: return (20, 16, dark ? 0.5 : 0.12)
+            case .drag: return (22, 20, dark ? 0.55 : 0.12)
+            }
+        }()
+        let ring: Double = !dark ? 0 : (level == .xs ? 0 : level == .sm ? 0.05 : level == .card ? 0.06 : 0.08)
+        content
+            .overlay {
+                if ring > 0 { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(Color.white.opacity(ring)).allowsHitTesting(false) }
+            }
+            .shadow(color: (dark ? Color.black : TK.inkFixed).opacity(a), radius: r, y: y)
+    }
+}
+
+extension View {
+    func tkShadow(_ level: TKShadow) -> some View { modifier(TKShadowModifier(level: level)) }
+
+    /// A web card: white panel, 8pt corners, hairline, optional padding.
+    func tkCard(padding: CGFloat? = TK.cardPad, fill: Color = TK.surface) -> some View {
+        self
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(padding ?? 0)
+            .background(fill, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
+            .tkShadow(.xs)
+    }
+
+    /// A row inside a card (--tk-row fill, 6–7pt corners).
+    func tkRow(radius: CGFloat = TK.R.xxl) -> some View {
+        background(TK.row, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+
+    /// Runs `animation` unless Reduce Motion is on.
+    func tkAnimation<V: Equatable>(_ animation: Animation, value: V) -> some View {
+        modifier(TKReducedMotion(animation: animation, value: value))
+    }
+}
+
+private struct TKReducedMotion<V: Equatable>: ViewModifier {
+    let animation: Animation
+    let value: V
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    func body(content: Content) -> some View { content.animation(reduce ? nil : animation, value: value) }
+}
+
+/// `withAnimation` that respects Reduce Motion.
+@MainActor func tkWithAnimation(_ animation: Animation = TK.Motion.normal, _ body: () -> Void) {
+    if UIAccessibility.isReduceMotionEnabled { body() } else { withAnimation(animation, body) }
+}

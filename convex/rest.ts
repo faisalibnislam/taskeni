@@ -7,6 +7,7 @@ import { requireRole, requireViewer } from "./lib/viewer";
 import { randomToken, sha256Hex } from "./lib/random";
 import { limits } from "./lib/limits";
 import { audit } from "./lib/audit";
+import { briefingFacts } from "./mobile";
 
 /*
  * Public REST API v1 with personal access tokens.
@@ -36,6 +37,11 @@ import { audit } from "./lib/audit";
  *   POST   /api/v1/boards/:board/lists       { name }          add a list
  *   PATCH  /api/v1/lists/:list               { name }          rename a list
  *   POST   /api/v1/tasks/:task/checklist     { item, done }
+ *   GET    /api/v1/team?days=30|90|182|365&boards=a,b   the Team screen (owners and admins; members: own record)
+ *   POST   /api/v1/team/briefing             { days?, boards? }  Keni AI's briefing from those numbers
+ *   POST   /api/v1/tasks/:task/nudge         notify whoever has the task
+ *   GET    /api/v1/team/people/:user/notes   your 1:1 notes about someone; POST { body } adds one
+ *   PATCH  /api/v1/team/notes/:note          { body }          DELETE removes it
  *
  * Every call runs through convex/agent.ts — the same permission checks as the web app.
  */
@@ -195,6 +201,33 @@ export const handle = httpAction(async (ctx, req) => {
     if (req.method === "POST" && a === "tasks" && b && c === "checklist") {
       const p = await body(req);
       return json(await ctx.runMutation(internal.mobile.setChecklistItem, { ...app, task: b, item: str(p.item) ?? "", done: p.done === true }));
+    }
+    // The Team screen (convex/mobile.ts → team) and its 1:1 notes (only their writer can read them).
+    const teamPick = (days: unknown, boards: unknown) => ({
+      days: ([30, 90, 182, 365].includes(Number(days)) ? Number(days) : 30) as 30 | 90 | 182 | 365,
+      boards: (typeof boards === "string" ? boards.split(",") : strs(boards) ?? []).map((x) => x.trim()).filter(Boolean),
+      // Hourly, like the web page's subscription, so a refresh within the hour reads the same numbers.
+      now: Math.floor(Date.now() / 3600e3) * 3600e3,
+    });
+    if (req.method === "GET" && a === "team" && !b) {
+      const p = teamPick(url.searchParams.get("days"), url.searchParams.get("boards"));
+      return json(await ctx.runQuery(internal.mobile.team, { ...app, ...p, boards: p.boards.length ? p.boards : null }));
+    }
+    if (req.method === "POST" && a === "team" && b === "briefing" && !c) {
+      const x = await body(req);
+      const p = teamPick(x.days, x.boards);
+      const screen = await ctx.runQuery(internal.mobile.team, { ...app, ...p, boards: p.boards.length ? p.boards : null });
+      if (!screen.manager) return fail(403, "Only owners and admins can get a team briefing.");
+      return json(await ctx.runAction(internal.ai.teamBriefingFor, { userId: who.userId, wsId: who.wsId, ...briefingFacts(screen) }));
+    }
+    if (req.method === "POST" && a === "tasks" && b && c === "nudge") return json(await ctx.runMutation(internal.mobile.nudge, { ...app, task: b }));
+    if (a === "team" && b === "people" && c && parts[3] === "notes" && !parts[4]) {
+      if (req.method === "GET") return json(await ctx.runQuery(internal.mobile.teamNotes, { ...app, subject: c }));
+      if (req.method === "POST") return json(await ctx.runMutation(internal.mobile.addTeamNote, { ...app, subject: c, body: str((await body(req)).body) ?? "" }), 201);
+    }
+    if (a === "team" && b === "notes" && c && !parts[3]) {
+      if (req.method === "PATCH") return json(await ctx.runMutation(internal.mobile.updateTeamNote, { ...app, note: c, body: str((await body(req)).body) ?? "" }));
+      if (req.method === "DELETE") return json(await ctx.runMutation(internal.mobile.removeTeamNote, { ...app, note: c }));
     }
     if (req.method === "GET" && a === "boards" && !b) return json(await ctx.runQuery(internal.agent.listBoards, base));
     if (req.method === "GET" && a === "boards" && b && c === "summary") return json(await ctx.runQuery(internal.agent.getBoardSummary, { ...base, board: b, now: Date.now() }));

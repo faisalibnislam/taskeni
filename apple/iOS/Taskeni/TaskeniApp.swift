@@ -136,87 +136,91 @@ struct MainShell: View {
 
 struct PhoneShell: View {
     @Bindable var state: AppState
+    @State private var showMore = false
+    @State private var keyboardUp = false
 
     var body: some View {
-        TabView(selection: Binding(get: { phoneSection }, set: { state.section = $0 })) {
-            Tab("Home", systemImage: "house", value: AppSection.home) {
-                stack($state.homePath) { WebHomeView(state: state) }
+        page
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: showsNav ? 74 : 0) }
+            .overlay(alignment: .bottom) {
+                if showsNav {
+                    TKMobileNav(items: items, active: navActive, select: select) {
+                        Haptics.tap()
+                        state.showQuickAdd = true
+                    }
+                    .padding(.bottom, 4)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
-            Tab("Boards", systemImage: "square.grid.2x2", value: AppSection.boards) {
-                stack($state.boardsPath) { BoardsView(state: state) }
+            .tkAnimation(TK.Motion.normal, value: showsNav)
+            .background(TK.page.ignoresSafeArea())
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
+            .tkSheet(isPresented: $showMore, title: "More") {
+                TKMoreMenu { state.router.go($0) }
             }
-            Tab("Inbox", systemImage: "bell", value: AppSection.inbox) {
-                stack($state.inboxPath) { InboxView(state: state) }
-            }
-            .badge(state.unread)
-            Tab("Search", systemImage: "magnifyingglass", value: AppSection.search, role: .search) {
-                stack($state.searchPath) { SearchView(state: state) }
-            }
-        }
-        .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory(isEnabled: showsQuickAddBar) {
-            QuickAddBar(state: state)
+    }
+
+    /// The web's mobile nav: Home, My tasks, Boards, Alerts, More.
+    private var items: [TKNavItem] {
+        [TKNavItem(id: .home, label: "Home", icon: "house"),
+         TKNavItem(id: .myTasks, label: "My tasks", icon: "circle-check"),
+         TKNavItem(id: .boards, label: "Boards", icon: "columns-3"),
+         TKNavItem(id: .inbox, label: "Alerts", icon: "bell", badge: state.unread > 0),
+         TKNavItem(id: .settings, label: "More", icon: "ellipsis")]
+    }
+
+    /// Sections reached from More light up More.
+    private var navActive: AppSection {
+        switch state.section {
+        case .home, .myTasks, .boards, .inbox: return state.section
+        case .board: return .boards
+        default: return .settings
         }
     }
 
-    /// The "Add a task" bar steps aside on task screens (their comment box owns the bottom edge).
-    private var showsQuickAddBar: Bool {
+    private func select(_ s: AppSection) {
+        Haptics.select()
+        if s == .settings { showMore = true; return }
+        // Tapping the current item again goes back to its first page, as on the web.
+        state.router.go(s)
+    }
+
+    @ViewBuilder private var page: some View {
+        switch state.section {
+        case .home: stack($state.homePath) { WebHomeView(state: state) }
+        case .myTasks: stack($state.homePath) { MyTasksView(state: state) }
+        case .boards, .board: stack($state.boardsPath) { BoardsView(state: state) }
+        case .inbox: stack($state.inboxPath) { InboxView(state: state) }
+        case .search: stack($state.searchPath) { SearchView(state: state) }
+        case .team: stack($state.teamPath) { TeamView() }
+        case .reports: NavigationStack { ReportsView() }
+        case .analytics: NavigationStack { TeamAnalyticsView() }
+        case .members: NavigationStack { MembersView() }
+        case .settings: stack($state.homePath) { WebHomeView(state: state) }
+        }
+    }
+
+    /// The nav steps aside on task screens (their comment box owns the bottom edge) and while typing.
+    private var showsNav: Bool {
+        if keyboardUp { return false }
         let path: [Route]
-        switch phoneSection {
-        case .home: path = state.homePath
-        case .boards: path = state.boardsPath
+        switch state.section {
+        case .home, .myTasks, .settings: path = state.homePath
+        case .boards, .board: path = state.boardsPath
         case .inbox: path = state.inboxPath
         case .search: path = state.searchPath
+        case .team: path = state.teamPath
         default: path = []
         }
         if case .task = path.last { return false }
         return true
     }
 
-    private var phoneSection: AppSection {
-        switch state.section {
-        case .board: return .boards
-        case .settings: return .home
-        default: return state.section
-        }
-    }
-
     private func stack<V: View>(_ path: Binding<[Route]>, @ViewBuilder root: () -> V) -> some View {
         NavigationStack(path: path) {
             root().navigationDestination(for: Route.self) { route in RouteView(route: route, state: state) }
         }
-    }
-}
-
-/// The "Add a task" pill above the tab bar.
-struct QuickAddBar: View {
-    @Bindable var state: AppState
-    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
-
-    var body: some View {
-        Button {
-            Haptics.tap()
-            state.showQuickAdd = true
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "plus.circle.fill")
-                    .font(.geist(.title3))
-                    .foregroundStyle(Theme.ink)
-                Text(placement == .inline ? "Add" : "Add a task…")
-                    .font(.geist(.body))
-                    .foregroundStyle(Theme.ink2)
-                Spacer(minLength: 0)
-                if !state.pending.isEmpty {
-                    Label("\(state.pending.count)", systemImage: "clock.arrow.circlepath")
-                        .font(.geist(.caption).weight(.semibold))
-                        .foregroundStyle(Theme.ink3)
-                }
-            }
-            .padding(.horizontal, 16)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Add a task")
     }
 }
 

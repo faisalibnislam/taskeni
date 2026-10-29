@@ -12,6 +12,7 @@ final class Router {
     var boardsPath: [Route] = []
     var inboxPath: [Route] = []
     var searchPath: [Route] = []
+    var teamPath: [Route] = []
     var showQuickAdd = false
     var quickAddDraft: String?
     /// Board to preselect in quick add (opened from a board screen).
@@ -35,6 +36,7 @@ final class Router {
         boardsPath = []
         inboxPath = []
         searchPath = []
+        teamPath = []
     }
 
     /// App paths: /b/<board>/t/<task> → task screen; /b/<board> → board; settings, members and the
@@ -47,7 +49,10 @@ final class Router {
         switch parts.first {
         case "inbox": section = .inbox
         case "search": section = .search
-        case "reports": if usesSidebar { section = .reports }
+        case "reports": section = .reports
+        case "team":
+            section = .team
+            teamPath = parts.count >= 2 ? [.person(parts[1])] : []
         case "boards": section = .boards; boardsPath = []
         case "settings", "members":
             if usesSidebar { section = .settings } else { showSettings = true }
@@ -64,6 +69,7 @@ final class Router {
         case .boards, .board: boardsPath.append(.task(key))
         case .inbox: inboxPath.append(.task(key))
         case .search: searchPath.append(.task(key))
+        case .team: teamPath.append(.task(key))
         case .settings, .reports, .analytics, .members:
             section = .home
             homePath = [.task(key)]
@@ -77,6 +83,7 @@ final class Router {
         case .boards, .board: boardsPath = []
         case .inbox: inboxPath = []
         case .search: searchPath = []
+        case .team: teamPath = []
         default: break
         }
         section = to
@@ -85,6 +92,13 @@ final class Router {
     /// My tasks: a sidebar section on iPad, a page on Home on iPhone.
     func openMyTasks() {
         if usesSidebar { section = .myTasks } else { section = .home; homePath = [.myTasks] }
+    }
+
+    /// A person's 1:1 page on the Team page.
+    func openPerson(_ id: String) {
+        showQuickAdd = false
+        if section != .team { section = .team; teamPath = [] }
+        if teamPath.last != .person(id) { teamPath.append(.person(id)) }
     }
 
     func openBoard(_ id: String) {

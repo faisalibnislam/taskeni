@@ -71,6 +71,8 @@ struct SplitShell: View {
             NavigationStack { ReportsView().webPageTitle("Reports") }
         case .analytics:
             NavigationStack { TeamAnalyticsView().webPageTitle("Team analytics") }
+        case .team:
+            stack($router.teamPath) { TeamView() }
         case .members:
             NavigationStack { MembersView().webPageTitle("Members", keepsBar: true) }
         }
@@ -256,7 +258,7 @@ struct WebSidebar: View {
                     row("Home", icon: "house", section: .home)
                     row("My tasks", icon: "checkmark.circle", section: .myTasks, count: state.home.map { $0.counts.overdue + $0.counts.today + $0.counts.upcoming + $0.counts.later })
                     row("Notifications", icon: "bell", section: .inbox, count: state.unread)
-                    row("Team analytics", icon: "chart.pie", section: .analytics)
+                    if AccountStore.shared.canManage { row("Team", icon: "person.3", section: .team) }
                     row("Reports", icon: "chart.bar", section: .reports)
                 }
                 divider
@@ -404,6 +406,7 @@ struct RouteView: View {
         case .task(let key): TaskDetailView(key: key, state: state)
         case .board(let id): BoardScreen(boardId: id, state: state)
         case .myTasks: MyTasksView(state: state)
+        case .person(let id): TeamPersonView(userId: id)
         }
     }
 }

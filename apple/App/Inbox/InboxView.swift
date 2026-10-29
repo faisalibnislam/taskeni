@@ -1,7 +1,8 @@
 import SwiftUI
 import TaskeniKit
 
-/// Notifications: mentions, assignments, comments, deadlines. Tap opens the task and marks it read.
+/// Notifications: mentions, assignments, comments, deadlines, nudges, and (owners and admins) Team
+/// alerts and the Monday digest. Tap opens the task, or for a Team alert the person or Team page.
 struct InboxView: View {
     @Environment(Router.self) private var router
     @Bindable var state: AppState
@@ -93,7 +94,12 @@ struct InboxView: View {
     private func row(_ n: NotificationItem) -> some View {
         Button {
             if !n.read { state.markRead([n.id]) }
-            if let t = n.task { router.openTask(t.key) }
+            if let t = n.task {
+                router.openTask(t.key)
+            } else if n.kind == "team" {
+                // Team alerts and the Monday digest: the person (a high-load alert's actor), else the Team page.
+                if let a = n.actor { router.openPerson(a.id) } else { router.go(.team) }
+            }
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 ZStack(alignment: .bottomTrailing) {
@@ -176,6 +182,8 @@ struct InboxView: View {
         case "comment": return "bubble.left.fill"
         case "deadline", "reminder": return "clock.fill"
         case "automation": return "bolt.fill"
+        case "team": return "person.3.fill"
+        case "nudge": return "hand.point.right.fill"
         default: return "bell.fill"
         }
     }
@@ -184,7 +192,8 @@ struct InboxView: View {
         switch kind {
         case "mention": return Color(platform: PlatformColor(hex: 0x7AB5BA))
         case "assigned": return Color(platform: PlatformColor(hex: 0x92A96B))
-        case "deadline", "reminder": return Color(platform: PlatformColor(hex: 0xC68577))
+        case "deadline", "reminder", "nudge": return Color(platform: PlatformColor(hex: 0xC68577))
+        case "team": return Color(platform: PlatformColor(hex: 0x4A8C93))
         default: return Color(platform: PlatformColor(hex: 0x8C80BE))
         }
     }

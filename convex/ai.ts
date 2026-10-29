@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { action, internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import { action, internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { ActionCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -95,9 +95,13 @@ export async function gate(ctx: QueryCtx, userId: Id<"users">, wsId: string, now
 export async function caller(ctx: ActionCtx) {
   const me = await ctx.runQuery(internal.account.viewerForAction, {});
   if (!me) throw new ConvexError("Sign in to continue.");
-  const rl = await limits.limit(ctx, "aiCall", { key: me.userId });
-  if (!rl.ok) throw new ConvexError("Slow down a little: too many Keni AI requests. Try again in a few seconds.");
+  await aiRateLimit(ctx, me.userId as Id<"users">);
   return me.userId as Id<"users">;
+}
+
+async function aiRateLimit(ctx: ActionCtx, userId: Id<"users">) {
+  const rl = await limits.limit(ctx, "aiCall", { key: userId });
+  if (!rl.ok) throw new ConvexError("Slow down a little: too many Keni AI requests. Try again in a few seconds.");
 }
 
 /* ───────── catch me up: one task ───────── */
@@ -312,23 +316,37 @@ export const managerGate = internalQuery({
   },
 });
 
+type Briefing = { points: { text: string; refs: string[] }[] };
+
 /** From the Team page's own numbers (each line starts with the person's or board's id in square brackets). */
+async function briefTeam(ctx: ActionCtx, userId: Id<"users">, a: { wsId: string; facts: string; ids: string[] }): Promise<Briefing> {
+  await ctx.runQuery(internal.ai.managerGate, { userId, wsId: a.wsId, now: Date.now() });
+  const r = await generateJson<Briefing>({
+    tier: "fast",
+    system: `You brief a team lead before their week, from the numbers given: 3–6 points, most important first. Say who needs support and why (the numbers), which boards are at risk, where work is stuck (blocked, waiting in review, nobody assigned), and who has room to take more. Plain and factual: no praise, no blame, no guesses about reasons or anyone's character, nothing that isn't in the facts. Each point lists in "refs" the ids in square brackets it is about. ${DATA_RULES}`,
+    prompt: asData("facts", a.facts.slice(0, 12000)),
+    schema: pointsSchema("refs"),
+    maxOutputTokens: 2048,
+  });
+  await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "team_briefing", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens });
+  const ok = new Set(a.ids);
+  const points = (r.data.points ?? []).map((p) => ({ text: String(p.text).slice(0, 400), refs: (p.refs ?? []).filter((x) => ok.has(x)) })).filter((p) => p.text);
+  return { points };
+}
+
+const briefingArgs = { wsId: v.string(), facts: v.string(), ids: v.array(v.string()) };
+
 export const teamBriefing = action({
-  args: { wsId: v.string(), facts: v.string(), ids: v.array(v.string()) },
-  handler: async (ctx, a): Promise<{ points: { text: string; refs: string[] }[] }> => {
-    const userId = await caller(ctx);
-    await ctx.runQuery(internal.ai.managerGate, { userId, wsId: a.wsId, now: Date.now() });
-    const r = await generateJson<{ points: { text: string; refs: string[] }[] }>({
-      tier: "fast",
-      system: `You brief a team lead before their week, from the numbers given: 3–6 points, most important first. Say who needs support and why (the numbers), which boards are at risk, where work is stuck (blocked, waiting in review, nobody assigned), and who has room to take more. Plain and factual: no praise, no blame, no guesses about reasons or anyone's character, nothing that isn't in the facts. Each point lists in "refs" the ids in square brackets it is about. ${DATA_RULES}`,
-      prompt: asData("facts", a.facts.slice(0, 12000)),
-      schema: pointsSchema("refs"),
-      maxOutputTokens: 2048,
-    });
-    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "team_briefing", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens });
-    const ok = new Set(a.ids);
-    const points = (r.data.points ?? []).map((p) => ({ text: String(p.text).slice(0, 400), refs: (p.refs ?? []).filter((x) => ok.has(x)) })).filter((p) => p.text);
-    return { points };
+  args: briefingArgs,
+  handler: async (ctx, a): Promise<Briefing> => briefTeam(ctx, await caller(ctx), a),
+});
+
+/** The same briefing for the iOS/Mac apps (convex/rest.ts → POST /team/briefing), as the token's person. */
+export const teamBriefingFor = internalAction({
+  args: { ...briefingArgs, userId: v.id("users") },
+  handler: async (ctx, { userId, ...a }): Promise<Briefing> => {
+    await aiRateLimit(ctx, userId);
+    return await briefTeam(ctx, userId, a);
   },
 });
 

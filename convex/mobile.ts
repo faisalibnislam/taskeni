@@ -7,8 +7,11 @@ import { findBoard, findTask, listsOf, scopeFor, taskSummary, type Scope } from 
 import { OPEN } from "./lib/settled";
 import { appUrl } from "./lib/email";
 import { planFor } from "./lib/plan";
+import { aiConfigured } from "./lib/gemini";
+import { addNoteBy, noteBody, notesBy, ownNote, rankingFor } from "./team";
 import { addDays, todayInZone, uid } from "../src/shared/core";
 import { boardColorOf } from "../src/shared/boardColors";
+import { BANDS, bandReason, boardStatus, byUrgency, loadOf } from "../src/shared/team";
 
 /*
  * Reads and small writes for the iOS and Mac apps (REST: convex/rest.ts, with the device's API
@@ -364,6 +367,243 @@ export const setChecklistItem = internalMutation({
     const checklists = t.checklists.map((c) => ({ ...c, items: c.items.map((i) => (i.id === a.item ? ((found = true), { ...i, done: a.done }) : i)) }));
     if (!found) throw new ConvexError("That checklist item isn't on this task anymore.");
     await applyOps(ctx, await actorFor(ctx, a.userId), [{ c: "tasks", id: t.cid, op: "put", f: { checklists } }], { source: "app" });
+    return { ok: true };
+  },
+});
+
+/* ───────── the Team screen (owners and admins; members get only their own record) ─────────
+ * Everything the web's Team page shows (src/app-view/features/team/teamData.js), worked out here so
+ * the apps make one request: the track record (convex/team.ts → rankingFor), standups, the next two
+ * weeks of deadlines, blocked and in-review work, missing details and every board's health, for the
+ * boards picked in the filter. Sections refer to tasks by id; `tasks` holds each one once.
+ */
+
+const DAY = 86400e3;
+// Lists where work waits for someone else's sign-off (as on the web).
+const REVIEW_RE = /review|verif|approv|\bqa\b|testing/i;
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const PRIO_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3, none: 4 };
+const periodDays = v.union(v.literal(30), v.literal(90), v.literal(182), v.literal(365));
+const teamArgs = { ...base, days: periodDays, now: v.number(), boards: v.union(v.array(v.string()), v.null()) };
+type TeamArgs = { userId: Id<"users">; tokenWs: string; days: 30 | 90 | 182 | 365; now: number; boards: string[] | null };
+
+async function teamScreen(ctx: QueryCtx, a: TeamArgs) {
+  const s = await scopeFor(ctx, a.userId, a.tokenWs);
+  const rank = await rankingFor(ctx, a.userId, { wsId: s.wsId, days: a.days, now: a.now, boardIds: a.boards });
+  const tz = s.ws.timezone;
+  const today = todayInZone(tz, a.now);
+  const members = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", s.wsId)).take(2000);
+  const role = new Map(members.map((m) => [m.userId as string, m.role]));
+  // Avatars come from the apps' member list; names here keep the screen whole without it.
+  const people: { id: string; name: string; color: string; title: string | null; role: string }[] = [];
+  for (const m of rank.manager ? members : members.filter((x) => x.userId === a.userId)) {
+    const u = await ctx.db.get(m.userId);
+    if (!u || u.deleted) continue;
+    people.push({ id: m.userId, name: u.name || (u.email ? u.email.split("@")[0] : "Teammate"), color: u.color || "gray", title: u.title ?? null, role: m.role });
+  }
+  const known = new Set(people.map((p) => p.id));
+  const records = rank.records.filter((r) => known.has(r.userId)).sort(byUrgency).map((r) => ({
+    user_id: r.userId, band: r.band, reason: bandReason(r), rate: r.rate, due: r.due, on_time: r.onTime, late: r.late, missed: r.missed,
+    overdue_now: r.overdueNow, open: r.open, done: r.done, estimated: r.estimated, logged: r.logged,
+  }));
+  const head = { manager: rank.manager, truncated: rank.truncated, days: a.days, today, me: a.userId as string, ai_on: aiConfigured() && !!s.ws.ai?.enabled, people, records };
+  if (!rank.manager) {
+    return { ...head, tasks: [], boards: [], standup: { since_label: "Yesterday", rows: [] }, deadlines: { days: [], overdue: [] }, blocked: [], review: [], missing: { unassigned: [], no_due: [] } };
+  }
+
+  const day = (ms: number) => todayInZone(tz, ms);
+  const dow = new Date(today + "T12:00:00Z").getUTCDay();
+  const back = dow === 1 ? 3 : dow === 0 ? 2 : 1; // on Monday (and Sunday) "yesterday" is Friday
+  const standupFrom = addDays(today, -back);
+  const recentFrom = addDays(today, -13);
+  const live = await liveTasks(ctx, s, a.now - 16 * DAY);
+  const byCid = new Map(live.map((t) => [t.cid, t]));
+  const only = a.boards && a.boards.length ? new Set(a.boards) : null;
+  const boards = [...s.boards.values()].filter((b) => !b.archived && (!only || only.has(b.cid)));
+  const inScope = new Set(boards.map((b) => b.cid));
+  const all = live.filter((t) => inScope.has(t.boardId));
+  const open = all.filter((t) => !t.done);
+  const listName = new Map<string, string>();
+  for (const b of boards) for (const l of await listsOf(ctx, b)) listName.set(l.cid, l.name);
+  const byDue = (x: Doc<"tasks">, y: Doc<"tasks">) => (x.dueDate ?? "9999").localeCompare(y.dueDate ?? "9999");
+  const byPrio = (x: Doc<"tasks">, y: Doc<"tasks">) => (PRIO_RANK[x.priority ?? "none"] ?? 4) - (PRIO_RANK[y.priority ?? "none"] ?? 4) || x.createdAt - y.createdAt;
+  const used = new Set<string>();
+  const ids = (rows: Doc<"tasks">[]) => rows.map((t) => (used.add(t.cid), t.cid));
+  const activityOf = async (t: Doc<"tasks">) => ctx.db.query("activity").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(300);
+
+  // Blocked: open work waiting on another open task. In review: open work in a review list.
+  const blockedRows: { t: Doc<"tasks">; on: Doc<"tasks">[]; since: number }[] = [];
+  for (const t of open) {
+    const on = (t.blockedBy ?? []).map((id) => byCid.get(id)).filter((x): x is Doc<"tasks"> => !!x && !x.done);
+    if (!on.length || blockedRows.length >= 300) continue;
+    const mark = (await activityOf(t)).filter((x) => /blocked by/.test(x.text)).pop();
+    blockedRows.push({ t, on, since: mark ? mark.at : t.updatedAt || t.createdAt });
+  }
+  blockedRows.sort((x, y) => x.since - y.since);
+  const blockedIds = new Set(blockedRows.map((x) => x.t.cid));
+  const reviewRows: { t: Doc<"tasks">; list: string; since: number; days: number }[] = [];
+  for (const t of open) {
+    const list = listName.get(t.listId) ?? "";
+    if (!REVIEW_RE.test(list) || reviewRows.length >= 300) continue;
+    let since = t.createdAt || 0;
+    for (const x of await activityOf(t)) if (x.at > since && (x.text === "moved this to " + list || x.text.endsWith(" to " + list))) since = x.at;
+    reviewRows.push({ t, list, since, days: Math.max(0, Math.floor((a.now - since) / DAY)) });
+  }
+  reviewRows.sort((x, y) => x.since - y.since);
+
+  // Standup, per person.
+  const mine = new Map<string, Doc<"tasks">[]>();
+  for (const t of all) for (const id of t.assigneeIds) { const l = mine.get(id); if (l) l.push(t); else mine.set(id, [t]); }
+  const standup = people.map((p) => {
+    const rows = mine.get(p.id) ?? [];
+    const openP = rows.filter((t) => !t.done).sort(byDue);
+    return {
+      user_id: p.id,
+      done: ids(rows.filter((t) => t.done && t.completedAt && day(t.completedAt) >= standupFrom).sort((x, y) => (y.completedAt ?? 0) - (x.completedAt ?? 0))),
+      due_today: ids(openP.filter((t) => t.dueDate === today)),
+      overdue: ids(openP.filter((t) => t.dueDate && t.dueDate < today)),
+      blocked: ids(openP.filter((t) => blockedIds.has(t.cid))),
+      open: ids(openP),
+    };
+  });
+
+  // Deadlines: the next 14 days, and what's already overdue.
+  const dated = open.filter((t) => t.dueDate);
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const iso = addDays(today, i);
+    const d = new Date(iso + "T12:00:00Z");
+    return { iso, dow: DOW[d.getUTCDay()], day: d.getUTCDate(), weekend: d.getUTCDay() === 0 || d.getUTCDay() === 6, tasks: ids(dated.filter((t) => t.dueDate === iso)) };
+  });
+
+  // Every board's health (the same rules as Home and the alerts).
+  const boardRows = boards.map((b) => {
+    const rows = all.filter((t) => t.boardId === b.cid);
+    const o = rows.filter((t) => !t.done);
+    const overdue = o.filter((t) => t.dueDate && t.dueDate < today).length;
+    const doneRecent = rows.filter((t) => t.done && t.completedAt && day(t.completedAt) >= recentFrom).length;
+    const unassigned = o.filter((t) => !t.assigneeIds.length).length;
+    const status = boardStatus({ open: o.length, overdue, doneRecent, unassigned });
+    const why: string[] = [];
+    if (overdue) why.push(`${overdue} of ${o.length} open ${overdue === 1 ? "is" : "are"} overdue`);
+    if (doneRecent) why.push(`${doneRecent} done in 14 days`);
+    else if (o.length) why.push("nothing done in 14 days");
+    if (unassigned && o.length >= 3 && unassigned / o.length > 0.5) why.push(`${unassigned} open with no one assigned`);
+    if (!o.length) why.push(rows.length ? "nothing open" : "no tasks yet");
+    else if (!overdue) why.push("nothing overdue");
+    return {
+      id: b.cid, name: b.name, icon: b.icon ?? "columns-3", color_hex: boardColorOf(b).hex, status, why,
+      open: o.length, overdue, done_recent: doneRecent, unassigned,
+      blocked: blockedRows.filter((x) => x.t.boardId === b.cid).length, review: reviewRows.filter((x) => x.t.boardId === b.cid).length,
+    };
+  });
+
+  const topLevel = open.filter((t) => !t.parentId);
+  const out = {
+    ...head,
+    boards: boardRows,
+    standup: { since_label: back === 1 ? "Yesterday" : "Since Friday", rows: standup },
+    deadlines: { days, overdue: ids(dated.filter((t) => t.dueDate! < today).sort(byDue)) },
+    blocked: blockedRows.map((x) => ({ task: ids([x.t])[0], on: x.on.map((o) => ({ key: o.key, title: o.title })), since: x.since })),
+    review: reviewRows.map((x) => ({ task: ids([x.t])[0], list: x.list, days: x.days })),
+    missing: {
+      unassigned: ids(topLevel.filter((t) => !t.assigneeIds.length).sort(byPrio)),
+      no_due: ids(topLevel.filter((t) => !t.dueDate && t.assigneeIds.length).sort(byPrio)),
+    },
+  };
+  const tasks = [...used].map((id) => byCid.get(id)!).map((t) => ({
+    id: t.cid, key: t.key, title: t.title, board_id: t.boardId, list: listName.get(t.listId) ?? "", priority: t.priority ?? "none",
+    due_date: t.dueDate ?? null, assignee_ids: t.assigneeIds, done: t.done, completed_at: t.completedAt ?? null,
+  }));
+  return { ...out, tasks };
+}
+
+export type TeamScreen = Awaited<ReturnType<typeof teamScreen>>;
+
+export const team = internalQuery({ args: teamArgs, handler: (ctx, a) => teamScreen(ctx, a) });
+
+/** Plain facts for Keni's briefing (as the web's briefingFacts), one line per person and board, each starting with its id. */
+export function briefingFacts(d: TeamScreen) {
+  const name = new Map(d.people.map((p) => [p.id, p]));
+  const st = new Map(d.standup.rows.map((r) => [r.user_id, r]));
+  const lines: string[] = [];
+  for (const r of d.records) {
+    const p = name.get(r.user_id);
+    if (!p) continue;
+    const judged = r.band === "new" ? "too little due to judge" : `${Math.round((r.rate ?? 0) * 100)}% on time (${r.on_time} of ${r.due})`;
+    lines.push(`[${p.id}] ${p.name}${p.title ? " (" + p.title + ")" : ""}: ${judged}, ${r.overdue_now} overdue now, ${r.open} open, ${st.get(p.id)?.blocked.length ?? 0} blocked`);
+  }
+  const health = { risk: "at risk", attention: "needs attention", good: "on track" } as const;
+  for (const b of d.boards) {
+    lines.push(`[${b.id}] Board ${b.name}: ${health[b.status]}, ${b.open} open, ${b.overdue} overdue, ${b.done_recent} done in 14 days, ${b.blocked} blocked, ${b.review} waiting in review, ${b.unassigned} with no one assigned`);
+  }
+  const old = d.review.filter((x) => x.days >= 5).length;
+  if (old) lines.push(`${old} tasks have waited in review for 5 days or more.`);
+  const named = (rs: typeof d.records) => rs.map((r) => name.get(r.user_id)?.name).filter(Boolean).join(", ") || "no one";
+  const avg = d.records.length ? d.records.reduce((n, r) => n + r.open, 0) / d.records.length : 0;
+  const summary = [
+    `Summary. ${BANDS.support.label}: ${named(d.records.filter((r) => r.band === "support"))}.`,
+    `${BANDS.great.label}: ${d.records.filter((r) => r.band === "great").length} people. Too little due to judge: ${named(d.records.filter((r) => r.band === "new"))}.`,
+    `Boards at risk: ${d.boards.filter((b) => b.status === "risk").map((b) => b.name).join(", ") || "none"}. Boards that need attention (not at risk): ${d.boards.filter((b) => b.status === "attention").map((b) => b.name).join(", ") || "none"}.`,
+    `Has room for more work (half the team's average of ${Math.round(avg)} open tasks or less): ${named(d.records.filter((r) => r.band !== "new" && loadOf(r.open, avg) === "room"))}.`,
+    `High load: ${named(d.records.filter((r) => loadOf(r.open, avg) === "high"))}.`,
+  ];
+  return { facts: summary.concat(lines).join("\n"), ids: d.people.map((p) => p.id).concat(d.boards.map((b) => b.id)) };
+}
+
+/** Nudges whoever has a task (not you): a "nudge" notification, as the Team page's bell. Owners and admins. */
+export const nudge = internalMutation({
+  args: { ...base, task: v.string() },
+  handler: async (ctx, a) => {
+    const s = await scopeFor(ctx, a.userId, a.tokenWs);
+    if (s.role !== "owner" && s.role !== "admin") throw new ConvexError("Only owners and admins can nudge from the Team page.");
+    const t = await findTask(ctx, s, a.task);
+    const to = t.assigneeIds.filter((id) => id !== a.userId);
+    if (!to.length) throw new ConvexError("No one else has this task to nudge.");
+    const ops: Op[] = to.map((id) => ({ c: "notifications", id: uid("n"), op: "put", f: { userId: id, kind: "nudge", taskId: t.cid, text: "nudged you about" } }));
+    await applyOps(ctx, await actorFor(ctx, a.userId), ops, { source: "app" });
+    const names = await peopleById(ctx, to);
+    return { to: to.map((id) => names.get(id)?.name ?? "Someone") };
+  },
+});
+
+/* 1:1 notes, through convex/team.ts: only their writer can read them. */
+
+function subjectId(ctx: QueryCtx, id: string) {
+  const u = ctx.db.normalizeId("users", id);
+  if (!u) throw new ConvexError("No one by that id on this workspace.");
+  return u;
+}
+function noteId(ctx: QueryCtx, id: string) {
+  const n = ctx.db.normalizeId("teamNotes", id);
+  if (!n) throw new ConvexError("That note is gone.");
+  return n;
+}
+const noteRow = (n: { id: string; body: string; createdAt: number; updatedAt: number }) => ({ id: n.id, body: n.body, created_at: n.createdAt, updated_at: n.updatedAt });
+
+export const teamNotes = internalQuery({
+  args: { ...base, subject: v.string() },
+  handler: async (ctx, a) => ({ notes: (await notesBy(ctx, a.userId, a.tokenWs, subjectId(ctx, a.subject))).map(noteRow) }),
+});
+
+export const addTeamNote = internalMutation({
+  args: { ...base, subject: v.string(), body: v.string() },
+  handler: async (ctx, a) => ({ id: await addNoteBy(ctx, a.userId, a.tokenWs, subjectId(ctx, a.subject), a.body) }),
+});
+
+export const updateTeamNote = internalMutation({
+  args: { ...base, note: v.string(), body: v.string() },
+  handler: async (ctx, a) => {
+    const n = await ownNote(ctx, a.userId, noteId(ctx, a.note), a.tokenWs);
+    await ctx.db.patch(n._id, { body: noteBody(a.body), updatedAt: Date.now() });
+    return { ok: true };
+  },
+});
+
+export const removeTeamNote = internalMutation({
+  args: { ...base, note: v.string() },
+  handler: async (ctx, a) => {
+    const n = await ownNote(ctx, a.userId, noteId(ctx, a.note), a.tokenWs);
+    await ctx.db.delete(n._id);
     return { ok: true };
   },
 });

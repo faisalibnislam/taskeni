@@ -8,7 +8,7 @@ import WidgetKit
 
 /// Where the app is: a top-level section, plus the task or board stacked on it.
 enum AppSection: Hashable {
-    case home, myTasks, boards, inbox, search, settings, reports, analytics, members
+    case home, myTasks, boards, inbox, search, settings, reports, analytics, members, team
     case board(String)
 }
 
@@ -16,6 +16,7 @@ enum Route: Hashable {
     case task(String) // key or id
     case board(String)
     case myTasks
+    case person(String) // a Team 1:1 page
 }
 
 /// App-wide state for the iOS/iPadOS app: account link, cached data, edits, routing.
@@ -38,6 +39,7 @@ final class AppState {
     var boardsPath: [Route] { get { router.boardsPath } set { router.boardsPath = newValue } }
     var inboxPath: [Route] { get { router.inboxPath } set { router.inboxPath = newValue } }
     var searchPath: [Route] { get { router.searchPath } set { router.searchPath = newValue } }
+    var teamPath: [Route] { get { router.teamPath } set { router.teamPath = newValue } }
     var showQuickAdd: Bool { get { router.showQuickAdd } set { router.showQuickAdd = newValue } }
     var quickAddDraft: String? { get { router.quickAddDraft } set { router.quickAddDraft = newValue } }
     var quickAddBoardID: String? { get { router.quickAddBoardID } set { router.quickAddBoardID = newValue } }

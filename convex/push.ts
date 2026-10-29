@@ -59,8 +59,9 @@ export const payloadFor = internalQuery({
       taskKey: task?.key ?? null,
       payload: {
         title: task ? `${task.key} ${task.title}` : "Taskeni",
-        body: `${actor?.name ?? "Taskeni"} ${n.text}`,
-        url: task ? `/b/${task.boardId}/t/${task.cid}` : "/inbox",
+        // Team alerts read on their own ("Web app is at risk: …"); a high-load alert names its person.
+        body: actor ? `${actor.name} ${n.text}` : n.kind === "team" ? n.text : `Taskeni ${n.text}`,
+        url: task ? `/b/${task.boardId}/t/${task.cid}` : n.kind === "team" ? (n.actorId ? `/team/${n.actorId}` : "/team") : "/inbox",
         tag: n.cid,
         badge: unread,
       },

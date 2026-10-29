@@ -1,0 +1,371 @@
+import SwiftUI
+import TaskeniKit
+
+// Sheets, dialogs, menus and pickers drawn like the web's (src/ds/overlays, menus, forms). They ride
+// on a transparent full-screen cover, so the system draws nothing: our scrim fades in (200ms) and the
+// panel settles into place (280ms, ease-out), as the web's tk-anim-scrim and tk-anim-sheet.
+
+private struct TKCoverHost<Panel: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    let panel: (_ close: @escaping () -> Void) -> Panel
+    @State private var cover = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { if isPresented { show(true) } }
+            .onChange(of: isPresented) { _, on in show(on) }
+            .fullScreenCover(isPresented: $cover) {
+                panel { isPresented = false }
+                    .presentationBackground(.clear)
+            }
+    }
+
+    private func show(_ on: Bool) {
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { cover = on }
+    }
+}
+
+/// Scrim plus an entrance/exit for whatever panel sits on it. `dismiss` plays the exit, then closes.
+private struct TKStage<Panel: View>: View {
+    let alignment: Alignment
+    let close: () -> Void
+    var tapOutside = true
+    @ViewBuilder let panel: (_ dismiss: @escaping () -> Void, _ drag: CGFloat, _ setDrag: @escaping (CGFloat) -> Void) -> Panel
+    @State private var shown = false
+    @State private var drag: CGFloat = 0
+
+    var body: some View {
+        ZStack(alignment: alignment) {
+            TK.scrim.opacity(shown ? 1 : 0)
+                .ignoresSafeArea()
+                .onTapGesture { if tapOutside { dismiss() } }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel("Close")
+            if shown {
+                panel(dismiss, drag) { drag = $0 }
+                    .transition(alignment == .bottom
+                        ? .move(edge: .bottom)
+                        : .opacity.combined(with: .scale(scale: 0.985)).combined(with: .offset(y: 8)))
+            }
+        }
+        .onAppear { tkWithAnimation(TK.Motion.slowOut) { shown = true } }
+    }
+
+    private func dismiss() {
+        tkWithAnimation(TK.Motion.fadeOut) { shown = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (UIAccessibility.isReduceMotionEnabled ? 0 : 0.2)) { close() }
+    }
+}
+
+/// The web's sheet on a phone: a panel from the bottom with a grabber, a title and a close button.
+/// Drag it down (or tap the scrim) to close.
+struct TKSheetPanel<Content: View>: View {
+    let title: String?
+    let dismiss: () -> Void
+    let drag: CGFloat
+    let setDrag: (CGFloat) -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Capsule().fill(TK.border).frame(width: 36, height: 4).padding(.top, 8).accessibilityHidden(true)
+            if let title {
+                HStack(alignment: .center, spacing: 12) {
+                    Text(title).font(TK.Font.h3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    TKIconButton(icon: "x", label: "Close", size: .sm, action: dismiss)
+                }
+                .padding(.leading, 20)
+                .padding(.trailing, 8)
+                .padding(.top, 4)
+            }
+            content()
+        }
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        .background(TK.surface, in: UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14, style: .continuous))
+        .tkShadow(.dialog)
+        .offset(y: max(0, drag))
+        .gesture(DragGesture(minimumDistance: 8)
+            .onChanged { setDrag($0.translation.height) }
+            .onEnded { v in
+                if v.translation.height > 120 || v.predictedEndTranslation.height > 260 { dismiss() }
+                tkWithAnimation(TK.Motion.spring) { setDrag(0) }
+            })
+        .accessibilityAction(.escape, dismiss)
+    }
+}
+
+extension View {
+    /// A custom bottom sheet. Put scrolling content in a ScrollView yourself; the panel sizes to it.
+    func tkSheet<Content: View>(isPresented: Binding<Bool>, title: String? = nil, @ViewBuilder content: @escaping () -> Content) -> some View {
+        modifier(TKCoverHost(isPresented: isPresented) { close in
+            TKStage(alignment: .bottom, close: close) { dismiss, drag, setDrag in
+                TKSheetPanel(title: title, dismiss: dismiss, drag: drag, setDrag: setDrag) {
+                    content().environment(\.tkDismiss, TKDismissAction(dismiss))
+                }
+            }
+        })
+    }
+
+    func tkSheet<Item: Identifiable, Content: View>(item: Binding<Item?>, title: ((Item) -> String)? = nil, @ViewBuilder content: @escaping (Item) -> Content) -> some View {
+        let on = Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })
+        return modifier(TKCoverHost(isPresented: on) { close in
+            TKStage(alignment: .bottom, close: close) { dismiss, drag, setDrag in
+                if let value = item.wrappedValue {
+                    TKSheetPanel(title: title?(value), dismiss: dismiss, drag: drag, setDrag: setDrag) {
+                        content(value).environment(\.tkDismiss, TKDismissAction(dismiss))
+                    }
+                }
+            }
+        })
+    }
+
+    /// DS.Dialog as a confirmation: title, a line, Cancel and the action in a footer.
+    func tkConfirm(isPresented: Binding<Bool>, title: String, message: String? = nil, confirmTitle: String, destructive: Bool = false, action: @escaping () -> Void) -> some View {
+        modifier(TKCoverHost(isPresented: isPresented) { close in
+            TKStage(alignment: .center, close: close) { dismiss, _, _ in
+                TKDialogPanel(title: title, message: message, destructive: destructive, dismiss: dismiss) {
+                    TKButton("Cancel", variant: .subtle, action: dismiss)
+                    TKButton(confirmTitle, variant: destructive ? .destructive : .primary) {
+                        dismiss()
+                        action()
+                    }
+                }
+            }
+        })
+    }
+}
+
+/// The closing action of the sheet or dialog a view is in (plays the exit animation).
+struct TKDismissAction {
+    let run: () -> Void
+    init(_ run: @escaping () -> Void) { self.run = run }
+    func callAsFunction() { run() }
+}
+
+extension EnvironmentValues {
+    @Entry var tkDismiss = TKDismissAction {}
+}
+
+/// DS.Dialog's look: 8pt corners, title in h3, a subtle footer strip with the buttons.
+struct TKDialogPanel<Footer: View>: View {
+    let title: String
+    var message: String?
+    var destructive = false
+    let dismiss: () -> Void
+    @ViewBuilder let footer: () -> Footer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title).font(TK.Font.h3).foregroundStyle(destructive ? TK.danger : TK.ink).accessibilityAddTraits(.isHeader)
+                    if let message { Text(message).font(TK.Font.bodySm).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true) }
+                }
+                Spacer(minLength: 0)
+                TKIconButton(icon: "x", label: "Close", size: .sm, action: dismiss).padding(.top, -10).padding(.trailing, -10)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+            HStack(spacing: 8) { Spacer(minLength: 0); footer() }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .background(TK.subtle)
+                .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+                .padding(.top, 20)
+        }
+        .background(TK.surface)
+        .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+        .tkShadow(.dialog)
+        .frame(maxWidth: 420)
+        .padding(.horizontal, 20)
+        .accessibilityAction(.escape, dismiss)
+    }
+}
+
+// MARK: - Menus and pickers (presented in a tkSheet)
+
+/// One row of a web menu (DS.DropdownMenu item): icon, label, optional detail, check or danger tone.
+struct TKMenuRow: View {
+    var icon: String? = nil
+    let title: String
+    var detail: String? = nil
+    var checked = false
+    var danger = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                if let icon { TKIcon(icon, size: 16).foregroundStyle(danger ? TK.danger : TK.ink2).frame(width: 20) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(danger ? TK.danger : TK.ink)
+                    if let detail { Text(detail).font(TK.Font.meta).foregroundStyle(TK.ink3) }
+                }
+                Spacer(minLength: 8)
+                if checked { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TKRowPressStyle())
+        .accessibilityAddTraits(checked ? .isSelected : [])
+    }
+}
+
+/// Pressed rows darken like the web's hovered menu items.
+struct TKRowPressStyle: ButtonStyle {
+    var radius: CGFloat = TK.R.lg
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// A person to pick (DS.Select with people).
+struct TKPickPerson: Identifiable, Hashable {
+    let id: String
+    let name: String
+    var color: String = "gray"
+    var avatar: String? = nil
+    var detail: String? = nil
+}
+
+/// Searchable people list for a sheet: tap one to pick it.
+struct TKPersonPicker: View {
+    let people: [TKPickPerson]
+    var selected: Set<String> = []
+    let pick: (TKPickPerson) -> Void
+    @State private var query = ""
+    @Environment(\.tkDismiss) private var dismiss
+
+    private var shown: [TKPickPerson] {
+        let words = query.lowercased().split(separator: " ")
+        return people.filter { p in words.allSatisfy { p.name.lowercased().contains($0) } }
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            TKSearchField(placeholder: "Search people", text: $query).padding(.horizontal, 16).padding(.top, 8)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(shown) { p in
+                        Button {
+                            Haptics.select()
+                            dismiss()
+                            pick(p)
+                        } label: {
+                            HStack(spacing: 10) {
+                                Avatar(name: p.name, color: p.color, image: p.avatar, size: 28)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(p.name).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                                    if let d = p.detail { Text(d).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1) }
+                                }
+                                Spacer(minLength: 8)
+                                if selected.contains(p.id) { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
+                            }
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 48)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(TKRowPressStyle())
+                    }
+                    if shown.isEmpty { TKEmptyState(icon: "users", title: "No one matches") }
+                }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 16)
+            }
+            .frame(maxHeight: 420)
+        }
+    }
+}
+
+/// DS.DatePicker for a phone: quick picks and a month grid (weeks start on Monday, as on the web).
+struct TKDatePicker: View {
+    let today: String
+    var selected: String? = nil
+    let pick: (String) -> Void
+    @State private var month: Date = .now
+    @Environment(\.tkDismiss) private var dismiss
+
+    private static var utc: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        c.firstWeekday = 2
+        return c
+    }
+
+    var body: some View {
+        let cal = Self.utc
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                quick("Today", today)
+                quick("Tomorrow", DueText.add(1, to: today))
+                quick("Next week", DueText.nextWeek(from: today))
+            }
+            HStack {
+                Text(month.formatted(Date.FormatStyle(timeZone: cal.timeZone).month(.wide).year()))
+                    .font(TK.Font.of(14, .medium, .subheadline)).foregroundStyle(TK.ink)
+                Spacer()
+                TKIconButton(icon: "chevron-left", label: "Previous month", size: .sm) { shift(-1) }
+                TKIconButton(icon: "chevron-right", label: "Next month", size: .sm) { shift(1) }
+            }
+            let days = grid(cal)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
+                ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { i in
+                    Text(["M", "T", "W", "T", "F", "S", "S"][i]).font(TK.Font.meta).foregroundStyle(TK.ink3).frame(height: 24).accessibilityHidden(true)
+                }
+                ForEach(days.indices, id: \.self) { i in
+                    if let iso = days[i] { cell(iso) } else { Color.clear.frame(height: 40) }
+                }
+            }
+        }
+        .padding(16)
+        .onAppear { month = DueText.date(selected ?? today) ?? .now }
+    }
+
+    private func quick(_ label: String, _ iso: String) -> some View {
+        TKButton(label, variant: .secondary, size: .sm) { choose(iso) }
+    }
+
+    private func cell(_ iso: String) -> some View {
+        let on = iso == selected
+        let isToday = iso == today
+        return Button { choose(iso) } label: {
+            Text(String(Int(iso.suffix(2)) ?? 0))
+                .font(TK.Font.of(14, on ? .medium : .regular, .subheadline)).monospacedDigit()
+                .foregroundStyle(on ? TK.onAccent : TK.ink)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background(on ? TK.accent : .clear, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                .overlay { if isToday && !on { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.highlight, lineWidth: 1.5) } }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(TKRowPressStyle())
+        .accessibilityLabel(DueText.date(iso).map { $0.formatted(Date.FormatStyle(timeZone: TimeZone(identifier: "UTC")!).weekday(.wide).month(.wide).day()) } ?? iso)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func choose(_ iso: String) {
+        Haptics.select()
+        dismiss()
+        pick(iso)
+    }
+
+    private func shift(_ n: Int) {
+        if let d = Self.utc.date(byAdding: .month, value: n, to: month) { month = d }
+    }
+
+    /// Leading blanks, then every day of the shown month as "YYYY-MM-DD".
+    private func grid(_ cal: Calendar) -> [String?] {
+        guard let start = cal.date(from: cal.dateComponents([.year, .month], from: month)),
+              let range = cal.range(of: .day, in: .month, for: start) else { return [] }
+        let lead = (cal.component(.weekday, from: start) + 5) % 7
+        return Array(repeating: nil, count: lead) + range.map { day in
+            DueText.string(cal.date(byAdding: .day, value: day - 1, to: start)!)
+        }
+    }
+}

@@ -151,3 +151,82 @@ describe("alerts and the weekly digest", () => {
     expect((await teamNotes(t, member.userId)).length).toBe(0);
   });
 });
+
+describe("the apps' Team screen (convex/mobile.ts)", () => {
+  const screen = (t: T, userId: string) =>
+    t.query(internal.mobile.team, { userId: userId as never, tokenWs: "ws_a", days: 30, now: NOW, boards: null });
+
+  test("managers get the whole screen; members only their own record", async () => {
+    const { t, owner, member, other } = await setup();
+    for (let i = 0; i < 6; i++) await addTask(t, [member.userId], 3 + i, 4 + i);
+    await addTask(t, [other.userId], 2, null); // overdue
+    await addTask(t, [], null, null); // nobody has it
+    const asOwner = await screen(t, owner.userId);
+    expect(asOwner.manager).toBe(true);
+    expect(asOwner.people.map((p) => p.id).sort()).toEqual([owner.userId, member.userId, other.userId, (await setupIds(t)).admin].sort());
+    expect(asOwner.records.find((r) => r.user_id === member.userId)).toMatchObject({ band: "great", on_time: 6, due: 6 });
+    const otherRow = asOwner.standup.rows.find((r) => r.user_id === other.userId)!;
+    expect(otherRow.overdue).toHaveLength(1);
+    expect(asOwner.deadlines.overdue).toEqual(otherRow.overdue);
+    expect(asOwner.missing.unassigned).toHaveLength(1);
+    const ids = new Set(asOwner.tasks.map((x) => x.id));
+    for (const id of [...otherRow.overdue, ...asOwner.missing.unassigned]) expect(ids.has(id)).toBe(true);
+    expect(asOwner.boards.map((b) => b.id)).toEqual(expect.arrayContaining(["b_a", "b_p"]));
+
+    const asMember = await screen(t, member.userId);
+    expect(asMember.manager).toBe(false);
+    expect(asMember.records.map((r) => r.user_id)).toEqual([member.userId]);
+    expect(asMember.people.map((p) => p.id)).toEqual([member.userId]);
+    expect(asMember.tasks).toEqual([]);
+    expect(asMember.boards).toEqual([]);
+  });
+
+  test("an admin's screen leaves out private boards they aren't on", async () => {
+    const { t, admin } = await setup();
+    const s = await screen(t, admin.userId);
+    expect(s.boards.map((b) => b.id)).toEqual(["b_a"]);
+  });
+
+  test("1:1 notes through the apps: only their writer reads or changes them", async () => {
+    const { t, owner, admin, member } = await setup();
+    const as = (u: string) => ({ userId: u as never, tokenWs: "ws_a" });
+    const { id } = await t.mutation(internal.mobile.addTeamNote, { ...as(owner.userId), subject: member.userId, body: "  Talk about the launch  " });
+    expect((await t.query(internal.mobile.teamNotes, { ...as(owner.userId), subject: member.userId })).notes.map((n) => n.body)).toEqual(["Talk about the launch"]);
+    expect((await t.query(internal.mobile.teamNotes, { ...as(admin.userId), subject: member.userId })).notes).toEqual([]);
+    await expect(t.query(internal.mobile.teamNotes, { ...as(member.userId), subject: member.userId })).rejects.toThrow();
+    await expect(t.mutation(internal.mobile.updateTeamNote, { ...as(admin.userId), note: id, body: "mine now" })).rejects.toThrow("That note is gone.");
+    await expect(t.mutation(internal.mobile.removeTeamNote, { ...as(admin.userId), note: id })).rejects.toThrow("That note is gone.");
+    await t.mutation(internal.mobile.updateTeamNote, { ...as(owner.userId), note: id, body: "Launch went well" });
+    expect((await t.query(internal.mobile.teamNotes, { ...as(owner.userId), subject: member.userId })).notes[0].body).toBe("Launch went well");
+    await t.mutation(internal.mobile.removeTeamNote, { ...as(owner.userId), note: id });
+    expect((await t.query(internal.mobile.teamNotes, { ...as(owner.userId), subject: member.userId })).notes).toEqual([]);
+  });
+
+  test("nudge notifies the assignees but not you; members can't nudge", async () => {
+    const { t, owner, member, other } = await setup();
+    await addTask(t, [owner.userId, member.userId], 1, null);
+    const key = "TSK-" + seq;
+    const r = await t.mutation(internal.mobile.nudge, { userId: owner.userId as never, tokenWs: "ws_a", task: key });
+    expect(r.to).toEqual(["Oliver Hughes"]);
+    const got = await t.run(async (ctx) => (await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", member.userId)).take(10)).filter((n) => n.kind === "nudge"));
+    expect(got).toHaveLength(1);
+    expect(got[0].actorId).toBe(owner.userId);
+    await expect(t.mutation(internal.mobile.nudge, { userId: other.userId as never, tokenWs: "ws_a", task: key })).rejects.toThrow("Only owners and admins");
+  });
+
+  test("briefing facts name the people and boards by id", async () => {
+    const { t, owner, member } = await setup();
+    for (let i = 0; i < 6; i++) await addTask(t, [member.userId], 3 + i, null); // all overdue
+    const { briefingFacts } = await import("./mobile");
+    const { facts, ids } = briefingFacts(await screen(t, owner.userId));
+    expect(facts).toContain(`Needs support: Oliver Hughes.`);
+    expect(facts).toContain(`[${member.userId}] Oliver Hughes`);
+    expect(facts).toContain("[b_a] Board Web app: at risk");
+    expect(ids).toEqual(expect.arrayContaining([member.userId, "b_a"]));
+  });
+});
+
+const setupIds = (t: T) => t.run(async (ctx) => {
+  const m = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", "ws_a")).take(10);
+  return { admin: m.find((x) => x.role === "admin")!.userId };
+});

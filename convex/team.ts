@@ -41,45 +41,73 @@ const asTeamTask = (t: Doc<"tasks">): TeamTask => ({
 
 /* ───────── the people ranking ───────── */
 
+const periodDays = v.union(v.literal(30), v.literal(90), v.literal(182), v.literal(365));
+
+/** Everyone's track record (managers), or only your own (members). Shared with the apps (convex/mobile.ts). */
+export async function rankingFor(ctx: QueryCtx, userId: Id<"users">, a: { wsId: string; days: 30 | 90 | 182 | 365; now: number; boardIds: string[] | null }) {
+  const s = await scopeFor(ctx, userId, a.wsId);
+  const manager = s.role === "owner" || s.role === "admin";
+  const members = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", a.wsId)).take(2000);
+  const people = manager ? members.map((m) => m.userId as string) : [userId as string];
+  // Early finishes on work due in the period settle before it starts: read 60 days more.
+  const { rows, truncated } = await tasksSince(ctx, a.wsId, a.now - (a.days + 60) * DAY);
+  const only = a.boardIds && a.boardIds.length ? new Set(a.boardIds) : null;
+  const tasks = rows.filter((t) => s.boards.has(t.boardId) && (!only || only.has(t.boardId))).map(asTeamTask);
+  return { manager, truncated, records: rankPeople(tasks, people, { now: a.now, tz: s.ws.timezone, days: a.days }) };
+}
+
 export const ranking = query({
   args: {
     wsId: v.string(),
-    days: v.union(v.literal(30), v.literal(90), v.literal(182), v.literal(365)),
+    days: periodDays,
     now: v.number(),
     boardIds: v.union(v.array(v.string()), v.null()), // the page's board filter; null = every board
   },
   handler: async (ctx, a) => {
     const me = await requireViewer(ctx);
-    const s = await scopeFor(ctx, me.userId, a.wsId);
-    const manager = s.role === "owner" || s.role === "admin";
-    const members = await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", a.wsId)).take(2000);
-    const people = manager ? members.map((m) => m.userId as string) : [me.userId as string];
-    // Early finishes on work due in the period settle before it starts: read 60 days more.
-    const { rows, truncated } = await tasksSince(ctx, a.wsId, a.now - (a.days + 60) * DAY);
-    const only = a.boardIds && a.boardIds.length ? new Set(a.boardIds) : null;
-    const tasks = rows.filter((t) => s.boards.has(t.boardId) && (!only || only.has(t.boardId))).map(asTeamTask);
-    return { manager, truncated, records: rankPeople(tasks, people, { now: a.now, tz: s.ws.timezone, days: a.days }) };
+    return await rankingFor(ctx, me.userId, a);
   },
 });
 
 /* ───────── 1:1 notes: only the writer can read them ───────── */
 
-const noteBody = (s: string) => {
+export const noteBody = (s: string) => {
   const body = s.trim();
   if (!body) throw new ConvexError("Write something first.");
   if (body.length > 5000) throw new ConvexError("Keep a note under 5,000 characters.");
   return body;
 };
 
+/* The notes functions below take the writer's id, so the apps (convex/mobile.ts) share them. */
+
+export async function notesBy(ctx: QueryCtx, authorId: Id<"users">, wsId: string, subjectId: Id<"users">) {
+  await requireRole(ctx, wsId, authorId, [...MANAGERS]);
+  const rows = await ctx.db.query("teamNotes")
+    .withIndex("by_author_and_subject", (q) => q.eq("authorId", authorId).eq("wsId", wsId).eq("subjectId", subjectId))
+    .order("desc").take(200);
+  return rows.map((n) => ({ id: n._id, body: n.body, createdAt: n.createdAt, updatedAt: n.updatedAt }));
+}
+
+export async function addNoteBy(ctx: MutationCtx, authorId: Id<"users">, wsId: string, subjectId: Id<"users">, body: string) {
+  await requireRole(ctx, wsId, authorId, [...MANAGERS]);
+  await requireRole(ctx, wsId, subjectId); // they must be on the workspace
+  const now = Date.now();
+  return await ctx.db.insert("teamNotes", { wsId, authorId, subjectId, body: noteBody(body), createdAt: now, updatedAt: now });
+}
+
+/** A note the writer may change: theirs, and (for the apps) on the workspace they're signed in to. */
+export async function ownNote(ctx: MutationCtx, authorId: Id<"users">, id: Id<"teamNotes">, wsId?: string) {
+  const n = await ctx.db.get(id);
+  if (!n || n.authorId !== authorId || (wsId !== undefined && n.wsId !== wsId)) throw new ConvexError("That note is gone.");
+  await requireRole(ctx, n.wsId, authorId, [...MANAGERS]);
+  return n;
+}
+
 export const notes = query({
   args: { wsId: v.string(), subjectId: v.id("users") },
   handler: async (ctx, a) => {
     const me = await requireViewer(ctx);
-    await requireRole(ctx, a.wsId, me.userId, [...MANAGERS]);
-    const rows = await ctx.db.query("teamNotes")
-      .withIndex("by_author_and_subject", (q) => q.eq("authorId", me.userId).eq("wsId", a.wsId).eq("subjectId", a.subjectId))
-      .order("desc").take(200);
-    return rows.map((n) => ({ id: n._id, body: n.body, createdAt: n.createdAt, updatedAt: n.updatedAt }));
+    return await notesBy(ctx, me.userId, a.wsId, a.subjectId);
   },
 });
 
@@ -87,25 +115,15 @@ export const addNote = mutation({
   args: { wsId: v.string(), subjectId: v.id("users"), body: v.string() },
   handler: async (ctx, a) => {
     const me = await requireViewer(ctx);
-    await requireRole(ctx, a.wsId, me.userId, [...MANAGERS]);
-    await requireRole(ctx, a.wsId, a.subjectId); // they must be on the workspace
-    const now = Date.now();
-    return await ctx.db.insert("teamNotes", { wsId: a.wsId, authorId: me.userId, subjectId: a.subjectId, body: noteBody(a.body), createdAt: now, updatedAt: now });
+    return await addNoteBy(ctx, me.userId, a.wsId, a.subjectId, a.body);
   },
 });
-
-async function ownNote(ctx: MutationCtx, id: Id<"teamNotes">) {
-  const me = await requireViewer(ctx);
-  const n = await ctx.db.get(id);
-  if (!n || n.authorId !== me.userId) throw new ConvexError("That note is gone.");
-  await requireRole(ctx, n.wsId, me.userId, [...MANAGERS]);
-  return n;
-}
 
 export const updateNote = mutation({
   args: { id: v.id("teamNotes"), body: v.string() },
   handler: async (ctx, a) => {
-    const n = await ownNote(ctx, a.id);
+    const me = await requireViewer(ctx);
+    const n = await ownNote(ctx, me.userId, a.id);
     await ctx.db.patch(n._id, { body: noteBody(a.body), updatedAt: Date.now() });
     return null;
   },
@@ -114,7 +132,8 @@ export const updateNote = mutation({
 export const removeNote = mutation({
   args: { id: v.id("teamNotes") },
   handler: async (ctx, a) => {
-    const n = await ownNote(ctx, a.id);
+    const me = await requireViewer(ctx);
+    const n = await ownNote(ctx, me.userId, a.id);
     await ctx.db.delete(n._id);
     return null;
   },

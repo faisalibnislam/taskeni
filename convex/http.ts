@@ -43,7 +43,7 @@ function withoutPartitioned(res: Response): Response {
 mcp.registerRoutes(http);
 
 // REST API v1 with personal access tokens.
-for (const method of ["GET", "POST", "PATCH"] as const) http.route({ pathPrefix: "/api/v1/", method, handler: restApi });
+for (const method of ["GET", "POST", "PATCH", "DELETE"] as const) http.route({ pathPrefix: "/api/v1/", method, handler: restApi });
 
 // Calendar subscription feed: /ical/<secret>.ics
 http.route({ pathPrefix: "/ical/", method: "GET", handler: icalFeed });

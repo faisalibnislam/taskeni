@@ -4,7 +4,8 @@ import UserNotifications
 
 /// Home, as in the web app (src/app-view/generated/ScrHome.jsx): "At a glance" (the gauge of my
 /// assigned tasks, overdue and due-soon counts) next to "Your tasks" (one task at a time as a
-/// card, or a list), then the team's analytics. Side by side when there's room, stacked on iPhone.
+/// card, or a list). Side by side when there's room, stacked on iPhone. Team analytics moved to the
+/// Team page (TeamView), as on the web.
 struct WebHomeView: View {
     @Bindable var state: AppState
     @Environment(Router.self) private var router
@@ -44,22 +45,6 @@ struct WebHomeView: View {
                     } else {
                         GlanceCard(state: state)
                         YourTasksCard(state: state)
-                    }
-                    TeamAnalyticsView(embedded: true)
-                    if !router.usesSidebar {
-                        NavigationLink { ReportsView() } label: {
-                            HStack {
-                                Image(systemName: "chart.bar")
-                                Text("Reports")
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.ink3)
-                            }
-                            .font(.geist(size: 14, weight: .medium, relativeTo: .subheadline))
-                            .foregroundStyle(Theme.ink)
-                            .padding(14)
-                            .webPanel()
-                        }
-                        .buttonStyle(.plain)
                     }
                 }
             }
