@@ -62,9 +62,9 @@ struct SplitShell: View {
             stack($router.boardsPath) { BoardScreen(boardId: id, state: state) }
                 .id(id)
         case .inbox:
-            stack($router.inboxPath) { InboxView(state: state).webPageTitle("Inbox") }
+            stack($router.inboxPath) { InboxView(state: state) }
         case .activity:
-            stack($router.activityPath) { ActivityView(state: state).webPageTitle("Activities") }
+            stack($router.activityPath) { ActivityView(state: state) }
         case .search:
             stack($router.searchPath) { SearchView(state: state).webPageTitle("Search") }
         case .settings:
@@ -74,7 +74,7 @@ struct SplitShell: View {
         case .analytics:
             NavigationStack { TeamAnalyticsView().webPageTitle("Team analytics") }
         case .team:
-            stack($router.teamPath) { TeamView().webPageTitle("Team monitoring") }
+            stack($router.teamPath) { TeamView() }
         case .members:
             NavigationStack { MembersView().webPageTitle("Members") }
         }
