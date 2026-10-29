@@ -56,3 +56,6 @@ design-reference/design-system/_ds_bundle.js
 public/dev/
 .claude/worktrees/
 .taste-skill/
+
+# Claude Code: per-machine permissions
+.claude/settings.local.json
