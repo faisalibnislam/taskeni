@@ -165,6 +165,7 @@ struct TKDueBadge: View {
         .padding(.horizontal, status == "later" ? 0 : 7)
         .frame(minHeight: small ? 18 : 22)
         .background(bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+        .fixedSize()
         .accessibilityLabel("Due \(label)")
     }
 }

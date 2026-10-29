@@ -48,6 +48,7 @@ final class Router {
         showQuickAdd = false
         switch parts.first {
         case "inbox": section = .inbox
+        case "my": openMyTasks()
         case "search": section = .search
         case "reports": section = .reports
         case "team":
@@ -89,9 +90,11 @@ final class Router {
         section = to
     }
 
-    /// My tasks: a sidebar section on iPad, a page on Home on iPhone.
+    /// My tasks, as its own section.
     func openMyTasks() {
-        if usesSidebar { section = .myTasks } else { section = .home; homePath = [.myTasks] }
+        // A sidebar section on iPad, a bottom-nav item on iPhone.
+        homePath = []
+        section = .myTasks
     }
 
     /// A person's 1:1 page on the Team page.

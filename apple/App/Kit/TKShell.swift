@@ -143,3 +143,64 @@ struct TKMoreMenu: View {
         open(s)
     }
 }
+
+/// The web's top bar on a phone: a floating white card with the workspace on the left, then Ask
+/// Keni AI and your account (the web's bell and Add a task live in the bottom nav here).
+struct TKTopBar: View {
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        let state = AppState.shared
+        let ws = state.home?.workspace.name ?? state.linkInfo?.workspaceName ?? "Taskeni"
+        let me = state.home?.me
+        HStack(spacing: 6) {
+            HStack(spacing: 8) {
+                Text(String(ws.prefix(1)).uppercased())
+                    .font(TK.Font.of(15, .medium, .subheadline))
+                    .foregroundStyle(TK.onAccent)
+                    .frame(width: 28, height: 28)
+                    .background(TK.accent, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                    .accessibilityHidden(true)
+                Text(ws).font(TK.Font.of(13, .medium, .footnote)).foregroundStyle(TK.ink).lineLimit(1)
+            }
+            .padding(.leading, 2)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Workspace: \(ws)")
+            Spacer(minLength: 6)
+            TKIconButton(icon: "keni-ai", label: "Ask Keni AI", variant: .keni, size: .lg) { router.showAssistant = true }
+            Button { router.showSettings = true } label: {
+                Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 36)
+                    .overlay(Circle().strokeBorder(TK.borderSubtle))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(TKPressStyle())
+            .accessibilityLabel("Account and settings")
+        }
+        .padding(.horizontal, 8)
+        .frame(minHeight: 52)
+        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
+        .tkShadow(.card)
+    }
+}
+
+extension View {
+    /// Pins the web's top bar over a page on a phone; the page scrolls under it, fading out at the top.
+    func tkTopBar() -> some View {
+        safeAreaInset(edge: .top, spacing: 0) {
+            TKTopBar()
+                .padding(.horizontal, TK.pagePad)
+                .padding(.top, 4)
+                .padding(.bottom, 10)
+                .background(LinearGradient(colors: [TK.page, TK.page, TK.page.opacity(0)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        }
+    }
+}
+
+extension View {
+    /// The top bar only where it applies (phones; iPad has its own sidebar shell).
+    @ViewBuilder func tkTopBar(if on: Bool) -> some View {
+        if on { tkTopBar() } else { self }
+    }
+}

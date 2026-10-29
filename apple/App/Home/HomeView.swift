@@ -136,32 +136,22 @@ struct NotificationsCard: View {
     let dismiss: () -> Void
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "bell.badge.fill")
-                .font(.geist(.title3))
+            TKIcon("bell", size: 20)
                 .foregroundStyle(Tone.of("peach").fg)
                 .frame(width: 40, height: 40)
-                .background(Tone.of("peach").bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Know when someone needs you").font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink)
+                .background(Tone.of("peach").bg, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Know when someone needs you").font(TK.Font.cardTitle).foregroundStyle(TK.ink)
                 Text("Get a notification for mentions, new assignments, and reminders. Nothing else.")
-                    .font(.geist(.footnote)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 10) {
-                    Button("Turn on", action: enable)
-                        .font(.geist(.footnote).weight(.semibold))
-                        .padding(.horizontal, 14)
-                        .frame(height: 32)
-                        .background(Theme.action, in: Capsule())
-                        .foregroundStyle(Theme.onAction)
-                    Button("Not now", action: dismiss)
-                        .font(.geist(.footnote).weight(.medium))
-                        .foregroundStyle(Theme.ink2)
+                    .font(TK.Font.bodySm).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    TKButton("Turn on", variant: .primary, size: .sm, action: enable)
+                    TKButton("Not now", variant: .subtle, size: .sm, action: dismiss)
                 }
-                .buttonStyle(.plain)
-                .padding(.top, 2)
+                .padding(.top, 6)
             }
             Spacer(minLength: 0)
         }
-        .padding(14)
-        .card()
+        .tkCard(padding: 14)
     }
 }

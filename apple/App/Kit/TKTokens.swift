@@ -59,6 +59,7 @@ enum TK {
     static let stateInfo = c(0xA9D0D4, 0x97C3C7)
     static let stateWarning = c(0xE2C680, 0xD9BE78)
     static let stateDanger = c(0xE8A38B, 0xE09A80)
+    static let stateNeutral = c(0xB4BCB6, 0x5E6662)
     static let dangerFill = c(0xCF7656, 0xE09A80)          // --state-danger as a button fill (destructive)
     static let data = [c(0xE3A58C, 0xDDA088), c(0xA9D0D4, 0x97C3C7), c(0xB4D18E, 0xA3C27E), c(0xE2C680, 0xD9BE78), c(0xE6B8C4, 0xD9A9B6), c(0xC9C3E3, 0xB4AED6)]
     static let keniYellow = Color(platform: PlatformColor(hex: 0xF8E77F))

@@ -110,7 +110,7 @@ struct TKButtonStyle: ButtonStyle {
 
 /// DS.IconButton: a square button with one icon (and an optional count badge).
 struct TKIconButton: View {
-    enum Variant { case secondary, subtle, primary, inverse, destructive }
+    enum Variant { case secondary, subtle, primary, inverse, destructive, keni }
     let icon: String
     let label: String
     var variant: Variant = .subtle
@@ -173,6 +173,7 @@ struct TKIconButton: View {
                 case .primary: return (p ? TK.accentPressed : TK.accent, TK.onAccent, .clear)
                 case .inverse: return (TK.inverse.opacity(p ? 0.85 : 1), TK.onAccent, .clear)
                 case .destructive: return (p ? TK.dangerSubtle : .clear, TK.danger, .clear)
+                case .keni: return (p ? TK.keniYellowPressed : TK.keniYellow, TK.inkFixed, TK.inkFixed.opacity(p ? 0.2 : 0.12))
                 }
             }()
             return configuration.label
@@ -301,5 +302,19 @@ struct TKTextArea: View {
                 Text("\(text.count)/\(maxLength)").font(TK.Font.meta).foregroundStyle(TK.ink3).monospacedDigit()
             }
         }
+    }
+}
+
+/// DS.Checkbox: a 16pt rounded square; checked is an ink fill with a white check.
+struct TKCheckbox: View {
+    let on: Bool
+    var body: some View {
+        RoundedRectangle(cornerRadius: TK.R.md, style: .continuous)
+            .fill(on ? TK.accent : TK.surface)
+            .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(on ? .clear : TK.borderStrong, lineWidth: 1.5))
+            .overlay { if on { TKIcon("check", size: 12, weight: 2.25).foregroundStyle(TK.onAccent) } }
+            .frame(width: 18, height: 18)
+            .animation(TK.Motion.fast, value: on)
+            .accessibilityHidden(true)
     }
 }

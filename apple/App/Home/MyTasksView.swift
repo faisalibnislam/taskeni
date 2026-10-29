@@ -11,6 +11,10 @@ struct MyTasksView: View {
     @AppStorage("myTasksBoard") private var boardFilter = ""
     @AppStorage("myTasksPriority") private var priorityFilter = ""
     @AppStorage("myTasksSort") private var sort = "due"
+    @State private var picking: Picking?
+
+    private enum Picking: String, Identifiable { case board, priority, sort; var id: String { rawValue } }
+    private static let sorts = [("due", "Due date"), ("priority", "Priority"), ("board", "Board")]
 
     private var h: HomeData? { state.home }
 
@@ -36,11 +40,11 @@ struct MyTasksView: View {
         let keep = Set(all.map(\.id))
         let pick: ([TaskSummary]) -> [TaskSummary] = { sorted($0.filter { keep.contains($0.id) }) }
         return [
-            ("Overdue", Theme.danger, pick(h.overdue)),
-            ("Today", Theme.warning, pick(h.dueToday)),
-            ("Next 7 days", Theme.info, pick(h.upcoming)),
-            ("Later", Theme.ink3, pick(h.later.filter { $0.dueDate != nil })),
-            ("No due date", Theme.ink3, pick(h.later.filter { $0.dueDate == nil })),
+            ("Overdue", TK.stateDanger, pick(h.overdue)),
+            ("Today", TK.highlight, pick(h.dueToday)),
+            ("Next 7 days", TK.stateInfo, pick(h.upcoming)),
+            ("Later", TK.stateNeutral, pick(h.later.filter { $0.dueDate != nil })),
+            ("No due date", TK.border, pick(h.later.filter { $0.dueDate == nil })),
         ].filter { !$0.2.isEmpty }
     }
 
@@ -49,21 +53,27 @@ struct MyTasksView: View {
             VStack(alignment: .leading, spacing: 12) {
                 header
                 if let error = state.homeError, h == nil {
-                    EmptyState(icon: "wifi.exclamationmark", title: "Couldn't load your work", message: error, actionTitle: "Try again") {
+                    TKEmptyState(icon: "cloud-off", title: "Couldn't load your work", message: error, actionTitle: "Try again") {
                         Task { await state.refreshHome() }
                     }
                 } else if h == nil {
-                    VStack(spacing: 0) { ForEach(0..<6, id: \.self) { _ in SkeletonRow().padding(.horizontal, 14) } }.webPanel()
+                    VStack(spacing: 14) {
+                        ForEach(0..<6, id: \.self) { _ in
+                            HStack(spacing: 10) { TKSkeleton(width: 16, height: 16, radius: 4); TKSkeleton(height: 10); TKSkeleton(width: 48, height: 10) }
+                        }
+                    }
+                    .tkCard()
                 } else if groups.isEmpty {
-                    EmptyState(icon: "checkmark.circle", title: boardFilter.isEmpty && priorityFilter.isEmpty ? "Nothing assigned to you" : "No tasks match",
+                    TKEmptyState(icon: "circle-check", title: boardFilter.isEmpty && priorityFilter.isEmpty ? "Nothing assigned to you" : "No tasks match",
                                message: boardFilter.isEmpty && priorityFilter.isEmpty ? "Tasks assigned to you show up here, overdue first." : "Try another board or priority.")
                         .frame(maxWidth: .infinity)
                 } else {
                     ForEach(groups, id: \.title) { g in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 6) {
-                                Text(g.title).font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink)
-                                Text("\(g.tasks.count)").font(.geist(size: 12, relativeTo: .caption).monospacedDigit()).foregroundStyle(Theme.ink3)
+                                Circle().fill(g.dot).frame(width: 7, height: 7).accessibilityHidden(true)
+                                Text(g.title).font(TK.Font.label).foregroundStyle(TK.ink)
+                                Text("\(g.tasks.count)").font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3)
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(.isHeader)
@@ -72,10 +82,10 @@ struct MyTasksView: View {
                                 ForEach(g.tasks) { t in
                                     MyTaskRow(task: t, today: state.today, dense: hSize == .regular) { state.toggleDone(t) }
                                         .taskActions(t, state: state)
-                                    if t.id != g.tasks.last?.id { Rectangle().fill(Web.borderSubtle).frame(height: 1) }
+                                    if t.id != g.tasks.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                                 }
                             }
-                            .webPanel()
+                            .tkCard(padding: 0)
                         }
                     }
                 }
@@ -85,74 +95,102 @@ struct MyTasksView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .background(Theme.background)
         .refreshable { await state.refreshHome() }
-        .navigationTitle("My tasks")
-        .inlineTitle()
+        .tkPage()
+        .tkTopBar(if: !router.usesSidebar)
+        .tkSheet(item: $picking, title: { p in p == .board ? "Board" : p == .priority ? "Priority" : "Sort by" }) { p in pickerList(p) }
         .task { if state.home == nil { await state.refreshHome() } }
     }
 
-    /// "ASSIGNED TO YOU ACROSS 11 BOARDS", the filters, and the counts.
+    /// The page title, "ASSIGNED TO YOU ACROSS 11 BOARDS", the filters, and the counts.
     private var header: some View {
         let boards = Set(all.map(\.boardId)).count
         return VStack(alignment: .leading, spacing: 10) {
-            WebChip(text: "Assigned to you across \(boards) \(boards == 1 ? "board" : "boards")", color: Theme.ink2)
+            if !router.usesSidebar {
+                Text("My tasks").font(TK.Font.titleLg).tracking(-1.3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
+            }
+            WebChip(text: "Assigned to you across \(boards) \(boards == 1 ? "board" : "boards")", color: TK.ink2)
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    Menu {
-                        Button { boardFilter = "" } label: { if boardFilter.isEmpty { Label("All boards", systemImage: "checkmark") } else { Text("All boards") } }
-                        ForEach(h?.boards ?? []) { b in
-                            Button { boardFilter = b.id } label: { if boardFilter == b.id { Label(b.name, systemImage: "checkmark") } else { Text(b.name) } }
-                        }
-                    } label: { filterLabel(h?.boards.first { $0.id == boardFilter }?.name ?? "All boards", width: 180) }
-                    .menuIndicator(.hidden)
-                    Menu {
-                        Button { priorityFilter = "" } label: { if priorityFilter.isEmpty { Label("Any priority", systemImage: "checkmark") } else { Text("Any priority") } }
-                        ForEach(Theme.priorities.filter { $0.value != "none" }, id: \.value) { p in
-                            Button { priorityFilter = p.value } label: { if priorityFilter == p.value { Label(p.label, systemImage: "checkmark") } else { Text(p.label) } }
-                        }
-                    } label: { filterLabel(Theme.priorities.first { $0.value == priorityFilter }?.label ?? "Any priority", width: 150) }
-                    .menuIndicator(.hidden)
-                    Menu {
-                        ForEach([("due", "Due date"), ("priority", "Priority"), ("board", "Board")], id: \.0) { o in
-                            Button { sort = o.0 } label: { if sort == o.0 { Label(o.1, systemImage: "checkmark") } else { Text(o.1) } }
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "arrow.up.arrow.down").font(.system(size: 11))
-                            Text("Sort: " + (["due": "Due date", "priority": "Priority", "board": "Board"][sort] ?? "Due date"))
-                        }
-                        .font(.geist(size: 13, weight: .medium, relativeTo: .footnote))
-                        .foregroundStyle(Theme.ink)
-                        .padding(.horizontal, 10)
-                        .frame(height: 30)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
-                    }
-                    .menuIndicator(.hidden)
+                    filterButton(h?.boards.first { $0.id == boardFilter }?.name ?? "All boards", icon: "columns-3") { picking = .board }
+                    filterButton(Theme.priorities.first { $0.value == priorityFilter }?.label ?? "Any priority", icon: "flag") { picking = .priority }
+                    filterButton("Sort: " + (Self.sorts.first { $0.0 == sort }?.1 ?? "Due date"), icon: "sliders-horizontal") { picking = .sort }
                 }
+                .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
             if let c = h?.counts {
                 Text("\(c.overdue + c.today + c.upcoming + c.later) open · \(c.assignedDone ?? c.doneToday) completed")
-                    .font(.geist(size: 12, relativeTo: .caption))
-                    .foregroundStyle(Theme.ink3)
+                    .font(TK.Font.meta)
+                    .foregroundStyle(TK.ink3)
             }
         }
     }
 
-    private func filterLabel(_ text: String, width: CGFloat) -> some View {
-        HStack {
-            Text(text).lineLimit(1)
-            Spacer(minLength: 4)
-            Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.ink3)
+    private func filterButton(_ text: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                TKIcon(icon, size: 13).foregroundStyle(TK.ink2)
+                Text(text).lineLimit(1).frame(maxWidth: 160, alignment: .leading).fixedSize(horizontal: true, vertical: false)
+                TKIcon("chevron-down", size: 12).foregroundStyle(TK.ink3)
+            }
+            .font(TK.Font.of(13, .medium, .footnote))
+            .padding(.horizontal, 10)
+            .frame(minHeight: 32)
         }
-        .font(.geist(size: 13, relativeTo: .footnote))
-        .foregroundStyle(Theme.ink)
-        .padding(.horizontal, 10)
-        .frame(width: width, height: 30)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
+        .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.lg))
+    }
+
+    @ViewBuilder private func pickerList(_ p: Picking) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                switch p {
+                case .board:
+                    PickRow(title: "All boards", checked: boardFilter.isEmpty) { boardFilter = "" }
+                    ForEach(h?.boards ?? []) { b in PickRow(title: b.name, checked: boardFilter == b.id) { boardFilter = b.id } }
+                case .priority:
+                    PickRow(title: "Any priority", checked: priorityFilter.isEmpty) { priorityFilter = "" }
+                    ForEach(Theme.priorities.filter { $0.value != "none" }, id: \.value) { pr in
+                        PickRow(title: pr.label, dot: TK.priority(pr.value).dot, checked: priorityFilter == pr.value) { priorityFilter = pr.value }
+                    }
+                case .sort:
+                    ForEach(Self.sorts, id: \.0) { o in PickRow(title: o.1, checked: sort == o.0) { sort = o.0 } }
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 20)
+        }
+        .frame(maxHeight: 460)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A choice in a picker sheet; picking it closes the sheet.
+private struct PickRow: View {
+    let title: String
+    var dot: Color? = nil
+    let checked: Bool
+    let pick: () -> Void
+    @Environment(\.tkDismiss) private var dismiss
+
+    var body: some View {
+        Button {
+            Haptics.select()
+            pick()
+            dismiss()
+        } label: {
+            HStack(spacing: 10) {
+                if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
+                Text(title).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                Spacer(minLength: 8)
+                if checked { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 46)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TKRowPressStyle())
+        .accessibilityAddTraits(checked ? .isSelected : [])
     }
 }
 
@@ -169,10 +207,9 @@ struct MyTaskRow: View {
         let tags = task.labelTags ?? task.labels.map { LabelTag(id: $0, name: $0, tone: "gray") }
         HStack(spacing: 10) {
             Button(action: onToggle) {
-                Image(systemName: task.done ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 15))
-                    .foregroundStyle(task.done ? Theme.success : Theme.ink3)
-                    .frame(width: 24, height: 24)
+                TKCheckbox(on: task.done)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(task.done ? "Mark not done" : "Mark done")
@@ -205,13 +242,13 @@ struct MyTaskRow: View {
     private var title: some View {
         HStack(spacing: 8) {
             if task.priority != "none" {
-                Circle().fill(Theme.priority(task.priority)).frame(width: 7, height: 7)
+                Circle().fill(TK.priority(task.priority).dot).frame(width: 7, height: 7)
                     .accessibilityLabel("\(task.priority.capitalized) priority")
             }
             Text(task.title)
-                .font(.geist(size: 13.5, relativeTo: .subheadline))
-                .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
-                .strikethrough(task.done, color: Theme.ink3)
+                .font(TK.Font.of(13.5, .regular, .subheadline))
+                .foregroundStyle(task.done ? TK.ink3 : TK.ink)
+                .strikethrough(task.done, color: TK.ink3)
                 .lineLimit(dense ? 1 : 2)
                 .multilineTextAlignment(.leading)
         }
@@ -219,8 +256,8 @@ struct MyTaskRow: View {
 
     private var trailing: some View {
         HStack(spacing: 8) {
-            if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: today, done: task.done) }
-            Text(task.key).font(.geist(size: 12, relativeTo: .caption).monospacedDigit()).foregroundStyle(Theme.ink3).fixedSize()
+            if let due = task.dueDate { TKDueBadge(due: due, today: today, done: task.done) }
+            Text(task.key).font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3).fixedSize()
             if let first = task.assignees.first { Avatar(name: first, size: 22) }
         }
     }

@@ -20,13 +20,13 @@ struct WebHomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let error = state.homeError, h == nil {
-                    EmptyState(icon: "wifi.exclamationmark", title: "Couldn't load your work", message: error, actionTitle: "Try again") {
+                    TKEmptyState(icon: "cloud-off", title: "Couldn't load your work", message: error, actionTitle: "Try again") {
                         Task { await state.refreshHome() }
                     }
                 } else {
                     if !state.isOnline {
-                        Label("Offline. Showing what was last loaded.", systemImage: "wifi.slash")
-                            .font(.geist(.footnote)).foregroundStyle(Theme.ink2)
+                        HStack(spacing: 6) { TKIcon("cloud-off", size: 14); Text("Offline. Showing what was last loaded.") }
+                            .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
                     }
                     if notifStatus == .notDetermined && !notifCardDismissed && h != nil {
                         NotificationsCard {
@@ -54,30 +54,9 @@ struct WebHomeView: View {
             .padding(.bottom, 20)
         }
         .scrollIndicators(.hidden)
-        .background(Theme.background)
         .refreshable { await state.refreshAll() }
-        .toolbar(router.usesSidebar ? .hidden : .automatic, for: .navigationBar)
-        .navigationTitle("Home")
-        .inlineTitle()
-        .toolbar {
-            if !router.usesSidebar {
-                ToolbarItem(placement: .trailingBar) {
-                    Button { router.showAssistant = true } label: { KeniMark(size: Platform.toolbarTileSize) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Ask Keni AI")
-                }
-                .sharedBackgroundVisibility(.hidden)
-                ToolbarItem(placement: .trailingBar) {
-                    Button { router.showSettings = true } label: {
-                        Avatar(name: h?.me.name ?? state.linkInfo?.userName ?? "You", color: h?.me.color ?? "peach", image: h?.me.avatar, size: 36)
-                            .overlay(Circle().strokeBorder(Theme.line, lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Account and settings")
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
-        }
+        .tkPage()
+        .tkTopBar(if: !router.usesSidebar)
         .sheet(isPresented: Binding(get: { router.showSettings }, set: { router.showSettings = $0 })) {
             NavigationStack { SettingsView(state: state, isSheet: true) }
         }
@@ -147,7 +126,7 @@ private struct GlanceCard: View {
             .redacted(reason: state.home == nil ? .placeholder : [])
 
             VStack(spacing: 6) {
-                stat("Overdue", icon: "exclamationmark.triangle", value: c?.overdue)
+                stat("Overdue", icon: "triangle-alert", value: c?.overdue)
                 stat("Due in 7 days", icon: "calendar", value: c.map { $0.today + $0.upcoming })
             }
         }
@@ -161,7 +140,7 @@ private struct GlanceCard: View {
         Button { router.openMyTasks() } label: {
             HStack(spacing: 10) {
                 HStack(spacing: 8) {
-                    Image(systemName: icon).font(.system(size: 12))
+                    TKIcon(icon, size: 13)
                     WebChip(text: label)
                 }
                 Spacer(minLength: 4)
@@ -257,13 +236,13 @@ private struct YourTasksCard: View {
                 WebSectionTitle(text: "Your tasks").lineLimit(1).layoutPriority(-1)
                 Spacer(minLength: 4)
                 HStack(spacing: 2) {
-                    viewButton("focus", "Cards", icon: "square.grid.2x2")
-                    viewButton("list", "List", icon: "list.bullet")
+                    viewButton("focus", "Cards", icon: "layout-grid")
+                    viewButton("list", "List", icon: "list")
                 }
                 .padding(2)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 Button { router.openMyTasks() } label: {
-                    HStack(spacing: 4) { Text("See all"); Image(systemName: "arrow.right").font(.system(size: 11, weight: .medium)) }
+                    HStack(spacing: 4) { Text("See all"); TKIcon("arrow-right", size: 13) }
                 }
                 .buttonStyle(WebButtonStyle(kind: .subtle, height: 30))
             }
@@ -278,7 +257,7 @@ private struct YourTasksCard: View {
                 ForEach(0..<3, id: \.self) { _ in SkeletonRow() }
                     .padding(.bottom, 16)
             } else if tasks.isEmpty {
-                EmptyState(icon: "calendar", title: emptyTitle, message: emptyBody)
+                TKEmptyState(icon: "calendar", title: emptyTitle, message: emptyBody)
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, 16)
             } else if view == "list" {
@@ -318,7 +297,7 @@ private struct YourTasksCard: View {
         let on = view == key
         return Button { withAnimation(.snappy(duration: 0.2)) { view = key } } label: {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 11))
+                TKIcon(icon, size: 13)
                 WebChip(text: label, color: on ? Theme.ink : Theme.ink2)
             }
             .foregroundStyle(on ? Theme.ink : Theme.ink2)
@@ -353,8 +332,8 @@ private struct YourTasksCard: View {
                         WebChip(text: look.chip, fill: Web.pastelWell, color: Web.onPastel)
                         Spacer()
                         WebChip(text: "\(i + 1) of \(tasks.count)", color: Web.onPastel).padding(.trailing, 4)
-                        step("chevron.left", label: "Previous task", enabled: i > 0) { index = i - 1 }
-                        step("chevron.right", label: "Next task", enabled: i < tasks.count - 1) { index = i + 1 }
+                        step("chevron-left", label: "Previous task", enabled: i > 0) { index = i - 1 }
+                        step("chevron-right", label: "Next task", enabled: i < tasks.count - 1) { index = i + 1 }
                     }
                     Spacer(minLength: 8)
                     Button { router.openTask(cur.key) } label: {
@@ -376,7 +355,7 @@ private struct YourTasksCard: View {
                     HStack(spacing: 8) {
                         Button { state.toggleDone(cur) } label: {
                             HStack(spacing: 8) {
-                                Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold))
+                                TKIcon("check", size: 14)
                                 Text("Mark done").textCase(.uppercase)
                             }
                             .font(.geist(size: 12, weight: .medium, relativeTo: .caption))
@@ -435,7 +414,7 @@ private struct YourTasksCard: View {
 
     private func step(_ icon: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button { withAnimation(.snappy) { action() } } label: {
-            Image(systemName: icon).font(.system(size: 13, weight: .medium))
+            TKIcon(icon, size: 15)
                 .foregroundStyle(Web.onPastel)
                 .frame(width: 28, height: 28)
                 .background(Web.pastelWell, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -485,7 +464,7 @@ private struct Ticket: View {
             .buttonStyle(.plain)
             HStack(spacing: 6) {
                 Button { state.toggleDone(task) } label: {
-                    Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold))
+                    TKIcon("check", size: 13)
                         .foregroundStyle(Theme.ink)
                         .frame(width: 26, height: 26)
                         .background(Theme.card, in: RoundedRectangle(cornerRadius: 6, style: .continuous))

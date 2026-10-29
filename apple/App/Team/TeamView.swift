@@ -24,6 +24,7 @@ struct TeamView: View {
             .frame(maxWidth: .infinity)
         }
         .tkPage()
+        .tkTopBar(if: !router.usesSidebar)
         .refreshable { await store.load() }
         .task(id: AccountStore.shared.wsId) { await store.load(force: false) }
         .tkSheet(isPresented: $pickingBoards, title: "Boards") {
