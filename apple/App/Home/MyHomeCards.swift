@@ -142,17 +142,23 @@ extension HomeTaskRow where Right == EmptyView {
     }
 }
 
-/// The cards' lists scroll inside them (max 330pt), as on the web.
+/// The cards' lists scroll inside them (max 330pt) on iPad, as on the web; on a phone they lay out
+/// in full so a swipe always moves the page.
 private struct CardList<Content: View>: View {
     var maxHeight: CGFloat = 330
     @ViewBuilder let content: () -> Content
+    @Environment(\.horizontalSizeClass) private var hSize
     var body: some View {
-        ScrollView {
+        if hSize == .regular {
+            ScrollView {
+                VStack(spacing: 6) { content() }
+            }
+            .scrollIndicators(.hidden)
+            .frame(maxHeight: maxHeight)
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
             VStack(spacing: 6) { content() }
         }
-        .scrollIndicators(.hidden)
-        .frame(maxHeight: maxHeight)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -271,7 +277,7 @@ private struct NewForMeCard: View {
                      state.markRead(ids)
                  })) {
             CardList {
-                ForEach(d.fresh) { n in
+                ForEach(d.fresh.prefix(12)) { n in
                     Button {
                         read.insert(n.id)
                         if !isRead(n) { state.markRead([n.id]) }
@@ -363,7 +369,7 @@ private struct DoneLatelyCard: View {
             }
             .padding(.bottom, 14)
             CardList(maxHeight: 220) {
-                ForEach(d.done.tasks) { t in HomeTaskRow(t: t, detail: "\(t.board) · done \(RelTime.text(t.completedAt ?? 0))") }
+                ForEach(d.done.tasks.prefix(12)) { t in HomeTaskRow(t: t, detail: "\(t.board) · done \(RelTime.text(t.completedAt ?? 0))") }
                 if n == 0 { EmptyLine(text: "Nothing finished in the last 7 days yet.") }
             }
         }
