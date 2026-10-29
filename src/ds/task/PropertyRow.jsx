@@ -2,10 +2,10 @@ import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
 
 /** One label/value row in a task detail pane. Value slot holds any control. */
-export function PropertyRow({ icon, label, children, onClick, interactive = true, style = {} }) {
+export function PropertyRow({ icon, label, children, onClick, interactive = true, style = {}, ...rest }) {
   const [hover, setHover] = React.useState(false);
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, minHeight: 34, ...style }}>
+    <div {...rest} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, minHeight: 34, ...style }}>
       <div style={{
         display: 'flex', alignItems: 'center', gap: 7, width: 116, flex: '0 0 auto', paddingTop: 7,
         color: 'var(--text-tertiary)', font: 'var(--type-label)',

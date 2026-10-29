@@ -1,13 +1,19 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { TaskExtras, TaskMarkdown, CommentComposer, PinTag } from '../features';
+import { TaskExtras, TaskMarkdown, CommentComposer, PinTag, TaskFocus } from '../features';
 
 export default function TaskOpen({ v }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label={v.task?.title ? "Task: " + v.task?.title : "Task"} style={{ position: "fixed", inset: "0", zIndex: "var(--z-drawer)", display: "flex", alignItems: "center", justifyContent: "center", padding: "28px" }}>
-        <div className="tk-anim-scrim" onClick={v.task?.onClose} style={{ position: "absolute", inset: "0", background: "rgba(20, 20, 14, .32)", backdropFilter: "blur(2px)", WebkitBackdropFilter: "blur(2px)" }} />
-        <div className="tk-anim-sheet" style={{ position: "relative", width: "min(860px, 100%)", height: "min(88vh, 920px)", boxShadow: "0 30px 80px rgba(10, 10, 6, .28)", borderRadius: "8px" }}>
+    <div role="dialog" aria-modal={v.task?.docked ? undefined : "true"} aria-label={v.task?.title ? "Task: " + v.task?.title : "Task"} style={v.task?.docked
+      // Docked beside a list (Inbox, My tasks, Activities), under the top bar: no scrim, the list stays usable.
+      ? { position: "fixed", top: "76px", right: "var(--pad-page-x)", bottom: "16px", width: "min(640px, 46vw)", zIndex: "var(--z-drawer)", display: "flex" }
+      : { position: "fixed", inset: "0", zIndex: "var(--z-drawer)", display: "flex", alignItems: "center", justifyContent: "center", padding: "28px" }}>
+        <TaskFocus v={v} />
+        {v.task?.docked ? null : <div className="tk-anim-scrim" onClick={v.task?.onClose} style={{ position: "absolute", inset: "0", background: "var(--surface-scrim)" }} />}
+        <div className="tk-anim-sheet" style={v.task?.docked
+          ? { position: "relative", width: "100%", height: "100%", boxShadow: "0 18px 50px rgba(10, 10, 6, .18)", borderRadius: "8px" }
+          : { position: "relative", width: "min(860px, 100%)", height: "min(88vh, 920px)", boxShadow: "var(--shadow-dialog)", borderRadius: "8px" }}>
           <DS.Drawer open={v.task?.open} subtitle={v.task?.crumb} width={v.task?.width} actions={v.task?.headerActions} onClose={v.task?.onClose} inline={true}>
             {v.task?.missing ? (
               <div style={{ padding: "30px 0" }}>
@@ -54,7 +60,7 @@ export default function TaskOpen({ v }) {
                   </div>
                 ) : null}
                 <div style={{ display: "grid", gap: "2px", gridTemplateColumns: "minmax(0, 1fr)" }}>
-                  <DS.PropertyRow icon="users" label="Assignees">
+                  <DS.PropertyRow icon="users" label="Assignees" id="tf-assignees">
                     <DS.Popover width="264px" align="start" title="Assignees" trigger={v.task?.assigneeTrigger}>
                       <div data-cut-lines="" style={{ display: "flex", flexDirection: "column", gap: "1px", maxHeight: "232px", overflowY: "auto", margin: "-4px" }} className={"tkscroll"}>
                         {(v.task?.assigneeRows || []).map((p, i0) => (
@@ -88,33 +94,12 @@ export default function TaskOpen({ v }) {
                   </DS.PropertyRow>
                   <DS.PropertyRow icon="calendar" label="Start date">
                     <DS.Popover width="300px" align="start" trigger={v.task?.startTrigger}>
-                      <div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-                          <DS.IconButton icon="chevron-left" label="Previous month" variant="subtle" size="sm" onClick={v.task?.onStartPrev} />
-                          <span style={{ flex: "1", textAlign: "center", font: "var(--type-label)", color: "var(--text-secondary)" }}>
-                            {v.task?.startMonthLabel}
-                          </span>
-                          <DS.IconButton icon="chevron-right" label="Next month" variant="subtle" size="sm" onClick={v.task?.onStartNext} />
-                        </div>
-                        <DS.DatePicker year={v.task?.startYear} month={v.task?.startMonth} selected={v.task?.startSelected} today={v.task?.startToday} onSelect={v.task?.onStartPick} onClear={v.task?.onStartClear} />
-                      </div>
+                      <DS.DatePicker value={v.task?.startISO} today={v.task?.todayISO} shortcuts={false} emptyLabel="No start date" onSelect={v.task?.onStartPick} onClear={v.task?.onStartClear} />
                     </DS.Popover>
                   </DS.PropertyRow>
-                  <DS.PropertyRow icon="calendar-days" label="Due date">
-                    <DS.Popover width="470px" align="start" trigger={v.task?.dueTrigger}>
-                      <div style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
-                        <div style={{ flex: "1", minWidth: "0" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-                            <DS.IconButton icon="chevron-left" label="Previous month" variant="subtle" size="sm" onClick={v.task?.onDuePrev} />
-                            <span style={{ flex: "1", textAlign: "center", font: "var(--type-label)", color: "var(--text-secondary)" }}>
-                              {v.task?.dueMonthLabel}
-                            </span>
-                            <DS.IconButton icon="chevron-right" label="Next month" variant="subtle" size="sm" onClick={v.task?.onDueNext} />
-                          </div>
-                          <DS.DatePicker year={v.task?.dueYear} month={v.task?.dueMonth} selected={v.task?.dueSelected} today={v.task?.dueToday} shortcuts={true} onSelect={v.task?.onDuePick} onClear={v.task?.onDueClear} />
-                        </div>
-                        <DS.TimePicker value={v.task?.dueTimeLabel} onSelect={v.task?.onDueTime} />
-                      </div>
+                  <DS.PropertyRow icon="calendar-days" label="Due date" id="tf-due">
+                    <DS.Popover width="440px" align="start" trigger={v.task?.dueTrigger}>
+                      <DS.DatePicker value={v.task?.dueISO} today={v.task?.todayISO} time={v.task?.dueTimeLabel} onTime={v.task?.onDueTime} emptyLabel="No due date" onSelect={v.task?.onDuePick} onClear={v.task?.onDueClear} />
                     </DS.Popover>
                   </DS.PropertyRow>
                   <DS.PropertyRow icon="repeat" label="Repeats">
@@ -485,7 +470,7 @@ export default function TaskOpen({ v }) {
                   <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                     {(v.task?.activity || []).map((a, i0) => (
                       <Fragment key={a != null && typeof a === 'object' && (a.id ?? a.key) != null ? String(a.id ?? a.key) + ':' + i0 : i0}>
-                        <div style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
+                        <div id={'a-' + a.id} style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
                           <DS.Avatar name={a.name} src={a.src} color={a.color} size="sm" />
                           <span style={{ flex: "1", minWidth: "0", font: "var(--type-body-sm)", color: "var(--text-secondary)", textWrap: "pretty" }}>
                             <strong style={{ font: "var(--weight-medium) var(--text-sm)/1.5 var(--font-core)", color: "var(--text-primary)" }}>

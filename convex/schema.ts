@@ -445,10 +445,28 @@ export default defineSchema({
     text: v.string(),
     at: v.number(),
     read: v.boolean(),
+    // The Inbox: archived rows leave Activity (a new update on the task comes in unarchived);
+    // bookmarked rows also show under Bookmarks.
+    archived: v.optional(v.boolean()),
+    bookmarked: v.optional(v.boolean()),
   })
     .index("by_cid", ["cid"])
     .index("by_user", ["userId"])
     .index("by_task", ["taskId"]),
+
+  /* "Remind me" on an Inbox card: at `at`, a reminder notification for the task lands in the
+     person's inbox (and push). One pending reminder per person per task. */
+  inboxReminders: defineTable({
+    userId: v.string(),
+    wsId: v.string(),
+    taskId: v.string(),
+    at: v.number(),
+    jobId: v.optional(v.id("_scheduled_functions")),
+  })
+    .index("by_user", ["userId", "at"])
+    .index("by_user_and_task", ["userId", "taskId"])
+    .index("by_task", ["taskId"])
+    .index("by_ws", ["wsId"]),
 
   /* ───────── platform: tokens, integrations, automations ───────── */
 

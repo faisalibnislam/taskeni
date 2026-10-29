@@ -14,6 +14,8 @@ export { SyncStatus } from './SyncStatus';
 export { HomeExtras, PeopleLoad, TeamBreakdown, CatchUpButton, TeamInsights, DeepDive, TeamSignals } from './home/HomeExtras';
 export { MyHome } from './home/MyHome';
 export { ActivityPage } from './activity/ActivityPage';
+export { InboxPage } from './inbox/InboxPage';
+export { TaskFocus } from './task/TaskFocus';
 export { Workload } from './people/Workload';
 export { ServerSearch, SmartResults } from './people/ServerSearch';
 export { Reports } from './reports/Reports';

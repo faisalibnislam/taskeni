@@ -22,6 +22,7 @@ import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { BANDS, PERIODS, bandReason } from '@/shared/team';
 import { HEALTH, TaskListDialog, healthOf } from './HomeExtras';
+import { focusFor } from '../inbox/InboxPage';
 import { BAND_LOOK, card, fmtMin, h2, meta } from '../team/TeamPage';
 
 const DAY = 86400e3;
@@ -126,8 +127,8 @@ function mine(app) {
   const follow = [];
   for (const t of all) {
     if (isMine(t) || !(t.followers || []).includes(me)) continue;
-    for (const a of t.activity || []) if (a.userId !== me && a.at >= since14) follow.push({ id: a.id, who: a.userId, text: a.text, at: a.at, t });
-    for (const c of t.comments || []) if (c.authorId !== me && c.createdAt >= since14) follow.push({ id: c.id, who: c.authorId, text: 'commented on', at: c.createdAt, t });
+    for (const a of t.activity || []) if (a.userId !== me && a.at >= since14) follow.push({ id: a.id, focus: 'a-' + a.id, who: a.userId, text: a.text, at: a.at, t });
+    for (const c of t.comments || []) if (c.authorId !== me && c.createdAt >= since14) follow.push({ id: c.id, focus: 'c-' + c.id, who: c.authorId, text: 'commented on', at: c.createdAt, t });
   }
   follow.sort((a, b) => b.at - a.at);
 
@@ -213,11 +214,11 @@ function NewForMe({ app, d }) {
           return (
             <div key={n.id} data-ctx={'task:' + t.id} style={rowBox}>
               {who ? <DS.Avatar name={who.name} src={who.avatar || null} color={who.color} size="sm" /> : <DS.Icon name="bell" size={16} />}
-              <button type="button" onClick={() => { n.read = true; app.touch(); app.openTask(t); }} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
+              <button type="button" onClick={() => { n.read = true; app.touch(); app.openTask(t, focusFor(t, n)); }} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
                 <span style={{ font: (n.read ? 'var(--weight-regular)' : 'var(--weight-medium)') + ' var(--text-sm)/1.3 var(--font-core)', ...ellipsis }}>{(who ? who.name.split(' ')[0] + ' ' : '') + n.text + ' “' + t.title + '”'}</span>
                 <span style={{ ...meta, ...ellipsis }}>{NEW_KINDS[n.kind]} · {(S.boards[t.boardId] || {}).name} · {T.relTime(n.at, app.nowMs())}</span>
               </button>
-              {!n.read ? <span aria-label="Unread" style={{ flex: '0 0 auto', width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-primary)' }} /> : null}
+              {!n.read ? <span aria-label="Unread" style={{ flex: '0 0 auto', width: 8, height: 8, borderRadius: '50%', background: 'var(--text-danger)' }} /> : null}
             </div>
           );
         })}
@@ -411,7 +412,7 @@ function Following({ app, d }) {
           return (
             <div key={x.id + x.t.id} data-ctx={'task:' + x.t.id} style={rowBox}>
               {who ? <DS.Avatar name={who.name} src={who.avatar || null} color={who.color} size="sm" /> : null}
-              <button type="button" onClick={() => app.openTask(x.t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
+              <button type="button" onClick={() => app.openTask(x.t, x.focus)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
                 <span style={{ font: 'var(--type-body-sm)', ...ellipsis }}><span style={{ fontWeight: 500 }}>{who ? who.name.split(' ')[0] : 'Someone'}</span> {x.text}</span>
                 <span style={{ ...meta, ...ellipsis }}>{x.t.title} · {T.relTime(x.at, app.nowMs())}</span>
               </button>

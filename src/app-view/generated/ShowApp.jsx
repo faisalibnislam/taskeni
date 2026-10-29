@@ -102,9 +102,6 @@ export default function ShowApp({ v }) {
             <DS.Button iconLeft="plus" size="md" variant="secondary" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
               Add a task
             </DS.Button>
-            <span style={{ display: "inline-flex", "--accent-primary": "var(--text-danger)" }}>
-              <DS.IconButton icon="bell" size="lg" label="Notifications" variant="secondary" badge={v.app?.unread} onClick={v.app?.onInbox} {...v.app?.darkBtn} />
-            </span>
             {v.app?.showSidebar ? (
             <DS.Popover align="end" side="bottom" width="250px" open={v.app?.profileOpen} onOpenChange={v.app?.onProfileOpen} trigger={v.app?.profileTrigger}>
               <div style={{ display: "flex", flexDirection: "column", gap: "1px", margin: "-4px" }}>

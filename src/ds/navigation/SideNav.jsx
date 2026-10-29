@@ -11,7 +11,8 @@ import { BoardIcon } from '../icon/BoardIcon.jsx';
  * while the section is hovered or focused), a `hint` for when it has no items, and a `ctx`
  * (right-click menu key) for its header.
  *
- * Items: { id, label, icon | board ({ id, icon, color }: the board's colour tile), count, ctx,
+ * Items: { id, label, icon | board ({ id, icon, color }: the board's colour tile), count, alert (count in
+ * white on red, for unread), ctx,
  * star ({ on, onToggle, label }: a star shown on hover), dragId + draggable }.
  *
  * Drag and drop (pointer, not in the collapsed rail): an item with `draggable` can be dropped in
@@ -87,8 +88,9 @@ function NavRow({ item, sectionId, active, collapsed, onSelect, onPress, draggin
         {!collapsed && item.count != null ? (
           <span style={{
             minWidth: 20, padding: '1px 6px', borderRadius: 'var(--radius-pill)', textAlign: 'center',
-            background: on ? 'color-mix(in srgb, var(--text-inverse) 16%, transparent)' : 'var(--surface-muted)',
-            color: on ? 'var(--text-inverse)' : 'var(--text-tertiary)',
+            // Unread: white on the deep terracotta red in both themes (6.4:1).
+            background: item.alert ? '#A23F28' : on ? 'color-mix(in srgb, var(--text-inverse) 16%, transparent)' : 'var(--surface-muted)',
+            color: item.alert ? '#FFFFFF' : on ? 'var(--text-inverse)' : 'var(--text-tertiary)',
             font: 'var(--weight-medium) var(--text-2xs)/18px var(--font-core)',
             visibility: showStar ? 'hidden' : 'visible',
           }}>{item.count}</span>

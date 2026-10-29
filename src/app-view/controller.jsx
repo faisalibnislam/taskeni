@@ -11,9 +11,12 @@
  */
 import React from 'react';
 import { DS } from '@/ds';
+import { myNotifications } from './features/inbox/InboxPage';
 import * as Store from './store';
 // The Team overview's tabs (/team/today …); anything else after /team/ is a person's 1:1 page.
 const TEAM_TABS = ['people', 'today', 'boards', 'insights'];
+// Lists that keep working beside an open task: it docks to the right instead of covering them.
+const DOCK_ROUTES = ['inbox', 'my', 'activity'];
 import { buildState, diffState, applyOps, reconcile, clone } from './sync';
 import View from './generated/View';
 import { GlobalLayer } from './features';
@@ -62,7 +65,7 @@ export default class TaskeniApp extends React.Component {
       route: this.parseHash(),
       dialog: null,
       searchOpen: false,
-      ui: Object.assign({}, s.ui, { openTaskId: null, previewTask: null, previewId: null, previewText: null, recOpen: false, editingTitle: false, taskTab: 'overview', editingComment: null, editingItem: null, editingCl: null, calExpanded: null, dueY: null, dueM: null, stY: null, stM: null }),
+      ui: Object.assign({}, s.ui, { openTaskId: null, taskFocus: null, previewTask: null, previewId: null, previewText: null, recOpen: false, editingTitle: false, taskTab: 'overview', editingComment: null, editingItem: null, editingCl: null, calExpanded: null, dueY: null, dueM: null, stY: null, stM: null }),
     }));
     this._resize = () => this.setState({ w: window.innerWidth });
     this._key = (e) => this.hotkeys(e);
@@ -110,6 +113,8 @@ export default class TaskeniApp extends React.Component {
     }
     const path = location.pathname.replace(/^\/+/, '');
     if (!path && s.prefs && s.prefs.startPage && s.prefs.startPage !== 'home') history.replaceState(null, '', '/' + s.prefs.startPage);
+    // A shared comment link (/b/…/t/…#c-<id>): remember the comment before routing drops the hash.
+    if (/^#c-/.test(location.hash)) this.setUI({ taskFocus: location.hash.slice(1) });
     this.setState({ ready: true, rev: 1, route: this.parseHash() });
   }
   /* Escape backs out one layer at a time: drag → search results → dialog → file preview → open task.
@@ -664,7 +669,10 @@ export default class TaskeniApp extends React.Component {
     if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
     this.pushToast({ title: 'Link copied', description: 'Anyone opening it still needs access to this board.' });
   }
-  openTask(t) {
+  /* Opens a task. `focus` scrolls it to what you came for and flashes it (AppEffects): a comment
+     ('c-<id>'), an activity entry ('a-<id>', on the Activity tab), or a field ('tf-assignees', 'tf-due'). */
+  openTask(t, focus) {
+    if (focus) this.setUI({ taskFocus: focus, taskTab: /^a-/.test(focus) ? 'activity' : 'overview' });
     if (this.state.route.name === 'board' && this.state.route.boardId === t.boardId) { this.go('/b/' + t.boardId + '/t/' + t.id); return; }
     this.setUI({ openTaskId: t.id });
   }
@@ -1560,7 +1568,25 @@ export default class TaskeniApp extends React.Component {
     this.logAct(t, 'added a checklist');
     this.touch();
   }
+  /** On a wide screen, Inbox, My tasks and Activities open a task beside the list (TaskOpen, docked). */
+  taskDocks() {
+    return DOCK_ROUTES.includes(this.state.route.name) && this.state.w >= 1180;
+  }
+  /** Unread in the Inbox: the same rows it shows (my kinds, on tasks I can see, not archived). */
+  inboxUnread() {
+    return myNotifications(this).filter((n) => !n.read && !n.archived).length;
+  }
   /* ───────── comments ───────── */
+  /** Adds or removes my reaction (like, agree, great, seen) on a comment. */
+  toggleReaction(c, key) {
+    const me = this.S.session.userId;
+    const r2 = Object.assign({}, c.reactions || {});
+    const list = (r2[key] || []).filter((id) => id !== me);
+    if (!((c.reactions || {})[key] || []).includes(me)) list.push(me);
+    r2[key] = list;
+    c.reactions = r2;
+    this.touch();
+  }
   mentionsIn(body) {
     const names = Object.values(this.S.users).map((u) => ({ u, first: u.name.split(' ')[0] }));
     return names.filter((n) => new RegExp('@' + n.first + '\\b', 'i').test(body)).map((n) => n.u);
@@ -1568,6 +1594,11 @@ export default class TaskeniApp extends React.Component {
   postComment(t) {
     const body = (this.state.ui.newComment || '').trim();
     if (!body) return;
+    this.addComment(t, body);
+    this.setUI({ newComment: '' });
+  }
+  /** Posts a comment as me: follows the task, notifies the people mentioned and the followers. */
+  addComment(t, body) {
     const meId = this.S.session.userId;
     t.comments = (t.comments || []).concat([{ id: this.T.uid('c'), authorId: meId, body, createdAt: Date.now(), editedAt: null }]);
     if ((t.followers || []).indexOf(meId) < 0) t.followers = (t.followers || []).concat([meId]);
@@ -1575,7 +1606,6 @@ export default class TaskeniApp extends React.Component {
     mentioned.forEach((u) => { if (u.id !== meId) this.notify(u.id, 'mention', t, 'mentioned you on'); });
     (t.followers || []).forEach((id) => { if (id !== meId && !mentioned.some((m) => m.id === id)) this.notify(id, 'comment', t, 'commented on'); });
     t.updatedAt = Date.now();
-    this.setUI({ newComment: '' });
     this.touch();
     this.pushToast({ tone: 'success', title: 'Comment posted', description: mentioned.length ? 'Notified ' + mentioned.map((m) => m.name.split(' ')[0]).join(', ') : undefined });
   }
@@ -1822,7 +1852,7 @@ export default class TaskeniApp extends React.Component {
     const todayD = T.fromISO(S.demoDate);
 
     return Object.assign(base, {
-      crumb: this.taskCrumb(t, [b.name + ' · ' + (list ? list.name : 'No list') + ' · ', this.keyCopy(t)]),
+      crumb: this.taskCrumb(t, [this.crumbLink('b', b.name, 'Open ' + b.name, () => this.showOnBoard(t), b), ' · ', list ? this.crumbLink('l', list.name, 'Open ' + b.name + ' at ' + list.name, () => this.showOnBoard(t, list.id)) : 'No list', ' · ', this.keyCopy(t)]),
       title: t.title,
       editingTitle: !!ui.editingTitle, showTitle: !ui.editingTitle,
       onEditTitle: () => this.setUI({ editingTitle: true, titleDraft: t.title }),
@@ -1886,8 +1916,9 @@ export default class TaskeniApp extends React.Component {
       startToday: todayD.getFullYear() === stY && todayD.getMonth() === stM ? todayD.getDate() : null,
       onStartPrev: () => { const m = stM - 1; this.setUI({ stY: m < 0 ? stY - 1 : stY, stM: (m + 12) % 12 }); },
       onStartNext: () => { const m = stM + 1; this.setUI({ stY: m > 11 ? stY + 1 : stY, stM: m % 12 }); },
+      startISO: t.startDate || null, todayISO: S.demoDate,
       onStartPick: (day) => {
-        const iso = stY + '-' + String(stM + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        const iso = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : stY + '-' + String(stM + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
         if (t.dueDate && iso > t.dueDate) { this.pushToast({ tone: 'error', title: 'Start date is after the due date', description: 'Pick a start date on or before ' + T.fmtLong(t.dueDate) + '.' }); return; }
         this.patchTask(t.id, { startDate: iso }, 'set the start date to ' + T.fmtLong(iso));
       },
@@ -1903,6 +1934,7 @@ export default class TaskeniApp extends React.Component {
       dueSelected: inMonth(t.dueDate, dueY, dueM) ? T.fromISO(t.dueDate).getDate() : null,
       dueToday: todayD.getFullYear() === dueY && todayD.getMonth() === dueM ? todayD.getDate() : null,
       dueTimeLabel: t.dueTime ? T.fmtTime(t.dueTime) : '',
+      dueISO: t.dueDate || null,
       onDuePrev: () => { const m = dueM - 1; this.setUI({ dueY: m < 0 ? dueY - 1 : dueY, dueM: (m + 12) % 12 }); },
       onDueNext: () => { const m = dueM + 1; this.setUI({ dueY: m > 11 ? dueY + 1 : dueY, dueM: m % 12 }); },
       onDuePick: (day) => {
@@ -1914,6 +1946,7 @@ export default class TaskeniApp extends React.Component {
       },
       onDueClear: () => this.patchTask(t.id, { dueDate: null, dueTime: null }, 'removed the due date'),
       onDueTime: (label) => {
+        if (!label) { if (t.dueTime) this.patchTask(t.id, { dueTime: null }, 'removed the due time'); return; }
         const m = /^(\d+):(\d+)\s*(AM|PM)$/i.exec(label);
         if (!m) return;
         let h = parseInt(m[1], 10) % 12;
@@ -2058,7 +2091,7 @@ export default class TaskeniApp extends React.Component {
           time: T.relTime(c.createdAt, this.nowMs()), edited: !!c.editedAt,
           mentions: this.mentionsIn(c.body).map((m) => '@' + m.name.split(' ')[0]),
           mine: c.authorId === S.session.userId,
-          reactions: [['agree', 'check', 'Agree'], ['great', 'star', 'Great'], ['seen', 'eye', 'Seen']].map((rx) => {
+          reactions: [['like', 'thumbs-up', 'Like'], ['agree', 'check', 'Agree'], ['great', 'star', 'Great'], ['seen', 'eye', 'Seen']].map((rx) => {
             const who = ((c.reactions || {})[rx[0]] || []).filter((id) => S.users[id]);
             const on = who.indexOf(S.session.userId) >= 0;
             return {
@@ -2101,6 +2134,29 @@ export default class TaskeniApp extends React.Component {
   }
 
   // A subtask's header leads with a chip back to its parent, so you can step up without closing.
+  /** A link in the task header's breadcrumb (the board, or its list). */
+  crumbLink(key, label, title, onClick, board) {
+    return this.el('button', {
+      key, type: 'button', title, onClick, className: 'tkcrumb',
+      style: { display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: 220, padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit', verticalAlign: 'bottom' },
+    }, [
+      board ? this.el('BoardIcon', { key: 'i', board, size: 'xs' }) : null,
+      this.el('span', { key: 't', style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
+    ]);
+  }
+  /** Opens the task's board with the task still open over it, its card (or its list) scrolled into view and outlined. */
+  showOnBoard(t, listId) {
+    this.setUI({ openTaskId: null });
+    this.go('/b/' + t.boardId + '/t/' + t.id);
+    setTimeout(() => {
+      const card = document.querySelector('[data-task-id="' + t.id + '"]');
+      const col = listId ? document.querySelector('[data-ctx="list:' + listId + '"]') : null;
+      const el = card || col;
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', inline: 'center' });
+      if (card) { card.classList.add('tk-flash'); setTimeout(() => card.classList.remove('tk-flash'), 2400); }
+    }, 350);
+  }
   taskCrumb(t, path) {
     const parent = t.parentId && this.S.tasks[t.parentId];
     if (!parent || parent.archived) return path;
@@ -2620,45 +2676,7 @@ export default class TaskeniApp extends React.Component {
     return rows.slice().sort((x, y) => (typeof x[f] === 'string' ? x[f].localeCompare(y[f]) : (x[f] - y[f])) * m || x.name.localeCompare(y.name));
   }
 
-  inboxVM() {
-    const T = this.T; const S = this.S; const me = this.me;
-    const prefs = S.prefs.notify || {};
-    const kindOn = { assigned: prefs.assigned !== false, mention: prefs.mentions !== false, comment: prefs.comments !== false, deadline: prefs.deadlines !== false };
-    const ICON = { mention: 'message-square', assigned: 'user', deadline: 'clock', comment: 'message-square', automation: 'zap', form: 'file-text', system: 'mail', nudge: 'bell', team: 'users' };
-    const items = S.notifications
-      .filter((n) => n.userId === me.id && kindOn[n.kind] !== false)
-      .filter((n) => {
-        // Account messages (e.g. an invitation email bounced), and Team page alerts and digests.
-        if (!n.taskId) return n.kind === 'system' || n.kind === 'team';
-        const t = S.tasks[n.taskId];
-        return t && !t.archived && T.canSeeBoard(S, S.boards[t.boardId], me.id);
-      })
-      .sort((a, b) => b.at - a.at);
-    return {
-      items: items.map((n) => {
-        const t = n.taskId ? S.tasks[n.taskId] : null;
-        const actor = n.actorId ? S.users[n.actorId] : null;
-        return {
-          id: n.id, unread: !n.read, ctx: 'notification:' + n.id,
-          icon: ICON[n.kind] || 'message-square',
-          iconColor: n.kind === 'deadline' || n.kind === 'system' || n.kind === 'team' ? 'var(--state-warning)' : n.read ? 'var(--text-tertiary)' : 'var(--accent-primary)',
-          bg: n.read ? 'var(--surface-default)' : 'var(--melon-25)',
-          text: !t ? (actor ? actor.name + ' ' + n.text : n.text) : actor ? actor.name + ' ' + n.text + ' "' + t.title + '"' : '"' + t.title + '" ' + n.text,
-          context: t ? S.boards[t.boardId].name + ' · ' + (S.lists[t.listId] || {}).name : n.kind === 'team' ? 'Team' : 'Taskeni',
-          when: T.relTime(n.at, this.nowMs()),
-          onOpen: () => {
-            n.read = true; this.touch();
-            if (t) this.openTask(t);
-            else if (n.kind === 'team') this.go(n.actorId ? '/team/' + n.actorId : n.boardId && S.boards[n.boardId] ? '/b/' + n.boardId : '/team');
-            else this.go('/members');
-          },
-        };
-      }),
-      empty: items.length === 0,
-      noUnread: !items.some((n) => !n.read),
-      onMarkAll: () => { items.forEach((n) => { n.read = true; }); this.touch(); this.pushToast({ title: 'All notifications marked read' }); },
-    };
-  }
+
   /* ───────── search page ───────── */
   findVM() {
     const T = this.T; const S = this.S; const me = this.me;
@@ -2786,7 +2804,7 @@ export default class TaskeniApp extends React.Component {
     const wsDirty = (ui.setWsName != null && ui.setWsName !== ws.name)
       || (ui.setWsTz != null && ui.setWsTz !== ws.timezone)
       || (ui.setWsVis != null && ui.setWsVis !== ws.defaultVisibility);
-    const unreadN = S.notifications.filter((n) => n.userId === me.id && !n.read).length;
+    const unreadN = this.inboxUnread();
     let storeKb = 0;
     try { storeKb = Math.max(1, Math.round(JSON.stringify(S).length / 1024)); } catch (e) { storeKb = 0; }
     const acctMe = (S.accounts || []).find((x) => x.userId === me.id) || {};
@@ -2827,7 +2845,7 @@ export default class TaskeniApp extends React.Component {
       accountState: acctDirty ? 'Unsaved changes' : 'All changes saved',
       onResetAccount: () => this.setUI({ setName: null, setTitle: null, setEmail: null, setTz: null }),
       startValue: S.prefs.startPage || 'home',
-      startOptions: [{ value: 'home', label: 'Home' }, { value: 'my', label: 'My tasks' }, { value: 'boards', label: 'All boards' }, { value: 'inbox', label: 'Notifications' }],
+      startOptions: [{ value: 'home', label: 'Home' }, { value: 'my', label: 'My tasks' }, { value: 'boards', label: 'All boards' }, { value: 'inbox', label: 'Inbox' }],
       onStart: (v) => { S.prefs.startPage = v; this.touch(); this.pushToast({ title: 'Start page set', description: 'Taskeni opens there next time.' }); },
       densityValue: S.prefs.density || 'roomy',
       densityOptions: [{ value: 'roomy', label: 'Roomy' }, { value: 'compact', label: 'Compact' }],
@@ -3152,7 +3170,7 @@ export default class TaskeniApp extends React.Component {
       const ws = S.workspaces[S.currentWorkspaceId];
       const boards = T.visibleBoards(S, me.id);
       const myTasks = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0);
-      const unread = S.notifications.filter((n) => n.userId === me.id && !n.read).length;
+      const unread = this.inboxUnread();
       const board = r.name === 'board' ? S.boards[r.boardId] : null;
       const canSee = board ? T.canSeeBoard(S, board, me.id) : true;
 
@@ -3218,7 +3236,7 @@ export default class TaskeniApp extends React.Component {
           { id: 'main', region: 'top', title: ws.name, items: [
             { id: 'home', ctx: 'nav:home', label: 'Home', icon: 'house' },
             { id: 'my', ctx: 'nav:my', label: 'My tasks', icon: 'circle-check', count: myTasks.filter((t) => !t.done).length },
-            { id: 'inbox', ctx: 'nav:inbox', label: 'Notifications', icon: 'bell', count: unread },
+            { id: 'inbox', ctx: 'nav:inbox', label: 'Inbox', icon: 'inbox', count: unread || null, alert: unread > 0 },
             { id: 'reports', ctx: 'nav:reports', label: 'Reports', icon: 'chart-column' },
             // The Team page: owners and admins keep an eye on each person and board.
             ...(myRole === 'owner' || myRole === 'admin' ? [{ id: 'team', ctx: 'nav:team', label: 'Team monitoring', icon: 'users' }] : []),
@@ -3310,7 +3328,6 @@ export default class TaskeniApp extends React.Component {
         searchOpen: this.state.searchOpen && !!q,
         searchGroups, searchEmpty: !!q && !searchGroups.length,
         unread: unread || null,
-        onInbox: () => this.go('/inbox'),
         onQuickAdd: () => this.openQuickAdd(),
         onAssistant: () => this._fx && this._fx.open('assistant'),
         avatarTrigger: this.el('button', { type: 'button', style: { border: 'none', background: 'none', padding: 0, cursor: 'pointer', borderRadius: '50%' } }, this.el('Avatar', { name: me.name, src: me.avatar || null, color: me.color, size: 'md' })),
@@ -3319,7 +3336,7 @@ export default class TaskeniApp extends React.Component {
           { id: 'home', label: 'Home', icon: 'house' },
           { id: 'my', label: 'My tasks', icon: 'circle-check' },
           { id: 'boards', label: 'Boards', icon: 'columns-3' },
-          { id: 'inbox', label: 'Alerts', icon: 'bell', badge: unread > 0 },
+          { id: 'inbox', label: 'Inbox', icon: 'inbox', badge: unread > 0 },
           { id: 'more', label: 'More', icon: 'ellipsis' },
         ],
         mobileActive: r.name === 'board' ? 'boards' : r.name,
@@ -3716,7 +3733,6 @@ export default class TaskeniApp extends React.Component {
       if (!vals.bb) vals.bb = { boards: [], legend: [], scale: [], subtitle: '', empty: false };
       vals.charts = r.name === 'home' ? this.chartsVM() : { gauge: { stats: [], tickNodes: null, viewBox: '0 0 240 164', startX: '0', startY: '0', endX: '0', endY: '0', doneOf: '', openMine: 0, trackPath: '', innerPath: '', valuePath: '', headX: '0', headY: '0', pctLabel: '', value: 0, unit: '', ceilingLabel: '' }, legend: [], columns: [], yLabels: [], bars: [], scaleLabels: [], scopeLabel: '', colTitle: '', barTitle: '', overdueNote: '', colMetric: 0, colUnit: '', barMetric: 0, barUnit: '', markerLeft: '0%', markerLabel: '' };
       vals.my = r.name === 'my' ? this.myVM() : { groups: [], views: [], boardOptions: [], boardFilter: [], priorityFilter: [], agenda: [] };
-      vals.inbox = r.name === 'inbox' ? this.inboxVM() : { items: [], empty: true, noUnread: true };
       vals.find = r.name === 'search' ? this.findVM() : { groups: [], empty: true };
       vals.team = r.name === 'members' ? this.teamVM() : { members: [], invites: [], roleOptions: [], noInvites: true };
       vals.set = r.name === 'settings' ? this.setVM() : { prefs: [], visOptions: [], transferOptions: [], wsStats: [], dataStats: [], startOptions: [], densityOptions: [], myWorkspaces: [], myInvites: [], noMyInvites: true };
@@ -3724,6 +3740,8 @@ export default class TaskeniApp extends React.Component {
 
     vals.lift = this.liftVM();
     vals.task = showApp ? this.taskVM() : { open: false, exists: false, missing: false, checklists: [], comments: [], attachments: [], activity: [], tabs: [], memberOptions: [], assigneeIds: [], labelOptions: [], labelIds: [] };
+    // On the Inbox on a wide screen the task opens beside the list instead of over it.
+    vals.task.docked = !!vals.task.open && this.taskDocks();
     vals.preview = showApp ? this.previewVM() : { open: false, isImage: false, isPdf: false, isVideo: false, isText: false, isOther: false, zoom: 1 };
     vals.rec = showApp ? this.recVM() : { open: false, weekdays: [], preview: [], freqOptions: [], unitOptions: [], endOptions: [], title: '', description: '', summary: '', nextLabel: '', tzNote: '', clampText: '', monthDayHint: '', freq: 'weekly', unit: 'week', interval: '1', monthDay: '1', startDate: '', time: '', endType: 'never', endDate: '', endCount: '10', pauseLabel: '', pauseIcon: 'clock', footer: null };
 
@@ -4617,13 +4635,13 @@ export default class TaskeniApp extends React.Component {
     const S = this.S; const r = this.state.route || {};
     if (!this.state.ready || !S) return 'Taskeni';
     if (S.session.onboarding) return 'Welcome · Taskeni';
-    const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Notifications', search: 'Search', members: 'Members', activity: 'Activities', reports: 'Reports', team: 'Team monitoring', settings: 'Settings' };
+    const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Inbox', search: 'Search', members: 'Members', activity: 'Activities', reports: 'Reports', team: 'Team monitoring', settings: 'Settings' };
     if (r.name === 'board') {
       const b = S.boards[r.boardId];
       const t = r.taskId ? S.tasks[r.taskId] : null;
       return [t ? t.title || 'Task' : null, b ? b.name : 'Board', 'Taskeni'].filter(Boolean).join(' · ');
     }
-    const unread = S.notifications.filter((n) => n.userId === S.session.userId && !n.read).length;
+    const unread = this.inboxUnread();
     return (unread ? '(' + unread + ') ' : '') + (names[r.name] || 'Home') + ' · Taskeni';
   }
 

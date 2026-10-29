@@ -1,5 +1,7 @@
 /*
- * Activities (/activity): every update on the boards you can open, newest first.
+ * Activities (/activity): every update on the boards you can open, newest first, for This month
+ * (the default), This year or a custom range. The app holds the last 60 days; a longer range loads
+ * from the server (app.activityRange), and an older task opens once its board's older tasks load.
  *
  *   - Each line leads with the task and says what changed in words: "Requests → In progress",
  *     "Due Nov 8", "Finished". Comments show their first lines and a Reply button.
@@ -77,26 +79,65 @@ function Change({ e }) {
   return <span>{e.label}</span>;
 }
 
-/** Every update on the tasks in scope, newest first; comments come from the tasks' comments. */
-function entries(app, board, person, scope) {
+/** Every update on the tasks in scope in [from, to), newest first. From the app's own tasks, or —
+    for a range reaching past the 60 days the app holds — from the server (`remote`, activityRange). */
+function entries(app, { board, person, scope, from, to, remote }) {
   const S = app.S, T = app.T, me = S.session.userId;
-  const soon = app.nowMs() + 10 * 60e3; // ignore anything dated in the future (a device's clock ahead)
+  const end = Math.min(to, app.nowMs() + 10 * 60e3); // ignore anything dated in the future (a device's clock ahead)
+  const keep = (t) => (board === 'all' || t.boardId === board)
+    && (scope !== 'mine' || (t.assigneeIds || []).includes(me))
+    && (scope !== 'following' || (t.followers || []).includes(me));
+  const inRange = (at) => at >= from && at < end;
   const out = [];
-  for (const t of T.visibleTasks(S, me)) {
-    if (board !== 'all' && t.boardId !== board) continue;
-    if (scope === 'mine' && !(t.assigneeIds || []).includes(me)) continue;
-    if (scope === 'following' && !(t.followers || []).includes(me)) continue;
-    for (const a of t.activity || []) {
-      if (a.at > soon || /^commented on/.test(a.text || '')) continue;
-      if (person !== 'all' && a.userId !== person) continue;
-      out.push({ id: a.id, at: a.at, userId: a.userId, t, ...parse(T, a.text) });
-    }
-    for (const c of t.comments || []) {
-      if (c.createdAt > soon || (person !== 'all' && c.authorId !== person)) continue;
-      out.push({ id: c.id, at: c.createdAt, userId: c.authorId, t, kind: 'comment', body: c.body || '' });
+  const add = (t, a) => {
+    if (!inRange(a.at) || /^commented on/.test(a.text || '') || (person !== 'all' && a.userId !== person)) return;
+    out.push({ id: a.id, at: a.at, userId: a.userId, t, ...parse(T, a.text) });
+  };
+  const addComment = (t, c) => {
+    if (!inRange(c.createdAt) || (person !== 'all' && c.authorId !== person)) return;
+    out.push({ id: c.id, at: c.createdAt, userId: c.authorId, t, kind: 'comment', body: c.body || '' });
+  };
+  if (remote) {
+    // The live task when the app has it, else the few fields the server sent.
+    const stub = new Map(remote.tasks.map((t) => [t.id, t]));
+    const task = (id) => (S.tasks[id] && !S.tasks[id].archived ? S.tasks[id] : stub.get(id));
+    for (const a of remote.activity) { const t = task(a.taskId); if (t && !t.archived && keep(t)) add(t, a); }
+    for (const c of remote.comments) { const t = task(c.taskId); if (t && !t.archived && keep(t)) addComment(t, c); }
+  } else {
+    for (const t of T.visibleTasks(S, me)) {
+      if (!keep(t)) continue;
+      for (const a of t.activity || []) add(t, a);
+      for (const c of t.comments || []) addComment(t, c);
     }
   }
   return out.sort((x, y) => y.at - x.at);
+}
+
+/** Opens a task; an older finished one isn't in the app yet, so its board's older tasks load first. */
+function openAny(app, t, focus) {
+  if (app.S.tasks[t.id]) { app.openTask(app.S.tasks[t.id], focus); return; }
+  if (!app.props.onColdBoard) return;
+  app.props.onColdBoard(t.boardId, true);
+  app.pushToast({ title: 'Opening an older task…' });
+  let n = 0;
+  const wait = () => { if (app.S.tasks[t.id]) app.openTask(app.S.tasks[t.id], focus); else if (++n < 40) setTimeout(wait, 200); };
+  setTimeout(wait, 200);
+}
+
+const DAY = 86400e3;
+const startOfDay = (iso) => new Date(iso + 'T00:00:00').getTime();
+/** The range picked: This month (default), This year, or Custom (both days included). */
+function rangeOf(T, ui) {
+  const today = T.todayISO();
+  const d = new Date(today + 'T12:00:00');
+  const kind = ui.actRange || 'month';
+  if (kind === 'year') return { kind, from: new Date(d.getFullYear(), 0, 1).getTime(), to: startOfDay(today) + DAY };
+  if (kind === 'custom') {
+    const a = ui.actFrom || T.addDays(today, -29), b = ui.actTo || today;
+    const [lo, hi] = a <= b ? [a, b] : [b, a];
+    return { kind, fromISO: lo, toISO: hi, from: startOfDay(lo), to: startOfDay(hi) + DAY };
+  }
+  return { kind: 'month', from: new Date(d.getFullYear(), d.getMonth(), 1).getTime(), to: startOfDay(today) + DAY };
 }
 
 /** Days of rows; a row is one update or a burst (one person, one task, within an hour). */
@@ -122,7 +163,11 @@ function dayLabel(T, iso) {
   return iso === today ? 'Today' : iso === T.addDays(today, -1) ? 'Yesterday' : T.fmtWeekdayLong(iso);
 }
 
+/** Where in the task an update is: its comment, Due date, Assignees, or the Activity tab entry. */
+const focusOf = (e) => (e.kind === 'comment' ? 'c-' + e.id : e.kind === 'due' ? 'tf-due' : e.kind === 'assigned' ? 'tf-assignees' : 'a-' + e.id);
+
 function Row({ app, row }) {
+  const go = (t, focus) => openAny(app, t, focus);
   const [open, setOpen] = useState(false);
   const S = app.S;
   const e = row.items[0];
@@ -141,11 +186,14 @@ function Row({ app, row }) {
     }, 350);
   };
   return (
-    <div data-ctx={'task:' + t.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-2xl)', background: 'var(--surface-default)' }}>
+    <div data-ctx={'task:' + t.id} className="tkhcard" data-selected={app.state.ui.openTaskId === t.id ? '' : undefined}
+      // The whole line opens the task at this update; its own buttons do their own thing.
+      onClick={(ev) => { if (!ev.target.closest('button, a, input, textarea')) go(t, focusOf(e)); }}
+      style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', border: '1px solid ' + (app.state.ui.openTaskId === t.id ? 'var(--text-primary)' : 'var(--border-subtle)'), borderRadius: 'var(--radius-2xl)', background: 'var(--surface-default)', cursor: 'pointer' }}>
       <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="sm" />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', columnGap: 8, rowGap: 2, flexWrap: 'wrap', minWidth: 0 }}>
-          <button type="button" onClick={() => app.openTask(t)} style={{ flex: '0 1 auto', minWidth: 'min(100%, 200px)', border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', ...ellipsis }}>{t.title}</button>
+          <button type="button" onClick={() => go(t, focusOf(e))} style={{ flex: '0 1 auto', minWidth: 'min(100%, 200px)', border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', ...ellipsis }}>{t.title}</button>
           <span style={{ ...meta, flex: '0 1 auto', minWidth: 0, ...ellipsis }}>{t.key}{board ? ' · ' + board.name : ''}</span>
         </span>
         <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -159,7 +207,7 @@ function Row({ app, row }) {
         {burst && open ? (
           <ul style={{ listStyle: 'none', margin: '2px 0 0', padding: '0 0 0 10px', borderLeft: '2px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 5 }}>
             {row.items.map((x) => (
-              <li key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 8, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
+              <li key={x.id} onClick={(ev) => { ev.stopPropagation(); go(t, focusOf(x)); }} style={{ display: 'flex', alignItems: 'center', gap: 8, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
                 <span style={{ ...meta, width: 62, flex: '0 0 auto' }}>{time(x.at)}</span>
                 <Change e={x} />
               </li>
@@ -209,8 +257,14 @@ export function ActivityPage({ v }) {
   const q = ui.actQ || '';
   const limit = ui.actLimit || 60;
   const rev = app && app.state.rev;
-  // Recomputed when the data or the person, board or scope changes; kinds and search filter it after.
-  const base = useMemo(() => (app ? entries(app, board, person, scope) : []), [app, rev, board, person, scope]); // eslint-disable-line react-hooks/exhaustive-deps
+  const range = app ? rangeOf(app.T, ui) : { from: 0, to: 0 };
+  // The app holds the last 60 days (AppRoot's cutoff); anything older comes from the server.
+  const [held] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() - 60 * DAY; });
+  const remote = useQuery(api.app.activityRange, app && range.from < held ? { wsId: app.S.currentWorkspaceId, from: range.from, to: range.to } : 'skip');
+  const loading = !!app && range.from < held && remote === undefined;
+  // Recomputed when the data, the range or the person, board or scope changes; kinds and search filter it after.
+  const base = useMemo(() => (app ? entries(app, { board, person, scope, from: range.from, to: range.to, remote: range.from < held ? remote || { activity: [], comments: [], tasks: [] } : null }) : []),
+    [app, rev, board, person, scope, range.from, range.to, held, remote]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!app) return null;
   const S = app.S, T = app.T;
   const ws = S.workspaces[S.currentWorkspaceId];
@@ -235,6 +289,8 @@ export function ActivityPage({ v }) {
   const boards = [{ value: 'all', label: 'All boards' }].concat(T.visibleBoards(S, S.session.userId).filter((b) => !b.archived).map((b) => ({ value: b.id, label: b.name, board: app.boardLook(b) })));
   const scopeText = [people.find((p) => p.value === person).label, (boards.find((b) => b.value === board) || boards[0]).label, { all: 'all tasks', mine: 'only my tasks', following: 'only tasks I follow' }[scope], kinds.length ? 'kinds: ' + kinds.map((k) => KIND[k].label).join(', ') : '', words.length ? 'search: ' + q.trim() : ''].filter(Boolean).join(' · ');
   const filtered = person !== 'all' || board !== 'all' || scope !== 'all' || kinds.length || words.length;
+  const rangeLabel = range.kind === 'year' ? 'this year' : range.kind === 'custom' ? 'from ' + T.fmtShort(range.fromISO) + ' to ' + T.fmtShort(range.toISO) : 'this month';
+  const dateInput = { height: 'var(--control-height-sm)', padding: '0 8px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', background: 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-body-sm)' };
 
   return (
     <div style={{ paddingTop: 92, paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">
@@ -242,12 +298,24 @@ export function ActivityPage({ v }) {
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Activities</h1>
           <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0' }}>
-            {list.length} {list.length === 1 ? 'update' : 'updates'} across {board === 'all' ? 'the boards you can open in ' + ws.name : (S.boards[board] || {}).name}
+            {loading ? 'Loading older updates…' : list.length + ' ' + (list.length === 1 ? 'update' : 'updates') + ' ' + rangeLabel + ' across ' + (board === 'all' ? 'the boards you can open in ' + ws.name : (S.boards[board] || {}).name)}
           </p>
         </div>
         {recap.on ? <DS.Button size="sm" variant="secondary" iconLeft="keni-ai" loading={recap.busy} disabled={!list.length} onClick={() => recap.run(list, scopeText)}>Summarise</DS.Button> : null}
       </div>
 
+      <div role="group" aria-label="Date range" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+        <DS.SegmentedControl size="sm" value={range.kind} onChange={(x) => set({ actRange: x })} options={[{ value: 'month', label: 'This month' }, { value: 'year', label: 'This year' }, { value: 'custom', label: 'Custom' }]} />
+        {range.kind === 'custom' ? (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
+            <input type="date" aria-label="From" value={range.fromISO} max={T.todayISO()} onChange={(e) => e.target.value && set({ actFrom: e.target.value })} style={dateInput} />
+            to
+            <input type="date" aria-label="To" value={range.toISO} max={T.todayISO()} onChange={(e) => e.target.value && set({ actTo: e.target.value })} style={dateInput} />
+          </span>
+        ) : null}
+        {loading ? <DS.Spinner size={14} /> : null}
+        {remote && remote.truncated ? <span style={meta}>Showing the newest {remote.activity.length} updates in this range.</span> : null}
+      </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <DS.SearchField value={q} placeholder="Search tasks, people, boards, comments" onChange={(e) => set({ actQ: e.target.value })} onClear={() => set({ actQ: '' })} style={{ maxWidth: 'none' }} />

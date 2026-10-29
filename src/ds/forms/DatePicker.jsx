@@ -5,85 +5,132 @@ import { Button } from '../buttons/Button.jsx';
 
 const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function gridFor(year, month) {
-  const first = new Date(year, month, 1);
-  const startCol = (first.getDay() + 6) % 7;
-  const days = new Date(year, month + 1, 0).getDate();
-  const prev = new Date(year, month, 0).getDate();
-  const cells = [];
-  for (let i = startCol - 1; i >= 0; i--) cells.push({ d: prev - i, outside: true });
-  for (let d = 1; d <= days; d++) cells.push({ d, outside: false });
-  while (cells.length % 7) cells.push({ d: cells.length - days - startCol + 1, outside: true });
-  return cells;
+const pad = (n) => String(n).padStart(2, '0');
+const isoOf = (y, m, d) => { const x = new Date(y, m, d); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); };
+const parse = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (iso, n) => { const d = parse(iso); d.setDate(d.getDate() + n); return isoOf(d.getFullYear(), d.getMonth(), d.getDate()); };
+const short = (iso) => { const d = parse(iso); return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate(); };
+
+/** Six rows of days (Monday first), with the neighbouring months' days at the edges. */
+function gridFor(y, m) {
+  const startCol = (new Date(y, m, 1).getDay() + 6) % 7;
+  return Array.from({ length: 42 }, (_, i) => {
+    const d = new Date(y, m, 1 - startCol + i);
+    return { iso: isoOf(d.getFullYear(), d.getMonth(), d.getDate()), d: d.getDate(), outside: d.getMonth() !== m, weekend: d.getDay() === 0 || d.getDay() === 6 };
+  });
 }
 
-/** Month calendar panel for picking a due date. Shortcut row on top, clear action at the bottom. */
-export function DatePicker({ year = 2026, month = 8, selected, today, shortcuts = true, onSelect, onClear, style = {} }) {
-  const [view, setView] = React.useState({ y: year, m: month });
-  const [pick, setPick] = React.useState(selected);
-  const cells = gridFor(view.y, view.m);
-  const step = (n) => setView((v) => {
-    const d = new Date(v.y, v.m + n, 1);
-    return { y: d.getFullYear(), m: d.getMonth() };
-  });
+function slots(step, from, to) {
+  const out = [];
+  for (let m = from * 60; m <= to * 60; m += step) {
+    const h = Math.floor(m / 60), mm = m % 60;
+    out.push((h % 12 === 0 ? 12 : h % 12) + ':' + pad(mm) + ' ' + (h < 12 ? 'AM' : 'PM'));
+  }
+  return out;
+}
 
+/**
+ * Pick a date (and optionally a time) inside a Popover. One panel: quick picks, the month (one
+ * header, arrows on the right), and — when `onTime` is given — a time column beside it. The footer
+ * says what's chosen and clears it. Dates are ISO strings (YYYY-MM-DD); times are labels ("9:00 AM").
+ * Days from the neighbouring months are shown and can be picked too.
+ */
+export function DatePicker({ value = null, today, shortcuts = true, onSelect, onClear, time, onTime, timeStep = 30, emptyLabel = 'No date', style = {} }) {
+  const now = today || isoOf(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  const base = parse(value || now);
+  const [view, setView] = React.useState({ y: base.getFullYear(), m: base.getMonth() });
+  const step = (n) => setView((v) => { const d = new Date(v.y, v.m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
+  const pick = (iso) => { const d = parse(iso); setView({ y: d.getFullYear(), m: d.getMonth() }); if (onSelect) onSelect(iso); };
+  const cells = gridFor(view.y, view.m);
+  const dow = parse(now).getDay();
+  const quick = [
+    { label: 'Today', iso: now },
+    { label: 'Tomorrow', iso: addDays(now, 1) },
+    { label: 'Next week', iso: addDays(now, ((8 - dow) % 7) || 7) }, // next Monday
+  ];
+  const withTime = !!onTime;
+  const times = withTime ? slots(timeStep, 7, 21) : [];
+  const list = React.useRef(null);
+  // Open the time column at the chosen time (or 9:00 AM).
+  React.useEffect(() => {
+    if (!list.current) return;
+    const el = list.current.querySelector('[data-on="1"]') || list.current.querySelector('[data-t="9:00 AM"]');
+    if (el) list.current.scrollTop = el.offsetTop - 8;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const chip = { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '7px 9px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: 'var(--surface-default)', cursor: 'pointer', textAlign: 'left', transition: 'var(--transition-control)' };
   return (
-    <div style={{
-      width: 268, padding: 12, background: 'var(--surface-default)',
-      border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xl)',
-      boxShadow: 'var(--shadow-popover)', ...style,
-    }}>
-      {shortcuts ? (
-        <div style={{ display: 'flex', gap: 5, marginBottom: 10 }}>
-          {['Today', 'Tomorrow', 'Next week'].map((s) => (
-            <button key={s} type="button" onClick={() => onSelect && onSelect(s)} style={{
-              flex: 1, height: 26, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)',
-              background: 'var(--surface-subtle)', color: 'var(--text-secondary)',
-              font: 'var(--type-label-sm)', cursor: 'pointer', whiteSpace: 'nowrap',
-              transition: 'var(--transition-control)',
-            }}>{s}</button>
-          ))}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, ...style }}>
+      <div style={{ display: 'flex', alignItems: 'stretch', gap: 12 }}>
+        <div style={{ flex: '1 1 auto', minWidth: 252, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {shortcuts ? (
+            <div style={{ display: 'flex', gap: 6 }}>
+              {quick.map((q) => {
+                const on = value === q.iso;
+                return (
+                  <button key={q.label} type="button" onClick={() => pick(q.iso)} className="tkhb" aria-pressed={on}
+                    style={{ ...chip, borderColor: on ? 'var(--text-primary)' : 'var(--border-subtle)' }}>
+                    <span style={{ font: 'var(--weight-medium) var(--text-xs)/1.2 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{q.label}</span>
+                    <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{DOW[parse(q.iso).getDay()]} {short(q.iso)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 2, padding: '0 2px' }}>
+            <span style={{ flex: 1, font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-primary)' }}>{MONTHS[view.m]} {view.y}</span>
+            <IconButton icon="chevron-left" label="Previous month" size="sm" variant="subtle" onClick={() => step(-1)} />
+            <IconButton icon="chevron-right" label="Next month" size="sm" variant="subtle" onClick={() => step(1)} />
+          </div>
+          <div role="grid" aria-label={MONTHS[view.m] + ' ' + view.y} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 2 }}>
+            {WEEK.map((w, i) => (
+              <span key={i} aria-hidden="true" style={{ textAlign: 'center', padding: '0 0 6px', font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{w}</span>
+            ))}
+            {cells.map((c) => {
+              const on = value === c.iso;
+              const isToday = now === c.iso;
+              return (
+                <button key={c.iso} type="button" role="gridcell" aria-selected={on} aria-label={c.iso + (isToday ? ', today' : '')} onClick={() => pick(c.iso)}
+                  className={on ? undefined : 'tkhb'}
+                  style={{
+                    height: 34, border: 'none', borderRadius: 'var(--radius-md)', cursor: 'pointer',
+                    background: on ? 'var(--text-primary)' : 'transparent',
+                    color: on ? 'var(--surface-default)' : c.outside ? 'var(--text-tertiary)' : 'var(--text-primary)',
+                    font: (on || isToday ? 'var(--weight-semibold, 600)' : 'var(--weight-regular)') + ' var(--text-sm)/1 var(--font-core)',
+                    fontVariantNumeric: 'tabular-nums', opacity: c.outside && !on ? 0.7 : 1,
+                    boxShadow: isToday && !on ? 'inset 0 0 0 1.5px var(--text-primary)' : 'none',
+                  }}>{c.d}</button>
+              );
+            })}
+          </div>
         </div>
-      ) : null}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 8 }}>
-        <IconButton icon="chevron-left" label="Previous month" size="sm" onClick={() => step(-1)} />
-        <span style={{ flex: 1, textAlign: 'center', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)' }}>
-          {MONTHS[view.m]} {view.y}
+        {withTime ? (
+          <div style={{ flex: '0 0 124px', display: 'flex', flexDirection: 'column', borderLeft: '1px solid var(--border-subtle)', paddingLeft: 12, minHeight: 0 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 4px 8px', font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>
+              <Icon name="clock" size={13} color="currentColor" /> Time
+            </span>
+            <div ref={list} className="tkscroll" style={{ position: 'relative', flex: '1 1 0', minHeight: 0, maxHeight: shortcuts ? 300 : 252, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <button type="button" onClick={() => onTime(null)} className={!time ? undefined : 'tkhb'} data-on={!time ? '1' : undefined}
+                style={{ flex: '0 0 auto', padding: '7px 8px', border: 'none', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer', background: !time ? 'var(--surface-muted)' : 'transparent', color: 'var(--text-secondary)', font: 'var(--type-body-sm)' }}>No time</button>
+              {times.map((t) => {
+                const on = t === time;
+                return (
+                  <button key={t} type="button" data-t={t} data-on={on ? '1' : undefined} onClick={() => onTime(t)} className={on ? undefined : 'tkhb'}
+                    style={{ flex: '0 0 auto', padding: '7px 8px', border: 'none', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer', background: on ? 'var(--text-primary)' : 'transparent', color: on ? 'var(--surface-default)' : 'var(--text-primary)', font: (on ? 'var(--weight-medium)' : 'var(--weight-regular)') + ' var(--text-sm)/1.2 var(--font-core)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{t}</button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
+        <Icon name="calendar" size={14} color="var(--text-tertiary)" />
+        <span style={{ flex: 1, minWidth: 0, font: 'var(--type-body-sm)', color: value ? 'var(--text-primary)' : 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {value ? DOW[parse(value).getDay()] + ', ' + short(value) + ', ' + parse(value).getFullYear() + (withTime && time ? ' · ' + time : '') : emptyLabel}
         </span>
-        <IconButton icon="chevron-right" label="Next month" size="sm" onClick={() => step(1)} />
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 2 }}>
-        {WEEK.map((w, i) => (
-          <span key={i} style={{ textAlign: 'center', padding: '2px 0 4px', font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{w}</span>
-        ))}
-        {cells.map((c, i) => {
-          const isPick = !c.outside && pick === c.d;
-          const isToday = !c.outside && today === c.d;
-          return (
-            <button
-              key={i}
-              type="button"
-              disabled={c.outside}
-              onClick={() => { setPick(c.d); if (onSelect) onSelect(c.d); }}
-              style={{
-                height: 30, border: 'none', borderRadius: 'var(--radius-md)', cursor: c.outside ? 'default' : 'pointer',
-                background: isPick ? 'var(--surface-accent)' : 'transparent',
-                color: isPick ? 'var(--text-inverse)' : c.outside ? 'var(--text-disabled)' : 'var(--text-primary)',
-                font: (isToday && !isPick ? 'var(--weight-semibold)' : 'var(--weight-regular)') + ' var(--text-sm)/1 var(--font-core)',
-                boxShadow: isToday && !isPick ? 'inset 0 0 0 1px var(--border-strong)' : 'none',
-                transition: 'var(--transition-control)',
-              }}
-              onMouseEnter={(e) => { if (!c.outside && !isPick) e.currentTarget.style.background = 'var(--surface-hover)'; }}
-              onMouseLeave={(e) => { if (!isPick) e.currentTarget.style.background = 'transparent'; }}
-            >{c.d}</button>
-          );
-        })}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
-        <Icon name="clock" size={14} color="var(--text-tertiary)" />
-        <span style={{ flex: 1, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No time set</span>
-        <Button variant="subtle" size="sm" onClick={onClear}>Clear</Button>
+        <Button variant="subtle" size="sm" disabled={!value} onClick={onClear}>Clear</Button>
       </div>
     </div>
   );
