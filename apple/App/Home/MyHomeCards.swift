@@ -1,9 +1,9 @@
 import SwiftUI
 import TaskeniKit
 
-/// Home's cards about your own work (web: features/home/MyHome.jsx), below At a glance and Your
-/// tasks, in pairs that sit side by side when there's room: My week ahead + New for me, Waiting on
-/// me + Done lately, My track record + My time this week, My boards + Following. The data comes in
+/// Home's cards about your own work (web: features/home/MyHome.jsx), below At a glance, Your tasks
+/// and Inbox, in pairs that sit side by side when there's room: My week ahead + Waiting on me, Done
+/// lately + My track record, My time this week + My boards, then Following. The data comes in
 /// one call (GET /home/mine); the track record is GET /team (members get their own record).
 @MainActor
 @Observable
@@ -43,10 +43,10 @@ struct MyHomeCards: View {
     var body: some View {
         VStack(spacing: 16) {
             if let d = store.data {
-                pair { WeekAheadCard(d: d, state: state) } and: { NewForMeCard(d: d, state: state) }
-                pair { WaitingOnMeCard(d: d) } and: { DoneLatelyCard(d: d) }
-                pair { TrackRecordCard(store: store) } and: { MyTimeCard(d: d, state: state) }
-                pair { MyBoardsCard(d: d) } and: { FollowingCard(d: d) }
+                pair { WeekAheadCard(d: d, state: state) } and: { WaitingOnMeCard(d: d) }
+                pair { DoneLatelyCard(d: d) } and: { TrackRecordCard(store: store) }
+                pair { MyTimeCard(d: d, state: state) } and: { MyBoardsCard(d: d) }
+                pair { FollowingCard(d: d) } and: { Color.clear.frame(height: 0) }
             } else {
                 ForEach(0..<2, id: \.self) { _ in
                     VStack(alignment: .leading, spacing: 12) {
@@ -183,33 +183,139 @@ private struct MyTaskSet: Identifiable {
     let tasks: [MyHomeData.TaskRow]
 }
 
+/// The web's TaskListDialog: count chips, By board when the tasks span boards, search past six,
+/// and rows with a done checkbox, the board's icon, board · list · key, priority, due date and people.
 private struct MyTaskSetSheet: View {
     @Environment(Router.self) private var router
     @Environment(\.tkDismiss) private var dismiss
     let set: MyTaskSet
+    @State private var group = "none"
+    @State private var query = ""
+    @State private var done: [String: Bool] = [:]
+
+    private static let prioRank = ["urgent": 0, "high": 1, "medium": 2, "low": 3, "none": 4]
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 6) {
-                ForEach(set.tasks) { t in
-                    Button { dismiss(); router.openTask(t.key) } label: {
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
-                                Text([t.board, t.list, t.key].filter { !$0.isEmpty }.joined(separator: " · ")).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            if let due = t.dueDate { TKDueBadge(due: due, today: AppState.shared.today, done: t.done) }
-                        }
-                        .padding(.vertical, 10).padding(.horizontal, 12)
-                        .background(TK.row, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                    }
-                    .buttonStyle(TKPressStyle())
-                }
+        let today = AppState.shared.today
+        let tasks = set.tasks
+        let isDone = { (t: MyHomeData.TaskRow) in done[t.id] ?? t.done }
+        let words = query.lowercased().split(separator: " ")
+        let list = tasks
+            .filter { t in words.allSatisfy { w in [t.title, t.key, t.board, t.list].joined(separator: " ").lowercased().contains(w) } }
+            .sorted { a, b in
+                if isDone(a) != isDone(b) { return !isDone(a) }
+                if (a.dueDate ?? "9999") != (b.dueDate ?? "9999") { return (a.dueDate ?? "9999") < (b.dueDate ?? "9999") }
+                return (Self.prioRank[a.priority ?? "none"] ?? 4) < (Self.prioRank[b.priority ?? "none"] ?? 4)
             }
-            .padding(16)
+        let boards = Set(tasks.map(\.boardId)).count
+        let overdue = tasks.filter { !isDone($0) && ($0.dueDate ?? "9999") < today }.count
+        let doneN = tasks.filter(isDone).count
+        let groups: [(id: String, row: MyHomeData.TaskRow?, items: [MyHomeData.TaskRow])] = group == "board"
+            ? Array(NSOrderedSet(array: list.map(\.boardId))).compactMap { $0 as? String }.map { id in (id, list.first { $0.boardId == id }, list.filter { $0.boardId == id }) }
+            : [("all", nil, list)]
+        VStack(alignment: .leading, spacing: 12) {
+            FlowLayout(spacing: 6, lineSpacing: 6) {
+                chip(tasks.count, tasks.count == 1 ? "task" : "tasks")
+                chip(boards, boards == 1 ? "board" : "boards")
+                if overdue > 0 { chip(overdue, "overdue", danger: true) }
+                if doneN > 0 { chip(doneN, "done") }
+                if boards > 1 { TKSegmented(options: [("none", "All"), ("board", "By board")], selection: $group, size: .sm) }
+            }
+            if tasks.count > 6 { TKSearchField(placeholder: "Search \(tasks.count) tasks", text: $query) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if list.isEmpty {
+                        VStack(spacing: 8) {
+                            TKIcon("circle-check", size: 22).foregroundStyle(TK.ink3)
+                            Text(tasks.isEmpty ? "No tasks here." : "No task matches “\(query.trimmingCharacters(in: .whitespaces))”.").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 28)
+                    }
+                    ForEach(groups, id: \.id) { g in
+                        VStack(alignment: .leading, spacing: 6) {
+                            if let b = g.row {
+                                HStack(spacing: 8) {
+                                    BoardTile(id: b.boardId, icon: b.boardIcon, colorHex: b.boardColorHex, size: 16)
+                                    Text(b.board).font(TK.Font.label).foregroundStyle(TK.ink)
+                                    Text("\(g.items.count)").font(TK.Font.meta).foregroundStyle(TK.ink3)
+                                }
+                                .padding(.vertical, 4)
+                                .accessibilityAddTraits(.isHeader)
+                            }
+                            ForEach(g.items) { t in line(t, done: isDone(t), today: today) }
+                        }
+                    }
+                }
+                .padding(.bottom, 4)
+            }
+            .frame(maxHeight: 460)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxHeight: 520)
-        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 20)
+    }
+
+    private func chip(_ n: Int, _ label: String, danger: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text("\(n)").monospacedDigit().foregroundStyle(danger ? TK.danger : TK.ink)
+            Text(label).foregroundStyle(danger ? TK.danger : TK.ink2)
+        }
+        .font(TK.Font.labelSm)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 26)
+        .background(danger ? TK.dangerSubtle : TK.muted, in: Capsule())
+    }
+
+    private func line(_ t: MyHomeData.TaskRow, done: Bool, today: String) -> some View {
+        HStack(spacing: 12) {
+            Button {
+                Haptics.tap()
+                self.done[t.id] = !done
+                Task { _ = try? await AppState.shared.session.api()?.setDone(t.key, !done); await AppState.shared.refreshHome() }
+            } label: {
+                Circle()
+                    .fill(done ? TK.success : TK.surface)
+                    .overlay(Circle().strokeBorder(done ? TK.success : TK.borderStrong, lineWidth: 1.5))
+                    .overlay { if done { TKIcon("check", size: 12, weight: 2).foregroundStyle(.white) } }
+                    .frame(width: 20, height: 20)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, -6)
+            .accessibilityLabel(done ? "Mark \(t.title) not done" : "Mark \(t.title) done")
+            Button { dismiss(); router.openTask(t.key) } label: {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(done ? TK.ink3 : TK.ink).lineLimit(1)
+                        HStack(spacing: 6) {
+                            BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 14)
+                            Text([t.board, t.list, t.key].filter { !$0.isEmpty }.joined(separator: " · ")).lineLimit(1)
+                        }
+                        .font(TK.Font.meta).foregroundStyle(TK.ink3)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let p = t.priority, p != "none" {
+                        Circle().fill(TK.priority(p).dot).frame(width: 7, height: 7).accessibilityLabel("\(p.capitalized) priority")
+                    }
+                    if let due = t.dueDate { TKDueBadge(due: due, today: today, done: done) } else { Text("No date").font(TK.Font.meta).foregroundStyle(TK.ink3) }
+                    if t.assigneeIds.isEmpty {
+                        TKIcon("user", size: 11).foregroundStyle(TK.ink3)
+                            .frame(width: 22, height: 22)
+                            .overlay(Circle().strokeBorder(TK.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
+                            .accessibilityLabel("No one assigned")
+                    } else {
+                        People(ids: t.assigneeIds)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .background(TK.row, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
     }
 }
 
@@ -255,53 +361,6 @@ private struct WeekAheadCard: View {
             .frame(minHeight: 180, alignment: .bottom)
         }
         .tkSheet(item: $open, title: { $0.title }) { MyTaskSetSheet(set: $0) }
-    }
-}
-
-// MARK: - New for me
-
-private struct NewForMeCard: View {
-    @Environment(Router.self) private var router
-    let d: MyHomeData
-    @Bindable var state: AppState
-    @State private var read: Set<String> = []
-
-    var body: some View {
-        let isRead = { (n: MyHomeData.Fresh) in n.read || read.contains(n.id) || state.inbox?.items.first { $0.id == n.id }?.read == true }
-        let unread = d.fresh.filter { !isRead($0) }
-        HomeCard(title: "New for me",
-                 note: d.lastHomeAt.map { "Assigned to you, mentions, comments and nudges since your last visit, " + RelTime.text($0) + "." } ?? "Assigned to you, mentions, comments and nudges.",
-                 trailing: unread.isEmpty ? nil : AnyView(TKButton("Mark \(unread.count) read", icon: "check", variant: .subtle, size: .sm) {
-                     let ids = unread.map(\.id)
-                     read.formUnion(ids)
-                     state.markRead(ids)
-                 })) {
-            CardList {
-                ForEach(d.fresh.prefix(12)) { n in
-                    Button {
-                        read.insert(n.id)
-                        if !isRead(n) { state.markRead([n.id]) }
-                        router.openTask(n.task.key, focus: n.focus)
-                    } label: {
-                        HStack(spacing: 10) {
-                            if let a = n.actor { Avatar(name: a.name, color: a.color, image: a.avatar, size: 28) } else { TKIcon("bell", size: 16).frame(width: 28) }
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text((n.actor.map { String($0.name.split(separator: " ").first ?? "") + " " } ?? "") + n.text + " “" + n.task.title + "”")
-                                    .font(TK.Font.of(13, isRead(n) ? .regular : .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
-                                Text("\(n.label) · \(n.task.board) · \(RelTime.text(n.at))").font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            if !isRead(n) { Circle().fill(TK.unread).frame(width: 8, height: 8).accessibilityLabel("Unread") }
-                        }
-                        .padding(.vertical, 9).padding(.leading, 12).padding(.trailing, 10)
-                        .background(TK.row, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(TKPressStyle())
-                }
-                if d.fresh.isEmpty { EmptyLine(text: "Nothing new since you were last here.") }
-            }
-        }
     }
 }
 
@@ -562,5 +621,101 @@ private struct FollowingCard: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Inbox (Home's top row)
+
+/// Home's Inbox card (web: MyHome.jsx → HomeInbox): the latest in the Inbox, one row per task, unread
+/// first. A row opens the task at that update and reads it; the header goes to the Inbox.
+struct HomeInboxCard: View {
+    @Environment(Router.self) private var router
+    @Bindable var state: AppState
+
+    var body: some View {
+        let groups = Self.groups(state.inbox?.items ?? [])
+        let unread = groups.filter(\.unread).count
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                WebSectionTitle(text: "Inbox").lineLimit(1)
+                if unread > 0 {
+                    Text("\(unread)")
+                        .font(TK.Font.of(11, .medium, .caption2).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 6)
+                        .frame(minWidth: 20, minHeight: 18)
+                        .background(TK.unread, in: Capsule())
+                        .accessibilityLabel("\(unread) unread")
+                }
+                Spacer(minLength: 4)
+                TKButton("Open Inbox", iconRight: "arrow-right", variant: .subtle, size: .sm) { router.go(.inbox) }
+            }
+            .frame(minHeight: 30)
+            .padding(.bottom, 14)
+            if state.inbox == nil {
+                ForEach(0..<3, id: \.self) { _ in TKSkeleton(height: 58, radius: 7).padding(.bottom, 6) }
+            } else if groups.isEmpty {
+                VStack(spacing: 8) {
+                    TKIcon("inbox", size: 22).foregroundStyle(TK.ink3)
+                    Text("You’re all caught up.").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 28)
+            } else {
+                VStack(spacing: 6) {
+                    ForEach(groups.prefix(5)) { g in
+                        let n = g.items.first { !$0.read } ?? g.items[0]
+                        Button { open(g) } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                if let t = g.task {
+                                    Text(t.title).font(TK.Font.of(13, g.unread ? .semibold : .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                                }
+                                InboxUpdate(state: state, n: n, task: g.task, compact: true) { open(g) }
+                            }
+                            .padding(.vertical, 10)
+                            .padding(.horizontal, 12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(TK.row, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(TKPressStyle())
+                    }
+                    if groups.count > 5 {
+                        Button { router.go(.inbox) } label: {
+                            Text("\(groups.count - 5) more in your inbox").font(TK.Font.meta).foregroundStyle(TK.ink2).padding(.vertical, 4)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 16)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(TK.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.borderSubtle))
+    }
+
+    static func groups(_ items: [NotificationItem]) -> [InboxView.Group] {
+        var order: [String] = []
+        var by: [String: InboxView.Group] = [:]
+        for n in items where !n.isArchived {
+            let key = n.task?.id ?? n.id
+            if by[key] == nil { order.append(key); by[key] = InboxView.Group(id: key, task: n.task, items: []) }
+            by[key]!.items.append(n)
+        }
+        var out = order.compactMap { by[$0] }
+        for i in out.indices { out[i].items.sort { $0.at > $1.at } }
+        return out.sorted { a, b in a.unread != b.unread ? a.unread : a.items[0].at > b.items[0].at }
+    }
+
+    private func open(_ g: InboxView.Group) {
+        let n = g.items.first { !$0.read } ?? g.items[0]
+        let unread = g.items.filter { !$0.read }.map(\.id)
+        if !unread.isEmpty { state.setInboxFlag(.read, ids: unread, value: true) }
+        if let t = n.task ?? g.task { router.openTask(t.key, focus: InboxView.focus(n)) }
+        else if n.kind == "team" { if let a = n.actor { router.openPerson(a.id) } else { router.go(.team) } }
+        else { router.go(.inbox) }
     }
 }

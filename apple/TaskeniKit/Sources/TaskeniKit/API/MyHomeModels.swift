@@ -17,6 +17,9 @@ public struct MyHomeData: Decodable, Sendable, Equatable {
         public var completedAt: Double?
         public var updatedAt: Double?
         public var assigneeIds: [String]
+        public var priority: String?
+        public var boardIcon: String?
+        public var boardColorHex: String?
     }
 
     public struct Day: Decodable, Sendable, Equatable, Identifiable {
@@ -24,20 +27,6 @@ public struct MyHomeData: Decodable, Sendable, Equatable {
         public var weekend: Bool
         public var tasks: [TaskRow]
         public var id: String { iso }
-    }
-
-    /// New for me: an update since your last visit to Home, or still unread.
-    public struct Fresh: Decodable, Sendable, Equatable, Identifiable {
-        public var id: String
-        public var kind: String
-        public var label: String
-        public var text: String
-        public var at: Double
-        public var read: Bool
-        public var actor: Person?
-        public var task: TaskRow
-        public var focus: String?
-        public var date: Date { Date(timeIntervalSince1970: at / 1000) }
     }
 
     public struct Blocking: Decodable, Sendable, Equatable, Identifiable {
@@ -92,10 +81,8 @@ public struct MyHomeData: Decodable, Sendable, Equatable {
         public var date: Date { Date(timeIntervalSince1970: at / 1000) }
     }
 
-    public var lastHomeAt: Double?
     public var week: [Day]
     public var overdue: [TaskRow]
-    public var fresh: [Fresh]
     public var blocking: [Blocking]
     public var review: [TaskRow]
     public var done: Done

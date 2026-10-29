@@ -174,6 +174,5 @@ describe("Home's cards about my own work (convex/mobile.ts → myHome)", () => {
     expect(h.review.map((x) => x.id)).toEqual(["o2"]);
     expect(h.done.count).toBe(1);
     expect(h.following).toMatchObject([{ id: "a1", focus: "a-a1", text: "moved this to Doing", task: { id: "f1" } }]);
-    expect(h.fresh.map((x) => x.id)).toEqual(["n1"]);
   });
 });

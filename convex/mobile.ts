@@ -694,10 +694,9 @@ export const removeTeamNote = internalMutation({
 
 /* ───────── Home: the cards about your own work (web: features/home/MyHome.jsx) ───────── */
 
-const NEW_KINDS: Record<string, string> = { assigned: "Assigned", mention: "Mention", comment: "Comment", nudge: "Nudge" };
 
 /**
- * My week ahead, New for me, Waiting on me, Done lately, My time this week, My boards and Following,
+ * My week ahead, Waiting on me, Done lately, My time this week, My boards and Following,
  * worked out as the web does from open work and the last 60 days. Days are the device's (`offset`:
  * minutes east of UTC, `today`: its date), as the web uses the browser's. The track record is
  * GET /team (members get their own record).
@@ -723,6 +722,8 @@ export const myHome = internalQuery({
     const row = async (t: Doc<"tasks">) => ({
       id: t.cid, key: t.key, title: t.title, board_id: t.boardId, board: s.boards.get(t.boardId)?.name ?? "", list: await list(t.listId),
       due_date: t.dueDate ?? null, due_time: t.dueTime ?? null, done: t.done, completed_at: t.completedAt ?? null, updated_at: t.updatedAt, assignee_ids: t.assigneeIds,
+      priority: t.priority ?? "none", board_icon: s.boards.get(t.boardId)?.icon ?? "columns-3",
+      board_color_hex: s.boards.has(t.boardId) ? boardColorOf(s.boards.get(t.boardId)!).hex : null,
     });
     const rows = (ts: Doc<"tasks">[]) => Promise.all(ts.map(row));
 
@@ -733,21 +734,6 @@ export const myHome = internalQuery({
       week.push({ iso, weekend: weekday(iso) === 0 || weekday(iso) === 6, tasks: await rows(open.filter((t) => t.dueDate === iso)) });
     }
     const overdue = await rows(open.filter((t) => t.dueDate && t.dueDate < today).sort((x, y) => x.dueDate!.localeCompare(y.dueDate!)));
-
-    // New for me: since my last visit to Home, or still unread (the Inbox's rule for what I can see).
-    const user = await ctx.db.get(a.userId);
-    const last = Number((user?.prefs as { lastHomeAt?: number } | undefined)?.lastHomeAt) || 0;
-    const inbox = (await inboxRows(ctx, me, s.wsId, s.boards, 300)).filter((r) => r.task && NEW_KINDS[r.n.kind] && (!r.n.read || r.n.at >= last));
-    const actors = await peopleById(ctx, inbox.map((r) => r.n.actorId ?? "").filter(Boolean));
-    const fresh = [];
-    for (const { n, task } of inbox.slice(0, 60)) {
-      let focus: string | null = n.kind === "assigned" ? "tf-assignees" : null;
-      if (n.kind === "comment" || n.kind === "mention") {
-        const c = commentFor(await ctx.db.query("comments").withIndex("by_task", (q) => q.eq("taskId", task!.cid)).take(500), n);
-        if (c) focus = "c-" + c.cid;
-      }
-      fresh.push({ id: n.cid, kind: n.kind, label: NEW_KINDS[n.kind], text: n.text, at: n.at, read: n.read, actor: n.actorId ? actors.get(n.actorId) ?? null : null, task: await row(task!), focus });
-    }
 
     // Waiting on me: others' open work blocked by mine, and work I asked for waiting in a review list.
     const openIds = new Set(open.map((t) => t.cid));
@@ -835,9 +821,7 @@ export const myHome = internalQuery({
     const followers = await peopleById(ctx, followTop.map((x) => x.who));
 
     return {
-      last_home_at: last || null,
       week, overdue,
-      fresh,
       blocking, review,
       done: { weeks: weeks.map((w) => ({ from: w.from, n: w.n })), tasks: await rows(doneWeek.slice(0, 60)), count: doneWeek.length, usual: before.length ? before[3] : null },
       time: {

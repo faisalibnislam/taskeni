@@ -37,16 +37,28 @@ struct WebHomeView: View {
                         } dismiss: { withAnimation { notifCardDismissed = true } }
                     }
                     // flex: 1 1 270px and 2 1 340px on the web: side by side when both fit.
-                    if width >= 270 + 16 + 340 {
+                    // The web's top row wraps: At a glance (1 1 270), Your tasks (2 1 340) and Inbox (1.3 1 300)
+                    // side by side when all fit, Inbox on its own row below the first two otherwise.
+                    if width >= 270 + 340 + 300 + 32 {
+                        let spare = width - 32 - 910
+                        HStack(alignment: .top, spacing: 16) {
+                            GlanceCard(state: state).frame(width: 270 + spare / 4.3).frame(maxHeight: .infinity)
+                            YourTasksCard(state: state).frame(width: 340 + spare * 2 / 4.3)
+                            HomeInboxCard(state: state).frame(maxWidth: .infinity, maxHeight: 460)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    } else if width >= 270 + 16 + 340 {
                         // Both cards as tall as the taller; At a glance keeps its stats at the bottom.
                         HStack(alignment: .top, spacing: 16) {
                             GlanceCard(state: state).frame(width: 270 + (width - 16 - 610) / 3).frame(maxHeight: .infinity)
                             YourTasksCard(state: state).frame(maxWidth: .infinity)
                         }
                         .fixedSize(horizontal: false, vertical: true)
+                        HomeInboxCard(state: state)
                     } else {
                         GlanceCard(state: state)
                         YourTasksCard(state: state)
+                        HomeInboxCard(state: state)
                     }
                     if h != nil { MyHomeCards(state: state, width: width) }
                 }
@@ -218,6 +230,12 @@ private struct YourTasksCard: View {
     @AppStorage("homeDueTab") private var tab = "all"
     @AppStorage("homeDueView") private var view = "focus"
     @State private var index = 0
+    /// The deck's flip (the web's tk-deck-* keyframes): the front card's turn, lift, size and fade.
+    @State private var flipping = false
+    @State private var turn: Double = 0
+    @State private var lift: CGFloat = 0
+    @State private var size: CGFloat = 1
+    @State private var fade: Double = 1
 
     private var list: [TaskSummary] {
         guard let h = state.home else { return [] }
@@ -314,19 +332,53 @@ private struct YourTasksCard: View {
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
+    /// The deck goes round: after the last card comes the first. Next flips the front card to the
+    /// back of the stack; Previous brings the last one back to the front.
+    private func flip(_ next: Bool, count n: Int) {
+        guard !flipping, n > 1 else { return }
+        flipping = true
+        Haptics.select()
+        let land = { index = ((min(index, n - 1) + (next ? 1 : -1)) % n + n) % n }
+        if UIAccessibility.isReduceMotionEnabled {
+            withAnimation(.linear(duration: 0.12)) { fade = 0 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                land()
+                withAnimation(.linear(duration: 0.12)) { fade = 1 }
+                flipping = false
+            }
+            return
+        }
+        withAnimation(.timingCurve(0.4, 0, 0.6, 1, duration: 0.38)) {
+            if next { turn = 90; lift = -24; size = 0.92 } else { lift = 14; size = 0.96 }
+            fade = 0
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.38) {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) {
+                land()
+                if next { turn = 0; lift = -12; size = 0.95; fade = 0.4 } else { turn = 90; lift = -26; size = 0.92; fade = 0 }
+            }
+            withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: next ? 0.3 : 0.32)) { turn = 0; lift = 0; size = 1; fade = 1 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { flipping = false }
+        }
+    }
+
     @ViewBuilder
     private func focus(_ tasks: [TaskSummary]) -> some View {
-        let i = min(index, tasks.count - 1)
+        let n = tasks.count
+        let i = min(index, n - 1)
+        let at = { (k: Int) in tasks[((i + k) % n + n) % n] }
         let cur = tasks[i]
         let look = DueLook(cur, today: state.today)
         VStack(spacing: 6) {
             ZStack(alignment: .top) {
-                if i + 2 < tasks.count {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(DueLook(tasks[i + 2], today: state.today).fill).opacity(0.7)
+                if n > 2 {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(DueLook(at(2), today: state.today).fill).opacity(0.7)
                         .frame(height: 200).padding(.horizontal, 28)
                 }
-                if i + 1 < tasks.count {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(DueLook(tasks[i + 1], today: state.today).fill)
+                if n > 1 {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(DueLook(at(1), today: state.today).fill)
                         .frame(height: 200).padding(.horizontal, 14).padding(.top, 12)
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -334,8 +386,8 @@ private struct YourTasksCard: View {
                         WebChip(text: look.chip, fill: Web.pastelWell, color: Web.onPastel)
                         Spacer()
                         WebChip(text: "\(i + 1) of \(tasks.count)", color: Web.onPastel).padding(.trailing, 4)
-                        step("chevron-left", label: "Previous task", enabled: i > 0) { index = i - 1 }
-                        step("chevron-right", label: "Next task", enabled: i < tasks.count - 1) { index = i + 1 }
+                        step("chevron-left", label: "Previous task", enabled: n > 1) { flip(false, count: n) }
+                        step("chevron-right", label: "Next task", enabled: n > 1) { flip(true, count: n) }
                     }
                     Spacer(minLength: 8)
                     Button { router.openTask(cur.key) } label: {
@@ -384,17 +436,21 @@ private struct YourTasksCard: View {
                 .frame(height: 204)
                 .background(look.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .shadow(color: Color(hex: 0x1B1A14).opacity(0.1), radius: 12, y: 10)
+                .rotation3DEffect(.degrees(turn), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.5)
+                .scaleEffect(size, anchor: .bottom)
+                .offset(y: lift)
+                .opacity(fade)
                 .padding(.top, 24)
                 .taskActions(cur, state: state)
                 .gesture(DragGesture(minimumDistance: 30).onEnded { g in
-                    if g.translation.width < -40, i < tasks.count - 1 { withAnimation(.snappy) { index = i + 1 } }
-                    if g.translation.width > 40, i > 0 { withAnimation(.snappy) { index = i - 1 } }
+                    if g.translation.width < -40 { flip(true, count: n) }
+                    if g.translation.width > 40 { flip(false, count: n) }
                 })
             }
             .frame(height: 228)
-            .animation(.snappy, value: i)
             VStack(spacing: 6) {
-                ForEach(Array(tasks.enumerated().dropFirst(i + 1).prefix(2)), id: \.element.id) { j, t in
+                // The next two, round the deck.
+                ForEach(Array((0..<min(2, n - 1)).map { k in ((i + 1 + k) % n, at(k + 1)) }), id: \.1.id) { j, t in
                     Button { withAnimation(.snappy) { index = j } } label: {
                         HStack(spacing: 10) {
                             Circle().fill(DueLook(t, today: state.today).ink).frame(width: 8, height: 8)

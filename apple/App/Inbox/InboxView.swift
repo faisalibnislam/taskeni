@@ -477,6 +477,8 @@ struct InboxUpdate: View {
     @Bindable var state: AppState
     let n: NotificationItem
     let task: NotificationItem.TaskRef?
+    /// Home's Inbox card: the comment as two quiet lines, no Like.
+    var compact = false
     let open: () -> Void
 
     private static let verb: [String: String] = ["comment": "commented", "mention": "mentioned you", "assigned": "assigned you", "nudge": "nudged you about this"]
@@ -511,7 +513,15 @@ struct InboxUpdate: View {
                             .accessibilityLabel("Unread")
                     }
                 }
-                if let c = n.comment {
+                if let c = n.comment, compact {
+                    Text(c.body)
+                        .font(TK.Font.meta).foregroundStyle(TK.ink2)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(TK.page, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                } else if let c = n.comment {
                     HStack(alignment: .bottom, spacing: 8) {
                         Text(c.body)
                             .font(TK.Font.bodySm)
