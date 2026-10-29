@@ -186,23 +186,19 @@ struct InboxView: View {
     private var filters: some View {
         VStack(alignment: .leading, spacing: 10) {
             TKSearchField(placeholder: "Search tasks, people, comments", text: $query)
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
+            FlowLayout(spacing: 8, lineSpacing: 8) {
                     TKSwitch(label: "Unread only", on: $unreadOnly)
                     WebPicker(selection: $person) {
-                        Text("From anyone").tag("all")
+                        Text("Anyone").tag("all")
                         ForEach(people, id: \.id) { p in Text(p.name).tag(p.id) }
                     } label: { Text("From") }
                     WebPicker(selection: $board) {
                         Text("All boards").tag("all")
                         ForEach(boards, id: \.id) { b in Text(b.name).tag(b.id) }
                     } label: { Text("Board") }
-                }
-                .environment(\.tkFilterPicker, true)
             }
-            .scrollIndicators(.hidden)
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) {
+            .environment(\.tkFilterPicker, true)
+            FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach(Self.kindsList, id: \.value) { k in
                         TKChip(label: k.label, icon: k.icon, on: kinds.contains(k.value)) {
                             if kinds.contains(k.value) { kinds.remove(k.value) } else { kinds.insert(k.value) }
@@ -214,9 +210,7 @@ struct InboxView: View {
                             query = ""; unreadOnly = false; kinds = []; person = "all"; board = "all"
                         }
                     }
-                }
             }
-            .scrollIndicators(.hidden)
         }
         .padding(.bottom, 18)
     }
@@ -403,7 +397,7 @@ struct InboxCard: View {
             HStack(spacing: 6) { primary(t); Spacer(minLength: 4); secondary(unread: unread) }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) { primary(t) }
-                HStack(spacing: 6) { secondary(unread: unread) }
+                HStack(spacing: 6) { Spacer(minLength: 0); secondary(unread: unread) }
             }
         }
     }

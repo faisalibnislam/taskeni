@@ -201,8 +201,7 @@ struct ActivityView: View {
                 Text("Showing the newest \(store.entries.count) updates in this range.").font(TK.Font.meta).foregroundStyle(TK.ink3)
             }
             TKSearchField(placeholder: "Search tasks, people, boards, comments", text: $query)
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
+            FlowLayout(spacing: 8, lineSpacing: 8) {
                     TKSegmented(options: [("all", "All"), ("mine", "My tasks"), ("following", "Following")], selection: $scope, size: .sm)
                     WebPicker(selection: $person) {
                         Text("Everyone").tag("all")
@@ -212,12 +211,9 @@ struct ActivityView: View {
                         Text("All boards").tag("all")
                         ForEach(state.home?.boards ?? []) { b in Text(b.name).tag(b.id) }
                     } label: { Text("Board") }
-                }
-                .environment(\.tkFilterPicker, true)
             }
-            .scrollIndicators(.hidden)
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) {
+            .environment(\.tkFilterPicker, true)
+            FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach(Self.kindsList.filter { (counts[$0.id] ?? 0) > 0 || kinds.contains($0.id) }, id: \.id) { k in
                         TKChip(label: k.label, icon: k.icon, count: counts[k.id] ?? 0, on: kinds.contains(k.id)) {
                             if kinds.contains(k.id) { kinds.remove(k.id) } else { kinds.insert(k.id) }
@@ -228,9 +224,7 @@ struct ActivityView: View {
                             person = "all"; board = "all"; scope = "all"; kinds = []; query = ""; limit = 60
                         }
                     }
-                }
             }
-            .scrollIndicators(.hidden)
         }
         .padding(.bottom, 20)
     }

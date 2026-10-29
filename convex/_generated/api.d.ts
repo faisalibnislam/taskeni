@@ -48,6 +48,7 @@ import type * as lib_email from "../lib/email.js";
 import type * as lib_emailTemplates from "../lib/emailTemplates.js";
 import type * as lib_embed from "../lib/embed.js";
 import type * as lib_gemini from "../lib/gemini.js";
+import type * as lib_inbox from "../lib/inbox.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_notify from "../lib/notify.js";
 import type * as lib_outbox from "../lib/outbox.js";
@@ -129,6 +130,7 @@ declare const fullApi: ApiFromModules<{
   "lib/emailTemplates": typeof lib_emailTemplates;
   "lib/embed": typeof lib_embed;
   "lib/gemini": typeof lib_gemini;
+  "lib/inbox": typeof lib_inbox;
   "lib/limits": typeof lib_limits;
   "lib/notify": typeof lib_notify;
   "lib/outbox": typeof lib_outbox;

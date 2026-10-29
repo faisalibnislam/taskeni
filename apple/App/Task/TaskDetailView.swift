@@ -52,6 +52,11 @@ struct TaskDetailView: View {
     /// to once drawn, washed pale amber and fading over about 2s (the web's tk-target).
     @State private var flashId: String?
     @State private var flashOn = false
+    /// The pending focus, and where each focusable part sits in the page (recorded as it lays out).
+    @State private var pendingFocus: String?
+    @State private var focusYs: [String: CGFloat] = [:]
+    @State private var viewportH: CGFloat = 0
+    @State private var position = ScrollPosition()
 
 
     var body: some View {
@@ -178,7 +183,6 @@ struct TaskDetailView: View {
     // MARK: content
 
     private func content(_ d: TaskDetail) -> some View {
-        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -212,6 +216,7 @@ struct TaskDetailView: View {
                 if !d.activity.isEmpty { activity(d) }
             }
             .padding(hSize == .regular ? 28 : 18)
+            .coordinateSpace(name: "taskPage")
             .tkCard(padding: 0)
             .padding(.horizontal, hSize == .regular ? 32 : 12)
             .padding(.top, 2)
@@ -223,34 +228,48 @@ struct TaskDetailView: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await load() }
         .safeAreaInset(edge: .bottom, spacing: 0) { composer(d) }
-        .task(id: d.id) { await focus(d, proxy) }
-        }
+        .scrollPosition($position)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportH = $0 }
+        .task(id: d.id) { await focus(d) }
     }
 
     /// Scrolls to what the task was opened for and flashes it; read once from the router.
-    private func focus(_ d: TaskDetail, _ proxy: ScrollViewProxy) async {
+    private func focus(_ d: TaskDetail) async {
         guard let f = router.taskFocus[key] ?? router.taskFocus[d.id] ?? router.taskFocus[d.key] else { return }
         router.taskFocus[key] = nil
         router.taskFocus[d.id] = nil
         router.taskFocus[d.key] = nil
         if f.hasPrefix("a-") { showHistory = true }
-        try? await Task.sleep(for: .milliseconds(350))
-        tkWithAnimation(TK.Motion.normal) { proxy.scrollTo(f, anchor: .center) }
+        pendingFocus = f
+        // Wait for the push to settle and the target to lay out, then bring it to the middle.
+        for _ in 0..<20 {
+            try? await Task.sleep(for: .milliseconds(100))
+            if focusYs[f] != nil { break }
+        }
+        try? await Task.sleep(for: .milliseconds(250))
+        if let y = focusYs[f] {
+            tkWithAnimation(TK.Motion.normal) { position.scrollTo(y: max(0, y - viewportH / 2 + 60)) }
+        }
         flashId = f
         flashOn = true
-        try? await Task.sleep(for: .milliseconds(250))
+        try? await Task.sleep(for: .milliseconds(300))
         withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 2)) { flashOn = false }
         try? await Task.sleep(for: .milliseconds(2100))
         if flashId == f { flashId = nil }
+        pendingFocus = nil
     }
 
-    /// The pale amber wash on the focused part (see `focus`).
+    /// The pale amber wash on the focused part (see `focus`); it also reports where the pending
+    /// focus sits in the page.
     private func flashed(_ id: String) -> some View {
         RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous)
             .fill(TK.flash)
             .padding(-6)
             .opacity(flashId == id && flashOn ? 1 : 0)
             .allowsHitTesting(false)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("taskPage")).midY } action: { y in
+                focusYs[id] = y
+            }
     }
 
     private var divider: some View { Rectangle().fill(TK.borderSubtle).frame(height: 1) }

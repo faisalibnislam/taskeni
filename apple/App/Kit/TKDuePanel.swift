@@ -69,10 +69,15 @@ struct DueTimePanel: View {
                 let on = value == q.1
                 Button { pick(q.1) } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(q.0).font(TK.Font.of(12, .medium, .caption)).foregroundStyle(TK.ink).lineLimit(1)
-                        Text("\(Self.dow[Self.weekday(q.1)]) \(Self.short(q.1))").font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
+                        Text(q.0).font(TK.Font.of(12, .medium, .caption)).foregroundStyle(TK.ink).lineLimit(1).minimumScaleFactor(0.8)
+                        // The weekday too where there's room (iPad); the date alone on a phone.
+                        ViewThatFits(in: .horizontal) {
+                            Text("\(Self.dow[Self.weekday(q.1)]) \(Self.short(q.1))")
+                            Text(Self.short(q.1))
+                        }
+                        .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
                     }
-                    .padding(.horizontal, 9)
+                    .padding(.horizontal, 8)
                     .padding(.vertical, 7)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
@@ -127,9 +132,10 @@ struct DueTimePanel: View {
                 .scrollIndicators(.hidden)
                 .onAppear { proxy.scrollTo(time ?? "09:00", anchor: .top) }
             }
-            .frame(maxHeight: shortcuts ? 300 : 252)
+            // As tall as the calendar beside it.
+            .frame(height: shortcuts ? 330 : 282)
         }
-        .frame(width: 108)
+        .frame(width: 96)
         .padding(.leading, 12)
         .overlay(alignment: .leading) { Rectangle().fill(TK.borderSubtle).frame(width: 1) }
     }

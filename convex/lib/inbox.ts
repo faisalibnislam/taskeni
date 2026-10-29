@@ -6,17 +6,21 @@ import { prefsOf } from "./notify";
 
 /*
  * What the Inbox shows, the same rule as the web's myNotifications (InboxPage.jsx): my notifications
- * in the workspace, of kinds I haven't turned off, on tasks I can still see (not archived), plus
- * the Team alerts and system notes that have no task. The unread count on the apps' badges, Home and
- * pushes is these rows that are unread and not archived, so it always matches what the Inbox lists.
+ * in the workspace, of kinds I haven't turned off, on tasks I can still see (not archived) that the
+ * web app holds (open, or finished in the last 60 days: AppRoot's cutoff), plus the Team alerts and
+ * system notes that have no task. The unread count on the apps' badges, Home and pushes is these
+ * rows that are unread and not archived, so it always matches what the Inbox lists.
  */
 
 const OFF_KEY: Record<string, string> = { assigned: "assigned", mention: "mentions", comment: "comments", deadline: "deadlines" };
 
 export type InboxRow = { n: Doc<"notifications">; task: Doc<"tasks"> | null };
 
+const HELD = 60 * 86400e3;
+
 /** `boards`: the boards I can see in the workspace (by id). */
 export async function inboxRows(ctx: QueryCtx, userId: string, wsId: string, boards: Map<string, Doc<"boards">>, take = 600): Promise<InboxRow[]> {
+  const cutoff = Date.now() - HELD;
   const user = await ctx.db.get(userId as Id<"users">);
   const notify = prefsOf(user).notify ?? {};
   const rows = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", userId)).order("desc").take(take);
@@ -33,6 +37,7 @@ export async function inboxRows(ctx: QueryCtx, userId: string, wsId: string, boa
     if (!tasks.has(n.taskId)) tasks.set(n.taskId, await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", n.taskId!)).unique());
     const t = tasks.get(n.taskId);
     if (!t || t.deletedAt || t.archived || !boards.has(t.boardId)) continue;
+    if (t.settledAt !== undefined && t.settledAt < cutoff) continue; // finished long ago: not in the web app either
     out.push({ n, task: t });
   }
   return out;
