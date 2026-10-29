@@ -79,6 +79,8 @@ final class ActivityStore {
     private func client() -> ConvexClient? { AppState.shared.session.convex() }
 
     func load(from: Double, to: Double, force: Bool = false) async {
+        // Opened straight from a link at launch, the workspace may still be loading: wait for it.
+        for _ in 0..<40 where AccountStore.shared.wsId == nil || client() == nil { try? await Task.sleep(for: .milliseconds(250)) }
         guard let wsId = AccountStore.shared.wsId, let c = client() else { return }
         let key = "\(wsId)|\(from)|\(to)"
         if !force, key == loadedKey { return }
@@ -87,7 +89,11 @@ final class ActivityStore {
         do {
             let r = try await c.query("app:activityRange", ["wsId": .string(wsId), "from": .number(from), "to": .number(to)])
             var stubs: [String: TaskStub] = [:]
+            // Within the 60 days the web app holds, it only has tasks open or finished since then
+            // (AppRoot's cutoff), so updates on older finished tasks stay out here too.
+            let held = Calendar.current.startOfDay(for: .now).timeIntervalSince1970 * 1000 - 60 * 86400e3
             for t in r["tasks"].array where t["archived"].bool != true {
+                if from >= held, let settled = t["settledAt"].double, settled < held { continue }
                 guard let id = t["id"].string else { continue }
                 stubs[id] = TaskStub(id: id, key: t["key"].string ?? "", title: t["title"].string ?? "", boardId: t["boardId"].string ?? "",
                                      assigneeIds: t["assigneeIds"].array.compactMap(\.string), followers: t["followers"].array.compactMap(\.string))
@@ -114,6 +120,7 @@ final class ActivityStore {
     }
 
     func loadStatus() async {
+        for _ in 0..<40 where AccountStore.shared.wsId == nil { try? await Task.sleep(for: .milliseconds(250)) }
         guard let wsId = AccountStore.shared.wsId, let c = client() else { return }
         let hour = (Date().timeIntervalSince1970 * 1000 / 3600e3).rounded(.down) * 3600e3
         if let s = try? await c.query("ai:status", ["wsId": .string(wsId), "now": .number(hour)]) {

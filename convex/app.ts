@@ -361,7 +361,7 @@ export const activityRange = query({
     for (const id of taskIds) {
       const t = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", id)).unique();
       if (!t || t.deletedAt || !scope.ids.has(t.boardId)) continue;
-      tasks.push({ id: t.cid, key: t.key, title: t.title, boardId: t.boardId, listId: t.listId, assigneeIds: t.assigneeIds, followers: t.followers, done: t.done, archived: !!t.archived });
+      tasks.push({ id: t.cid, key: t.key, title: t.title, boardId: t.boardId, listId: t.listId, assigneeIds: t.assigneeIds, followers: t.followers, done: t.done, archived: !!t.archived, settledAt: t.settledAt ?? null });
     }
     return {
       activity: activity.map(strip),
