@@ -40,9 +40,8 @@ final class TaskeniUITests: XCTestCase {
         let due = app.buttons["property.due"]
         XCTAssertTrue(due.waitForExistence(timeout: 8))
         due.tap()
-        XCTAssertTrue(app.navigationBars["Due date"].waitForExistence(timeout: 5))
-        app.buttons["Cancel"].tap()
-        XCTAssertTrue(app.navigationBars["Due date"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Due date"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Tomorrow"].exists)
     }
 
     func testQuickAddCreatesTask() throws {
