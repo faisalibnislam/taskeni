@@ -5,6 +5,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-10-23",
     version: "1.2.02",
+    release: "patch",
+    releasedAt: "2026-10-23T12:52:01+06:00",
+    commit: "e336ef5",
     title: "Google and Apple sign-in go straight there on the Mac",
     tags: ["Fixed"],
     body: `- **Mac:** Continue with Google and Continue with Apple open Google's or Apple's own sign-in in a window over Taskeni, and bring you back signed in. Your default browser (or a browser picker) no longer gets in between.`,
@@ -12,6 +15,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-10-23",
     version: "1.2.01",
+    release: "patch",
+    releasedAt: "2026-10-23T10:21:55+06:00",
+    commit: "4378ca8",
     title: "No more keychain prompt on the Mac",
     tags: ["Fixed"],
     body: `- **Mac:** Taskeni no longer asks for your login keychain password when it opens.
@@ -20,6 +26,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-10-23",
     version: "1.2.00",
+    release: "update",
+    releasedAt: "2026-10-23T09:57:52+06:00",
+    commit: "a3d96f5",
     title: "The apps look like Taskeni on the web",
     tags: ["Improved"],
     body: `- **Mac:** Taskeni for Mac shows the web app again, so every screen matches the browser exactly. The menu bar with today's tasks and the running timer, quick add (⌃⌥Space), notifications, the Share menu and Shortcuts are still there.
@@ -30,6 +39,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-10-23",
     version: "1.1.00",
+    release: "update",
+    releasedAt: "2026-10-23T08:11:02+06:00",
+    commit: "6f397a7",
     title: "Taskeni for Mac is now a native app",
     tags: ["New", "Improved"],
     body: `- **Built for the Mac.** Taskeni for Mac no longer shows the website in a window. Every screen is a real Mac screen, and it uses about a fifth of the memory it did before.
@@ -41,6 +53,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-10-23",
     version: "1.0.01",
+    release: "patch",
+    releasedAt: "2026-10-23T06:31:31+06:00",
+    commit: "22733d2",
     title: "One version number everywhere",
     tags: ["Improved"],
     body: `- **Taskeni now has one version number** on the web, the Mac app, and the coming iPhone and iPad app, so it's easy to tell what you're running. You'll find it at the bottom of Settings, in the Mac app's About window, and next to each release here.
@@ -49,6 +64,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-10-22",
     version: "1.0.00",
+    release: "major",
+    releasedAt: "2026-10-23T05:16:28+06:00",
+    commit: "5418bb5",
     title: "Taskeni for Mac is available to download",
     tags: ["New"],
     body: `- **[Download Taskeni for Mac](/download).** Every board in its own window or tab, quick add from the menu bar (⌃⌥Space), today's tasks and the running timer in the menu bar, notifications with a badge on the Dock icon, the Share menu, and Shortcuts. It's signed and notarized by Apple, runs on Apple silicon and Intel Macs with macOS 15 Sequoia or later, and checks for updates by itself.

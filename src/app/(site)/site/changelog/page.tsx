@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CHANGELOG } from "@/site/content/changelog";
 import { formatDate } from "@/site/content/load";
 import { CtaBand, Markdown, PageHeader, Section, T } from "@/site/ui";
+import { RELEASE_LABELS } from "@/shared/version";
 
 export const metadata: Metadata = {
   title: "Changelog",
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/changelog" },
 };
 
-const TAG_BG: Record<string, string> = { new: "#B4D18E", improved: "#A9D0D4", fixed: "#F0CDBF", security: "#F7E6DE" };
+const TAG_BG: Record<string, string> = { new: "#B4D18E", improved: "#A9D0D4", fixed: "#F0CDBF", security: "#F7E6DE", breaking: "#F2C2C2" };
 
 export default function ChangelogPage() {
   return (
@@ -21,7 +22,7 @@ export default function ChangelogPage() {
             <li key={e.date + e.title} className="site-card" style={{ display: "grid", gridTemplateColumns: "140px minmax(0, 1fr)", gap: 20, padding: 26 }}>
               <div style={{ paddingTop: 6 }}>
                 <time dateTime={e.date} style={T.meta}>{formatDate(e.date)}</time>
-                {e.version ? <div style={{ ...T.meta, marginTop: 4 }}>Version {e.version}</div> : null}
+                {e.version ? <div style={{ ...T.meta, marginTop: 4 }}>Version {e.version}{e.release ? <><br />{RELEASE_LABELS[e.release]}</> : null}</div> : null}
               </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

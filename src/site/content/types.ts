@@ -1,3 +1,4 @@
+import type { ReleaseType } from "@/shared/version";
 /*
  * Content shapes for the marketing site (taskeni.app). Pages under src/app/(site) render these;
  * writers only touch the data files in src/site/content.
@@ -77,4 +78,19 @@ export type FeaturePage = {
 
 export type HelpCategory = { slug: string; title: string; description: string; icon: string };
 
-export type ChangelogEntry = { date: string /* YYYY-MM-DD */; title: string; body: string /* markdown */; tags?: string[]; /** The release, #.#.## (from 1.0.00 on). */ version?: string };
+export type ChangelogEntry = {
+  date: string /* YYYY-MM-DD */;
+  title: string;
+  body: string /* markdown */;
+  tags?: string[];
+  /** The release, MAJOR.UPDATE.PATCH (from 1.0.00 on; see src/shared/version.ts). */
+  version?: string;
+  /** Major, Big Update ("update") or Small Update ("patch"). Written by scripts/release.mjs. */
+  release?: ReleaseType;
+  /** When the release was cut, ISO 8601 with the offset. */
+  releasedAt?: string;
+  /** The commit that cut it (releases from before Git tags). */
+  commit?: string;
+  /** Its Git tag, v1.2.03. */
+  gitTag?: string;
+};

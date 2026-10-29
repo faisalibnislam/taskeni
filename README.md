@@ -154,6 +154,40 @@ made offline are sent when the connection returns.
 `scripts/port/controller.raw.js` plus the method overrides in `scripts/controller-overrides/`.
 Change those inputs and rerun the script rather than editing the output.
 
+## Versions and releases
+
+One version for the web app, the Mac app and the iPhone/iPad app: `MAJOR.UPDATE.PATCH`, e.g.
+`1.0.00`, `1.0.09`, `1.10.100`, `10.250.1500`. No part has a limit or rolls over; PATCH shows at
+least two digits; no extra leading zeros (never `1.0.1`, `1.0.001` or `1.01.00`). The rules
+(parse, format, validate, compare, increment) are in `src/shared/version.ts`; the number itself is
+in `VERSION`, and screens read it with `getCurrentVersion()` (`src/shared/appVersion.ts`).
+
+| Release | Command | Example |
+| --- | --- | --- |
+| Small Update | `npm run release -- patch --title "…" --fixed "…"` | `1.0.99` → `1.0.100` |
+| Big Update | `npm run release -- update --title "…" --added "…"` | `1.9.99` → `1.10.99` (PATCH kept) |
+| Major | `npm run release -- major --confirm-major 2.0.00 --title "…" …` | `1.5.25` → `2.0.00` |
+
+- **Only a release changes the version.** Ordinary commits, fixes and features never do, and a
+  major release needs `--confirm-major` with the exact version it makes.
+- `npm run release -- changes` lists what changed since the last release, to choose between a
+  Big and a Small Update. `npm run release:check` checks every copy agrees (the tests do too).
+- Changes go in as `--added`, `--improved`, `--fixed`, `--breaking` (repeat each), or `--notes
+  notes.md`. Add `--dry-run` to preview.
+- The script refuses a version already released or tagged, one older than the newest, or a
+  second release before the last is committed. It writes the record (version, time, type,
+  changes, tag) to `src/site/content/changelog.ts` (the public changelog; `getReleaseHistory()`
+  in `src/site/content/releases.ts`) and the version to `VERSION`, `package.json`,
+  `package-lock.json` and the Apple apps' `MARKETING_VERSION`, all or nothing.
+- After committing the release, `npm run release -- tag` tags it `v1.2.03` locally. Nothing is
+  pushed, deployed or shipped by these commands.
+- Apple's build number is separate: `apple/scripts/release-mac.sh` and `testflight-ios.sh` set it
+  from the commit count.
+
+The version shows at the bottom of Settings (with the Mac or iPhone app's own version when it
+differs), in the admin sidebar, in the Mac app's About window, in the iPhone/iPad app's Settings,
+and on the changelog and download pages.
+
 ## Known limits
 
 - **Completed history is loaded per board.** Tasks finished or archived more than 60 days ago

@@ -26,10 +26,10 @@ done
 KEY_ID="HS88CK5RQF"
 ISSUER="9479ebb4-e44a-45b4-bfef-e625408057ae"
 KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
-# One version for every platform, in ../VERSION (#.#.##; see scripts/version.mjs). The build
+# One version for every platform, in ../VERSION (MAJOR.UPDATE.PATCH; see scripts/release.mjs). The build
 # number is internal (Apple and Sparkle need one that only goes up) and is never shown.
 [ -n "$VERSION" ] || VERSION="$(tr -d '[:space:]' < ../VERSION)"
-echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]{2}$' || { echo "Version \"$VERSION\" isn't #.#.## (for example 1.0.00)." >&2; exit 1; }
+echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0[0-9]|[1-9][0-9]+)$' || { echo "Version \"$VERSION\" isn't MAJOR.UPDATE.PATCH (for example 1.0.00 or 1.10.100)." >&2; exit 1; }
 BUILD_NUMBER="$(git rev-list --count HEAD)"
 OUT="build/testflight"
 ARCHIVE="$OUT/Taskeni-iOS.xcarchive"

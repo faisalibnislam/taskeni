@@ -32,10 +32,10 @@ done
 if [ "$PUBLISH" = 1 ] && [ "$NOTARIZE" = 0 ]; then echo "--publish needs a notarized build." >&2; exit 1; fi
 
 PROFILE="${NOTARY_PROFILE:-airly-notary}"
-# One version for every platform, in ../VERSION (#.#.##; see scripts/version.mjs). The build
+# One version for every platform, in ../VERSION (MAJOR.UPDATE.PATCH; see scripts/release.mjs). The build
 # number is internal (Apple and Sparkle need one that only goes up) and is never shown.
 [ -n "$VERSION" ] || VERSION="$(tr -d '[:space:]' < ../VERSION)"
-echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]{2}$' || { echo "Version \"$VERSION\" isn't #.#.## (for example 1.0.00)." >&2; exit 1; }
+echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0[0-9]|[1-9][0-9]+)$' || { echo "Version \"$VERSION\" isn't MAJOR.UPDATE.PATCH (for example 1.0.00 or 1.10.100)." >&2; exit 1; }
 BUILD_NUMBER="$(git rev-list --count HEAD)"
 NAME="Taskeni-$VERSION"
 OUT="build/release"

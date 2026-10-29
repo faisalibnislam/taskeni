@@ -1,9 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
+import { validateVersion } from "./src/shared/version";
 
-/** Taskeni's one version number (#.#.##), shared with the Apple apps: see scripts/version.mjs. */
+/**
+ * Taskeni's one version number (MAJOR.UPDATE.PATCH), shared with the Apple apps and read by every
+ * screen through getCurrentVersion(); only scripts/release.mjs changes it. A bad value stops the build.
+ */
 const TASKENI_VERSION = readFileSync(join(process.cwd(), "VERSION"), "utf8").trim();
+if (!validateVersion(TASKENI_VERSION)) throw new Error(`VERSION is "${TASKENI_VERSION}", not MAJOR.UPDATE.PATCH (for example 1.0.00).`);
 
 /*
  * One project, two hosts. The marketing site (taskeni.app, and taskeni.localhost in development)

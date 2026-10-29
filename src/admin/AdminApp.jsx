@@ -9,6 +9,7 @@ import { useConvexAuth, useQuery } from 'convex/react';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { api } from '../../convex/_generated/api';
 import { DS } from '@/ds';
+import { getCurrentVersion } from '@/shared/appVersion';
 import { NavContext, ToastHost, Loading, AdminLink } from './ui';
 import Dashboard from './sections/Dashboard';
 import Users from './sections/Users';
@@ -172,6 +173,7 @@ function Shell({ email }) {
           </nav>
           <div style={{ marginTop: 'auto', padding: '10px 8px 0', borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', overflowWrap: 'anywhere' }}>{email}</div>
+            <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Taskeni · Version {getCurrentVersion()}</div>
             <div style={{ display: 'flex', gap: 10 }}>
               <Link href="/home" style={{ font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>Open app</Link>
               <button type="button" onClick={() => signOut().then(() => window.location.assign('/signin'))} style={{ padding: 0, border: 0, background: 'none', font: 'var(--type-meta)', color: 'var(--text-secondary)', cursor: 'pointer', textDecoration: 'underline' }}>Sign out</button>

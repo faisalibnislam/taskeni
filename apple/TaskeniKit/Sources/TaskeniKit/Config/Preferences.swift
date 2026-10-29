@@ -195,8 +195,9 @@ public enum BuildInfo {
         nonEmpty(Bundle.main.object(forInfoDictionaryKey: "TaskeniKeychainGroup") as? String)
     }
 
+    /// The marketing version, MAJOR.UPDATE.PATCH (../VERSION, set by scripts/release.mjs); never the build number.
     public static var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.00"
     }
 
     private static func nonEmpty(_ s: String?) -> String? {

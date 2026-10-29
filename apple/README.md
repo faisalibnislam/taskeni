@@ -281,8 +281,10 @@ apple/scripts/release-mac.sh --notes notes.md     # + notarize and staple the ap
 apple/scripts/release-mac.sh --notes notes.md --publish   # + upload: it's live
 ```
 
-- **Version**: `MARKETING_VERSION` in `project.yml` (or `--version 1.1.0`); the build number is the
-  commit count, so release from a committed tree. Sparkle compares build numbers.
+- **Version**: `../VERSION` (MAJOR.UPDATE.PATCH, e.g. `1.2.00` or `1.10.100`; or `--version 1.2.00`), moved
+  only by `node scripts/release.mjs patch|update|major`, which also sets `MARKETING_VERSION` here.
+  Apple reads it as three integers (`1.2.02` as 1.2.2), which orders the same way. The build
+  number is the commit count, so release from a committed tree. Sparkle compares build numbers.
 - **Notarization**: keychain profile `airly-notary` (override with `NOTARY_PROFILE`).
 - **Sparkle**: the EdDSA private key is "taskeni" in the login Keychain (`generate_keys --account
   taskeni`; back it up with `-x <file>`, losing it means installed copies can't be updated); the

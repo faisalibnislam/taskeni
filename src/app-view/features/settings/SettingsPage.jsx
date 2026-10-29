@@ -4,12 +4,15 @@
  * (text fields when you leave them); risky actions sit in a red "Danger zone" and still ask first.
  * On a phone the menu is its own screen (/settings) and each page has a way back.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { tint } from '@/ds/tints';
 import { planOf } from '@/shared/plans';
+import { versionLabel } from '@/shared/version';
+import { getCurrentVersion } from '@/shared/appVersion';
+import { nativeShell } from '../NativeBridge';
 import { Section, Note } from '../ui';
 import { FULL, Meta, SectionBoundary, SettingRow as Row, siteOrigin, useWs } from './shared';
 import { AccountExtras } from './AccountExtras';
@@ -555,6 +558,8 @@ const BODIES = {
 
 /* ───────── the screen ───────── */
 
+const noSubscribe = () => () => {};
+
 export function SettingsPage({ v }) {
   const s = v.set || {};
   const tab = s.tab || 'profile';
@@ -565,7 +570,9 @@ export function SettingsPage({ v }) {
   };
   const page = pageOf(tab);
   const Body = BODIES[page.id] || ProfilePage;
-  const footer = <p style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', margin: '28px 0 8px', textAlign: 'center' }}>Taskeni {process.env.NEXT_PUBLIC_TASKENI_VERSION}</p>;
+  // The Mac or iPhone app's own version (window.TaskeniNative) is only known in the browser.
+  const shell = useSyncExternalStore(noSubscribe, nativeShell, () => null);
+  const footer = <p style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', margin: '28px 0 8px', textAlign: 'center' }}>Taskeni · {versionLabel(getCurrentVersion(), shell)}</p>;
 
   const content = (
     <div style={{ flex: '1 1 0', minWidth: 0, maxWidth: '760px' }}>

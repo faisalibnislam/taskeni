@@ -1,6 +1,6 @@
 {
   "name": "taskeni",
-  "version": "0.1.0",
+  "version": "1.2.02",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,7 +9,9 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "env:sync": "node scripts/sync-env.mjs"
+    "env:sync": "node scripts/sync-env.mjs",
+    "release": "node scripts/release.mjs",
+    "release:check": "node scripts/release.mjs check"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
