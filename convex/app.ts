@@ -20,7 +20,8 @@ const MAX_BOARDS = 500;
 const MAX_LISTS = 3000;
 const MAX_TASKS = 8000;
 const MAX_THREAD_ROWS = 20000;
-const MAX_NOTIFICATIONS = 300;
+// Archived rows count too, so the inbox keeps a longer tail than it shows at once.
+const MAX_NOTIFICATIONS = 600;
 const MAX_CATEGORIES = 100;
 
 function strip<T extends { _id: unknown; _creationTime: number; cid: string }>(d: T) {
@@ -335,6 +336,39 @@ export const workspaceActivity = query({
     const scope = await visibleBoards(ctx, wsId);
     if (!scope) return null;
     return (await activityRows(ctx, wsId, scope.ids, since)).map(strip);
+  },
+});
+
+/**
+ * The Activities page for a date range reaching past what the app holds (60 days): the history and
+ * comments in [from, to) on boards I can see, newest first, with a few fields of each task they're
+ * on (older finished tasks aren't in the app). `truncated` when the range has more than one read.
+ */
+export const activityRange = query({
+  args: { wsId: v.string(), from: v.number(), to: v.number() },
+  handler: async (ctx, { wsId, from, to }) => {
+    const scope = await visibleBoards(ctx, wsId);
+    if (!scope) return null;
+    const rows = await ctx.db
+      .query("activity")
+      .withIndex("by_ws_and_at", (q) => q.eq("wsId", wsId).gte("at", from).lt("at", to))
+      .order("desc")
+      .take(MAX_ACTIVITY);
+    const activity = rows.filter((a) => scope.ids.has(a.boardId));
+    const comments = (await commentRows(ctx, wsId, scope.ids)).filter((c) => c.createdAt >= from && c.createdAt < to);
+    const taskIds = [...new Set([...activity.map((a) => a.taskId), ...comments.map((c) => c.taskId)])].slice(0, 3000);
+    const tasks = [];
+    for (const id of taskIds) {
+      const t = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", id)).unique();
+      if (!t || t.deletedAt || !scope.ids.has(t.boardId)) continue;
+      tasks.push({ id: t.cid, key: t.key, title: t.title, boardId: t.boardId, listId: t.listId, assigneeIds: t.assigneeIds, followers: t.followers, done: t.done, archived: !!t.archived });
+    }
+    return {
+      activity: activity.map(strip),
+      comments: comments.map((c) => ({ id: c.cid, taskId: c.taskId, authorId: c.authorId, body: c.body, createdAt: c.createdAt })),
+      tasks,
+      truncated: rows.length === MAX_ACTIVITY,
+    };
   },
 });
 

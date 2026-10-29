@@ -405,7 +405,8 @@ export const seedBoardTasks = internalMutation({
       await ctx.db.insert("tasks", { ...task, settledAt: settledAtOf(task) });
       if (!done) openIds.push(cid);
       const who = assigneeIds[0] || task.createdBy;
-      const act = (text: string, at: number, userId = who) => ctx.db.insert("activity", { cid: "a_" + cid + "_" + Math.floor(at), wsId: a.wsId, boardId, taskId: cid, userId, text, at });
+      // Never in the future: a task made an hour ago can't have been moved a day after.
+      const act = (text: string, at: number, userId = who) => { const when = Math.min(at, now - 60e3); return ctx.db.insert("activity", { cid: "a_" + cid + "_" + Math.floor(when), wsId: a.wsId, boardId, taskId: cid, userId, text, at: when }); };
       await act("created this task", createdAt, task.createdBy);
       if (stage > 0 && !done) await act("moved this from " + d.lists[0] + " to " + d.lists[stage], startedAt || createdAt + 3600e3);
       if (done) await act("marked this complete", completedAt!);
@@ -475,13 +476,40 @@ export const finish = internalMutation({
         const t = tasks[Math.floor(r() * tasks.length)];
         const kind = ["mention", "assigned", "comment"][i % 3];
         const actor = others[Math.floor(r() * others.length)];
+        const at = now - Math.floor(i * 0.4 * DAY + r() * 3600e3);
         await ctx.db.insert("notifications", {
           cid: "n_team_" + me.id.slice(-6) + "_" + i, userId: me.id as Id<"users">, wsId: a.wsId, kind, taskId: t.cid, boardId: t.boardId, actorId: actor.id,
-          text: kind === "mention" ? "mentioned you on" : kind === "assigned" ? "assigned you to" : "commented on", at: now - Math.floor(i * 0.4 * DAY + r() * 3600e3), read: i > 5,
+          text: kind === "mention" ? "mentioned you on" : kind === "assigned" ? "assigned you to" : "commented on", at, read: i > 5,
         });
+        // The comment behind a comment or mention, so the Inbox can show what was said.
+        if (kind !== "assigned") await ctx.db.insert("comments", { cid: "c_inbox_" + me.id.slice(-6) + "_" + i, wsId: a.wsId, boardId: t.boardId, taskId: t.cid, authorId: actor.id, createdAt: at, body: kind === "mention" ? "@" + me.name.split(" ")[0] + " " + ASKS[i % ASKS.length] : COMMENTS[i % COMMENTS.length] });
       }
     }
     return null;
+  },
+});
+
+/** For a workspace seeded before inbox comments existed: adds the comment behind each seeded comment or mention notification. */
+export const addInboxComments = internalMutation({
+  args: { wsId: v.string() },
+  handler: async (ctx, a) => {
+    guard();
+    const people = await peopleOf(ctx, a.wsId);
+    let added = 0;
+    for (const login of ["Priya Raman", "Dana Fisk"]) {
+      const me = people.find((p) => p.name === login);
+      if (!me) continue;
+      const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", me.id)).take(300);
+      for (const n of notes) {
+        if (!n.cid.startsWith("n_team_") || (n.kind !== "comment" && n.kind !== "mention") || !n.taskId || !n.actorId) continue;
+        const i = Number(n.cid.split("_").pop());
+        const cid = "c_inbox_" + me.id.slice(-6) + "_" + i;
+        if (await ctx.db.query("comments").withIndex("by_cid", (q) => q.eq("cid", cid)).unique()) continue;
+        await ctx.db.insert("comments", { cid, wsId: a.wsId, boardId: n.boardId ?? "", taskId: n.taskId, authorId: n.actorId, createdAt: n.at, body: n.kind === "mention" ? "@" + me.name.split(" ")[0] + " " + ASKS[i % ASKS.length] : COMMENTS[i % COMMENTS.length] });
+        added++;
+      }
+    }
+    return added;
   },
 });
 

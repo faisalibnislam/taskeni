@@ -55,7 +55,7 @@ export function Dialog({ open = false, onClose, title, description, children, fo
     <div className="tk-anim-scrim" onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }} style={{
       position: 'fixed', inset: 0, zIndex: 'var(--z-dialog)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
-      background: 'var(--surface-scrim)', backdropFilter: 'var(--blur-overlay)',
+      background: 'var(--surface-scrim)',
     }}>{sheet}</div>
   );
 }

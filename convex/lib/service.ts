@@ -670,7 +670,13 @@ async function applyNotification(ctx: MutationCtx, me: Viewer, o: Op) {
   if (n) {
     if (n.userId !== me.userId) return; // other people's inboxes are theirs to change
     if (o.op === "del") await ctx.db.delete(n._id);
-    else if (o.f && "read" in o.f) await ctx.db.patch(n._id, { read: !!o.f.read });
+    else if (o.f) {
+      const patch: { read?: boolean; archived?: boolean; bookmarked?: boolean } = {};
+      if ("read" in o.f) patch.read = !!o.f.read;
+      if ("archived" in o.f) patch.archived = !!o.f.archived;
+      if ("bookmarked" in o.f) patch.bookmarked = !!o.f.bookmarked;
+      if (Object.keys(patch).length) await ctx.db.patch(n._id, patch);
+    }
     return;
   }
   if (o.op === "del") return;
@@ -843,6 +849,7 @@ async function deleteTaskRows(ctx: MutationCtx, taskCid: string) {
   }
   const notes = await ctx.db.query("notifications").withIndex("by_task", (q) => q.eq("taskId", taskCid)).take(4000);
   for (const n of notes) await ctx.db.delete(n._id);
+  for (const r of await ctx.db.query("inboxReminders").withIndex("by_task", (q) => q.eq("taskId", taskCid)).take(500)) await ctx.db.delete(r._id);
 }
 
 async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
@@ -876,6 +883,7 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
   // Team page 1:1 notes and alert state.
   for (const r of await ctx.db.query("teamNotes").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);
   for (const r of await ctx.db.query("teamAlerts").withIndex("by_ws_and_key", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);
+  for (const r of await ctx.db.query("inboxReminders").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);
   // Everyone's Keni AI chats in this workspace, and its audit log.
   await purgeAssistant(ctx, { wsId });
   await dropAuditLog(ctx, wsId);

@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { CatchUpButton } from '../features';
+import { CatchUpButton, MyHome } from '../features';
 
 export default function ScrHome({ v }) {
   return (
@@ -50,7 +50,7 @@ export default function ScrHome({ v }) {
                           </span>
                         </span>
                       </button>
-                      <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "auto" }}>
                         {(v.home?.stats || []).map((st, i0) => (
                           <Fragment key={st != null && typeof st === 'object' && (st.id ?? st.key) != null ? String(st.id ?? st.key) + ':' + i0 : i0}>
                             <button type="button" onClick={st.onOpen} title={st.hint} style={{ minWidth: "0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", padding: "10px", border: "none", borderRadius: "7px", background: "color-mix(in srgb, var(--surface-default) 40%, transparent)", color: "var(--text-primary)", textAlign: "left", cursor: "pointer" }} className={"tkh4"}>
@@ -190,6 +190,7 @@ export default function ScrHome({ v }) {
                     </div>
                   </div>
                 </div>
+                <MyHome v={v} />
               </div>
   );
 }

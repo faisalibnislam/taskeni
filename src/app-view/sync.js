@@ -221,7 +221,11 @@ export function diffState(prev, next) {
   for (const n of next.notifications || []) {
     const p = pn[n.id];
     if (!p) puts.notifications.push({ c: 'notifications', id: n.id, op: 'put', f: { userId: n.userId, kind: n.kind, taskId: n.taskId || null, text: n.text, read: !!n.read } });
-    else if (!!p.read !== !!n.read) puts.notifications.push({ c: 'notifications', id: n.id, op: 'put', f: { read: !!n.read } });
+    else {
+      const f = {};
+      for (const k of ['read', 'archived', 'bookmarked']) if (!!p[k] !== !!n[k]) f[k] = !!n[k];
+      if (Object.keys(f).length) puts.notifications.push({ c: 'notifications', id: n.id, op: 'put', f });
+    }
   }
   for (const n of prev.notifications || []) if (!nn[n.id] && n.userId === me) dels.notifications.push({ c: 'notifications', id: n.id, op: 'del' });
 

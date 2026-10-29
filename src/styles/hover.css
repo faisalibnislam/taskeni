@@ -18,6 +18,10 @@
 .tkhh:hover { background: var(--surface-default) !important; color: var(--text-primary) !important; }
 .tkhi:hover { background: var(--surface-default) !important; color: var(--text-primary) !important; }
 .tkhj:hover { box-shadow: var(--shadow-card) !important; }
+/* Inbox cards: lift on hover; the open card keeps its dark outline. */
+.tkhcard { transition: box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
+.tkhcard:hover { box-shadow: var(--shadow-card) !important; }
+.tkhcard:not([data-selected]):hover { border-color: var(--border-default) !important; }
 .tkhk:hover { box-shadow: var(--shadow-card) !important; }
 .tkhl:hover { background: var(--surface-hover) !important; }
 .tkhm:hover { border-color: var(--border-default) !important; }
@@ -71,3 +75,15 @@
 /* Star toggles (board header, All boards cards): a hover fill, and the outline star darkens. */
 .tk-star-btn:hover { background: var(--surface-hover) !important; }
 .tk-star-btn:not([aria-pressed="true"]):hover { color: var(--text-primary) !important; }
+
+/* Task header breadcrumb links (board, list). */
+.tkcrumb:hover span { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+/* A card found from a task's breadcrumb: outlined for a moment. */
+.tk-flash { outline: 2px solid var(--text-primary) !important; outline-offset: 2px; transition: outline-color 0.6s ease; }
+
+/* Opened for a comment, activity entry or field: a pale yellow wash that fades (AppEffects). */
+@keyframes tk-target-fade { from { background-color: var(--amber-50); } to { background-color: transparent; } }
+.tk-target { animation: tk-target-fade 2.2s ease-out; border-radius: var(--radius-lg); }
+@media (prefers-reduced-motion: reduce) { .tk-target { animation-duration: 0.01s; outline: 2px solid var(--text-primary); outline-offset: 2px; } }
+/* A task docked beside a list (TaskOpen): the page leaves room for it. */
+.tk-docked .tkpage { padding-right: calc(min(640px, 46vw) + var(--pad-page-x) + 16px) !important; }

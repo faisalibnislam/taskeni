@@ -70,6 +70,7 @@ export async function eraseAccount(ctx: MutationCtx, userId: Id<"users">) {
   await dropStars(ctx, userId);
   const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", userId)).take(4000);
   for (const n of notes) await ctx.db.delete(n._id);
+  for (const r of await ctx.db.query("inboxReminders").withIndex("by_user", (q) => q.eq("userId", userId)).take(500)) await ctx.db.delete(r._id);
   // API and device tokens, browser push, and Apple push registrations.
   for (const t of await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", userId)).take(200)) await ctx.db.delete(t._id);
   for (const p of await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", userId)).take(50)) await ctx.db.delete(p._id);

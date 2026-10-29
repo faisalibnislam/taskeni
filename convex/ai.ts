@@ -350,6 +350,29 @@ export const teamBriefingFor = internalAction({
   },
 });
 
+/* ───────── Activities: a recap of the updates in view ───────── */
+
+/** From the lines the Activities page shows (each starts with its task's id in square brackets). */
+export const activityRecap = action({
+  args: { wsId: v.string(), scope: v.string(), lines: v.array(v.string()), ids: v.array(v.string()) },
+  handler: async (ctx, a): Promise<{ points: { text: string; refs: string[] }[] }> => {
+    const userId = await caller(ctx);
+    await ctx.runQuery(internal.ai.weeklyGate, { userId, wsId: a.wsId, now: Date.now() });
+    if (!a.lines.length) return { points: [] };
+    const r = await generateJson<{ points: { text: string; refs: string[] }[] }>({
+      tier: "fast",
+      system: `You recap a team's recent updates for someone scanning their activity feed: 3–6 short points, most important first (work finished, work started or moved on, deadlines changed, questions asked in comments, new work). Group related updates; name people and tasks plainly. Only what the updates say: no praise, no blame, no guesses. Each point lists in "refs" the ids in square brackets it is about. ${DATA_RULES}`,
+      prompt: [asData("scope", a.scope.slice(0, 300)), asData("updates", a.lines.slice(0, 250).join("\n").slice(0, 16000))].join("\n\n"),
+      schema: pointsSchema("refs"),
+      maxOutputTokens: 2048,
+    });
+    await ctx.runMutation(internal.ai.recordUsage, { wsId: a.wsId, userId, feature: "activity_recap", model: r.model, tokens: r.tokens, inputTokens: r.inputTokens, outputTokens: r.outputTokens });
+    const ok = new Set(a.ids);
+    const points = (r.data.points ?? []).map((p) => ({ text: String(p.text).slice(0, 400), refs: (p.refs ?? []).filter((x) => ok.has(x)) })).filter((p) => p.text);
+    return { points };
+  },
+});
+
 /* ───────── Friday review: optional one-paragraph summary ───────── */
 
 export const weeklyGate = internalQuery({

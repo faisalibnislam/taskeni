@@ -33,6 +33,7 @@ import type * as forms from "../forms.js";
 import type * as github from "../github.js";
 import type * as http from "../http.js";
 import type * as inbound from "../inbound.js";
+import type * as inbox from "../inbox.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_accountDeletion from "../lib/accountDeletion.js";
 import type * as lib_admin from "../lib/admin.js";
@@ -113,6 +114,7 @@ declare const fullApi: ApiFromModules<{
   github: typeof github;
   http: typeof http;
   inbound: typeof inbound;
+  inbox: typeof inbox;
   jobs: typeof jobs;
   "lib/accountDeletion": typeof lib_accountDeletion;
   "lib/admin": typeof lib_admin;

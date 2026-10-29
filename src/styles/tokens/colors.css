@@ -69,7 +69,7 @@
   --surface-info-subtle:var(--blue-50);
   --surface-warning-subtle:var(--amber-50);
   --surface-disabled:var(--sage-150);
-  --surface-scrim:rgba(29,37,32,.44);
+  --surface-scrim:rgba(29,37,32,.22); /* a light dim behind dialogs and the task window; no blur */
   --surface-translucent:rgba(250,252,248,.82); /* floating mobile nav */
   --surface-translucent-dark:rgba(29,37,32,.82);
 

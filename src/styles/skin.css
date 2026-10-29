@@ -134,7 +134,7 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
   --text-inverse: #121514; --text-inverse-secondary: rgba(18, 21, 20, .7);
   --surface-page: #121514; --surface-default: #1A1E1C; --surface-raised: #1A1E1C; --surface-subtle: #161A18; --surface-muted: #222725; --surface-sunken: #0E100F; --surface-hover: #262B29; --surface-active: #2F3532; --surface-disabled: #262B29; --surface-inverse: #EEF2EF; --surface-inverse-hover: #DAE0DC;
   --surface-success-subtle: #1D2519; --surface-info-subtle: #162527; --surface-warning-subtle: #2A2414; --surface-danger-subtle: #2E1D17; --surface-danger: #E09A80;
-  --surface-scrim: rgba(4, 6, 5, .62); --surface-translucent: rgba(26, 30, 28, .84); --surface-translucent-dark: rgba(238, 242, 239, .9);
+  --surface-scrim: rgba(4, 6, 5, .4); --surface-translucent: rgba(26, 30, 28, .84); --surface-translucent-dark: rgba(238, 242, 239, .9);
   --border-subtle: rgba(238, 242, 239, .08); --border-default: rgba(238, 242, 239, .15); --border-strong: rgba(238, 242, 239, .26); --border-danger: #E09A80; --border-inverse: rgba(18, 21, 20, .16);
   --accent-primary: #EEF2EF; --accent-primary-hover: #DAE0DC; --accent-primary-active: #BFC6C1;
   --surface-accent: #EEF2EF; --surface-accent-hover: #DAE0DC; --surface-accent-active: #BFC6C1; --surface-accent-subtle: #2E1F19;
@@ -154,7 +154,7 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
   --shadow-card: 0 0 0 1px rgba(238, 242, 239, .06), 0 10px 30px rgba(0, 0, 0, .42);
   --shadow-lg: 0 0 0 1px rgba(238, 242, 239, .06), 0 16px 36px rgba(0, 0, 0, .5);
   --shadow-popover: 0 0 0 1px rgba(238, 242, 239, .08), 0 14px 34px rgba(0, 0, 0, .55);
-  --shadow-dialog: 0 0 0 1px rgba(238, 242, 239, .08), 0 32px 72px rgba(0, 0, 0, .6);
+  --shadow-dialog: 0 0 0 1px rgba(238, 242, 239, .1), 0 12px 28px rgba(0, 0, 0, .4), 0 36px 80px rgba(0, 0, 0, .65);
   --shadow-drag: 0 0 0 1px rgba(238, 242, 239, .1), 0 20px 44px rgba(0, 0, 0, .55);
   --shadow-nav-float: 0 0 0 1px rgba(238, 242, 239, .08), 0 16px 40px rgba(0, 0, 0, .5);
   --shadow-inset-track: inset 0 1px 2px rgba(0, 0, 0, .4);
@@ -177,7 +177,7 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
     --text-inverse: #121514; --text-inverse-secondary: rgba(18, 21, 20, .7);
     --surface-page: #121514; --surface-default: #1A1E1C; --surface-raised: #1A1E1C; --surface-subtle: #161A18; --surface-muted: #222725; --surface-sunken: #0E100F; --surface-hover: #262B29; --surface-active: #2F3532; --surface-disabled: #262B29; --surface-inverse: #EEF2EF; --surface-inverse-hover: #DAE0DC;
     --surface-success-subtle: #1D2519; --surface-info-subtle: #162527; --surface-warning-subtle: #2A2414; --surface-danger-subtle: #2E1D17; --surface-danger: #E09A80;
-    --surface-scrim: rgba(4, 6, 5, .62); --surface-translucent: rgba(26, 30, 28, .84); --surface-translucent-dark: rgba(238, 242, 239, .9);
+    --surface-scrim: rgba(4, 6, 5, .4); --surface-translucent: rgba(26, 30, 28, .84); --surface-translucent-dark: rgba(238, 242, 239, .9);
     --border-subtle: rgba(238, 242, 239, .08); --border-default: rgba(238, 242, 239, .15); --border-strong: rgba(238, 242, 239, .26); --border-danger: #E09A80; --border-inverse: rgba(18, 21, 20, .16);
     --accent-primary: #EEF2EF; --accent-primary-hover: #DAE0DC; --accent-primary-active: #BFC6C1;
     --surface-accent: #EEF2EF; --surface-accent-hover: #DAE0DC; --surface-accent-active: #BFC6C1; --surface-accent-subtle: #2E1F19;
@@ -197,7 +197,7 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
     --shadow-card: 0 0 0 1px rgba(238, 242, 239, .06), 0 10px 30px rgba(0, 0, 0, .42);
     --shadow-lg: 0 0 0 1px rgba(238, 242, 239, .06), 0 16px 36px rgba(0, 0, 0, .5);
     --shadow-popover: 0 0 0 1px rgba(238, 242, 239, .08), 0 14px 34px rgba(0, 0, 0, .55);
-    --shadow-dialog: 0 0 0 1px rgba(238, 242, 239, .08), 0 32px 72px rgba(0, 0, 0, .6);
+    --shadow-dialog: 0 0 0 1px rgba(238, 242, 239, .1), 0 12px 28px rgba(0, 0, 0, .4), 0 36px 80px rgba(0, 0, 0, .65);
     --shadow-drag: 0 0 0 1px rgba(238, 242, 239, .1), 0 20px 44px rgba(0, 0, 0, .55);
     --shadow-nav-float: 0 0 0 1px rgba(238, 242, 239, .08), 0 16px 40px rgba(0, 0, 0, .5);
     --shadow-inset-track: inset 0 1px 2px rgba(0, 0, 0, .4);

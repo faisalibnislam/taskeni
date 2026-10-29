@@ -7,8 +7,7 @@ export function MobileNav({ items = [], active, onSelect, style = {} }) {
     <nav style={{
       display: 'flex', alignItems: 'center', gap: 2, padding: 6,
       borderRadius: 'var(--radius-3xl)',
-      background: 'var(--surface-translucent)',
-      backdropFilter: 'var(--blur-nav)', WebkitBackdropFilter: 'var(--blur-nav)',
+      background: 'var(--surface-default)',
       border: '1px solid color-mix(in srgb, var(--surface-default) 60%, transparent)',
       boxShadow: 'var(--shadow-nav-float)', ...style,
     }}>

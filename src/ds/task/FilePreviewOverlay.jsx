@@ -14,7 +14,7 @@ export function FilePreviewOverlay({ open = false, name, meta, index, total, chi
       ...(inline
         ? { position: 'relative', height: 320, borderRadius: 'var(--radius-2xl)', overflow: 'hidden' }
         : { position: 'fixed', inset: 0, zIndex: 'var(--z-dialog)' }),
-      background: 'rgba(23,24,26,.88)', backdropFilter: 'var(--blur-overlay)', ...ON_SCRIM, ...style,
+      background: 'rgba(23,24,26,.88)', ...ON_SCRIM, ...style,
     }}>
       <header style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
