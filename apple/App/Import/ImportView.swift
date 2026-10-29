@@ -39,7 +39,7 @@ struct ImportView: View {
             }
             if let progress {
                 Section {
-                    ProgressView(value: progress) { Text("Importing…") }
+                    VStack(alignment: .leading, spacing: 6) { Text("Importing…").font(TK.Font.bodySm); TKBar(fraction: progress, color: TK.stateSuccess) }
                         .tint(Theme.success)
                         .accessibilityValue("\(Int(progress * 100)) percent")
                 }

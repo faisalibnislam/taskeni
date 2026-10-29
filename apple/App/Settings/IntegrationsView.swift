@@ -359,9 +359,9 @@ private struct SlackConfigView: View {
                         } label: {
                             HStack {
                                 Text(b.name).foregroundStyle(Theme.ink)
-                                if b.isPrivate { Image(systemName: "lock.fill").font(.geist(.caption2)).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
+                                if b.isPrivate { TKIcon("lock", size: 12).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
                                 Spacer()
-                                if boardIds.contains(b.id) { Image(systemName: "checkmark").foregroundStyle(Theme.ink).accessibilityLabel("Posted") }
+                                if boardIds.contains(b.id) { TKIcon("check", size: 14).foregroundStyle(Theme.ink).accessibilityLabel("Posted") }
                             }
                             .contentShape(Rectangle())
                         }

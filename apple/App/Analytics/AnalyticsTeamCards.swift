@@ -108,12 +108,8 @@ struct TeamInsightsCard: View {
                 let change = o.previous.map { r - $0 }
                 BigNumber(value: "\(r)%", caption: change.map { $0 == 0 ? "same as the 30 days before" : "\($0 > 0 ? "up" : "down") \(abs($0)) pts on the 30 days before" } ?? "of \(o.count) finished in 30 days",
                           tone: rateColor(r))
-                Picker("Group by", selection: $byPeople) {
-                    Text("Boards").tag(false)
-                    Text("People").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                TKSegmented(options: [(false, "Boards"), (true, "People")], selection: $byPeople, size: .sm, fullWidth: true)
+                    .accessibilityLabel("Group by")
                 ForEach(groups.prefix(6), id: \.id) { g in
                     HStack {
                         Text(g.name).font(.geist(.footnote)).foregroundStyle(Theme.ink).lineLimit(1)
@@ -381,16 +377,12 @@ struct PeopleLoadCard: View {
         let rows = sorted(l.rows).filter { query.isEmpty || $0.person.name.localizedCaseInsensitiveContains(query) }
         let maxBar = max(1, l.rows.map { $0.open.count + $0.done.count }.max() ?? 1)
         AnalyticsCard("By person", subtitle: "Who has the most overdue and open work") {
-            Menu {
-                Picker("Sort", selection: $sort) { ForEach(Sort.allCases) { Text($0.rawValue).tag($0) } }
-            } label: { Label("Sort", systemImage: "arrow.up.arrow.down").labelStyle(.iconOnly) }
-            .menuStyle(.button)
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Sort people")
+            WebPicker("Sort", selection: $sort) { ForEach(Sort.allCases) { Text($0.rawValue).tag($0) } }
+                .environment(\.tkFilterPicker, true)
+                .accessibilityLabel("Sort people")
         } content: {
             if l.rows.count > 5 {
-                TextField("Find a person", text: $query)
-                    .textFieldStyle(.roundedBorder)
+                TKSearchField(placeholder: "Find a person", text: $query)
                     .accessibilityLabel("Find a person")
             }
             if !l.unassigned.isEmpty {
@@ -443,7 +435,7 @@ struct PeopleLoadCard: View {
                     Text("\(r.open.count) open · \(r.overdue.count) overdue · \(r.done.count) done")
                         .font(.geist(.caption)).foregroundStyle(Theme.ink2).monospacedDigit()
                 }
-                if can { Image(systemName: "chevron.right").font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink3) }
+                if can { TKIcon("chevron-right", size: 14).foregroundStyle(Theme.ink3) }
             }
             .padding(.vertical, 8)
             .contentShape(Rectangle())

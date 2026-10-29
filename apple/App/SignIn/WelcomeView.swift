@@ -78,7 +78,7 @@ struct WelcomeView: View {
                 .buttonStyle(GoogleButtonStyle())
                 Button { email = .signIn } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "envelope").font(.geist(.body).weight(.semibold)).accessibilityHidden(true)
+                        TKIcon("mail", size: 14).accessibilityHidden(true)
                         Text("Continue with email")
                     }
                 }
@@ -116,18 +116,14 @@ struct WelcomeView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: flow.provider)
-        .alert("Couldn't sign in", isPresented: Binding(get: { email == nil && flow.error != nil }, set: { if !$0 { flow.error = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(flow.error ?? "")
-        }
+        .tkAlert(Binding(get: { email == nil ? flow.error : nil }, set: { if $0 == nil { flow.error = nil } }), title: "Couldn't sign in")
         .onChange(of: state.isLinked) { _, linked in if linked { email = nil } }
     }
 
     private func feature(_ icon: String, tone: String, _ title: String, _ body: String) -> some View {
         let t = Tone.of(tone)
         return HStack(alignment: .top, spacing: 14) {
-            Image(systemName: icon)
+            TKIcon(TKIconLibrary.lucide(icon), size: 16)
                 .font(.geist(.body).weight(.semibold))
                 .foregroundStyle(t.fg)
                 .frame(width: 40, height: 40)
@@ -215,7 +211,7 @@ struct SigningInView: View {
                         .font(.geist(.subheadline))
                         .foregroundStyle(Theme.ink2)
                 }
-                ProgressView().controlSize(.regular).tint(Theme.ink2)
+                TKSpinner(size: 20).foregroundStyle(TK.ink2)
             }
             .multilineTextAlignment(.center)
             .padding(32)

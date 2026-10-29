@@ -10,7 +10,7 @@ struct PlanView: View {
             if let b = account.billing {
                 Section {
                     HStack(spacing: 14) {
-                        Image(systemName: icon(b["plan"].string))
+                        TKIcon(TKIconLibrary.lucide(icon(b["plan"].string), fallback: "sparkles"), size: 16)
                             .font(.geist(.title2).weight(.semibold))
                             .foregroundStyle(Theme.inkFixed)
                             .frame(width: 52, height: 52)

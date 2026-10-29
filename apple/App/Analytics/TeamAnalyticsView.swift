@@ -55,11 +55,8 @@ struct TeamAnalyticsView: View {
                 router.openTask(key)
             }
         }
-        .sheet(isPresented: $pickingScope) {
-            AnalyticsScopePicker(boards: store.visibleBoards, selection: Binding(
-                get: { scope },
-                set: { scopeRaw = $0.sorted().joined(separator: ",") }
-            ))
+        .tkSheet(isPresented: $pickingScope, title: "Boards") {
+            TeamBoardPicker(selection: Binding(get: { scope }, set: { scopeRaw = $0.sorted().joined(separator: ",") }))
         }
     }
 
@@ -74,7 +71,7 @@ struct TeamAnalyticsView: View {
                 .padding(.vertical, 20)
             } else if !store.loaded {
                 HStack(spacing: 10) {
-                    ProgressView()
+                    TKSpinner().foregroundStyle(TK.ink3)
                     Text("Working out the numbers…").font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -99,9 +96,9 @@ struct TeamAnalyticsView: View {
             Text("for").font(.geist(size: 13, relativeTo: .footnote)).foregroundStyle(Theme.ink3)
             Button { pickingScope = true } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "square.split.2x1").font(.system(size: 12))
+                    TKIcon("layout-grid", size: 14)
                     Text(scopeLabel).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.ink3)
+                    TKIcon("chevron-down", size: 13).foregroundStyle(TK.ink3)
                 }
                 .font(.geist(size: 13, weight: .medium, relativeTo: .footnote))
             }
@@ -125,71 +122,3 @@ struct TeamAnalyticsView: View {
     }
 }
 
-/// Which boards the analytics cover: a searchable checklist (none ticked = all boards).
-struct AnalyticsScopePicker: View {
-    let boards: [AData.Board]
-    @Binding var selection: Set<String>
-    @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
-
-    private var shown: [AData.Board] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return q.isEmpty ? boards : boards.filter { $0.name.lowercased().contains(q) }
-    }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Button { selection = [] } label: {
-                        HStack {
-                            Text("All boards").foregroundStyle(Theme.ink)
-                            Spacer()
-                            if selection.isEmpty { Image(systemName: "checkmark").foregroundStyle(Theme.ink) }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selection.isEmpty ? .isSelected : [])
-                    if !query.isEmpty && !shown.isEmpty {
-                        Button("Add \(shown.count) shown") { selection.formUnion(shown.map(\.id)) }
-                    }
-                }
-                .cardRow()
-                Section {
-                    ForEach(shown) { b in
-                        Button {
-                            if selection.contains(b.id) { selection.remove(b.id) } else { selection.insert(b.id) }
-                        } label: {
-                            HStack(spacing: 10) {
-                                BoardTile(id: b.id, icon: b.icon, colorHex: b.color, size: 26)
-                                Text(b.name).foregroundStyle(Theme.ink)
-                                Spacer()
-                                if selection.contains(b.id) { Image(systemName: "checkmark").foregroundStyle(Theme.ink) }
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selection.contains(b.id) ? .isSelected : [])
-                    }
-                } footer: {
-                    Text(selection.isEmpty ? "Showing all \(boards.count) boards." : "\(selection.count) of \(boards.count) boards.")
-                }
-                .cardRow()
-            }
-            .groupedList()
-            .searchable(text: $query, prompt: "Find a board")
-            .navigationTitle("Boards")
-            .inlineTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Clear") { selection = [] }.disabled(selection.isEmpty)
-                }
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
-        }
-        #if os(macOS)
-        .frame(minWidth: 380, minHeight: 460)
-        #endif
-    }
-}

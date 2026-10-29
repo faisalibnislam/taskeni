@@ -23,7 +23,7 @@ struct TrashView: View {
     }
 
     var body: some View {
-        List {
+        Form {
             if let rows {
                 if rows.isEmpty {
                     EmptyState(icon: "trash", title: "Nothing in Trash", message: "Deleted tasks stay here for 30 days.")
@@ -36,22 +36,18 @@ struct TrashView: View {
                     }
                 }
             } else {
-                Section { ProgressView().frame(maxWidth: .infinity) }
+                Section { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
             }
         }
-        .groupedList()
         .settingsPage("Trash")
         .refreshable { await load() }
         .task { await load() }
-        .confirmationDialog(purging.map { "Delete \($0.key) forever?" } ?? "", isPresented: Binding(get: { purging != nil }, set: { if !$0 { purging = nil } }), titleVisibility: .visible) {
-            Button("Delete forever", role: .destructive) {
-                guard let t = purging else { return }
-                run(t.id, ok: "\(t.key) deleted forever") { try await $0.mutation("platform:deleteForever", ["taskId": .string(t.id)]) }
-            }
-        } message: {
-            if let t = purging {
-                Text("The task, its comments, activity" + (t.files > 0 ? ", and \(t.files) \(t.files == 1 ? "file" : "files")" : "") + " are removed for good. This can't be undone.")
-            }
+        .tkConfirm(isPresented: Binding(get: { purging != nil }, set: { if !$0 { purging = nil } }),
+                   title: purging.map { "Delete \($0.key) forever?" } ?? "",
+                   message: purging.map { t in "The task, its comments, activity" + (t.files > 0 ? ", and \(t.files) \(t.files == 1 ? "file" : "files")" : "") + " are removed for good. This can't be undone." },
+                   confirmTitle: "Delete forever", destructive: true) {
+            guard let t = purging else { return }
+            run(t.id, ok: "\(t.key) deleted forever") { try await $0.mutation("platform:deleteForever", ["taskId": .string(t.id)]) }
         }
         .errorAlert($error)
     }
@@ -59,45 +55,26 @@ struct TrashView: View {
     private func row(_ t: Item) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(t.key).font(.geist(.footnote).monospacedDigit()).foregroundStyle(Theme.ink3)
-                Text(t.title).foregroundStyle(Theme.ink).lineLimit(2)
+                Text(t.key).font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3)
+                Text(t.title).foregroundStyle(TK.ink).lineLimit(2)
             }
             Text([t.board, "Deleted by \(t.deletedBy.isEmpty ? "someone" : t.deletedBy) on \(Self.day(t.deletedAt))", "Deleted forever on \(Self.day(t.purgeAt))"].joined(separator: " · "))
-                .font(.geist(.footnote))
-                .foregroundStyle(Theme.ink3)
-            HStack(spacing: 10) {
-                Button("Restore") { restore(t) }
-                    .buttonStyle(.bordered)
+                .font(TK.Font.meta)
+                .foregroundStyle(TK.ink3)
+            HStack(spacing: 8) {
+                TKButton("Restore", icon: "repeat", variant: .secondary, size: .sm) { restore(t) }
                 if canPurge(t) {
-                    Button("Delete forever", role: .destructive) { purging = t }
-                        .buttonStyle(.bordered)
+                    TKButton("Delete forever", icon: "trash", variant: .destructiveSubtle, size: .sm) { purging = t }
                 }
-                if working == t.id { ProgressView() }
+                if working == t.id { TKSpinner().foregroundStyle(TK.ink3) }
             }
-            .font(.geist(.subheadline).weight(.medium))
             .disabled(working != nil)
         }
         .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .tkSwipe(leading: [TKSwipeAction(title: "Restore", icon: "repeat", fill: TK.stateInfo, ink: TK.inkFixed) { restore(t) }])
         .accessibilityElement(children: .contain)
-        .swipeActions(edge: .leading) {
-            Button { restore(t) } label: { Label("Restore", systemImage: "arrow.uturn.backward") }.tint(Theme.info)
-        }
-        .swipeActions {
-            if canPurge(t) {
-                Button(role: .destructive) { purging = t } label: { Label("Delete forever", systemImage: "trash") }.tint(Theme.destructiveFill)
-            }
-        }
-        .contextMenu {
-            Button { restore(t) } label: { Label("Restore", systemImage: "arrow.uturn.backward") }
-            Button {
-                Clipboard.copy(t.key)
-                AppState.shared.toast = ToastMessage(text: "\(t.key) copied", icon: "doc.on.doc")
-            } label: { Label("Copy \(t.key)", systemImage: "doc.on.doc") }
-            if canPurge(t) {
-                Divider()
-                Button(role: .destructive) { purging = t } label: { Label("Delete forever", systemImage: "trash") }
-            }
-        }
     }
 
     /// Owners, admins, or the person who deleted it (the server checks too).

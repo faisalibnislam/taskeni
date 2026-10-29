@@ -109,7 +109,7 @@ struct EmailSignInSheet: View {
                     HStack {
                         Text(submitTitle).fontWeight(.semibold)
                         Spacer()
-                        if flow.busy { ProgressView() }
+                        if flow.busy { TKSpinner().foregroundStyle(TK.ink3) }
                     }
                 }
                 .disabled(!canSubmit || flow.busy)
@@ -195,7 +195,7 @@ struct SignInNextStep: View {
                     if let error = flow.error { Section { Text(error).foregroundStyle(Theme.danger) } }
                     Section {
                         Button(action: verify) {
-                            HStack { Text("Continue").fontWeight(.semibold); Spacer(); if flow.busy { ProgressView() } }
+                            HStack { Text("Continue").fontWeight(.semibold); Spacer(); if flow.busy { TKSpinner().foregroundStyle(TK.ink3) } }
                         }
                         .disabled(code.count < 6 || flow.busy)
                     }
@@ -242,7 +242,7 @@ struct SignInNextStep: View {
                     if let error = flow.error { Section { Text(error).foregroundStyle(Theme.danger) } }
                     Section {
                         Button(action: create) {
-                            HStack { Text("Create workspace").fontWeight(.semibold); Spacer(); if flow.busy { ProgressView() } }
+                            HStack { Text("Create workspace").fontWeight(.semibold); Spacer(); if flow.busy { TKSpinner().foregroundStyle(TK.ink3) } }
                         }
                         .disabled(workspaceName.trimmingCharacters(in: .whitespaces).isEmpty || flow.busy)
                     }
@@ -253,7 +253,7 @@ struct SignInNextStep: View {
                     focused = true
                 }
             default:
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .toolbar {

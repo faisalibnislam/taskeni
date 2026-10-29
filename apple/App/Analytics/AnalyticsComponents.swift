@@ -98,7 +98,7 @@ struct ShareRow: View {
                 Text(label).font(.geist(.subheadline)).foregroundStyle(Theme.ink)
                 Spacer()
                 Text("\(count)").font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink).monospacedDigit()
-                if count > 0 && action != nil { Image(systemName: "chevron.right").font(.geist(.caption2).weight(.semibold)).foregroundStyle(Theme.ink3) }
+                if count > 0 && action != nil { TKIcon("chevron-right", size: 14).foregroundStyle(Theme.ink3) }
             }
             .contentShape(Rectangle())
         }
@@ -187,7 +187,7 @@ struct AnalyticsTaskList: View {
             open(t.key)
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: t.done ? "checkmark.circle.fill" : "circle")
+                TKIcon(t.done ? "circle-check" : "circle", size: 16)
                     .foregroundStyle(t.done ? Theme.success : Theme.ink3)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {

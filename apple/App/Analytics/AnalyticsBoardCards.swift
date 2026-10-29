@@ -45,12 +45,9 @@ struct BoardsGlanceCard: View {
         let scale = max(1, rows.flatMap { $0.spark.map { max($0.done, $0.open) } }.max() ?? 1)
         AnalyticsCard("Every board at a glance", subtitle: "This week \(AClock.short(w.from)) – \(AClock.short(w.to)) · lines show the last 14 days") {
             if rows.count > 1 {
-                Menu {
-                    Picker("Sort", selection: $sort) { ForEach(Sort.allCases) { Text($0.rawValue).tag($0) } }
-                } label: { Label("Sort", systemImage: "arrow.up.arrow.down").labelStyle(.iconOnly) }
-                .menuStyle(.button)
-                .buttonStyle(.borderless)
-                .accessibilityLabel("Sort boards")
+                WebPicker("Sort", selection: $sort) { ForEach(Sort.allCases) { Text($0.rawValue).tag($0) } }
+                    .environment(\.tkFilterPicker, true)
+                    .accessibilityLabel("Sort boards")
             }
         } content: {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {

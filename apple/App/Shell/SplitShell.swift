@@ -12,13 +12,13 @@ struct SplitShell: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             if !collapsed {
-                WebSidebar(state: state, collapse: { withAnimation(.snappy) { collapsed = true } })
+                WebSidebar(state: state, collapse: { tkWithAnimation(TK.Motion.normal) { collapsed = true } })
                     .frame(width: 248)
                     .padding([.leading, .top, .bottom], 12)
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
             VStack(spacing: 0) {
-                TopBar(state: state, showsSidebarButton: collapsed) { withAnimation(.snappy) { collapsed = false } }
+                TopBar(state: state, showsSidebarButton: collapsed) { tkWithAnimation(TK.Motion.normal) { collapsed = false } }
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
                     .zIndex(1)
@@ -32,20 +32,20 @@ struct SplitShell: View {
             if router.showAssistant {
                 NavigationStack {
                     AssistantView(isSheet: true, close: {
-                        withAnimation(.snappy) { router.showAssistant = false }
+                        tkWithAnimation(TK.Motion.normal) { router.showAssistant = false }
                         router.assistantQuestion = nil
                     }, question: router.assistantQuestion)
                 }
                 .frame(width: 440)
                 .frame(maxHeight: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.borderSubtle))
-                .shadow(color: .black.opacity(0.12), radius: 24, y: 12)
+                .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
+                .tkShadow(.popover)
                 .padding(12)
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .animation(.snappy, value: router.showAssistant)
+        .tkAnimation(TK.Motion.slowOut, value: router.showAssistant)
     }
 
     @ViewBuilder
@@ -74,7 +74,7 @@ struct SplitShell: View {
         case .team:
             stack($router.teamPath) { TeamView() }
         case .members:
-            NavigationStack { MembersView().webPageTitle("Members", keepsBar: true) }
+            NavigationStack { MembersView().webPageTitle("Members") }
         }
     }
 
@@ -96,13 +96,11 @@ struct TopBar: View {
     var body: some View {
         HStack(spacing: 6) {
             if showsSidebarButton {
-                Button(action: showSidebar) { Image(systemName: "sidebar.left").frame(width: 36, height: 36) }
-                    .buttonStyle(WebButtonStyle(kind: .subtle))
-                    .accessibilityLabel("Show sidebar")
+                TKIconButton(icon: "chevron-right", label: "Show sidebar", variant: .subtle, size: .lg, action: showSidebar)
             }
             Button { router.go(.search) } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 14)).foregroundStyle(Theme.ink3)
+                    TKIcon("search", size: 15).foregroundStyle(TK.ink3)
                     Text("Search boards and tasks").foregroundStyle(Theme.ink3).lineLimit(1)
                     Spacer(minLength: 4)
                     Text("⌘K").font(.geist(size: 11, weight: .medium, relativeTo: .caption2)).foregroundStyle(Theme.ink2)
@@ -127,15 +125,9 @@ struct TopBar: View {
             }
             .buttonStyle(WebButtonStyle(kind: .yellow))
             .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Theme.inkFixed.opacity(0.12)).allowsHitTesting(false))
-            Button { router.showQuickAdd = true } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "plus").font(.system(size: 13, weight: .medium))
-                    Text("Add a task")
-                }
-            }
-            .buttonStyle(WebButtonStyle(kind: .ink))
+            TKButton("Add a task", icon: "plus", variant: .primary) { router.showQuickAdd = true }
             Button { router.go(.inbox) } label: {
-                Image(systemName: "bell").font(.system(size: 15))
+                TKIcon("bell", size: 17)
                     .frame(width: 36, height: 36)
                     .foregroundStyle(Theme.onAction)
                     .background(Theme.action, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -146,7 +138,7 @@ struct TopBar: View {
                                 .foregroundStyle(Theme.inkFixed)
                                 .padding(.horizontal, 4)
                                 .frame(minWidth: 16, minHeight: 16)
-                                .background(Theme.yellow, in: Capsule())
+                                .background(TK.highlight, in: Capsule())
                                 .offset(x: 5, y: -5)
                         }
                     }
@@ -159,34 +151,60 @@ struct TopBar: View {
         .padding(.vertical, 7)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.borderSubtle))
-        .shadow(color: Color.black.opacity(0.07), radius: 15, y: 10)
+        .tkShadow(.card)
     }
 }
 
-/// The account button (initials or photo on a 36pt tile) and its menu.
+/// The account button (photo on a 36pt tile) and its menu, as the web's account dropdown.
 struct AccountMenu: View {
     @Bindable var state: AppState
     @Environment(Router.self) private var router
+    @State private var open = false
+    @State private var confirmSignOut = false
 
     var body: some View {
         let me = state.home?.me
         let profile = AccountStore.shared.me
         let name = me?.name ?? profile?.name ?? state.linkInfo?.userName ?? "You"
         let email = me?.email ?? profile?.email ?? ""
-        Menu {
-            Section(email.isEmpty ? name : "\(name) · \(email)") {}
-            Button { router.section = .settings } label: { Label("Settings", systemImage: "gearshape") }
-            Button { router.section = .members } label: { Label("Members", systemImage: "person.2") }
-            Divider()
-            Button(role: .destructive) { Task { await state.signOut() } } label: { Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right") }
-        } label: {
+        Button { open = true } label: {
             Avatar(name: name, color: me?.color ?? profile?.color ?? "peach", image: me?.avatar ?? profile?.avatar, size: 26)
                 .frame(width: 36, height: 36)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
+                .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border))
         }
-        .menuIndicator(.hidden)
+        .buttonStyle(TKPressStyle())
         .accessibilityLabel("Account and settings")
+        .tkPanel(isPresented: $open, centered: true) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 12) {
+                    Avatar(name: name, color: me?.color ?? profile?.color ?? "peach", image: me?.avatar ?? profile?.avatar, size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).font(TK.Font.h4).foregroundStyle(TK.ink)
+                        if !email.isEmpty { Text(email).font(TK.Font.meta).foregroundStyle(TK.ink3) }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 10)
+                Rectangle().fill(TK.borderSubtle).frame(height: 1)
+                VStack(spacing: 0) {
+                    TKMenuRow(icon: "settings", title: "Settings") { open = false; router.section = .settings }
+                    TKMenuRow(icon: "users", title: "Members") { open = false; router.section = .members }
+                    TKMenuRow(icon: "arrow-left", title: "Sign out", danger: true) {
+                        open = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { confirmSignOut = true }
+                    }
+                }
+                .padding(8)
+            }
+            .frame(maxWidth: 360)
+        }
+        .tkConfirm(isPresented: $confirmSignOut, title: "Sign out of Taskeni on this device?",
+                   message: "Widgets, Siri and notifications stop until you sign in again. Tasks waiting to send stay on this device.",
+                   confirmTitle: "Sign out", destructive: true) {
+            Task { await state.signOut() }
+        }
     }
 }
 
@@ -230,8 +248,8 @@ struct WebSidebar: View {
                     BrandMark(size: 30)
                     Text("Taskeni").font(.geist(size: 19, weight: .medium, relativeTo: .title3)).tracking(-0.57)
                     Spacer()
-                    Button(action: collapse) { Image(systemName: "chevron.left").font(.system(size: 13, weight: .medium)).frame(width: 30, height: 30) }
-                        .buttonStyle(.plain)
+                    Button(action: collapse) { TKIcon("chevron-left", size: 16).frame(width: 32, height: 32).contentShape(Rectangle()) }
+                        .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                         .foregroundStyle(Web.sidebarInk2)
                         .accessibilityLabel("Hide sidebar")
                 }
@@ -242,7 +260,7 @@ struct WebSidebar: View {
                         WorkspaceTile(name: wsName, size: 24)
                         Text(wsName).font(.geist(size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.ink).lineLimit(1)
                         Spacer()
-                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .medium)).foregroundStyle(Web.sidebarInk2)
+                        TKIcon("chevron-down", size: 14).foregroundStyle(Web.sidebarInk2)
                     }
                     .padding(.horizontal, 8)
                     .frame(height: 38)
@@ -257,10 +275,10 @@ struct WebSidebar: View {
 
                 group(wsName, closable: false) {
                     row("Home", icon: "house", section: .home)
-                    row("My tasks", icon: "checkmark.circle", section: .myTasks, count: state.home.map { $0.counts.overdue + $0.counts.today + $0.counts.upcoming + $0.counts.later })
+                    row("My tasks", icon: "circle-check", section: .myTasks, count: state.home.map { $0.counts.overdue + $0.counts.today + $0.counts.upcoming + $0.counts.later })
                     row("Notifications", icon: "bell", section: .inbox, count: state.unread)
-                    if AccountStore.shared.canManage { row("Team", icon: "person.3", section: .team) }
-                    row("Reports", icon: "chart.bar", section: .reports)
+                    if AccountStore.shared.canManage { row("Team", icon: "users", section: .team) }
+                    row("Reports", icon: "chart-column", section: .reports)
                 }
                 divider
                 group("Starred") {
@@ -280,12 +298,12 @@ struct WebSidebar: View {
                 divider
                 group("Boards") {
                     ForEach(rest) { boardRow($0) }
-                    row("All boards", icon: "square.grid.2x2", section: .boards)
+                    row("All boards", icon: "layout-grid", section: .boards)
                 }
                 divider
                 group("Workspace", closable: false) {
-                    row("Members", icon: "person.2", section: .members, count: AccountStore.shared.members.count)
-                    row("Settings", icon: "gearshape", section: .settings)
+                    row("Members", icon: "users", section: .members, count: AccountStore.shared.members.count)
+                    row("Settings", icon: "settings", section: .settings)
                 }
             }
             .padding(.horizontal, 6)
@@ -316,7 +334,7 @@ struct WebSidebar: View {
         let open = !closable || !closedGroups.contains(key)
         Button {
             guard closable else { return }
-            withAnimation(.snappy) { closedGroups = open ? closedGroups + key : closedGroups.replacingOccurrences(of: key, with: "") }
+            tkWithAnimation(TK.Motion.normal) { closedGroups = open ? closedGroups + key : closedGroups.replacingOccurrences(of: key, with: "") }
         } label: {
             HStack(spacing: 4) {
                 Text(title)
@@ -326,7 +344,7 @@ struct WebSidebar: View {
                     .foregroundStyle(Web.sidebarInk3)
                     .lineLimit(1)
                 if closable {
-                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(Web.sidebarInk3)
+                    TKIcon("chevron-down", size: 11, weight: 2).rotationEffect(.degrees(open ? 0 : -90)).foregroundStyle(Web.sidebarInk3)
                 }
                 Spacer()
             }
@@ -346,7 +364,7 @@ struct WebSidebar: View {
         let on = router.section == section
         return Button { router.go(section) } label: {
             HStack(spacing: 10) {
-                Image(systemName: icon).font(.system(size: 14)).frame(width: 18)
+                TKIcon(TKIconLibrary.lucide(icon), size: 16).frame(width: 18)
                 Text(title).font(.geist(size: 13, weight: .medium, relativeTo: .subheadline)).lineLimit(1)
                 Spacer(minLength: 4)
                 if let count, count > 0 { countPill(count, on: on) }
@@ -367,7 +385,7 @@ struct WebSidebar: View {
             HStack(spacing: 10) {
                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 18)
                 Text(b.name).font(.geist(size: 13, weight: .medium, relativeTo: .subheadline)).lineLimit(1)
-                if b.private { Image(systemName: "lock").font(.system(size: 10)).accessibilityLabel("Private") }
+                if b.private { TKIcon("lock", size: 12).accessibilityLabel("Private") }
                 Spacer(minLength: 4)
                 countPill(b.open, on: on)
             }

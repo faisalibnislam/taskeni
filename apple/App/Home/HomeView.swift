@@ -31,7 +31,7 @@ struct StatCard: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
-                Image(systemName: icon)
+                TKIcon(TKIconLibrary.lucide(icon), size: 16)
                     .font(.geist(.footnote).weight(.semibold))
                     .foregroundStyle(tone.fg)
                 // Until Home loads, a placeholder block instead of a dash.
@@ -74,7 +74,7 @@ struct BoardGlanceCard: View {
                         .padding(.vertical, 3)
                         .background(Capsule().fill(Theme.danger.opacity(0.12)))
                 } else if board.private {
-                    Image(systemName: "lock.fill").font(.geist(.caption)).foregroundStyle(Theme.ink3).accessibilityLabel("Private")
+                    TKIcon("lock", size: 12).foregroundStyle(Theme.ink3).accessibilityLabel("Private")
                 }
             }
             VStack(alignment: .leading, spacing: 3) {
