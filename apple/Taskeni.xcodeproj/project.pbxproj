@@ -51,6 +51,7 @@
 		4A1A656993125B018E71AC85 /* TaskeniIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37BA7BDA665DFC3F0C3B0D46 /* TaskeniIntents.swift */; };
 		4AB646571906B4ED3C807AEB /* AnalyticsData.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7F0680D6D48894F1B9BAC8F /* AnalyticsData.swift */; };
 		4B5EA843CF3EDB649E9724AB /* BoardCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31038521B94C7989616146D9 /* BoardCalendarView.swift */; };
+		4B827EA9CDFA3B150829C021 /* MyHomeCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04882814A1E9D71DC4636D00 /* MyHomeCards.swift */; };
 		4C694746E27C657B6C650910 /* Geist-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 757B5977FEB770076E7C8F6B /* Geist-Regular.ttf */; };
 		4EFF3A3A560AFD63BC2BCF8E /* MacPreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8762DF272B105B8CFFB02CFB /* MacPreferencesView.swift */; };
 		4F692D3C308C51D82E12CE72 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C6EDBBA5426CF800ABC1D4F /* SearchView.swift */; };
@@ -216,6 +217,7 @@
 		00941F0D320BEAA2E265ED26 /* SettingsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsComponents.swift; sourceTree = "<group>"; };
 		02F7FA1C49576C8DB0BB22A3 /* SharedIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedIntents.swift; sourceTree = "<group>"; };
 		03ADB4CFE8120F3C2F6278B7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		04882814A1E9D71DC4636D00 /* MyHomeCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyHomeCards.swift; sourceTree = "<group>"; };
 		0697F2A2C8D778603B27A203 /* TKOverlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TKOverlays.swift; sourceTree = "<group>"; };
 		0C6EDBBA5426CF800ABC1D4F /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
 		0C9161F645CF81CBA44B5877 /* Taskeni-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Taskeni-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -782,6 +784,7 @@
 			isa = PBXGroup;
 			children = (
 				4B6AD298DD7166793EC9CAEF /* HomeView.swift */,
+				04882814A1E9D71DC4636D00 /* MyHomeCards.swift */,
 				E0D8C88A33D17D851C33B4C5 /* MyTasksView.swift */,
 				AB75941E06225AEAD6F232B4 /* WebHomeView.swift */,
 			);
@@ -1237,6 +1240,7 @@
 				DF2821D2320881BF6B49CBD1 /* KeniModels.swift in Sources */,
 				C25C762A91EF1ECC29DCF4F0 /* KeniStore.swift in Sources */,
 				7FE512D7BF3218F3FE272CEB /* MembersView.swift in Sources */,
+				4B827EA9CDFA3B150829C021 /* MyHomeCards.swift in Sources */,
 				24DDD2D55525567334F42364 /* MyTasksView.swift in Sources */,
 				CFDD4F3A729CBC9880CA2CC0 /* NotificationSettingsView.swift in Sources */,
 				F4997DC29674D110C2568F3E /* PersonScorecardView.swift in Sources */,

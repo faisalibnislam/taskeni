@@ -38,14 +38,17 @@ struct WebHomeView: View {
                     }
                     // flex: 1 1 270px and 2 1 340px on the web: side by side when both fit.
                     if width >= 270 + 16 + 340 {
+                        // Both cards as tall as the taller; At a glance keeps its stats at the bottom.
                         HStack(alignment: .top, spacing: 16) {
-                            GlanceCard(state: state).frame(width: 270 + (width - 16 - 610) / 3)
+                            GlanceCard(state: state).frame(width: 270 + (width - 16 - 610) / 3).frame(maxHeight: .infinity)
                             YourTasksCard(state: state).frame(maxWidth: .infinity)
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     } else {
                         GlanceCard(state: state)
                         YourTasksCard(state: state)
                     }
+                    if h != nil { MyHomeCards(state: state, width: width) }
                 }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -121,6 +124,7 @@ private struct GlanceCard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Assigned to you: \(done) of \(total) done")
             .redacted(reason: state.home == nil ? .placeholder : [])
+            Spacer(minLength: 0)
 
             VStack(spacing: 6) {
                 stat("Overdue", icon: "triangle-alert", value: c?.overdue)
@@ -130,6 +134,7 @@ private struct GlanceCard: View {
         .padding(.horizontal, 10)
         .padding(.top, 12)
         .padding(.bottom, 10)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(Web.hero, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 

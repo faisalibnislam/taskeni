@@ -206,6 +206,9 @@ final class AppState {
         boardsPath = []
         inboxPath = []
         searchPath = []
+        router.activityPath = []
+        MyHomeStore.shared.reset()
+        ActivityStore.shared.reset()
     }
 
     // MARK: - loading
@@ -220,7 +223,8 @@ final class AppState {
         async let n: Void = refreshInbox()
         async let a: Void = AccountStore.shared.load()
         async let t: Void = TimerStore.shared.refresh()
-        _ = await (h, b, n, a, t)
+        async let m: Void = MyHomeStore.shared.load()
+        _ = await (h, b, n, a, t, m)
     }
 
     func refreshHome() async {

@@ -1,10 +1,14 @@
 import SwiftUI
 import TaskeniKit
 
-/// The Team page (src/app-view/features/team/TeamPage.jsx) for owners and admins: Keni's briefing,
-/// the people ranking, standup, deadlines, blocked and in-review work, missing details, people ×
-/// boards, every board, logged time against estimates, then team analytics. Members who reach it
-/// see only their own track record. Stacked for phones; two columns where there's room.
+/// Team monitoring (src/app-view/features/team/TeamPage.jsx) for owners and admins: Keni's briefing,
+/// then four tabs, each count flagging what needs a look there:
+///   People (people needing support): the watch on each person, Doing great across the full width,
+///     then On track beside Needs support (stacked in that order on a phone).
+///   Today (blocked work): standup, deadlines, blocked and in review, missing details.
+///   Boards (boards at risk): every board, then people × boards.
+///   Insights: logged time against estimates, then team analytics.
+/// Members who reach it see only their own track record.
 struct TeamView: View {
     @Environment(Router.self) private var router
     @Environment(\.horizontalSizeClass) private var hSize
@@ -35,7 +39,7 @@ struct TeamView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Team").font(TK.Font.titleLg).tracking(-1.3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
+                Text("Team monitoring").font(TK.Font.titleLg).tracking(-1.3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
                 Text(store.screen?.manager == false ? "Your own track record."
                      : "How each person and board is doing. Only owners and admins see this page; alerts and a Monday digest come to you too.")
                     .font(TK.Font.bodySm).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true)
@@ -88,13 +92,26 @@ struct TeamView: View {
                 MemberRecordCard(screen: s)
             } else {
                 if store.briefing != nil { BriefingCard() }
-                RankingCard(screen: s)
-                pair { StandupCard(screen: s) } and: { DeadlinesCard(screen: s) }
-                pair { StuckCard(screen: s) } and: { MissingCard(screen: s) }
-                GridCard(screen: s)
-                BoardsTableCard(screen: s)
-                TimeEstimateCard(screen: s)
-                TeamAnalyticsView(embedded: true)
+                @Bindable var router = router
+                TKTabs(items: [
+                    .init(value: "people", label: "People", count: s.records.filter { $0.band == "support" }.count),
+                    .init(value: "today", label: "Today", count: s.blocked.count),
+                    .init(value: "boards", label: "Boards", count: s.boards.filter { $0.status == "risk" }.count),
+                    .init(value: "insights", label: "Insights"),
+                ], selection: $router.teamTab)
+                switch router.teamTab {
+                case "today":
+                    pair { StandupCard(screen: s) } and: { DeadlinesCard(screen: s) }
+                    pair { StuckCard(screen: s) } and: { MissingCard(screen: s) }
+                case "boards":
+                    BoardsTableCard(screen: s)
+                    GridCard(screen: s)
+                case "insights":
+                    TimeEstimateCard(screen: s)
+                    TeamAnalyticsView(embedded: true)
+                default:
+                    RankingCard(screen: s)
+                }
             }
         } else if let error = store.error {
             TKEmptyState(icon: "cloud-off", title: "Couldn't load the Team page", message: error, actionTitle: "Try again") { Task { await store.load() } }
@@ -206,10 +223,10 @@ private struct BriefingCard: View {
 private struct RankingCard: View {
     let screen: TeamScreen
     @Environment(Router.self) private var router
-    @State private var band: String?
+    @Environment(\.horizontalSizeClass) private var hSize
     @State private var query = ""
     @State private var showNew = false
-    @State private var limit = 8
+    @State private var limits: [String: Int] = [:]
 
     var body: some View {
         let store = TeamStore.shared
@@ -219,28 +236,23 @@ private struct RankingCard: View {
             let hay = (p.name + " " + (p.detail ?? "")).lowercased()
             return words.allSatisfy { hay.contains($0) }
         }
-        let current = band ?? (shown.contains { $0.band == "support" } ? "support" : "track")
-        let list = shown.filter { $0.band == current }
         let fresh = shown.filter { $0.band == "new" }
         VStack(alignment: .leading, spacing: 0) {
             TKCardHead(title: "People", note: "Judged on each person's own tasks due in the last \(store.periodLabel): how many were finished on time, and what is overdue now. Tasks with no due date don't count.")
             if screen.records.count > 8 {
-                TKSearchField(placeholder: "Search \(screen.records.count) people", text: $query).padding(.bottom, 12)
+                TKSearchField(placeholder: "Search \(screen.records.count) people", text: $query).padding(.bottom, 14)
             }
-            HStack(spacing: 6) {
-                ForEach(Band.order, id: \.self) { b in bandTile(b, count: shown.filter { $0.band == b }.count, on: b == current) }
-            }
-            .padding(.bottom, 8)
-            Text(Band.rule(current)).font(TK.Font.meta).foregroundStyle(TK.ink3).padding(.bottom, 10)
-            LazyVStack(spacing: 6) {
-                ForEach(list.prefix(limit)) { r in TeamPersonRow(record: r) { router.openPerson(r.userId) } }
-                if list.isEmpty {
-                    Text(!words.isEmpty ? "No one here matches." : current == "support" ? "No one needs support right now." : "No one here.")
-                        .font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14)
-                }
-                if list.count > limit {
-                    TKButton("Show \(min(20, list.count - limit)) more of \(list.count - limit)", variant: .subtle, size: .sm) { limit += 20 }
-                        .frame(maxWidth: .infinity)
+            // Doing great across the full width first, then On track beside Needs support.
+            VStack(alignment: .leading, spacing: 18) {
+                band("great", shown, wide: true, empty: !words.isEmpty)
+                if hSize == .regular {
+                    HStack(alignment: .top, spacing: 14) {
+                        band("track", shown, empty: !words.isEmpty).frame(maxWidth: .infinity, alignment: .topLeading)
+                        band("support", shown, empty: !words.isEmpty).frame(maxWidth: .infinity, alignment: .topLeading)
+                    }
+                } else {
+                    band("track", shown, empty: !words.isEmpty)
+                    band("support", shown, empty: !words.isEmpty)
                 }
             }
             if !fresh.isEmpty {
@@ -272,29 +284,37 @@ private struct RankingCard: View {
             }
         }
         .tkCard()
-        .onChange(of: query) { limit = 8 }
+        .onChange(of: query) { limits = [:] }
     }
 
-    /// A band as a tappable tile: colour bar, name, how many people.
-    private func bandTile(_ b: String, count: Int, on: Bool) -> some View {
-        Button {
-            Haptics.select()
-            tkWithAnimation { band = b; limit = 8 }
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                RoundedRectangle(cornerRadius: 2).fill(Band.look(b).bar).frame(width: 18, height: 4)
-                Text(Band.label(b)).font(TK.Font.of(11.5, .medium, .caption)).foregroundStyle(TK.ink).lineLimit(1).minimumScaleFactor(0.8)
-                Text("\(count)").font(TK.Font.of(22, .light, .title3)).tracking(-0.6).monospacedDigit().foregroundStyle(TK.ink)
+    /// One band: its colour, name and count, its rule, then its people (two across when `wide` on iPad).
+    private func band(_ b: String, _ shown: [TeamScreen.Record], wide: Bool = false, empty: Bool) -> some View {
+        let list = shown.filter { $0.band == b }
+        let limit = limits[b] ?? (wide ? 6 : 8)
+        let cols = wide && hSize == .regular ? [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)] : [GridItem(.flexible())]
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                RoundedRectangle(cornerRadius: 2).fill(Band.look(b).bar).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                Text(Band.label(b)).font(TK.Font.label).foregroundStyle(TK.ink)
+                Text("\(list.count)").font(TK.Font.meta).foregroundStyle(TK.ink3).monospacedDigit()
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(on ? TK.surface : TK.row, in: RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(on ? TK.ink : TK.borderSubtle, lineWidth: on ? 1.5 : 1))
-            .contentShape(Rectangle())
+            .padding(.bottom, 4)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Text(Band.rule(b)).font(TK.Font.meta).foregroundStyle(TK.ink3).padding(.bottom, 10)
+            LazyVGrid(columns: cols, alignment: .leading, spacing: 6) {
+                ForEach(list.prefix(limit)) { r in TeamPersonRow(record: r) { router.openPerson(r.userId) } }
+            }
+            if list.isEmpty {
+                Text(empty ? "No one here matches." : b == "support" ? "No one needs support right now." : "No one here.")
+                    .font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14)
+            }
+            if list.count > limit {
+                TKButton("Show \(min(20, list.count - limit)) more of \(list.count - limit)", variant: .subtle, size: .sm) { limits[b] = limit + 20 }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
+            }
         }
-        .buttonStyle(TKPressStyle())
-        .accessibilityLabel("\(Band.label(b)), \(count) people")
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
