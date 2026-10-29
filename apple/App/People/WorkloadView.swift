@@ -62,15 +62,13 @@ struct WorkloadView: View {
                     .padding(16)
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Theme.background)
-        .navigationTitle("Workload")
-        .inlineTitle()
+        .settingsPage("Workload")
         .refreshable { await load() }
         .task { await load() }
-        .sheet(item: $open) { o in
+        .tkPageCover(item: $open) { o in
             NavigationStack { OpenedCell(opened: o, onMove: move) }
                 .sheetDetents([.medium, .large])
         }
@@ -217,42 +215,41 @@ private struct OpenedCell: View {
     let opened: WorkloadView.Opened
     let onMove: (WorkloadView.WTask, String, String) -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var moving: WorkloadView.WTask?
     private var account: AccountStore { AccountStore.shared }
 
     var body: some View {
-        List {
+        Form {
             Section {
                 ForEach(opened.tasks) { t in
                     HStack(spacing: 10) {
                         NavigationLink(value: Route.task(t.key)) {
                             HStack(spacing: 8) {
-                                Text(t.key).font(.geist(.footnote).monospacedDigit()).foregroundStyle(Theme.ink3)
-                                Text(t.title).foregroundStyle(Theme.ink).lineLimit(2)
-                                if let e = t.estimate, e > 0 { Spacer(); Text(WorkloadView.hours(e)).font(.geist(.caption)).foregroundStyle(Theme.ink3) }
+                                Text(t.key).font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink3)
+                                Text(t.title).foregroundStyle(TK.ink).lineLimit(2)
+                                Spacer(minLength: 4)
+                                if let e = t.estimate, e > 0 { Text(WorkloadView.hours(e)).font(TK.Font.meta).foregroundStyle(TK.ink3) }
                             }
+                            .contentShape(Rectangle())
                         }
-                        Menu {
-                            ForEach(account.members.filter { $0.id != opened.person.id && $0.deleted != true }) { p in
-                                Button(p.name) { onMove(t, opened.person.id, p.id) }
-                            }
-                        } label: {
-                            Image(systemName: "person.crop.circle.badge.plus").foregroundStyle(Theme.ink2)
-                        }
-                        .menuStyle(.borderlessButton)
-                        .fixedSize()
-                        .accessibilityLabel("Move \(t.key) to someone else")
+                        .buttonStyle(.plain)
+                        TKIconButton(icon: "users", label: "Move \(t.key) to someone else", variant: .subtle, size: .md) { moving = t }
+                            .frame(minWidth: 36, minHeight: 36)
                     }
                 }
             } footer: {
                 Text("Moving a task takes \(opened.person.name.split(separator: " ").first.map(String.init) ?? opened.person.name) off it and assigns the person you pick.")
             }
         }
-        .groupedList()
-        .navigationTitle("\(opened.person.name) · \(opened.label)")
-        .inlineTitle()
+        .settingsPage("\(opened.person.name) · \(opened.label)")
+        .tkSheet(item: $moving, title: { "Move \($0.key) to" }) { t in
+            TKPersonPicker(people: account.members.filter { $0.id != opened.person.id && $0.deleted != true }.map {
+                TKPickPerson(id: $0.id, name: $0.name, color: $0.color ?? "gray", avatar: $0.avatar, detail: $0.title)
+            }) { p in onMove(t, opened.person.id, p.id) }
+        }
         .navigationDestination(for: Route.self) { route in
             if case .task(let key) = route { TaskDetailView(key: key, state: .shared) }
         }
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .settingsActions { SettingsAction(.confirmationAction) { Button("Done") { dismiss() } } }
     }
 }

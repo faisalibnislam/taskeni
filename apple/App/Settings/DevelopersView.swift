@@ -42,32 +42,31 @@ struct DevelopersView: View {
             reference
         }
         .settingsPage("API and agents")
-        .sheet(isPresented: $creatingKey) { AgentKeySheet(mcpURL: mcpURL) { await load() } }
-        .sheet(isPresented: $creatingToken) { TokenSheet { await load() } }
-        .sheet(isPresented: $addingHook) {
+        .tkPageCover(isPresented: $creatingKey) { AgentKeySheet(mcpURL: mcpURL) { await load() } }
+        .tkPageCover(isPresented: $creatingToken) { TokenSheet { await load() } }
+        .tkPageCover(isPresented: $addingHook) {
             AddWebhookSheet(events: hooks?["events"].array.compactMap(\.string) ?? []) { await load() }
         }
-        .confirmationDialog("Revoke \(revokeToken?["name"].string ?? "this token")?", isPresented: Binding(get: { revokeToken != nil }, set: { if !$0 { revokeToken = nil } }), titleVisibility: .visible, presenting: revokeToken) { t in
-            Button(Self.isDevice(t) ? "Sign that device out" : "Revoke token", role: .destructive) {
-                run {
-                    try await requireClient().mutation("rest:revokeToken", ["id": t["id"]])
-                    AppState.shared.toast = ToastMessage(text: Self.isDevice(t) ? "Device signed out" : "Token revoked")
-                    await load()
-                }
+        .tkConfirm(isPresented: Binding(get: { revokeToken != nil }, set: { if !$0 { revokeToken = nil } }),
+                   title: "Revoke \(revokeToken?["name"].string ?? "this token")?",
+                   message: revokeToken.map { Self.isDevice($0) ? "The app on that device signs out and stops getting notifications." : "Anything using this token stops working right away. This can't be undone." },
+                   confirmTitle: revokeToken.map { Self.isDevice($0) ? "Sign that device out" : "Revoke token" } ?? "Revoke", destructive: true) {
+            guard let t = revokeToken else { return }
+            run {
+                try await requireClient().mutation("rest:revokeToken", ["id": t["id"]])
+                AppState.shared.toast = ToastMessage(text: Self.isDevice(t) ? "Device signed out" : "Token revoked")
+                await load()
             }
-        } message: { t in
-            Text(Self.isDevice(t) ? "The app on that device signs out and stops getting notifications." : "Anything using this token stops working right away. This can't be undone.")
         }
-        .confirmationDialog("Disconnect \(disconnectAgent?["name"].string ?? "this agent")?", isPresented: Binding(get: { disconnectAgent != nil }, set: { if !$0 { disconnectAgent = nil } }), titleVisibility: .visible, presenting: disconnectAgent) { c in
-            Button("Disconnect", role: .destructive) {
-                run {
-                    try await requireClient().mutation("mcp:revokeConnection", ["id": c["id"]])
-                    AppState.shared.toast = ToastMessage(text: "Agent disconnected")
-                    await load()
-                }
+        .tkConfirm(isPresented: Binding(get: { disconnectAgent != nil }, set: { if !$0 { disconnectAgent = nil } }),
+                   title: "Disconnect \(disconnectAgent?["name"].string ?? "this agent")?",
+                   message: "It loses access to Taskeni right away. You can connect it again later.", confirmTitle: "Disconnect", destructive: true) {
+            guard let c = disconnectAgent else { return }
+            run {
+                try await requireClient().mutation("mcp:revokeConnection", ["id": c["id"]])
+                AppState.shared.toast = ToastMessage(text: "Agent disconnected")
+                await load()
             }
-        } message: { _ in
-            Text("It loses access to Taskeni right away. You can connect it again later.")
         }
         .errorAlert($error)
         .task { await load() }
@@ -79,21 +78,21 @@ struct DevelopersView: View {
     private var agents: some View {
         Section {
             if site.isEmpty {
-                ProgressView().frame(maxWidth: .infinity)
+                TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity)
             } else {
                 IntegrationCopyRow(label: "MCP server URL", value: mcpURL)
-                DisclosureGroup("Claude") {
+                TKDisclosure("Claude") {
                     IntegrationSteps(steps: ["Open Settings → Connectors → Add custom connector.", "Name it Taskeni and paste the server URL.", "Connect, then approve it in Taskeni."])
                 }
-                DisclosureGroup("ChatGPT") {
+                TKDisclosure("ChatGPT") {
                     IntegrationSteps(steps: ["Turn on developer mode in ChatGPT's settings.", "Create a connector and paste the server URL.", "ChatGPT opens Taskeni so you can approve it."])
                 }
-                DisclosureGroup("Claude Code") {
+                TKDisclosure("Claude Code") {
                     IntegrationCopyRow(label: "Run", value: "claude mcp add --transport http taskeni \(mcpURL)")
                     Text("Run /mcp in Claude Code to sign in through your browser, or use an agent API key.")
                         .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                 }
-                DisclosureGroup("Cursor") {
+                TKDisclosure("Cursor") {
                     IntegrationCopyRow(label: "Add to .cursor/mcp.json", value: "{\n  \"mcpServers\": {\n    \"taskeni\": {\n      \"url\": \"\(mcpURL)\"\n    }\n  }\n}")
                 }
             }
@@ -112,15 +111,11 @@ struct DevelopersView: View {
                         let write = c["scopes"].array.contains("tasks:write")
                         IntegrationTag(text: write ? "Read & write" : "Read", tone: write ? "peach" : "blue")
                     }
-                    .swipeActions {
-                        Button("Disconnect", role: .destructive) { disconnectAgent = c }.tint(Theme.destructiveFill)
-                    }
-                    .contextMenu {
-                        Button(role: .destructive) { disconnectAgent = c } label: { Label("Disconnect", systemImage: "xmark.circle") }
-                    }
+                    .contentShape(Rectangle())
+                    .tkSwipe(trailing: [TKSwipeAction(title: "Disconnect", icon: "x", fill: TK.stateDanger, ink: TK.inkFixed) { disconnectAgent = c }])
                 }
             }
-            Button { creatingKey = true } label: { Label("Create agent API key", systemImage: "key") }
+            Button { creatingKey = true } label: { TKLabel("Create agent API key", icon: "key") }
         } header: {
             Text("Agents (MCP)")
         } footer: {
@@ -144,20 +139,19 @@ struct DevelopersView: View {
                         Spacer()
                         IntegrationTag(text: t["scope"].string == "write" ? "Read & write" : "Read", tone: t["scope"].string == "write" ? "peach" : "blue")
                     }
-                    .swipeActions {
-                        Button("Revoke", role: .destructive) { revokeToken = t }.tint(Theme.destructiveFill)
-                    }
-                    .contextMenu {
-                        Button {
+                    .contentShape(Rectangle())
+                    .tkSwipe(trailing: [
+                        TKSwipeAction(title: "Revoke", icon: "x", fill: TK.stateDanger, ink: TK.inkFixed) { revokeToken = t },
+                        TKSwipeAction(title: "Copy", icon: "copy", fill: TK.stateInfo, ink: TK.inkFixed) {
                             Clipboard.copy(t["prefix"].string ?? "")
-                        } label: { Label("Copy token prefix", systemImage: "doc.on.doc") }
-                        Button(role: .destructive) { revokeToken = t } label: { Label("Revoke token", systemImage: "xmark.circle") }
-                    }
+                            AppState.shared.toast = ToastMessage(text: "Token prefix copied", icon: "copy")
+                        },
+                    ])
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity)
+                TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity)
             }
-            Button { creatingToken = true } label: { Label("Create token", systemImage: "plus") }
+            Button { creatingToken = true } label: { TKLabel("Create token", icon: "plus") }
         } header: {
             Text("API tokens")
         } footer: {
@@ -172,8 +166,8 @@ struct DevelopersView: View {
             Section {
                 ForEach(list, id: \.self) { t in
                     HStack {
-                        Image(systemName: (t["name"].string ?? "").hasSuffix("Mac app") ? "laptopcomputer" : "iphone")
-                            .foregroundStyle(Theme.ink2)
+                        TKIcon("monitor", size: 16)
+                            .foregroundStyle(TK.ink2)
                             .frame(width: 24)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
@@ -182,11 +176,8 @@ struct DevelopersView: View {
                                 .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                     }
-                    .swipeActions {
-                        if !isThisDevice(t) {
-                            Button("Sign out", role: .destructive) { revokeToken = t }.tint(Theme.destructiveFill)
-                        }
-                    }
+                    .contentShape(Rectangle())
+                    .tkSwipe(trailing: isThisDevice(t) ? [] : [TKSwipeAction(title: "Sign out", icon: "arrow-left", fill: TK.stateDanger, ink: TK.inkFixed) { revokeToken = t }])
                 }
             } header: {
                 Text("Signed-in devices")
@@ -225,10 +216,10 @@ struct DevelopersView: View {
                     }
                 }
                 if list.count < 10 {
-                    Button { addingHook = true } label: { Label("Add webhook", systemImage: "plus") }
+                    Button { addingHook = true } label: { TKLabel("Add webhook", icon: "plus") }
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity)
+                TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity)
             }
         } header: {
             Text("Webhooks")
@@ -244,7 +235,7 @@ struct DevelopersView: View {
         if !site.isEmpty {
             Section {
                 IntegrationCopyRow(label: "Base URL", value: apiBase)
-                DisclosureGroup("Endpoints") {
+                TKDisclosure("Endpoints") {
                     ForEach(Self.endpoints, id: \.1) { e in
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(e.0) \(e.1)").font(.geist(.footnote).monospaced()).foregroundStyle(Theme.ink)
@@ -334,14 +325,14 @@ private struct AgentKeySheet: View {
                 }
             }
             .settingsPage(made == nil ? "Agent API key" : "Key created")
-            .toolbar {
+            .settingsActions {
                 if made == nil {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        if working { ProgressView() } else { Button("Create", action: create) }
+                    SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+                    SettingsAction(.confirmationAction) {
+                        if working { TKSpinner().foregroundStyle(TK.ink3) } else { Button("Create", action: create) }
                     }
                 } else {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                    SettingsAction(.confirmationAction) { Button("Done") { dismiss() } }
                 }
             }
             .errorAlert($error)
@@ -398,16 +389,16 @@ private struct TokenSheet: View {
                 }
             }
             .settingsPage(token == nil ? "Create token" : "Token created")
-            .toolbar {
+            .settingsActions {
                 if token == nil {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        if working { ProgressView() } else {
+                    SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+                    SettingsAction(.confirmationAction) {
+                        if working { TKSpinner().foregroundStyle(TK.ink3) } else {
                             Button("Create", action: create).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || wsId.isEmpty)
                         }
                     }
                 } else {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                    SettingsAction(.confirmationAction) { Button("Done") { dismiss() } }
                 }
             }
             .errorAlert($error)
@@ -484,16 +475,16 @@ private struct AddWebhookSheet: View {
                 }
             }
             .settingsPage(secret == nil ? "Add webhook" : "Webhook added")
-            .toolbar {
+            .settingsActions {
                 if secret == nil {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        if working { ProgressView() } else {
+                    SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+                    SettingsAction(.confirmationAction) {
+                        if working { TKSpinner().foregroundStyle(TK.ink3) } else {
                             Button("Add", action: add).disabled(url.trimmingCharacters(in: .whitespaces).isEmpty || picked.isEmpty)
                         }
                     }
                 } else {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                    SettingsAction(.confirmationAction) { Button("Done") { dismiss() } }
                 }
             }
             .errorAlert($error)
@@ -567,8 +558,8 @@ private struct WebhookDetailView: View {
                         }
                     } label: {
                         HStack {
-                            Label("Send a test event", systemImage: "paperplane")
-                            if testing { Spacer(); ProgressView() }
+                            TKLabel("Send a test event", icon: "paperplane")
+                            if testing { Spacer(); TKSpinner().foregroundStyle(TK.ink3) }
                         }
                     }
                     .disabled(hook["active"].bool != true || testing)
@@ -595,23 +586,21 @@ private struct WebhookDetailView: View {
                     Button("Delete webhook", role: .destructive) { confirmDelete = true }
                 }
             } else {
-                Section { ProgressView().frame(maxWidth: .infinity) }
+                Section { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
             }
         }
         .settingsPage("Webhook")
-        .confirmationDialog("Delete this webhook?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete webhook", role: .destructive) {
-                Task {
-                    do {
-                        try await client?.mutation("webhooks:remove", ["id": .string(hookId)])
-                        await changed()
-                        AppState.shared.toast = ToastMessage(text: "Webhook deleted")
-                        dismiss()
-                    } catch { self.error = errorText(error) }
-                }
+        .tkConfirm(isPresented: $confirmDelete, title: "Delete this webhook?",
+                   message: "Deliveries to \(hook?["url"].string ?? "this URL") stop, and its delivery log is removed.",
+                   confirmTitle: "Delete webhook", destructive: true) {
+            Task {
+                do {
+                    try await client?.mutation("webhooks:remove", ["id": .string(hookId)])
+                    await changed()
+                    AppState.shared.toast = ToastMessage(text: "Webhook deleted")
+                    dismiss()
+                } catch { self.error = errorText(error) }
             }
-        } message: {
-            Text("Deliveries to \(hook?["url"].string ?? "this URL") stop, and its delivery log is removed.")
         }
         .errorAlert($error)
         .task { await reload() }

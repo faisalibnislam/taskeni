@@ -7,102 +7,121 @@ struct MembersView: View {
     @State private var inviting = false
     @State private var removing: AccountStore.Profile?
     @State private var error: String?
+    @State private var roleFor: AccountStore.Profile?
+    @State private var inviteMenu: AccountStore.Invitation?
 
     private var pending: [AccountStore.Invitation] {
         account.invitations.filter { $0.status == "pending" }.sorted { ($0.sentAt ?? 0) > ($1.sentAt ?? 0) }
     }
 
     var body: some View {
-        List {
+        Form {
+            if account.canManage {
+                Section {
+                    Button { inviting = true } label: {
+                        SettingsLabel(title: "Invite people", icon: "users", tone: "green", accessory: "plus")
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
             Section {
                 ForEach(account.members) { p in
                     HStack(spacing: 12) {
                         Avatar(name: p.name, color: p.color ?? "gray", image: p.avatar, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 4) {
-                                Text(p.name).foregroundStyle(Theme.ink)
-                                if p.id == account.me?.id { Text("(you)").foregroundStyle(Theme.ink3) }
+                                Text(p.name).foregroundStyle(TK.ink)
+                                if p.id == account.me?.id { Text("(you)").foregroundStyle(TK.ink3) }
                             }
                             Text([p.title, p.email].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · "))
-                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3).lineLimit(1)
+                                .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
                         }
                         Spacer(minLength: 8)
                         roleControl(p)
                     }
-                    .swipeActions {
-                        if canRemove(p) {
-                            Button("Remove", role: .destructive) { removing = p }.tint(Theme.destructiveFill)
-                        }
-                    }
-                    .contextMenu {
-                        if canRemove(p) {
-                            Button(role: .destructive) { removing = p } label: { Label("Remove from workspace", systemImage: "person.badge.minus") }
-                        }
-                    }
+                    .tkSwipe(trailing: canRemove(p) ? [TKSwipeAction(title: "Remove", icon: "trash", fill: TK.stateDanger, ink: TK.inkFixed) { removing = p }] : [])
                 }
             } header: {
                 Text("\(account.members.count) \(account.members.count == 1 ? "member" : "members")")
             }
             Section {
-                NavigationLink { WorkloadView() } label: { Label("Workload", systemImage: "chart.bar.doc.horizontal") }
+                NavigationLink { WorkloadView() } label: { SettingsLabel(title: "Workload", icon: "chart-column", tone: "blue") }
             } footer: {
                 Text("Who has what on their plate this week and the next five, by person.")
             }
             if account.canManage {
                 Section {
                     if pending.isEmpty {
-                        Text("No invitations waiting.").foregroundStyle(Theme.ink3)
+                        Text("No invitations waiting.").foregroundStyle(TK.ink3)
                     }
                     ForEach(pending) { inv in
                         VStack(alignment: .leading, spacing: 3) {
                             HStack {
-                                Text(inv.email).foregroundStyle(Theme.ink).lineLimit(1)
+                                Text(inv.email).foregroundStyle(TK.ink).lineLimit(1)
                                 Spacer()
                                 RoleTag(role: inv.role)
                             }
-                            Text(inviteStatus(inv)).font(.geist(.footnote)).foregroundStyle(inv.emailStatus == "failed" ? Theme.danger : Theme.ink3)
+                            Text(inviteStatus(inv)).font(TK.Font.meta).foregroundStyle(inv.emailStatus == "failed" ? TK.danger : TK.ink3)
                         }
-                        .swipeActions {
-                            Button("Revoke", role: .destructive) { run { try await account.revoke(inv) } }.tint(Theme.destructiveFill)
-                            Button("Resend") { run { try await account.resend(inv) } }.tint(Theme.info)
-                        }
-                        .contextMenu {
-                            if let link = account.inviteLink(inv) {
-                                ShareLink(item: link) { Label("Share invite link", systemImage: "square.and.arrow.up") }
-                                Button { Clipboard.copy(link); Haptics.success() } label: { Label("Copy invite link", systemImage: "link") }
-                            }
-                            Button { run { try await account.resend(inv) } } label: { Label("Resend email", systemImage: "envelope.arrow.triangle.branch") }
-                            Button(role: .destructive) { run { try await account.revoke(inv) } } label: { Label("Revoke", systemImage: "xmark.circle") }
-                        }
+                        .contentShape(Rectangle())
+                        .tkSwipe(trailing: [
+                            TKSwipeAction(title: "Revoke", icon: "x", fill: TK.stateDanger, ink: TK.inkFixed) { run { try await account.revoke(inv) } },
+                            TKSwipeAction(title: "Resend", icon: "mail", fill: TK.stateInfo, ink: TK.inkFixed) { run { try await account.resend(inv) } },
+                        ])
+                        .onLongPressGesture(minimumDuration: 0.45) { Haptics.tap(); inviteMenu = inv }
                     }
                 } header: {
                     Text("Invitations")
                 } footer: {
-                    Text("Swipe or press and hold an invitation to resend it, share its link, or revoke it. Links last 7 days.")
+                    Text("Swipe or press and hold an invitation to resend it, copy its link, or revoke it. Links last 7 days.")
                 }
             }
         }
-        .groupedList()
         .settingsPage("Members")
-        .toolbar {
-            if account.canManage {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { inviting = true } label: { Label("Invite", systemImage: "person.badge.plus") }
-                }
+        .tkConfirm(isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), title: "Remove \(removing?.name ?? "")?",
+                   message: "They lose access to every board here. You can invite them back.", confirmTitle: "Remove", destructive: true) {
+            guard let p = removing else { return }
+            run {
+                try await account.removeMember(p.id)
+                AppState.shared.toast = ToastMessage(text: "\(p.name) removed")
             }
         }
-        .confirmationDialog("Remove \(removing?.name ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
-            Button("Remove from workspace", role: .destructive) {
-                guard let p = removing else { return }
-                run {
-                    try await account.removeMember(p.id)
-                    AppState.shared.toast = ToastMessage(text: "\(p.name) removed")
+        .tkSheet(item: $roleFor, title: { "\($0.name)'s role" }) { p in
+            VStack(spacing: 0) {
+                ForEach(["admin", "member", "guest"], id: \.self) { r in
+                    TKMenuRow(title: RoleTag.label(r), detail: r == "admin" ? "Manages members and workspace settings" : r == "guest" ? "Only sees the boards they're added to" : "Sees shared boards and makes their own",
+                              checked: account.role(of: p.id) == r) {
+                        roleFor = nil
+                        run { try await account.setRole(p.id, r) }
+                    }
+                }
+                if canRemove(p) {
+                    TKMenuRow(icon: "trash", title: "Remove from workspace", danger: true) {
+                        roleFor = nil
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { removing = p }
+                    }
                 }
             }
-        } message: {
-            Text("They lose access to every board here. You can invite them back.")
+            .padding(.horizontal, 8)
+            .padding(.bottom, 16)
         }
-        .sheet(isPresented: $inviting) { InviteSheet() }
+        .tkSheet(item: $inviteMenu, title: { $0.email }) { inv in
+            VStack(spacing: 0) {
+                if let link = account.inviteLink(inv) {
+                    TKMenuRow(icon: "link", title: "Copy invite link") {
+                        inviteMenu = nil
+                        Clipboard.copy(link)
+                        AppState.shared.toast = ToastMessage(text: "Invite link copied", icon: "link")
+                    }
+                }
+                TKMenuRow(icon: "mail", title: "Resend email") { inviteMenu = nil; run { try await account.resend(inv) } }
+                TKMenuRow(icon: "x", title: "Revoke", danger: true) { inviteMenu = nil; run { try await account.revoke(inv) } }
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 16)
+        }
+        .tkPageCover(isPresented: $inviting) { InviteSheet() }
         .errorAlert($error)
         .task {
             await account.load()
@@ -110,23 +129,20 @@ struct MembersView: View {
         .refreshable { await account.load() }
     }
 
+    /// The role as a tag; managers tap it to change the role (or remove the person) in a sheet.
     @ViewBuilder
     private func roleControl(_ p: AccountStore.Profile) -> some View {
         let role = account.role(of: p.id)
         if account.canManage && role != "owner" && p.id != account.me?.id {
-            Menu {
-                WebPicker("Role", selection: Binding(get: { role }, set: { next in run { try await account.setRole(p.id, next) } })) {
-                    Text("Admin").tag("admin")
-                    Text("Member").tag("member")
-                    Text("Guest").tag("guest")
-                }
-            } label: {
+            Button { roleFor = p } label: {
                 HStack(spacing: 3) {
                     RoleTag(role: role)
-                    Image(systemName: "chevron.up.chevron.down").font(.geist(.caption2)).foregroundStyle(Theme.ink3)
+                    TKIcon("chevron-down", size: 13).foregroundStyle(TK.ink3)
                 }
+                .frame(minHeight: 36)
+                .contentShape(Rectangle())
             }
-            .plainMenu()
+            .buttonStyle(.plain)
             .accessibilityLabel("\(p.name)'s role: \(RoleTag.label(role))")
         } else {
             RoleTag(role: role)
@@ -192,10 +208,10 @@ private struct InviteSheet: View {
                 }
             }
             .settingsPage("Invite people")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if working { ProgressView() } else {
+            .settingsActions {
+                SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+                SettingsAction(.confirmationAction) {
+                    if working { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Send") {
                             let list = parsed
                             working = true

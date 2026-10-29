@@ -28,29 +28,32 @@ struct IntegrationsView: View {
             calendar
         }
         .settingsPage("Integrations")
-        .sheet(item: $githubSetup) { GitHubSetupSheet(setup: $0) }
-        .sheet(item: $feedURL) { CalendarFeedSheet(url: $0.url) }
-        .confirmationDialog(confirmTitle, isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }), titleVisibility: .visible, presenting: confirm) { c in
-            switch c {
-            case .disconnectSlack:
-                Button("Disconnect Slack", role: .destructive) { run("slack") { try await disconnect("slack") } }
-            case .reconnectGitHub:
-                Button("Make a new secret") { connectGitHub() }
-            case .disconnectGitHub:
-                Button("Disconnect GitHub", role: .destructive) { run("github") { try await disconnect("github") } }
-            case .newFeed:
-                Button("Get a new link") { createFeed() }
+        .tkPageCover(item: $githubSetup) { GitHubSetupSheet(setup: $0) }
+        .tkPageCover(item: $feedURL) { CalendarFeedSheet(url: $0.url) }
+        .tkConfirm(isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }), title: confirmTitle,
+                   message: confirm.map(confirmMessage),
+                   confirmTitle: { switch confirm {
+                   case .disconnectSlack: return "Disconnect Slack"
+                   case .reconnectGitHub: return "Make a new secret"
+                   case .disconnectGitHub: return "Disconnect GitHub"
+                   case .newFeed: return "Get a new link"
+                   case .feedOff: return "Turn off the link"
+                   case nil: return "OK"
+                   } }(),
+                   destructive: confirm == .disconnectSlack || confirm == .disconnectGitHub || confirm == .feedOff) {
+            switch confirm {
+            case .disconnectSlack: run("slack") { try await disconnect("slack") }
+            case .reconnectGitHub: connectGitHub()
+            case .disconnectGitHub: run("github") { try await disconnect("github") }
+            case .newFeed: createFeed()
             case .feedOff:
-                Button("Turn off the link", role: .destructive) {
-                    run("feed") {
-                        try await requireClient().mutation("platform:revokeIcalFeed")
-                        AppState.shared.toast = ToastMessage(text: "Calendar link turned off")
-                        await load()
-                    }
+                run("feed") {
+                    try await requireClient().mutation("platform:revokeIcalFeed")
+                    AppState.shared.toast = ToastMessage(text: "Calendar link turned off")
+                    await load()
                 }
+            case nil: break
             }
-        } message: { c in
-            Text(confirmMessage(c))
         }
         .errorAlert($error)
         .task { await load() }
@@ -69,8 +72,8 @@ struct IntegrationsView: View {
                     if account.canManage {
                         Button { connectSlack() } label: {
                             HStack {
-                                Label("Connect Slack", systemImage: "link")
-                                if working == "slack" { Spacer(); ProgressView() }
+                                TKLabel("Connect Slack", icon: "link")
+                                if working == "slack" { Spacer(); TKSpinner().foregroundStyle(TK.ink3) }
                             }
                         }
                         .disabled(working != nil)
@@ -100,7 +103,7 @@ struct IntegrationsView: View {
                     }
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity)
+                TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity)
             }
         } header: {
             Text("Slack")
@@ -142,8 +145,8 @@ struct IntegrationsView: View {
                     if account.canManage {
                         Button { connectGitHub() } label: {
                             HStack {
-                                Label("Connect GitHub", systemImage: "link")
-                                if working == "github" { Spacer(); ProgressView() }
+                                TKLabel("Connect GitHub", icon: "link")
+                                if working == "github" { Spacer(); TKSpinner().foregroundStyle(TK.ink3) }
                             }
                         }
                         .disabled(working != nil)
@@ -181,7 +184,7 @@ struct IntegrationsView: View {
                     }
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity)
+                TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity)
             }
         } header: {
             Text("GitHub")
@@ -212,14 +215,14 @@ struct IntegrationsView: View {
                 } else {
                     Button { createFeed() } label: {
                         HStack {
-                            Label("Create calendar link", systemImage: "calendar.badge.plus")
-                            if working == "feed" { Spacer(); ProgressView() }
+                            TKLabel("Create calendar link", icon: "calendar.badge.plus")
+                            if working == "feed" { Spacer(); TKSpinner().foregroundStyle(TK.ink3) }
                         }
                     }
                     .disabled(working != nil)
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity)
+                TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity)
             }
         } header: {
             Text("Calendar feed")
@@ -387,10 +390,10 @@ private struct SlackConfigView: View {
         }
         .disabled(!canManage)
         .settingsPage("Slack")
-        .toolbar {
+        .settingsActions {
             if canManage {
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving { ProgressView() } else {
+                SettingsAction(.confirmationAction) {
+                    if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Save", action: save).disabled(!allBoards && boardIds.isEmpty)
                     }
                 }
@@ -435,7 +438,7 @@ private struct GitHubSetupSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Label("Copy the secret now. It isn't shown again; make a new one if you lose it.", systemImage: "exclamationmark.triangle.fill")
+                    TKLabel("Copy the secret now. It isn't shown again; make a new one if you lose it.", icon: "exclamationmark.triangle.fill")
                         .font(.geist(.footnote))
                         .foregroundStyle(Theme.warning)
                 }
@@ -455,7 +458,7 @@ private struct GitHubSetupSheet: View {
                 }
             }
             .settingsPage("Connect GitHub")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .settingsActions { SettingsAction(.confirmationAction) { Button("Done") { dismiss() } } }
         }
         .interactiveDismissDisabled()
     }
@@ -479,10 +482,10 @@ private struct CalendarFeedSheet: View {
             Form {
                 Section {
                     if let webcal {
-                        Button { openURL(webcal) } label: { Label("Subscribe in Calendar", systemImage: "calendar.badge.plus") }
+                        Button { openURL(webcal) } label: { TKLabel("Subscribe in Calendar", icon: "calendar.badge.plus") }
                     }
                     IntegrationCopyRow(label: "Calendar link", value: url.absoluteString)
-                    ShareLink(item: url) { Label("Share link", systemImage: "square.and.arrow.up") }
+                    ShareLink(item: url) { TKLabel("Share link", icon: "square.and.arrow.up") }
                 } footer: {
                     Text("Copy the link now. It isn't shown again. Anyone with it can see your assigned tasks, so keep it private.")
                 }
@@ -495,7 +498,7 @@ private struct CalendarFeedSheet: View {
                 }
             }
             .settingsPage("Calendar link")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .settingsActions { SettingsAction(.confirmationAction) { Button("Done") { dismiss() } } }
         }
         .interactiveDismissDisabled()
     }

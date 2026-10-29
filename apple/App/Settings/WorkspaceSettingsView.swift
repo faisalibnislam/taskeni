@@ -11,6 +11,7 @@ struct WorkspaceSettingsView: View {
     @State private var visibility = "workspace"
     @State private var loadedFor: String?
     @State private var photo: PhotosPickerItem?
+    @State private var pickingOwner = false
     @State private var transferTo: AccountStore.Profile?
     @State private var confirmLeave = false
     @State private var confirmDelete = false
@@ -38,10 +39,10 @@ struct WorkspaceSettingsView: View {
                             if !readOnly {
                                 HStack(spacing: 8) {
                                     PhotosPicker(selection: $photo, matching: .images) { Text(ws.avatar == nil ? "Add picture" : "Change") }
-                                        .buttonStyle(.bordered)
+                                        .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
                                     if ws.avatar != nil {
                                         Button("Remove", role: .destructive) { run { try await account.setAvatar(nil, workspace: true) } }
-                                            .buttonStyle(.bordered)
+                                            .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
                                     }
                                 }
                                 .font(.geist(.footnote).weight(.medium))
@@ -87,15 +88,25 @@ struct WorkspaceSettingsView: View {
                 }
                 if account.isOwner {
                     Section {
-                        Menu {
-                            ForEach(account.members.filter { $0.id != account.me?.id }) { p in
-                                Button(p.name) { transferTo = p }
+                        Button { pickingOwner = true } label: {
+                            HStack {
+                                Text("Transfer ownership…").foregroundStyle(TK.ink)
+                                Spacer()
+                                TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3)
                             }
-                        } label: {
-                            Text("Transfer ownership…")
+                            .contentShape(Rectangle())
                         }
-                        .plainMenu()
+                        .buttonStyle(.plain)
                         .disabled(account.members.count < 2)
+                        .tkSheet(isPresented: $pickingOwner, title: "New owner") {
+                            TKPersonPicker(people: account.members.filter { $0.id != account.me?.id }.map {
+                                TKPickPerson(id: $0.id, name: $0.name, color: $0.color ?? "gray", avatar: $0.avatar, detail: $0.title)
+                            }) { picked in
+                                if let p = account.members.first(where: { $0.id == picked.id }) {
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { transferTo = p }
+                                }
+                            }
+                        }
                     } header: {
                         Text("Ownership")
                     } footer: {
@@ -121,14 +132,14 @@ struct WorkspaceSettingsView: View {
                     }
                 }
             } else {
-                Section { ProgressView().frame(maxWidth: .infinity) }
+                Section { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
             }
         }
         .settingsPage("Workspace")
-        .toolbar {
+        .settingsActions {
             if !readOnly {
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving { ProgressView() } else {
+                SettingsAction(.confirmationAction) {
+                    if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Save") {
                             run {
                                 try await account.saveWorkspace(name: name, timezone: timezone, visibility: visibility)
@@ -152,36 +163,28 @@ struct WorkspaceSettingsView: View {
                 try await account.setAvatar(image, workspace: true)
             }
         }
-        .confirmationDialog("Make \(transferTo?.name ?? "") the owner?", isPresented: Binding(get: { transferTo != nil }, set: { if !$0 { transferTo = nil } }), titleVisibility: .visible) {
-            Button("Transfer ownership", role: .destructive) {
-                guard let to = transferTo else { return }
-                run {
-                    try await account.transferOwnership(to: to.id)
-                    AppState.shared.toast = ToastMessage(text: "\(to.name) owns the workspace now", icon: "checkmark.circle.fill")
-                }
+        .tkConfirm(isPresented: Binding(get: { transferTo != nil }, set: { if !$0 { transferTo = nil } }), title: "Make \(transferTo?.name ?? "") the owner?",
+                   message: "They can delete the workspace. You stay on as an admin.", confirmTitle: "Transfer ownership", destructive: true) {
+            guard let to = transferTo else { return }
+            run {
+                try await account.transferOwnership(to: to.id)
+                AppState.shared.toast = ToastMessage(text: "\(to.name) owns the workspace now", icon: "checkmark.circle.fill")
             }
-        } message: {
-            Text("They can delete the workspace. You stay on as an admin.")
         }
-        .confirmationDialog("Leave \(ws?.name ?? "this workspace")?", isPresented: $confirmLeave, titleVisibility: .visible) {
-            Button("Leave workspace", role: .destructive) { run { try await account.leaveWorkspace() } }
-        } message: {
-            Text("You lose access to its boards. The owner can invite you back.")
+        .tkConfirm(isPresented: $confirmLeave, title: "Leave \(ws?.name ?? "this workspace")?",
+                   message: "You lose access to its boards. The owner can invite you back.", confirmTitle: "Leave workspace", destructive: true) {
+            run { try await account.leaveWorkspace() }
         }
-        .alert("Delete \(ws?.name ?? "workspace")?", isPresented: $confirmDelete) {
-            TextField("Workspace name", text: $deleteName)
-            Button("Cancel", role: .cancel) {}
-            Button("Delete", role: .destructive) {
-                guard deleteName.trimmingCharacters(in: .whitespaces) == ws?.name else {
-                    error = "Type the workspace's name exactly to delete it."
-                    return
-                }
-                run { try await account.deleteWorkspace() }
+        .tkConfirm(isPresented: $confirmDelete, title: "Delete \(ws?.name ?? "workspace")?",
+                   message: "Everything in it is removed for everyone. Type its name to confirm.", confirmTitle: "Delete", destructive: true,
+                   field: $deleteName, fieldPrompt: "Workspace name") {
+            guard deleteName.trimmingCharacters(in: .whitespaces) == ws?.name else {
+                error = "Type the workspace's name exactly to delete it."
+                return
             }
-        } message: {
-            Text("Everything in it is removed for everyone. Type its name to confirm.")
+            run { try await account.deleteWorkspace() }
         }
-        .sheet(isPresented: $creating) { NewWorkspaceSheet() }
+        .tkPageCover(isPresented: $creating) { NewWorkspaceSheet() }
         .errorAlert($error)
         .task { await account.loadWorkspace() }
     }
@@ -221,10 +224,10 @@ struct NewWorkspaceSheet: View {
                 }
             }
             .settingsPage("New workspace")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if working { ProgressView() } else {
+            .settingsActions {
+                SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+                SettingsAction(.confirmationAction) {
+                    if working { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Create") {
                             working = true
                             Task {
@@ -264,12 +267,12 @@ struct WorkspacesView: View {
                                 .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                             HStack {
                                 Button("Join") { run(inv.id) { try await account.accept(inv) } }
-                                    .buttonStyle(.borderedProminent)
+                                    .buttonStyle(SettingsActionStyle(primary: true))
                                     .tint(Theme.action)
                                     .foregroundStyle(Theme.onAction)
                                 Button("Decline") { run(inv.id) { try await account.decline(inv) } }
-                                    .buttonStyle(.bordered)
-                                if working == inv.id { ProgressView() }
+                                    .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
+                                if working == inv.id { TKSpinner().foregroundStyle(TK.ink3) }
                             }
                             .font(.geist(.subheadline).weight(.medium))
                         }
@@ -294,7 +297,7 @@ struct WorkspacesView: View {
                                     .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                             }
                             Spacer()
-                            if working == ws.id { ProgressView() }
+                            if working == ws.id { TKSpinner().foregroundStyle(TK.ink3) }
                             else if ws.id == account.wsId { Image(systemName: "checkmark").foregroundStyle(Theme.ink).accessibilityLabel("Current workspace") }
                             else if let me = account.me { RoleTag(role: ws.roles?[me.id] ?? "member") }
                         }
@@ -312,7 +315,7 @@ struct WorkspacesView: View {
             }
         }
         .settingsPage("All workspaces")
-        .sheet(isPresented: $creating) { NewWorkspaceSheet() }
+        .tkPageCover(isPresented: $creating) { NewWorkspaceSheet() }
         .errorAlert($error)
         .task { await account.load() }
         .refreshable { await account.load() }

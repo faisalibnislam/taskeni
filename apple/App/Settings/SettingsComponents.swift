@@ -8,38 +8,62 @@ struct SettingsLabel: View {
     let icon: String
     var tone: String = "gray"
     var value: String? = nil
+    /// The trailing glyph: a chevron for pages, an arrow for links out, none inside pickers.
+    var accessory: String? = "chevron-right"
 
     var body: some View {
         let t = Tone.of(tone)
         HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.geist(.subheadline).weight(.semibold))
+            TKIcon(TKIconLibrary.lucide(icon, fallback: "settings"), size: 16)
                 .foregroundStyle(t.fg)
                 .frame(width: 30, height: 30)
-                .background(t.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(t.bg, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
                 .accessibilityHidden(true)
-            Text(title).foregroundStyle(Theme.ink)
-            if let value {
-                Spacer(minLength: 8)
-                Text(value).foregroundStyle(Theme.ink3).lineLimit(1)
-            }
+            Text(title).foregroundStyle(TK.ink)
+            Spacer(minLength: 8)
+            if let value { Text(value).foregroundStyle(TK.ink3).lineLimit(1) }
+            if let accessory { TKIcon(accessory, size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true) }
         }
     }
 }
 
-/// The standard Settings page look: grouped rows on the app background.
+/// A settings page: no system navigation bar. Pushed pages get back and the title; on a phone, a
+/// section's own page (Members) gets the top bar and the title; sheets get the title. iPad's
+/// Settings tabs already name the page, so nothing is added there.
 struct SettingsPage: ViewModifier {
     let title: String
+    @Environment(\.isPresented) private var pushed
+    @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.tkSettingsSection) private var sectionRoot
+
     func body(content: Content) -> some View {
+        let showsHeader = pushed || hSize != .regular
         content
-            #if os(macOS)
-            .formStyle(.grouped)
-            #endif
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
-            .navigationTitle(title)
-            .inlineTitle()
+            .tkPage()
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if showsHeader {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if pushed { TKBackButton(title: "Back") }
+                        Text(title)
+                            .font(TK.Font.titleLg)
+                            .tracking(-0.6)
+                            .foregroundStyle(TK.ink)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
+                    .padding(.top, pushed ? 4 : 12)
+                    .padding(.bottom, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(TK.page)
+                }
+            }
+            .tkTopBar(if: sectionRoot && !pushed && hSize != .regular)
     }
+}
+
+extension EnvironmentValues {
+    /// True on a page shown as an app section (Members from More), not inside Settings.
+    @Entry var tkSettingsSection = false
 }
 
 extension View {
@@ -66,24 +90,41 @@ struct TimeZonePicker: View {
 
     var body: some View {
         let shown = query.isEmpty ? Self.all : Self.all.filter { Self.label($0).localizedCaseInsensitiveContains(query) }
-        List(shown, id: \.self) { id in
-            Button {
-                selection = id
-                dismiss()
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Self.label(id)).foregroundStyle(Theme.ink)
-                        Text(Self.offset(id)).font(.geist(.caption)).foregroundStyle(Theme.ink3)
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(shown, id: \.self) { id in
+                    Button {
+                        Haptics.select()
+                        selection = id
+                        dismiss()
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Self.label(id)).font(TK.Font.body).foregroundStyle(TK.ink)
+                                Text(Self.offset(id)).font(TK.Font.meta).foregroundStyle(TK.ink3)
+                            }
+                            Spacer()
+                            if id == selection { TKIcon("check", size: 16).foregroundStyle(TK.ink).accessibilityLabel("Selected") }
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 52)
+                        .contentShape(Rectangle())
                     }
-                    Spacer()
-                    if id == selection { Image(systemName: "checkmark").foregroundStyle(Theme.ink).accessibilityLabel("Selected") }
+                    .buttonStyle(TKRowPressStyle(radius: 0))
+                    Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 16)
                 }
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .tkCard(padding: 0)
+            .padding(.horizontal, TK.pagePad)
+            .padding(.bottom, 24)
         }
-        .searchable(text: $query, placement: .alwaysVisibleSearch, prompt: "City or region")
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            TKSearchField(placeholder: "City or region", text: $query)
+                .padding(.horizontal, TK.pagePad)
+                .padding(.vertical, 8)
+                .background(TK.page)
+        }
         .settingsPage(title)
     }
 
@@ -137,11 +178,11 @@ struct RoleTag: View {
     var body: some View {
         let tone = Tone.of(role == "owner" ? "orange" : role == "admin" ? "teal" : role == "guest" ? "lavender" : "gray")
         Text(Self.label(role))
-            .font(.geist(.caption).weight(.semibold))
+            .font(TK.Font.of(12, .medium, .caption))
             .foregroundStyle(tone.fg)
             .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(tone.bg, in: Capsule())
+            .frame(height: 22)
+            .background(tone.bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
     }
 
     static func label(_ role: String) -> String {
@@ -185,4 +226,111 @@ struct WorkspaceTile: View {
 
 extension Date {
     init(ms: Double) { self.init(timeIntervalSince1970: ms / 1000) }
+}
+
+/// Where a page action sits and how it looks: Cancel quiet on the left, the main action ink.
+enum SettingsActionKind { case cancellationAction, confirmationAction, primaryAction }
+
+/// One action in a page's action bar (what the toolbar held before the navigation bar went).
+struct SettingsAction<Content: View>: View {
+    let kind: SettingsActionKind
+    @ViewBuilder let content: () -> Content
+
+    init(_ kind: SettingsActionKind, @ViewBuilder content: @escaping () -> Content) {
+        self.kind = kind
+        self.content = content
+    }
+
+    var body: some View {
+        content().buttonStyle(SettingsActionStyle(primary: kind != .cancellationAction))
+    }
+}
+
+/// DS.Button md: ink for the main action, subtle for Cancel.
+struct SettingsActionStyle: ButtonStyle {
+    let primary: Bool
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let p = configuration.isPressed
+        let shape = RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous)
+        configuration.label
+            .font(TK.Font.of(14, .medium, .subheadline))
+            .lineLimit(1)
+            .foregroundStyle(primary ? TK.onAccent : (p ? TK.ink : TK.ink2))
+            .padding(.horizontal, 16)
+            .frame(minHeight: 40)
+            .background(primary ? (p ? TK.accentPressed : TK.accent) : (p ? TK.hover : .clear), in: shape)
+            .contentShape(shape)
+            .scaleEffect(p ? TK.Motion.pressScale : 1)
+            .opacity(enabled ? 1 : 0.45)
+            .animation(TK.Motion.fast, value: p)
+    }
+}
+
+extension View {
+    /// The page's actions in a bar pinned to the bottom (the web's form footer): Cancel, then the
+    /// main action on the right.
+    func settingsActions<A: View>(@ViewBuilder _ actions: () -> A) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                actions()
+            }
+            .padding(.horizontal, TK.pagePad)
+            .padding(.vertical, 10)
+            .background(alignment: .top) {
+                Rectangle().fill(TK.page).overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+                    .ignoresSafeArea()
+            }
+        }
+    }
+}
+
+/// A row that folds its content open and shut (the web's expandable setup steps).
+struct TKDisclosure<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+    @State private var open = false
+
+    init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.content = content
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                Haptics.select()
+                tkWithAnimation(TK.Motion.normal) { open.toggle() }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(title).foregroundStyle(TK.ink)
+                    Spacer()
+                    TKIcon("chevron-down", size: 14).foregroundStyle(TK.ink3).rotationEffect(.degrees(open ? 180 : 0))
+                }
+                .frame(minHeight: 36)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(open ? "Expanded" : "Collapsed")
+            if open { content() }
+        }
+    }
+}
+
+extension View {
+    /// A settings form (invite, create a token, change password) as its own full page over this
+    /// one, in the web form style, instead of an iOS card sheet.
+    func tkPageCover<C: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> C) -> some View {
+        fullScreenCover(isPresented: isPresented) {
+            content().formStyle(WebFormStyle()).background(TK.page.ignoresSafeArea())
+        }
+    }
+
+    func tkPageCover<Item: Identifiable, C: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> C) -> some View {
+        fullScreenCover(item: item) { value in
+            content(value).formStyle(WebFormStyle()).background(TK.page.ignoresSafeArea())
+        }
+    }
 }

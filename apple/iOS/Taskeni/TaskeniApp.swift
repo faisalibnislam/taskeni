@@ -122,6 +122,12 @@ struct MainShell: View {
                 // A full page on iPad, not a small form sheet: answers and changes need room.
                 .presentationSizing(.page)
         }
+        // iPhone: Settings as its own full page over everything (iPad has a Settings section).
+        .fullScreenCover(isPresented: Binding(get: { state.showSettings && hSize != .regular }, set: { state.showSettings = $0 })) {
+            NavigationStack { SettingsView(state: state, isSheet: true) }
+                .formStyle(WebFormStyle())
+                .overlay(alignment: .top) { ToastHost(state: state) }
+        }
         .overlay(alignment: .top) { ToastHost(state: state) }
         .dropDestination(for: String.self) { items, _ in
             guard let text = items.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return false }
@@ -196,7 +202,7 @@ struct PhoneShell: View {
         case .team: stack($state.teamPath) { TeamView() }
         case .reports: NavigationStack { ReportsView() }
         case .analytics: NavigationStack { TeamAnalyticsView() }
-        case .members: NavigationStack { MembersView() }
+        case .members: NavigationStack { MembersView().environment(\.tkSettingsSection, true) }
         case .settings: stack($state.homePath) { WebHomeView(state: state) }
         }
     }

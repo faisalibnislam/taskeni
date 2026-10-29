@@ -135,15 +135,29 @@ struct ReportsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("How work is flowing on the boards you can see: how long tasks take, how many get done, and whether overdue work is piling up.")
-                    .font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .center) {
+                        Text("Reports")
+                            .font(hSize == .regular ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
+                            .tracking(hSize == .regular ? -1.1 : -0.6)
+                            .foregroundStyle(TK.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        if !store.notInPlan {
+                            TKIconButton(icon: "repeat", label: "Refresh", variant: .secondary, size: .md) { Task { await store.refresh() } }
+                                .disabled(store.loading)
+                        }
+                    }
+                    Text("How work is flowing on the boards you can see: how long tasks take, how many get done, and whether overdue work is piling up.")
+                        .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if store.notInPlan {
                     // As on the web: a dashed panel that says which plans include reports.
                     VStack(spacing: 10) {
-                        Image(systemName: "chart.bar.xaxis").font(.system(size: 20)).foregroundStyle(Theme.ink2)
-                            .frame(width: 44, height: 44)
-                            .background(Theme.muted, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        TKIcon("chart-column", size: 22, weight: 1.25).foregroundStyle(TK.sage500)
+                            .frame(width: 48, height: 48)
+                            .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
                         Text("Reports are part of Pro and Business")
                             .font(.geist(size: 20, weight: .light, relativeTo: .title3))
                             .foregroundStyle(Theme.ink)
@@ -164,23 +178,16 @@ struct ReportsView: View {
                     content
                 }
             }
-            .padding(.horizontal, hSize == .regular ? 32 : 16)
-            .padding(.vertical, hSize == .regular ? 4 : 16)
+            .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
+            .padding(.top, hSize == .regular ? 20 : 4)
+            .padding(.bottom, 120)
             .frame(maxWidth: 1000, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Theme.background)
-        .navigationTitle("Reports")
-        .inlineTitle()
+        .scrollIndicators(.hidden)
+        .tkPage()
+        .tkTopBar(if: hSize != .regular)
         .refreshable { await store.refresh() }
-        .toolbar {
-            if !store.notInPlan {
-                ToolbarItem(placement: .trailingBar) {
-                    Button { Task { await store.refresh() } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
-                        .disabled(store.loading)
-                }
-            }
-        }
         .task { await store.start() }
         #if os(iOS)
         .sheet(item: $file) { ShareSheet(items: [$0.url]).sheetDetents([.medium, .large]) }
@@ -192,14 +199,8 @@ struct ReportsView: View {
 
     private var filters: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("Period", selection: $store.weeks) {
-                Text("4 weeks").tag(4)
-                Text("12 weeks").tag(12)
-                Text("26 weeks").tag(26)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .accessibilityLabel("Period")
+            TKSegmented(options: [(4, "4 weeks"), (12, "12 weeks"), (26, "26 weeks")], selection: $store.weeks, size: .sm)
+                .accessibilityLabel("Period")
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) { boardMenu; personMenu; labelMenu; Spacer(minLength: 0) }
                 VStack(alignment: .leading, spacing: 8) { boardMenu; personMenu; labelMenu }
@@ -209,7 +210,7 @@ struct ReportsView: View {
 
     private var boardMenu: some View {
         FilterMenu(title: "Board", value: store.boardId.flatMap { id in store.boards.first { $0.id == id }?.name } ?? "All boards") {
-            Picker("Board", selection: $store.boardId) {
+            WebPicker("Board", selection: $store.boardId) {
                 Text("All boards").tag(String?.none)
                 ForEach(store.boards) { Text($0.name).tag(String?.some($0.id)) }
             }
@@ -218,7 +219,7 @@ struct ReportsView: View {
 
     private var personMenu: some View {
         FilterMenu(title: "Assignee", value: store.assigneeId.flatMap { AccountStore.shared.users[$0]?.name } ?? "Anyone") {
-            Picker("Assignee", selection: $store.assigneeId) {
+            WebPicker("Assignee", selection: $store.assigneeId) {
                 Text("Anyone").tag(String?.none)
                 ForEach(store.people) { Text($0.name).tag(String?.some($0.id)) }
             }
@@ -227,7 +228,7 @@ struct ReportsView: View {
 
     private var labelMenu: some View {
         FilterMenu(title: "Label", value: store.label ?? "Any label") {
-            Picker("Label", selection: $store.label) {
+            WebPicker("Label", selection: $store.label) {
                 Text("Any label").tag(String?.none)
                 ForEach(store.labelNames, id: \.self) { Text($0).tag(String?.some($0)) }
             }
@@ -244,8 +245,8 @@ struct ReportsView: View {
             .frame(maxWidth: .infinity).padding(.vertical, 20)
         } else if !store.loaded {
             HStack(spacing: 10) {
-                ProgressView()
-                Text("Working out the numbers…").font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
+                TKSpinner().foregroundStyle(TK.ink3)
+                Text("Working out the numbers…").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 40)
         } else if store.taskCount == 0 {
@@ -256,7 +257,7 @@ struct ReportsView: View {
             throughputCard
             overdueCard
             if store.truncated {
-                Label("This workspace has more tasks than one report reads, so the oldest ones may be missing. Filter by board for exact numbers.", systemImage: "info.circle")
+                TKLabel("This workspace has more tasks than one report reads, so the oldest ones may be missing. Filter by board for exact numbers.", icon: "info.circle")
                     .font(.geist(.footnote)).foregroundStyle(Theme.warning)
             }
             if let last = store.rows.last {
@@ -399,10 +400,7 @@ private struct ReportCard<Content: View>: View {
 
     var body: some View {
         AnalyticsCard(title, subtitle: description) {
-            Button(action: download) { Label("Download CSV", systemImage: "arrow.down.circle") }
-                .font(.geist(.footnote).weight(.medium))
-                .buttonStyle(.bordered)
-                .tint(Theme.ink)
+            TKButton("CSV", icon: "download", variant: .secondary, size: .sm, action: download)
                 .accessibilityLabel("Download \(title) as CSV")
         } content: {
             content()
@@ -410,29 +408,15 @@ private struct ReportCard<Content: View>: View {
     }
 }
 
-/// A labelled filter button that opens a picker menu.
+/// A labelled filter: the picker draws "Title: value ⌄" and opens its options in a sheet.
 private struct FilterMenu<P: View>: View {
     let title: String
     let value: String
     @ViewBuilder var picker: () -> P
 
     var body: some View {
-        Menu {
-            picker()
-        } label: {
-            HStack(spacing: 4) {
-                Text("\(title):").foregroundStyle(Theme.ink2)
-                Text(value).foregroundStyle(Theme.ink).lineLimit(1)
-                Image(systemName: "chevron.down").font(.geist(.caption2).weight(.semibold)).foregroundStyle(Theme.ink2)
-            }
-            .font(.geist(.subheadline))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Theme.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.line))
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(title): \(value)")
+        picker()
+            .environment(\.tkFilterPicker, true)
+            .accessibilityLabel("\(title): \(value)")
     }
 }

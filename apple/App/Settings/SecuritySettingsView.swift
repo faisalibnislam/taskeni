@@ -61,31 +61,24 @@ struct SecuritySettingsView: View {
             }
         }
         .settingsPage("Sign-in and security")
-        .sheet(isPresented: $changingPassword) { ChangePasswordSheet() }
-        .sheet(isPresented: $settingUpTwoStep) { TwoStepSetupSheet() }
-        .sheet(isPresented: $deleting) { DeleteAccountSheet() }
-        .sheet(item: Binding(get: { backupCodes.map(BackupCodes.init) }, set: { backupCodes = $0?.codes })) { BackupCodesView(codes: $0.codes, first: false) }
-        .alert("Turn off two-step verification?", isPresented: $turningOff) {
-            TextField("6-digit code", text: $offCode).keyboard(.number).textContentType(.oneTimeCode)
-            Button("Cancel", role: .cancel) {}
-            Button("Turn off", role: .destructive) {
-                run {
-                    try await account.disableTwoStep(offCode)
-                    AppState.shared.toast = ToastMessage(text: "Two-step verification is off")
-                }
+        .tkPageCover(isPresented: $changingPassword) { ChangePasswordSheet() }
+        .tkPageCover(isPresented: $settingUpTwoStep) { TwoStepSetupSheet() }
+        .tkPageCover(isPresented: $deleting) { DeleteAccountSheet() }
+        .tkPageCover(item: Binding(get: { backupCodes.map(BackupCodes.init) }, set: { backupCodes = $0?.codes })) { BackupCodesView(codes: $0.codes, first: false) }
+        .tkConfirm(isPresented: $turningOff, title: "Turn off two-step verification?",
+                   message: "Enter the current code from your authenticator app.", confirmTitle: "Turn off", destructive: true,
+                   field: $offCode, fieldPrompt: "6-digit code") {
+            run {
+                try await account.disableTwoStep(offCode)
+                AppState.shared.toast = ToastMessage(text: "Two-step verification is off")
             }
-        } message: {
-            Text("Enter the current code from your authenticator app.")
         }
-        .confirmationDialog("Sign out everywhere else?", isPresented: $confirmSignOutOthers, titleVisibility: .visible) {
-            Button("Sign out other sessions", role: .destructive) {
-                run {
-                    try await account.signOutOtherSessions()
-                    AppState.shared.toast = ToastMessage(text: "Signed out everywhere else", icon: "checkmark.circle.fill")
-                }
+        .tkConfirm(isPresented: $confirmSignOutOthers, title: "Sign out everywhere else?",
+                   message: "The web app and your other devices will ask you to sign in again.", confirmTitle: "Sign out other sessions", destructive: true) {
+            run {
+                try await account.signOutOtherSessions()
+                AppState.shared.toast = ToastMessage(text: "Signed out everywhere else", icon: "checkmark.circle.fill")
             }
-        } message: {
-            Text("The web app and your other devices will ask you to sign in again.")
         }
         .errorAlert($error)
         .task { await account.load() }
@@ -131,10 +124,10 @@ private struct ChangePasswordSheet: View {
                 }
             }
             .settingsPage("Change password")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving { ProgressView() } else {
+            .settingsActions {
+                SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+                SettingsAction(.confirmationAction) {
+                    if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Update") {
                             saving = true
                             Task {
@@ -175,8 +168,8 @@ private struct TwoStepSetupSheet: View {
                     form
                 }
             }
-            .toolbar {
-                ToolbarItem(placement: codes == nil ? .cancellationAction : .confirmationAction) {
+            .settingsActions {
+                SettingsAction(codes == nil ? .cancellationAction : .confirmationAction) {
                     Button(codes == nil ? "Cancel" : "Done") { dismiss() }
                 }
             }
@@ -199,7 +192,7 @@ private struct TwoStepSetupSheet: View {
                     Button {
                         openURL(url)
                     } label: {
-                        Label("Add to an authenticator app on this iPhone", systemImage: "key.viewfinder")
+                        TKLabel("Add to an authenticator app on this iPhone", icon: "key.viewfinder")
                     }
                 }
                 if let qr = QRCode.image(otpURL), !otpURL.isEmpty {
@@ -238,7 +231,7 @@ private struct TwoStepSetupSheet: View {
                         // Six digits is a whole code: check it straight away.
                         if c.filter(\.isNumber).count == 6 && !working { confirm() }
                     }
-                if working { ProgressView().frame(maxWidth: .infinity) }
+                if working { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
             } header: {
                 Text("2. Enter the code it shows")
             } footer: {
@@ -246,8 +239,8 @@ private struct TwoStepSetupSheet: View {
             }
         }
         .settingsPage("Two-step verification")
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
+        .settingsActions {
+            SettingsAction(.confirmationAction) {
                 Button("Turn on", action: confirm).disabled(code.filter(\.isNumber).count != 6 || working)
             }
         }
@@ -297,11 +290,11 @@ struct BackupCodesView: View {
                 Text("Save these somewhere safe. Each one works once if you lose your authenticator app. You won't see them again." + (first ? "" : " Your old codes no longer work."))
             }
             Section {
-                ShareLink(item: text) { Label("Save or share codes", systemImage: "square.and.arrow.up") }
+                ShareLink(item: text) { TKLabel("Save or share codes", icon: "square.and.arrow.up") }
                 Button {
                     Clipboard.copy(codes.joined(separator: "\n"))
                     Haptics.success()
-                } label: { Label("Copy codes", systemImage: "doc.on.doc") }
+                } label: { TKLabel("Copy codes", icon: "doc.on.doc") }
             }
         }
         .settingsPage("Backup codes")
@@ -309,7 +302,7 @@ struct BackupCodesView: View {
             content
         } else {
             NavigationStack {
-                content.toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                content.settingsActions { SettingsAction(.confirmationAction) { Button("Done") { dismiss() } } }
             }
         }
     }
@@ -360,7 +353,7 @@ private struct DeleteAccountSheet: View {
                         } label: {
                             HStack {
                                 Text("Delete my account")
-                                if working { Spacer(); ProgressView() }
+                                if working { Spacer(); TKSpinner().foregroundStyle(TK.ink3) }
                             }
                         }
                         .disabled(email.trimmingCharacters(in: .whitespaces).lowercased() != (account.account?.email ?? "").lowercased() || working)
@@ -368,7 +361,7 @@ private struct DeleteAccountSheet: View {
                 }
             }
             .settingsPage("Delete account")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .settingsActions { SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } } }
             .errorAlert($error)
         }
     }

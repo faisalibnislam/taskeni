@@ -137,10 +137,11 @@ extension View {
     }
 
     /// DS.Dialog as a confirmation: title, a line, Cancel and the action in a footer.
-    func tkConfirm(isPresented: Binding<Bool>, title: String, message: String? = nil, confirmTitle: String, destructive: Bool = false, action: @escaping () -> Void) -> some View {
+    func tkConfirm(isPresented: Binding<Bool>, title: String, message: String? = nil, confirmTitle: String, destructive: Bool = false,
+                   field: Binding<String>? = nil, fieldPrompt: String = "", action: @escaping () -> Void) -> some View {
         modifier(TKCoverHost(isPresented: isPresented) { close in
             TKStage(alignment: .center, close: close) { dismiss, _, _ in
-                TKDialogPanel(title: title, message: message, destructive: destructive, dismiss: dismiss) {
+                TKDialogPanel(title: title, message: message, destructive: destructive, field: field, fieldPrompt: fieldPrompt, dismiss: dismiss) {
                     TKButton("Cancel", variant: .subtle, action: dismiss)
                     TKButton(confirmTitle, variant: destructive ? .destructive : .primary) {
                         dismiss()
@@ -168,8 +169,12 @@ struct TKDialogPanel<Footer: View>: View {
     let title: String
     var message: String?
     var destructive = false
+    /// An input under the message (type the name to delete, a 6-digit code).
+    var field: Binding<String>? = nil
+    var fieldPrompt = ""
     let dismiss: () -> Void
     @ViewBuilder let footer: () -> Footer
+    @FocusState private var focused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -177,6 +182,19 @@ struct TKDialogPanel<Footer: View>: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title).font(TK.Font.h3).foregroundStyle(destructive ? TK.danger : TK.ink).accessibilityAddTraits(.isHeader)
                     if let message { Text(message).font(TK.Font.bodySm).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true) }
+                    if let field {
+                        TextField("", text: field, prompt: Text(fieldPrompt).foregroundStyle(TK.placeholder))
+                            .font(TK.Font.body)
+                            .foregroundStyle(TK.ink)
+                            .focused($focused)
+                            .autocorrectionDisabled()
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 40)
+                            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+                            .padding(.top, 8)
+                            .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
+                    }
                 }
                 Spacer(minLength: 0)
                 TKIconButton(icon: "x", label: "Close", size: .sm, action: dismiss).padding(.top, -10).padding(.trailing, -10)

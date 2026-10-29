@@ -35,8 +35,7 @@ struct PlanView: View {
                                     Spacer()
                                     Text("\(Int(used.rounded())) of \(Int(allowance))").foregroundStyle(Theme.ink3).monospacedDigit()
                                 }
-                                ProgressView(value: min(used, allowance), total: allowance)
-                                    .tint(used >= allowance ? Theme.danger : Theme.success)
+                                TKBar(fraction: used / allowance, color: used >= allowance ? TK.stateDanger : TK.stateSuccess)
                             }
                             .accessibilityElement(children: .combine)
                         }
@@ -52,7 +51,7 @@ struct PlanView: View {
                     }
                 }
             } else {
-                Section { ProgressView().frame(maxWidth: .infinity) }
+                Section { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
             }
         }
         .settingsPage("Plan")

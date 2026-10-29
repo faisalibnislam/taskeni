@@ -57,9 +57,6 @@ struct WebHomeView: View {
         .refreshable { await state.refreshAll() }
         .tkPage()
         .tkTopBar(if: !router.usesSidebar)
-        .sheet(isPresented: Binding(get: { router.showSettings }, set: { router.showSettings = $0 })) {
-            NavigationStack { SettingsView(state: state, isSheet: true) }
-        }
         .task { if state.home == nil { await state.refreshHome() } }
         .task { notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
     }

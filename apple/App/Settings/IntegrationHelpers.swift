@@ -23,7 +23,7 @@ struct IntegrationCopyRow: View {
                         withAnimation(.snappy) { copied = false }
                     }
                 } label: {
-                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    TKLabel(copied ? "Copied" : "Copy", icon: copied ? "check" : "copy")
                         .font(.geist(.footnote).weight(.semibold))
                 }
                 .buttonStyle(.borderless)

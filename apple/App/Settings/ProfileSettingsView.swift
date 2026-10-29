@@ -28,10 +28,10 @@ struct ProfileSettingsView: View {
                         PhotosPicker(selection: $photo, matching: .images) {
                             Text(account.me?.avatar == nil ? "Add photo" : "Change photo")
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
                         if account.me?.avatar != nil {
                             Button("Remove", role: .destructive) { run { try await account.setAvatar(nil) } }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
                         }
                     }
                     .font(.geist(.subheadline).weight(.medium))
@@ -58,9 +58,9 @@ struct ProfileSettingsView: View {
             }
         }
         .settingsPage("Profile")
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                if saving { ProgressView() } else {
+        .settingsActions {
+            SettingsAction(.confirmationAction) {
+                if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
                     Button("Save") {
                         run {
                             try await account.saveProfile(name: name, title: title, timezone: timezone)

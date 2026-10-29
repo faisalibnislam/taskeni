@@ -39,9 +39,8 @@ struct SettingsView: View {
                 })) {
                     ForEach(AppearanceChoice.allCases) { Text($0.label).tag($0) }
                 } label: {
-                    SettingsLabel(title: "Appearance", icon: "circle.lefthalf.filled", tone: "lavender")
+                    SettingsLabel(title: "Appearance", icon: "circle.lefthalf.filled", tone: "lavender", accessory: nil)
                 }
-                .pickerStyle(.menu)
             } header: {
                 Text(appOnly ? "Appearance" : "Account")
             }
@@ -57,18 +56,8 @@ struct SettingsView: View {
                     SettingsLabel(title: "Plan", icon: "sparkles", tone: "yellow", value: account.billing?["planName"].string)
                 }
                 NavigationLink { WorkspacesView() } label: {
-                    HStack {
-                        SettingsLabel(title: "All workspaces", icon: "square.stack.3d.up.fill", tone: "gray")
-                        if !account.myInvitations.isEmpty {
-                            Spacer()
-                            Text("\(account.myInvitations.count) new")
-                                .font(.geist(.caption).weight(.semibold))
-                                .foregroundStyle(Theme.onAction)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Theme.action, in: Capsule())
-                        }
-                    }
+                    SettingsLabel(title: "All workspaces", icon: "layout-grid", tone: "gray",
+                                  value: account.myInvitations.isEmpty ? nil : "\(account.myInvitations.count) new")
                 }
             } header: {
                 Text(account.workspace?.name ?? state.linkInfo?.workspaceName ?? "Workspace")
@@ -104,7 +93,18 @@ struct SettingsView: View {
             }
             Section {
                 if state.isLinked {
-                    Button("Sign out", role: .destructive) { confirmSignOut = true }
+                    Button { confirmSignOut = true } label: {
+                        HStack(spacing: 12) {
+                            TKIcon("arrow-left", size: 16)
+                                .frame(width: 30, height: 30)
+                                .background(TK.dangerSubtle, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                            Text("Sign out")
+                            Spacer()
+                        }
+                        .foregroundStyle(TK.danger)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
                 LabeledContent("Version", value: BuildInfo.version)
                     .contentShape(Rectangle())
@@ -115,22 +115,31 @@ struct SettingsView: View {
                     .accessibilityAction(named: "Show advanced settings") { showAdvanced = true }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
-        .navigationTitle("Settings")
-        .modifier(SettingsTitleMode(inline: isSheet))
-        .toolbar {
-            if isSheet { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
-        .confirmationDialog("Sign out of Taskeni on this device?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("Sign out", role: .destructive) {
-                Task {
-                    await state.signOut()
-                    dismiss()
+        .tkPage()
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if isSheet {
+                HStack(alignment: .center) {
+                    Text("Settings")
+                        .font(TK.Font.titleLg)
+                        .tracking(-0.6)
+                        .foregroundStyle(TK.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    TKIconButton(icon: "x", label: "Close settings", variant: .secondary, size: .md) { dismiss() }
                 }
+                .padding(.horizontal, TK.pagePad)
+                .padding(.top, 8)
+                .padding(.bottom, 4)
+                .background(TK.page)
             }
-        } message: {
-            Text("Widgets, Siri and notifications stop until you sign in again. Tasks waiting to send stay on this device.")
+        }
+        .tkConfirm(isPresented: $confirmSignOut, title: "Sign out of Taskeni on this device?",
+                   message: "Widgets, Siri and notifications stop until you sign in again. Tasks waiting to send stay on this device.",
+                   confirmTitle: "Sign out", destructive: true) {
+            Task {
+                await state.signOut()
+                dismiss()
+            }
         }
         .errorAlert($error)
         .task { await account.load() }
@@ -145,16 +154,18 @@ struct SettingsView: View {
                            color: account.me?.color ?? state.home?.me.color ?? "teal",
                            image: account.me?.avatar ?? state.home?.me.avatar, size: 56)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(account.me?.name ?? state.home?.me.name ?? state.linkInfo?.userName ?? "Not signed in").font(.geist(.headline)).foregroundStyle(Theme.ink)
+                        Text(account.me?.name ?? state.home?.me.name ?? state.linkInfo?.userName ?? "Not signed in").font(TK.Font.h4).foregroundStyle(TK.ink)
                         if let email = account.account?.email ?? state.home?.me.email, !email.isEmpty {
-                            Text(email).font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
+                            Text(email).font(TK.Font.bodySm).foregroundStyle(TK.ink2)
                         }
                         if let role = account.myRole {
                             Text(RoleTag.label(role) + (account.me?.title.flatMap { $0.isEmpty ? nil : " · " + $0 } ?? ""))
-                                .font(.geist(.footnote))
-                                .foregroundStyle(Theme.ink3)
+                                .font(TK.Font.meta)
+                                .foregroundStyle(TK.ink3)
                         }
                     }
+                    Spacer()
+                    TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3)
                 }
                 .padding(.vertical, 6)
             }
@@ -162,15 +173,8 @@ struct SettingsView: View {
     }
 
     private func row(_ title: String, icon: String, tone: String, external: Bool = false) -> some View {
-        HStack {
-            SettingsLabel(title: title, icon: icon, tone: tone)
-            Spacer(minLength: 8)
-            Image(systemName: external ? "arrow.up.right" : "chevron.right")
-                .font(.geist(.caption).weight(.semibold))
-                .foregroundStyle(Theme.ink3)
-                .accessibilityHidden(true)
-        }
-        .contentShape(Rectangle())
+        SettingsLabel(title: title, icon: icon, tone: tone, accessory: external ? "arrow-up-right" : "chevron-right")
+            .contentShape(Rectangle())
     }
 
     private var server: some View {
@@ -199,7 +203,7 @@ struct SettingsView: View {
                 state.prefs.serverMode = mode
                 state.reloadServer()
             }
-            if let serverError { Text(serverError).foregroundStyle(Theme.danger).font(.geist(.footnote)) }
+            if let serverError { Text(serverError).foregroundStyle(TK.danger).font(TK.Font.meta) }
         } header: {
             Text("Server (advanced)")
         } footer: {
@@ -222,7 +226,7 @@ struct SettingsView: View {
                 }
             }
             .disabled(tokenInput.isEmpty)
-            if let tokenMessage { Text(tokenMessage).font(.geist(.footnote)) }
+            if let tokenMessage { Text(tokenMessage).font(TK.Font.meta) }
             LabeledContent("Widgets and share extension", value: SharedStore.isShared ? "Shared" : "Need App Group")
         } header: {
             Text("Paste a token (advanced)")
@@ -311,11 +315,4 @@ struct WebSettingsTabs: View {
 extension Notification.Name {
     /// Ask web views to send `requestLink` to the web app.
     static let taskeniRequestLink = Notification.Name("app.taskeni.requestLink")
-}
-
-private struct SettingsTitleMode: ViewModifier {
-    let inline: Bool
-    func body(content: Content) -> some View {
-        if inline { content.inlineTitle() } else { content.largeTitle() }
-    }
 }

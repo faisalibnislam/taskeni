@@ -124,3 +124,24 @@ enum TKIconLibrary {
     }
     .foregroundStyle(.primary)
 }
+
+/// A label with a web icon (SF Symbol names map to the web set), for buttons and rows.
+struct TKLabel: View {
+    let title: String
+    let icon: String
+    var size: CGFloat = 15
+
+    init(_ title: String, icon: String, size: CGFloat = 15) {
+        self.title = title
+        self.icon = icon
+        self.size = size
+    }
+
+    var body: some View {
+        HStack(spacing: 7) {
+            TKIcon(TKIconLibrary.lucide(icon, fallback: "circle"), size: size)
+            Text(title)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

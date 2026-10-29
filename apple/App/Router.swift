@@ -55,7 +55,8 @@ final class Router {
             section = .team
             teamPath = parts.count >= 2 ? [.person(parts[1])] : []
         case "boards": section = .boards; boardsPath = []
-        case "settings", "members":
+        case "members": section = .members
+        case "settings":
             if usesSidebar { section = .settings } else { showSettings = true }
         default:
             section = .home
