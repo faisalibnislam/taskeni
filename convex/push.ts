@@ -3,6 +3,7 @@ import { env, internalMutation, internalQuery, mutation, query } from "./_genera
 import type { Id } from "./_generated/dataModel";
 import { requireViewer } from "./lib/viewer";
 import { prefsOf } from "./lib/notify";
+import { inboxUnread } from "./lib/inbox";
 
 /* Web Push subscriptions. Sending lives in ./pushNode.ts (Node runtime, for the web-push library). */
 
@@ -52,7 +53,8 @@ export const payloadFor = internalQuery({
     if (!subs.length && !apple.length) return null;
     const actor = n.actorId ? await ctx.db.get(n.actorId as Id<"users">) : null;
     const task = n.taskId ? await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", n.taskId!)).unique() : null;
-    const unread = (await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", user._id)).order("desc").take(100)).filter((x) => !x.read).length;
+    // The Inbox's own count (lib/inbox.ts), so the app icon matches the Inbox badge.
+    const unread = n.wsId ? await inboxUnread(ctx, user._id, n.wsId) : 0;
     return {
       subs: subs.map((s) => ({ id: s._id, endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } })),
       apple: apple.map((d) => ({ token: d.token, environment: d.environment, bundleId: d.bundleId })),

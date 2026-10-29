@@ -27,9 +27,16 @@ import { briefingFacts } from "./mobile";
  *   POST   /api/v1/devices/push/remove       { token }
  *   POST   /api/v1/token/revoke              revokes the calling token
  *   GET    /api/v1/home                      the apps' Home: my overdue/today/upcoming, boards, unread
+ *   GET    /api/v1/home/mine?today=YYYY-MM-DD&offset=min  Home's cards about my own work (week, new, waiting, done, time, boards, following)
  *   GET    /api/v1/boards/:board             lists, labels, people who can see it, counts
  *   GET    /api/v1/people
- *   GET    /api/v1/notifications             POST /api/v1/notifications/read { ids?, all?, read? }
+ *   GET    /api/v1/notifications             the Inbox: updates (read/archived/bookmarked, comment, task) and my reminders
+ *   POST   /api/v1/notifications/read        { ids?, all?, read? }
+ *   POST   /api/v1/notifications/archive     { ids?, all?, archived? }  archive (also marks read) or move back
+ *   POST   /api/v1/notifications/bookmark    { ids, bookmarked? }
+ *   POST   /api/v1/inbox/reminders           { task, at }  Remind me (ms); one per task, replaces the last
+ *   DELETE /api/v1/inbox/reminders/:id       cancel a reminder
+ *   POST   /api/v1/comments/:comment/like    { liked? }  thumbs-up a comment (toggles without "liked")
  *   GET    /api/v1/tasks/:task/detail        everything a task screen shows
  *   GET    /api/v1/boards/:board?tasks=1     …with every task on the board (the apps' board views)
  *   POST   /api/v1/tasks/:task/move          { list, index? }  move to a position in a list
@@ -174,11 +181,30 @@ export const handle = httpAction(async (ctx, req) => {
     // Screens of the iOS/Mac apps (convex/mobile.ts).
     const app = { userId: who.userId, tokenWs: who.wsId };
     if (req.method === "GET" && a === "home" && !b) return json(await ctx.runQuery(internal.mobile.home, { ...app, now: Date.now() }));
+    if (req.method === "GET" && a === "home" && b === "mine" && !c) {
+      const today = url.searchParams.get("today") ?? "";
+      return json(await ctx.runQuery(internal.mobile.myHome, {
+        ...app, now: Date.now(), today: /^\d{4}-\d\d-\d\d$/.test(today) ? today : new Date().toISOString().slice(0, 10), offset: Number(url.searchParams.get("offset")) || 0,
+      }));
+    }
     if (req.method === "GET" && a === "people" && !b) return json(await ctx.runQuery(internal.mobile.people, app));
     if (req.method === "GET" && a === "notifications" && !b) return json(await ctx.runQuery(internal.mobile.notifications, { ...app, limit: Number(url.searchParams.get("limit")) || undefined }));
-    if (req.method === "POST" && a === "notifications" && b === "read" && !c) {
+    if (req.method === "POST" && a === "notifications" && (b === "read" || b === "archive" || b === "bookmark") && !c) {
       const p = await body(req);
-      return json(await ctx.runMutation(internal.mobile.markRead, { ...app, ids: strs(p.ids), all: p.all === true, read: typeof p.read === "boolean" ? p.read : undefined }));
+      const field = b === "read" ? "read" : b === "archive" ? "archived" : "bookmarked";
+      const value = typeof p[field] === "boolean" ? (p[field] as boolean) : true;
+      return json(await ctx.runMutation(internal.mobile.setInboxFlag, { ...app, ids: strs(p.ids), all: b !== "bookmark" && p.all === true, field, value }));
+    }
+    if (a === "inbox" && b === "reminders") {
+      if (req.method === "POST" && !c) {
+        const p = await body(req);
+        return json(await ctx.runMutation(internal.mobile.setReminder, { ...app, task: str(p.task) ?? "", at: typeof p.at === "number" ? p.at : NaN }), 201);
+      }
+      if (req.method === "DELETE" && c && !parts[3]) return json(await ctx.runMutation(internal.mobile.clearReminder, { ...app, id: c }));
+    }
+    if (req.method === "POST" && a === "comments" && b && c === "like") {
+      const p = await body(req);
+      return json(await ctx.runMutation(internal.mobile.likeComment, { ...app, comment: b, liked: typeof p.liked === "boolean" ? p.liked : undefined }));
     }
     if (req.method === "GET" && a === "boards" && b && !c) {
       return json(await ctx.runQuery(internal.mobile.boardDetail, { ...app, board: b, now: Date.now(), includeTasks: url.searchParams.get("tasks") === "1" }));

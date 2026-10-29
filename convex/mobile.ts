@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
-import type { QueryCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { actorFor, applyOps, type Op } from "./lib/service";
 import { findBoard, findTask, listsOf, scopeFor, taskSummary, type Scope } from "./lib/reads";
@@ -12,6 +12,8 @@ import { addNoteBy, noteBody, notesBy, ownNote, rankingFor } from "./team";
 import { addDays, todayInZone, uid } from "../src/shared/core";
 import { boardColorOf } from "../src/shared/boardColors";
 import { BANDS, bandReason, boardStatus, byUrgency, loadOf } from "../src/shared/team";
+import { commentFor, inboxRows, isUnread } from "./lib/inbox";
+import { clearReminderFor, setReminderFor } from "./inbox";
 
 /*
  * Reads and small writes for the iOS and Mac apps (REST: convex/rest.ts, with the device's API
@@ -88,7 +90,6 @@ export const home = internalQuery({
       .map((c) => ({ id: c.cid, name: c.name }));
     const catName = new Map(categories.map((c) => [c.id, c.name]));
     for (const b of boards) b.category = b.category_id ? catName.get(b.category_id) ?? null : null;
-    const notes = await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", a.userId)).order("desc").take(200);
     const me = (await peopleById(ctx, [a.userId])).get(a.userId);
     const user = await ctx.db.get(a.userId);
     // My running time-tracking timer, if any (one per person, like the web app).
@@ -108,7 +109,8 @@ export const home = internalQuery({
       later: await pick(later, 30),
       boards,
       categories,
-      unread: notes.filter((n) => !n.read && (!n.wsId || n.wsId === s.wsId)).length,
+      // The Inbox's own count (lib/inbox.ts): kinds I keep, tasks I can see, not archived.
+      unread: (await inboxRows(ctx, a.userId, s.wsId, s.boards)).filter(isUnread).length,
       running_timer: running
         ? { id: running.cid, key: running.key, title: running.title, board: s.boards.get(running.boardId)?.name ?? "", board_id: running.boardId, started_at: (running.timer as { startedAt?: number }).startedAt ?? null }
         : null,
@@ -297,39 +299,121 @@ export const taskDetail = internalQuery({
   },
 });
 
+/**
+ * The Inbox (web: InboxPage.jsx), one round trip: what the Inbox shows (lib/inbox.ts) with read,
+ * archived and bookmarked, each update's person, its task (board, list, due, people) and, for
+ * comments and mentions, the comment it's about with its likes; plus my pending reminders.
+ */
 export const notifications = internalQuery({
   args: { ...base, limit: v.optional(v.number()) },
   handler: async (ctx, a) => {
     const s = await scopeFor(ctx, a.userId, a.tokenWs);
-    const rows = (await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", a.userId)).order("desc").take(300))
-      .filter((n) => !n.wsId || n.wsId === s.wsId)
-      .slice(0, Math.min(200, a.limit ?? 80));
-    const actors = await peopleById(ctx, rows.map((n) => n.actorId ?? "").filter(Boolean));
+    const rows = (await inboxRows(ctx, a.userId, s.wsId, s.boards)).slice(0, Math.min(600, a.limit ?? 400));
+    const comments = new Map<string, Doc<"comments">[]>();
+    const lists = new Map<string, string>();
+    const ids: string[] = [];
+    for (const { n, task } of rows) {
+      if (n.actorId) ids.push(n.actorId);
+      if (task) ids.push(...task.assigneeIds);
+    }
+    const people = await peopleById(ctx, ids);
     const items = [];
-    for (const n of rows) {
-      const t = n.taskId ? await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", n.taskId!)).unique() : null;
-      const visible = t && !t.deletedAt && s.boards.has(t.boardId);
+    for (const { n, task: t } of rows) {
+      let comment = null;
+      if (t && (n.kind === "comment" || n.kind === "mention")) {
+        if (!comments.has(t.cid)) comments.set(t.cid, await ctx.db.query("comments").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(500));
+        const c = commentFor(comments.get(t.cid)!, n);
+        if (c) {
+          const likes = (((c.reactions ?? {}) as Record<string, string[]>).like ?? []).filter((id) => typeof id === "string");
+          comment = { id: c.cid, body: c.body.slice(0, 2000), likes: likes.length, liked: likes.includes(a.userId), liked_by: likes.slice(0, 20) };
+        }
+      }
+      let task = null;
+      if (t) {
+        if (!lists.has(t.listId)) lists.set(t.listId, (await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", t.listId)).unique())?.name ?? "");
+        const b = s.boards.get(t.boardId)!;
+        task = {
+          id: t.cid, key: t.key, title: t.title, board_id: t.boardId, board: b.name, board_icon: b.icon ?? "columns-3", board_color: boardColorOf(b).key, board_color_hex: boardColorOf(b).hex,
+          list: lists.get(t.listId) ?? "", done: t.done, due_date: t.dueDate ?? null, due_time: t.dueTime ?? null,
+          assignees: t.assigneeIds.map((id) => people.get(id)).filter((p): p is Person => !!p), mine: t.assigneeIds.includes(a.userId),
+        };
+      }
       items.push({
-        id: n.cid, kind: n.kind, text: n.text, at: n.at, read: n.read,
-        actor: n.actorId ? actors.get(n.actorId) ?? null : null,
-        task: visible ? { id: t.cid, key: t.key, title: t.title, board_id: t.boardId, board: s.boards.get(t.boardId)?.name ?? "", done: t.done } : null,
+        id: n.cid, kind: n.kind, text: n.text, at: n.at, read: n.read, archived: !!n.archived, bookmarked: !!n.bookmarked,
+        board_id: n.boardId ?? null, actor: n.actorId ? people.get(n.actorId) ?? null : null, task, comment,
       });
     }
-    return { unread: items.filter((i) => !i.read).length, items };
+    const reminders = (await ctx.db.query("inboxReminders").withIndex("by_user", (q) => q.eq("userId", a.userId)).take(200))
+      .filter((r) => r.wsId === s.wsId)
+      .map((r) => ({ id: r._id, task_id: r.taskId, at: r.at }));
+    return { unread: rows.filter(isUnread).length, items, reminders };
   },
 });
 
+/**
+ * Read, archived or bookmarked on my notifications (by id, or all the Inbox shows). Archiving also
+ * marks read, as on the web. Through applyOps, so the web app sees the change at once.
+ */
+const flagArgs = {
+  ...base, ids: v.optional(v.array(v.string())), all: v.optional(v.boolean()),
+  field: v.union(v.literal("read"), v.literal("archived"), v.literal("bookmarked")), value: v.boolean(),
+};
+
+async function setFlag(ctx: MutationCtx, a: { userId: Id<"users">; tokenWs: string; ids?: string[]; all?: boolean; field: "read" | "archived" | "bookmarked"; value: boolean }) {
+  const s = await scopeFor(ctx, a.userId, a.tokenWs);
+  const rows = (await inboxRows(ctx, a.userId, s.wsId, s.boards)).map((r) => r.n);
+  const ids = new Set(a.ids ?? []);
+  const want = rows.filter((n) => (a.all || ids.has(n.cid)) && (!!n[a.field] !== a.value || (a.field === "archived" && a.value && !n.read)));
+  if (!want.length) return { changed: 0 };
+  const f = a.field === "archived" && a.value ? { archived: true, read: true } : { [a.field]: a.value };
+  const ops: Op[] = want.slice(0, 600).map((n) => ({ c: "notifications", id: n.cid, op: "put", f }));
+  await applyOps(ctx, await actorFor(ctx, a.userId), ops, { source: "app" });
+  return { changed: ops.length };
+}
+
+export const setInboxFlag = internalMutation({ args: flagArgs, handler: (ctx, a) => setFlag(ctx, a) });
+
+/** Kept for app versions before the Inbox: POST /notifications/read. */
 export const markRead = internalMutation({
   args: { ...base, ids: v.optional(v.array(v.string())), all: v.optional(v.boolean()), read: v.optional(v.boolean()) },
+  handler: (ctx, a) => setFlag(ctx, { userId: a.userId, tokenWs: a.tokenWs, ids: a.ids, all: a.all, field: "read", value: a.read ?? true }),
+});
+
+/** Like or unlike a comment (the thumbs-up, reaction "like"), on a task I can see. */
+export const likeComment = internalMutation({
+  args: { ...base, comment: v.string(), liked: v.optional(v.boolean()) },
   handler: async (ctx, a) => {
     const s = await scopeFor(ctx, a.userId, a.tokenWs);
-    const read = a.read ?? true;
-    const mine = (await ctx.db.query("notifications").withIndex("by_user", (q) => q.eq("userId", a.userId)).order("desc").take(500)).filter((n) => !n.wsId || n.wsId === s.wsId);
-    const want = a.all ? mine.filter((n) => n.read !== read) : mine.filter((n) => (a.ids ?? []).includes(n.cid) && n.read !== read);
-    if (!want.length) return { changed: 0 };
-    const ops: Op[] = want.slice(0, 500).map((n) => ({ c: "notifications", id: n.cid, op: "put", f: { read } }));
-    await applyOps(ctx, await actorFor(ctx, a.userId), ops, { source: "app" });
-    return { changed: ops.length };
+    const c = await ctx.db.query("comments").withIndex("by_cid", (q) => q.eq("cid", a.comment)).unique();
+    if (!c || c.wsId !== s.wsId || !s.boards.has(c.boardId)) throw new ConvexError("No comment like that.");
+    const reactions = { ...((c.reactions ?? {}) as Record<string, string[]>) };
+    const likes = (reactions.like ?? []).filter((id) => id !== a.userId);
+    const liked = a.liked ?? !(reactions.like ?? []).includes(a.userId);
+    if (liked) likes.push(a.userId);
+    if (likes.length) reactions.like = likes;
+    else delete reactions.like;
+    await applyOps(ctx, await actorFor(ctx, a.userId), [{ c: "comments", id: c.cid, op: "put", f: { reactions } }], { source: "app" });
+    return { liked, likes: likes.length };
+  },
+});
+
+/** Remind me (convex/inbox.ts): set or replace the reminder on a task, or cancel one. */
+export const setReminder = internalMutation({
+  args: { ...base, task: v.string(), at: v.number() },
+  handler: async (ctx, a) => {
+    const s = await scopeFor(ctx, a.userId, a.tokenWs);
+    const t = await findTask(ctx, s, a.task);
+    const id = await setReminderFor(ctx, a.userId, t.cid, a.at);
+    return { id, task_id: t.cid, at: a.at };
+  },
+});
+
+export const clearReminder = internalMutation({
+  args: { ...base, id: v.string() },
+  handler: async (ctx, a) => {
+    const id = ctx.db.normalizeId("inboxReminders", a.id);
+    if (id) await clearReminderFor(ctx, a.userId, id);
+    return { ok: true };
   },
 });
 
@@ -605,5 +689,164 @@ export const removeTeamNote = internalMutation({
     const n = await ownNote(ctx, a.userId, noteId(ctx, a.note), a.tokenWs);
     await ctx.db.delete(n._id);
     return { ok: true };
+  },
+});
+
+/* ───────── Home: the cards about your own work (web: features/home/MyHome.jsx) ───────── */
+
+const NEW_KINDS: Record<string, string> = { assigned: "Assigned", mention: "Mention", comment: "Comment", nudge: "Nudge" };
+
+/**
+ * My week ahead, New for me, Waiting on me, Done lately, My time this week, My boards and Following,
+ * worked out as the web does from open work and the last 60 days. Days are the device's (`offset`:
+ * minutes east of UTC, `today`: its date), as the web uses the browser's. The track record is
+ * GET /team (members get their own record).
+ */
+export const myHome = internalQuery({
+  args: { ...base, now: v.number(), today: v.string(), offset: v.number() },
+  handler: async (ctx, a) => {
+    const s = await scopeFor(ctx, a.userId, a.tokenWs);
+    const me = a.userId as string;
+    const DAY = 86400e3;
+    const startOf = (iso: string) => Date.parse(iso + "T00:00:00Z") - a.offset * 60e3;
+    const weekday = (iso: string) => new Date(iso + "T12:00:00Z").getUTCDay();
+    const today = a.today;
+    const all = (await liveTasks(ctx, s, a.now - 60 * DAY)).filter((t) => !s.boards.get(t.boardId)?.archived);
+    const isMine = (t: Doc<"tasks">) => t.assigneeIds.includes(me);
+    const my = all.filter(isMine);
+    const open = my.filter((t) => !t.done);
+    const listName = new Map<string, string>();
+    const list = async (id: string) => {
+      if (!listName.has(id)) listName.set(id, (await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", id)).unique())?.name ?? "");
+      return listName.get(id)!;
+    };
+    const row = async (t: Doc<"tasks">) => ({
+      id: t.cid, key: t.key, title: t.title, board_id: t.boardId, board: s.boards.get(t.boardId)?.name ?? "", list: await list(t.listId),
+      due_date: t.dueDate ?? null, due_time: t.dueTime ?? null, done: t.done, completed_at: t.completedAt ?? null, updated_at: t.updatedAt, assignee_ids: t.assigneeIds,
+    });
+    const rows = (ts: Doc<"tasks">[]) => Promise.all(ts.map(row));
+
+    // My week ahead: the next 7 days from today, and what's overdue.
+    const week = [];
+    for (let i = 0; i < 7; i++) {
+      const iso = addDays(today, i);
+      week.push({ iso, weekend: weekday(iso) === 0 || weekday(iso) === 6, tasks: await rows(open.filter((t) => t.dueDate === iso)) });
+    }
+    const overdue = await rows(open.filter((t) => t.dueDate && t.dueDate < today).sort((x, y) => x.dueDate!.localeCompare(y.dueDate!)));
+
+    // New for me: since my last visit to Home, or still unread (the Inbox's rule for what I can see).
+    const user = await ctx.db.get(a.userId);
+    const last = Number((user?.prefs as { lastHomeAt?: number } | undefined)?.lastHomeAt) || 0;
+    const inbox = (await inboxRows(ctx, me, s.wsId, s.boards, 300)).filter((r) => r.task && NEW_KINDS[r.n.kind] && (!r.n.read || r.n.at >= last));
+    const actors = await peopleById(ctx, inbox.map((r) => r.n.actorId ?? "").filter(Boolean));
+    const fresh = [];
+    for (const { n, task } of inbox.slice(0, 60)) {
+      let focus: string | null = n.kind === "assigned" ? "tf-assignees" : null;
+      if (n.kind === "comment" || n.kind === "mention") {
+        const c = commentFor(await ctx.db.query("comments").withIndex("by_task", (q) => q.eq("taskId", task!.cid)).take(500), n);
+        if (c) focus = "c-" + c.cid;
+      }
+      fresh.push({ id: n.cid, kind: n.kind, label: NEW_KINDS[n.kind], text: n.text, at: n.at, read: n.read, actor: n.actorId ? actors.get(n.actorId) ?? null : null, task: await row(task!), focus });
+    }
+
+    // Waiting on me: others' open work blocked by mine, and work I asked for waiting in a review list.
+    const openIds = new Set(open.map((t) => t.cid));
+    const holding = new Map<string, Doc<"tasks">[]>();
+    for (const t of all) {
+      if (t.done || isMine(t)) continue;
+      for (const id of t.blockedBy ?? []) if (openIds.has(id)) (holding.get(id) ?? holding.set(id, []).get(id)!).push(t);
+    }
+    const blocking = [];
+    for (const [id, waiting] of [...holding].sort((x, y) => y[1].length - x[1].length)) {
+      const t = open.find((x) => x.cid === id)!;
+      blocking.push({ task: await row(t), waiting: await rows(waiting) });
+    }
+    const review = [];
+    for (const t of all.filter((t) => !t.done && t.createdBy === me && !isMine(t)).sort((x, y) => x.updatedAt - y.updatedAt)) {
+      if (REVIEW_RE.test(await list(t.listId))) review.push(await row(t));
+    }
+
+    // Done lately: the last 7 days and the 7 weeks before.
+    const todayEnd = startOf(today) + DAY;
+    const weeks = Array.from({ length: 8 }, (_, i) => ({ from: todayEnd - (8 - i) * 7 * DAY, to: todayEnd - (7 - i) * 7 * DAY, n: 0 }));
+    const doneWeek: Doc<"tasks">[] = [];
+    for (const t of my) {
+      if (!t.done || !t.completedAt) continue;
+      const w = weeks.find((x) => t.completedAt! >= x.from && t.completedAt! < x.to);
+      if (w) w.n++;
+      if (t.completedAt >= weeks[7].from) doneWeek.push(t);
+    }
+    doneWeek.sort((x, y) => (y.completedAt ?? 0) - (x.completedAt ?? 0));
+    const before = weeks.slice(0, 7).map((w) => w.n).sort((x, y) => x - y);
+
+    // My time this week (from Monday), by day and board; logged against estimate on what I finished in 30 days.
+    const monday = addDays(today, -((weekday(today) + 6) % 7));
+    const days = Array.from({ length: 7 }, (_, i) => ({ iso: addDays(monday, i), min: 0 }));
+    const perBoard = new Map<string, number>();
+    let est = 0, logged = 0, estN = 0;
+    const since30 = todayEnd - 30 * DAY;
+    for (const t of all) {
+      const logs = (Array.isArray(t.timeLogs) ? (t.timeLogs as { userId?: string; at?: number; minutes?: number }[]) : []).filter((l) => l && l.userId === me);
+      for (const l of logs) {
+        const d = days.find((x) => (l.at ?? 0) >= startOf(x.iso) && (l.at ?? 0) < startOf(x.iso) + DAY);
+        if (!d) continue;
+        d.min += l.minutes ?? 0;
+        perBoard.set(t.boardId, (perBoard.get(t.boardId) ?? 0) + (l.minutes ?? 0));
+      }
+      if (isMine(t) && t.done && (t.completedAt ?? 0) >= since30 && (t.estimate ?? 0) > 0) {
+        const m = logs.reduce((n, l) => n + (l.minutes ?? 0), 0);
+        if (m > 0) { est += t.estimate!; logged += m; estN++; }
+      }
+    }
+
+    // My boards: a member, or with open work of mine there; with the board's health (HomeExtras healthOf).
+    const since14 = startOf(addDays(today, -13));
+    const RANK = { risk: 0, attention: 1, good: 2 } as const;
+    const myBoards = [];
+    for (const b of s.boards.values()) {
+      if (b.archived || !(b.memberIds.includes(me) || open.some((t) => t.boardId === b.cid))) continue;
+      const bt = all.filter((t) => t.boardId === b.cid);
+      const bOpen = bt.filter((t) => !t.done);
+      const bOverdue = bOpen.filter((t) => t.dueDate && t.dueDate < today).length;
+      const doneRecent = bt.filter((t) => t.done && (t.completedAt ?? 0) >= since14).length;
+      const unassigned = bOpen.filter((t) => !t.assigneeIds.length).length;
+      const status = boardStatus({ open: bOpen.length, overdue: bOverdue, doneRecent, unassigned });
+      const mineOpen = bOpen.filter(isMine);
+      myBoards.push({
+        id: b.cid, name: b.name, icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, status, open: bOpen.length,
+        mine_open: mineOpen.length, mine_overdue: mineOpen.filter((t) => t.dueDate && t.dueDate < today).length,
+      });
+    }
+    myBoards.sort((x, y) => RANK[x.status] - RANK[y.status] || y.mine_open - x.mine_open);
+
+    // Following: others' changes in 14 days on tasks I follow but don't have.
+    const followed = all.filter((t) => !isMine(t) && t.followers.includes(me));
+    const follow: { id: string; focus: string; who: string; text: string; at: number; t: Doc<"tasks"> }[] = [];
+    for (const t of followed.slice(0, 300)) {
+      for (const x of await ctx.db.query("activity").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(300)) {
+        if (x.userId !== me && x.at >= todayEnd - 14 * DAY && !/^commented on/.test(x.text)) follow.push({ id: x.cid, focus: "a-" + x.cid, who: x.userId, text: x.text, at: x.at, t });
+      }
+      for (const c of await ctx.db.query("comments").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(300)) {
+        if (c.authorId !== me && c.createdAt >= todayEnd - 14 * DAY) follow.push({ id: c.cid, focus: "c-" + c.cid, who: c.authorId, text: "commented on", at: c.createdAt, t });
+      }
+    }
+    follow.sort((x, y) => y.at - x.at);
+    const followTop = follow.slice(0, 40);
+    const followers = await peopleById(ctx, followTop.map((x) => x.who));
+
+    return {
+      last_home_at: last || null,
+      week, overdue,
+      fresh,
+      blocking, review,
+      done: { weeks: weeks.map((w) => ({ from: w.from, n: w.n })), tasks: await rows(doneWeek.slice(0, 60)), count: doneWeek.length, usual: before.length ? before[3] : null },
+      time: {
+        days, total: days.reduce((n, d) => n + d.min, 0),
+        boards: [...perBoard].filter(([id]) => s.boards.has(id)).sort((x, y) => y[1] - x[1]).map(([id, min]) => ({ id, name: s.boards.get(id)!.name, icon: s.boards.get(id)!.icon ?? "columns-3", color_hex: boardColorOf(s.boards.get(id)!).hex, min })),
+        est, logged, est_n: estN,
+      },
+      boards: myBoards,
+      following: await Promise.all(followTop.map(async (x) => ({ id: x.id, focus: x.focus, text: x.text, at: x.at, who: followers.get(x.who) ?? null, task: await row(x.t) }))),
+    };
   },
 });

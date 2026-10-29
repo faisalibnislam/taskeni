@@ -34,22 +34,34 @@ export const reminders = query({
   },
 });
 
+/** Sets (or replaces) my reminder on a task; also used by the apps (convex/mobile.ts). */
+export async function setReminderFor(ctx: MutationCtx, userId: Id<"users">, taskId: string, at: number) {
+  const now = Date.now();
+  if (!(at > now - 60e3) || at > now + MAX_AHEAD) throw new ConvexError("Pick a time in the next year.");
+  const task = await taskFor(ctx, taskId, userId);
+  const old = await ctx.db.query("inboxReminders").withIndex("by_user_and_task", (q) => q.eq("userId", userId).eq("taskId", taskId)).unique();
+  if (old) {
+    if (old.jobId) await ctx.scheduler.cancel(old.jobId);
+    await ctx.db.delete(old._id);
+  }
+  const id = await ctx.db.insert("inboxReminders", { userId, wsId: task.wsId, taskId, at });
+  const jobId = await ctx.scheduler.runAt(Math.max(now, at), internal.inbox.fire, { id });
+  await ctx.db.patch(id, { jobId });
+  return id;
+}
+
+export async function clearReminderFor(ctx: MutationCtx, userId: string, id: Id<"inboxReminders">) {
+  const r = await ctx.db.get(id);
+  if (!r || r.userId !== userId) return;
+  if (r.jobId) await ctx.scheduler.cancel(r.jobId);
+  await ctx.db.delete(r._id);
+}
+
 export const setReminder = mutation({
   args: { taskId: v.string(), at: v.number() },
   handler: async (ctx, a) => {
     const me = await requireViewer(ctx);
-    const now = Date.now();
-    if (!(a.at > now - 60e3) || a.at > now + MAX_AHEAD) throw new ConvexError("Pick a time in the next year.");
-    const task = await taskFor(ctx, a.taskId, me.userId);
-    const old = await ctx.db.query("inboxReminders").withIndex("by_user_and_task", (q) => q.eq("userId", me.userId).eq("taskId", a.taskId)).unique();
-    if (old) {
-      if (old.jobId) await ctx.scheduler.cancel(old.jobId);
-      await ctx.db.delete(old._id);
-    }
-    const id = await ctx.db.insert("inboxReminders", { userId: me.userId, wsId: task.wsId, taskId: a.taskId, at: a.at });
-    const jobId = await ctx.scheduler.runAt(Math.max(now, a.at), internal.inbox.fire, { id });
-    await ctx.db.patch(id, { jobId });
-    return id;
+    return await setReminderFor(ctx, me.userId, a.taskId, a.at);
   },
 });
 
@@ -57,10 +69,7 @@ export const clearReminder = mutation({
   args: { id: v.id("inboxReminders") },
   handler: async (ctx, a) => {
     const me = await requireViewer(ctx);
-    const r = await ctx.db.get(a.id);
-    if (!r || r.userId !== me.userId) return null;
-    if (r.jobId) await ctx.scheduler.cancel(r.jobId);
-    await ctx.db.delete(r._id);
+    await clearReminderFor(ctx, me.userId, a.id);
     return null;
   },
 });
