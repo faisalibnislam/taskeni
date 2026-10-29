@@ -9,7 +9,8 @@ struct InboxView: View {
     @State private var unreadOnly = false
 
     private var items: [NotificationItem] {
-        let all = state.inbox?.items ?? []
+        // Newest first, so Today leads.
+        let all = (state.inbox?.items ?? []).sorted { $0.date > $1.date }
         return unreadOnly ? all.filter { !$0.read } : all
     }
 
@@ -25,74 +26,90 @@ struct InboxView: View {
     }
 
     var body: some View {
-        List {
-            if router.usesSidebar {
-                // iPad: the web's controls at the top of the page.
-                HStack(spacing: 8) {
-                    WebSegmented(options: [(false, "All"), (true, "Unread")], selection: $unreadOnly.animation())
-                    Spacer()
-                    Button {
-                        Haptics.success()
-                        state.markRead(all: true)
-                    } label: {
-                        HStack(spacing: 6) { Image(systemName: "checkmark.circle").font(.system(size: 12)); Text("Mark all read") }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                if state.inbox == nil && state.inboxError == nil {
+                    VStack(spacing: 8) {
+                        ForEach(0..<5, id: \.self) { _ in
+                            HStack(alignment: .top, spacing: 12) {
+                                TKSkeleton(width: 32, height: 32, radius: 16)
+                                VStack(alignment: .leading, spacing: 8) {
+                                    TKSkeleton(height: 12)
+                                    TKSkeleton(width: 120, height: 10)
+                                }
+                            }
+                            .padding(14)
+                            .tkCard(padding: 0)
+                        }
                     }
-                    .buttonStyle(WebButtonStyle(kind: .outline, height: 30))
-                    .disabled(state.unread == 0)
+                } else if items.isEmpty {
+                    TKEmptyState(icon: unreadOnly ? "circle-check" : "inbox",
+                                 title: unreadOnly ? "You're all caught up" : "Nothing new",
+                                 message: unreadOnly ? "Nothing unread. Older notifications are under All." : "Assignments, mentions, comments on tasks you follow, and deadlines land here.")
+                        .padding(.vertical, 12)
+                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                 }
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
-            }
-            if state.inbox == nil && state.inboxError == nil {
-                Section { ForEach(0..<4, id: \.self) { _ in SkeletonRow() } }
-            } else if items.isEmpty {
-                EmptyState(icon: unreadOnly ? "checkmark.circle" : "bell",
-                           title: unreadOnly ? "You're all caught up" : "No notifications yet",
-                           message: unreadOnly ? "Nothing unread. Older notifications are under All." : "Mentions, assignments, comments on tasks you follow, and deadlines show up here.")
-                    .listRowBackground(Color.clear)
-            }
-            ForEach(groups, id: \.0) { title, rows in
-                Section {
-                    ForEach(rows) { n in row(n) }
-                } header: {
-                    Text(title).font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    ForEach(groups, id: \.0) { title, rows in
+                        Text(title)
+                            .font(TK.Font.label)
+                            .foregroundStyle(TK.ink2)
+                            .padding(.top, 14)
+                            .padding(.bottom, 2)
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(rows) { n in row(n) }
+                    }
+                }
+                if let error = state.inboxError {
+                    HStack(spacing: 8) {
+                        TKIcon("triangle-alert", size: 15)
+                        Text(error).font(TK.Font.bodySm)
+                    }
+                    .foregroundStyle(TK.danger)
+                    .padding(.top, 12)
                 }
             }
-            if let error = state.inboxError {
-                Label(error, systemImage: "exclamationmark.triangle").font(.geist(.footnote)).foregroundStyle(Theme.danger)
-                    .listRowBackground(Color.clear)
-            }
+            .padding(.horizontal, router.usesSidebar ? 32 : TK.pagePad)
+            .padding(.top, router.usesSidebar ? 20 : 4)
+            .padding(.bottom, 120)
+            .frame(maxWidth: 860, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .groupedList()
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
+        .scrollIndicators(.hidden)
         .refreshable { await state.refreshInbox() }
-        .navigationTitle("Notifications")
-        .toolbar {
-            if !router.usesSidebar {
-                ToolbarItem(placement: .principal) {
-                    Picker("Show", selection: $unreadOnly.animation()) {
-                        Text("All").tag(false)
-                        Text("Unread").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 180)
-                }
-                ToolbarItem(placement: .trailingBar) {
-                    Button {
-                        Haptics.success()
-                        state.markRead(all: true)
-                    } label: { Label("Mark all read", systemImage: "checkmark.circle") }
-                    .disabled(state.unread == 0)
-                }
-            }
-        }
+        .tkPage()
+        .tkTopBar(if: !router.usesSidebar)
         .task { await state.refreshInbox() }
     }
 
+    /// The web's page head: the title and Mark all read, then All / Unread.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .lastTextBaseline, spacing: 12) {
+                Text("Notifications")
+                    .font(router.usesSidebar ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
+                    .tracking(router.usesSidebar ? -1.1 : -0.6)
+                    .foregroundStyle(TK.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                TKButton("Mark all read", icon: "check", variant: .secondary, size: .sm) {
+                    Haptics.success()
+                    state.markRead(all: true)
+                }
+                .disabled(state.unread == 0)
+            }
+            TKSegmented(options: [(false, "All"), (true, "Unread")], selection: $unreadOnly, size: .sm)
+        }
+        .padding(.bottom, 8)
+    }
+
+    /// One notification as the web's card: who or what, the line, where and when, the unread dot.
+    /// Unread cards sit on the accent tint. Swipe to mark read or unread.
     private func row(_ n: NotificationItem) -> some View {
-        Button {
+        let shape = RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous)
+        return Button {
             if !n.read { state.markRead([n.id]) }
             if let t = n.task {
                 router.openTask(t.key)
@@ -104,52 +121,51 @@ struct InboxView: View {
             HStack(alignment: .top, spacing: 12) {
                 ZStack(alignment: .bottomTrailing) {
                     if let a = n.actor {
-                        Avatar(name: a.name, color: a.color, image: a.avatar, size: 36)
+                        Avatar(name: a.name, color: a.color, image: a.avatar, size: 32)
                     } else {
-                        Image(systemName: icon(n.kind))
-                            .font(.geist(.footnote).weight(.semibold))
-                            .foregroundStyle(Theme.ink)
-                            .frame(width: 36, height: 36)
-                            .background(Theme.yellowSoft, in: Circle())
+                        TKIcon(icon(n.kind), size: 16)
+                            .foregroundStyle(color(n.kind))
+                            .frame(width: 32, height: 32)
+                            .background(TK.muted, in: Circle())
                     }
-                    Image(systemName: icon(n.kind))
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 17, height: 17)
-                        .background(color(n.kind), in: Circle())
-                        .overlay(Circle().strokeBorder(Theme.card, lineWidth: 1.5))
-                        .offset(x: 3, y: 3)
-                        .opacity(n.actor == nil ? 0 : 1)
+                    if n.actor != nil {
+                        TKIcon(icon(n.kind), size: 10, weight: 2)
+                            .foregroundStyle(TK.inkFixed)
+                            .frame(width: 17, height: 17)
+                            .background(badge(n.kind), in: Circle())
+                            .overlay(Circle().strokeBorder(TK.surface, lineWidth: 1.5))
+                            .offset(x: 4, y: 4)
+                    }
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(sentence(n))
-                        .font(.geist(.subheadline))
-                        .foregroundStyle(Theme.ink)
+                        .font(TK.Font.bodySm)
+                        .foregroundStyle(TK.ink)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 6) {
-                        if let t = n.task { Text("\(t.key) · \(t.board)").font(.geist(.caption)).foregroundStyle(Theme.ink3) }
-                        Text(n.date, format: .relative(presentation: .named)).font(.geist(.caption)).foregroundStyle(Theme.ink3)
+                    if let t = n.task {
+                        Text("\(t.key) · \(t.board)").font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
                     }
                 }
-                Spacer(minLength: 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if !n.read {
-                    Circle().fill(Theme.danger).frame(width: 9, height: 9).padding(.top, 6)
+                    Circle().fill(TK.danger).frame(width: 8, height: 8).padding(.top, 5)
                         .accessibilityLabel("Unread")
                 }
+                Text(n.date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+                    .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1).fixedSize()
             }
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
+            .padding(14)
+            .background(n.read ? TK.surface : TK.accentSubtle, in: shape)
+            .overlay(shape.strokeBorder(TK.borderSubtle))
+            .contentShape(shape)
         }
-        .buttonStyle(.plain)
-        .listRowBackground(n.read ? Theme.card : Theme.yellowSoft.opacity(0.55))
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            Button {
-                state.markRead([n.id], read: !n.read)
-            } label: {
-                Label(n.read ? "Unread" : "Read", systemImage: n.read ? "envelope.badge" : "envelope.open")
-            }
-            .tint(Color(platform: PlatformColor(hex: 0x7AB5BA)))
-        }
+        .buttonStyle(TKPressStyle())
+        .tkShadow(.xs)
+        .tkSwipe(leading: [TKSwipeAction(title: n.read ? "Unread" : "Read", icon: n.read ? "mail" : "check", fill: TK.stateInfo, ink: TK.inkFixed) {
+            Haptics.tap()
+            state.markRead([n.id], read: !n.read)
+        }], radius: TK.R.xxl)
         .accessibilityElement(children: .combine)
     }
 
@@ -157,19 +173,19 @@ struct InboxView: View {
         // Reminders have no person: "Record the product tour is due tomorrow".
         if n.actor == nil, let t = n.task {
             var title = AttributedString(t.title)
-            title.font = .subheadline.weight(.semibold)
+            title.font = TK.Font.of(13, .medium, .subheadline)
             return title + AttributedString(" " + n.text.trimmingCharacters(in: CharacterSet(charactersIn: ": ")))
         }
         var s = AttributedString()
         if let a = n.actor {
             var name = AttributedString(a.name)
-            name.font = .subheadline.weight(.semibold)
+            name.font = TK.Font.of(13, .medium, .subheadline)
             s += name + AttributedString(" ")
         }
         s += AttributedString(n.text)
         if let t = n.task {
             var title = AttributedString(" " + t.title)
-            title.font = .subheadline.weight(.medium)
+            title.font = TK.Font.of(13, .medium, .subheadline)
             s += title
         }
         return s
@@ -177,24 +193,34 @@ struct InboxView: View {
 
     private func icon(_ kind: String) -> String {
         switch kind {
-        case "mention": return "at"
-        case "assigned": return "person.fill.badge.plus"
-        case "comment": return "bubble.left.fill"
-        case "deadline", "reminder": return "clock.fill"
-        case "automation": return "bolt.fill"
-        case "team": return "person.3.fill"
-        case "nudge": return "hand.point.right.fill"
-        default: return "bell.fill"
+        case "mention": return "message-square"
+        case "assigned": return "user"
+        case "comment": return "message-square"
+        case "deadline", "reminder": return "clock"
+        case "automation": return "zap"
+        case "team": return "users"
+        case "nudge": return "bell"
+        default: return "bell"
         }
     }
 
+    /// The glyph's colour on a muted circle (no person): deeper tones that read on the tile.
     private func color(_ kind: String) -> Color {
         switch kind {
-        case "mention": return Color(platform: PlatformColor(hex: 0x7AB5BA))
-        case "assigned": return Color(platform: PlatformColor(hex: 0x92A96B))
-        case "deadline", "reminder", "nudge": return Color(platform: PlatformColor(hex: 0xC68577))
-        case "team": return Color(platform: PlatformColor(hex: 0x4A8C93))
-        default: return Color(platform: PlatformColor(hex: 0x8C80BE))
+        case "deadline", "reminder", "nudge": return TK.danger
+        case "team", "mention": return TK.info
+        case "assigned": return TK.success
+        default: return TK.ink2
+        }
+    }
+
+    /// The small badge on a person's photo: the pastel state colours with dark ink.
+    private func badge(_ kind: String) -> Color {
+        switch kind {
+        case "mention", "team": return TK.stateInfo
+        case "assigned": return TK.stateSuccess
+        case "deadline", "reminder", "nudge": return TK.stateDanger
+        default: return TK.data[5]
         }
     }
 }

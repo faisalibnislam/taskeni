@@ -1,108 +1,100 @@
 import SwiftUI
 import TaskeniKit
 
-/// Swipe actions and the long-press menu shared by every native task list.
+/// Swipe actions and the press-and-hold menu shared by every native task list, drawn by the kit:
+/// swipe right to finish, left for Tomorrow / Next week; hold for the full menu in a sheet.
 struct TaskActions: ViewModifier {
     @Environment(Router.self) private var router
     let task: TaskSummary
     @Bindable var state: AppState
     @Environment(\.openWindow) private var openWindow
     @Environment(\.supportsMultipleWindows) private var multipleWindows
+    @Environment(\.horizontalSizeClass) private var hSize
+    @State private var menu = false
+    @State private var page: Page = .main
+    @State private var sharing = false
+
+    enum Page { case main, reschedule, priority }
 
     func body(content: Content) -> some View {
-        content
-            .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                Button {
-                    state.toggleDone(task)
-                } label: {
-                    Label(task.done ? "Reopen" : "Done", systemImage: task.done ? "arrow.uturn.backward" : "checkmark")
+        let swiped = content
+            .tkSwipe(
+                leading: [TKSwipeAction(title: task.done ? "Reopen" : "Done", icon: task.done ? "repeat" : "check",
+                                        fill: task.done ? TK.stateWarning : TK.stateSuccess, ink: TK.inkFixed) { Haptics.success(); state.toggleDone(task) }],
+                trailing: [
+                    TKSwipeAction(title: "Tomorrow", icon: "sun", fill: TK.stateWarning, ink: TK.inkFixed) {
+                        Haptics.tap(); state.reschedule(task, to: DueText.add(1, to: state.today))
+                    },
+                    TKSwipeAction(title: "Next week", icon: "calendar-days", fill: TK.stateInfo, ink: TK.inkFixed) {
+                        Haptics.tap(); state.reschedule(task, to: DueText.nextWeek(from: state.today))
+                    },
+                ])
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
+                Haptics.tap()
+                page = .main
+                menu = true
+            })
+            .accessibilityAction(named: "More actions") { page = .main; menu = true }
+            .tkSheet(isPresented: $menu, title: task.title) { sheet }
+            .sheet(isPresented: $sharing) { ShareSheet(items: [state.taskURL(task.boardId, task.id)]).presentationDetents([.medium, .large]) }
+        if hSize == .regular {
+            swiped.draggable(state.taskURL(task.boardId, task.id))
+        } else {
+            swiped
+        }
+    }
+
+    @ViewBuilder
+    private var sheet: some View {
+        VStack(spacing: 0) {
+            switch page {
+            case .main:
+                TKMenuRow(icon: task.done ? "repeat" : "circle-check", title: task.done ? "Mark not done" : "Mark done") {
+                    menu = false; state.toggleDone(task)
                 }
-                .tint(task.done ? .orange : Color(platform: PlatformColor(hex: 0x92A96B)))
-            }
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                Button {
-                    Haptics.tap()
-                    state.reschedule(task, to: DueText.nextWeek(from: state.today))
-                } label: { Label("Next week", systemImage: "calendar.badge.clock") }
-                    .tint(Color(platform: PlatformColor(hex: 0x7AB5BA)))
-                Button {
-                    Haptics.tap()
-                    state.reschedule(task, to: DueText.add(1, to: state.today))
-                } label: { Label("Tomorrow", systemImage: "sun.max") }
-                    .tint(Color(platform: PlatformColor(hex: 0xE3C534)))
-            }
-            .contextMenu {
-                Button { state.toggleDone(task) } label: {
-                    Label(task.done ? "Mark not done" : "Mark done", systemImage: task.done ? "circle" : "checkmark.circle")
-                }
-                Menu {
-                    Button("Today") { state.reschedule(task, to: state.today) }
-                    Button("Tomorrow") { state.reschedule(task, to: DueText.add(1, to: state.today)) }
-                    Button("Next week") { state.reschedule(task, to: DueText.nextWeek(from: state.today)) }
-                    if task.dueDate != nil {
-                        Divider()
-                        Button("Remove due date", role: .destructive) { state.reschedule(task, to: nil) }
-                    }
-                } label: { Label("Reschedule", systemImage: "calendar") }
-                .plainMenu()
-                Menu {
-                    ForEach(Theme.priorities, id: \.value) { p in
-                        Button {
-                            state.setPriority(task, p.value)
-                        } label: {
-                            if task.priority == p.value { Label(p.label, systemImage: "checkmark") } else { Text(p.label) }
-                        }
-                    }
-                } label: { Label("Priority", systemImage: "flag") }
-                .plainMenu()
-                Divider()
-                Button { router.openBoard(task.boardId) } label: { Label("Open \(task.board)", systemImage: "square.grid.2x2") }
+                TKMenuRow(icon: "calendar", title: "Reschedule", detail: task.dueDate.map { DueText.label($0, today: state.today) }) { go(.reschedule) }
+                TKMenuRow(icon: "flag", title: "Priority", detail: Theme.priorities.first { $0.value == task.priority }?.label) { go(.priority) }
+                TKMenuRow(icon: "columns-3", title: "Open \(task.board)") { menu = false; router.openBoard(task.boardId) }
                 if multipleWindows {
-                    Button { openWindow(value: task.key) } label: { Label("Open in New Window", systemImage: "macwindow.badge.plus") }
+                    TKMenuRow(icon: "maximize-2", title: "Open in new window") { menu = false; openWindow(value: task.key) }
                 }
-                Button {
+                TKMenuRow(icon: "link", title: "Copy link") {
+                    menu = false
                     Clipboard.copy(state.taskURL(task.boardId, task.id))
                     state.toast = ToastMessage(text: "Link copied", icon: "link")
-                } label: { Label("Copy Link", systemImage: "link") }
-                ShareLink(item: state.taskURL(task.boardId, task.id), subject: Text(task.title)) {
-                    Label("Share", systemImage: "square.and.arrow.up")
                 }
-            } preview: {
-                TaskPreview(task: task, today: state.today)
+                TKMenuRow(icon: "share-2", title: "Share") {
+                    menu = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { sharing = true }
+                }
+            case .reschedule:
+                TKMenuRow(icon: "calendar", title: "Today", checked: task.dueDate == state.today) { due(state.today) }
+                TKMenuRow(icon: "sun", title: "Tomorrow") { due(DueText.add(1, to: state.today)) }
+                TKMenuRow(icon: "calendar-days", title: "Next week") { due(DueText.nextWeek(from: state.today)) }
+                if task.dueDate != nil {
+                    TKMenuRow(icon: "x", title: "Remove due date", danger: true) { due(nil) }
+                }
+            case .priority:
+                ForEach(Theme.priorities, id: \.value) { p in
+                    TKMenuRow(title: p.label, checked: task.priority == p.value) {
+                        menu = false
+                        state.setPriority(task, p.value)
+                    }
+                }
             }
-            .draggable(state.taskURL(task.boardId, task.id))
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 16)
+    }
+
+    private func go(_ p: Page) { tkWithAnimation(TK.Motion.normal) { page = p } }
+
+    private func due(_ day: String?) {
+        menu = false
+        state.reschedule(task, to: day)
     }
 }
 
 extension View {
     func taskActions(_ task: TaskSummary, state: AppState) -> some View { modifier(TaskActions(task: task, state: state)) }
-}
-
-/// Long-press preview of a task.
-struct TaskPreview: View {
-    let task: TaskSummary
-    let today: String
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Text(task.key).font(.geist(.caption).monospacedDigit()).foregroundStyle(Theme.ink3)
-                Text("·").foregroundStyle(Theme.ink3)
-                Text(task.board).font(.geist(.caption)).foregroundStyle(Theme.ink3)
-                if !task.list.isEmpty {
-                    Image(systemName: "chevron.right").font(.geist(.caption2)).foregroundStyle(Theme.ink3)
-                    Text(task.list).font(.geist(.caption)).foregroundStyle(Theme.ink3)
-                }
-            }
-            Text(task.title).font(.geist(.title3).weight(.semibold)).foregroundStyle(Theme.ink)
-            HStack(spacing: 10) {
-                if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: today, done: task.done) }
-                PriorityFlag(priority: task.priority)
-                Spacer()
-                AvatarStack(names: task.assignees)
-            }
-        }
-        .padding(18)
-        .frame(width: 320, alignment: .leading)
-        .background(Theme.card)
-    }
 }

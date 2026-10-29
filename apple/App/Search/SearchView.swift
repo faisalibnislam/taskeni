@@ -20,18 +20,23 @@ struct SearchView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                Text("Search")
+                    .font(router.usesSidebar ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
+                    .tracking(router.usesSidebar ? -1.1 : -0.6)
+                    .foregroundStyle(TK.ink)
+                    .accessibilityAddTraits(.isHeader)
                 field
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
                     if !recents.isEmpty {
                         panel("Recent") {
                             ForEach(recents, id: \.self) { r in
                                 row { query = r } label: {
-                                    Image(systemName: "clock.arrow.circlepath").font(.system(size: 13)).foregroundStyle(Theme.ink3)
-                                    Text(r).font(.geist(size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.ink)
+                                    TKIcon("clock", size: 15).foregroundStyle(TK.ink3)
+                                    Text(r).font(TK.Font.body).foregroundStyle(TK.ink)
                                 }
                             }
                             row { recentRaw = "" } label: {
-                                Text("Clear recent searches").font(.geist(size: 13, relativeTo: .footnote)).foregroundStyle(Theme.danger)
+                                Text("Clear recent searches").font(TK.Font.bodySm).foregroundStyle(TK.danger)
                             }
                         }
                     }
@@ -40,16 +45,21 @@ struct SearchView: View {
                             ForEach(boards) { b in
                                 row { router.openBoard(b.id) } label: {
                                     BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 22)
-                                    Text(b.name).font(.geist(size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.ink)
-                                    if b.private { Image(systemName: "lock").font(.system(size: 10)).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
+                                    Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
+                                    if b.private { TKIcon("lock", size: 12).foregroundStyle(TK.ink3).accessibilityLabel("Private") }
                                 }
                             }
                         }
                     }
                 } else if let error {
-                    Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.danger).font(.geist(.subheadline))
+                    HStack(spacing: 8) {
+                        TKIcon("triangle-alert", size: 15)
+                        Text(error).font(TK.Font.bodySm)
+                    }
+                    .foregroundStyle(TK.danger)
                 } else if results.isEmpty && !searching && searched == query {
-                    ContentUnavailableView.search(text: query).frame(maxWidth: .infinity)
+                    TKEmptyState(icon: "search", title: "No results for “\(query)”", message: "Check the spelling, or try a task key such as TSK-12.")
+                        .tkCard(padding: 0)
                 } else if !results.isEmpty {
                     panel("Tasks · \(results.count)") {
                         ForEach(results) { task in
@@ -59,18 +69,17 @@ struct SearchView: View {
                         }
                     }
                 } else if searching {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 30)
+                    TKSpinner(size: 20).foregroundStyle(TK.ink3).frame(maxWidth: .infinity).padding(.top, 30)
                 }
             }
-            .padding(.horizontal, hSize == .regular ? 32 : 16)
-            .padding(.top, 4)
-            .padding(.bottom, 24)
+            .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
+            .padding(.top, hSize == .regular ? 20 : 4)
+            .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .background(Theme.background)
-        .navigationTitle("Search")
-        .inlineTitle()
+        .tkPage()
+        .tkTopBar(if: !router.usesSidebar)
         .onAppear { if router.usesSidebar { focused = true } }
         .task(id: query) {
             let q = query.trimmingCharacters(in: .whitespaces)
@@ -91,40 +100,45 @@ struct SearchView: View {
     /// The web's search field: outlined, with the magnifier and a clear button.
     private var field: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 14)).foregroundStyle(Theme.ink3)
-            TextField("Tasks, comments, or TSK-12", text: $query)
-                .font(.geist(size: 15, relativeTo: .body))
+            TKIcon("search", size: 16).foregroundStyle(TK.ink3)
+            TextField("", text: $query, prompt: Text("Tasks, comments, or TSK-12").foregroundStyle(TK.placeholder))
+                .font(TK.Font.of(15, .regular, .body))
+                .foregroundStyle(TK.ink)
                 .focused($focused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
                 .noAutocapitalization()
                 .onSubmit { remember(query) }
             if !query.isEmpty {
-                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.ink3) }
-                    .buttonStyle(.plain)
+                Button { query = "" } label: { TKIcon("x", size: 15).foregroundStyle(TK.ink3).frame(width: 32, height: 32).contentShape(Rectangle()) }
+                    .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 42)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(focused ? Theme.ink.opacity(0.5) : Web.border))
+        .padding(.leading, 12)
+        .padding(.trailing, query.isEmpty ? 12 : 4)
+        .frame(height: 44)
+        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+        .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
+        .tkAnimation(TK.Motion.fast, value: focused)
     }
 
     /// A titled white panel of rows split by hairlines.
     private func panel<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink).padding(.top, 4)
+            Text(title).font(TK.Font.label).foregroundStyle(TK.ink2).padding(.top, 4)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 Group(subviews: content()) { rows in
                     ForEach(rows) { r in
                         r
-                        if r.id != rows.last?.id { Rectangle().fill(Web.borderSubtle).frame(height: 1) }
+                        if r.id != rows.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                     }
                 }
             }
-            .webPanel()
+            .tkCard(padding: 0)
+            .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
         }
     }
 
@@ -132,10 +146,10 @@ struct SearchView: View {
         Button(action: action) {
             HStack(spacing: 10) { label(); Spacer(minLength: 0) }
                 .padding(.horizontal, 14)
-                .frame(minHeight: 44)
+                .frame(minHeight: 46)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TKRowPressStyle(radius: 0))
     }
 
     private func remember(_ q: String) {
