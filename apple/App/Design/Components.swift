@@ -35,6 +35,11 @@ enum DueText {
 
     static func date(_ s: String?) -> Date? { s.flatMap { iso.date(from: $0) } }
     static func string(_ d: Date) -> String { iso.string(from: d) }
+    /// The calendar day of `d` on this device ("today" here, not in UTC).
+    static func local(_ d: Date) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: d)
+        return String(format: "%04d-%02d-%02d", c.year ?? 2000, c.month ?? 1, c.day ?? 1)
+    }
 
     static func days(from today: String, to due: String) -> Int? {
         guard let a = date(today), let b = date(due) else { return nil }

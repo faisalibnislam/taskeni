@@ -9,71 +9,39 @@ struct DueDateSheet: View {
     let today: String
     var showsTime = true
     var title = "Due date"
-    let current: String?
     let onSave: (String?, String?) -> Void
-    @Environment(\.tkDismiss) private var dismiss
+    @State private var date: String?
     @State private var time: String?
 
     init(due: String?, time: String?, today: String, showsTime: Bool = true, title: String = "Due date", onSave: @escaping (String?, String?) -> Void) {
         self.today = today
         self.showsTime = showsTime
         self.title = title
-        self.current = due
         self.onSave = onSave
+        _date = State(initialValue: due)
         _time = State(initialValue: time)
     }
 
-    /// DS.TimePicker's common times, plus whatever the task already has.
-    private var times: [String?] {
-        var t: [String?] = [nil, "09:00", "12:00", "15:00", "17:00"]
-        if let time, !t.contains(time) { t.append(time) }
-        return t
-    }
-
+    /// One panel, as the web's (DueTimePanel): each pick saves at once and the sheet stays open, so a
+    /// date and then a time take two taps; Clear removes both.
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            TKDatePicker(today: today, selected: current) { day in onSave(day, showsTime ? time : nil) }
-            if showsTime {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Time").font(TK.Font.label).foregroundStyle(TK.ink2)
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 6) {
-                            ForEach(times, id: \.self) { t in
-                                let on = t == time
-                                Button {
-                                    Haptics.select()
-                                    tkWithAnimation(TK.Motion.fast) { time = t }
-                                    // With a date already set, a new time saves at once.
-                                    if current != nil { onSave(current, t) }
-                                } label: {
-                                    Text(DueText.time(t) ?? "No time")
-                                        .font(TK.Font.label)
-                                        .foregroundStyle(on ? TK.onAccent : TK.ink)
-                                        .padding(.horizontal, 10)
-                                        .frame(height: 30)
-                                        .background(on ? TK.accent : TK.surface, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
-                                        .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(on ? .clear : TK.border))
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(TKPressStyle())
-                                .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-                            }
-                        }
-                    }
-                    .scrollIndicators(.hidden)
-                }
-                .padding(.horizontal, 16)
-            }
-            if current != nil {
-                TKButton("Remove \(title.lowercased())", icon: "x", variant: .destructiveSubtle, size: .sm) {
-                    dismiss()
-                    onSave(nil, nil)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 14)
-            }
-        }
-        .padding(.bottom, 20)
+        DueTimePanel(today: today, value: date, time: time, shortcuts: showsTime, emptyLabel: "No " + title.lowercased(),
+                     onSelect: { d in
+                         date = d
+                         onSave(d, showsTime ? time : nil)
+                     },
+                     onTime: showsTime ? { t in
+                         time = t
+                         // A time with no date yet lands on today, as the web.
+                         if date == nil { date = today }
+                         onSave(date, t)
+                     } : nil,
+                     onClear: {
+                         date = nil
+                         time = nil
+                         onSave(nil, nil)
+                     })
+            .padding(.bottom, 8)
     }
 }
 

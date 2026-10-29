@@ -29,7 +29,8 @@ enum TK {
     static let warningSubtle = c(0xF8F1DF, 0x2A2414)
     static let row = c(0xF7F8F7, 0x161A18)                // --tk-row: rows inside white cards
     static let hero = c(0xC3CBC5, 0x2B3330)
-    static let scrim = ca(0x1D2520, 0.44, 0x040605, 0.62)
+    /// A light dim behind sheets and dialogs, no blur (the web's --surface-scrim).
+    static let scrim = ca(0x1D2520, 0.22, 0x040605, 0.4)
     static let translucent = ca(0xFAFCF8, 0.82, 0x1A1E1C, 0.84)
     static let sidebar = c(0xD6DBD7, 0x1A1E1C)
 
@@ -44,6 +45,10 @@ enum TK {
     static let success = c(0x4F6A2E, 0xB5D38C)
     static let warning = c(0x7A5A12, 0xE3C987)
     static let info = c(0x36707A, 0x9FD0D5)
+    /// Unread counts and dots: #A23F28 in both themes (white text on it is 6.4:1).
+    static let unread = Color(platform: PlatformColor(hex: 0xA23F28))
+    /// The pale amber wash on what an opened task was opened for (the web's --amber-50 tk-target).
+    static let flash = c(0xF8F1DF, 0x3A3018)
     static let highlight = c(0xCF7656, 0xE3A58C)          // terracotta: never carries text in light mode
     static let sage500 = c(0x7D857F, 0x7F8782)
 
@@ -138,17 +143,20 @@ private struct TKShadowModifier: ViewModifier {
             case .sm: return (7, 4, dark ? 0.4 : 0.07)
             case .card: return (15, 10, dark ? 0.42 : 0.07)
             case .popover: return (17, 14, dark ? 0.55 : 0.10)
-            case .dialog: return (36, 32, dark ? 0.6 : 0.14)
+            case .dialog: return (40, 36, dark ? 0.65 : 0.24)
             case .navFloat: return (20, 16, dark ? 0.5 : 0.12)
             case .drag: return (22, 20, dark ? 0.55 : 0.12)
             }
         }()
-        let ring: Double = !dark ? 0 : (level == .xs ? 0 : level == .sm ? 0.05 : level == .card ? 0.06 : 0.08)
+        let ring: Double = !dark ? 0 : (level == .xs ? 0 : level == .sm ? 0.05 : level == .card ? 0.06 : level == .dialog ? 0.1 : 0.08)
+        let tint = dark ? Color.black : TK.inkFixed
         content
             .overlay {
                 if ring > 0 { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(Color.white.opacity(ring)).allowsHitTesting(false) }
             }
-            .shadow(color: (dark ? Color.black : TK.inkFixed).opacity(a), radius: r, y: y)
+            // Dialogs and sheets: a deeper, layered shadow now that the scrim is light and unblurred.
+            .shadow(color: tint.opacity(level == .dialog ? (dark ? 0.4 : 0.12) : 0), radius: level == .dialog ? 12 : 0, y: level == .dialog ? 10 : 0)
+            .shadow(color: tint.opacity(a), radius: r, y: y)
     }
 }
 

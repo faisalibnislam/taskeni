@@ -163,12 +163,12 @@ struct PhoneShell: View {
             }
     }
 
-    /// The web's mobile nav: Home, My tasks, Boards, Alerts, More.
+    /// The web's mobile nav: Home, My tasks, Boards, Inbox, More.
     private var items: [TKNavItem] {
         [TKNavItem(id: .home, label: "Home", icon: "house"),
          TKNavItem(id: .myTasks, label: "My tasks", icon: "circle-check"),
          TKNavItem(id: .boards, label: "Boards", icon: "columns-3"),
-         TKNavItem(id: .inbox, label: "Alerts", icon: "bell", badge: state.unread > 0),
+         TKNavItem(id: .inbox, label: "Inbox", icon: "inbox", badge: state.unread > 0),
          TKNavItem(id: .settings, label: "More", icon: "ellipsis")]
     }
 
@@ -196,6 +196,7 @@ struct PhoneShell: View {
         case .inbox: stack($state.inboxPath) { InboxView(state: state) }
         case .search: stack($state.searchPath) { SearchView(state: state) }
         case .team: stack($state.teamPath) { TeamView() }
+        case .activity: stack($state.router.activityPath) { ActivityView(state: state) }
         case .reports: NavigationStack { ReportsView() }
         case .analytics: NavigationStack { TeamAnalyticsView() }
         case .members: NavigationStack { MembersView().environment(\.tkSettingsSection, true) }
@@ -213,6 +214,7 @@ struct PhoneShell: View {
         case .inbox: path = state.inboxPath
         case .search: path = state.searchPath
         case .team: path = state.teamPath
+        case .activity: path = state.router.activityPath
         default: path = []
         }
         if case .task = path.last { return false }

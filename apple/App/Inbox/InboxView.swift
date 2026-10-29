@@ -1,65 +1,123 @@
 import SwiftUI
 import TaskeniKit
 
-/// Notifications: mentions, assignments, comments, deadlines, nudges, and (owners and admins) Team
-/// alerts and the Monday digest. Tap opens the task, or for a Team alert the person or Team page.
+/// The Inbox (web: features/inbox/InboxPage.jsx), like Asana's: one card per task with its updates,
+/// newest first, each with the person's photo and, for comments and mentions, the comment itself.
+///
+///   - Tabs: Activity (not archived), Bookmarks, @Mentioned, Assigned to me, Archive, with counts.
+///   - Filters: unread only, kind, person, board, search.
+///   - On a card: reply (with @mentions), like the comment, mark done, bookmark, remind me, mark read
+///     or unread (unread marks only the newest), archive or move back. Opening a card marks it read
+///     and opens the task at what the update is about.
+///   - Archive all and Mark all read ask first, then offer Undo.
+///
+/// Read, archived and bookmarked live on the notifications on the server (the web shows the same).
 struct InboxView: View {
     @Environment(Router.self) private var router
     @Bindable var state: AppState
+    @AppStorage("inboxTab") private var tab = "activity"
+    @State private var query = ""
     @State private var unreadOnly = false
+    @State private var kinds: Set<String> = []
+    @State private var person = "all"
+    @State private var board = "all"
+    @State private var limit = 40
+    @State private var confirmRead = false
+    @State private var confirmArchive = false
+    @State private var picking: Group?
+    @State private var replying: String?
 
-    private var items: [NotificationItem] {
-        // Newest first, so Today leads.
-        let all = (state.inbox?.items ?? []).sorted { $0.date > $1.date }
-        return unreadOnly ? all.filter { !$0.read } : all
+    static let tabs: [(value: String, label: String)] = [
+        ("activity", "Activity"), ("bookmarks", "Bookmarks"), ("mentions", "@Mentioned"), ("assigned", "Assigned to me"), ("archive", "Archive"),
+    ]
+    static let kindsList: [(value: String, label: String, icon: String, match: [String])] = [
+        ("comment", "Comments", "message-square", ["comment"]),
+        ("mention", "Mentions", "at-sign", ["mention"]),
+        ("assigned", "Assigned", "user-plus", ["assigned"]),
+        ("deadline", "Due dates", "clock", ["deadline"]),
+        ("nudge", "Nudges", "bell", ["nudge"]),
+        ("reminder", "Reminders", "alarm-clock", ["reminder"]),
+        ("alert", "Alerts", "triangle-alert", ["team", "system", "automation", "form"]),
+    ]
+    static func kindOf(_ k: String) -> (value: String, label: String, icon: String, match: [String])? {
+        kindsList.first { $0.match.contains(k) }
     }
 
-    private var groups: [(String, [NotificationItem])] {
-        let cal = Calendar.current
-        var out: [(String, [NotificationItem])] = []
-        for item in items {
-            let title = cal.isDateInToday(item.date) ? "Today" : cal.isDateInYesterday(item.date) ? "Yesterday"
-                : item.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
-            if let i = out.firstIndex(where: { $0.0 == title }) { out[i].1.append(item) } else { out.append((title, [item])) }
+    /// One card: a task (or a lone update without one) and its updates, newest first.
+    struct Group: Identifiable {
+        let id: String
+        let task: NotificationItem.TaskRef?
+        var items: [NotificationItem]
+        var unread: Bool { items.contains { !$0.read } }
+        var bookmarked: Bool { items.contains { $0.isBookmarked } }
+    }
+
+    private static func inTab(_ tab: String, _ n: NotificationItem) -> Bool {
+        switch tab {
+        case "bookmarks": return n.isBookmarked
+        case "mentions": return !n.isArchived && n.kind == "mention"
+        case "assigned": return !n.isArchived && n.kind == "assigned"
+        case "archive": return n.isArchived
+        default: return !n.isArchived
         }
-        return out
+    }
+
+    private var all: [NotificationItem] { state.inbox?.items ?? [] }
+    private var words: [String] { query.lowercased().split(separator: " ").map(String.init) }
+    private var filtered: Bool { unreadOnly || !kinds.isEmpty || person != "all" || board != "all" || !words.isEmpty }
+
+    private func pass(_ n: NotificationItem) -> Bool {
+        guard Self.inTab(tab, n) else { return false }
+        if !kinds.isEmpty, !kinds.contains(Self.kindOf(n.kind)?.value ?? "") { return false }
+        if person != "all", n.actor?.id != person { return false }
+        if board != "all", (n.task?.boardId ?? n.boardId) != board { return false }
+        if !words.isEmpty {
+            let hay = [n.task?.title, n.task?.key, n.task?.board, n.actor?.name, n.text, n.comment?.body].compactMap { $0 }.joined(separator: " ").lowercased()
+            if !words.allSatisfy({ hay.contains($0) }) { return false }
+        }
+        return true
+    }
+
+    private var groups: [Group] {
+        var order: [String] = []
+        var by: [String: Group] = [:]
+        for n in all where pass(n) {
+            let key = n.task?.id ?? n.id
+            if by[key] == nil { order.append(key); by[key] = Group(id: key, task: n.task, items: []) }
+            by[key]!.items.append(n)
+        }
+        var out = order.compactMap { by[$0] }
+        for i in out.indices { out[i].items.sort { $0.at > $1.at } }
+        if unreadOnly { out = out.filter(\.unread) }
+        return out.sorted { $0.items[0].at > $1.items[0].at }
+    }
+
+    private func tabCount(_ t: String) -> Int {
+        let rows = all.filter { Self.inTab(t, $0) }
+        return Set(rows.filter { t == "archive" || t == "bookmarks" || !$0.read }.map { $0.task?.id ?? $0.id }).count
     }
 
     var body: some View {
+        let gs = groups
+        let unreadCount = gs.reduce(0) { $0 + $1.items.filter { !$0.read }.count }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                header
+                header(gs, unreadCount: unreadCount)
+                TKTabs(items: Self.tabs.map { .init(value: $0.value, label: $0.label, count: tabCount($0.value)) }, selection: $tab)
+                    .padding(.bottom, 14)
+                filters
                 if state.inbox == nil && state.inboxError == nil {
-                    VStack(spacing: 8) {
-                        ForEach(0..<5, id: \.self) { _ in
-                            HStack(alignment: .top, spacing: 12) {
-                                TKSkeleton(width: 32, height: 32, radius: 16)
-                                VStack(alignment: .leading, spacing: 8) {
-                                    TKSkeleton(height: 12)
-                                    TKSkeleton(width: 120, height: 10)
-                                }
-                            }
-                            .padding(14)
-                            .tkCard(padding: 0)
+                    skeleton
+                } else if gs.isEmpty {
+                    empty
+                } else {
+                    LazyVStack(spacing: 10) {
+                        ForEach(gs.prefix(limit)) { g in
+                            InboxCard(state: state, group: g, tab: tab, replying: $replying, remind: { picking = $0 }, archive: { archive([$0]) })
                         }
-                    }
-                } else if items.isEmpty {
-                    TKEmptyState(icon: unreadOnly ? "circle-check" : "inbox",
-                                 title: unreadOnly ? "You're all caught up" : "Nothing new",
-                                 message: unreadOnly ? "Nothing unread. Older notifications are under All." : "Assignments, mentions, comments on tasks you follow, and deadlines land here.")
-                        .padding(.vertical, 12)
-                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-                }
-                LazyVStack(alignment: .leading, spacing: 8) {
-                    ForEach(groups, id: \.0) { title, rows in
-                        Text(title)
-                            .font(TK.Font.label)
-                            .foregroundStyle(TK.ink2)
-                            .padding(.top, 14)
-                            .padding(.bottom, 2)
-                            .accessibilityAddTraits(.isHeader)
-                        ForEach(rows) { n in row(n) }
+                        if gs.count > limit {
+                            TKButton("Show more", variant: .secondary, size: .sm) { limit += 40 }.padding(.top, 8)
+                        }
                     }
                 }
                 if let error = state.inboxError {
@@ -78,149 +136,515 @@ struct InboxView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
         .refreshable { await state.refreshInbox() }
         .tkPage()
         .tkTopBar(if: !router.usesSidebar)
         .task { await state.refreshInbox() }
-    }
-
-    /// The web's page head: the title and Mark all read, then All / Unread.
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .lastTextBaseline, spacing: 12) {
-                Text("Notifications")
-                    .font(router.usesSidebar ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
-                    .tracking(router.usesSidebar ? -1.1 : -0.6)
-                    .foregroundStyle(TK.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                TKButton("Mark all read", icon: "check", variant: .secondary, size: .sm) {
-                    Haptics.success()
-                    state.markRead(all: true)
-                }
-                .disabled(state.unread == 0)
+        .onChange(of: tab) { _, _ in limit = 40 }
+        .tkConfirm(isPresented: $confirmRead,
+                   title: "Mark \(unreadCount) unread \(unreadCount == 1 ? "update" : "updates") as read?",
+                   message: filtered || tab != "activity" ? "Only the ones in this tab and filter." : "Everything unread in your inbox.",
+                   confirmTitle: "Mark all read") { markAll(gs) }
+        .tkConfirm(isPresented: $confirmArchive,
+                   title: tab == "archive" ? "Move \(gs.count) \(gs.count == 1 ? "task" : "tasks") back to your inbox?" : "Archive \(gs.count) \(gs.count == 1 ? "task" : "tasks")?",
+                   message: (filtered ? "Only the ones in this tab and filter. " : "") + (tab == "archive" ? "They return to Activity." : "They move to Archive and are marked read. A new update brings a task back."),
+                   confirmTitle: tab == "archive" ? "Move all to inbox" : "Archive all") { archive(gs) }
+        .tkSheet(item: $picking, title: { _ in "Remind me" }) { g in
+            RemindPicker { at in
+                if let t = g.task { state.setReminder(task: t.id, at: at) }
             }
-            TKSegmented(options: [(false, "All"), (true, "Unread")], selection: $unreadOnly, size: .sm)
         }
-        .padding(.bottom, 8)
     }
 
-    /// One notification as the web's card: who or what, the line, where and when, the unread dot.
-    /// Unread cards sit on the accent tint. Swipe to mark read or unread.
-    private func row(_ n: NotificationItem) -> some View {
+    /// The title, then Mark all read and Archive all (both ask first).
+    private func header(_ gs: [Group], unreadCount: Int) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .lastTextBaseline, spacing: 10) { title; Spacer(minLength: 8); actions(gs, unreadCount: unreadCount) }
+            VStack(alignment: .leading, spacing: 10) { title; HStack(spacing: 8) { actions(gs, unreadCount: unreadCount) } }
+        }
+        .padding(.bottom, 14)
+    }
+
+    private var title: some View {
+        Text("Inbox")
+            .font(router.usesSidebar ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
+            .tracking(router.usesSidebar ? -1.1 : -0.6)
+            .foregroundStyle(TK.ink)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private func actions(_ gs: [Group], unreadCount: Int) -> some View {
+        TKButton("Mark all read", icon: "check", variant: .subtle, size: .sm) { confirmRead = true }
+            .disabled(unreadCount == 0)
+        TKButton((tab == "archive" ? "Move all to inbox" : "Archive all") + (gs.isEmpty ? "" : " (\(gs.count))"),
+                 icon: tab == "archive" ? "archive-restore" : "archive", variant: .secondary, size: .sm) { confirmArchive = true }
+            .disabled(gs.isEmpty)
+    }
+
+    /// Search, Unread only, person and board; then the kinds.
+    private var filters: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TKSearchField(placeholder: "Search tasks, people, comments", text: $query)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    TKSwitch(label: "Unread only", on: $unreadOnly)
+                    WebPicker(selection: $person) {
+                        Text("From anyone").tag("all")
+                        ForEach(people, id: \.id) { p in Text(p.name).tag(p.id) }
+                    } label: { Text("From") }
+                    WebPicker(selection: $board) {
+                        Text("All boards").tag("all")
+                        ForEach(boards, id: \.id) { b in Text(b.name).tag(b.id) }
+                    } label: { Text("Board") }
+                }
+                .environment(\.tkFilterPicker, true)
+            }
+            .scrollIndicators(.hidden)
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(Self.kindsList, id: \.value) { k in
+                        TKChip(label: k.label, icon: k.icon, on: kinds.contains(k.value)) {
+                            if kinds.contains(k.value) { kinds.remove(k.value) } else { kinds.insert(k.value) }
+                            limit = 40
+                        }
+                    }
+                    if filtered {
+                        TKButton("Clear filters", variant: .subtle, size: .sm) {
+                            query = ""; unreadOnly = false; kinds = []; person = "all"; board = "all"
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(.bottom, 18)
+    }
+
+    private var people: [Person] {
+        var seen = Set<String>()
+        return all.compactMap(\.actor).filter { seen.insert($0.id).inserted }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    private var boards: [(id: String, name: String)] {
+        var seen = Set<String>()
+        return all.compactMap(\.task).filter { seen.insert($0.boardId).inserted }.map { ($0.boardId, $0.board) }
+    }
+
+    private var skeleton: some View {
+        VStack(spacing: 10) {
+            ForEach(0..<4, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) { TKSkeleton(width: 24, height: 24, radius: 6); TKSkeleton(height: 12) }
+                    HStack(alignment: .top, spacing: 10) {
+                        TKSkeleton(width: 28, height: 28, radius: 14)
+                        VStack(alignment: .leading, spacing: 8) { TKSkeleton(height: 11); TKSkeleton(width: 160, height: 10) }
+                    }
+                }
+                .padding(16)
+                .tkCard(padding: 0)
+            }
+        }
+    }
+
+    private var empty: some View {
+        let copy: [String: (String, String)] = [
+            "activity": ("You're all caught up", "Assignments, mentions, comments on tasks you follow, and reminders land here."),
+            "bookmarks": ("No bookmarks yet", "Bookmark a card to keep it here, whatever else you archive."),
+            "mentions": ("No mentions", "When someone tags you with @, it shows here."),
+            "assigned": ("Nothing newly assigned", "Tasks people assign to you show here."),
+            "archive": ("Nothing archived", "Archive cards you've dealt with. New updates bring them back."),
+        ]
+        let c = copy[tab] ?? copy["activity"]!
+        return TKEmptyState(icon: "inbox", title: filtered ? "Nothing matches" : c.0, message: filtered ? "Try fewer filters or another search." : c.1)
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+    }
+
+    // MARK: actions
+
+    private func archive(_ gs: [Group]) {
+        let back = tab == "archive"
+        let rows = gs.flatMap(\.items)
+        Haptics.success()
+        state.setInboxFlag(.archived, ids: rows.map(\.id), value: !back)
+        let n = gs.count
+        state.toast = ToastMessage(text: back ? (n == 1 ? "Moved back to your inbox" : "\(n) moved back to your inbox") : (n == 1 ? "Archived" : "\(n) archived"),
+                                   undoTitle: "Undo", undo: { [state] in state.restoreInbox(rows) })
+    }
+
+    private func markAll(_ gs: [Group]) {
+        let rows = gs.flatMap(\.items).filter { !$0.read }
+        Haptics.success()
+        state.setInboxFlag(.read, ids: rows.map(\.id), value: true)
+        state.toast = ToastMessage(text: "\(rows.count) marked read", undoTitle: "Undo", undo: { [state] in state.restoreInbox(rows) })
+    }
+}
+
+/// One Inbox card (the web's Card): the task, its updates, a reminder pill, the reply box, the actions.
+struct InboxCard: View {
+    @Environment(Router.self) private var router
+    @Bindable var state: AppState
+    let group: InboxView.Group
+    let tab: String
+    @Binding var replying: String?
+    let remind: (InboxView.Group) -> Void
+    let archive: (InboxView.Group) -> Void
+    @State private var more = false
+    @State private var draft = ""
+    @State private var posting = false
+    @FocusState private var replyFocused: Bool
+
+    private var reminder: InboxReminder? {
+        guard let t = group.task else { return nil }
+        return state.inbox?.reminders?.first { $0.taskId == t.id }
+    }
+
+    var body: some View {
+        let unread = group.unread
         let shape = RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous)
-        return Button {
-            if !n.read { state.markRead([n.id]) }
-            if let t = n.task {
-                router.openTask(t.key)
-            } else if n.kind == "team" {
-                // Team alerts and the Monday digest: the person (a high-load alert's actor), else the Team page.
-                if let a = n.actor { router.openPerson(a.id) } else { router.go(.team) }
-            }
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                ZStack(alignment: .bottomTrailing) {
-                    if let a = n.actor {
-                        Avatar(name: a.name, color: a.color, image: a.avatar, size: 32)
-                    } else {
-                        TKIcon(icon(n.kind), size: 16)
-                            .foregroundStyle(color(n.kind))
-                            .frame(width: 32, height: 32)
-                            .background(TK.muted, in: Circle())
-                    }
-                    if n.actor != nil {
-                        TKIcon(icon(n.kind), size: 10, weight: 2)
-                            .foregroundStyle(TK.inkFixed)
-                            .frame(width: 17, height: 17)
-                            .background(badge(n.kind), in: Circle())
-                            .overlay(Circle().strokeBorder(TK.surface, lineWidth: 1.5))
-                            .offset(x: 4, y: 4)
-                    }
+        VStack(alignment: .leading, spacing: 12) {
+            if let t = group.task { head(t, unread: unread) }
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(more ? group.items : Array(group.items.prefix(3))) { n in
+                    InboxUpdate(state: state, n: n, task: group.task) { open(n) }
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(sentence(n))
-                        .font(TK.Font.bodySm)
+                if group.items.count > 3 {
+                    let rest = group.items.count - 3
+                    Button { tkWithAnimation(TK.Motion.normal) { more.toggle() } } label: {
+                        Text(more ? "Show fewer" : "Show \(rest) earlier \(rest == 1 ? "update" : "updates")")
+                            .font(TK.Font.meta).foregroundStyle(TK.ink2)
+                            .padding(.leading, 38)
+                            .frame(minHeight: 28)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if let r = reminder { reminderPill(r) }
+            if replying == group.id, let t = group.task { replyBox(t) }
+            actions(unread: unread)
+        }
+        .padding(.vertical, 14)
+        .padding(.horizontal, 16)
+        // Read cards: the same white at 75% opacity, so the page shows through a little (text stays solid).
+        .background(unread ? TK.surface : TK.surface.opacity(0.75), in: shape)
+        .overlay(shape.strokeBorder(TK.borderSubtle))
+        .tkShadow(.xs)
+        .contentShape(shape)
+        .onTapGesture { open(group.items[0]) }
+        .tkSwipe(leading: [TKSwipeAction(title: unread ? "Read" : "Unread", icon: unread ? "check" : "circle", fill: TK.stateInfo, ink: TK.inkFixed) { toggleRead() }],
+                 trailing: [TKSwipeAction(title: tab == "archive" ? "Inbox" : "Archive", icon: tab == "archive" ? "archive-restore" : "archive", fill: TK.stateSuccess, ink: TK.inkFixed) { archive(group) }],
+                 radius: TK.R.xxl)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel((group.task?.title ?? "Update") + (unread ? ", unread" : ""))
+        .accessibilityAction(named: "Open") { open(group.items[0]) }
+        .accessibilityAction(named: unread ? "Mark read" : "Mark unread") { toggleRead() }
+        .accessibilityAction(named: tab == "archive" ? "Move to inbox" : "Archive") { archive(group) }
+    }
+
+    private func head(_ t: NotificationItem.TaskRef, unread: Bool) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 24)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(t.title)
+                    .font(TK.Font.of(15, unread ? .semibold : .medium, .subheadline))
+                    .foregroundStyle(t.done ? TK.ink3 : TK.ink)
+                    .strikethrough(t.done, color: TK.ink3)
+                    .lineLimit(1)
+                Text([t.key, t.board, t.list ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                if t.done {
+                    TKTag(text: "Done", fill: TK.successSubtle, ink: TK.success)
+                } else if let due = t.dueDate {
+                    TKDueBadge(due: due, today: state.today)
+                }
+                if let people = t.assignees, !people.isEmpty {
+                    AvatarStack(names: people.map(\.name), people: people, size: 20)
+                }
+            }
+        }
+    }
+
+    private func reminderPill(_ r: InboxReminder) -> some View {
+        HStack(spacing: 6) {
+            TKIcon("alarm-clock", size: 13)
+            Text("Reminder \(r.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))")
+            Button { state.setReminder(task: r.taskId, at: nil) } label: { TKIcon("x", size: 12).frame(width: 22, height: 22).contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Cancel the reminder")
+        }
+        .font(TK.Font.labelSm)
+        .foregroundStyle(TK.warning)
+        .padding(.leading, 8)
+        .padding(.trailing, 2)
+        .frame(minHeight: 24)
+        .background(TK.warningSubtle, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+    }
+
+    private func replyBox(_ t: NotificationItem.TaskRef) -> some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            TKTextArea(placeholder: "Reply on “\(t.title)”. Type @ and a first name to mention someone.", text: $draft)
+                .focused($replyFocused)
+            HStack(spacing: 8) {
+                TKButton("Cancel", variant: .subtle, size: .sm) { replying = nil }
+                TKButton(posting ? "Posting…" : "Post reply", variant: .primary, size: .sm) { post(t) }
+                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || posting)
+            }
+        }
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { replyFocused = true } }
+    }
+
+    private func actions(unread: Bool) -> some View {
+        let t = group.task
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { primary(t); Spacer(minLength: 4); secondary(unread: unread) }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) { primary(t) }
+                HStack(spacing: 6) { secondary(unread: unread) }
+            }
+        }
+    }
+
+    @ViewBuilder private func primary(_ t: NotificationItem.TaskRef?) -> some View {
+        if t != nil {
+            InboxAction(icon: "message-square", label: "Reply", on: replying == group.id) {
+                tkWithAnimation(TK.Motion.normal) { replying = replying == group.id ? nil : group.id }
+            }
+        }
+        if let t, t.mine == true, !t.done {
+            InboxAction(icon: "check", label: "Mark done") { state.markDone(taskKey: t.key, taskId: t.id) }
+        }
+        InboxAction(icon: "bookmark", label: group.bookmarked ? "Bookmarked" : "Bookmark", on: group.bookmarked) {
+            Haptics.tap()
+            state.setInboxFlag(.bookmarked, ids: group.items.map(\.id), value: !group.bookmarked)
+        }
+        if t != nil {
+            InboxAction(icon: "alarm-clock", label: "Remind me", on: reminder != nil) { remind(group) }
+        }
+    }
+
+    @ViewBuilder private func secondary(unread: Bool) -> some View {
+        InboxAction(icon: unread ? "check" : "circle", label: unread ? "Mark read" : "Mark unread") { toggleRead() }
+        InboxAction(icon: tab == "archive" ? "archive-restore" : "archive", label: tab == "archive" ? "Move to inbox" : "Archive") { archive(group) }
+    }
+
+    /// Read marks every update on the card read; unread marks only the newest, as Asana does.
+    private func toggleRead() {
+        Haptics.tap()
+        if group.unread {
+            state.setInboxFlag(.read, ids: group.items.map(\.id), value: true)
+        } else {
+            state.setInboxFlag(.read, ids: [group.items[0].id], value: false)
+        }
+    }
+
+    /// Opens the task at what the update is about; the card reads.
+    private func open(_ n: NotificationItem) {
+        let unreadIds = group.items.filter { !$0.read }.map(\.id)
+        if !unreadIds.isEmpty { state.setInboxFlag(.read, ids: unreadIds, value: true) }
+        if let t = n.task ?? group.task {
+            router.openTask(t.key, focus: InboxView.focus(n))
+        } else if n.kind == "team" {
+            if let a = n.actor { router.openPerson(a.id) } else { router.go(.team) }
+        } else {
+            router.go(.members)
+        }
+    }
+
+    private func post(_ t: NotificationItem.TaskRef) {
+        let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        posting = true
+        Task {
+            if await state.reply(task: t.key, body: body, rows: group.items.map(\.id)) {
+                draft = ""
+                replying = nil
+            }
+            posting = false
+        }
+    }
+}
+
+extension InboxView {
+    /// Where in the task an update points: its comment, Assignees, or Due date.
+    static func focus(_ n: NotificationItem) -> String? {
+        if let c = n.comment { return "c-" + c.id }
+        if n.kind == "assigned" { return "tf-assignees" }
+        if n.kind == "deadline" { return "tf-due" }
+        return nil
+    }
+}
+
+/// One update on a card: photo (or the kind's glyph), the line, time, the unread dot, the comment.
+struct InboxUpdate: View {
+    @Bindable var state: AppState
+    let n: NotificationItem
+    let task: NotificationItem.TaskRef?
+    let open: () -> Void
+
+    private static let verb: [String: String] = ["comment": "commented", "mention": "mentioned you", "assigned": "assigned you", "nudge": "nudged you about this"]
+
+    private var line: String {
+        guard task != nil else { return (n.actor.map { $0.name + " " } ?? "") + n.text }
+        if n.kind == "reminder" { return "Reminder for you" }
+        if n.kind == "deadline" { return n.text.prefix(1).uppercased() + n.text.dropFirst() }
+        return (n.actor?.name ?? "Someone") + " " + (Self.verb[n.kind] ?? n.text)
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            if let a = n.actor {
+                Avatar(name: a.name, color: a.color, image: a.avatar, size: 28)
+            } else {
+                TKIcon(InboxView.kindOf(n.kind)?.icon ?? "bell", size: 14)
+                    .foregroundStyle(TK.ink2)
+                    .frame(width: 28, height: 28)
+                    .background(TK.muted, in: Circle())
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(line)
+                        .font(TK.Font.of(13, n.read ? .regular : .medium, .subheadline))
                         .foregroundStyle(TK.ink)
-                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let t = n.task {
-                        Text("\(t.key) · \(t.board)").font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
+                    Text(RelTime.text(n.at)).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1).fixedSize()
+                    if !n.read {
+                        Circle().fill(TK.unread).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                            .accessibilityLabel("Unread")
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !n.read {
-                    Circle().fill(TK.danger).frame(width: 8, height: 8).padding(.top, 5)
-                        .accessibilityLabel("Unread")
+                if let c = n.comment {
+                    HStack(alignment: .bottom, spacing: 8) {
+                        Text(c.body)
+                            .font(TK.Font.bodySm)
+                            .foregroundStyle(TK.ink)
+                            .lineLimit(4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(TK.page, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                        InboxAction(icon: "thumbs-up", label: c.likes > 0 ? "\(c.likes)" : "Like", on: c.liked) {
+                            state.likeComment(c.id, liked: !c.liked)
+                        }
+                        .accessibilityLabel(c.liked ? "Unlike this comment" : "Like this comment")
+                    }
                 }
-                Text(n.date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
-                    .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1).fixedSize()
             }
-            .padding(14)
-            .background(n.read ? TK.surface : TK.accentSubtle, in: shape)
-            .overlay(shape.strokeBorder(TK.borderSubtle))
-            .contentShape(shape)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
+    }
+}
+
+/// The card's small buttons (the web's ActionButton): hairline, white, pressed = hero tint.
+struct InboxAction: View {
+    let icon: String
+    let label: String
+    var on = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                TKIcon(icon, size: 13)
+                Text(label).lineLimit(1)
+            }
+            .font(TK.Font.labelSm)
+            .foregroundStyle(TK.ink)
+            .padding(.horizontal, 9)
+            .frame(minHeight: 30)
+            .background(on ? TK.hero : TK.surface, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(TK.borderSubtle))
+            .contentShape(Rectangle())
         }
         .buttonStyle(TKPressStyle())
-        .tkShadow(.xs)
-        .tkSwipe(leading: [TKSwipeAction(title: n.read ? "Unread" : "Read", icon: n.read ? "mail" : "check", fill: TK.stateInfo, ink: TK.inkFixed) {
-            Haptics.tap()
-            state.markRead([n.id], read: !n.read)
-        }], radius: TK.R.xxl)
-        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Remind me: Later today (+3h, to the quarter hour), Tomorrow 9:00, Next Monday 9:00, or a date
+/// and time (custom, the web's PickTime).
+struct RemindPicker: View {
+    let pick: (Date) -> Void
+    @Environment(\.tkDismiss) private var dismiss
+    @State private var custom = false
+    @State private var day = DueText.local(Date().addingTimeInterval(86400))
+    @State private var minutes = 9 * 60
+
+    static func quick(_ now: Date = .now) -> [(id: String, label: String, at: Date)] {
+        let cal = Calendar.current
+        let later = Date(timeIntervalSince1970: (ceil((now.timeIntervalSince1970 + 3 * 3600) / 900) * 900))
+        let at9 = { (d: Date) in cal.date(bySettingHour: 9, minute: 0, second: 0, of: d)! }
+        let tomorrow = at9(cal.date(byAdding: .day, value: 1, to: now)!)
+        let wd = cal.component(.weekday, from: now) // 1 = Sunday
+        let ahead = ((9 - wd) % 7 == 0) ? 7 : (9 - wd) % 7
+        let monday = at9(cal.date(byAdding: .day, value: ahead, to: now)!)
+        var out: [(String, String, Date)] = []
+        if cal.isDate(later, inSameDayAs: now) { out.append(("later", "Later today", later)) }
+        out.append(("tomorrow", "Tomorrow", tomorrow))
+        out.append(("monday", "Next Monday", monday))
+        return out
     }
 
-    private func sentence(_ n: NotificationItem) -> AttributedString {
-        // Reminders have no person: "Record the product tour is due tomorrow".
-        if n.actor == nil, let t = n.task {
-            var title = AttributedString(t.title)
-            title.font = TK.Font.of(13, .medium, .subheadline)
-            return title + AttributedString(" " + n.text.trimmingCharacters(in: CharacterSet(charactersIn: ": ")))
-        }
-        var s = AttributedString()
-        if let a = n.actor {
-            var name = AttributedString(a.name)
-            name.font = TK.Font.of(13, .medium, .subheadline)
-            s += name + AttributedString(" ")
-        }
-        s += AttributedString(n.text)
-        if let t = n.task {
-            var title = AttributedString(" " + t.title)
-            title.font = TK.Font.of(13, .medium, .subheadline)
-            s += title
-        }
-        return s
-    }
-
-    private func icon(_ kind: String) -> String {
-        switch kind {
-        case "mention": return "message-square"
-        case "assigned": return "user"
-        case "comment": return "message-square"
-        case "deadline", "reminder": return "clock"
-        case "automation": return "zap"
-        case "team": return "users"
-        case "nudge": return "bell"
-        default: return "bell"
-        }
-    }
-
-    /// The glyph's colour on a muted circle (no person): deeper tones that read on the tile.
-    private func color(_ kind: String) -> Color {
-        switch kind {
-        case "deadline", "reminder", "nudge": return TK.danger
-        case "team", "mention": return TK.info
-        case "assigned": return TK.success
-        default: return TK.ink2
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !custom {
+                VStack(spacing: 0) {
+                    ForEach(Self.quick(), id: \.id) { q in
+                        TKMenuRow(icon: "clock", title: q.label + ", " + q.at.formatted(date: .omitted, time: .shortened), detail: q.at.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())) {
+                            dismiss()
+                            pick(q.at)
+                        }
+                    }
+                    Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.vertical, 4)
+                    TKMenuRow(icon: "calendar", title: "Pick a date and time…") { tkWithAnimation(TK.Motion.normal) { custom = true } }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 8)
+            } else {
+                Text("Pick when this task should come back to the top of your inbox.")
+                    .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
+                    .padding(.horizontal, 20).padding(.top, 4)
+                DueTimePanel(today: DueText.local(.now), value: day, time: String(format: "%02d:%02d", minutes / 60, minutes % 60), shortcuts: false,
+                             onSelect: { day = $0 },
+                             onTime: { t in if let t, let h = Int(t.prefix(2)), let m = Int(t.suffix(2)) { minutes = h * 60 + m } })
+                let at = when
+                HStack(spacing: 8) {
+                    if at <= .now { Text("Pick a time in the future.").font(TK.Font.meta).foregroundStyle(TK.danger) }
+                    Spacer()
+                    TKButton("Cancel", variant: .subtle, size: .sm) { dismiss() }
+                    TKButton("Set reminder", variant: .primary, size: .sm) { dismiss(); pick(at) }.disabled(at <= .now)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
+            }
         }
     }
 
-    /// The small badge on a person's photo: the pastel state colours with dark ink.
-    private func badge(_ kind: String) -> Color {
-        switch kind {
-        case "mention", "team": return TK.stateInfo
-        case "assigned": return TK.stateSuccess
-        case "deadline", "reminder", "nudge": return TK.stateDanger
-        default: return TK.data[5]
-        }
+    private var when: Date {
+        let d = DueText.date(day).map { Calendar(identifier: .gregorian).dateComponents(in: TimeZone(identifier: "UTC")!, from: $0) }
+        var c = DateComponents()
+        c.year = d?.year; c.month = d?.month; c.day = d?.day
+        c.hour = minutes / 60; c.minute = minutes % 60
+        return Calendar.current.date(from: c) ?? .distantPast
+    }
+}
+
+/// The web's relTime: "just now", "5 minutes ago", "yesterday", then the date.
+enum RelTime {
+    static func text(_ ms: Double, now: Date = .now) -> String {
+        let s = max(1, Int(((now.timeIntervalSince1970 * 1000 - ms) / 1000).rounded()))
+        if s < 60 { return "just now" }
+        let m = Int((Double(s) / 60).rounded())
+        if m < 60 { return m == 1 ? "1 minute ago" : "\(m) minutes ago" }
+        let h = Int((Double(m) / 60).rounded())
+        if h < 24 { return h == 1 ? "1 hour ago" : "\(h) hours ago" }
+        let d = Int((Double(h) / 24).rounded())
+        if d < 7 { return d == 1 ? "yesterday" : "\(d) days ago" }
+        return Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.month(.abbreviated).day().year())
     }
 }

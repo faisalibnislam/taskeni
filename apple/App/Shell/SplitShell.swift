@@ -62,7 +62,9 @@ struct SplitShell: View {
             stack($router.boardsPath) { BoardScreen(boardId: id, state: state) }
                 .id(id)
         case .inbox:
-            stack($router.inboxPath) { InboxView(state: state).webPageTitle("Notifications") }
+            stack($router.inboxPath) { InboxView(state: state).webPageTitle("Inbox") }
+        case .activity:
+            stack($router.activityPath) { ActivityView(state: state).webPageTitle("Activities") }
         case .search:
             stack($router.searchPath) { SearchView(state: state).webPageTitle("Search") }
         case .settings:
@@ -72,7 +74,7 @@ struct SplitShell: View {
         case .analytics:
             NavigationStack { TeamAnalyticsView().webPageTitle("Team analytics") }
         case .team:
-            stack($router.teamPath) { TeamView() }
+            stack($router.teamPath) { TeamView().webPageTitle("Team monitoring") }
         case .members:
             NavigationStack { MembersView().webPageTitle("Members") }
         }
@@ -127,7 +129,7 @@ struct TopBar: View {
             .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Theme.inkFixed.opacity(0.12)).allowsHitTesting(false))
             TKButton("Add a task", icon: "plus", variant: .primary) { router.showQuickAdd = true }
             Button { router.go(.inbox) } label: {
-                TKIcon("bell", size: 17)
+                TKIcon("inbox", size: 17)
                     .frame(width: 36, height: 36)
                     .foregroundStyle(Theme.onAction)
                     .background(Theme.action, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -135,16 +137,16 @@ struct TopBar: View {
                         if state.unread > 0 {
                             Text(state.unread > 99 ? "99+" : "\(state.unread)")
                                 .font(.geist(size: 10, weight: .semibold, relativeTo: .caption2))
-                                .foregroundStyle(Theme.inkFixed)
+                                .foregroundStyle(.white)
                                 .padding(.horizontal, 4)
                                 .frame(minWidth: 16, minHeight: 16)
-                                .background(TK.highlight, in: Capsule())
+                                .background(TK.unread, in: Capsule())
                                 .offset(x: 5, y: -5)
                         }
                     }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(state.unread > 0 ? "Notifications, \(state.unread) unread" : "Notifications")
+            .accessibilityLabel(state.unread > 0 ? "Inbox, \(state.unread) unread" : "Inbox")
             AccountMenu(state: state)
         }
         .padding(.horizontal, 8)
@@ -276,9 +278,10 @@ struct WebSidebar: View {
                 group(wsName, closable: false) {
                     row("Home", icon: "house", section: .home)
                     row("My tasks", icon: "circle-check", section: .myTasks, count: state.home.map { $0.counts.overdue + $0.counts.today + $0.counts.upcoming + $0.counts.later })
-                    row("Notifications", icon: "bell", section: .inbox, count: state.unread)
-                    if AccountStore.shared.canManage { row("Team", icon: "users", section: .team) }
+                    row("Inbox", icon: "inbox", section: .inbox, count: state.unread, alert: true)
                     row("Reports", icon: "chart-column", section: .reports)
+                    if AccountStore.shared.canManage { row("Team monitoring", icon: "users", section: .team) }
+                    row("Activities", icon: "message-square", section: .activity)
                 }
                 divider
                 group("Starred") {
@@ -360,14 +363,14 @@ struct WebSidebar: View {
         }
     }
 
-    private func row(_ title: String, icon: String, section: AppSection, count: Int? = nil) -> some View {
+    private func row(_ title: String, icon: String, section: AppSection, count: Int? = nil, alert: Bool = false) -> some View {
         let on = router.section == section
         return Button { router.go(section) } label: {
             HStack(spacing: 10) {
                 TKIcon(TKIconLibrary.lucide(icon), size: 16).frame(width: 18)
                 Text(title).font(.geist(size: 13, weight: .medium, relativeTo: .subheadline)).lineLimit(1)
                 Spacer(minLength: 4)
-                if let count, count > 0 { countPill(count, on: on) }
+                if let count, count > 0 { countPill(count, on: on, alert: alert) }
             }
             .foregroundStyle(on ? Theme.onAction : Web.sidebarInk2)
             .padding(.horizontal, 10)
@@ -401,13 +404,14 @@ struct WebSidebar: View {
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
-    private func countPill(_ n: Int, on: Bool) -> some View {
+    /// `alert`: an unread count, white on the deep terracotta red in both themes (6.4:1), as the web.
+    private func countPill(_ n: Int, on: Bool, alert: Bool = false) -> some View {
         Text("\(n)")
             .font(.geist(size: 11, weight: .medium, relativeTo: .caption2).monospacedDigit())
-            .foregroundStyle(on ? Theme.onAction : Web.sidebarInk3)
+            .foregroundStyle(alert ? .white : on ? Theme.onAction : Web.sidebarInk3)
             .padding(.horizontal, 6)
             .frame(minHeight: 20)
-            .background(on ? Theme.onAction.opacity(0.16) : Theme.muted, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(alert ? TK.unread : on ? Theme.onAction.opacity(0.16) : Theme.muted, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 

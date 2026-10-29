@@ -274,13 +274,45 @@ public struct NotificationItem: Codable, Sendable, Equatable, Identifiable, Hash
         public var boardId: String
         public var board: String
         public var done: Bool
-        public init(id: String, key: String, title: String, boardId: String, board: String, done: Bool) {
+        public var boardIcon: String?
+        public var boardColorHex: String?
+        public var list: String?
+        public var dueDate: String?
+        public var dueTime: String?
+        public var assignees: [Person]?
+        /// Assigned to me (the card's Mark done).
+        public var mine: Bool?
+        public init(id: String, key: String, title: String, boardId: String, board: String, done: Bool,
+                    boardIcon: String? = nil, boardColorHex: String? = nil, list: String? = nil, dueDate: String? = nil, dueTime: String? = nil,
+                    assignees: [Person]? = nil, mine: Bool? = nil) {
             self.id = id
             self.key = key
             self.title = title
             self.boardId = boardId
             self.board = board
             self.done = done
+            self.boardIcon = boardIcon
+            self.boardColorHex = boardColorHex
+            self.list = list
+            self.dueDate = dueDate
+            self.dueTime = dueTime
+            self.assignees = assignees
+            self.mine = mine
+        }
+    }
+    /// The comment a comment or mention is about (the actor's comment closest in time), with its likes.
+    public struct CommentRef: Codable, Sendable, Equatable, Hashable {
+        public var id: String
+        public var body: String
+        public var likes: Int
+        public var liked: Bool
+        public var likedBy: [String]?
+        public init(id: String, body: String, likes: Int = 0, liked: Bool = false, likedBy: [String]? = nil) {
+            self.id = id
+            self.body = body
+            self.likes = likes
+            self.liked = liked
+            self.likedBy = likedBy
         }
     }
     public var id: String
@@ -288,10 +320,15 @@ public struct NotificationItem: Codable, Sendable, Equatable, Identifiable, Hash
     public var text: String
     public var at: Double
     public var read: Bool
+    public var archived: Bool?
+    public var bookmarked: Bool?
+    public var boardId: String?
     public var actor: Person?
     public var task: TaskRef?
+    public var comment: CommentRef?
 
-    public init(id: String, kind: String, text: String, at: Double, read: Bool, actor: Person?, task: TaskRef?) {
+    public init(id: String, kind: String, text: String, at: Double, read: Bool, actor: Person?, task: TaskRef?,
+                archived: Bool = false, bookmarked: Bool = false, boardId: String? = nil, comment: CommentRef? = nil) {
         self.id = id
         self.kind = kind
         self.text = text
@@ -299,18 +336,44 @@ public struct NotificationItem: Codable, Sendable, Equatable, Identifiable, Hash
         self.read = read
         self.actor = actor
         self.task = task
+        self.archived = archived
+        self.bookmarked = bookmarked
+        self.boardId = boardId
+        self.comment = comment
     }
 
+    public var date: Date { Date(timeIntervalSince1970: at / 1000) }
+    public var isArchived: Bool { archived ?? false }
+    public var isBookmarked: Bool { bookmarked ?? false }
+}
+
+/// A pending "Remind me" on a task (convex/inbox.ts).
+public struct InboxReminder: Codable, Sendable, Equatable, Hashable, Identifiable {
+    public var id: String
+    public var taskId: String
+    public var at: Double
+    public init(id: String, taskId: String, at: Double) {
+        self.id = id
+        self.taskId = taskId
+        self.at = at
+    }
     public var date: Date { Date(timeIntervalSince1970: at / 1000) }
 }
 
 public struct NotificationsResponse: Codable, Sendable, Equatable {
     public var unread: Int
     public var items: [NotificationItem]
-    public init(unread: Int, items: [NotificationItem]) {
+    public var reminders: [InboxReminder]?
+    public init(unread: Int, items: [NotificationItem], reminders: [InboxReminder]? = nil) {
         self.unread = unread
         self.items = items
+        self.reminders = reminders
     }
+}
+
+public struct LikeResponse: Codable, Sendable, Equatable {
+    public var liked: Bool
+    public var likes: Int
 }
 
 public struct ChangedResponse: Codable, Sendable, Equatable {
@@ -361,6 +424,8 @@ public struct TaskDetail: Codable, Sendable, Equatable, Identifiable {
         public var date: Date { Date(timeIntervalSince1970: at / 1000) }
     }
     public struct Activity: Codable, Sendable, Equatable, Hashable {
+        /// The entry's id (an update opened from Activities or Following scrolls to "a-<id>").
+        public var id: String?
         public var who: String
         public var text: String
         public var at: Double
@@ -479,6 +544,31 @@ extension Endpoint {
         return Endpoint(method: "POST", path: ["notifications", "read"], query: [], body: try JSONCoding.encoder.encode(Body(ids: ids, all: all, read: read)))
     }
 
+    /// The Inbox's flags: "archive" (archived, also marks read) or "bookmark" (bookmarked).
+    public static func inboxFlag(_ which: String, ids: [String]?, all: Bool, value: Bool) throws -> Endpoint {
+        struct Body: Encodable { var ids: [String]?; var all: Bool; var archived: Bool?; var bookmarked: Bool? }
+        let body = Body(ids: ids, all: all, archived: which == "archive" ? value : nil, bookmarked: which == "bookmark" ? value : nil)
+        return Endpoint(method: "POST", path: ["notifications", which], query: [], body: try JSONCoding.encoder.encode(body))
+    }
+
+    public static func setReminder(task: String, at: Double) throws -> Endpoint {
+        struct Body: Encodable { var task: String; var at: Double }
+        return Endpoint(method: "POST", path: ["inbox", "reminders"], query: [], body: try JSONCoding.encoder.encode(Body(task: task, at: at)))
+    }
+
+    public static func clearReminder(_ id: String) -> Endpoint {
+        Endpoint(method: "DELETE", path: ["inbox", "reminders", id], query: [], body: nil)
+    }
+
+    public static func likeComment(_ id: String, liked: Bool) throws -> Endpoint {
+        struct Body: Encodable { var liked: Bool }
+        return Endpoint(method: "POST", path: ["comments", id, "like"], query: [], body: try JSONCoding.encoder.encode(Body(liked: liked)))
+    }
+
+    public static func myHome(today: String, offsetMinutes: Int) -> Endpoint {
+        Endpoint(method: "GET", path: ["home", "mine"], query: [URLQueryItem(name: "today", value: today), URLQueryItem(name: "offset", value: String(offsetMinutes))], body: nil)
+    }
+
     public static func boardDetail(_ board: String, tasks: Bool = false) -> Endpoint {
         Endpoint(method: "GET", path: ["boards", board], query: tasks ? [URLQueryItem(name: "tasks", value: "1")] : [], body: nil)
     }
@@ -525,6 +615,19 @@ extension TaskeniAPI {
     public func markRead(ids: [String]? = nil, all: Bool = false, read: Bool = true) async throws -> ChangedResponse {
         try await send(try .markRead(ids: ids, all: all, read: read))
     }
+    @discardableResult
+    public func setInboxFlag(_ which: String, ids: [String]? = nil, all: Bool = false, value: Bool) async throws -> ChangedResponse {
+        try await send(try .inboxFlag(which, ids: ids, all: all, value: value))
+    }
+    @discardableResult
+    public func setReminder(task: String, at: Date) async throws -> InboxReminder {
+        try await send(try .setReminder(task: task, at: (at.timeIntervalSince1970 * 1000).rounded()))
+    }
+    @discardableResult
+    public func clearReminder(_ id: String) async throws -> OKResponse { try await send(.clearReminder(id)) }
+    @discardableResult
+    public func likeComment(_ id: String, liked: Bool) async throws -> LikeResponse { try await send(try .likeComment(id, liked: liked)) }
+    public func myHome(today: String, offsetMinutes: Int) async throws -> MyHomeData { try await send(.myHome(today: today, offsetMinutes: offsetMinutes)) }
     public func boardDetail(_ board: String, tasks: Bool = false) async throws -> BoardDetail { try await send(.boardDetail(board, tasks: tasks)) }
     @discardableResult
     public func moveTask(_ keyOrId: String, list: String, index: Int?) async throws -> TaskSummary { try await send(try .moveTask(keyOrId, list: list, index: index)) }

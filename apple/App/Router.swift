@@ -13,6 +13,12 @@ final class Router {
     var inboxPath: [Route] = []
     var searchPath: [Route] = []
     var teamPath: [Route] = []
+    var activityPath: [Route] = []
+    /// The Team page's tab (People, Today, Boards, Insights), as the web's /team/<tab>.
+    var teamTab = "people"
+    /// Where an opened task should scroll and flash, by task key or id: a comment ("c-<id>"), an
+    /// activity entry ("a-<id>"), Assignees ("tf-assignees") or Due date ("tf-due"). Read once.
+    var taskFocus: [String: String] = [:]
     var showQuickAdd = false
     var quickAddDraft: String?
     /// Board to preselect in quick add (opened from a board screen).
@@ -37,13 +43,16 @@ final class Router {
         inboxPath = []
         searchPath = []
         teamPath = []
+        activityPath = []
     }
 
     /// App paths: /b/<board>/t/<task> → task screen; /b/<board> → board; settings, members and the
     /// rest → their native screens.
     func openWebPath(_ path: String) {
-        let parts = path.split(separator: "/").map(String.init)
-        if parts.count >= 4, parts[0] == "b", parts[2] == "t" { openTask(parts[3]); return }
+        // A shared comment link: /b/<board>/t/<task>#c-<comment> opens at that comment.
+        let hash = path.split(separator: "#", maxSplits: 1).dropFirst().first.map(String.init)
+        let parts = (path.split(separator: "#").first.map(String.init) ?? path).split(separator: "/").map(String.init)
+        if parts.count >= 4, parts[0] == "b", parts[2] == "t" { openTask(parts[3], focus: hash); return }
         if parts.count >= 2, parts[0] == "b" { openBoard(parts[1]); return }
         if parts.first != "new" { showQuickAdd = false }
         switch parts.first {
@@ -51,9 +60,12 @@ final class Router {
         case "my": openMyTasks()
         case "search": section = .search
         case "reports": section = .reports
+        case "activity": go(.activity)
         case "team":
             section = .team
-            teamPath = parts.count >= 2 ? [.person(parts[1])] : []
+            let tabs = ["today", "boards", "insights"]
+            if parts.count >= 2, tabs.contains(parts[1]) { teamTab = parts[1]; teamPath = [] }
+            else { teamPath = parts.count >= 2 ? [.person(parts[1])] : [] }
         case "boards": section = .boards; boardsPath = []
         case "members": section = .members
         case "new": showQuickAdd = true
@@ -66,14 +78,16 @@ final class Router {
         }
     }
 
-    func openTask(_ key: String) {
+    func openTask(_ key: String, focus: String? = nil) {
         showQuickAdd = false
+        if let focus, !focus.isEmpty { taskFocus[key] = focus }
         switch section {
         case .home, .myTasks: homePath.append(.task(key))
         case .boards, .board: boardsPath.append(.task(key))
         case .inbox: inboxPath.append(.task(key))
         case .search: searchPath.append(.task(key))
         case .team: teamPath.append(.task(key))
+        case .activity: activityPath.append(.task(key))
         case .settings, .reports, .analytics, .members:
             section = .home
             homePath = [.task(key)]
@@ -88,6 +102,7 @@ final class Router {
         case .inbox: inboxPath = []
         case .search: searchPath = []
         case .team: teamPath = []
+        case .activity: activityPath = []
         default: break
         }
         section = to

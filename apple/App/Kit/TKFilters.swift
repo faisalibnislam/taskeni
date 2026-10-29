@@ -1,0 +1,129 @@
+import SwiftUI
+
+/// DS.Tabs: underlined tabs with an optional count, scrolling sideways when they don't fit.
+struct TKTabs<Value: Hashable>: View {
+    struct Item {
+        let value: Value
+        let label: String
+        var count: Int? = nil
+    }
+    let items: [Item]
+    @Binding var selection: Value
+    @Namespace private var line
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 2) {
+                ForEach(items.indices, id: \.self) { i in
+                    let it = items[i]
+                    let on = it.value == selection
+                    Button {
+                        guard !on else { return }
+                        Haptics.select()
+                        tkWithAnimation(TK.Motion.fast) { selection = it.value }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(it.label).font(TK.Font.of(14, .medium, .subheadline)).lineLimit(1)
+                            if let n = it.count, n > 0 {
+                                Text("\(n)")
+                                    .font(TK.Font.of(10.5, .medium, .caption2).monospacedDigit())
+                                    .foregroundStyle(on ? TK.ink : TK.ink3)
+                                    .padding(.horizontal, 5)
+                                    .frame(minWidth: 18, minHeight: 16)
+                                    .background(on ? TK.accentSubtle : TK.muted, in: RoundedRectangle(cornerRadius: TK.R.sm, style: .continuous))
+                            }
+                        }
+                        .foregroundStyle(on ? TK.ink : TK.ink3)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 4)
+                        .padding(.bottom, 11)
+                        .overlay(alignment: .bottom) {
+                            if on {
+                                RoundedRectangle(cornerRadius: 1).fill(TK.accent).frame(height: 2).padding(.horizontal, 4)
+                                    .matchedGeometryEffect(id: "line", in: line)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(it.label + ((it.count ?? 0) > 0 ? ", \(it.count!)" : ""))
+                    .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1).allowsHitTesting(false) }
+    }
+}
+
+/// A filter pill (the Inbox's kinds, the Activities kinds): pressed is ink with white text.
+struct TKChip: View {
+    let label: String
+    var icon: String? = nil
+    var count: Int? = nil
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.select()
+            action()
+        } label: {
+            HStack(spacing: 6) {
+                if let icon { TKIcon(icon, size: 13) }
+                Text(label).lineLimit(1)
+                if let count { Text("\(count)").monospacedDigit().opacity(0.75) }
+            }
+            .font(TK.Font.labelSm)
+            .foregroundStyle(on ? TK.onAccent : TK.ink)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 30)
+            .background(on ? TK.accent : TK.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(on ? TK.accent : TK.border))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(TKPressStyle())
+        .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
+/// A small switch with its label (DS.Switch size sm).
+struct TKSwitch: View {
+    let label: String
+    @Binding var on: Bool
+
+    var body: some View {
+        Button {
+            Haptics.select()
+            tkWithAnimation(TK.Motion.fast) { on.toggle() }
+        } label: {
+            HStack(spacing: 8) {
+                Capsule()
+                    .fill(on ? TK.accent : TK.stateNeutral)
+                    .frame(width: 30, height: 18)
+                    .overlay(alignment: on ? .trailing : .leading) {
+                        Circle().fill(TK.surface).frame(width: 14, height: 14).padding(2).tkShadow(.xs)
+                    }
+                Text(label).font(TK.Font.label).foregroundStyle(TK.ink)
+            }
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(on ? "On" : "Off")
+        .accessibilityAddTraits(.isToggle)
+    }
+}
+
+/// A board's coloured tile from a hex and icon (the web's BoardIcon), when only those are known.
+struct TKBoardTile: View {
+    let id: String
+    let icon: String?
+    let colorHex: String?
+    var size: CGFloat = 28
+
+    var body: some View {
+        BoardTile(id: id, icon: icon ?? "columns-3", colorHex: colorHex, size: size)
+    }
+}

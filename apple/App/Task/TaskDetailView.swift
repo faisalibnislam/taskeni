@@ -48,6 +48,10 @@ struct TaskDetailView: View {
     }
     @State private var sharing = false
     @State private var showHistory = false
+    /// What this task was opened for ("c-<comment>", "a-<activity>", "tf-assignees", "tf-due"): scrolled
+    /// to once drawn, washed pale amber and fading over about 2s (the web's tk-target).
+    @State private var flashId: String?
+    @State private var flashOn = false
 
 
     var body: some View {
@@ -174,6 +178,7 @@ struct TaskDetailView: View {
     // MARK: content
 
     private func content(_ d: TaskDetail) -> some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -218,11 +223,39 @@ struct TaskDetailView: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await load() }
         .safeAreaInset(edge: .bottom, spacing: 0) { composer(d) }
+        .task(id: d.id) { await focus(d, proxy) }
+        }
+    }
+
+    /// Scrolls to what the task was opened for and flashes it; read once from the router.
+    private func focus(_ d: TaskDetail, _ proxy: ScrollViewProxy) async {
+        guard let f = router.taskFocus[key] ?? router.taskFocus[d.id] ?? router.taskFocus[d.key] else { return }
+        router.taskFocus[key] = nil
+        router.taskFocus[d.id] = nil
+        router.taskFocus[d.key] = nil
+        if f.hasPrefix("a-") { showHistory = true }
+        try? await Task.sleep(for: .milliseconds(350))
+        tkWithAnimation(TK.Motion.normal) { proxy.scrollTo(f, anchor: .center) }
+        flashId = f
+        flashOn = true
+        try? await Task.sleep(for: .milliseconds(250))
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 2)) { flashOn = false }
+        try? await Task.sleep(for: .milliseconds(2100))
+        if flashId == f { flashId = nil }
+    }
+
+    /// The pale amber wash on the focused part (see `focus`).
+    private func flashed(_ id: String) -> some View {
+        RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous)
+            .fill(TK.flash)
+            .padding(-6)
+            .opacity(flashId == id && flashOn ? 1 : 0)
+            .allowsHitTesting(false)
     }
 
     private var divider: some View { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
 
-    /// "Board › List": the board opens it; the list moves the task.
+    /// "Board › List": both open the board (the web's breadcrumb links); moving lives in the List row.
     private func breadcrumb(_ d: TaskDetail) -> some View {
         HStack(spacing: 6) {
             Button { router.openBoard(d.boardId) } label: {
@@ -230,17 +263,15 @@ struct TaskDetailView: View {
                     if let b = state.home?.boards.first(where: { $0.id == d.boardId }) {
                         BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 16)
                     }
-                    Text(d.board).lineLimit(1)
+                    Text(d.board).lineLimit(1).underline(true, color: TK.ink3.opacity(0.35))
                 }
             }
+            .accessibilityLabel("Open \(d.board)")
             TKIcon("chevron-right", size: 12).foregroundStyle(TK.ink3)
-            Button { sheet = .list } label: {
-                HStack(spacing: 3) {
-                    Text(d.list.isEmpty ? "List" : d.list).lineLimit(1)
-                    if d.canEdit { TKIcon("chevron-down", size: 12) }
-                }
+            Button { router.openBoard(d.boardId) } label: {
+                Text(d.list.isEmpty ? "List" : d.list).lineLimit(1).underline(true, color: TK.ink3.opacity(0.35))
             }
-            .disabled(!d.canEdit || board == nil)
+            .accessibilityLabel("\(d.list), open \(d.board)")
             Spacer(minLength: 0)
             Text(d.key).monospacedDigit()
         }
@@ -444,6 +475,8 @@ struct TaskDetailView: View {
                     }
                 }
             }
+            .background(flashed("tf-assignees"))
+            .id("tf-assignees")
             propertyRow("Priority", icon: "flag", action: { sheet = .priority }) {
                 if d.priority == "none" { placeholder("No priority") } else {
                     HStack(spacing: 6) {
@@ -463,6 +496,8 @@ struct TaskDetailView: View {
             propertyRow("Due date", icon: "calendar-days", action: { sheet = .due }) {
                 if let due = d.dueDate { DueChip(due: due, time: d.dueTime, today: state.today, done: d.done) } else { placeholder("Add a date") }
             }
+            .background(flashed("tf-due"))
+            .id("tf-due")
             propertyRow("List", icon: "columns-3", action: board == nil ? nil : { sheet = .list }) {
                 Text(d.list.isEmpty ? "—" : d.list).lineLimit(1)
             }
@@ -762,6 +797,8 @@ struct TaskDetailView: View {
                         MarkdownText(c.body)
                     }
                 }
+                .background(flashed("c-" + c.id))
+                .id("c-" + c.id)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -791,6 +828,8 @@ struct TaskDetailView: View {
                             Spacer()
                             Text(a.date, format: .relative(presentation: .named)).font(TK.Font.meta).foregroundStyle(TK.ink3)
                         }
+                        .background(flashed("a-" + (a.id ?? "")))
+                        .id("a-" + (a.id ?? "\(a.at)"))
                     }
                 }
             }

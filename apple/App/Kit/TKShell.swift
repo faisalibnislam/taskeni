@@ -51,7 +51,7 @@ struct TKNavItem: Identifiable {
     var badge = false
 }
 
-/// DS.MobileNav: a translucent floating pill; the active item is a dark rounded square. A separate
+/// DS.MobileNav: a white floating pill; the active item is a dark rounded square. A separate
 /// ink "Add a task" button sits beside it (the app's quick add, which the web keeps in its top bar).
 struct TKMobileNav: View {
     let items: [TKNavItem]
@@ -88,8 +88,8 @@ struct TKMobileNav: View {
                 }
             }
             .padding(6)
-            .background(TK.translucent, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+            // Solid white like the web's MobileNav now: no blur anywhere.
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.surface.opacity(0.6)))
             .tkShadow(.navFloat)
             Button(action: add) {
@@ -119,8 +119,9 @@ struct TKMoreMenu: View {
                 .padding(.horizontal, 20).padding(.bottom, 8)
             VStack(spacing: 0) {
                 if account.canManage {
-                    TKMenuRow(icon: "users", title: "Team", detail: "How each person and board is doing") { go(.team) }
+                    TKMenuRow(icon: "users", title: "Team monitoring", detail: "How each person and board is doing") { go(.team) }
                 }
+                TKMenuRow(icon: "message-square", title: "Activities", detail: "Every update on the boards you can open") { go(.activity) }
                 TKMenuRow(icon: "search", title: "Search") { go(.search) }
                 TKMenuRow(icon: "keni-ai", title: "Ask Keni AI") {
                     dismiss()

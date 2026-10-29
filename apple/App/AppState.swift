@@ -8,7 +8,7 @@ import WidgetKit
 
 /// Where the app is: a top-level section, plus the task or board stacked on it.
 enum AppSection: Hashable {
-    case home, myTasks, boards, inbox, search, settings, reports, analytics, members, team
+    case home, myTasks, boards, inbox, search, settings, reports, analytics, members, team, activity
     case board(String)
 }
 
@@ -60,7 +60,7 @@ final class AppState {
     private(set) var homeError: String?
     private(set) var isLoadingHome = false
     private(set) var boards: [Board] = []
-    private(set) var inbox: NotificationsResponse?
+    var inbox: NotificationsResponse?
     private(set) var inboxError: String?
     private(set) var boardDetails: [String: BoardDetail] = [:]
     private(set) var people: [Person] = []
@@ -262,7 +262,7 @@ final class AppState {
         #endif
         guard let api = session.api() else { return }
         do {
-            inbox = try await api.notifications(limit: 100)
+            inbox = try await api.notifications(limit: 400)
             inboxError = nil
             saveCache()
         } catch {
@@ -365,13 +365,127 @@ final class AppState {
     }
 
     func markRead(_ ids: [String]? = nil, all: Bool = false, read: Bool = true) {
+        setInboxFlag(.read, ids: ids, all: all, value: read)
+    }
+
+    enum InboxFlag { case read, archived, bookmarked }
+
+    /// Read, archived or bookmarked on my Inbox rows, shown at once and saved to the server.
+    /// Archiving marks read too. The unread count is what the Inbox shows: unread and not archived.
+    func setInboxFlag(_ flag: InboxFlag, ids: [String]? = nil, all: Bool = false, value: Bool) {
         guard var box = inbox else { return }
-        for i in box.items.indices where all || (ids ?? []).contains(box.items[i].id) { box.items[i].read = read }
-        box.unread = box.items.filter { !$0.read }.count
+        let want = Set(ids ?? [])
+        for i in box.items.indices where all || want.contains(box.items[i].id) {
+            switch flag {
+            case .read: box.items[i].read = value
+            case .archived:
+                box.items[i].archived = value
+                if value { box.items[i].read = true }
+            case .bookmarked: box.items[i].bookmarked = value
+            }
+        }
+        box.unread = box.items.filter { !$0.read && !$0.isArchived }.count
         inbox = box
+        let unread = box.unread
         Task {
-            _ = try? await session.api()?.markRead(ids: ids, all: all, read: read)
-            await AppBadge.set(box.unread)
+            if let api = session.api() {
+                switch flag {
+                case .read: _ = try? await api.markRead(ids: ids, all: all, read: value)
+                case .archived: _ = try? await api.setInboxFlag("archive", ids: ids, all: all, value: value)
+                case .bookmarked: _ = try? await api.setInboxFlag("bookmark", ids: ids, all: all, value: value)
+                }
+            }
+            await AppBadge.set(unread)
+        }
+    }
+
+    /// Several rows' flags back as they were (Undo after Archive all, Mark all read).
+    func restoreInbox(_ rows: [NotificationItem]) {
+        guard var box = inbox else { return }
+        let by = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for i in box.items.indices { if let r = by[box.items[i].id] { box.items[i].read = r.read; box.items[i].archived = r.archived; box.items[i].bookmarked = r.bookmarked } }
+        box.unread = box.items.filter { !$0.read && !$0.isArchived }.count
+        inbox = box
+        let groups: [(InboxFlag, Bool)] = [(.read, true), (.read, false), (.archived, true), (.archived, false)]
+        Task {
+            guard let api = session.api() else { return }
+            for (flag, value) in groups {
+                let ids = rows.filter { flag == .read ? $0.read == value : $0.isArchived == value }.map(\.id)
+                guard !ids.isEmpty else { continue }
+                if flag == .read { _ = try? await api.markRead(ids: ids, read: value) } else { _ = try? await api.setInboxFlag("archive", ids: ids, value: value) }
+            }
+            await AppBadge.set(inbox?.unread ?? 0)
+        }
+    }
+
+    /// Like or unlike the comment an Inbox row is about (the thumbs-up, reaction "like").
+    func likeComment(_ commentId: String, liked: Bool) {
+        guard var box = inbox else { return }
+        for i in box.items.indices where box.items[i].comment?.id == commentId {
+            let n = box.items[i].comment?.likes ?? 0
+            box.items[i].comment?.liked = liked
+            box.items[i].comment?.likes = max(0, n + (liked ? 1 : -1))
+        }
+        inbox = box
+        Haptics.tap()
+        Task {
+            do { _ = try await session.requireAPI().likeComment(commentId, liked: liked) } catch {
+                toast = ToastMessage(text: "Couldn't save the like. \(message(for: error))", isError: true)
+                await refreshInbox()
+            }
+        }
+    }
+
+    /// Remind me: at `at`, a reminder notification for the task brings it back to the top. nil cancels.
+    func setReminder(task: String, at: Date?) {
+        Task {
+            do {
+                let api = try session.requireAPI()
+                if let at {
+                    let r = try await api.setReminder(task: task, at: at)
+                    inbox?.reminders = (inbox?.reminders ?? []).filter { $0.taskId != task } + [r]
+                    Haptics.success()
+                    toast = ToastMessage(text: "Reminder set for \(at.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())). You'll get a notification then.")
+                } else if let old = inbox?.reminders?.first(where: { $0.taskId == task }) {
+                    inbox?.reminders = inbox?.reminders?.filter { $0.id != old.id }
+                    _ = try await api.clearReminder(old.id)
+                    toast = ToastMessage(text: "Reminder cancelled")
+                }
+            } catch {
+                Haptics.warning()
+                toast = ToastMessage(text: "Couldn't set the reminder. \(message(for: error))", isError: true)
+            }
+        }
+    }
+
+    /// Mark done from an Inbox card (a task assigned to me).
+    func markDone(taskKey key: String, taskId: String) {
+        func patch(_ done: Bool) {
+            guard var box = inbox else { return }
+            for i in box.items.indices where box.items[i].task?.id == taskId { box.items[i].task?.done = done }
+            inbox = box
+        }
+        patch(true)
+        Haptics.success()
+        perform(failure: "Couldn't complete \(key)", success: "Completed \(key)", undo: { [weak self] in
+            patch(false)
+            Task { _ = try? await self?.session.api()?.setDone(key, false); await self?.refreshHome() }
+        }, rollback: { patch(false) }, work: { api in _ = try await api.setDone(key, true) })
+    }
+
+    /// A reply from an Inbox card: a comment on the task (@First names mention people), then the card reads.
+    func reply(task key: String, body: String, rows: [String]) async -> Bool {
+        do {
+            _ = try await session.requireAPI().addComment(key, body: body)
+            setInboxFlag(.read, ids: rows, value: true)
+            Haptics.success()
+            toast = ToastMessage(text: "Reply posted")
+            await refreshInbox()
+            return true
+        } catch {
+            Haptics.warning()
+            toast = ToastMessage(text: "Couldn't post the reply. \(message(for: error))", isError: true)
+            return false
         }
     }
 

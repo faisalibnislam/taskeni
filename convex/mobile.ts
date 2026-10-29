@@ -263,7 +263,7 @@ export const taskDetail = internalQuery({
     const t = await findTask(ctx, s, a.task);
     const board = s.boards.get(t.boardId)!;
     const comments = (await ctx.db.query("comments").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(1000)).slice(-60);
-    const activity = (await ctx.db.query("activity").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(1000)).slice(-25);
+    const activity = (await ctx.db.query("activity").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(1000)).slice(-60);
     const logs = Array.isArray(t.timeLogs) ? (t.timeLogs as { id?: string; userId?: string; minutes?: number; at?: number }[]) : [];
     const people = await peopleById(ctx, [...t.assigneeIds, ...comments.map((c) => c.authorId), ...activity.map((x) => x.userId), ...logs.map((l) => l.userId ?? ""), t.createdBy ?? ""].filter(Boolean));
     const siblings = await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", t.boardId)).take(4000);
@@ -293,7 +293,7 @@ export const taskDetail = internalQuery({
         .sort((x, y) => y.at - x.at),
       files,
       comments: comments.map((c) => ({ id: c.cid, author: people.get(c.authorId) ?? { id: c.authorId, name: "Someone", color: "gray", avatar: null }, body: c.body, at: c.createdAt, edited: !!c.editedAt, mine: c.authorId === a.userId })),
-      activity: activity.reverse().map((x) => ({ who: people.get(x.userId)?.name ?? "Someone", text: x.text, at: x.at })),
+      activity: activity.reverse().map((x) => ({ id: x.cid, who: people.get(x.userId)?.name ?? "Someone", text: x.text, at: x.at })),
       can_edit: s.role !== "guest" || board.memberIds.includes(a.userId),
     };
   },
