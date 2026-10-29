@@ -16,10 +16,10 @@ struct BoardLookPicker: View {
                             .frame(width: 36, height: 36)
                             .overlay {
                                 if color == c.key {
-                                    Image(systemName: "checkmark").font(.geist(.footnote).weight(.bold)).foregroundStyle(Theme.inkFixed)
+                                    TKIcon("check", size: 15, weight: 2).foregroundStyle(TK.inkFixed)
                                 }
                             }
-                            .overlay(Circle().strokeBorder(Theme.ink.opacity(color == c.key ? 0.6 : 0), lineWidth: 2).padding(-3))
+                            .overlay(Circle().strokeBorder(TK.ink.opacity(color == c.key ? 0.7 : 0), lineWidth: 2).padding(-3))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(c.key.capitalized)
@@ -32,12 +32,11 @@ struct BoardLookPicker: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
                 ForEach(BoardAdmin.icons, id: \.self) { name in
                     Button { icon = name } label: {
-                        Image(systemName: BoardStyle.symbol(name))
-                            .font(.geist(.body))
-                            .foregroundStyle(icon == name ? Theme.inkFixed : Theme.ink2)
+                        TKIcon(name, size: 19, weight: 1.6)
+                            .foregroundStyle(icon == name ? TK.inkFixed : TK.ink2)
                             .frame(width: 42, height: 42)
-                            .background(icon == name ? BoardTile.color(BoardStyle.hex(nil, key: color, id: ""), id: "") : Theme.muted,
-                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(icon == name ? BoardTile.color(BoardStyle.hex(nil, key: color, id: ""), id: "") : TK.muted,
+                                        in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(name.replacingOccurrences(of: "-", with: " "))
@@ -69,7 +68,7 @@ struct NewBoardSheet: View {
                     HStack(spacing: 12) {
                         BoardTile(id: "", icon: icon, colorHex: BoardStyle.hex(nil, key: color, id: ""), size: 44)
                         TextField("Board name", text: $name)
-                            .font(.geist(.title3))
+                            .font(TK.Font.h3)
                             .focused($focused)
                             .submitLabel(.done)
                     }
@@ -92,10 +91,10 @@ struct NewBoardSheet: View {
                 BoardLookPicker(color: $color, icon: $icon)
             }
             .settingsPage("New board")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if working { ProgressView() } else {
+            .settingsActions {
+                SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+                SettingsAction(.confirmationAction) {
+                    if working { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Create") { create() }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                 }
@@ -129,7 +128,8 @@ private struct TemplatePicker: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        List {
+        Form {
+          Section {
             ForEach(BoardAdmin.templates) { t in
                 Button {
                     selection = t.id
@@ -138,19 +138,19 @@ private struct TemplatePicker: View {
                     HStack(spacing: 12) {
                         BoardTile(id: t.id, icon: t.icon, colorHex: nil, size: 32)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(t.name).foregroundStyle(Theme.ink)
-                            Text(t.lists.joined(separator: " · ")).font(.geist(.footnote)).foregroundStyle(Theme.ink3).lineLimit(2)
+                            Text(t.name).foregroundStyle(TK.ink)
+                            Text(t.lists.joined(separator: " · ")).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(2)
                         }
                         Spacer()
-                        if selection == t.id { Image(systemName: "checkmark").foregroundStyle(Theme.ink).accessibilityLabel("Selected") }
+                        if selection == t.id { TKIcon("check", size: 15).foregroundStyle(TK.ink).accessibilityLabel("Selected") }
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(t.detail)
             }
+          }
         }
-        .groupedList()
         .settingsPage("Start from")
     }
 }
@@ -187,7 +187,7 @@ struct BoardSettingsView: View {
                 Section {
                     HStack(spacing: 12) {
                         BoardTile(id: b.id, icon: icon, colorHex: BoardStyle.hex(nil, key: color, id: b.id), size: 44)
-                        TextField("Board name", text: $name).font(.geist(.title3))
+                        TextField("Board name", text: $name).font(TK.Font.h3)
                     }
                     TextField("What this board is for", text: $detail, axis: .vertical).lineLimit(2...5)
                 }
@@ -210,7 +210,7 @@ struct BoardSettingsView: View {
                         }
                     }
                     Toggle("Starred", isOn: Binding(get: { admin.starred.contains(boardId) }, set: { on in run { try await admin.setStarred(boardId, on) } }))
-                        .tint(Theme.success)
+                        .tint(TK.success)
                 } footer: {
                     Text(visibility == "private" ? "Only the people added (and workspace owners and admins) can see this board." : "Everyone in the workspace can see and work on this board.")
                 }
@@ -234,44 +234,41 @@ struct BoardSettingsView: View {
                 BoardLookPicker(color: $color, icon: $icon)
                 Section {
                     // Each confirmation is attached to its own button, so on iPad the popover points at it.
-                    Button("Archive board") { confirmArchive = true }
-                        .confirmationDialog("Archive \(board?.name ?? "this board")?", isPresented: $confirmArchive, titleVisibility: .visible) {
-                            Button("Archive board") {
-                                run {
-                                    try await admin.setArchived(boardId, true)
-                                    AppState.shared.toast = ToastMessage(text: "Board archived", undoTitle: "Undo", undo: { Task { try? await BoardAdmin.shared.setArchived(boardId, false) } })
-                                    leaveBoard()
-                                }
+                    Button { confirmArchive = true } label: { TKLabel("Archive board", icon: "inbox").foregroundStyle(TK.ink) }
+                        .buttonStyle(.plain)
+                        .tkConfirm(isPresented: $confirmArchive, title: "Archive \(board?.name ?? "this board")?",
+                                   message: "Its tasks stay, and you can restore it from Boards any time.", confirmTitle: "Archive board") {
+                            run {
+                                try await admin.setArchived(boardId, true)
+                                AppState.shared.toast = ToastMessage(text: "Board archived", undoTitle: "Undo", undo: { Task { try? await BoardAdmin.shared.setArchived(boardId, false) } })
+                                leaveBoard()
                             }
-                        } message: {
-                            Text("Its tasks stay, and you can restore it from Boards any time.")
                         }
                     if admin.canDelete(b) {
-                        Button("Delete board…", role: .destructive) { confirmDelete = true }
-                            .confirmationDialog("Delete \(board?.name ?? "this board")?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                                Button("Delete board", role: .destructive) {
-                                    run {
-                                        try await admin.delete(boardId)
-                                        AppState.shared.toast = ToastMessage(text: "Board deleted")
-                                        leaveBoard()
-                                    }
+                        Button { confirmDelete = true } label: { TKLabel("Delete board…", icon: "trash").foregroundStyle(TK.danger) }
+                            .buttonStyle(.plain)
+                            .tkConfirm(isPresented: $confirmDelete, title: "Delete \(board?.name ?? "this board")?",
+                                       message: "Every list, task, comment and file on it is removed for everyone. This can't be undone.",
+                                       confirmTitle: "Delete board", destructive: true) {
+                                run {
+                                    try await admin.delete(boardId)
+                                    AppState.shared.toast = ToastMessage(text: "Board deleted")
+                                    leaveBoard()
                                 }
-                            } message: {
-                                Text("Every list, task, comment and file on it is removed for everyone. This can't be undone.")
                             }
                     }
                 } footer: {
                     Text("Archived boards leave the sidebar and Home; you can restore them from Boards. Deleting removes every task on it for everyone.")
                 }
             } else {
-                Section { ProgressView().frame(maxWidth: .infinity) }
+                Section { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
             }
         }
         .settingsPage("Board settings")
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) {
-                if saving { ProgressView() } else {
+        .settingsActions {
+            SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+            SettingsAction(.confirmationAction) {
+                if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
                     Button("Save") {
                         run {
                             var f: [String: JSONValue] = ["name": .string(name.trimmingCharacters(in: .whitespacesAndNewlines)), "description": .string(detail), "color": .string(color), "icon": .string(icon)]
@@ -328,56 +325,65 @@ struct BoardListsView: View {
     @State private var newName = ""
     @State private var error: String?
 
+    private func move(_ lists: [BoardAdmin.List], _ i: Int, _ by: Int) {
+        var ids = lists.map(\.id)
+        let to = i + by
+        guard ids.indices.contains(to) else { return }
+        ids.swapAt(i, to)
+        Haptics.select()
+        run { try await admin.reorderLists(boardId, ids) }
+    }
+
     var body: some View {
         let lists = admin.lists(of: boardId)
         let board = admin.board(boardId)
-        List {
+        Form {
             Section {
-                ForEach(lists) { l in
+                ForEach(Array(lists.enumerated()), id: \.element.id) { i, l in
+                    HStack(spacing: 4) {
+                    VStack(spacing: 0) {
+                        TKIconButton(icon: "chevron-up", label: "Move \(l.name) up", variant: .subtle, size: .sm) { move(lists, i, -1) }
+                            .frame(minWidth: 28, minHeight: 22).disabled(i == 0)
+                        TKIconButton(icon: "chevron-down", label: "Move \(l.name) down", variant: .subtle, size: .sm) { move(lists, i, 1) }
+                            .frame(minWidth: 28, minHeight: 22).disabled(i == lists.count - 1)
+                    }
                     Button { editing = l } label: {
                         HStack {
-                            Text(l.name).foregroundStyle(Theme.ink)
+                            Text(l.name).foregroundStyle(TK.ink)
                             if board?.completionListId == l.id {
-                                Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.success).accessibilityLabel("Completes tasks")
+                                TKIcon("circle-check", size: 15).foregroundStyle(TK.success).accessibilityLabel("Completes tasks")
                             }
                             Spacer()
-                            if let w = l.wipLimit { Text("Limit \(Int(w))").font(.geist(.footnote)).foregroundStyle(Theme.ink3) }
-                            Image(systemName: "chevron.right").font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+                            if let w = l.wipLimit { Text("Limit \(Int(w))").font(TK.Font.meta).foregroundStyle(TK.ink3) }
+                            TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true)
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    }
                 }
-                .onMove { from, to in
-                    var ids = lists.map(\.id)
-                    ids.move(fromOffsets: from, toOffset: to)
-                    run { try await admin.reorderLists(boardId, ids) }
-                }
-                Button { newName = ""; adding = true } label: { Label("Add list", systemImage: "plus") }
+                Button { newName = ""; adding = true } label: { TKLabel("Add list", icon: "plus").foregroundStyle(TK.ink) }
+                    .buttonStyle(.plain)
             } footer: {
-                Text("Drag to reorder. Tasks moved to the list with the seal are marked complete.")
+                Text("Use the arrows to reorder. Tasks moved to the list with the tick are marked complete.")
             }
             let archived = admin.archivedLists(of: boardId)
             if !archived.isEmpty {
                 Section("Archived") {
                     ForEach(archived) { l in
                         HStack {
-                            Text(l.name).foregroundStyle(Theme.ink3)
+                            Text(l.name).foregroundStyle(TK.ink3)
                             Spacer()
-                            Button("Restore") { run { try await admin.updateList(l, ["archived": false]) } }
+                            TKButton("Restore", variant: .secondary, size: .sm) { run { try await admin.updateList(l, ["archived": false]) } }
                         }
                     }
                 }
             }
         }
-        .groupedList()
-        .alwaysEditing()
         .settingsPage("Lists")
-        .sheet(item: $editing) { ListEditSheet(list: $0) }
-        .alert("New list", isPresented: $adding) {
-            TextField("List name", text: $newName)
-            Button("Cancel", role: .cancel) {}
-            Button("Add") { run { try await admin.addList(boardId, name: newName) } }
+        .tkPageCover(item: $editing) { ListEditSheet(list: $0) }
+        .tkSheet(isPresented: $adding, title: "New list") {
+            TKNameForm(placeholder: "List name", action: "Add list", text: $newName) { run { try await admin.addList(boardId, name: newName) } }
         }
         .errorAlert($error)
     }
@@ -405,13 +411,13 @@ private struct ListEditSheet: View {
             Form {
                 Section { TextField("List name", text: $name) }
                 Section {
-                    Toggle("Limit open tasks", isOn: $limitOn).tint(Theme.success)
-                    if limitOn { Stepper("At most \(limit)", value: $limit, in: 1...99) }
+                    Toggle("Limit open tasks", isOn: $limitOn)
+                    if limitOn { TKStepper("At most \(limit)", value: $limit, in: 1...99) }
                 } footer: {
                     Text("The count turns red when the list holds more than this. Nothing is blocked.")
                 }
                 Section {
-                    Toggle("Moving a task here completes it", isOn: $completes).tint(Theme.success)
+                    Toggle("Moving a task here completes it", isOn: $completes)
                 }
                 Section {
                     Button("Archive list", role: .destructive) {
@@ -422,10 +428,10 @@ private struct ListEditSheet: View {
                 }
             }
             .settingsPage(list.name)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if working { ProgressView() } else {
+            .settingsActions {
+                SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+                SettingsAction(.confirmationAction) {
+                    if working { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Save") {
                             save(["name": .string(name.trimmingCharacters(in: .whitespacesAndNewlines)), "wipLimit": limitOn ? .number(Double(limit)) : .null])
                         }
@@ -468,35 +474,32 @@ struct BoardLabelsView: View {
 
     var body: some View {
         let labels = admin.board(boardId)?.labels ?? []
-        List {
+        Form {
             Section {
                 ForEach(labels) { l in
                     Button { editing = l } label: {
                         HStack {
                             LabelChip(name: l.name, tone: l.tone)
                             Spacer()
-                            Image(systemName: "chevron.right").font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+                            TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true)
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .swipeActions {
-                        Button("Delete", role: .destructive) {
-                            run { try await admin.setLabels(boardId, labels.filter { $0.id != l.id }) }
-                        }
-                        .tint(Theme.destructiveFill)
-                    }
+                    .tkSwipe(trailing: [TKSwipeAction(title: "Delete", icon: "trash", fill: TK.stateDanger, ink: TK.inkFixed) {
+                        run { try await admin.setLabels(boardId, labels.filter { $0.id != l.id }) }
+                    }])
                 }
                 Button {
                     editing = BoardAdmin.Label(id: AccountStore.uid("lb"), name: "", tone: "blue")
-                } label: { Label("Add label", systemImage: "plus") }
+                } label: { TKLabel("Add label", icon: "plus").foregroundStyle(TK.ink) }
+                .buttonStyle(.plain)
             } footer: {
                 Text("Swipe a label to delete it. Tasks lose it too.")
             }
         }
-        .groupedList()
         .settingsPage("Labels")
-        .sheet(item: $editing) { label in
+        .tkPageCover(item: $editing) { label in
             LabelEditSheet(label: label) { saved in
                 var next = labels
                 if let i = next.firstIndex(where: { $0.id == saved.id }) { next[i] = saved } else { next.append(saved) }
@@ -534,7 +537,7 @@ private struct LabelEditSheet: View {
                             HStack {
                                 LabelChip(name: name.isEmpty ? t.name : name, tone: t.key)
                                 Spacer()
-                                if tone == t.key { Image(systemName: "checkmark").foregroundStyle(Theme.ink).accessibilityLabel("Selected") }
+                                if tone == t.key { TKIcon("check", size: 15).foregroundStyle(TK.ink).accessibilityLabel("Selected") }
                             }
                             .contentShape(Rectangle())
                         }
@@ -544,10 +547,10 @@ private struct LabelEditSheet: View {
                 }
             }
             .settingsPage(label.name.isEmpty ? "New label" : "Edit label")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if working { ProgressView() } else {
+            .settingsActions {
+                SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+                SettingsAction(.confirmationAction) {
+                    if working { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Save") {
                             working = true
                             Task {
@@ -580,7 +583,7 @@ struct BoardPeopleView: View {
 
     var body: some View {
         let ids = Set(admin.board(boardId)?.memberIds ?? [])
-        List {
+        Form {
             Section {
                 ForEach(account.members) { p in
                     Button {
@@ -593,9 +596,9 @@ struct BoardPeopleView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Avatar(name: p.name, color: p.color ?? "gray", image: p.avatar, size: 32)
-                            Text(p.name).foregroundStyle(Theme.ink)
+                            Text(p.name).foregroundStyle(TK.ink)
                             Spacer()
-                            if ids.contains(p.id) { Image(systemName: "checkmark").foregroundStyle(Theme.ink).accessibilityLabel("On this board") }
+                            if ids.contains(p.id) { TKIcon("check", size: 15).foregroundStyle(TK.ink).accessibilityLabel("On this board") }
                         }
                         .contentShape(Rectangle())
                     }
@@ -605,7 +608,6 @@ struct BoardPeopleView: View {
                 Text("Tap to add or remove someone. Workspace owners and admins can always see the board.")
             }
         }
-        .groupedList()
         .settingsPage("People")
         .errorAlert($error)
     }

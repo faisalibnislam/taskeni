@@ -123,6 +123,28 @@ extension View {
         })
     }
 
+    /// Free-form content on a panel: a bottom sheet on a phone, or (centered) a dialog card, as the
+    /// web shows New task on wide screens. The content draws its own title and close button.
+    @ViewBuilder
+    func tkPanel<Content: View>(isPresented: Binding<Bool>, centered: Bool, @ViewBuilder content: @escaping () -> Content) -> some View {
+        if centered {
+            modifier(TKCoverHost(isPresented: isPresented) { close in
+                TKStage(alignment: .center, close: close) { dismiss, _, _ in
+                    content()
+                        .environment(\.tkDismiss, TKDismissAction(dismiss))
+                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                        .tkShadow(.dialog)
+                        .frame(maxWidth: 560)
+                        .padding(24)
+                        .accessibilityAction(.escape, dismiss)
+                }
+            })
+        } else {
+            tkSheet(isPresented: isPresented, content: content)
+        }
+    }
+
     /// DS.Dialog with a single OK: errors and notices.
     func tkAlert(_ message: Binding<String?>, title: String = "Something went wrong") -> some View {
         let on = Binding(get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } })

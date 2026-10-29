@@ -18,23 +18,22 @@ struct AssistantView: View {
     @State private var renaming = false
     @State private var newTitle = ""
     @State private var confirmDelete = false
+    @State private var chats = false
     @FocusState private var composerFocused: Bool
 
     var body: some View {
         content
-            .background(Theme.background.ignoresSafeArea())
-            .inlineTitle()
-            .toolbar { toolbar }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .tkPage()
+            .safeAreaInset(edge: .top, spacing: 0) { header }
             .safeAreaInset(edge: .bottom, spacing: 0) { composer }
-            .alert("Rename chat", isPresented: $renaming) {
-                TextField("Chat name", text: $newTitle)
-                Button("Cancel", role: .cancel) {}
-                Button("Save") { Task { await store.rename(newTitle) } }
+            .tkSheet(isPresented: $renaming, title: "Rename chat") {
+                TKNameForm(placeholder: "Chat name", action: "Save", text: $newTitle) { Task { await store.rename(newTitle) } }
             }
-            .confirmationDialog("Delete “\(store.current?.title ?? "this chat")”?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete chat", role: .destructive) { Task { await store.deleteCurrent() } }
-            } message: {
-                Text("Its messages go too.")
+            .tkSheet(isPresented: $chats, title: "Chats") { chatList }
+            .tkConfirm(isPresented: $confirmDelete, title: "Delete “\(store.current?.title ?? "this chat")”?",
+                       message: "Its messages go too.", confirmTitle: "Delete chat", destructive: true) {
+                Task { await store.deleteCurrent() }
             }
             .task {
                 if let question, !question.isEmpty { store.draft = question }
@@ -43,60 +42,88 @@ struct AssistantView: View {
             }
     }
 
-    // MARK: toolbar
+    // MARK: header
 
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            Menu {
-                Button { Task { await store.open(nil) }; composerFocused = true } label: { Label("New chat", systemImage: "square.and.pencil") }
+    /// The web's assistant panel head: the mark and the chat's name (tap to switch chats), new chat,
+    /// and close.
+    private var header: some View {
+        HStack(spacing: 8) {
+            Button { chats = true } label: {
+                HStack(spacing: 8) {
+                    KeniMark(size: 26)
+                    Text(store.current?.title ?? "Keni AI")
+                        .font(TK.Font.of(15, .medium, .headline))
+                        .foregroundStyle(TK.ink)
+                        .lineLimit(1)
+                    TKIcon("chevron-down", size: 14).foregroundStyle(TK.ink3)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(store.status?.configured != true || store.busy)
+            .accessibilityLabel("\(store.current?.title ?? "New chat"), switch chats")
+            Spacer(minLength: 8)
+            TKIconButton(icon: "plus", label: "New chat", variant: .secondary, size: .md) {
+                Task { await store.open(nil) }
+                composerFocused = true
+            }
+            .disabled(store.threadId == nil || store.busy || store.status?.ready != true)
+            if close != nil || isSheet {
+                TKIconButton(icon: "x", label: "Close Keni AI", variant: .secondary, size: .md) {
+                    if let close { close() } else { dismiss() }
+                }
+            }
+        }
+        .padding(.horizontal, TK.pagePad)
+        .padding(.top, 6)
+        .padding(.bottom, 4)
+        .background(TK.page)
+        .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+    }
+
+    /// Recent chats, then rename and delete for the open one.
+    private var chatList: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                TKMenuRow(icon: "plus", title: "New chat") {
+                    chats = false
+                    Task { await store.open(nil) }
+                    composerFocused = true
+                }
                 if !store.threads.isEmpty {
-                    Section("Recent chats") {
-                        ForEach(store.threads) { t in
-                            Button { Task { await store.open(t.id) } } label: {
-                                if t.id == store.threadId { Label(t.title, systemImage: "checkmark") } else { Text(t.title) }
-                            }
+                    Text("Recent chats").font(TK.Font.label).foregroundStyle(TK.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 4)
+                    ForEach(store.threads) { t in
+                        TKMenuRow(icon: "message-square", title: t.title, checked: t.id == store.threadId) {
+                            chats = false
+                            Task { await store.open(t.id) }
                         }
-                        if store.threadsCursor != nil {
-                            Button { Task { await store.loadThreads(more: true) } } label: { Label("Show more chats", systemImage: "chevron.down") }
-                        }
+                    }
+                    if store.threadsCursor != nil {
+                        TKMenuRow(icon: "chevron-down", title: "Show more chats") { Task { await store.loadThreads(more: true) } }
                     }
                 }
                 if let current = store.current {
-                    Section {
-                        Button { newTitle = current.title; renaming = true } label: { Label("Rename this chat", systemImage: "pencil") }
-                        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete this chat", systemImage: "trash") }
+                    Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.vertical, 6)
+                    TKMenuRow(icon: "pencil", title: "Rename this chat") {
+                        chats = false
+                        newTitle = current.title
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { renaming = true }
+                    }
+                    TKMenuRow(icon: "trash", title: "Delete this chat", danger: true) {
+                        chats = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { confirmDelete = true }
                     }
                 }
-            } label: {
-                HStack(spacing: 4) {
-                    Text(store.current?.title ?? "Keni AI")
-                        .font(.geist(.headline))
-                        .foregroundStyle(Theme.ink)
-                        .lineLimit(1)
-                    Image(systemName: "chevron.down.circle.fill")
-                        .font(.geist(.footnote))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Theme.ink2)
-                }
-                .frame(maxWidth: 260)
             }
-            .plainMenu()
-            .disabled(store.status?.configured != true || store.busy)
-            .accessibilityLabel("\(store.current?.title ?? "New chat"), switch chats")
+            .padding(.horizontal, 8)
+            .padding(.bottom, 16)
         }
-        if let close {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(action: close) { Image(systemName: "xmark") }
-                    .accessibilityLabel("Close Keni AI")
-            }
-        } else if isSheet {
-            ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Button { Task { await store.open(nil) }; composerFocused = true } label: { Label("New chat", systemImage: "square.and.pencil") }
-                .disabled(store.threadId == nil || store.busy || store.status?.ready != true)
-        }
+        .scrollIndicators(.hidden)
+        .frame(maxHeight: 520)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: conversation
@@ -111,10 +138,10 @@ struct AssistantView: View {
             }
         } else if let e = store.statusError {
             notice(icon: "wifi.exclamationmark", title: "Couldn’t open Keni AI", message: e) {
-                Button("Try again") { Task { await store.start() } }.buttonStyle(.bordered)
+                TKButton("Try again", variant: .secondary) { Task { await store.start() } }
             }
         } else {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            TKSpinner(size: 20).foregroundStyle(TK.ink3).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -123,11 +150,8 @@ struct AssistantView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 22) {
                     if store.messagesCursor != nil {
-                        Button { Task { await store.loadMessages(earlier: true) } } label: {
-                            Label("Earlier messages", systemImage: "chevron.up").font(.geist(.subheadline).weight(.medium))
-                        }
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity)
+                        TKButton("Earlier messages", icon: "chevron-up", variant: .secondary, size: .sm) { Task { await store.loadMessages(earlier: true) } }
+                            .frame(maxWidth: .infinity)
                     }
                     if isEmpty { emptyState }
                     ForEach(store.messages) { m in
@@ -138,12 +162,12 @@ struct AssistantView: View {
                         ThinkingRow()
                     }
                     if let e = store.error {
-                        Label(e, systemImage: "exclamationmark.triangle.fill")
-                            .font(.geist(.subheadline))
-                            .foregroundStyle(Theme.ink)
+                        TKLabel(e, icon: "triangle-alert")
+                            .font(TK.Font.bodySm)
+                            .foregroundStyle(TK.ink)
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Tone.of("amber").bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .background(Tone.of("amber").bg, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -175,11 +199,11 @@ struct AssistantView: View {
         VStack(alignment: .leading, spacing: 14) {
             KeniMark(size: 48)
             Text("Hi, I’m Keni AI")
-                .font(.geist(.title2).weight(.semibold))
-                .foregroundStyle(Theme.ink)
+                .font(TK.Font.h2)
+                .foregroundStyle(TK.ink)
             Text("Ask about the work you can see, or describe a change to tasks, boards, lists, or rules. Nothing changes until you tap Apply.")
-                .font(.geist(.body))
-                .foregroundStyle(Theme.ink2)
+                .font(TK.Font.body)
+                .foregroundStyle(TK.ink2)
                 .fixedSize(horizontal: false, vertical: true)
             if store.status?.ready == true {
                 VStack(spacing: 8) {
@@ -189,14 +213,14 @@ struct AssistantView: View {
                             composerFocused = true
                         } label: {
                             HStack {
-                                Text(x).font(.geist(.subheadline)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+                                Text(x).font(TK.Font.bodySm).foregroundStyle(TK.ink).multilineTextAlignment(.leading)
                                 Spacer(minLength: 8)
-                                Image(systemName: "arrow.up.left").font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+                                TKIcon("arrow-up-right", size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true)
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
-                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line))
+                            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
                         }
                         .buttonStyle(.plain)
                     }
@@ -211,12 +235,12 @@ struct AssistantView: View {
     private func notice(icon: String?, title: String, message: String, @ViewBuilder action: () -> some View = { EmptyView() }) -> some View {
         VStack(spacing: 12) {
             if let icon {
-                Image(systemName: icon).font(.geist(.largeTitle)).foregroundStyle(Theme.ink3).accessibilityHidden(true)
+                TKIcon(TKIconLibrary.lucide(icon), size: 28, weight: 1.25).foregroundStyle(TK.ink3).accessibilityHidden(true)
             } else {
                 KeniMark(size: 48)
             }
-            Text(title).font(.geist(.headline)).foregroundStyle(Theme.ink)
-            Text(message).font(.geist(.subheadline)).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
+            Text(title).font(TK.Font.h4).foregroundStyle(TK.ink)
+            Text(message).font(TK.Font.bodySm).foregroundStyle(TK.ink2).multilineTextAlignment(.center)
             action()
         }
         .padding(32)
@@ -229,17 +253,17 @@ struct AssistantView: View {
     private var composer: some View {
         if let status = store.status, status.configured {
             VStack(spacing: 0) {
-                Divider().opacity(0.5)
+                Rectangle().fill(TK.borderSubtle).frame(height: 1)
                 Group {
                     if !status.enabled {
                         offNotice(status)
                     } else if status.exhausted {
                         Text("This workspace has used its Keni AI credits for the month. They renew on the 1st.")
-                            .font(.geist(.subheadline))
-                            .foregroundStyle(Theme.ink)
+                            .font(TK.Font.bodySm)
+                            .foregroundStyle(TK.ink)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)
-                            .background(Tone.of("amber").bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .background(Tone.of("amber").bg, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                     } else {
                         inputRow
                     }
@@ -250,23 +274,21 @@ struct AssistantView: View {
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
-            .background(.bar)
+            .background(TK.page)
         }
     }
 
     private func offNotice(_ status: KeniStatus) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Keni AI is off for this workspace. While it’s off, nothing from this workspace is sent anywhere." + (status.canManage ? "" : " An owner or admin can turn it on."))
-                .font(.geist(.subheadline))
-                .foregroundStyle(Theme.ink)
+                .font(TK.Font.bodySm)
+                .foregroundStyle(TK.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if status.canManage {
                 Button { Task { await store.turnOn() } } label: {
-                    KeniLabel(title: "Turn on Keni AI", size: 20).font(.geist(.subheadline).weight(.semibold))
+                    KeniLabel(title: "Turn on Keni AI", size: 20).font(TK.Font.bodySm.weight(.semibold))
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.action)
-                .foregroundStyle(Theme.onAction)
+                .buttonStyle(SettingsActionStyle(primary: true))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -276,22 +298,22 @@ struct AssistantView: View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField("Ask Keni AI, or describe a change…", text: Binding(get: { store.draft }, set: { store.draft = $0 }), axis: .vertical)
                 .lineLimit(1...6)
-                .font(.geist(.body))
+                .font(TK.Font.body)
                 .focused($composerFocused)
                 .submitLabel(.send)
                 .onSubmit { send() }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line))
+                .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
                 .accessibilityLabel("Ask Keni AI about your work, or describe a change")
             Button(action: send) {
                 Group {
-                    if store.busy { ProgressView().tint(Theme.onAction) } else { Image(systemName: "arrow.up").font(.geist(.body).weight(.bold)) }
+                    if store.busy { TKSpinner(size: 16) } else { TKIcon("arrow-up-right", size: 18, weight: 1.75) }
                 }
-                .frame(width: 40, height: 40)
-                .background(canSend || store.busy ? Theme.action : Theme.muted, in: Circle())
-                .foregroundStyle(canSend || store.busy ? Theme.onAction : Theme.ink3)
+                .frame(width: 42, height: 42)
+                .background(canSend || store.busy ? TK.accent : TK.muted, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+                .foregroundStyle(canSend || store.busy ? TK.onAccent : TK.ink3)
             }
             .disabled(!canSend)
             .accessibilityLabel(store.busy ? "Thinking" : "Ask")
@@ -336,12 +358,12 @@ private struct UserBubble: View {
         HStack {
             Spacer(minLength: 48)
             Text(text)
-                .font(.geist(.body))
-                .foregroundStyle(Theme.ink)
+                .font(TK.Font.body)
+                .foregroundStyle(TK.ink)
                 .textSelection(.enabled)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(Theme.muted, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                 .accessibilityLabel("You asked: \(text)")
         }
     }
@@ -355,8 +377,8 @@ private struct ThinkingRow: View {
                 .scaleEffect(on ? 1.06 : 0.94)
                 .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: on)
             Text("Looking through the work you can see…")
-                .font(.geist(.subheadline))
-                .foregroundStyle(Theme.ink3)
+                .font(TK.Font.bodySm)
+                .foregroundStyle(TK.ink3)
         }
         .onAppear { on = true }
         .accessibilityElement(children: .combine)
@@ -378,8 +400,8 @@ private struct AnswerView: View {
                 KeniMark(size: 26)
                 if !m.text.isEmpty {
                     Text(KeniText.markdown(m.text))
-                        .font(.geist(.body))
-                        .foregroundStyle(Theme.ink)
+                        .font(TK.Font.body)
+                        .foregroundStyle(TK.ink)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -392,14 +414,14 @@ private struct AnswerView: View {
                         let tag = KeniText.stateTag(c.state)
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(tag.label)
-                                .font(.geist(.caption).weight(.semibold))
+                                .font(TK.Font.meta.weight(.semibold))
                                 .foregroundStyle(Tone.of(tag.tone).fg)
                                 .padding(.horizontal, 7)
-                                .padding(.vertical, 2)
-                                .background(Tone.of(tag.tone).bg, in: Capsule())
+                                .frame(height: 20)
+                                .background(Tone.of(tag.tone).bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(c.line).font(.geist(.subheadline)).foregroundStyle(c.state == "applied" ? Theme.ink : Theme.ink2)
-                                if let n = c.stateNote { Text(n).font(.geist(.caption)).foregroundStyle(Theme.ink3) }
+                                Text(c.line).font(TK.Font.bodySm).foregroundStyle(c.state == "applied" ? TK.ink : TK.ink2)
+                                if let n = c.stateNote { Text(n).font(TK.Font.meta).foregroundStyle(TK.ink3) }
                             }
                         }
                         .accessibilityElement(children: .combine)
@@ -410,39 +432,36 @@ private struct AnswerView: View {
             ForEach(store.links[m.id] ?? [], id: \.index) { l in
                 HStack(spacing: 8) {
                     Text(l.url.absoluteString)
-                        .font(.geist(.caption).monospaced())
-                        .foregroundStyle(Theme.ink)
+                        .font(TK.Font.meta.monospaced())
+                        .foregroundStyle(TK.ink)
                         .lineLimit(2)
                         .textSelection(.enabled)
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.muted, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
                     Button {
                         Clipboard.copy(l.url)
                         AppState.shared.toast = ToastMessage(text: "Link copied", icon: "link")
-                    } label: { Label("Copy", systemImage: "doc.on.doc") }
-                        .buttonStyle(.bordered)
+                    } label: { TKLabel("Copy", icon: "copy") }
+                        .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
                 }
                 .padding(.leading, 36)
             }
             if store.canUndo(m) {
-                Button { Task { await store.undoLast(m.id) } } label: {
-                    Label("Undo these changes", systemImage: "arrow.uturn.backward").font(.geist(.subheadline).weight(.medium))
-                }
-                .buttonStyle(.bordered)
+                TKButton("Undo these changes", icon: "repeat", variant: .secondary, size: .sm) { Task { await store.undoLast(m.id) } }
                 .padding(.leading, 36)
             }
             if !m.dropped.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Left out").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2)
+                    Text("Left out").font(TK.Font.meta.weight(.semibold)).foregroundStyle(TK.ink2)
                     ForEach(m.dropped, id: \.self) { d in
-                        Text("• " + d).font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                        Text("• " + d).font(TK.Font.meta).foregroundStyle(TK.ink3)
                     }
                 }
                 .padding(.leading, 36)
             }
-            if let note = m.note { Text(note).font(.geist(.caption)).foregroundStyle(Theme.ink3).padding(.leading, 36) }
-            if let credits = m.credits { Text("Used \(KeniText.credits(credits)).").font(.geist(.caption)).foregroundStyle(Theme.ink3).padding(.leading, 36) }
+            if let note = m.note { Text(note).font(TK.Font.meta).foregroundStyle(TK.ink3).padding(.leading, 36) }
+            if let credits = m.credits { Text("Used \(KeniText.credits(credits)).").font(TK.Font.meta).foregroundStyle(TK.ink3).padding(.leading, 36) }
         }
         .accessibilityElement(children: .contain)
     }
@@ -452,20 +471,18 @@ private struct AnswerView: View {
         let notUndoable = chosen.filter { !m.changes[$0].coversUndo }.count
         let applying = store.applying == m.id
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Proposed changes").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2)
+            Text("Proposed changes").font(TK.Font.meta.weight(.semibold)).foregroundStyle(TK.ink2)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(proposed.enumerated()), id: \.element) { n, i in
                     let c = m.changes[i]
                     let on = chosen.contains(i)
                     Button { store.toggle(m, i) } label: {
                         HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                                .font(.geist(.title3))
-                                .foregroundStyle(on ? Theme.ink : Theme.ink3)
+                            TKCheckbox(on: on).padding(.top, 1)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(c.line).font(.geist(.subheadline)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+                                Text(c.line).font(TK.Font.bodySm).foregroundStyle(TK.ink).multilineTextAlignment(.leading)
                                 if let w = c.warn ?? (c.coversUndo ? nil : "Undo doesn’t cover this.") {
-                                    Text(w).font(.geist(.caption)).foregroundStyle(Theme.ink3).multilineTextAlignment(.leading)
+                                    Text(w).font(TK.Font.meta).foregroundStyle(TK.ink3).multilineTextAlignment(.leading)
                                 }
                             }
                             Spacer(minLength: 0)
@@ -477,31 +494,21 @@ private struct AnswerView: View {
                     .buttonStyle(.plain)
                     .disabled(applying)
                     .accessibilityAddTraits(on ? .isSelected : [])
-                    if n < proposed.count - 1 { Divider().padding(.leading, 44) }
+                    if n < proposed.count - 1 { Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 40) }
                 }
             }
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line))
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
             Text("Nothing changes until you tap Apply. " + (notUndoable == 0 ? "One Undo reverts the whole batch." : notUndoable == chosen.count ? "Undo doesn’t cover these." : "One Undo reverts the rest of the batch."))
-                .font(.geist(.caption))
-                .foregroundStyle(Theme.ink3)
+                .font(TK.Font.meta)
+                .foregroundStyle(TK.ink3)
             HStack(spacing: 10) {
                 Spacer()
-                Button("Discard") { Task { await store.discard(m) } }
-                    .buttonStyle(.bordered)
+                TKButton("Discard", variant: .subtle, size: .sm) { Task { await store.discard(m) } }
                     .disabled(applying)
-                Button {
+                TKButton(chosen.count == 1 ? "Apply 1 change" : "Apply \(chosen.count) changes", icon: "check", variant: .primary, size: .sm, loading: applying) {
                     Task { await store.apply(m) }
-                } label: {
-                    HStack(spacing: 6) {
-                        if applying { ProgressView().tint(Theme.onAction) } else { Image(systemName: "checkmark") }
-                        Text(chosen.count == 1 ? "Apply 1 change" : "Apply \(chosen.count) changes")
-                    }
-                    .font(.geist(.subheadline).weight(.semibold))
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.action)
-                .foregroundStyle(Theme.onAction)
                 .disabled(chosen.isEmpty || applying)
             }
         }

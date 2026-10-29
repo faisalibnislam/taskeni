@@ -215,22 +215,16 @@ struct BoardAutomationsView: View {
     private var me: String { AccountStore.shared.me?.id ?? "" }
 
     var body: some View {
-        List {
+        Form {
             if let rules {
                 Section {
                     if rules.isEmpty {
-                        Text("No rules yet. Start from a recipe or write your own.").foregroundStyle(Theme.ink3)
+                        Text("No rules yet. Start from a recipe or write your own.").foregroundStyle(TK.ink3)
                     }
                     ForEach(rules) { r in
                         Button { editing = r } label: { row(r) }
                             .buttonStyle(.plain)
-                            .swipeActions {
-                                Button("Delete", role: .destructive) { remove(r) }.tint(Theme.destructiveFill)
-                            }
-                            .contextMenu {
-                                Button { editing = r } label: { Label("Edit", systemImage: "pencil") }
-                                Button(role: .destructive) { remove(r) } label: { Label("Delete", systemImage: "trash") }
-                            }
+                            .tkSwipe(trailing: [TKSwipeAction(title: "Delete", icon: "trash", fill: TK.stateDanger, ink: TK.inkFixed) { remove(r) }])
                     }
                 } header: {
                     Text("Rules")
@@ -241,8 +235,8 @@ struct BoardAutomationsView: View {
                     ForEach(AutomationRule.recipes(facts, me: me), id: \.name) { rc in
                         Button { editing = rc } label: {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(rc.name).foregroundStyle(Theme.ink)
-                                Text(rc.describe(facts)).font(.geist(.footnote)).foregroundStyle(Theme.ink2)
+                                Text(rc.name).foregroundStyle(TK.ink)
+                                Text(rc.describe(facts)).font(TK.Font.meta).foregroundStyle(TK.ink2)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
@@ -251,23 +245,22 @@ struct BoardAutomationsView: View {
                     }
                 }
             } else {
-                Section { ProgressView().frame(maxWidth: .infinity) }
+                Section { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
             }
         }
-        .groupedList()
         .settingsPage("Automations")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+        .settingsActions {
+            SettingsAction(.primaryAction) {
                 Button {
                     var blank = AutomationRule()
                     blank.trigger.listId = facts.lists.first?.id
                     blank.actions[0].userId = me
                     editing = blank
-                } label: { Label("New rule", systemImage: "plus") }
+                } label: { TKLabel("New rule", icon: "plus") }
                 .disabled(rules == nil)
             }
         }
-        .sheet(item: Binding(get: { editing.map(EditingRule.init) }, set: { editing = $0?.rule })) { e in
+        .tkPageCover(item: Binding(get: { editing.map(EditingRule.init) }, set: { editing = $0?.rule })) { e in
             AutomationEditor(boardId: boardId, facts: facts, initial: e.rule) { Task { await load() } }
         }
         .errorAlert($error)
@@ -278,14 +271,14 @@ struct BoardAutomationsView: View {
     private func row(_ r: AutomationRule) -> some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(r.name).foregroundStyle(Theme.ink)
-                Text(r.describe(facts)).font(.geist(.footnote)).foregroundStyle(Theme.ink2)
+                Text(r.name).foregroundStyle(TK.ink)
+                Text(r.describe(facts)).font(TK.Font.meta).foregroundStyle(TK.ink2)
                 Group {
                     if let err = r.lastError {
                         Text("Last run failed: " + err).foregroundStyle(Theme.danger)
                     } else {
                         Text("Ran \(r.runs) \(r.runs == 1 ? "time" : "times")" + (r.lastRunAt.map { " · last " + Date(ms: $0).formatted(.relative(presentation: .named)) } ?? ""))
-                            .foregroundStyle(Theme.ink3)
+                            .foregroundStyle(TK.ink3)
                     }
                 }
                 .font(.geist(.caption))
@@ -400,7 +393,7 @@ private struct AutomationEditor: View {
                             var a = AutomationRule.Action()
                             a.userId = me
                             rule.actions.append(a)
-                        } label: { Label("Add an action", systemImage: "plus") }
+                        } label: { TKLabel("Add an action", icon: "plus") }
                     } footer: {
                         Text("A rule can do up to three things.")
                     }
@@ -410,10 +403,10 @@ private struct AutomationEditor: View {
                 }
             }
             .settingsPage(rule.id == nil ? "New rule" : "Edit rule")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if saving { ProgressView() } else { Button("Save", action: save) }
+            .settingsActions {
+                SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
+                SettingsAction(.confirmationAction) {
+                    if saving { TKSpinner().foregroundStyle(TK.ink3) } else { Button("Save", action: save) }
                 }
             }
             .onAppear {
@@ -446,7 +439,7 @@ private struct AutomationEditor: View {
                 ForEach(Theme.priorities, id: \.value) { Text($0.label).tag($0.value) }
             }
         case "set_due":
-            Stepper(a.wrappedValue.days == 0 ? "Due today" : "Due in \(a.wrappedValue.days) day\(a.wrappedValue.days == 1 ? "" : "s")", value: a.days, in: 0...365)
+            TKStepper(a.wrappedValue.days == 0 ? "Due today" : "Due in \(a.wrappedValue.days) day\(a.wrappedValue.days == 1 ? "" : "s")", value: a.days, in: 0...365)
         case "move_to_list":
             listPicker("List", a.listId)
         case "comment":
@@ -467,7 +460,7 @@ private struct AutomationEditor: View {
     @ViewBuilder
     private func listPicker(_ title: String, _ selection: Binding<String?>) -> some View {
         if facts.lists.isEmpty {
-            Text("This board has no lists.").foregroundStyle(Theme.ink3)
+            Text("This board has no lists.").foregroundStyle(TK.ink3)
         } else {
             WebPicker(title, selection: selection) {
                 ForEach(facts.lists) { Text($0.name).tag(Optional($0.id)) }
@@ -478,7 +471,7 @@ private struct AutomationEditor: View {
     @ViewBuilder
     private func labelPicker(_ title: String, _ selection: Binding<String?>) -> some View {
         if facts.labels.isEmpty {
-            Text("This board has no labels yet. Add them in Board settings → Labels.").foregroundStyle(Theme.ink3)
+            Text("This board has no labels yet. Add them in Board settings → Labels.").foregroundStyle(TK.ink3)
         } else {
             WebPicker(title, selection: selection) {
                 ForEach(facts.labels) { Text($0.name).tag(Optional($0.id)) }

@@ -70,7 +70,12 @@ final class KeniStore {
     }
 
     func loadStatus() async {
-        guard let wsId else { return }
+        // Opened straight from a link at launch, the workspace may still be loading: wait for it.
+        for _ in 0..<40 where wsId == nil { try? await Task.sleep(for: .milliseconds(250)) }
+        guard let wsId else {
+            statusError = "Couldn't find your workspace. Check your connection and try again."
+            return
+        }
         do {
             status = KeniStatus(try await client().query("ai:status", ["wsId": .string(wsId), "now": .number(Date().timeIntervalSince1970 * 1000)]))
             statusError = nil

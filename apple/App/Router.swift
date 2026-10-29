@@ -45,7 +45,7 @@ final class Router {
         let parts = path.split(separator: "/").map(String.init)
         if parts.count >= 4, parts[0] == "b", parts[2] == "t" { openTask(parts[3]); return }
         if parts.count >= 2, parts[0] == "b" { openBoard(parts[1]); return }
-        showQuickAdd = false
+        if parts.first != "new" { showQuickAdd = false }
         switch parts.first {
         case "inbox": section = .inbox
         case "my": openMyTasks()
@@ -56,6 +56,8 @@ final class Router {
             teamPath = parts.count >= 2 ? [.person(parts[1])] : []
         case "boards": section = .boards; boardsPath = []
         case "members": section = .members
+        case "new": showQuickAdd = true
+        case "keni": showAssistant = true
         case "settings":
             if usesSidebar { section = .settings } else { showSettings = true }
         default:

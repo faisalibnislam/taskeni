@@ -55,7 +55,7 @@ struct BoardScreen: View {
             .onReceive(NotificationCenter.default.publisher(for: .taskeniBoardChanged)) { note in
                 if note.object as? String == boardId { Task { await store.load(quietly: true) } }
             }
-            .sheet(isPresented: $showSettings) {
+            .tkPageCover(isPresented: $showSettings) {
                 NavigationStack { BoardSettingsView(boardId: boardId) }
             }
     }

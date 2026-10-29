@@ -109,18 +109,14 @@ struct MainShell: View {
             if size != .regular, case .board(let id) = state.section { state.section = .boards; state.boardsPath = [.board(id)] }
             if size != .regular, state.section == .settings { state.section = .home }
         }
-        .sheet(isPresented: $state.showQuickAdd) {
+        // Quick add: a bottom sheet on iPhone, a centred dialog on iPad (the web's New task).
+        .tkPanel(isPresented: $state.showQuickAdd, centered: hSize == .regular) {
             QuickAddView(state: state)
-                .presentationDetents([.medium, .large])
-                // iPad: a dialog sized to its content, like the web's New task.
-                .presentationSizing(.form.fitted(horizontal: false, vertical: true))
-                .presentationCornerRadius(12)
         }
         // iPhone: Keni AI in a sheet (iPad shows it as a side panel, in SplitShell).
-        .sheet(isPresented: Binding(get: { state.showAssistant && hSize != .regular }, set: { state.showAssistant = $0 }), onDismiss: { state.router.assistantQuestion = nil }) {
+        .fullScreenCover(isPresented: Binding(get: { state.showAssistant && hSize != .regular }, set: { state.showAssistant = $0 }), onDismiss: { state.router.assistantQuestion = nil }) {
             NavigationStack { AssistantView(isSheet: true, question: state.router.assistantQuestion) }
-                // A full page on iPad, not a small form sheet: answers and changes need room.
-                .presentationSizing(.page)
+                .overlay(alignment: .top) { ToastHost(state: state) }
         }
         // iPhone: Settings as its own full page over everything (iPad has a Settings section).
         .fullScreenCover(isPresented: Binding(get: { state.showSettings && hSize != .regular }, set: { state.showSettings = $0 })) {

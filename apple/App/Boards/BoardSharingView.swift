@@ -47,17 +47,17 @@ struct BoardShareLinksView: View {
     var body: some View {
         Form {
             if !loaded {
-                Section { ProgressView().frame(maxWidth: .infinity) }
+                Section { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
             } else if !allowed {
                 Section {
                     Text("Client share links aren't included in this workspace's plan. To let a client follow along, add them to the board as a guest instead.")
-                        .foregroundStyle(Theme.ink2)
+                        .foregroundStyle(TK.ink2)
                 }
             } else {
                 if privateBoard {
                     Section {
                         Text("This board is private, so it can’t be shared with a link, and existing links don’t work while it stays private. Make it visible to the workspace to share it.")
-                            .foregroundStyle(Theme.ink2)
+                            .foregroundStyle(TK.ink2)
                     }
                 } else {
                     Section {
@@ -70,14 +70,14 @@ struct BoardShareLinksView: View {
                         Toggle(isOn: $showPeople) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Show assignee names")
-                                Text("First names only.").font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                                Text("First names only.").font(TK.Font.meta).foregroundStyle(TK.ink3)
                             }
                         }
                         .tint(Theme.success)
                         Button(action: create) {
                             HStack {
-                                Label("Create link", systemImage: "link")
-                                if working { Spacer(); ProgressView() }
+                                TKLabel("Create link", icon: "link")
+                                if working { Spacer(); TKSpinner().foregroundStyle(TK.ink3) }
                             }
                         }
                         .disabled(working)
@@ -88,57 +88,48 @@ struct BoardShareLinksView: View {
                     }
                     if let fresh {
                         Section("Your new link") {
-                            Text(fresh.absoluteString).font(.geist(.footnote).monospaced()).textSelection(.enabled).foregroundStyle(Theme.ink)
-                            ShareLink(item: fresh) { Label("Share link", systemImage: "square.and.arrow.up") }
-                            Button { copy(fresh) } label: { Label("Copy link", systemImage: "doc.on.doc") }
+                            Text(fresh.absoluteString).font(.geist(.footnote).monospaced()).textSelection(.enabled).foregroundStyle(TK.ink)
+                            ShareLink(item: fresh) { TKLabel("Share link", icon: "square.and.arrow.up") }
+                            Button { copy(fresh) } label: { TKLabel("Copy link", icon: "doc.on.doc") }
                         }
                     }
                 }
                 Section {
                     if links.isEmpty {
-                        Text("No active links. Links you create show here with their view count.").foregroundStyle(Theme.ink3)
+                        Text("No active links. Links you create show here with their view count.").foregroundStyle(TK.ink3)
                     }
                     ForEach(links) { l in
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("…/s/\(l.prefix)…").font(.geist(.body).monospaced()).foregroundStyle(Theme.ink)
-                            Text(meta(l)).font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                            Text("…/s/\(l.prefix)…").font(TK.Font.body.monospaced()).foregroundStyle(TK.ink)
+                            Text(meta(l)).font(TK.Font.meta).foregroundStyle(TK.ink3)
                         }
-                        .swipeActions {
-                            Button("Revoke", role: .destructive) { revoking = l }.tint(Theme.destructiveFill)
-                        }
-                        .contextMenu {
-                            if let t = tokens[l.id] {
-                                ShareLink(item: url(t)) { Label("Share link", systemImage: "square.and.arrow.up") }
-                                Button { copy(url(t)) } label: { Label("Copy link", systemImage: "doc.on.doc") }
-                            }
-                            Button(role: .destructive) { revoking = l } label: { Label("Revoke", systemImage: "xmark.circle") }
-                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .tkSwipe(trailing: [TKSwipeAction(title: "Revoke", icon: "x", fill: TK.stateDanger, ink: TK.inkFixed) { revoking = l }]
+                                 + (tokens[l.id].map { t in [TKSwipeAction(title: "Copy", icon: "copy", fill: TK.stateInfo, ink: TK.inkFixed) { copy(url(t)) }] } ?? []))
                     }
                 } header: {
                     Text("Active links")
                 } footer: {
                     if links.contains(where: { tokens[$0.id] == nil }) {
-                        Text("Press and hold a link to copy or revoke it. Links made on another device can't be copied here: only a fingerprint of each link is stored. Make a new one if you need it again.")
+                        Text("Swipe a link to copy or revoke it. Links made on another device can't be copied here: only a fingerprint of each link is stored. Make a new one if you need it again.")
                     } else if !links.isEmpty {
-                        Text("Press and hold a link to copy, share or revoke it.")
+                        Text("Swipe a link to copy or revoke it.")
                     }
                 }
             }
         }
         .settingsPage("Share with clients")
-        .confirmationDialog("Revoke this link?", isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }), titleVisibility: .visible) {
-            Button("Revoke link", role: .destructive) {
-                guard let l = revoking else { return }
-                Task {
-                    do {
-                        try await AppState.shared.session.convex()?.mutation("share:revoke", ["id": .string(l.id)])
-                        AppState.shared.toast = ToastMessage(text: "Link revoked. It stopped working right away.")
-                        await load()
-                    } catch { self.error = errorText(error) }
-                }
+        .tkConfirm(isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }), title: "Revoke this link?",
+                   message: "Anyone using it sees that the link has expired.", confirmTitle: "Revoke link", destructive: true) {
+            guard let l = revoking else { return }
+            Task {
+                do {
+                    try await AppState.shared.session.convex()?.mutation("share:revoke", ["id": .string(l.id)])
+                    AppState.shared.toast = ToastMessage(text: "Link revoked. It stopped working right away.")
+                    await load()
+                } catch { self.error = errorText(error) }
             }
-        } message: {
-            Text("Anyone using it sees that the link has expired.")
         }
         .errorAlert($error)
         .task { await load() }
@@ -216,13 +207,13 @@ struct BoardFormView: View {
     var body: some View {
         Form {
             if !loaded {
-                Section { ProgressView().frame(maxWidth: .infinity) }
+                Section { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
             } else {
                 Section {
                     Toggle(isOn: $enabled) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Accept requests")
-                            Text("Turning it off closes the link straight away.").font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                            Text("Turning it off closes the link straight away.").font(TK.Font.meta).foregroundStyle(TK.ink3)
                         }
                     }
                     .tint(Theme.success)
@@ -243,7 +234,7 @@ struct BoardFormView: View {
                 }
                 Section {
                     if askable.isEmpty {
-                        Text("Custom fields on this board can be added to the form. Add them to the board first.").foregroundStyle(Theme.ink3)
+                        Text("Custom fields on this board can be added to the form. Add them to the board first.").foregroundStyle(TK.ink3)
                     }
                     ForEach(askable) { f in
                         Toggle(f.name, isOn: Binding(get: { fieldIds.contains(f.id) }, set: { on in
@@ -256,13 +247,13 @@ struct BoardFormView: View {
                 }
                 if let link {
                     Section {
-                        Text(link.absoluteString).font(.geist(.footnote).monospaced()).textSelection(.enabled).foregroundStyle(Theme.ink)
-                        ShareLink(item: link) { Label("Share link", systemImage: "square.and.arrow.up") }
+                        Text(link.absoluteString).font(.geist(.footnote).monospaced()).textSelection(.enabled).foregroundStyle(TK.ink)
+                        ShareLink(item: link) { TKLabel("Share link", icon: "square.and.arrow.up") }
                         Button {
                             Clipboard.copy(link)
                             Haptics.success()
                             AppState.shared.toast = ToastMessage(text: "Link copied", icon: "link")
-                        } label: { Label("Copy link", systemImage: "doc.on.doc") }
+                        } label: { TKLabel("Copy link", icon: "doc.on.doc") }
                         Button("New link") { confirmRotate = true }
                     } header: {
                         Text("Public link")
@@ -273,17 +264,16 @@ struct BoardFormView: View {
             }
         }
         .settingsPage("Request form")
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                if saving { ProgressView() } else {
+        .settingsActions {
+            SettingsAction(.confirmationAction) {
+                if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
                     Button(token == nil ? "Create" : "Save", action: save).disabled(!loaded || listId.isEmpty)
                 }
             }
         }
-        .confirmationDialog("Make a new link?", isPresented: $confirmRotate, titleVisibility: .visible) {
-            Button("New link", role: .destructive) { rotate() }
-        } message: {
-            Text("The old link stops working at once. Share the new one with anyone who uses the form.")
+        .tkConfirm(isPresented: $confirmRotate, title: "Make a new link?",
+                   message: "The old link stops working at once. Share the new one with anyone who uses the form.", confirmTitle: "New link", destructive: true) {
+            rotate()
         }
         .errorAlert($error)
         .task { await load() }

@@ -60,10 +60,10 @@ struct BoardsView: View {
         }
         .tkPage()
         .tkTopBar(if: !router.usesSidebar)
-        .sheet(isPresented: $creating) {
+        .tkPageCover(isPresented: $creating) {
             NewBoardSheet { id in router.openBoard(id) }
         }
-        .sheet(item: $settingsFor) { ref in
+        .tkPageCover(item: $settingsFor) { ref in
             NavigationStack { BoardSettingsView(boardId: ref.id) }
         }
         .tkSheet(item: $menuFor, title: { $0.name }) { b in

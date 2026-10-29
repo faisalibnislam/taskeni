@@ -297,7 +297,7 @@ struct WebSidebar: View {
         .tkSheet(item: $boardMenu, title: { $0.name }) { b in
             BoardMenu(boardId: b.id, starred: b.starred, state: state) { boardSettings = BoardSheetRef(id: b.id) }
         }
-        .sheet(item: $boardSettings) { ref in
+        .tkPageCover(item: $boardSettings) { ref in
             NavigationStack { BoardSettingsView(boardId: ref.id) }
         }
     }

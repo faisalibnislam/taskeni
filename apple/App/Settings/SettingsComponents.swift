@@ -334,3 +334,52 @@ extension View {
         }
     }
 }
+
+/// A number with − and + (the web's number input), for limits and day counts.
+struct TKStepper: View {
+    let title: String
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+
+    init(_ title: String, value: Binding<Int>, in range: ClosedRange<Int>) {
+        self.title = title
+        _value = value
+        self.range = range
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title).foregroundStyle(TK.ink)
+            Spacer(minLength: 8)
+            HStack(spacing: 0) {
+                step("minus-sign", -1, enabled: value > range.lowerBound)
+                Rectangle().fill(TK.border).frame(width: 1, height: 20)
+                step("plus", 1, enabled: value < range.upperBound)
+            }
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAdjustableAction { d in
+            if d == .increment, value < range.upperBound { value += 1 }
+            if d == .decrement, value > range.lowerBound { value -= 1 }
+        }
+    }
+
+    private func step(_ icon: String, _ by: Int, enabled: Bool) -> some View {
+        Button {
+            Haptics.select()
+            value = min(range.upperBound, max(range.lowerBound, value + by))
+        } label: {
+            Group {
+                if icon == "minus-sign" { Rectangle().frame(width: 12, height: 1.5) } else { TKIcon("plus", size: 15) }
+            }
+            .foregroundStyle(enabled ? TK.ink : TK.disabled)
+            .frame(width: 40, height: 34)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TKRowPressStyle(radius: TK.R.md))
+        .disabled(!enabled)
+    }
+}

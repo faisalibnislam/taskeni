@@ -6,8 +6,9 @@ import TaskeniKit
 struct QuickAddView: View {
     @Environment(Router.self) private var router
     @Bindable var state: AppState
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.tkDismiss) private var tkDismiss
     @State private var text = ""
+    @State private var pickingBoard = false
     @State private var boardID: String?
     @State private var isSending = false
     @State private var keepOpen = false
@@ -24,127 +25,162 @@ struct QuickAddView: View {
     private var canAdd: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (boardID ?? state.defaultBoardID) != nil && !isSending && state.isLinked }
     private var boardName: String { state.boards.first { $0.id == boardID }?.name ?? state.prefs.defaultBoardName ?? "Board" }
 
+    private func dismiss() { tkDismiss() }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 8) {
                     Text("New task")
-                        .font(.geist(size: 22, weight: .light, relativeTo: .title2))
-                        .tracking(-0.5)
-                        .foregroundStyle(Theme.ink)
+                        .font(TK.Font.h3)
+                        .foregroundStyle(TK.ink)
                         .accessibilityAddTraits(.isHeader)
                     if !state.isOnline {
-                        Label("Offline", systemImage: "wifi.slash").font(.geist(.caption).weight(.semibold)).foregroundStyle(Theme.ink2)
+                        TKTag(text: "Offline", fill: TK.muted, ink: TK.ink2, icon: "cloud-off")
                     }
                     Spacer()
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.ink2).frame(width: 30, height: 30)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close")
+                    TKIconButton(icon: "x", label: "Close", variant: .subtle, size: .sm) { dismiss() }
+                        .frame(minWidth: 32, minHeight: 32)
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Task").font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
-                    TextField("Review launch email tomorrow 3pm @lena #email !high", text: $text, axis: .vertical)
-                        .font(.geist(size: 15, relativeTo: .body))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Task").font(TK.Font.label).foregroundStyle(TK.ink2)
+                    TextField("", text: $text, prompt: Text("Review launch email tomorrow 3pm @lena #email !high").foregroundStyle(TK.placeholder), axis: .vertical)
+                        .font(TK.Font.of(15, .regular, .body))
+                        .foregroundStyle(TK.ink)
                         .lineLimit(2...5)
                         .focused($focused)
                         .submitLabel(.send)
                         .onSubmit(add)
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(focused ? Theme.ink.opacity(0.45) : Web.border))
+                        .padding(.vertical, 11)
+                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+                        .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
+                        .tkAnimation(TK.Motion.fast, value: focused)
                         .accessibilityLabel("New task")
                     if !parsed.tokens.isEmpty {
                         FlowLayout {
                             ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
-                                Label(token.display, systemImage: icon(token.kind))
-                                    .font(.geist(size: 12, weight: .medium, relativeTo: .caption))
-                                    .padding(.horizontal, 8)
-                                    .frame(height: 24)
-                                    .background(Theme.yellowSoft, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                                    .foregroundStyle(Theme.ink)
-                                    .accessibilityLabel(spoken(token))
+                                HStack(spacing: 5) {
+                                    TKIcon(icon(token.kind), size: 12)
+                                    Text(token.display)
+                                }
+                                .font(TK.Font.of(12, .medium, .caption))
+                                .padding(.horizontal, 8)
+                                .frame(height: 22)
+                                .background(TK.accentSubtle, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                                .foregroundStyle(TK.ink)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(spoken(token))
                             }
                         }
                         .transition(.opacity)
                     } else {
                         Text("Use @person, #label, !priority, dates like “tomorrow 3pm” or “next fri”, and “every monday”.")
-                            .font(.geist(size: 12, relativeTo: .caption))
-                            .foregroundStyle(Theme.ink3)
+                            .font(TK.Font.meta)
+                            .foregroundStyle(TK.ink3)
                     }
                 }
-                .animation(.snappy, value: parsed.tokens.count)
+                .tkAnimation(TK.Motion.normal, value: parsed.tokens.count)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Board").font(.geist(size: 13, weight: .medium, relativeTo: .footnote)).foregroundStyle(Theme.ink2)
-                    Menu {
-                        ForEach(state.boards) { b in
-                            Button { Haptics.select(); boardID = b.id } label: {
-                                if b.id == (boardID ?? state.defaultBoardID) { Label(b.name, systemImage: "checkmark") } else { Text(b.name) }
-                            }
-                        }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Board").font(TK.Font.label).foregroundStyle(TK.ink2)
+                    Button {
+                        Haptics.select()
+                        tkWithAnimation(TK.Motion.normal) { pickingBoard.toggle() }
                     } label: {
                         HStack(spacing: 8) {
                             if let b = state.boards.first(where: { $0.id == (boardID ?? state.defaultBoardID) }) {
-                                BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 18)
+                                BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
                             }
                             Text(state.boards.isEmpty ? (state.prefs.defaultBoardName ?? "Loading boards…") : boardName).lineLimit(1)
                             Spacer()
-                            Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.ink3)
+                            TKIcon("chevron-down", size: 14).foregroundStyle(TK.ink3).rotationEffect(.degrees(pickingBoard ? 180 : 0))
                         }
-                        .font(.geist(size: 14, relativeTo: .subheadline))
-                        .foregroundStyle(Theme.ink)
-                        .padding(.horizontal, 10)
-                        .frame(height: 36)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Web.border))
+                        .font(TK.Font.body)
+                        .foregroundStyle(TK.ink)
+                        .padding(.horizontal, 12)
+                        .frame(height: 40)
+                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(pickingBoard ? TK.focus : TK.border))
+                        .contentShape(Rectangle())
                     }
-                    .menuIndicator(.hidden)
+                    .buttonStyle(.plain)
                     .disabled(state.boards.isEmpty)
                     .accessibilityLabel("Board: \(boardName)")
+                    if pickingBoard {
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                ForEach(state.boards) { b in
+                                    let on = b.id == (boardID ?? state.defaultBoardID)
+                                    Button {
+                                        Haptics.select()
+                                        boardID = b.id
+                                        tkWithAnimation(TK.Motion.normal) { pickingBoard = false }
+                                    } label: {
+                                        HStack(spacing: 10) {
+                                            BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
+                                            Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
+                                            Spacer()
+                                            if on { TKIcon("check", size: 15).foregroundStyle(TK.ink) }
+                                        }
+                                        .padding(.horizontal, 10)
+                                        .frame(minHeight: 42)
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(TKRowPressStyle(radius: TK.R.md))
+                                    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                                }
+                            }
+                            .padding(4)
+                        }
+                        .scrollIndicators(.hidden)
+                        .frame(maxHeight: 230)
+                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
+                        .tkShadow(.popover)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
                 }
 
                 if let error {
-                    Label(error, systemImage: "exclamationmark.triangle.fill").font(.geist(.subheadline)).foregroundStyle(Theme.danger)
+                    HStack(spacing: 8) {
+                        TKIcon("circle-alert", size: 15)
+                        Text(error).font(TK.Font.bodySm)
+                    }
+                    .foregroundStyle(TK.danger)
                 }
 
-                Toggle("Add another after this one", isOn: $keepOpen)
-                    .font(.geist(size: 13, relativeTo: .footnote))
-                    .foregroundStyle(Theme.ink2)
-                    .tint(Theme.action)
+                Toggle(isOn: $keepOpen) { Text("Add another after this one").font(TK.Font.bodySm) }
+                    .toggleStyle(WebToggleStyle())
 
                 HStack(spacing: 8) {
                     Spacer()
-                    Button("Cancel") { dismiss() }
-                        .buttonStyle(WebButtonStyle(kind: .subtle))
-                    Button(action: add) {
-                        HStack(spacing: 6) {
-                            if isSending { ProgressView().controlSize(.small).tint(Theme.onAction) }
-                            Text(isSending ? "Creating…" : "Create task")
-                        }
-                    }
-                    .buttonStyle(WebButtonStyle(kind: .ink))
-                    .disabled(!canAdd)
-                    .opacity(canAdd ? 1 : 0.45)
-                    .keyboardShortcut(.return, modifiers: .command)
+                    TKButton("Cancel", variant: .subtle) { dismiss() }
+                    TKButton(isSending ? "Creating…" : "Create task", variant: .primary, loading: isSending, action: add)
+                        .disabled(!canAdd)
+                        .keyboardShortcut(.return, modifiers: .command)
                 }
 
                 if !state.pending.isEmpty { pendingList }
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 20)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
-        .background(Theme.card)
+        .frame(maxHeight: 620)
+        .fixedSize(horizontal: false, vertical: true)
         .onAppear {
             boardID = router.quickAddBoardID ?? boardID ?? state.defaultBoardID
             router.quickAddBoardID = nil
             if let draft = router.quickAddDraft { text = draft; router.quickAddDraft = nil }
-            focused = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { focused = true }
         }
         .task { if state.boards.isEmpty { await state.refreshBoards(); if boardID == nil { boardID = state.defaultBoardID } } }
         .task { await state.loadPeople() }
@@ -154,31 +190,34 @@ struct QuickAddView: View {
         }
     }
 
+    /// Tasks made offline, waiting to send: retry or remove each.
     private var pendingList: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Waiting to send").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
-                Text("\(state.pending.count)").font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+            HStack(spacing: 8) {
+                TKSectionTitle(text: "Waiting to send")
+                Text("\(state.pending.count)").font(TK.Font.labelSm).monospacedDigit().foregroundStyle(TK.ink3)
             }
             ForEach(state.pending) { item in
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: item.failure == nil ? "clock.arrow.circlepath" : "exclamationmark.circle.fill")
-                        .foregroundStyle(item.failure == nil ? Theme.ink3 : Theme.danger)
+                    TKIcon(item.failure == nil ? "clock" : "circle-alert", size: 15)
+                        .foregroundStyle(item.failure == nil ? TK.ink3 : TK.danger)
+                        .padding(.top, 2)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title).foregroundStyle(Theme.ink)
+                        Text(item.title).font(TK.Font.bodySm).foregroundStyle(TK.ink)
                         Text(item.failure ?? "\(item.boardName ?? "Board") · sends when you're online")
-                            .font(.geist(.caption))
-                            .foregroundStyle(item.failure == nil ? Theme.ink3 : Theme.danger)
+                            .font(TK.Font.meta)
+                            .foregroundStyle(item.failure == nil ? TK.ink3 : TK.danger)
                     }
                     Spacer()
-                    Menu {
-                        if item.failure != nil { Button("Try again") { Task { await state.retryPending(item.id) } } }
-                        Button("Remove", role: .destructive) { Task { await state.removePending(item.id) } }
-                    } label: { Image(systemName: "ellipsis.circle").foregroundStyle(Theme.ink2) }
-                    .plainMenu()
+                    if item.failure != nil {
+                        TKIconButton(icon: "repeat", label: "Try again", variant: .subtle, size: .sm) { Task { await state.retryPending(item.id) } }
+                            .frame(minWidth: 32, minHeight: 32)
+                    }
+                    TKIconButton(icon: "trash", label: "Remove", variant: .destructive, size: .sm) { Task { await state.removePending(item.id) } }
+                        .frame(minWidth: 32, minHeight: 32)
                 }
                 .padding(12)
-                .webPanel(fill: Web.row)
+                .tkRow()
             }
         }
     }
@@ -198,9 +237,9 @@ struct QuickAddView: View {
         switch kind {
         case .date: return "calendar"
         case .time: return "clock"
-        case .priority: return "flag.fill"
-        case .label: return "tag.fill"
-        case .assignee: return "person.fill"
+        case .priority: return "flag"
+        case .label: return "tag"
+        case .assignee: return "user"
         case .repeat: return "repeat"
         }
     }
