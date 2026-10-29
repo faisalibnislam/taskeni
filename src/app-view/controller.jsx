@@ -12,6 +12,8 @@
 import React from 'react';
 import { DS } from '@/ds';
 import * as Store from './store';
+// The Team overview's tabs (/team/today …); anything else after /team/ is a person's 1:1 page.
+const TEAM_TABS = ['people', 'today', 'boards', 'insights'];
 import { buildState, diffState, applyOps, reconcile, clone } from './sync';
 import View from './generated/View';
 import { GlobalLayer } from './features';
@@ -137,7 +139,7 @@ export default class TaskeniApp extends React.Component {
     if (!p.length) return { name: 'home' };
     if (p[0] === 'b') return { name: 'board', boardId: p[1], taskId: p[2] === 't' ? p[3] : null, view: q.get('view') || 'board' };
     if (p[0] === 'settings') return { name: 'settings', tab: p[1] || null };
-    if (p[0] === 'team') return { name: 'team', personId: p[1] || null };
+    if (p[0] === 'team') return TEAM_TABS.includes(p[1]) ? { name: 'team', personId: null, tab: p[1] } : { name: 'team', personId: p[1] || null };
     return ['home', 'boards', 'my', 'inbox', 'search', 'members', 'activity', 'reports'].indexOf(p[0]) >= 0 ? { name: p[0] } : { name: 'home' };
   }
   go(h) {
@@ -2617,37 +2619,7 @@ export default class TaskeniApp extends React.Component {
     const m = s.dir === 'asc' ? 1 : -1;
     return rows.slice().sort((x, y) => (typeof x[f] === 'string' ? x[f].localeCompare(y[f]) : (x[f] - y[f])) * m || x.name.localeCompare(y.name));
   }
-  activityVM() {
-    const T = this.T; const S = this.S; const ui = this.state.ui; const me = this.me;
-    const ws = S.workspaces[S.currentWorkspaceId];
-    const boards = T.visibleBoards(S, me.id).filter((b) => !b.archived);
-    const person = ui.actPerson || 'all'; const board = ui.actBoard || 'all';
-    const tasks = T.visibleTasks(S, me.id).filter((t) => board === 'all' || t.boardId === board);
-    const acts = [];
-    tasks.forEach((t) => (t.activity || []).forEach((x) => acts.push({ a: x, t })));
-    tasks.forEach((t) => (t.comments || []).forEach((c) => acts.push({ a: { id: c.id, userId: c.authorId, text: 'commented on', at: c.createdAt }, t })));
-    const list = acts.filter((x) => person === 'all' || x.a.userId === person).sort((x, y) => y.a.at - x.a.at);
-    const limit = ui.actLimit || 60;
-    const days = [];
-    list.slice(0, limit).forEach(({ a, t }) => {
-      const iso = T.toISO(new Date(a.at));
-      let d = days[days.length - 1];
-      if (!d || d.iso !== iso) { d = { iso, label: iso === T.todayISO() ? 'Today' : iso === T.addDays(T.todayISO(), -1) ? 'Yesterday' : T.fmtWeekdayLong(iso), items: [] }; days.push(d); }
-      const u = S.users[a.userId] || { name: 'Someone', color: 'gray' };
-      d.items.push({ ctx: 'task:' + t.id, name: u.name, color: u.color, src: u.avatar || null, text: a.text, target: t.title, context: ((S.boards[t.boardId] || {}).name || '') + ' · ' + ((S.lists[t.listId] || {}).name || ''), when: new Date(a.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), onOpen: () => this.openTask(t) });
-    });
-    days.forEach((d) => { d.count = d.items.length + (d.items.length === 1 ? ' update' : ' updates'); });
-    return {
-      subtitle: list.length + (list.length === 1 ? ' update' : ' updates') + ' across ' + (board === 'all' ? 'the boards you can open in ' + ws.name : (S.boards[board] || {}).name),
-      days, empty: !list.length, hasMore: list.length > limit,
-      onMore: () => this.setUI({ actLimit: limit + 60 }),
-      person, board,
-      people: [{ value: 'all', label: 'Everyone' }].concat(ws.memberIds.filter((id) => S.users[id]).map((id) => ({ value: id, label: S.users[id].name }))),
-      boards: [{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: this.boardLook(b) }))),
-      onPerson: (v) => this.setUI({ actPerson: v, actLimit: 60 }),
-      onBoard: (v) => this.setUI({ actBoard: v, actLimit: 60 }),
-    };
-  }
+
   inboxVM() {
     const T = this.T; const S = this.S; const me = this.me;
     const prefs = S.prefs.notify || {};
@@ -3245,12 +3217,12 @@ export default class TaskeniApp extends React.Component {
         navSections: [
           { id: 'main', region: 'top', title: ws.name, items: [
             { id: 'home', ctx: 'nav:home', label: 'Home', icon: 'house' },
-            // The Team page: owners and admins keep an eye on each person and board.
-            ...(myRole === 'owner' || myRole === 'admin' ? [{ id: 'team', ctx: 'nav:team', label: 'Team', icon: 'users' }] : []),
             { id: 'my', ctx: 'nav:my', label: 'My tasks', icon: 'circle-check', count: myTasks.filter((t) => !t.done).length },
             { id: 'inbox', ctx: 'nav:inbox', label: 'Notifications', icon: 'bell', count: unread },
-            { id: 'activity', ctx: 'nav:activity', label: 'Team activity', icon: 'message-square' },
             { id: 'reports', ctx: 'nav:reports', label: 'Reports', icon: 'chart-column' },
+            // The Team page: owners and admins keep an eye on each person and board.
+            ...(myRole === 'owner' || myRole === 'admin' ? [{ id: 'team', ctx: 'nav:team', label: 'Team monitoring', icon: 'users' }] : []),
+            { id: 'activity', ctx: 'nav:activity', label: 'Activities', icon: 'message-square' },
           ] },
         ].concat(boardSections, [
           { id: 'workspace', region: 'bottom', title: 'Workspace', items: [
@@ -3359,7 +3331,7 @@ export default class TaskeniApp extends React.Component {
               { label: 'Members', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/members'); } },
               { label: 'Settings', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/settings/profile'); } },
               { label: 'Reports', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/reports'); } },
-              ...(myRole === 'owner' || myRole === 'admin' ? [{ label: 'Team', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/team'); } }] : []),
+              ...(myRole === 'owner' || myRole === 'admin' ? [{ label: 'Team monitoring', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/team'); } }] : []),
               { label: 'Search', variant: 'primary', onClick: () => { this.closeDialog(); this.go('/search'); } },
             ],
           });
@@ -3401,6 +3373,8 @@ export default class TaskeniApp extends React.Component {
       // The team analytics live on the Team page; Home keeps your own work.
       const HI = r.name === 'team' ? this.homeIdx() : null;
       vals.homeKey = HI ? HI.key : ''; // the Home analytics cards redraw only when this changes
+      // Home's cards about your own work redraw only when this changes.
+      vals.myKey = r.name === 'home' ? [this.state.rev, me.id, S.currentWorkspaceId, S.demoDate, S.prefs.lastHomeAt || 0].join('|') : '';
       const all = HI ? HI.all : [];
       const overdue = myTasks.filter((t) => !t.done && t.dueDate && t.dueDate < S.demoDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
       const upcoming = myTasks.filter((t) => !t.done && t.dueDate && t.dueDate >= S.demoDate && t.dueDate <= T.addDays(S.demoDate, 7)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
@@ -3743,7 +3717,6 @@ export default class TaskeniApp extends React.Component {
       vals.charts = r.name === 'home' ? this.chartsVM() : { gauge: { stats: [], tickNodes: null, viewBox: '0 0 240 164', startX: '0', startY: '0', endX: '0', endY: '0', doneOf: '', openMine: 0, trackPath: '', innerPath: '', valuePath: '', headX: '0', headY: '0', pctLabel: '', value: 0, unit: '', ceilingLabel: '' }, legend: [], columns: [], yLabels: [], bars: [], scaleLabels: [], scopeLabel: '', colTitle: '', barTitle: '', overdueNote: '', colMetric: 0, colUnit: '', barMetric: 0, barUnit: '', markerLeft: '0%', markerLabel: '' };
       vals.my = r.name === 'my' ? this.myVM() : { groups: [], views: [], boardOptions: [], boardFilter: [], priorityFilter: [], agenda: [] };
       vals.inbox = r.name === 'inbox' ? this.inboxVM() : { items: [], empty: true, noUnread: true };
-      vals.act = r.name === 'activity' ? this.activityVM() : { days: [], people: [], boards: [], empty: true };
       vals.find = r.name === 'search' ? this.findVM() : { groups: [], empty: true };
       vals.team = r.name === 'members' ? this.teamVM() : { members: [], invites: [], roleOptions: [], noInvites: true };
       vals.set = r.name === 'settings' ? this.setVM() : { prefs: [], visOptions: [], transferOptions: [], wsStats: [], dataStats: [], startOptions: [], densityOptions: [], myWorkspaces: [], myInvites: [], noMyInvites: true };
@@ -4644,7 +4617,7 @@ export default class TaskeniApp extends React.Component {
     const S = this.S; const r = this.state.route || {};
     if (!this.state.ready || !S) return 'Taskeni';
     if (S.session.onboarding) return 'Welcome · Taskeni';
-    const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Notifications', search: 'Search', members: 'Members', activity: 'Team activity', reports: 'Reports', team: 'Team', settings: 'Settings' };
+    const names = { home: 'Home', boards: 'All boards', my: 'My tasks', inbox: 'Notifications', search: 'Search', members: 'Members', activity: 'Activities', reports: 'Reports', team: 'Team monitoring', settings: 'Settings' };
     if (r.name === 'board') {
       const b = S.boards[r.boardId];
       const t = r.taskId ? S.tasks[r.taskId] : null;

@@ -12,6 +12,8 @@ export { PresenceFaces } from './Presence';
 export { TaskExtras, TaskMarkdown, CommentComposer } from './task/TaskExtras';
 export { SyncStatus } from './SyncStatus';
 export { HomeExtras, PeopleLoad, TeamBreakdown, CatchUpButton, TeamInsights, DeepDive, TeamSignals } from './home/HomeExtras';
+export { MyHome } from './home/MyHome';
+export { ActivityPage } from './activity/ActivityPage';
 export { Workload } from './people/Workload';
 export { ServerSearch, SmartResults } from './people/ServerSearch';
 export { Reports } from './reports/Reports';

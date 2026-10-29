@@ -1,0 +1,443 @@
+/*
+ * Home's cards about your own work, below At a glance and Your tasks:
+ *
+ *   - My week ahead: your open tasks due each of the next 7 days, with what's overdue in front.
+ *   - New for me: assigned to you, mentions, comments and nudges since your last visit (or unread).
+ *   - Waiting on me: other people's tasks blocked by yours, and tasks you asked for (created) that
+ *     wait in a review list for your sign-off.
+ *   - Done lately: what you finished in the last 7 days, against your usual week.
+ *   - My track record: your own band and on-time rate (the Team page's rules, src/shared/team.ts).
+ *     Only you see it here.
+ *   - My time this week: what you logged by day and by board, and logged time against estimates.
+ *   - My boards: the boards you're on, with their health and your share of the work.
+ *   - Following: the latest changes by others on tasks you follow but don't have.
+ *
+ * Everything but the track record comes from the tasks in the app (open work and the last 60 days),
+ * worked out once per data change. The controller's `myKey` changes with the data, so the cards skip
+ * redraws on UI-only changes.
+ */
+import { memo, useState } from 'react';
+import { useQuery } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { DS } from '@/ds';
+import { BANDS, PERIODS, bandReason } from '@/shared/team';
+import { HEALTH, TaskListDialog, healthOf } from './HomeExtras';
+import { BAND_LOOK, card, fmtMin, h2, meta } from '../team/TeamPage';
+
+const DAY = 86400e3;
+const REVIEW_RE = /review|verif|approv|\bqa\b|testing/i;
+const NEW_KINDS = { assigned: 'Assigned', mention: 'Mention', comment: 'Comment', nudge: 'Nudge' };
+const pair = { display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', marginBottom: 16 };
+const startOf = (iso) => new Date(iso + 'T00:00:00').getTime();
+const ellipsis = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' };
+const rowBox = { flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px 9px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' };
+const scroller = { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 330, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' };
+
+/** Everything the cards show, once per data change. */
+function mine(app) {
+  const S = app.S, T = app.T, me = S.session.userId, today = S.demoDate;
+  const key = app.state.rev + '|' + me + '|' + S.currentWorkspaceId + '|' + today + '|' + (S.prefs.lastHomeAt || 0);
+  if (app._mine && app._mine.key === key) return app._mine;
+  const boards = T.visibleBoards(S, me).filter((b) => !b.archived);
+  const boardIds = new Set(boards.map((b) => b.id));
+  const all = Object.values(S.tasks).filter((t) => !t.archived && boardIds.has(t.boardId));
+  const byBoard = new Map();
+  for (const t of all) (byBoard.get(t.boardId) || byBoard.set(t.boardId, []).get(t.boardId)).push(t);
+  const isMine = (t) => (t.assigneeIds || []).includes(me);
+  const my = all.filter(isMine);
+  const open = my.filter((t) => !t.done);
+
+  // The next 7 days, from today.
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const iso = T.addDays(today, i);
+    const d = new Date(iso + 'T12:00:00');
+    return { iso, dow: T.DOW[d.getDay()], day: d.getDate(), weekend: d.getDay() === 0 || d.getDay() === 6, tasks: open.filter((t) => t.dueDate === iso) };
+  });
+  const overdue = open.filter((t) => t.dueDate && t.dueDate < today).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+  // Notifications since the last visit to Home, or still unread.
+  const last = S.prefs.lastHomeAt || 0;
+  const fresh = S.notifications
+    .filter((n) => n.userId === me && NEW_KINDS[n.kind] && (!n.read || n.at >= last))
+    .filter((n) => { const t = S.tasks[n.taskId]; return t && !t.archived && boardIds.has(t.boardId); })
+    .sort((a, b) => b.at - a.at);
+
+  // Others' work held up by mine, and work I asked for that waits for sign-off.
+  const openIds = new Set(open.map((t) => t.id));
+  const holding = new Map();
+  for (const t of all) {
+    if (t.done || isMine(t)) continue;
+    for (const id of t.blockedBy || []) if (openIds.has(id)) (holding.get(id) || holding.set(id, []).get(id)).push(t);
+  }
+  const blocking = [...holding].map(([id, waiting]) => ({ t: S.tasks[id], waiting })).sort((a, b) => b.waiting.length - a.waiting.length);
+  const review = all
+    .filter((t) => !t.done && t.createdBy === me && !isMine(t) && S.lists[t.listId] && REVIEW_RE.test(S.lists[t.listId].name))
+    .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+
+  // Finished: this week (the last 7 days) and the 7 weeks before it.
+  const todayEnd = startOf(today) + DAY;
+  const weeks = Array.from({ length: 8 }, (_, i) => ({ from: todayEnd - (8 - i) * 7 * DAY, to: todayEnd - (7 - i) * 7 * DAY, n: 0 }));
+  const doneWeek = [];
+  for (const t of my) {
+    if (!t.done || !t.completedAt) continue;
+    const w = weeks.find((x) => t.completedAt >= x.from && t.completedAt < x.to);
+    if (w) w.n++;
+    if (t.completedAt >= weeks[7].from) doneWeek.push(t);
+  }
+  doneWeek.sort((a, b) => b.completedAt - a.completedAt);
+  const before = weeks.slice(0, 7).map((w) => w.n).sort((a, b) => a - b);
+  const usual = before[3];
+
+  // Time logged this week (from Monday), by day and by board; logged against estimate on what I finished in 30 days.
+  const dow = new Date(today + 'T12:00:00').getDay();
+  const monday = T.addDays(today, -((dow + 6) % 7));
+  const days = Array.from({ length: 7 }, (_, i) => ({ iso: T.addDays(monday, i), min: 0 }));
+  const perBoard = new Map();
+  let est = 0, logged = 0, estN = 0;
+  const since30 = todayEnd - 30 * DAY;
+  for (const t of all) {
+    const logs = (t.timeLogs || []).filter((l) => l.userId === me);
+    for (const l of logs) {
+      const d = days.find((x) => l.at >= startOf(x.iso) && l.at < startOf(x.iso) + DAY);
+      if (!d) continue;
+      d.min += l.minutes;
+      perBoard.set(t.boardId, (perBoard.get(t.boardId) || 0) + l.minutes);
+    }
+    if (isMine(t) && t.done && (t.completedAt || 0) >= since30 && t.estimate > 0) {
+      const m = logs.reduce((n, l) => n + l.minutes, 0);
+      if (m > 0) { est += t.estimate; logged += m; estN++; }
+    }
+  }
+  const time = { days, total: days.reduce((n, d) => n + d.min, 0), boards: [...perBoard].map(([id, min]) => ({ b: S.boards[id], min })).filter((x) => x.b).sort((a, b) => b.min - a.min), est, logged, estN };
+
+  // Boards I'm on: a member, or with work of mine open there.
+  const myBoards = boards
+    .filter((b) => (b.memberIds || []).includes(me) || open.some((t) => t.boardId === b.id))
+    .map((b) => {
+      const list = byBoard.get(b.id) || [];
+      const h = healthOf(T, today, b, list);
+      const mineOpen = list.filter((t) => !t.done && isMine(t));
+      return { ...h, mineOpen, mineOverdue: mineOpen.filter((t) => t.dueDate && t.dueDate < today).length };
+    })
+    .sort((a, b) => HEALTH[a.status].rank - HEALTH[b.status].rank || b.mineOpen.length - a.mineOpen.length);
+
+  // Others' changes on tasks I follow but don't have, in the last 14 days.
+  const since14 = todayEnd - 14 * DAY;
+  const follow = [];
+  for (const t of all) {
+    if (isMine(t) || !(t.followers || []).includes(me)) continue;
+    for (const a of t.activity || []) if (a.userId !== me && a.at >= since14) follow.push({ id: a.id, who: a.userId, text: a.text, at: a.at, t });
+    for (const c of t.comments || []) if (c.authorId !== me && c.createdAt >= since14) follow.push({ id: c.id, who: c.authorId, text: 'commented on', at: c.createdAt, t });
+  }
+  follow.sort((a, b) => b.at - a.at);
+
+  app._mine = { key, week, overdue, weekMax: Math.max(1, ...week.map((d) => d.tasks.length)), fresh, blocking, review, weeks, doneWeek, usual, time, myBoards, follow: follow.slice(0, 40) };
+  return app._mine;
+}
+
+function Head({ title, note, children }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+      <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+        <h2 style={h2}>{title}</h2>
+        {note ? <p style={{ ...meta, margin: '4px 0 0' }}>{note}</p> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Empty({ children }) {
+  return <p style={{ margin: 0, padding: '14px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{children}</p>;
+}
+
+function TaskRow({ app, t, detail, tone, right }) {
+  return (
+    <div data-ctx={'task:' + t.id} style={rowBox}>
+      <button type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
+        <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', ...ellipsis }}>{t.title}</span>
+        <span style={{ font: 'var(--type-meta)', color: tone || 'var(--text-tertiary)', ...ellipsis }}>{detail}</span>
+      </button>
+      {right}
+    </div>
+  );
+}
+
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+/* ───────── My week ahead ───────── */
+
+function WeekAhead({ app, d }) {
+  const [open, setOpen] = useState(null);
+  const T = app.T;
+  const total = d.week.reduce((n, x) => n + x.tasks.length, 0);
+  return (
+    <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
+      <Head title="My week ahead" note={total ? plural(total, 'task is', 'tasks are') + ' due in the next 7 days.' : 'Nothing of yours is due in the next 7 days.'}>
+        {d.overdue.length ? <DS.Button size="sm" variant="subtle" iconLeft="triangle-alert" onClick={() => setOpen({ title: 'Your overdue tasks', tasks: d.overdue })} style={{ color: 'var(--text-danger)' }}>{d.overdue.length} overdue</DS.Button> : null}
+      </Head>
+      <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, alignItems: 'end', flex: '1 1 auto', minHeight: 180 }}>
+        {d.week.map((x, i) => (
+          <button key={x.iso} type="button" role="listitem" disabled={!x.tasks.length}
+            onClick={() => setOpen({ title: 'Due ' + (i === 0 ? 'today' : i === 1 ? 'tomorrow' : x.dow + ' ' + T.fmtShort(x.iso)), tasks: x.tasks })}
+            aria-label={(i === 0 ? 'Today' : x.dow + ' ' + T.fmtShort(x.iso)) + ': ' + x.tasks.length + ' due'}
+            className={x.tasks.length ? 'tkhb' : undefined}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%', padding: '6px 0', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: x.tasks.length ? 'pointer' : 'default', color: 'var(--text-primary)' }}>
+            <span style={{ font: 'var(--type-label-sm)', fontVariantNumeric: 'tabular-nums', color: x.tasks.length ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{x.tasks.length || ''}</span>
+            <span style={{ width: '70%', maxWidth: 40, height: Math.max(x.tasks.length ? 6 : 2, (x.tasks.length / d.weekMax) * 110), borderRadius: 4, background: i === 0 ? 'var(--text-primary)' : x.weekend ? 'var(--sage-300)' : 'var(--data-2)' }} />
+            <span style={{ font: 'var(--type-meta)', color: i === 0 ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{i === 0 ? 'Today' : x.dow}</span>
+            <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{x.day}</span>
+          </button>
+        ))}
+      </div>
+      {open ? <TaskListDialog app={app} title={open.title} tasks={open.tasks} onClose={() => setOpen(null)} /> : null}
+    </section>
+  );
+}
+
+/* ───────── New for me ───────── */
+
+function NewForMe({ app, d }) {
+  const S = app.S, T = app.T;
+  const unread = d.fresh.filter((n) => !n.read);
+  const markAll = () => { unread.forEach((n) => { n.read = true; }); app.touch(); };
+  return (
+    <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
+      <Head title="New for me" note={S.prefs.lastHomeAt ? 'Assigned to you, mentions, comments and nudges since your last visit, ' + T.relTime(S.prefs.lastHomeAt, app.nowMs()) + '.' : 'Assigned to you, mentions, comments and nudges.'}>
+        {unread.length ? <DS.Button size="sm" variant="subtle" iconLeft="check" onClick={markAll}>Mark {unread.length} read</DS.Button> : null}
+      </Head>
+      <div className="tkscroll" data-cut-lines="" style={scroller}>
+        {d.fresh.map((n) => {
+          const t = S.tasks[n.taskId];
+          const who = S.users[n.actorId];
+          return (
+            <div key={n.id} data-ctx={'task:' + t.id} style={rowBox}>
+              {who ? <DS.Avatar name={who.name} src={who.avatar || null} color={who.color} size="sm" /> : <DS.Icon name="bell" size={16} />}
+              <button type="button" onClick={() => { n.read = true; app.touch(); app.openTask(t); }} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
+                <span style={{ font: (n.read ? 'var(--weight-regular)' : 'var(--weight-medium)') + ' var(--text-sm)/1.3 var(--font-core)', ...ellipsis }}>{(who ? who.name.split(' ')[0] + ' ' : '') + n.text + ' “' + t.title + '”'}</span>
+                <span style={{ ...meta, ...ellipsis }}>{NEW_KINDS[n.kind]} · {(S.boards[t.boardId] || {}).name} · {T.relTime(n.at, app.nowMs())}</span>
+              </button>
+              {!n.read ? <span aria-label="Unread" style={{ flex: '0 0 auto', width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-primary)' }} /> : null}
+            </div>
+          );
+        })}
+        {!d.fresh.length ? <Empty>Nothing new since you were last here.</Empty> : null}
+      </div>
+    </section>
+  );
+}
+
+/* ───────── Waiting on me ───────── */
+
+function WaitingOnMe({ app, d }) {
+  const [tab, setTab] = useState(d.blocking.length || !d.review.length ? 'blocking' : 'review');
+  const S = app.S, T = app.T;
+  const names = (ts) => [...new Set(ts.flatMap((t) => t.assigneeIds || []))].map((id) => S.users[id]).filter(Boolean);
+  return (
+    <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
+      <Head title="Waiting on me" note="Work others can’t start until yours is done, and tasks you asked for that wait for your sign-off.">
+        <DS.SegmentedControl size="sm" value={tab} onChange={setTab} options={[{ value: 'blocking', label: 'Holding up ' + d.blocking.length }, { value: 'review', label: 'To sign off ' + d.review.length }]} />
+      </Head>
+      <div className="tkscroll" data-cut-lines="" style={scroller}>
+        {tab === 'blocking' ? d.blocking.map((x) => {
+          const people = names(x.waiting);
+          return (
+            <TaskRow key={x.t.id} app={app} t={x.t}
+              detail={'Holding up ' + x.waiting.map((w) => w.key || w.title).join(', ') + (people.length ? ' for ' + people.map((u) => u.name.split(' ')[0]).join(', ') : '')}
+              tone={x.t.dueDate && x.t.dueDate < S.demoDate ? 'var(--text-danger)' : undefined}
+              right={people.length ? <DS.AvatarGroup members={people.map((u) => ({ id: u.id, name: u.name, src: u.avatar || null, color: u.color }))} size="xs" max={3} /> : null} />
+          );
+        }) : d.review.map((t) => {
+          const people = (t.assigneeIds || []).map((id) => S.users[id]).filter(Boolean);
+          return (
+            <TaskRow key={t.id} app={app} t={t}
+              detail={(S.lists[t.listId] || {}).name + ' · ' + (S.boards[t.boardId] || {}).name + ' · moved ' + T.relTime(t.updatedAt || t.createdAt, app.nowMs())}
+              right={people.length ? <DS.AvatarGroup members={people.map((u) => ({ id: u.id, name: u.name, src: u.avatar || null, color: u.color }))} size="xs" max={2} /> : null} />
+          );
+        })}
+        {(tab === 'blocking' ? !d.blocking.length : !d.review.length) ? <Empty>{tab === 'blocking' ? 'None of your tasks is holding anyone up.' : 'Nothing you asked for is waiting in review.'}</Empty> : null}
+      </div>
+    </section>
+  );
+}
+
+/* ───────── Done lately ───────── */
+
+function DoneLately({ app, d }) {
+  const S = app.S, T = app.T;
+  const n = d.doneWeek.length;
+  const max = Math.max(1, ...d.weeks.map((w) => w.n));
+  const vs = d.usual === undefined ? '' : n > d.usual ? 'More than your usual ' + d.usual + '.' : n < d.usual ? 'Fewer than your usual ' + d.usual + '.' : 'About your usual week.';
+  return (
+    <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
+      <Head title="Done lately" note={'Finished in the last 7 days. ' + vs + ' “Usual” is your middle week of the 7 before.'} />
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 18, marginBottom: 14 }}>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span style={{ font: '300 44px/1 var(--font-core)', letterSpacing: '-.04em', fontVariantNumeric: 'tabular-nums' }}>{n}</span>
+          <span style={meta}>{n === 1 ? 'task' : 'tasks'} this week</span>
+        </span>
+        <span aria-label={'Tasks finished each week, the last 8 weeks: ' + d.weeks.map((w) => w.n).join(', ')} role="img" style={{ flex: 1, display: 'flex', alignItems: 'flex-end', gap: 4, height: 52 }}>
+          {d.weeks.map((w, i) => <span key={i} title={w.n + ' done, week of ' + T.fmtShort(T.toISO(new Date(w.from)))} style={{ flex: 1, height: Math.max(3, (w.n / max) * 52), borderRadius: 3, background: i === 7 ? 'var(--text-primary)' : 'var(--data-3)' }} />)}
+        </span>
+      </div>
+      <div className="tkscroll" data-cut-lines="" style={{ ...scroller, maxHeight: 220 }}>
+        {d.doneWeek.map((t) => <TaskRow key={t.id} app={app} t={t} detail={(S.boards[t.boardId] || {}).name + ' · done ' + T.relTime(t.completedAt, app.nowMs())} />)}
+        {!n ? <Empty>Nothing finished in the last 7 days yet.</Empty> : null}
+      </div>
+    </section>
+  );
+}
+
+/* ───────── My track record ───────── */
+
+function TrackRecord({ app }) {
+  const S = app.S;
+  const [days, setDays] = useState(30);
+  const [hour] = useState(() => Math.floor(Date.now() / 3600e3) * 3600e3);
+  const data = useQuery(api.team.ranking, { wsId: S.currentWorkspaceId, days, now: hour, boardIds: null });
+  const r = data && data.records.find((x) => x.userId === S.session.userId);
+  const period = (PERIODS.find((p) => p.days === days) || PERIODS[0]).label;
+  const stat = (n, label, danger) => (
+    <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+      <span style={{ font: '300 24px/1 var(--font-core)', letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums', color: danger && n ? 'var(--text-danger)' : 'var(--text-primary)' }}>{n}</span>
+      <span style={meta}>{label}</span>
+    </span>
+  );
+  return (
+    <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
+      <Head title="My track record" note={'Your tasks due in the last ' + period + ': how many you finished on time, and what is overdue now. Only you see this here.'}>
+        <DS.SegmentedControl size="sm" value={String(days)} onChange={(x) => setDays(Number(x))} options={PERIODS.map((p) => ({ value: String(p.days), label: p.label }))} />
+      </Head>
+      {!r ? <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '20px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}><DS.Spinner size={16} /> Working out your record…</div> : (
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 'var(--radius-2xl)', background: BAND_LOOK[r.band].bg, marginBottom: 16 }}>
+            <span style={{ font: '300 44px/1 var(--font-core)', letterSpacing: '-.04em', fontVariantNumeric: 'tabular-nums', color: BAND_LOOK[r.band].ink }}>{r.rate === null ? '—' : Math.round(r.rate * 100) + '%'}</span>
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>{BANDS[r.band].label}</span>
+              <span style={{ ...meta, color: 'var(--text-secondary)' }}>{bandReason(r)} · {BANDS[r.band].rule}</span>
+            </span>
+          </div>
+          <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(64px, 1fr))' }}>
+            {stat(r.due, 'due')}
+            {stat(r.onTime, 'on time')}
+            {stat(r.late, 'finished late', true)}
+            {stat(r.overdueNow, 'overdue now', true)}
+            {stat(r.done, 'done')}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/* ───────── My time this week ───────── */
+
+function MyTime({ app, d }) {
+  const T = app.T;
+  const tm = d.time;
+  const max = Math.max(60, ...tm.days.map((x) => x.min));
+  const ratio = tm.est ? tm.logged / tm.est : 0;
+  return (
+    <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
+      <Head title="My time this week" note={tm.total ? fmtMin(tm.total) + ' logged since Monday.' : 'No time logged since Monday.'} />
+      <div role="img" aria-label={'Time logged each day this week: ' + tm.days.map((x) => fmtMin(x.min)).join(', ')} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, alignItems: 'end', height: 120, marginBottom: 12 }}>
+        {tm.days.map((x) => (
+          <span key={x.iso} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 5, height: '100%' }}>
+            <span style={{ font: 'var(--type-meta)', color: x.min ? 'var(--text-secondary)' : 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{x.min ? fmtMin(x.min) : ''}</span>
+            <span style={{ width: '70%', maxWidth: 40, height: Math.max(2, (x.min / max) * 70), borderRadius: 4, background: x.iso === app.S.demoDate ? 'var(--text-primary)' : 'var(--data-3)' }} />
+            <span style={{ font: 'var(--type-meta)', color: x.iso === app.S.demoDate ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{T.DOW[new Date(x.iso + 'T12:00:00').getDay()]}</span>
+          </span>
+        ))}
+      </div>
+      {tm.boards.length ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
+          {tm.boards.slice(0, 4).map((x) => (
+            <button key={x.b.id} type="button" onClick={() => app.go('/b/' + x.b.id)} className="tkhr" style={{ display: 'grid', gridTemplateColumns: '20px minmax(0, 1fr) minmax(0, 1.2fr) 48px', alignItems: 'center', gap: 10, padding: '4px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}>
+              <DS.BoardIcon board={x.b} size="xs" />
+              <span style={{ font: 'var(--type-body-sm)', ...ellipsis }}>{x.b.name}</span>
+              <span aria-hidden="true" style={{ height: 6, borderRadius: 3, background: 'var(--surface-page)' }}><span style={{ display: 'block', height: '100%', width: (x.min / tm.total) * 100 + '%', borderRadius: 3, background: 'var(--data-3)' }} /></span>
+              <span style={{ ...meta, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtMin(x.min)}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <p style={{ margin: 'auto 0 0', paddingTop: 10, borderTop: '1px solid var(--border-subtle)', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
+        {tm.estN ? <>On the {plural(tm.estN, 'task', 'tasks')} you finished in 30 days with an estimate, you logged <strong style={{ color: ratio > 1.25 ? 'var(--text-warning)' : 'var(--text-primary)', fontWeight: 500 }}>{fmtMin(tm.logged)}</strong> against <strong style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{fmtMin(tm.est)}</strong> estimated ({Math.round(ratio * 100)}%).</> : 'Estimate a task and log time on it to compare the two here.'}
+      </p>
+    </section>
+  );
+}
+
+/* ───────── My boards ───────── */
+
+function MyBoards({ app, d }) {
+  return (
+    <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
+      <Head title="My boards" note={'The ' + plural(d.myBoards.length, 'board', 'boards') + ' you’re on or have open work on, with how each is doing.'} />
+      <div className="tkscroll" data-cut-lines="" style={scroller}>
+        {d.myBoards.map((h) => {
+          const look = HEALTH[h.status];
+          return (
+            <button key={h.b.id} type="button" onClick={() => app.go('/b/' + h.b.id)} className="tkhb" title={h.why.join(' · ')}
+              style={{ ...rowBox, border: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}>
+              <DS.BoardIcon board={h.b} size="sm" />
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', ...ellipsis }}>{h.b.name}</span>
+                <span style={{ ...meta, color: h.mineOverdue ? 'var(--text-danger)' : 'var(--text-tertiary)', ...ellipsis }}>
+                  {h.mineOpen.length ? plural(h.mineOpen.length, 'of yours', 'of yours') + ' open' + (h.mineOverdue ? ', ' + h.mineOverdue + ' overdue' : '') : 'Nothing of yours open'} · {h.open} open in all
+                </span>
+              </span>
+              <span style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: look.bg, color: look.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{look.label}</span>
+            </button>
+          );
+        })}
+        {!d.myBoards.length ? <Empty>You aren’t on any boards yet.</Empty> : null}
+      </div>
+    </section>
+  );
+}
+
+/* ───────── Following ───────── */
+
+function Following({ app, d }) {
+  const S = app.S, T = app.T;
+  const [n, setN] = useState(12);
+  return (
+    <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
+      <Head title="Following" note="Changes in the last 14 days on tasks you follow but aren’t assigned to." />
+      <div className="tkscroll" data-cut-lines="" style={scroller}>
+        {d.follow.slice(0, n).map((x) => {
+          const who = S.users[x.who];
+          return (
+            <div key={x.id + x.t.id} data-ctx={'task:' + x.t.id} style={rowBox}>
+              {who ? <DS.Avatar name={who.name} src={who.avatar || null} color={who.color} size="sm" /> : null}
+              <button type="button" onClick={() => app.openTask(x.t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
+                <span style={{ font: 'var(--type-body-sm)', ...ellipsis }}><span style={{ fontWeight: 500 }}>{who ? who.name.split(' ')[0] : 'Someone'}</span> {x.text}</span>
+                <span style={{ ...meta, ...ellipsis }}>{x.t.title} · {T.relTime(x.at, app.nowMs())}</span>
+              </button>
+            </div>
+          );
+        })}
+        {!d.follow.length ? <Empty>Nothing new on the tasks you follow.</Empty> : null}
+        {d.follow.length > n ? <DS.Button size="sm" variant="subtle" onClick={() => setN((x) => x + 12)} style={{ alignSelf: 'center', margin: '4px 0 8px' }}>Show more</DS.Button> : null}
+      </div>
+    </section>
+  );
+}
+
+function MyHomeCards({ v }) {
+  const app = v && v.ctrl;
+  if (!app) return null;
+  const d = mine(app);
+  return (
+    <div>
+      <div style={pair}><WeekAhead app={app} d={d} /><NewForMe app={app} d={d} /></div>
+      <div style={pair}><WaitingOnMe app={app} d={d} /><DoneLately app={app} d={d} /></div>
+      <div style={pair}><TrackRecord app={app} /><MyTime app={app} d={d} /></div>
+      <div style={pair}><MyBoards app={app} d={d} /><Following app={app} d={d} /></div>
+    </div>
+  );
+}
+
+// Redraw only when the data behind the cards changes (see `myKey` in the controller).
+export const MyHome = memo(MyHomeCards, (a, b) => !!a.v && !!b.v && a.v.ctrl === b.v.ctrl && a.v.myKey === b.v.myKey);

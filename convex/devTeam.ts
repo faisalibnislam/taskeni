@@ -405,7 +405,8 @@ export const seedBoardTasks = internalMutation({
       await ctx.db.insert("tasks", { ...task, settledAt: settledAtOf(task) });
       if (!done) openIds.push(cid);
       const who = assigneeIds[0] || task.createdBy;
-      const act = (text: string, at: number, userId = who) => ctx.db.insert("activity", { cid: "a_" + cid + "_" + Math.floor(at), wsId: a.wsId, boardId, taskId: cid, userId, text, at });
+      // Never in the future: a task made an hour ago can't have been moved a day after.
+      const act = (text: string, at: number, userId = who) => { const when = Math.min(at, now - 60e3); return ctx.db.insert("activity", { cid: "a_" + cid + "_" + Math.floor(when), wsId: a.wsId, boardId, taskId: cid, userId, text, at: when }); };
       await act("created this task", createdAt, task.createdBy);
       if (stage > 0 && !done) await act("moved this from " + d.lists[0] + " to " + d.lists[stage], startedAt || createdAt + 3600e3);
       if (done) await act("marked this complete", completedAt!);

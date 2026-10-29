@@ -9,6 +9,8 @@
  *     right here), the people × boards grid, every board in one table, and logged time against
  *     estimates.
  *   - Then the team analytics that used to be on Home.
+ *   These sit in four tabs (People, Today, Boards, Insights; /team, /team/today …); each tab's count
+ *   flags what needs a look there (people needing support, blocked work, boards at risk).
  *   - Keni AI can brief you from these numbers.
  *
  * Each person opens their 1:1 page (/team/<id>, PersonPage). Members who open /team see only their
@@ -126,9 +128,27 @@ function Ranking({ app, rank, watch }) {
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const match = (r) => { const u = S.users[r.userId]; const hay = ((u && u.name) + ' ' + ((u && u.title) || '')).toLowerCase(); return words.every((w) => hay.includes(w)); };
   const shown = records.filter((r) => S.users[r.userId] && match(r)).sort(byUrgency);
-  const cols = ['support', 'track', 'great'];
   const fresh = shown.filter((r) => r.band === 'new');
   const period = (PERIODS.find((p) => p.days === rank.days) || PERIODS[0]).label;
+  const band = (b, wide) => {
+    const list = shown.filter((r) => r.band === b);
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4 }}>
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: BAND_LOOK[b].bar, alignSelf: 'center' }} />
+          <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>{BANDS[b].label}</span>
+          <span style={meta}>{list.length}</span>
+        </div>
+        <p style={{ ...meta, margin: '0 0 10px' }}>{BANDS[b].rule}</p>
+        <div className="tkscroll" data-cut-lines="" style={wide
+          ? { display: 'grid', gap: 6, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', alignContent: 'start', maxHeight: 300, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }
+          : { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 452, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
+          {list.map((r) => <PersonRow key={r.userId} app={app} r={r} watch={watch} />)}
+          {!list.length ? <Empty>{words.length ? 'No one here matches.' : b === 'support' ? 'No one needs support right now.' : 'No one here.'}</Empty> : null}
+        </div>
+      </div>
+    );
+  };
   return (
     <section style={{ ...card, marginBottom: 16 }}>
       <CardHead title="People" note={'Judged on each person’s own tasks due in the last ' + period + ': how many were finished on time, and what is overdue now. Tasks with no due date don’t count.'}>
@@ -138,24 +158,13 @@ function Ranking({ app, rank, watch }) {
         <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '20px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}><DS.Spinner size={16} /> Working out everyone’s track record…</div>
       ) : (
         <>
-          <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' }}>
-            {cols.map((b) => {
-              const list = shown.filter((r) => r.band === b);
-              return (
-                <div key={b} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 2, background: BAND_LOOK[b].bar, alignSelf: 'center' }} />
-                    <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>{BANDS[b].label}</span>
-                    <span style={meta}>{list.length}</span>
-                  </div>
-                  <p style={{ ...meta, margin: '0 0 10px' }}>{BANDS[b].rule}</p>
-                  <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 452, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
-                    {list.map((r) => <PersonRow key={r.userId} app={app} r={r} watch={watch} />)}
-                    {!list.length ? <Empty>{words.length ? 'No one here matches.' : b === 'support' ? 'No one needs support right now.' : 'No one here.'}</Empty> : null}
-                  </div>
-                </div>
-              );
-            })}
+          {/* Doing great across the full width first, then On track beside Needs support. */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {band('great', true)}
+            <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))' }}>
+              {band('track')}
+              {band('support')}
+            </div>
           </div>
           {fresh.length ? (
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
@@ -628,7 +637,7 @@ function TeamOverview({ v, app }) {
   const header = (
     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
       <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-        <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Team</h1>
+        <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Team monitoring</h1>
         <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0' }}>
           {manager ? 'How each person and board is doing. Only owners and admins see this page; alerts and a Monday digest come to you too.' : 'Your own track record.'}
         </p>
@@ -642,19 +651,47 @@ function TeamOverview({ v, app }) {
     </div>
   );
   if (!manager) return wrap(<>{header}<MemberView app={app} rank={rank} /></>);
+  const tab = app.state.route.tab || 'people';
+  const records = (rank.data && rank.data.records) || [];
+  const support = records.filter((x) => x.band === 'support').length;
+  const blocked = stuckWork(app).blocked.length;
+  const atRisk = boardsTable(app).filter((h) => h.status === 'risk').length;
+  const tabs = [
+    { value: 'people', label: 'People', count: support || null },
+    { value: 'today', label: 'Today', count: blocked || null },
+    { value: 'boards', label: 'Boards', count: atRisk || null },
+    { value: 'insights', label: 'Insights' },
+  ];
   return wrap(
     <>
       {header}
       <div style={{ marginBottom: 14 }}><ScopeBar app={app} /></div>
       <Briefing app={app} br={br} />
-      <Watchlist app={app} rank={rank} watch={watch} />
-      <Ranking app={app} rank={rank} watch={watch} />
-      <div style={pair}><Standup app={app} /><Deadlines app={app} /></div>
-      <div style={pair}><Stuck app={app} /><Missing app={app} /></div>
-      <Grid app={app} />
-      <BoardsTable app={app} watch={watch} />
-      <TimeVsEstimate app={app} rank={rank} />
-      <TeamAnalytics v={v} />
+      <DS.Tabs items={tabs} value={tab} onChange={(x) => app.go(x === 'people' ? '/team' : '/team/' + x)} style={{ marginBottom: 16 }} />
+      {tab === 'people' ? (
+        <>
+          <Watchlist app={app} rank={rank} watch={watch} />
+          <Ranking app={app} rank={rank} watch={watch} />
+        </>
+      ) : null}
+      {tab === 'today' ? (
+        <>
+          <div style={pair}><Standup app={app} /><Deadlines app={app} /></div>
+          <div style={pair}><Stuck app={app} /><Missing app={app} /></div>
+        </>
+      ) : null}
+      {tab === 'boards' ? (
+        <>
+          <BoardsTable app={app} watch={watch} />
+          <Grid app={app} />
+        </>
+      ) : null}
+      {tab === 'insights' ? (
+        <>
+          <TimeVsEstimate app={app} rank={rank} />
+          <TeamAnalytics v={v} />
+        </>
+      ) : null}
     </>,
   );
 }

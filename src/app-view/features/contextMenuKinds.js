@@ -10,7 +10,7 @@ const copy = (app, text, title) => {
 };
 
 const NAV = {
-  home: ['Home', '/home'], my: ['My tasks', '/my'], inbox: ['Notifications', '/inbox'], activity: ['Team activity', '/activity'],
+  home: ['Home', '/home'], my: ['My tasks', '/my'], inbox: ['Notifications', '/inbox'], activity: ['Activities', '/activity'],
   reports: ['Reports', '/reports'], boards: ['All boards', '/boards'], members: ['Members', '/members'],
 };
 

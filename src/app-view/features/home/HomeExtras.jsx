@@ -642,29 +642,29 @@ export const HEALTH = {
   good: { label: 'On track', ink: 'var(--text-success)', bg: 'var(--surface-success-subtle)', bar: 'var(--state-success)', rank: 2 },
 };
 
-export function boardHealth(app) {
-  const S = app.S, T = app.T, today = S.demoDate;
-  const me = S.session.userId;
+/** One board's health from its tasks: the status, the reasons in words, and the counts behind them. */
+export function healthOf(T, today, b, all) {
   const since = new Date(T.addDays(today, -13) + 'T00:00:00').getTime();
+  const open = all.filter((t) => !t.done);
+  const overdue = open.filter((t) => t.dueDate && t.dueDate < today);
+  const doneRecent = all.filter((t) => t.done && (t.completedAt || 0) >= since);
+  const unassigned = open.filter((t) => !(t.assigneeIds || []).length);
+  const pct = all.length ? Math.round(((all.length - open.length) / all.length) * 100) : 0;
+  const status = boardStatus({ open: open.length, overdue: overdue.length, doneRecent: doneRecent.length, unassigned: unassigned.length });
+  const why = [];
+  if (overdue.length) why.push(overdue.length + ' of ' + open.length + ' open ' + (overdue.length === 1 ? 'is' : 'are') + ' overdue');
+  if (doneRecent.length) why.push(doneRecent.length + ' done in 14 days');
+  else if (open.length) why.push('nothing done in 14 days');
+  if (unassigned.length && open.length >= 3 && unassigned.length / open.length > 0.5) why.push(unassigned.length + ' open with no one assigned');
+  if (!open.length) why.push(all.length ? 'all ' + all.length + ' tasks done' : 'no tasks yet');
+  else if (!overdue.length) why.push('nothing overdue');
+  const score = doneRecent.length * 2 - overdue.length * 3 - unassigned.length + pct / 25;
+  return { b, status, why, pct, open: open.length, overdue, doneRecent, score };
+}
+
+export function boardHealth(app) {
   const idx = app.homeIdx();
-  return idx.boards.map((b) => {
-    const all = idx.byBoard.get(b.id) || [];
-    const open = all.filter((t) => !t.done);
-    const overdue = open.filter((t) => t.dueDate && t.dueDate < today);
-    const doneRecent = all.filter((t) => t.done && (t.completedAt || 0) >= since);
-    const unassigned = open.filter((t) => !(t.assigneeIds || []).length);
-    const pct = all.length ? Math.round(((all.length - open.length) / all.length) * 100) : 0;
-    const status = boardStatus({ open: open.length, overdue: overdue.length, doneRecent: doneRecent.length, unassigned: unassigned.length });
-    const why = [];
-    if (overdue.length) why.push(overdue.length + ' of ' + open.length + ' open ' + (overdue.length === 1 ? 'is' : 'are') + ' overdue');
-    if (doneRecent.length) why.push(doneRecent.length + ' done in 14 days');
-    else if (open.length) why.push('nothing done in 14 days');
-    if (unassigned.length && open.length >= 3 && unassigned.length / open.length > 0.5) why.push(unassigned.length + ' open with no one assigned');
-    if (!open.length) why.push(all.length ? 'all ' + all.length + ' tasks done' : 'no tasks yet');
-    else if (!overdue.length) why.push('nothing overdue');
-    const score = doneRecent.length * 2 - overdue.length * 3 - unassigned.length + pct / 25;
-    return { b, status, why, pct, open: open.length, overdue, doneRecent, score };
-  });
+  return idx.boards.map((b) => healthOf(app.T, app.S.demoDate, b, idx.byBoard.get(b.id) || []));
 }
 
 
