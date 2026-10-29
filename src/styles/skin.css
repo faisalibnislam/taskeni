@@ -38,8 +38,6 @@
        draw their own ring over the text; the box carries the focus ring instead. */
     :where(input, textarea)[style*="outline: none"]:focus-visible { box-shadow: none; }
     :where(div, label):not([style*="box-shadow"]):has(> :where(input, textarea)[style*="outline: none"]:not([style*="box-shadow"]):focus-visible) { box-shadow: var(--focus-ring); }
-    #tk-root *::-webkit-scrollbar { width: 0; height: 0; display: none; }
-    #tk-root * { scrollbar-width: none; }
     @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
     /* Bottom clearance for the floating mobile nav. Needs a media query, so it cannot be inline. */
     /* Pages end 20px above the window, like the sidebar; the bottom comes from here so phones can add room for the floating nav. */
@@ -211,3 +209,22 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
 :root { --tk-row: #F7F8F7; }
 :root[data-theme="dark"] { --tk-row: #161A18; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tk-row: #161A18; } }
+
+/* Scroll bars: thin, and only while the pointer is over the area that scrolls. Chrome and Firefox
+   take scrollbar-color; Safari (and the Mac app) takes the ::-webkit-scrollbar parts instead. */
+:root { --scrollbar-thumb: rgba(30, 33, 32, .24); --scrollbar-thumb-hover: rgba(30, 33, 32, .4); }
+:root[data-theme="dark"] { --scrollbar-thumb: rgba(255, 255, 255, .22); --scrollbar-thumb-hover: rgba(255, 255, 255, .38); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --scrollbar-thumb: rgba(255, 255, 255, .22); --scrollbar-thumb-hover: rgba(255, 255, 255, .38); }
+}
+@supports (scrollbar-color: auto) {
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  *:hover { scrollbar-color: var(--scrollbar-thumb) transparent; }
+}
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: transparent; border-radius: 6px; }
+  :hover::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+}
