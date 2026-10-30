@@ -195,8 +195,11 @@ struct PhoneShell: View {
 
     private func select(_ s: AppSection) {
         if s == .settings { showMore = true; return }
-        // Tapping the current item again goes back to its first page, as on the web.
-        state.router.go(s)
+        // Tapping the current item again goes back to its first page, as on the web. Pages stay
+        // alive between tabs, so that reset happens without the pop animation.
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { state.router.go(s) }
     }
 
     /// The bar's four pages stay alive once visited, so switching between them is instant and each
