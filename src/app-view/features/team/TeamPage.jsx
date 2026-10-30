@@ -635,14 +635,15 @@ function TeamOverview({ v, app }) {
   const manager = isManager(app);
   const wrap = (children) => <div style={{ paddingTop: '92px', paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">{children}</div>;
   const header = (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
-      <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-        <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Team monitoring</h1>
+    // As on Activities: Keni AI's button on the title's line, centred against it; the period below.
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <h1 style={{ flex: '1 1 auto', minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Team monitoring</h1>
+        {manager && br.on ? <DS.Button size="sm" variant="keni" iconLeft="keni-ai" loading={br.busy} disabled={!rank.data} onClick={br.run}>Brief me</DS.Button> : null}
       </div>
       {manager ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ marginTop: 12 }}>
           <DS.SegmentedControl size="sm" value={String(rank.days)} onChange={(x) => rank.setDays(Number(x))} options={PERIODS.map((p) => ({ value: String(p.days), label: p.label }))} />
-          {br.on ? <DS.Button size="sm" variant="secondary" iconLeft="keni-ai" loading={br.busy} disabled={!rank.data} onClick={br.run}>Brief me</DS.Button> : null}
         </div>
       ) : null}
     </div>

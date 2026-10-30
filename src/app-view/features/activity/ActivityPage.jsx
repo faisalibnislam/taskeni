@@ -298,7 +298,7 @@ export function ActivityPage({ v }) {
         {/* Summarise sits on the title's line, centred against it; the count goes underneath. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <h1 style={{ flex: '1 1 auto', minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Activities</h1>
-          {recap.on ? <DS.Button size="sm" variant="secondary" iconLeft="keni-ai" loading={recap.busy} disabled={!list.length} onClick={() => recap.run(list, scopeText)}>Summarise</DS.Button> : null}
+          {recap.on ? <DS.Button size="sm" variant="keni" iconLeft="keni-ai" loading={recap.busy} disabled={!list.length} onClick={() => recap.run(list, scopeText)}>Summarise</DS.Button> : null}
         </div>
         <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0' }}>
           {loading ? 'Loading older updates…' : list.length + ' ' + (list.length === 1 ? 'update' : 'updates') + ' ' + rangeLabel}
