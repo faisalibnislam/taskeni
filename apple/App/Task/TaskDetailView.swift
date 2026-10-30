@@ -905,39 +905,9 @@ struct TaskDetailView: View {
 
     /// The web's comment composer, pinned above the keyboard: a field and an ink send button.
     private func composer(_ d: TaskDetail) -> some View {
-        let empty = comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        // A white bar pinned above the keyboard: a soft rounded field and a round send button of
-        // the same height, muted until there's something to send.
-        return HStack(alignment: .bottom, spacing: 10) {
-            TextField("", text: $comment, prompt: Text("Add a comment…").foregroundStyle(TK.placeholder), axis: .vertical)
-                .lineLimit(1...6)
-                .font(TK.Font.body)
-                .foregroundStyle(TK.ink)
-                .focused($commentFocused)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .frame(minHeight: 46)
-                .background(TK.page, in: RoundedRectangle(cornerRadius: 23, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 23, style: .continuous).strokeBorder(commentFocused ? TK.focus : TK.borderSubtle))
-                .tkAnimation(TK.Motion.fast, value: commentFocused)
-            Button { send(d) } label: {
-                Group {
-                    if sendingComment { TKSpinner(size: 16) } else { TKIcon("arrow-left", size: 18, weight: 2).rotationEffect(.degrees(90)) }
-                }
-                .foregroundStyle(empty ? TK.ink3 : TK.onAccent)
-                .frame(width: 46, height: 46)
-                .background(empty ? TK.muted : TK.accent, in: Circle())
-                .tkAnimation(TK.Motion.fast, value: empty)
-            }
-            .buttonStyle(TKPressStyle())
-            .disabled(empty || sendingComment)
-            .accessibilityLabel("Send comment")
-        }
-        .padding(.horizontal, hSize == .regular ? 32 : 16)
-        .padding(.top, 10)
-        .padding(.bottom, 10)
-        .background(TK.surface.ignoresSafeArea())
-        .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+        TKComposerField(placeholder: "Add a comment…", text: $comment, focus: $commentFocused,
+                        busy: sendingComment, sendLabel: "Send comment") { send(d) }
+            .tkComposerBar(wide: hSize == .regular)
     }
 
     private func addItem(to checklist: String?, _ d: TaskDetail) {

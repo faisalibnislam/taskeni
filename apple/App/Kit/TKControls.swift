@@ -364,3 +364,58 @@ struct TKCheckbox: View {
             .accessibilityHidden(true)
     }
 }
+
+
+/// The message box pinned at the bottom of a screen (task comments, Keni AI): a soft rounded field
+/// and a round send button of the same height, muted until there's something to send. Put it on a
+/// `TKComposerBar` (white, hairline above, running under the home indicator).
+struct TKComposerField: View {
+    let placeholder: String
+    @Binding var text: String
+    var focus: FocusState<Bool>.Binding
+    var busy = false
+    var sendLabel = "Send"
+    let send: () -> Void
+
+    private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(TK.placeholder), axis: .vertical)
+                .lineLimit(1...6)
+                .font(TK.Font.body)
+                .foregroundStyle(TK.ink)
+                .focused(focus)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(minHeight: 46)
+                .background(TK.page, in: RoundedRectangle(cornerRadius: 23, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 23, style: .continuous).strokeBorder(focus.wrappedValue ? TK.focus : TK.borderSubtle))
+                .tkAnimation(TK.Motion.fast, value: focus.wrappedValue)
+            Button(action: send) {
+                Group {
+                    if busy { TKSpinner(size: 16) } else { TKIcon("arrow-left", size: 18, weight: 2).rotationEffect(.degrees(90)) }
+                }
+                .foregroundStyle(empty && !busy ? TK.ink3 : TK.onAccent)
+                .frame(width: 46, height: 46)
+                .background(empty && !busy ? TK.muted : TK.accent, in: Circle())
+                .tkAnimation(TK.Motion.fast, value: empty)
+            }
+            .buttonStyle(TKPressStyle())
+            .disabled(empty || busy)
+            .accessibilityLabel(busy ? "Working" : sendLabel)
+        }
+    }
+}
+
+extension View {
+    /// The white bar a `TKComposerField` sits on.
+    func tkComposerBar(wide: Bool = false) -> some View {
+        self
+            .padding(.horizontal, wide ? 32 : 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .background(TK.surface.ignoresSafeArea())
+            .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+    }
+}

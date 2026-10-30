@@ -268,13 +268,14 @@ struct AssistantView: View {
                         inputRow
                     }
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 16)
                 .padding(.top, 10)
                 .padding(.bottom, 10)
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
-            .background(TK.page)
+            // White bar under the home indicator, as under task comments.
+            .background(TK.surface.ignoresSafeArea())
         }
     }
 
@@ -294,30 +295,11 @@ struct AssistantView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// The same message box as task comments (TKComposerField).
     private var inputRow: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            TextField("Ask Keni AI, or describe a change…", text: Binding(get: { store.draft }, set: { store.draft = $0 }), axis: .vertical)
-                .lineLimit(1...6)
-                .font(TK.Font.body)
-                .focused($composerFocused)
-                .submitLabel(.send)
-                .onSubmit { send() }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
-                .accessibilityLabel("Ask Keni AI about your work, or describe a change")
-            Button(action: send) {
-                Group {
-                    if store.busy { TKSpinner(size: 16) } else { TKIcon("arrow-up-right", size: 18, weight: 1.75) }
-                }
-                .frame(width: 42, height: 42)
-                .background(canSend || store.busy ? TK.accent : TK.muted, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                .foregroundStyle(canSend || store.busy ? TK.onAccent : TK.ink3)
-            }
-            .disabled(!canSend)
-            .accessibilityLabel(store.busy ? "Thinking" : "Ask")
-        }
+        TKComposerField(placeholder: "Ask Keni AI…", text: Binding(get: { store.draft }, set: { store.draft = $0 }),
+                        focus: $composerFocused, busy: store.busy, sendLabel: "Ask") { send() }
+            .accessibilityLabel("Ask Keni AI about your work, or describe a change")
     }
 
     private var canSend: Bool { !store.busy && !store.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
