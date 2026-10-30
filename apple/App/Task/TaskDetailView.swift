@@ -679,11 +679,16 @@ struct TaskDetailView: View {
             HStack {
                 sectionTitle(c.title)
                 Spacer()
-                Text("\(done)/\(c.items.count)").font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink3)
+                if !c.items.isEmpty {
+                    Text("\(done)/\(c.items.count)").font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink3)
+                }
             }
-            TKBar(fraction: Double(done) / Double(max(1, c.items.count)), color: TK.stateSuccess)
-                .frame(height: 6)
-                .padding(.bottom, 2)
+            // No count or bar for an empty checklist.
+            if !c.items.isEmpty {
+                TKBar(fraction: Double(done) / Double(c.items.count), color: TK.stateSuccess)
+                    .frame(height: 6)
+                    .padding(.bottom, 2)
+            }
             VStack(spacing: 0) {
                 ForEach(c.items) { item in
                     Button {
@@ -733,9 +738,24 @@ struct TaskDetailView: View {
                     .focused($itemFocused)
                     .submitLabel(.done)
                     .onSubmit { addItem(to: id.isEmpty ? nil : id, d) }
+                // Finish adding: saves what's typed (if anything) and puts the keyboard away.
+                Button {
+                    let text = newItem.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !text.isEmpty { addItem(to: id.isEmpty ? nil : id, d) }
+                    addingItemTo = nil
+                    itemFocused = false
+                } label: {
+                    Text("Done").font(TK.Font.of(14, .medium, .subheadline)).foregroundStyle(TK.ink)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 32)
+                        .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                        .tkHitArea(6)
+                }
+                .buttonStyle(TKPressStyle())
             }
-            .padding(.horizontal, 10)
-            .frame(minHeight: 40)
+            .padding(.leading, 10)
+            .padding(.trailing, 6)
+            .frame(minHeight: 44)
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.focus))
         } else {
@@ -922,7 +942,7 @@ struct TaskDetailView: View {
 
     private func addItem(to checklist: String?, _ d: TaskDetail) {
         let text = newItem.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { addingItemTo = nil; return }
+        guard !text.isEmpty else { addingItemTo = nil; itemFocused = false; return }
         newItem = ""
         // Show it at once; the reload brings its real id.
         if var dd = detail {
