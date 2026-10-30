@@ -542,21 +542,24 @@ private struct Ticket: View {
         HStack(spacing: 0) {
             Button { router.openTask(task.key) } label: {
                 HStack(spacing: 0) {
-                    VStack(spacing: 3) {
+                    // A calendar tile in the task's due colour: day over month, or a quiet icon with no date.
+                    VStack(spacing: 1) {
                         if let parts, parts.count > 1 {
-                            Text(parts[1]).font(.geist(size: 24, weight: .light, relativeTo: .title3)).tracking(-1)
+                            Text(parts[1]).font(.custom(Geist.name(.medium), fixedSize: 21)).monospacedDigit().tracking(-0.6)
+                            Text(parts[0]).font(.custom(Geist.name(.medium), fixedSize: 11)).textCase(.uppercase).tracking(0.4)
+                        } else {
+                            TKIcon("calendar", size: 18).opacity(0.55)
                         }
-                        Text(parts?.first ?? "No date").font(.geist(size: 9.5, weight: .medium, relativeTo: .caption2)).textCase(.uppercase)
                     }
                     .foregroundStyle(Web.onPastel)
-                    .frame(width: 58)
-                    .frame(maxHeight: .infinity)
-                    .background(look.fill)
-                    Rectangle().fill(Color.clear).frame(width: 1)
-                        .overlay(Rectangle().stroke(style: StrokeStyle(lineWidth: 1, dash: [3, 3])).foregroundStyle(Theme.ink.opacity(0.2)))
+                    .frame(width: 50, height: 50)
+                    .background(look.fill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .padding(.leading, 8)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(task.dueDate.map { "Due " + DueLook.short($0) } ?? "No due date")
                     VStack(alignment: .leading, spacing: 4) {
                         Text(task.title).font(.geist(size: 13.5, weight: .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink).lineLimit(2)
-                        WebChip(text: "\(task.board) · \(look.chip)", color: Theme.ink2).lineLimit(1)
+                        WebChip(text: "\(task.board) · \(look.chip)", color: Theme.ink2).lineLimit(2)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -584,7 +587,7 @@ private struct Ticket: View {
             }
             .padding(.trailing, 10)
         }
-        .frame(minHeight: 54)
+        .frame(minHeight: 66)
         .background(Web.row)
         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         .taskActions(task, state: state)
