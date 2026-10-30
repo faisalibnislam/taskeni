@@ -166,6 +166,9 @@ private struct TKShadowModifier: ViewModifier {
             .overlay {
                 if ring > 0 { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(Color.white.opacity(ring)).allowsHitTesting(false) }
             }
+            // Flatten first: a shadow on a container otherwise lands under every chip and row inside
+            // it too. Only the panel's outer edge should cast one.
+            .compositingGroup()
             // Dialogs and sheets: a deeper, layered shadow now that the scrim is light and unblurred.
             // Each shadow is an off-screen pass, so the extra layer is only added where it shows.
             .modifier(DialogDepth(on: level == .dialog, tint: tint, dark: dark))
