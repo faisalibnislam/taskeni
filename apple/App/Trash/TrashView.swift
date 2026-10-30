@@ -32,7 +32,7 @@ struct TrashView: View {
                     Section {
                         ForEach(rows) { t in row(t) }
                     } footer: {
-                        Text("Deleted tasks from boards you can see. Each one is deleted for good 30 days after it was removed.")
+                        Text("Deleted for good after 30 days.")
                     }
                 }
             } else {

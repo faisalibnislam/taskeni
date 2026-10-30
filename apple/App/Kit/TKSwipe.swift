@@ -2,7 +2,7 @@ import SwiftUI
 
 /// One action revealed by swiping a row: a tinted square with an icon and a short label.
 struct TKSwipeAction: Identifiable {
-    let id = UUID()
+    var id: String { title }
     let title: String
     let icon: String
     var fill: Color = TK.muted
@@ -31,8 +31,19 @@ private struct TKSwipeModifier: ViewModifier {
 
     private let slot: CGFloat = 76
 
+    @ViewBuilder
     func body(content: Content) -> some View {
+        if leading.isEmpty && trailing.isEmpty { content } else { swipeable(content) }
+    }
+
+    private func swipeable(_ content: Content) -> some View {
         content
+            // While a row is open, a tap on it closes it instead of opening the task.
+            .overlay {
+                if settled != 0 {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { close() }
+                }
+            }
             .offset(x: offset)
             .background(alignment: .leading) { side(leading, leading: true) }
             .background(alignment: .trailing) { side(trailing, leading: false) }
@@ -71,9 +82,10 @@ private struct TKSwipeModifier: ViewModifier {
     }
 
     private var drag: some Gesture {
-        DragGesture(minimumDistance: 14)
+        // Only a clearly sideways drag opens the row; anything steeper is left to the scroll view.
+        DragGesture(minimumDistance: 18)
             .onChanged { v in
-                if horizontal == nil { horizontal = abs(v.translation.width) > abs(v.translation.height) * 1.4 }
+                if horizontal == nil { horizontal = abs(v.translation.width) > abs(v.translation.height) * 2 }
                 guard horizontal == true else { return }
                 var x = settled + v.translation.width
                 if leading.isEmpty { x = min(x, 0) }

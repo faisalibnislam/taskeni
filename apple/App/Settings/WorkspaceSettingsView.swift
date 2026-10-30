@@ -52,7 +52,7 @@ struct WorkspaceSettingsView: View {
                     .padding(.vertical, 4)
                 } footer: {
                     if readOnly {
-                        Text("Ask an owner or admin to change workspace settings. Owner: \(account.users[ws.ownerId ?? ""]?.name ?? "—").")
+                        Text("Owners and admins manage the workspace.")
                     }
                 }
                 Section {
@@ -110,25 +110,25 @@ struct WorkspaceSettingsView: View {
                     } header: {
                         Text("Ownership")
                     } footer: {
-                        Text("You own this workspace. Transferring makes someone else the owner and leaves you an admin.")
+                        Text("You stay on as an admin.")
                     }
                 } else {
                     Section {
                         Button("Leave workspace", role: .destructive) { confirmLeave = true }
                     } footer: {
-                        Text("You lose access to every board in \(ws.name). An owner or admin can invite you back.")
+                        Text("You lose access to its boards.")
                     }
                 }
                 Section {
                     Button("New workspace…") { creating = true }
                 } footer: {
-                    Text("A separate set of boards, members and invitations. You become its owner.")
+                    Text("You become its owner.")
                 }
                 if account.isOwner {
                     Section {
                         Button("Delete workspace…", role: .destructive) { deleteName = ""; confirmDelete = true }
                     } footer: {
-                        Text("Every board, list, task, comment and file in \(ws.name) is removed for everyone. This can't be undone.")
+                        Text("Deleted for everyone, for good.")
                     }
                 }
             } else {
@@ -220,7 +220,7 @@ struct NewWorkspaceSheet: View {
                     TextField("Workspace name", text: $name)
                     TimeZoneRow(title: "Time zone", selection: $timezone)
                 } footer: {
-                    Text("A workspace holds its own boards, members and invitations. The app moves to it once it's made.")
+                    Text("Where your team, boards and tasks live.")
                 }
             }
             .settingsPage("New workspace")

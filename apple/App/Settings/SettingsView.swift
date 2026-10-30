@@ -134,7 +134,7 @@ struct SettingsView: View {
             }
         }
         .tkConfirm(isPresented: $confirmSignOut, title: "Sign out of Taskeni on this device?",
-                   message: "Widgets, Siri and notifications stop until you sign in again. Tasks waiting to send stay on this device.",
+                   message: "Unsent changes stay on this device.",
                    confirmTitle: "Sign out", destructive: true) {
             Task {
                 await state.signOut()

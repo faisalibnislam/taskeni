@@ -108,7 +108,7 @@ struct IntegrationsView: View {
         } header: {
             Text("Slack")
         } footer: {
-            Text("Post task updates to a Slack channel, show previews of task links, and turn a message into a task with the “Create task in Taskeni” shortcut.")
+            Text("Post updates, preview links, and make tasks from messages.")
         }
     }
 
@@ -171,7 +171,7 @@ struct IntegrationsView: View {
                     })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Complete tasks when a linked PR merges")
-                            Text("Moves the task to the board's completion list, acting as the person who connected GitHub.")
+                            Text("Moves the task to the completion list.")
                                 .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                     }
@@ -189,7 +189,7 @@ struct IntegrationsView: View {
         } header: {
             Text("GitHub")
         } footer: {
-            Text("Mention a task key like TSK-12 in a pull request's title, branch or description, and the pull request shows on that task with its state.")
+            Text("Mention a task key like TSK-12 in a pull request to link it.")
         }
     }
 
@@ -228,8 +228,8 @@ struct IntegrationsView: View {
             Text("Calendar feed")
         } footer: {
             Text(ical?["enabled"].bool == true
-                 ? "The link is shown only when it's made. Get a new one if you've lost it; the old one stops working."
-                 : "See the tasks assigned to you, by due date, in Apple Calendar, Google Calendar or Outlook. Calendars refresh on their own schedule, often every few hours.")
+                 ? "Lost the link? Get a new one."
+                 : "Your assigned tasks in your calendar app.")
         }
     }
 
@@ -258,10 +258,10 @@ struct IntegrationsView: View {
         switch c {
         case .disconnectSlack:
             let channel = (status?["slack"]["channelName"].string ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-            return "Taskeni stops posting to #\(channel.isEmpty ? "the channel" : channel), link previews stop, and the message shortcut stops working."
-        case .reconnectGitHub: return "The current secret stops working right away. Paste the new one into GitHub's webhook settings."
-        case .disconnectGitHub: return "New pull requests stop linking to tasks. Links already on tasks stay. Remove the webhook in GitHub too."
-        case .newFeed: return "The old link stops working. Calendars subscribed to it stop updating until you subscribe to the new one."
+            return "Taskeni stops posting to #\(channel.isEmpty ? "the channel" : channel)."
+        case .reconnectGitHub: return "Paste the new one into GitHub."
+        case .disconnectGitHub: return "Remove the webhook in GitHub too."
+        case .newFeed: return "Calendars using the old link stop updating."
         case .feedOff: return "The link stops working and subscribed calendars stop updating."
         }
     }
@@ -385,7 +385,7 @@ private struct SlackConfigView: View {
             } header: {
                 Text("“Create task from Slack”")
             } footer: {
-                Text("The task is created as the Taskeni member with the same email as the Slack user.")
+                Text("Created as the member with the Slack user’s email.")
             }
         }
         .disabled(!canManage)
@@ -487,7 +487,7 @@ private struct CalendarFeedSheet: View {
                     IntegrationCopyRow(label: "Calendar link", value: url.absoluteString)
                     ShareLink(item: url) { TKLabel("Share link", icon: "square.and.arrow.up") }
                 } footer: {
-                    Text("Copy the link now. It isn't shown again. Anyone with it can see your assigned tasks, so keep it private.")
+                    Text("Copy it now and keep it private.")
                 }
                 Section("Other calendars") {
                     IntegrationSteps(steps: [

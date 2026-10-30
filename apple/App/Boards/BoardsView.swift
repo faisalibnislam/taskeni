@@ -107,12 +107,12 @@ struct BoardsView: View {
                             .foregroundStyle(b.starred ? TK.warning : TK.ink3)
                             .background { if b.starred { StarFill().foregroundStyle(TK.warning) } }
                             .frame(width: 32, height: 32)
-                            .contentShape(Rectangle())
+                            .tkHitArea(6)
                     }
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .accessibilityLabel(b.starred ? "Unstar \(b.name)" : "Star \(b.name)")
                     Button { menuFor = b } label: {
-                        TKIcon("ellipsis", size: 16).foregroundStyle(TK.ink2).frame(width: 32, height: 32).contentShape(Rectangle())
+                        TKIcon("ellipsis", size: 16).foregroundStyle(TK.ink2).frame(width: 32, height: 32).tkHitArea(6)
                     }
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .accessibilityLabel("More for \(b.name)")

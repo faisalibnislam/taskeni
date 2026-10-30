@@ -49,7 +49,7 @@ struct DevelopersView: View {
         }
         .tkConfirm(isPresented: Binding(get: { revokeToken != nil }, set: { if !$0 { revokeToken = nil } }),
                    title: "Revoke \(revokeToken?["name"].string ?? "this token")?",
-                   message: revokeToken.map { Self.isDevice($0) ? "The app on that device signs out and stops getting notifications." : "Anything using this token stops working right away. This can't be undone." },
+                   message: revokeToken.map { Self.isDevice($0) ? "The app on that device signs out and stops getting notifications." : "Anything using it stops working right away." },
                    confirmTitle: revokeToken.map { Self.isDevice($0) ? "Sign that device out" : "Revoke token" } ?? "Revoke", destructive: true) {
             guard let t = revokeToken else { return }
             run {
@@ -60,7 +60,7 @@ struct DevelopersView: View {
         }
         .tkConfirm(isPresented: Binding(get: { disconnectAgent != nil }, set: { if !$0 { disconnectAgent = nil } }),
                    title: "Disconnect \(disconnectAgent?["name"].string ?? "this agent")?",
-                   message: "It loses access to Taskeni right away. You can connect it again later.", confirmTitle: "Disconnect", destructive: true) {
+                   message: "It loses access right away.", confirmTitle: "Disconnect", destructive: true) {
             guard let c = disconnectAgent else { return }
             run {
                 try await requireClient().mutation("mcp:revokeConnection", ["id": c["id"]])
@@ -119,7 +119,7 @@ struct DevelopersView: View {
         } header: {
             Text("Agents (MCP)")
         } footer: {
-            Text("Let Claude, ChatGPT, Cursor or Claude Code read and update your tasks. Agents act as you, see only what you can see, and can't delete anything. When one connects, Taskeni asks you to approve it.")
+            Text("Let AI agents read and update your tasks, as you.")
         }
     }
 
@@ -155,7 +155,7 @@ struct DevelopersView: View {
         } header: {
             Text("API tokens")
         } footer: {
-            Text("Personal tokens for scripts and other tools. A token works in one workspace, acts as you, and follows the same permissions as the app. Swipe one to revoke it.")
+            Text("Personal tokens that act as you. Swipe one to revoke it.")
         }
     }
 
@@ -182,7 +182,7 @@ struct DevelopersView: View {
             } header: {
                 Text("Signed-in devices")
             } footer: {
-                Text("The Taskeni apps you're signed in to. Swipe one to sign it out. Sign out of this device from Settings.")
+                Text("Swipe one to sign it out.")
             }
         }
     }
@@ -224,7 +224,7 @@ struct DevelopersView: View {
         } header: {
             Text("Webhooks")
         } footer: {
-            Text("Send task and comment events to your own service as signed JSON. Failed deliveries retry for about 15 hours.")
+            Text("Signed JSON for task and comment events.")
         }
     }
 
@@ -248,7 +248,7 @@ struct DevelopersView: View {
             } header: {
                 Text("REST API")
             } footer: {
-                Text("Requests are rate-limited per token. Errors come back as JSON with a message.")
+                Text("Rate-limited per token.")
             }
         }
     }
@@ -310,7 +310,7 @@ private struct AgentKeySheet: View {
                         IntegrationCopyRow(label: "API key", value: key)
                         IntegrationCopyRow(label: "Claude Code", value: "claude mcp add --transport http taskeni \(made["url"].string ?? mcpURL) --header \"Authorization: Bearer \(key)\"")
                     } footer: {
-                        Text("Copy the key now. It isn't shown again. Anyone with it can act as you within its access; disconnect it if it leaks.")
+                        Text("Copy it now. It isn’t shown again.")
                     }
                 } else {
                     Section {
@@ -373,7 +373,7 @@ private struct TokenSheet: View {
                     Section {
                         IntegrationCopyRow(label: "API token", value: token)
                     } footer: {
-                        Text("Copy it now. It isn't shown again. Use it as a header: Authorization: Bearer <token>.")
+                        Text("Copy it now. It isn’t shown again.")
                     }
                 } else {
                     Section {
@@ -448,7 +448,7 @@ private struct AddWebhookSheet: View {
                     } header: {
                         Text("Checking deliveries")
                     } footer: {
-                        Text("Each request carries this header. Compute the HMAC with your secret over the timestamp, a dot and the raw body, compare it with v1, and reject old timestamps.")
+                        Text("HMAC of the timestamp, a dot and the raw body.")
                     }
                 } else {
                     Section {
@@ -459,7 +459,7 @@ private struct AddWebhookSheet: View {
                     } header: {
                         Text("Endpoint URL")
                     } footer: {
-                        Text("Taskeni sends a POST request here for each event you pick. It must use https://.")
+                        Text("Gets a POST for each event you pick. Must use https://.")
                     }
                     Section("Events") {
                         ForEach(events, id: \.self) { e in

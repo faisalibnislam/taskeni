@@ -33,7 +33,7 @@ struct BoardTimelineView: View {
         }
         // Open work first, by start; finished tasks after it.
         .sorted { ($0.task.done ? 1 : 0, $0.start, $0.task.order) < ($1.task.done ? 1 : 0, $1.start, $1.task.order) }
-        let labelWidth: CGFloat = hSize == .regular ? 240 : 140
+        let labelWidth: CGFloat = hSize == .regular ? 240 : 172
 
         if rows.isEmpty {
             EmptyState(icon: "chart-column", title: "Nothing on the timeline yet",

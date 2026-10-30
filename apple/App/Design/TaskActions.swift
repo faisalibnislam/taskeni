@@ -7,6 +7,7 @@ struct TaskActions: ViewModifier {
     @Environment(Router.self) private var router
     let task: TaskSummary
     @Bindable var state: AppState
+    var swipes = true
     @Environment(\.openWindow) private var openWindow
     @Environment(\.supportsMultipleWindows) private var multipleWindows
     @Environment(\.horizontalSizeClass) private var hSize
@@ -19,9 +20,9 @@ struct TaskActions: ViewModifier {
     func body(content: Content) -> some View {
         let swiped = content
             .tkSwipe(
-                leading: [TKSwipeAction(title: task.done ? "Reopen" : "Done", icon: task.done ? "repeat" : "check",
+                leading: !swipes ? [] : [TKSwipeAction(title: task.done ? "Reopen" : "Done", icon: task.done ? "repeat" : "check",
                                         fill: task.done ? TK.stateWarning : TK.stateSuccess, ink: TK.inkFixed) { Haptics.success(); state.toggleDone(task) }],
-                trailing: [
+                trailing: !swipes ? [] : [
                     TKSwipeAction(title: "Tomorrow", icon: "sun", fill: TK.stateWarning, ink: TK.inkFixed) {
                         Haptics.tap(); state.reschedule(task, to: DueText.add(1, to: state.today))
                     },
@@ -96,5 +97,5 @@ struct TaskActions: ViewModifier {
 }
 
 extension View {
-    func taskActions(_ task: TaskSummary, state: AppState) -> some View { modifier(TaskActions(task: task, state: state)) }
+    func taskActions(_ task: TaskSummary, state: AppState, swipes: Bool = true) -> some View { modifier(TaskActions(task: task, state: state, swipes: swipes)) }
 }

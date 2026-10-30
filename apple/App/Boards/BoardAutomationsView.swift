@@ -229,7 +229,7 @@ struct BoardAutomationsView: View {
                 } header: {
                     Text("Rules")
                 } footer: {
-                    Text("Rules run right after a change, and every run is logged in the task’s activity. They never set each other off.")
+                    Text("Every run is logged in the task’s activity.")
                 }
                 Section("Recipes") {
                     ForEach(AutomationRule.recipes(facts, me: me), id: \.name) { rc in

@@ -17,17 +17,17 @@ struct DataSettingsView: View {
             Section {
                 button("Download my data", icon: "person.text.rectangle", id: "me") { try await account.exportMyData() }
             } footer: {
-                Text("Your profile, your workspaces, the tasks assigned to you, the comments you wrote, and your notifications.")
+                Text("Your profile, tasks and comments, as JSON.")
             }
             Section {
                 button("Export \(account.workspace?.name ?? "workspace")", icon: "shippingbox", id: "ws") { try await account.exportWorkspace() }
             } footer: {
-                Text("Boards, lists, tasks, comments and recent history you can see in this workspace. Attachments aren't included.")
+                Text("Attachments aren’t included.")
             }
             Section {
                 NavigationLink { ImportView() } label: { TKLabel("Import from Trello or a Taskeni file", icon: "square.and.arrow.down.on.square") }
             } footer: {
-                Text("Bring boards in from a Trello export or a Taskeni JSON export. You'll see what's in the file before anything is added.")
+                Text("From Trello or a Taskeni export.")
             }
             Section {
                 NavigationLink { TrashView() } label: { TKLabel("Trash", icon: "trash") }

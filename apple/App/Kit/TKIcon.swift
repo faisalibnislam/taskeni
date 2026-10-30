@@ -11,7 +11,7 @@ struct TKIcon: View {
 
     init(_ name: String, size: CGFloat = 16, weight: CGFloat? = nil) {
         self.name = name
-        self.size = size
+        self.size = size * TypeScale.icon
         self.weight = weight
     }
 

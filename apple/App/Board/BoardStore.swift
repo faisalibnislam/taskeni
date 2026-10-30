@@ -117,8 +117,10 @@ final class BoardStore {
         #endif
         do {
             let d = try await api.boardDetail(boardId, tasks: true)
-            detail = d
-            tasks = d.tasks ?? []
+            // The live poll usually finds nothing new; don't rebuild the board for that.
+            if d != detail { detail = d }
+            let fresh = d.tasks ?? []
+            if fresh != tasks { tasks = fresh }
             error = nil
         } catch {
             if detail == nil { self.error = state.message(for: error) }

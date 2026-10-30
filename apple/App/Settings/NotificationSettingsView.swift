@@ -54,7 +54,7 @@ struct NotificationSettingsView: View {
             } header: {
                 Text("What you're told about")
             } footer: {
-                Text("Turning one off keeps it out of your inbox and off your devices, everywhere you use Taskeni.")
+                Text("Applies everywhere you use Taskeni.")
             }
             Section {
                 Button("Mark all as read") {

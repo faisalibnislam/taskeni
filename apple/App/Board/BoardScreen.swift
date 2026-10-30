@@ -48,7 +48,8 @@ struct BoardScreen: View {
             .onDisappear { store.stopLiveUpdates() }
             // Back from a task, or after quick add: show what changed.
             .onChange(of: router.showQuickAdd) { _, shown in if !shown { Task { await store.load(quietly: true) } } }
-            .onChange(of: router.boardsPath) { _, _ in Task { await store.load(quietly: true) } }
+            // Only on the way back: reloading while a task is being pushed rebuilds the board mid-animation.
+            .onChange(of: router.boardsPath) { old, new in if new.count < old.count { Task { await store.load(quietly: true) } } }
             .onReceive(NotificationCenter.default.publisher(for: .taskeniSetBoardView)) { note in
                 if note.object as? String == boardId, let raw = note.userInfo?["view"] as? String, let kind = BoardViewKind(rawValue: raw) { switchView(kind) }
             }
@@ -171,7 +172,7 @@ struct BoardScreen: View {
                 .foregroundStyle(starred ? TK.warning : TK.ink3)
                 .background { if starred { StarFill().foregroundStyle(TK.warning).scaleEffect(19 / 16) } }
                 .frame(width: 32, height: 32)
-                .contentShape(Rectangle())
+                .tkHitArea(6)
         }
         .buttonStyle(TKRowPressStyle(radius: TK.R.md))
         .accessibilityLabel(starred ? "Unstar board" : "Star board")

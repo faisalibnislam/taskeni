@@ -49,7 +49,7 @@ struct WorkloadView: View {
                 let (weeks, rows) = Self.workload(tasks, people: account.members.filter { $0.deleted != true }, today: AppState.shared.today)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Open tasks by due week, with estimated hours. Open a cell to see its tasks or move one to someone else.")
+                        Text("Open tasks by due week.")
                             .font(.geist(.subheadline))
                             .foregroundStyle(Theme.ink2)
                             .fixedSize(horizontal: false, vertical: true)

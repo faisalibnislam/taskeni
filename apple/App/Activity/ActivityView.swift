@@ -96,7 +96,7 @@ struct ActivityView: View {
                                 HStack(alignment: .firstTextBaseline, spacing: 10) { dayTitle(d); daySummary(d) }
                                 VStack(alignment: .leading, spacing: 2) { dayTitle(d); daySummary(d) }
                             }
-                            VStack(spacing: 8) {
+                            LazyVStack(spacing: 8) {
                                 ForEach(d.rows) { row in ActivityRowView(row: row) }
                             }
                         }
@@ -154,7 +154,6 @@ struct ActivityView: View {
 
     private func header(_ list: [ActivityStore.Entry]) -> some View {
         let rangeLabel = range == "year" ? "this year" : range == "custom" ? "from \(DueTimePanel.short(min(customFrom, customTo))) to \(DueTimePanel.short(max(customFrom, customTo)))" : "this month"
-        let where_ = board == "all" ? "the boards you can open in \(state.home?.workspace.name ?? "your workspace")" : boardName(board)
         return HStack(alignment: .bottom, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Activities")
@@ -162,7 +161,7 @@ struct ActivityView: View {
                     .tracking(router.usesSidebar ? -1.1 : -0.6)
                     .foregroundStyle(TK.ink)
                     .accessibilityAddTraits(.isHeader)
-                Text(store.loading && store.entries.isEmpty ? "Loading updates…" : "\(list.count) \(list.count == 1 ? "update" : "updates") \(rangeLabel) across \(where_)")
+                Text(store.loading && store.entries.isEmpty ? "Loading updates…" : "\(list.count) \(list.count == 1 ? "update" : "updates") \(rangeLabel)")
                     .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -213,7 +212,9 @@ struct ActivityView: View {
                     } label: { Text("Board") }
             }
             .environment(\.tkFilterPicker, true)
-            FlowLayout(spacing: 6, lineSpacing: 6) {
+            // One row of kinds that scrolls sideways, as in the Inbox.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
                     ForEach(Self.kindsList.filter { (counts[$0.id] ?? 0) > 0 || kinds.contains($0.id) }, id: \.id) { k in
                         TKChip(label: k.label, icon: k.icon, count: counts[k.id] ?? 0, on: kinds.contains(k.id)) {
                             if kinds.contains(k.id) { kinds.remove(k.id) } else { kinds.insert(k.id) }
@@ -224,7 +225,10 @@ struct ActivityView: View {
                             person = "all"; board = "all"; scope = "all"; kinds = []; query = ""; limit = 60
                         }
                     }
+                }
+                .padding(.vertical, 2)
             }
+            .scrollClipDisabled()
         }
         .padding(.bottom, 20)
     }
@@ -382,7 +386,7 @@ struct ActivityRowView: View {
     }
 
     private func title(_ t: ActivityStore.TaskStub) -> some View {
-        Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+        Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
     }
 
     private func meta(_ t: ActivityStore.TaskStub) -> some View {

@@ -212,7 +212,7 @@ struct BoardSettingsView: View {
                     Toggle("Starred", isOn: Binding(get: { admin.starred.contains(boardId) }, set: { on in run { try await admin.setStarred(boardId, on) } }))
                         .tint(TK.success)
                 } footer: {
-                    Text(visibility == "private" ? "Only the people added (and workspace owners and admins) can see this board." : "Everyone in the workspace can see and work on this board.")
+                    Text(visibility == "private" ? "Only people added, plus owners and admins." : "Everyone in the workspace.")
                 }
                 if !isGuest {
                     Section {
@@ -228,7 +228,7 @@ struct BoardSettingsView: View {
                             }
                         }
                     } footer: {
-                        Text("Rules that act on tasks for you, a form anyone can send requests through, and read-only links for people outside the workspace.")
+                        Text("Rules, request forms and share links.")
                     }
                 }
                 BoardLookPicker(color: $color, icon: $icon)
@@ -248,7 +248,7 @@ struct BoardSettingsView: View {
                         Button { confirmDelete = true } label: { TKLabel("Delete board…", icon: "trash").foregroundStyle(TK.danger) }
                             .buttonStyle(.plain)
                             .tkConfirm(isPresented: $confirmDelete, title: "Delete \(board?.name ?? "this board")?",
-                                       message: "Every list, task, comment and file on it is removed for everyone. This can't be undone.",
+                                       message: "Deleted for everyone, for good.",
                                        confirmTitle: "Delete board", destructive: true) {
                                 run {
                                     try await admin.delete(boardId)
@@ -258,7 +258,7 @@ struct BoardSettingsView: View {
                             }
                     }
                 } footer: {
-                    Text("Archived boards leave the sidebar and Home; you can restore them from Boards. Deleting removes every task on it for everyone.")
+                    Text("Restore archived boards from Boards.")
                 }
             } else {
                 Section { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
@@ -365,7 +365,7 @@ struct BoardListsView: View {
                 Button { newName = ""; adding = true } label: { TKLabel("Add list", icon: "plus").foregroundStyle(TK.ink) }
                     .buttonStyle(.plain)
             } footer: {
-                Text("Use the arrows to reorder. Tasks moved to the list with the tick are marked complete.")
+                Text("Tasks moved to the ticked list are marked done.")
             }
             let archived = admin.archivedLists(of: boardId)
             if !archived.isEmpty {
@@ -414,7 +414,7 @@ private struct ListEditSheet: View {
                     Toggle("Limit open tasks", isOn: $limitOn)
                     if limitOn { TKStepper("At most \(limit)", value: $limit, in: 1...99) }
                 } footer: {
-                    Text("The count turns red when the list holds more than this. Nothing is blocked.")
+                    Text("The count turns red above this.")
                 }
                 Section {
                     Toggle("Moving a task here completes it", isOn: $completes)
@@ -424,7 +424,7 @@ private struct ListEditSheet: View {
                         save(["archived": true])
                     }
                 } footer: {
-                    Text("The list and its tasks leave the board. You can restore it from Lists.")
+                    Text("Restore it from Lists.")
                 }
             }
             .settingsPage(list.name)
@@ -605,7 +605,7 @@ struct BoardPeopleView: View {
                     .buttonStyle(.plain)
                 }
             } footer: {
-                Text("Tap to add or remove someone. Workspace owners and admins can always see the board.")
+                Text("Owners and admins always see it.")
             }
         }
         .settingsPage("People")

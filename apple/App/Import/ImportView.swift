@@ -27,7 +27,7 @@ struct ImportView: View {
             } header: {
                 Text("Import from Trello")
             } footer: {
-                Text("Brings a Trello board over with its lists, cards, checklists, labels, and due dates. Attachments, comments, and archived lists stay in Trello.")
+                Text("Attachments and comments stay in Trello.")
             }
             Section {
                 Button { picking = .taskeni } label: { Label("Import Taskeni JSON", systemImage: "square.and.arrow.down") }
@@ -35,7 +35,7 @@ struct ImportView: View {
             } header: {
                 Text("Import from a Taskeni export")
             } footer: {
-                Text("Boards from a file made with Export JSON are added to this workspace as new boards. Comments, history, and files are not part of an export.")
+                Text("Added as new boards.")
             }
             if let progress {
                 Section {

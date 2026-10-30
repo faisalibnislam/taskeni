@@ -449,7 +449,7 @@ final class AppState {
                     let r = try await api.setReminder(task: task, at: at)
                     inbox?.reminders = (inbox?.reminders ?? []).filter { $0.taskId != task } + [r]
                     Haptics.success()
-                    toast = ToastMessage(text: "Reminder set for \(at.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())). You'll get a notification then.")
+                    toast = ToastMessage(text: "Reminder set for \(at.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))")
                 } else if let old = inbox?.reminders?.first(where: { $0.taskId == task }) {
                     inbox?.reminders = inbox?.reminders?.filter { $0.id != old.id }
                     _ = try await api.clearReminder(old.id)

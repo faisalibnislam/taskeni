@@ -9,6 +9,12 @@ struct TaskeniApp: App {
     @Environment(\.scenePhase) private var scenePhase
     private let state = AppState.shared
 
+    init() {
+        // iPhone text runs 20% larger than the web's sizes; iPad keeps them. Set before any view
+        // reads a font (TK.Font's shorthands are created on first use).
+        TypeScale.factor = UIDevice.current.userInterfaceIdiom == .phone ? 1.2 : 1
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(state: state)
@@ -145,16 +151,19 @@ struct PhoneShell: View {
         page
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: showsNav ? 74 : 0) }
             .overlay(alignment: .bottom) {
-                if showsNav {
-                    TKMobileNav(items: items, active: navActive, select: select) {
-                        Haptics.tap()
-                        state.showQuickAdd = true
+                // Only the bar animates; the page's inset changes at once, so a push isn't animated twice.
+                ZStack {
+                    if showsNav {
+                        TKMobileNav(items: items, active: navActive, select: select) {
+                            Haptics.tap()
+                            state.showQuickAdd = true
+                        }
+                        .padding(.bottom, 4)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-                    .padding(.bottom, 4)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
+                .tkAnimation(TK.Motion.normal, value: showsNav)
             }
-            .tkAnimation(TK.Motion.normal, value: showsNav)
             .background(TK.page.ignoresSafeArea())
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }

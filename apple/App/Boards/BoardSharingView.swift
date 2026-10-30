@@ -84,7 +84,7 @@ struct BoardShareLinksView: View {
                     } header: {
                         Text("New link")
                     } footer: {
-                        Text("A read-only view of this board that needs no sign-in: lists, task titles, due dates, labels and checklist progress. Never comments, files, time logs or descriptions. Hidden from search engines.")
+                        Text("Read-only, no sign-in. Never shows comments, files or descriptions.")
                     }
                     if let fresh {
                         Section("Your new link") {
@@ -111,9 +111,7 @@ struct BoardShareLinksView: View {
                 } header: {
                     Text("Active links")
                 } footer: {
-                    if links.contains(where: { tokens[$0.id] == nil }) {
-                        Text("Swipe a link to copy or revoke it. Links made on another device can't be copied here: only a fingerprint of each link is stored. Make a new one if you need it again.")
-                    } else if !links.isEmpty {
+                    if !links.isEmpty {
                         Text("Swipe a link to copy or revoke it.")
                     }
                 }
@@ -218,7 +216,7 @@ struct BoardFormView: View {
                     }
                     .tint(Theme.success)
                 } footer: {
-                    Text("Anyone with the link can send a request, no account needed. Each request becomes a task, with the requester’s email in a “Requester email” field. They get a receipt, and an email when it’s done.")
+                    Text("Anyone with the link can send a request; each becomes a task.")
                 }
                 Section {
                     TextField("Form title", text: $title)
@@ -272,7 +270,7 @@ struct BoardFormView: View {
             }
         }
         .tkConfirm(isPresented: $confirmRotate, title: "Make a new link?",
-                   message: "The old link stops working at once. Share the new one with anyone who uses the form.", confirmTitle: "New link", destructive: true) {
+                   message: "The old link stops working.", confirmTitle: "New link", destructive: true) {
             rotate()
         }
         .errorAlert($error)

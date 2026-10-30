@@ -142,7 +142,7 @@ struct NotificationsCard: View {
                 .background(Tone.of("peach").bg, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
             VStack(alignment: .leading, spacing: 6) {
                 Text("Know when someone needs you").font(TK.Font.cardTitle).foregroundStyle(TK.ink)
-                Text("Get a notification for mentions, new assignments, and reminders. Nothing else.")
+                Text("Only mentions, assignments and reminders.")
                     .font(TK.Font.bodySm).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
                     TKButton("Turn on", variant: .primary, size: .sm, action: enable)

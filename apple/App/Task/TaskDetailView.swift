@@ -718,6 +718,7 @@ struct TaskDetailView: View {
                 addingItemTo = id
                 itemFocused = true
             }
+            .fixedSize()
         }
     }
 
@@ -885,7 +886,15 @@ struct TaskDetailView: View {
         .padding(.horizontal, hSize == .regular ? 32 : 12)
         .padding(.top, 8)
         .padding(.bottom, 8)
-        .background(LinearGradient(colors: [TK.page.opacity(0), TK.page, TK.page], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        // Solid behind the field and button (text scrolling under them stayed readable through the
+        // old gradient), with a short fade above so the page doesn't end in a hard edge.
+        .background(TK.page.ignoresSafeArea())
+        .background(alignment: .top) {
+            LinearGradient(colors: [TK.page.opacity(0), TK.page], startPoint: .top, endPoint: .bottom)
+                .frame(height: 16)
+                .offset(y: -16)
+                .allowsHitTesting(false)
+        }
     }
 
     private func addItem(to checklist: String?, _ d: TaskDetail) {
@@ -1052,7 +1061,18 @@ struct MarkdownText: View {
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
+    /// Rendered once per text: the task page redraws on every keystroke in the comment box, and
+    /// re-parsing the description and every comment each time made typing lag.
     static func render(_ s: String) -> AttributedString {
+        if let hit = cache[s] { return hit }
+        let out = parse(s)
+        if cache.count > 400 { cache.removeAll() }
+        cache[s] = out
+        return out
+    }
+    nonisolated(unsafe) private static var cache: [String: AttributedString] = [:]
+
+    private static func parse(_ s: String) -> AttributedString {
         // Bullets: the inline parser keeps line breaks, so show "- item" as "• item".
         let lines = s.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
             let t = line.trimmingCharacters(in: .whitespaces)

@@ -232,6 +232,8 @@ private struct YourTasksCard: View {
     @State private var index = 0
     /// The deck's flip (the web's tk-deck-* keyframes): the front card's turn, lift, size and fade.
     @State private var flipping = false
+    /// A tap that lands mid-flip runs as soon as the flip ends, instead of being dropped.
+    @State private var queued: Bool?
     @State private var turn: Double = 0
     @State private var lift: CGFloat = 0
     @State private var size: CGFloat = 1
@@ -249,22 +251,43 @@ private struct YourTasksCard: View {
         }
     }
 
+    private var viewSwitch: some View {
+        HStack(spacing: 2) {
+            viewButton("focus", "Cards", icon: "layout-grid")
+            viewButton("list", "List", icon: "list")
+        }
+        .padding(2)
+        .background(Theme.background, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .fixedSize()
+    }
+
+    private var seeAll: some View {
+        Button { router.openMyTasks() } label: {
+            HStack(spacing: 4) { Text("See all"); TKIcon("arrow-right", size: 13) }
+        }
+        .buttonStyle(WebButtonStyle(kind: .subtle, height: 30))
+        .fixedSize()
+    }
+
     var body: some View {
         let tasks = list
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 4) {
-                WebSectionTitle(text: "Your tasks").lineLimit(1).layoutPriority(-1)
-                Spacer(minLength: 4)
-                HStack(spacing: 2) {
-                    viewButton("focus", "Cards", icon: "layout-grid")
-                    viewButton("list", "List", icon: "list")
+            // One row when it fits; otherwise the Cards/List switch moves under the title.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    WebSectionTitle(text: "Your tasks").lineLimit(1).fixedSize()
+                    Spacer(minLength: 4)
+                    viewSwitch
+                    seeAll
                 }
-                .padding(2)
-                .background(Theme.background, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Button { router.openMyTasks() } label: {
-                    HStack(spacing: 4) { Text("See all"); TKIcon("arrow-right", size: 13) }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 4) {
+                        WebSectionTitle(text: "Your tasks").lineLimit(1)
+                        Spacer(minLength: 4)
+                        seeAll
+                    }
+                    viewSwitch
                 }
-                .buttonStyle(WebButtonStyle(kind: .subtle, height: 30))
             }
             .frame(minHeight: 30)
             .padding(.bottom, 14)
@@ -335,7 +358,8 @@ private struct YourTasksCard: View {
     /// The deck goes round: after the last card comes the first. Next flips the front card to the
     /// back of the stack; Previous brings the last one back to the front.
     private func flip(_ next: Bool, count n: Int) {
-        guard !flipping, n > 1 else { return }
+        guard n > 1 else { return }
+        if flipping { queued = next; return }
         flipping = true
         Haptics.select()
         let land = { index = ((min(index, n - 1) + (next ? 1 : -1)) % n + n) % n }
@@ -344,7 +368,7 @@ private struct YourTasksCard: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
                 land()
                 withAnimation(.linear(duration: 0.12)) { fade = 1 }
-                flipping = false
+                finishFlip(count: n)
             }
             return
         }
@@ -360,7 +384,15 @@ private struct YourTasksCard: View {
                 if next { turn = 0; lift = -12; size = 0.95; fade = 0.4 } else { turn = 90; lift = -26; size = 0.92; fade = 0 }
             }
             withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: next ? 0.3 : 0.32)) { turn = 0; lift = 0; size = 1; fade = 1 }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { flipping = false }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { finishFlip(count: n) }
+        }
+    }
+
+    private func finishFlip(count n: Int) {
+        flipping = false
+        if let next = queued {
+            queued = nil
+            flip(next, count: n)
         }
     }
 
@@ -434,14 +466,18 @@ private struct YourTasksCard: View {
                 .padding(.leading, 16)
                 .padding(.trailing, 14)
                 .frame(height: 204)
-                .background(look.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .shadow(color: Color(hex: 0x1B1A14).opacity(0.1), radius: 12, y: 10)
+                // The shadow comes from the card's shape alone, so flipping doesn't re-render its content off-screen.
+                .background {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(look.fill)
+                        .shadow(color: Color(hex: 0x1B1A14).opacity(0.1), radius: 12, y: 10)
+                }
                 .rotation3DEffect(.degrees(turn), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.5)
                 .scaleEffect(size, anchor: .bottom)
                 .offset(y: lift)
                 .opacity(fade)
                 .padding(.top, 24)
-                .taskActions(cur, state: state)
+                // Sideways drags flip the deck, so the card keeps only press-and-hold, not swipe actions.
+                .taskActions(cur, state: state, swipes: false)
                 .gesture(DragGesture(minimumDistance: 30).onEnded { g in
                     if g.translation.width < -40 { flip(true, count: n) }
                     if g.translation.width > 40 { flip(false, count: n) }
@@ -454,7 +490,7 @@ private struct YourTasksCard: View {
                     Button { withAnimation(.snappy) { index = j } } label: {
                         HStack(spacing: 10) {
                             Circle().fill(DueLook(t, today: state.today).ink).frame(width: 8, height: 8)
-                            Text(t.title).font(.geist(size: 13, relativeTo: .footnote)).foregroundStyle(Theme.ink).lineLimit(1)
+                            Text(t.title).font(.geist(size: 13, relativeTo: .footnote)).foregroundStyle(Theme.ink).lineLimit(2)
                             Spacer(minLength: 4)
                             WebChip(text: t.dueDate.map(DueLook.short) ?? "No date", color: Theme.ink2)
                         }
@@ -476,6 +512,7 @@ private struct YourTasksCard: View {
                 .foregroundStyle(Web.onPastel)
                 .frame(width: 28, height: 28)
                 .background(Web.pastelWell, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .tkHitArea(8)
         }
         .buttonStyle(.plain)
         .opacity(enabled ? 1 : 0.4)
@@ -510,7 +547,7 @@ private struct Ticket: View {
                     Rectangle().fill(Color.clear).frame(width: 1)
                         .overlay(Rectangle().stroke(style: StrokeStyle(lineWidth: 1, dash: [3, 3])).foregroundStyle(Theme.ink.opacity(0.2)))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(task.title).font(.geist(size: 13.5, weight: .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink).lineLimit(1)
+                        Text(task.title).font(.geist(size: 13.5, weight: .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink).lineLimit(2)
                         WebChip(text: "\(task.board) · \(look.chip)", color: Theme.ink2).lineLimit(1)
                     }
                     .padding(.horizontal, 12)

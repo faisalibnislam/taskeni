@@ -23,7 +23,7 @@ struct SecuritySettingsView: View {
                 } header: {
                     Text("Password")
                 } footer: {
-                    Text("Use 8 or more characters, with a letter and a number. Changing it signs you out on your other devices.")
+                    Text("Other devices are signed out.")
                 }
             }
             Section {
@@ -42,9 +42,9 @@ struct SecuritySettingsView: View {
                 Text("Two-step verification")
             } footer: {
                 if twoStepOn {
-                    Text("Signing in asks for a 6-digit code from your authenticator app. \(account.account?.tfa?.backupLeft ?? 0) backup codes left.")
+                    Text("\(account.account?.tfa?.backupLeft ?? 0) backup codes left.")
                 } else {
-                    Text("Add a second step to signing in: a 6-digit code from an authenticator app, such as Passwords, 1Password or Google Authenticator.")
+                    Text("A code from your authenticator app.")
                 }
             }
             Section {
@@ -52,12 +52,12 @@ struct SecuritySettingsView: View {
             } header: {
                 Text("Sessions")
             } footer: {
-                Text("Ends every other session: the web app and your other devices. This iPhone stays signed in.")
+                Text("This iPhone stays signed in.")
             }
             Section {
                 Button("Delete account…", role: .destructive) { deleting = true }
             } footer: {
-                Text("Removes your sign-in and takes you off every workspace and board. Your comments stay, credited to a deleted user. Workspaces where you are the only member are deleted too.")
+                Text("Removes you from every workspace.")
             }
         }
         .settingsPage("Sign-in and security")
@@ -220,7 +220,7 @@ private struct TwoStepSetupSheet: View {
             } header: {
                 Text("1. Add Taskeni to your authenticator")
             } footer: {
-                Text("Open it in an authenticator app on this iPhone, scan the code from another device, or type the setup key.")
+                Text("Scan with your authenticator app, or enter the setup key.")
             }
             Section {
                 TextField("6-digit code", text: $code)
@@ -287,7 +287,7 @@ struct BackupCodesView: View {
             } header: {
                 Text(first ? "Two-step verification is on" : "New backup codes")
             } footer: {
-                Text("Save these somewhere safe. Each one works once if you lose your authenticator app. You won't see them again." + (first ? "" : " Your old codes no longer work."))
+                Text("Save them somewhere safe; each works once and isn’t shown again." + (first ? "" : " Your old codes no longer work."))
             }
             Section {
                 ShareLink(item: text) { TKLabel("Save or share codes", icon: "square.and.arrow.up") }
@@ -326,7 +326,7 @@ private struct DeleteAccountSheet: View {
             Form {
                 if !blocking.isEmpty {
                     Section {
-                        Text("You own \(blocking.map(\.name).formatted(.list(type: .and))). Make someone else the owner in Workspace settings first, then delete your account.")
+                        Text("Make someone else the owner of \(blocking.map(\.name).formatted(.list(type: .and))) first.")
                             .foregroundStyle(Theme.ink2)
                     }
                 } else {
@@ -338,7 +338,7 @@ private struct DeleteAccountSheet: View {
                     } header: {
                         Text("Type your email address to confirm")
                     } footer: {
-                        Text("This can't be undone. Workspaces where you're the only member are deleted with it.")
+                        Text("Workspaces only you are in go too.")
                     }
                     Section {
                         Button(role: .destructive) {

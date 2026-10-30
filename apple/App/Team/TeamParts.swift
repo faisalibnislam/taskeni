@@ -78,7 +78,7 @@ struct TeamPersonRow: View {
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(p.name).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
-                    Text(record.reason).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
+                    Text(record.reason).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(2)
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {

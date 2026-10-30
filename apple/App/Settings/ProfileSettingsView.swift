@@ -54,7 +54,7 @@ struct ProfileSettingsView: View {
                 LabeledContent("Email", value: account.account?.email ?? "")
                 TimeZoneRow(title: "Time zone", selection: $timezone)
             } footer: {
-                Text("Shown on cards, comments and mentions. Your email is how you sign in; it can't be changed here.")
+                Text("Contact support to change your email.")
             }
         }
         .settingsPage("Profile")

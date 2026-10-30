@@ -158,8 +158,21 @@ extension Font {
     }
 
     static func geist(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom(Geist.name(weight), size: size, relativeTo: style)
+        .custom(Geist.name(weight), size: TypeScale.scaled(size), relativeTo: style)
     }
+}
+
+/// A size multiplier on top of Dynamic Type: 1.2 on iPhone (set at launch), 1 on iPad and in extensions.
+/// Icons grow half as much, so they stay in proportion inside their fixed-size buttons.
+enum TypeScale {
+    nonisolated(unsafe) static var factor: CGFloat = 1
+    static var icon: CGFloat { 1 + (factor - 1) / 2 }
+
+    /// Reading sizes grow by the factor; display sizes (26pt and up) are already large and stay put.
+    static func scaled(_ size: CGFloat) -> CGFloat {
+        size >= big ? size : min(size * factor, big)
+    }
+    private static let big: CGFloat = 26
 }
 
 /// The bundled Geist faces (Light to SemiBold: the web never goes heavier than 600).
@@ -175,7 +188,7 @@ enum Geist {
 
     #if os(iOS)
     static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: UIFont.TextStyle = .body) -> UIFont {
-        let base = UIFont(name: name(weight), size: size) ?? .systemFont(ofSize: size)
+        let base = UIFont(name: name(weight), size: TypeScale.scaled(size)) ?? .systemFont(ofSize: TypeScale.scaled(size))
         return UIFontMetrics(forTextStyle: style).scaledFont(for: base)
     }
     #endif

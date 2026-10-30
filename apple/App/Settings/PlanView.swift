@@ -43,7 +43,7 @@ struct PlanView: View {
                             LabeledContent("Extra credits", value: "\(Int(topup))")
                         }
                         if ai["exhausted"].bool == true {
-                            Text("This month's credits are used up. They refill at the start of next month.")
+                            Text("Out of credits until next month.")
                                 .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
                         }
                     } header: {

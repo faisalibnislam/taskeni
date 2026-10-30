@@ -88,7 +88,7 @@ struct TeamInsightsCard: View {
             ForEach(g.rows, id: \.task.id) { r in
                 Button { show(r.task.title, [r.task]) } label: {
                     HStack {
-                        Text(r.task.title).font(.geist(.footnote)).foregroundStyle(Theme.ink).lineLimit(1)
+                        Text(r.task.title).font(.geist(.footnote)).foregroundStyle(Theme.ink).lineLimit(2)
                         Spacer()
                         Text(g.stuckCount > 0 ? "idle \(TeamAnalytics.daysText(r.idle))" : TeamAnalytics.daysText(r.age))
                             .font(.geist(.caption)).foregroundStyle(Theme.ink2).monospacedDigit()
@@ -141,7 +141,7 @@ struct ProductivityCard: View {
     private static let palette: [Color] = [Theme.info, Theme.success, Theme.yellow, Theme.warning, Color(platform: PlatformColor(hex: 0x8A7BB8)), Theme.ink3]
 
     var body: some View {
-        AnalyticsCard("Productivity deep dive", subtitle: "Who is delivering, where work waits, and how clean it ships · open anyone in By person for their scorecard") {
+        AnalyticsCard("Productivity deep dive", subtitle: nil) {
             LazyVGrid(columns: panelColumns, spacing: 12) {
                 throughput
                 stages
@@ -252,7 +252,7 @@ struct TeamSignalsCard: View {
     private static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
     var body: some View {
-        AnalyticsCard("Team signals", subtitle: "Juggling, waiting replies, growing boards and when work lands") {
+        AnalyticsCard("Team signals", subtitle: nil) {
             LazyVGrid(columns: panelColumns, spacing: 12) {
                 wip
                 mentions

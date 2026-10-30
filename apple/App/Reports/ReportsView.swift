@@ -148,9 +148,6 @@ struct ReportsView: View {
                                 .disabled(store.loading)
                         }
                     }
-                    Text("How work is flowing on the boards you can see: how long tasks take, how many get done, and whether overdue work is piling up.")
-                        .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if store.notInPlan {
                     // As on the web: a dashed panel that says which plans include reports.
@@ -272,7 +269,7 @@ struct ReportsView: View {
     private var cycleCard: some View {
         let latest = store.rows.last { $0.completed > 0 }
         return ReportCard(title: Chart.cycle.rawValue,
-                          description: "Days from when work started (the task left its board's first list, or its start date) to done, for tasks completed each week.",
+                          description: "Start to done, median days",
                           download: { export(.cycle) }) {
             HStack(spacing: 24) {
                 BigNumber(value: Self.days(latest?.median), caption: "Median, latest week with completions")
@@ -310,7 +307,7 @@ struct ReportsView: View {
     private var throughputCard: some View {
         let total = store.rows.reduce(0) { $0 + $1.throughput }
         let avg = store.rows.isEmpty ? 0 : Double(total) / Double(store.rows.count)
-        return ReportCard(title: Chart.throughput.rawValue, description: "Tasks completed each week.", download: { export(.throughput) }) {
+        return ReportCard(title: Chart.throughput.rawValue, description: nil, download: { export(.throughput) }) {
             HStack(spacing: 24) {
                 BigNumber(value: "\(total)", caption: "Completed in this period")
                 BigNumber(value: TeamInsightsCard.fmt((avg * 10).rounded() / 10), caption: "Weekly average")
@@ -330,7 +327,7 @@ struct ReportsView: View {
     }
 
     private var overdueCard: some View {
-        ReportCard(title: Chart.overdue.rawValue, description: "Open tasks that were overdue at the end of each week.", download: { export(.overdue) }) {
+        ReportCard(title: Chart.overdue.rawValue, description: nil, download: { export(.overdue) }) {
             HStack(spacing: 24) {
                 BigNumber(value: "\(store.rows.last?.overdue ?? 0)", caption: "Overdue now", tone: (store.rows.last?.overdue ?? 0) > 0 ? Theme.danger : Theme.ink)
                 BigNumber(value: "\(store.rows.first?.overdue ?? 0)", caption: "At the start of the period")
@@ -394,7 +391,7 @@ private struct ReportAxes: ViewModifier {
 
 private struct ReportCard<Content: View>: View {
     let title: String
-    let description: String
+    let description: String?
     let download: () -> Void
     @ViewBuilder var content: () -> Content
 

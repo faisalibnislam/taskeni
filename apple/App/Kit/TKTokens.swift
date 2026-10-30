@@ -119,7 +119,7 @@ enum TK {
         static let fast = Animation.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.14)
         static let normal = Animation.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.2)
         static let slowOut = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.28)
-        static let fadeOut = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.2)
+        static let fadeOut = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.14)
         /// Finger-driven moves (sheets, swipes, page changes): a critically damped spring.
         static let spring = Animation.spring(response: 0.32, dampingFraction: 1)
         static let pressScale: CGFloat = 0.985
@@ -155,13 +155,29 @@ private struct TKShadowModifier: ViewModifier {
                 if ring > 0 { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(Color.white.opacity(ring)).allowsHitTesting(false) }
             }
             // Dialogs and sheets: a deeper, layered shadow now that the scrim is light and unblurred.
-            .shadow(color: tint.opacity(level == .dialog ? (dark ? 0.4 : 0.12) : 0), radius: level == .dialog ? 12 : 0, y: level == .dialog ? 10 : 0)
+            // Each shadow is an off-screen pass, so the extra layer is only added where it shows.
+            .modifier(DialogDepth(on: level == .dialog, tint: tint, dark: dark))
             .shadow(color: tint.opacity(a), radius: r, y: y)
+    }
+}
+
+private struct DialogDepth: ViewModifier {
+    let on: Bool
+    let tint: Color
+    let dark: Bool
+    func body(content: Content) -> some View {
+        if on { content.shadow(color: tint.opacity(dark ? 0.4 : 0.12), radius: 12, y: 10) } else { content }
     }
 }
 
 extension View {
     func tkShadow(_ level: TKShadow) -> some View { modifier(TKShadowModifier(level: level)) }
+
+    /// Grows a small control's touch area by `inset` on each side (to about 44pt) without moving it.
+    /// Use on a Button's label so the extra area belongs to the button.
+    func tkHitArea(_ inset: CGFloat = 8) -> some View {
+        padding(inset).contentShape(Rectangle()).padding(-inset)
+    }
 
     /// A web card: white panel, 8pt corners, hairline, optional padding.
     func tkCard(padding: CGFloat? = TK.cardPad, fill: Color = TK.surface) -> some View {

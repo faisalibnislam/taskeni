@@ -88,6 +88,8 @@ struct TKSectionTitle: View {
 struct TKCardHead<Trailing: View>: View {
     let title: String
     var note: String? = nil
+    /// A longer explanation behind an ⓘ beside the title (the web's DS.InfoTip).
+    var info: String? = nil
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
@@ -100,14 +102,46 @@ struct TKCardHead<Trailing: View>: View {
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TKSectionTitle(text: title)
+            HStack(spacing: 6) {
+                TKSectionTitle(text: title)
+                if let info { TKInfoTip(text: info) }
+            }
             if let note { Text(note).font(TK.Font.meta).foregroundStyle(TK.ink3).fixedSize(horizontal: false, vertical: true) }
         }
     }
 }
 
 extension TKCardHead where Trailing == EmptyView {
-    init(title: String, note: String? = nil) { self.init(title: title, note: note) { EmptyView() } }
+    init(title: String, note: String? = nil, info: String? = nil) { self.init(title: title, note: note, info: info) { EmptyView() } }
+}
+
+/// A quiet ⓘ that shows a short explanation in a dark bubble when tapped.
+struct TKInfoTip: View {
+    let text: String
+    @State private var open = false
+
+    var body: some View {
+        Button { open.toggle() } label: {
+            TKIcon("info", size: 14)
+                .foregroundStyle(TK.ink3)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(width: 18, height: 18)
+        .accessibilityLabel("More info")
+        .accessibilityHint(text)
+        .popover(isPresented: $open, arrowEdge: .top) {
+            Text(text)
+                .font(TK.Font.bodySm)
+                .foregroundStyle(TK.page)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 260, alignment: .leading)
+                .padding(12)
+                .presentationBackground(TK.inverse)
+                .presentationCompactAdaptation(.popover)
+        }
+    }
 }
 
 /// DS.Tag: a small tinted chip.

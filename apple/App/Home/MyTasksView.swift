@@ -50,7 +50,7 @@ struct MyTasksView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            LazyVStack(alignment: .leading, spacing: 12) {
                 header
                 if let error = state.homeError, h == nil {
                     TKEmptyState(icon: "cloud-off", title: "Couldn't load your work", message: error, actionTitle: "Try again") {
@@ -181,7 +181,7 @@ private struct PickRow: View {
         } label: {
             HStack(spacing: 10) {
                 if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
-                Text(title).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                Text(title).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
                 Spacer(minLength: 8)
                 if checked { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
             }
@@ -209,33 +209,39 @@ struct MyTaskRow: View {
             Button(action: onToggle) {
                 TKCheckbox(on: task.done)
                     .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
+                    .tkHitArea(6)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(task.done ? "Mark not done" : "Mark done")
             Button { router.openTask(task.key) } label: {
-                if dense {
-                    HStack(spacing: 8) {
-                        title
-                        Spacer(minLength: 8)
-                        ForEach(tags.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) }
-                        trailing
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 6) {
-                        title
-                        HStack(spacing: 6) {
+                Group {
+                    if dense {
+                        HStack(spacing: 8) {
+                            title
+                            Spacer(minLength: 8)
                             ForEach(tags.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) }
-                            Spacer(minLength: 0)
                             trailing
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 6) {
+                            title
+                            HStack(spacing: 6) {
+                                ForEach(tags.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) }
+                                Spacer(minLength: 0)
+                                trailing
+                            }
                         }
                     }
                 }
+                // The whole row beside the checkbox opens the task, padding and gaps included.
+                .padding(.vertical, dense ? 8 : 10)
+                .padding(.trailing, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, dense ? 8 : 10)
+        .padding(.leading, 12)
         .contentShape(Rectangle())
     }
 

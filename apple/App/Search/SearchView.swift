@@ -110,7 +110,7 @@ struct SearchView: View {
                 .noAutocapitalization()
                 .onSubmit { remember(query) }
             if !query.isEmpty {
-                Button { query = "" } label: { TKIcon("x", size: 15).foregroundStyle(TK.ink3).frame(width: 32, height: 32).contentShape(Rectangle()) }
+                Button { query = "" } label: { TKIcon("x", size: 15).foregroundStyle(TK.ink3).frame(width: 32, height: 32).tkHitArea(6) }
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .accessibilityLabel("Clear search")
             }

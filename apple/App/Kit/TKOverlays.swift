@@ -55,7 +55,8 @@ private struct TKStage<Panel: View>: View {
 
     private func dismiss() {
         tkWithAnimation(TK.Motion.fadeOut) { shown = false }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (UIAccessibility.isReduceMotionEnabled ? 0 : 0.2)) { close() }
+        // The cover swallows taps until it's gone, so close as soon as the (ease-out) exit looks done.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (UIAccessibility.isReduceMotionEnabled ? 0 : 0.12)) { close() }
     }
 }
 
@@ -88,8 +89,9 @@ struct TKSheetPanel<Content: View>: View {
         .background(TK.surface, in: UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14, style: .continuous))
         .tkShadow(.dialog)
         .offset(y: max(0, drag))
-        .gesture(DragGesture(minimumDistance: 8)
-            .onChanged { setDrag($0.translation.height) }
+        // Only a clear downward pull moves the sheet, so slightly sloppy taps on its rows still count.
+        .gesture(DragGesture(minimumDistance: 20)
+            .onChanged { v in if v.translation.height > abs(v.translation.width) { setDrag(v.translation.height) } }
             .onEnded { v in
                 if v.translation.height > 120 || v.predictedEndTranslation.height > 260 { dismiss() }
                 tkWithAnimation(TK.Motion.spring) { setDrag(0) }

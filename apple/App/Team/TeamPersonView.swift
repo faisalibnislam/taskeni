@@ -147,7 +147,7 @@ private struct StandupPanel: View {
             Text(label).font(TK.Font.meta).foregroundStyle(TK.ink3)
             if tasks.isEmpty { Text(none).font(TK.Font.meta).foregroundStyle(TK.ink3) }
             ForEach(tasks.prefix(5)) { t in
-                Button(t.title) { router.openTask(t.key) }.font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1).buttonStyle(.plain)
+                Button(t.title) { router.openTask(t.key) }.font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(2).buttonStyle(.plain)
                     .frame(minHeight: 28)
             }
             if tasks.count > 5 { Text("+\(tasks.count - 5) more").font(TK.Font.meta).foregroundStyle(TK.ink3) }

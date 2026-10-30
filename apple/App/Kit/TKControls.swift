@@ -127,22 +127,7 @@ struct TKIconButton: View {
             TKIcon(icon, size: dims.icon)
                 .frame(width: dims.box, height: dims.box)
         }
-        .buttonStyle(IconStyle(variant: variant, selected: selected, radius: dims.radius, tint: tint))
-        .overlay(alignment: .topTrailing) {
-            if let badge, badge > 0 {
-                Text(badge > 99 ? "99+" : "\(badge)")
-                    .font(TK.Font.of(10, .medium, .caption2)).monospacedDigit()
-                    .foregroundStyle(TK.onAccent)
-                    .padding(.horizontal, 4)
-                    .frame(minWidth: 17, minHeight: 17)
-                    .background(TK.accent, in: Capsule())
-                    .overlay(Capsule().strokeBorder(TK.surface, lineWidth: 1.5))
-                    .offset(x: 4, y: -4)
-                    .accessibilityHidden(true)
-            }
-        }
-        .frame(minWidth: 44, minHeight: 44)
-        .contentShape(Rectangle())
+        .buttonStyle(IconStyle(variant: variant, selected: selected, radius: dims.radius, tint: tint, badge: badge))
         .opacity(enabled ? 1 : 0.45)
         .accessibilityLabel(label)
         .accessibilityValue(badge.map { "\($0)" } ?? "")
@@ -162,6 +147,7 @@ struct TKIconButton: View {
         let selected: Bool
         let radius: CGFloat
         let tint: Color?
+        let badge: Int?
         func makeBody(configuration: Configuration) -> some View {
             let p = configuration.isPressed
             let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -176,10 +162,27 @@ struct TKIconButton: View {
                 case .keni: return (p ? TK.keniYellowPressed : TK.keniYellow, TK.inkFixed, TK.inkFixed.opacity(p ? 0.2 : 0.12))
                 }
             }()
+            // The drawn box stays small; the 44pt square around it is part of the button, so taps
+            // just outside the box still land.
             return configuration.label
                 .foregroundStyle(fg)
                 .background(bg, in: shape)
                 .overlay(shape.strokeBorder(line))
+                .overlay(alignment: .topTrailing) {
+                    if let badge, badge > 0 {
+                        Text(badge > 99 ? "99+" : "\(badge)")
+                            .font(TK.Font.of(10, .medium, .caption2)).monospacedDigit()
+                            .foregroundStyle(TK.onAccent)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 17, minHeight: 17)
+                            .background(TK.accent, in: Capsule())
+                            .overlay(Capsule().strokeBorder(TK.surface, lineWidth: 1.5))
+                            .offset(x: 4, y: -4)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
                 .animation(TK.Motion.fast, value: p)
         }
     }
@@ -263,7 +266,7 @@ struct TKSearchField: View {
                 .submitLabel(.search)
                 .autocorrectionDisabled()
             if !text.isEmpty {
-                Button { text = "" } label: { TKIcon("x", size: 14).frame(width: 28, height: 28) }
+                Button { text = "" } label: { TKIcon("x", size: 14).frame(width: 28, height: 28).tkHitArea(8) }
                     .buttonStyle(.plain)
                     .foregroundStyle(TK.ink3)
                     .accessibilityLabel("Clear search")

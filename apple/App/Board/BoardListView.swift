@@ -120,7 +120,7 @@ struct BoardListRow: View {
                 Haptics.success()
                 store.setDone(task.id, !task.done)
             } label: {
-                TKCheckbox(on: task.done).frame(width: 28, height: 44).contentShape(Rectangle())
+                TKCheckbox(on: task.done).frame(width: 28, height: 44).tkHitArea(8)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(task.done ? "Mark not done" : "Mark done")

@@ -8,10 +8,14 @@ import UserNotifications
 @MainActor
 enum Haptics {
     #if os(iOS)
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-    static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func select() { UISelectionFeedbackGenerator().selectionChanged() }
+    // Kept and prepared, so a haptic doesn't spin up a new generator (and lag) on every tap.
+    private static let notice = UINotificationFeedbackGenerator()
+    private static let impact = UIImpactFeedbackGenerator(style: .light)
+    private static let selection = UISelectionFeedbackGenerator()
+    static func success() { notice.notificationOccurred(.success); notice.prepare() }
+    static func warning() { notice.notificationOccurred(.warning); notice.prepare() }
+    static func tap() { impact.impactOccurred(); impact.prepare() }
+    static func select() { selection.selectionChanged(); selection.prepare() }
     #else
     static func success() {}
     static func warning() {}
@@ -110,8 +114,9 @@ struct Avatar: View {
             if let image, let ui = Self.decode(image) {
                 Image(platformImage: ui).resizable().scaledToFill().clipShape(Circle())
             } else {
+                // Sized to the circle, not to the text scale, so initials always fit.
                 Text(initials)
-                    .font(TK.Font.of(size * 0.38, .medium, .caption))
+                    .font(.custom(Geist.name(.medium), fixedSize: size * 0.38))
                     .foregroundStyle(Theme.inkFixed)
             }
         }
@@ -119,10 +124,25 @@ struct Avatar: View {
         .accessibilityLabel(name)
     }
 
+    /// Photos arrive as data URLs; each is decoded (and on iPhone/iPad shrunk) once, then reused.
     private static func decode(_ dataURL: String) -> PlatformImage? {
-        guard dataURL.hasPrefix("data:"), let comma = dataURL.firstIndex(of: ",") else { return nil }
-        return Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])).flatMap(PlatformImage.init(data:))
+        let key = dataURL as NSString
+        if let hit = cache.object(forKey: key) { return hit }
+        guard dataURL.hasPrefix("data:"), let comma = dataURL.firstIndex(of: ","),
+              let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])),
+              var image = PlatformImage(data: data) else { return nil }
+        #if os(iOS)
+        let k = 128 / max(image.size.width, image.size.height, 1)
+        if k < 1, let small = image.preparingThumbnail(of: CGSize(width: image.size.width * k, height: image.size.height * k)) { image = small }
+        #endif
+        cache.setObject(image, forKey: key)
+        return image
     }
+    nonisolated(unsafe) private static let cache: NSCache<NSString, PlatformImage> = {
+        let c = NSCache<NSString, PlatformImage>()
+        c.countLimit = 300
+        return c
+    }()
 }
 
 struct AvatarStack: View {

@@ -148,7 +148,7 @@ struct InboxView: View {
                    confirmTitle: "Mark all read") { markAll(gs) }
         .tkConfirm(isPresented: $confirmArchive,
                    title: tab == "archive" ? "Move \(gs.count) \(gs.count == 1 ? "task" : "tasks") back to your inbox?" : "Archive \(gs.count) \(gs.count == 1 ? "task" : "tasks")?",
-                   message: (filtered ? "Only the ones in this tab and filter. " : "") + (tab == "archive" ? "They return to Activity." : "They move to Archive and are marked read. A new update brings a task back."),
+                   message: (tab == "archive" ? "They return to Activity." : "New updates bring them back."),
                    confirmTitle: tab == "archive" ? "Move all to inbox" : "Archive all") { archive(gs) }
         .tkSheet(item: $picking, title: { _ in "Remind me" }) { g in
             RemindPicker { at in
@@ -198,7 +198,9 @@ struct InboxView: View {
                     } label: { Text("Board") }
             }
             .environment(\.tkFilterPicker, true)
-            FlowLayout(spacing: 6, lineSpacing: 6) {
+            // One row of kinds that scrolls sideways (with bigger text they took three rows on iPhone).
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
                     ForEach(Self.kindsList, id: \.value) { k in
                         TKChip(label: k.label, icon: k.icon, on: kinds.contains(k.value)) {
                             if kinds.contains(k.value) { kinds.remove(k.value) } else { kinds.insert(k.value) }
@@ -210,7 +212,10 @@ struct InboxView: View {
                             query = ""; unreadOnly = false; kinds = []; person = "all"; board = "all"
                         }
                     }
+                }
+                .padding(.vertical, 2)
             }
+            .scrollClipDisabled()
         }
         .padding(.bottom, 18)
     }
@@ -344,9 +349,9 @@ struct InboxCard: View {
                     .font(TK.Font.of(15, unread ? .semibold : .medium, .subheadline))
                     .foregroundStyle(t.done ? TK.ink3 : TK.ink)
                     .strikethrough(t.done, color: TK.ink3)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Text([t.key, t.board, t.list ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
+                    .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
@@ -366,7 +371,7 @@ struct InboxCard: View {
         HStack(spacing: 6) {
             TKIcon("alarm-clock", size: 13)
             Text("Reminder \(r.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))")
-            Button { state.setReminder(task: r.taskId, at: nil) } label: { TKIcon("x", size: 12).frame(width: 22, height: 22).contentShape(Rectangle()) }
+            Button { state.setReminder(task: r.taskId, at: nil) } label: { TKIcon("x", size: 12).frame(width: 22, height: 22).tkHitArea(11) }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Cancel the reminder")
         }

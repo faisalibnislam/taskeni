@@ -84,12 +84,13 @@ struct MyHomeCards: View {
 private struct HomeCard<Content: View>: View {
     let title: String
     var note: String? = nil
+    var info: String? = nil
     var trailing: AnyView? = nil
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: title, note: note) { trailing ?? AnyView(EmptyView()) }
+            TKCardHead(title: title, note: note, info: info) { trailing ?? AnyView(EmptyView()) }
                 .padding(.bottom, 2)
             content()
         }
@@ -120,7 +121,7 @@ private struct HomeTaskRow<Right: View>: View {
         Button { router.openTask(t.key, focus: focus) } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                    Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
                     Text(detail).font(TK.Font.meta).foregroundStyle(tone).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -280,7 +281,7 @@ private struct MyTaskSetSheet: View {
                     .overlay { if done { TKIcon("check", size: 12, weight: 2).foregroundStyle(.white) } }
                     .frame(width: 20, height: 20)
                     .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
+                    .tkHitArea(6)
             }
             .buttonStyle(.plain)
             .padding(.horizontal, -6)
@@ -288,7 +289,7 @@ private struct MyTaskSetSheet: View {
             Button { dismiss(); router.openTask(t.key) } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(done ? TK.ink3 : TK.ink).lineLimit(1)
+                        Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(done ? TK.ink3 : TK.ink).lineLimit(2)
                         HStack(spacing: 6) {
                             BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 14)
                             Text([t.board, t.list, t.key].filter { !$0.isEmpty }.joined(separator: " · ")).lineLimit(1)
@@ -330,7 +331,7 @@ private struct WeekAheadCard: View {
         let total = d.week.reduce(0) { $0 + $1.tasks.count }
         let peak = max(1, d.week.map(\.tasks.count).max() ?? 1)
         HomeCard(title: "My week ahead",
-                 note: total > 0 ? plural(total, "task is", "tasks are") + " due in the next 7 days." : "Nothing of yours is due in the next 7 days.",
+                 note: "Next 7 days",
                  trailing: d.overdue.isEmpty ? nil : AnyView(
                     TKButton("\(d.overdue.count) overdue", icon: "triangle-alert", variant: .subtle, size: .sm) { open = MyTaskSet(title: "Your overdue tasks", tasks: d.overdue) }
                         .foregroundStyle(TK.danger))) {
@@ -372,7 +373,7 @@ private struct WaitingOnMeCard: View {
 
     var body: some View {
         let current = tab ?? (!d.blocking.isEmpty || d.review.isEmpty ? "blocking" : "review")
-        HomeCard(title: "Waiting on me", note: "Work others can’t start until yours is done, and tasks you asked for that wait for your sign-off.",
+        HomeCard(title: "Waiting on me", info: "Work others can’t start until yours is done, and tasks waiting for your sign-off.",
                  trailing: AnyView(TKSegmented(options: [("blocking", "Holding up \(d.blocking.count)"), ("review", "To sign off \(d.review.count)")],
                                                selection: Binding(get: { current }, set: { tab = $0 }), size: .sm))) {
             CardList {
@@ -406,9 +407,9 @@ private struct DoneLatelyCard: View {
         let peak = max(1, d.done.weeks.map(\.n).max() ?? 1)
         let vs: String = {
             guard let u = d.done.usual else { return "" }
-            return n > u ? "More than your usual \(u)." : n < u ? "Fewer than your usual \(u)." : "About your usual week."
+            return n > u ? "above usual (\(u))" : n < u ? "below usual (\(u))" : "about usual"
         }()
-        HomeCard(title: "Done lately", note: "Finished in the last 7 days. \(vs) “Usual” is your middle week of the 7 before.") {
+        HomeCard(title: "Done lately", note: "Last 7 days" + (vs.isEmpty ? "" : " · " + vs), info: "“Usual” is your middle week of the 7 before.") {
             HStack(alignment: .bottom, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(n)").font(TK.Font.of(44, .light, .largeTitle).monospacedDigit()).tracking(-1.7).foregroundStyle(TK.ink)
@@ -443,7 +444,7 @@ private struct TrackRecordCard: View {
     var body: some View {
         let period = TeamStore.periods.first { $0.days == store.days }?.label ?? "30 days"
         HomeCard(title: "My track record",
-                 note: "Your tasks due in the last \(period): how many you finished on time, and what is overdue now. Only you see this here.",
+                 note: "Last \(period) · only you", info: "Your tasks due in this period: how many were finished on time, and what is overdue now.",
                  trailing: AnyView(TKSegmented(options: TeamStore.periods.map { ($0.days, $0.label) }, selection: $store.days, size: .sm))) {
             if let r = store.record {
                 let look = Band.look(r.band)
@@ -501,7 +502,7 @@ private struct MyTimeCard: View {
         let peak = max(60, tm.days.map(\.min).max() ?? 60)
         let today = DueText.local(.now)
         let ratio = tm.est > 0 ? Double(tm.logged) / Double(tm.est) : 0
-        HomeCard(title: "My time this week", note: tm.total > 0 ? fmtMinutes(Double(tm.total)) + " logged since Monday." : "No time logged since Monday.") {
+        HomeCard(title: "My time this week", note: tm.total > 0 ? fmtMinutes(Double(tm.total)) + " since Monday" : "None since Monday") {
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(tm.days) { x in
                     VStack(spacing: 5) {
@@ -562,7 +563,7 @@ private struct MyBoardsCard: View {
     let d: MyHomeData
 
     var body: some View {
-        HomeCard(title: "My boards", note: "The \(plural(d.boards.count, "board", "boards")) you’re on or have open work on, with how each is doing.") {
+        HomeCard(title: "My boards") {
             CardList {
                 ForEach(d.boards) { b in
                     Button { router.openBoard(b.id) } label: {
@@ -596,7 +597,7 @@ private struct FollowingCard: View {
     @State private var n = 12
 
     var body: some View {
-        HomeCard(title: "Following", note: "Changes in the last 14 days on tasks you follow but aren’t assigned to.") {
+        HomeCard(title: "Following", note: "Last 14 days", info: "Tasks you follow but aren’t assigned to.") {
             CardList {
                 ForEach(d.following.prefix(n)) { x in
                     Button { router.openTask(x.task.key, focus: x.focus) } label: {
@@ -668,7 +669,7 @@ struct HomeInboxCard: View {
                         Button { open(g) } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 if let t = g.task {
-                                    Text(t.title).font(TK.Font.of(13, g.unread ? .semibold : .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                                    Text(t.title).font(TK.Font.of(13, g.unread ? .semibold : .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
                                 }
                                 InboxUpdate(state: state, n: n, task: g.task, compact: true) { open(g) }
                             }

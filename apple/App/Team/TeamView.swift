@@ -40,9 +40,6 @@ struct TeamView: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Team monitoring").font(TK.Font.titleLg).tracking(-1.3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
-                Text(store.screen?.manager == false ? "Your own track record."
-                     : "How each person and board is doing. Only owners and admins see this page; alerts and a Monday digest come to you too.")
-                    .font(TK.Font.bodySm).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true)
             }
             if store.screen?.manager != false {
                 let controls = HStack(spacing: 8) {
@@ -157,7 +154,7 @@ private struct MemberRecordCard: View {
     let screen: TeamScreen
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: "Your track record", note: "The Team page is for workspace owners and admins. Here is how your own work looks over the last 30 days.")
+            TKCardHead(title: "Your track record", note: "Last 30 days")
             if let r = screen.records.first {
                 let p = TeamStore.shared.profile(r.userId)
                 HStack(spacing: 12) {
@@ -238,7 +235,7 @@ private struct RankingCard: View {
         }
         let fresh = shown.filter { $0.band == "new" }
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: "People", note: "Judged on each person's own tasks due in the last \(store.periodLabel): how many were finished on time, and what is overdue now. Tasks with no due date don't count.")
+            TKCardHead(title: "People", note: "Tasks due in the last \(store.periodLabel)", info: "Each person’s own tasks: how many were finished on time, and what is overdue now. Tasks with no due date don’t count.")
             if screen.records.count > 8 {
                 TKSearchField(placeholder: "Search \(screen.records.count) people", text: $query).padding(.bottom, 14)
             }
@@ -337,7 +334,7 @@ private struct StandupCard: View {
         }
         .sorted { ($0.blocked.count, $0.overdue.count) > ($1.blocked.count, $1.overdue.count) }
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: "Standup", note: "\(screen.standup.sinceLabel) done, due today, and what's in the way, for each person.") {
+            TKCardHead(title: "Standup", info: "\(screen.standup.sinceLabel) done, due today, and what’s in the way, for each person.") {
                 TKButton(everyone ? "Only people with news" : "Everyone", variant: .subtle, size: .sm) { everyone.toggle() }
             }
             TKSearchField(placeholder: "Search \(screen.standup.rows.count) people", text: $query).padding(.bottom, 10)
@@ -404,7 +401,7 @@ private struct DeadlinesCard: View {
         let total = days.reduce(0) { $0 + $1.tasks.count }
         let peak = max(1, days.map(\.tasks.count).max() ?? 1)
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: "Deadlines", note: "\(total) open \(total == 1 ? "task is" : "tasks are") due in the next 2 weeks.") {
+            TKCardHead(title: "Deadlines", note: "Next 2 weeks") {
                 if !screen.deadlines.overdue.isEmpty {
                     TKButton("\(screen.deadlines.overdue.count) overdue", icon: "triangle-alert", variant: .destructiveSubtle, size: .sm) {
                         open = TaskSet(title: "Overdue", tasks: store.tasks(screen.deadlines.overdue))
@@ -448,7 +445,7 @@ private struct StuckCard: View {
     var body: some View {
         let store = TeamStore.shared
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: "Blocked and in review", note: "Work waiting on other work, or on someone's sign-off. Nudge sends the assignee a notification.")
+            TKCardHead(title: "Blocked and in review", info: "Work waiting on other work or on a sign-off. Nudge notifies the assignee.")
             TKSegmented(options: [("blocked", "Blocked \(screen.blocked.count)"), ("review", "In review \(screen.review.count)")], selection: $tab, size: .sm, fullWidth: true)
                 .padding(.bottom, 10)
             LazyVStack(spacing: 6) {
@@ -495,7 +492,7 @@ private struct MissingCard: View {
         let store = TeamStore.shared
         let ids = tab == "unassigned" ? screen.missing.unassigned : screen.missing.noDue
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: "Missing details", note: "Open tasks nobody owns, or with no due date. Fix them here; the assignee is notified.")
+            TKCardHead(title: "Missing details", note: "No owner or no due date")
             TKSegmented(options: [("unassigned", "No one \(screen.missing.unassigned.count)"), ("nodue", "No date \(screen.missing.noDue.count)")],
                         selection: Binding(get: { tab }, set: { tab = $0; limit = 20 }), size: .sm, fullWidth: true)
                 .padding(.bottom, 10)
@@ -549,7 +546,7 @@ private struct GridCard: View {
         let boards = screen.boards.filter { $0.open > 0 }
         let peak = max(1, rows.flatMap { r in boards.map { b in r.open.filter { $0.boardId == b.id }.count } }.max() ?? 1)
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: "People × boards", note: "Open tasks for each person on each board. Red corners have overdue work; any cell opens its tasks.")
+            TKCardHead(title: "People × boards", note: "Open tasks", info: "Red corners have overdue work.")
             TKSearchField(placeholder: "Search \(rows.count) people", text: $query).padding(.bottom, 12)
             if boards.isEmpty {
                 Text("No open work on these boards.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14)
@@ -647,7 +644,7 @@ private struct BoardsTableCard: View {
     var body: some View {
         let rows = screen.boards.sorted(by: order)
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: "All boards", note: "\(rows.count) boards. Health follows the same rules as Every board at a glance.") {
+            TKCardHead(title: "All boards") {
                 Button { sorting = true } label: {
                     HStack(spacing: 5) {
                         TKIcon("sliders-horizontal", size: 13)
@@ -740,7 +737,7 @@ private struct TimeEstimateCard: View {
         let rows = screen.records.filter { $0.estimated > 0 }.map { ($0, $0.logged / $0.estimated) }.sorted { $0.1 > $1.1 }
         let top = max(1.5, rows.map(\.1).max() ?? 1.5)
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: "Logged time vs estimate", note: "Tasks finished in the last \(store.periodLabel) that had an estimate and logged time. The line marks the estimate.")
+            TKCardHead(title: "Logged time vs estimate", note: "Finished in the last \(store.periodLabel)", info: "Tasks with an estimate and logged time. The line marks the estimate.")
             if rows.isEmpty {
                 Text("No finished tasks with both an estimate and logged time in this period.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14)
             }

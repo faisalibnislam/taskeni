@@ -74,7 +74,7 @@ struct MembersView: View {
                 } header: {
                     Text("Invitations")
                 } footer: {
-                    Text("Swipe or press and hold an invitation to resend it, copy its link, or revoke it. Links last 7 days.")
+                    Text("Links last 7 days.")
                 }
             }
         }
@@ -195,7 +195,7 @@ private struct InviteSheet: View {
                 } header: {
                     Text("Email addresses")
                 } footer: {
-                    Text("Separate several with commas. Each person gets an email with a link that lasts 7 days.")
+                    Text("Separate several with commas.")
                 }
                 Section {
                     WebPicker("Role", selection: $role) {
