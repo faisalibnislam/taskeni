@@ -570,9 +570,9 @@ private struct MyBoardsCard: View {
                         HStack(spacing: 10) {
                             BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 24)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(b.name).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                                Text(b.name).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
                                 Text((b.mineOpen > 0 ? "\(b.mineOpen) of yours open" + (b.mineOverdue > 0 ? ", \(b.mineOverdue) overdue" : "") : "Nothing of yours open") + " · \(b.open) open in all")
-                                    .font(TK.Font.meta).foregroundStyle(b.mineOverdue > 0 ? TK.danger : TK.ink3).lineLimit(1)
+                                    .font(TK.Font.meta).foregroundStyle(b.mineOverdue > 0 ? TK.danger : TK.ink3).lineLimit(2)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             HealthTag(status: b.status)

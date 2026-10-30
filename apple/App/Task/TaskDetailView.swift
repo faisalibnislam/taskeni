@@ -358,19 +358,22 @@ struct TaskDetailView: View {
         let tracked = Int(d.trackedMinutes.rounded())
         let estimate = d.estimateMinutes.map { Int($0.rounded()) }
         return VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 sectionTitle("Time")
-                Spacer()
+                Spacer(minLength: 8)
                 Text(TimerStore.format(tracked) + " tracked" + (estimate.map { " of " + TimerStore.format($0) } ?? ""))
                     .font(TK.Font.meta).monospacedDigit()
                     .foregroundStyle(estimate.map { tracked > $0 } == true ? TK.danger : TK.ink2)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             if let estimate, estimate > 0 {
                 TKBar(fraction: Double(tracked) / Double(estimate), color: tracked > estimate ? TK.stateDanger : TK.stateSuccess)
                     .accessibilityLabel("\(TimerStore.format(tracked)) of \(TimerStore.format(estimate)) estimated")
             }
             if d.canEdit {
-                FlowLayout(spacing: 8, lineSpacing: 8) {
+                // Three equal, outlined buttons of one height, so the row lines up.
+                HStack(spacing: 8) {
                     Button { toggleTimer(d, running: started != nil) } label: {
                         HStack(spacing: 6) {
                             if timerBusy { TKSpinner(size: 14) } else { TKIcon("clock", size: 14) }
@@ -379,23 +382,26 @@ struct TaskDetailView: View {
                                     Text("Stop · " + Self.clock(ctx.date.timeIntervalSince(started))).monospacedDigit()
                                 }
                             } else {
-                                Text("Start timer")
+                                Text("Timer")
                             }
                         }
-                        .font(TK.Font.of(13, .medium, .footnote))
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 10)
-                        .frame(minHeight: 28)
+                        .modifier(TimeButtonLabel())
                     }
                     .buttonStyle(TKButtonStyle(variant: started == nil ? .secondary : .primary, radius: TK.R.md))
                     .disabled(timerBusy)
                     .accessibilityLabel(started == nil ? "Start timer" : "Stop timer and log the time")
-                    TKButton("Log time", icon: "plus", variant: .subtle, size: .sm) { durationText = ""; duration = .log }
-                    TKButton(estimate == nil ? "Add estimate" : "Estimate \(TimerStore.format(estimate ?? 0))", variant: .subtle, size: .sm) {
+                    Button { durationText = ""; duration = .log } label: {
+                        HStack(spacing: 6) { TKIcon("plus", size: 14); Text("Log") }.modifier(TimeButtonLabel())
+                    }
+                    .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.md))
+                    .accessibilityLabel("Log time")
+                    Button {
                         durationText = estimate.map(TimerStore.format) ?? ""
                         duration = .estimate
+                    } label: {
+                        HStack(spacing: 6) { TKIcon("flag", size: 14); Text(estimate.map { "Est. " + TimerStore.format($0) } ?? "Estimate") }.modifier(TimeButtonLabel())
                     }
+                    .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.md))
                 }
             }
             if !entries.isEmpty {
@@ -1092,5 +1098,20 @@ struct PropertyPressStyle: ButtonStyle {
         configuration.label
             .background(configuration.isPressed ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
             .animation(TK.Motion.fast, value: configuration.isPressed)
+    }
+}
+
+
+/// The Time section's three buttons share one look: same font, same padding, equal widths.
+private struct TimeButtonLabel: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(TK.Font.of(14, .medium, .subheadline))
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity)
+            .tkControlHeight(28)
+            .contentShape(Rectangle())
     }
 }

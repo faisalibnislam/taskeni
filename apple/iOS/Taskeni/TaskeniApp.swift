@@ -149,7 +149,8 @@ struct PhoneShell: View {
 
     var body: some View {
         page
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: showsNav ? 74 : 0) }
+            // Room for the floating bar (54pt) plus a margin, so the last card clears it.
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: showsNav ? 92 : 0) }
             .overlay(alignment: .bottom) {
                 // Only the bar animates; the page's inset changes at once, so a push isn't animated twice.
                 ZStack {
