@@ -19,6 +19,7 @@ struct ActivityView: View {
     @AppStorage("actScope") private var scope = "all"
     @State private var person = "all"
     @State private var board = "all"
+    @State private var showFilters = false
     @State private var kinds: Set<String> = []
     @State private var query = ""
     @State private var limit = 60
@@ -122,6 +123,12 @@ struct ActivityView: View {
         .task(id: "\(span.from)|\(span.to)") { await store.load(from: span.from, to: span.to) }
         .task { await store.loadStatus() }
         .onChange(of: kinds) { _, _ in limit = 60 }
+        .tkSheet(isPresented: $showFilters, title: "Filters") {
+            PeopleBoardFilterSheet(person: $person, board: $board,
+                                   people: AccountStore.shared.members.map { Person(id: $0.id, name: $0.name, color: $0.color ?? "gray", avatar: $0.avatar) },
+                                   boards: (state.home?.boards ?? []).map { ($0.id, $0.name) },
+                                   peopleTitle: "Person", anyone: "Everyone")
+        }
         .tkSheet(item: Binding(get: { picking.map(PickDay.init) }, set: { picking = $0?.id }), title: { $0.id == "from" ? "From" : "To" }) { p in
             DueTimePanel(today: DueText.local(.now), value: p.id == "from" ? customFrom : customTo, shortcuts: false, onSelect: { iso in
                 let today = DueText.local(.now)
@@ -199,19 +206,16 @@ struct ActivityView: View {
             if store.truncated {
                 Text("Showing the newest \(store.entries.count) updates in this range.").font(TK.Font.meta).foregroundStyle(TK.ink3)
             }
-            TKSearchField(placeholder: "Search tasks, people, boards, comments", text: $query)
-            FlowLayout(spacing: 8, lineSpacing: 8) {
-                    TKSegmented(options: [("all", "All"), ("mine", "My tasks"), ("following", "Following")], selection: $scope, size: .sm)
-                    WebPicker(selection: $person) {
-                        Text("Everyone").tag("all")
-                        ForEach(AccountStore.shared.members) { p in Text(p.name).tag(p.id) }
-                    } label: { Text("Person") }
-                    WebPicker(selection: $board) {
-                        Text("All boards").tag("all")
-                        ForEach(state.home?.boards ?? []) { b in Text(b.name).tag(b.id) }
-                    } label: { Text("Board") }
+            // As in the Inbox: whose tasks, then search with Filter (person and board in a sheet), then kinds.
+            TKSegmented(options: [("all", "All"), ("mine", "My tasks"), ("following", "Following")], selection: $scope, size: .sm)
+            let sheetCount = (person != "all" ? 1 : 0) + (board != "all" ? 1 : 0)
+            HStack(spacing: 8) {
+                TKSearchField(placeholder: "Search", text: $query)
+                TKButton(sheetCount > 0 ? "Filter · \(sheetCount)" : "Filter", icon: "funnel", variant: .secondary,
+                         size: router.usesSidebar ? .md : .lg) { showFilters = true }
+                    .fixedSize()
+                    .accessibilityValue(sheetCount > 0 ? "\(sheetCount) on" : "Off")
             }
-            .environment(\.tkFilterPicker, true)
             // One row of kinds that scrolls sideways, as in the Inbox.
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
@@ -229,6 +233,7 @@ struct ActivityView: View {
                 .padding(.vertical, 2)
             }
             .scrollClipDisabled()
+            .tkEdgeFade()
         }
         .padding(.bottom, 20)
     }
@@ -241,7 +246,7 @@ struct ActivityView: View {
             }
             .font(TK.Font.bodySm).foregroundStyle(TK.ink)
             .padding(.horizontal, 8)
-            .frame(minHeight: 30)
+            .tkControlHeight(30)
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(TK.border))
         }

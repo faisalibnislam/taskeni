@@ -30,6 +30,7 @@ struct TKButton: View {
     }
 
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
         Button(action: action) {
@@ -49,6 +50,11 @@ struct TKButton: View {
     }
 
     private var dims: (height: CGFloat, pad: CGFloat, font: Font, radius: CGFloat, icon: CGFloat, gap: CGFloat) {
+        // iPhone: every button is 44pt tall, like the segmented controls, fields and chips beside it.
+        if hSize == .compact {
+            return size == .lg ? (44, 18, TK.Font.of(15, .medium, .body), TK.R.xl, 18, 8)
+                               : (44, 14, TK.Font.of(14, .medium, .subheadline), TK.R.lg, 16, 6)
+        }
         switch size {
         case .sm: return (28, 10, TK.Font.of(13, .medium, .footnote), TK.R.md, 14, 5)
         case .md: return (36, 14, TK.Font.of(14, .medium, .subheadline), TK.R.lg, 16, 6)

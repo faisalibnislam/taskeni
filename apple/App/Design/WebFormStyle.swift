@@ -194,7 +194,7 @@ struct WebPicker<Value: Hashable, Content: View, Label: View>: View {
             }
             .font(inWebForm ? TK.Font.body : TK.Font.label)
             .padding(.horizontal, inWebForm ? 0 : 10)
-            .frame(minHeight: inWebForm ? 36 : 32)
+            .tkControlHeight(inWebForm ? 36 : 32)
             .background {
                 if !inWebForm {
                     RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).fill(TK.surface)

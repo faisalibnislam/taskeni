@@ -86,7 +86,14 @@ struct TKSheetPanel<Content: View>: View {
         }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-        .background(TK.surface, in: UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14, style: .continuous))
+        // The white runs on under the keyboard and the home indicator, so nothing shows through
+        // round the keyboard's corners.
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14, style: .continuous)
+                .fill(TK.surface)
+                .ignoresSafeArea(.container, edges: .bottom)
+                .ignoresSafeArea(.keyboard, edges: .bottom)
+        }
         .tkShadow(.dialog)
         .offset(y: max(0, drag))
         // Only a clear downward pull moves the sheet, so slightly sloppy taps on its rows still count.

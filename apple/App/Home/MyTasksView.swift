@@ -119,6 +119,7 @@ struct MyTasksView: View {
                 .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
+            .tkEdgeFade()
             if let c = h?.counts {
                 Text("\(c.overdue + c.today + c.upcoming + c.later) open · \(c.assignedDone ?? c.doneToday) completed")
                     .font(TK.Font.meta)
@@ -136,7 +137,7 @@ struct MyTasksView: View {
             }
             .font(TK.Font.of(13, .medium, .footnote))
             .padding(.horizontal, 10)
-            .frame(minHeight: 32)
+            .tkControlHeight(32)
         }
         .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.lg))
     }

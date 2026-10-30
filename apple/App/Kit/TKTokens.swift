@@ -173,6 +173,17 @@ private struct DialogDepth: ViewModifier {
 extension View {
     func tkShadow(_ level: TKShadow) -> some View { modifier(TKShadowModifier(level: level)) }
 
+    /// For a sideways-scrolling row of tabs or chips: the content fades out at an edge while there is
+    /// more to scroll to that way, instead of being cut off hard.
+    func tkEdgeFade(_ width: CGFloat = 28) -> some View {
+        modifier(TKEdgeFade(width: width))
+    }
+
+    /// A control's height: `regular` on iPad and Mac, 44pt on iPhone (the size of every control there).
+    func tkControlHeight(_ regular: CGFloat, fixed: Bool = false) -> some View {
+        modifier(TKControlHeight(regular: regular, fixed: fixed))
+    }
+
     /// Grows a small control's touch area by `inset` on each side (to about 44pt) without moving it.
     /// Use on a Button's label so the extra area belongs to the button.
     func tkHitArea(_ inset: CGFloat = 8) -> some View {
@@ -210,4 +221,40 @@ private struct TKReducedMotion<V: Equatable>: ViewModifier {
 /// `withAnimation` that respects Reduce Motion.
 @MainActor func tkWithAnimation(_ animation: Animation = TK.Motion.normal, _ body: () -> Void) {
     if UIAccessibility.isReduceMotionEnabled { body() } else { withAnimation(animation, body) }
+}
+
+
+private struct TKEdgeFade: ViewModifier {
+    let width: CGFloat
+    @State private var lead = false
+    @State private var trail = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: [Bool].self) { g in
+                [g.contentOffset.x + g.contentInsets.leading > 1,
+                 g.contentOffset.x + g.containerSize.width < g.contentSize.width + g.contentInsets.trailing - 1]
+            } action: { _, v in
+                if lead != v[0] || trail != v[1] { tkWithAnimation(TK.Motion.fast) { lead = v[0]; trail = v[1] } }
+            }
+            .mask {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(lead ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing).frame(width: width)
+                    Color.black
+                    LinearGradient(colors: [.black, .black.opacity(trail ? 0 : 1)], startPoint: .leading, endPoint: .trailing).frame(width: width)
+                }
+                // Room above and below so lifted chips and shadows aren't masked.
+                .padding(.vertical, -12)
+            }
+    }
+}
+
+private struct TKControlHeight: ViewModifier {
+    let regular: CGFloat
+    let fixed: Bool
+    @Environment(\.horizontalSizeClass) private var hSize
+    func body(content: Content) -> some View {
+        let h = hSize == .compact ? max(regular, 44) : regular
+        if fixed { content.frame(height: h) } else { content.frame(minHeight: h) }
+    }
 }

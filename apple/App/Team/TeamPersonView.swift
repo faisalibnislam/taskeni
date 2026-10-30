@@ -185,6 +185,7 @@ private struct OpenWorkCard: View {
             }
             .scrollIndicators(.hidden)
             .padding(.bottom, 10)
+            .tkEdgeFade()
             LazyVStack(spacing: 6) {
                 ForEach(shown.prefix(limit)) { t in
                     TeamTaskLine(task: t) {

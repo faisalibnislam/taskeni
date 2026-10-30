@@ -286,6 +286,7 @@ struct WebSettingsTabs: View {
             .scrollIndicators(.hidden)
             .overlay(alignment: .bottom) { Rectangle().fill(Web.borderSubtle).frame(height: 1).padding(.horizontal, 32) }
             .padding(.top, 10)
+            .tkEdgeFade()
             page
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .padding(.top, 8)

@@ -45,7 +45,7 @@ struct QuickAddView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Task").font(TK.Font.label).foregroundStyle(TK.ink2)
-                    TextField("", text: $text, prompt: Text("Review launch email tomorrow 3pm @lena #email !high").foregroundStyle(TK.placeholder), axis: .vertical)
+                    TextField("", text: $text, prompt: Text("Review launch email tomorrow 3pm").foregroundStyle(TK.placeholder), axis: .vertical)
                         .font(TK.Font.of(15, .regular, .body))
                         .foregroundStyle(TK.ink)
                         .lineLimit(2...5)
@@ -77,7 +77,7 @@ struct QuickAddView: View {
                         }
                         .transition(.opacity)
                     } else {
-                        Text("Use @person, #label, !priority, dates like “tomorrow 3pm” or “next fri”, and “every monday”.")
+                        Text("@person  #label  !priority  “tomorrow 3pm”  “every monday”")
                             .font(TK.Font.meta)
                             .foregroundStyle(TK.ink3)
                     }
@@ -101,7 +101,7 @@ struct QuickAddView: View {
                         .font(TK.Font.body)
                         .foregroundStyle(TK.ink)
                         .padding(.horizontal, 12)
-                        .frame(height: 40)
+                        .tkControlHeight(40, fixed: true)
                         .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(pickingBoard ? TK.focus : TK.border))
                         .contentShape(Rectangle())
@@ -152,13 +152,13 @@ struct QuickAddView: View {
                     .foregroundStyle(TK.danger)
                 }
 
-                Toggle(isOn: $keepOpen) { Text("Add another after this one").font(TK.Font.bodySm) }
+                Toggle(isOn: $keepOpen) { Text("Add another after this one").font(TK.Font.body).foregroundStyle(TK.ink) }
                     .toggleStyle(WebToggleStyle())
+                    .padding(.vertical, 2)
 
-                HStack(spacing: 8) {
-                    Spacer()
-                    TKButton("Cancel", variant: .subtle) { dismiss() }
-                    TKButton(isSending ? "Creating…" : "Create task", variant: .primary, loading: isSending, action: add)
+                HStack(spacing: 10) {
+                    TKButton("Cancel", variant: .secondary, fullWidth: true) { dismiss() }
+                    TKButton(isSending ? "Creating…" : "Create task", variant: .primary, loading: isSending, fullWidth: true, action: add)
                         .disabled(!canAdd)
                         .keyboardShortcut(.return, modifiers: .command)
                 }
@@ -167,7 +167,7 @@ struct QuickAddView: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 18)
-            .padding(.bottom, 20)
+            .padding(.bottom, 16)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }

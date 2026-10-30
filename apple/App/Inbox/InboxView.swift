@@ -21,6 +21,7 @@ struct InboxView: View {
     @State private var kinds: Set<String> = []
     @State private var person = "all"
     @State private var board = "all"
+    @State private var showFilters = false
     @State private var limit = 40
     @State private var confirmRead = false
     @State private var confirmArchive = false
@@ -150,6 +151,9 @@ struct InboxView: View {
                    title: tab == "archive" ? "Move \(gs.count) \(gs.count == 1 ? "task" : "tasks") back to your inbox?" : "Archive \(gs.count) \(gs.count == 1 ? "task" : "tasks")?",
                    message: (tab == "archive" ? "They return to Activity." : "New updates bring them back."),
                    confirmTitle: tab == "archive" ? "Move all to inbox" : "Archive all") { archive(gs) }
+        .tkSheet(isPresented: $showFilters, title: "Filters") {
+            PeopleBoardFilterSheet(unreadOnly: $unreadOnly, person: $person, board: $board, people: people, boards: boards)
+        }
         .tkSheet(item: $picking, title: { _ in "Remind me" }) { g in
             RemindPicker { at in
                 if let t = g.task { state.setReminder(task: t.id, at: at) }
@@ -159,9 +163,19 @@ struct InboxView: View {
 
     /// The title, then Mark all read and Archive all (both ask first).
     private func header(_ gs: [Group], unreadCount: Int) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .lastTextBaseline, spacing: 10) { title; Spacer(minLength: 8); actions(gs, unreadCount: unreadCount) }
-            VStack(alignment: .leading, spacing: 10) { title; HStack(spacing: 8) { actions(gs, unreadCount: unreadCount) } }
+        SwiftUI.Group {
+            if router.usesSidebar {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .lastTextBaseline, spacing: 10) { title; Spacer(minLength: 8); actions(gs, unreadCount: unreadCount) }
+                    VStack(alignment: .leading, spacing: 10) { title; HStack(spacing: 8) { actions(gs, unreadCount: unreadCount) } }
+                }
+            } else {
+                // iPhone: the title, then both actions sharing a row at full size.
+                VStack(alignment: .leading, spacing: 12) {
+                    title
+                    HStack(spacing: 8) { actions(gs, unreadCount: unreadCount, fill: true) }
+                }
+            }
         }
         .padding(.bottom, 14)
     }
@@ -174,33 +188,29 @@ struct InboxView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    @ViewBuilder private func actions(_ gs: [Group], unreadCount: Int) -> some View {
-        TKButton("Mark all read", icon: "check", variant: .subtle, size: .sm) { confirmRead = true }
+    @ViewBuilder private func actions(_ gs: [Group], unreadCount: Int, fill: Bool = false) -> some View {
+        TKButton("Mark all read", icon: "check", variant: .secondary, size: .sm, fullWidth: fill) { confirmRead = true }
             .disabled(unreadCount == 0)
         TKButton((tab == "archive" ? "Move all to inbox" : "Archive all") + (gs.isEmpty ? "" : " (\(gs.count))"),
-                 icon: tab == "archive" ? "archive-restore" : "archive", variant: .secondary, size: .sm) { confirmArchive = true }
+                 icon: tab == "archive" ? "archive-restore" : "archive", variant: .secondary, size: .sm, fullWidth: fill) { confirmArchive = true }
             .disabled(gs.isEmpty)
     }
 
-    /// Search, Unread only, person and board; then the kinds.
+    /// Search with a Filter button (From and Board in a sheet), then one row of chips: Unread and the kinds.
     private var filters: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TKSearchField(placeholder: "Search tasks, people, comments", text: $query)
-            FlowLayout(spacing: 8, lineSpacing: 8) {
-                    TKSwitch(label: "Unread only", on: $unreadOnly)
-                    WebPicker(selection: $person) {
-                        Text("Anyone").tag("all")
-                        ForEach(people, id: \.id) { p in Text(p.name).tag(p.id) }
-                    } label: { Text("From") }
-                    WebPicker(selection: $board) {
-                        Text("All boards").tag("all")
-                        ForEach(boards, id: \.id) { b in Text(b.name).tag(b.id) }
-                    } label: { Text("Board") }
+        let sheetCount = (person != "all" ? 1 : 0) + (board != "all" ? 1 : 0)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                TKSearchField(placeholder: "Search", text: $query)
+                TKButton(sheetCount > 0 ? "Filter · \(sheetCount)" : "Filter", icon: "funnel", variant: .secondary,
+                         size: router.usesSidebar ? .md : .lg) { showFilters = true }
+                    .fixedSize()
+                    .accessibilityValue(sheetCount > 0 ? "\(sheetCount) on" : "Off")
             }
-            .environment(\.tkFilterPicker, true)
-            // One row of kinds that scrolls sideways (with bigger text they took three rows on iPhone).
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
+                    TKChip(label: "Unread", icon: "eye", on: unreadOnly) { unreadOnly.toggle(); limit = 40 }
+                    Rectangle().fill(TK.borderSubtle).frame(width: 1, height: 20).padding(.horizontal, 2)
                     ForEach(Self.kindsList, id: \.value) { k in
                         TKChip(label: k.label, icon: k.icon, on: kinds.contains(k.value)) {
                             if kinds.contains(k.value) { kinds.remove(k.value) } else { kinds.insert(k.value) }
@@ -208,7 +218,7 @@ struct InboxView: View {
                         }
                     }
                     if filtered {
-                        TKButton("Clear filters", variant: .subtle, size: .sm) {
+                        TKButton("Clear", icon: "x", variant: .subtle, size: .sm) {
                             query = ""; unreadOnly = false; kinds = []; person = "all"; board = "all"
                         }
                     }
@@ -216,6 +226,7 @@ struct InboxView: View {
                 .padding(.vertical, 2)
             }
             .scrollClipDisabled()
+            .tkEdgeFade()
         }
         .padding(.bottom, 18)
     }
@@ -565,7 +576,7 @@ struct InboxAction: View {
             .font(TK.Font.labelSm)
             .foregroundStyle(TK.ink)
             .padding(.horizontal, 9)
-            .frame(minHeight: 30)
+            .tkControlHeight(30)
             .background(on ? TK.hero : TK.surface, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(TK.borderSubtle))
             .contentShape(Rectangle())
@@ -655,5 +666,81 @@ enum RelTime {
         let d = Int((Double(h) / 24).rounded())
         if d < 7 { return d == 1 ? "yesterday" : "\(d) days ago" }
         return Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.month(.abbreviated).day().year())
+    }
+}
+
+
+/// Filters in a sheet (Inbox, Activities): who and which board, one of each, plus Unread only
+/// where the page has it.
+struct PeopleBoardFilterSheet: View {
+    var unreadOnly: Binding<Bool>? = nil
+    @Binding var person: String
+    @Binding var board: String
+    let people: [Person]
+    let boards: [(id: String, name: String)]
+    var peopleTitle = "From"
+    var anyone = "Anyone"
+    @Environment(\.tkDismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if let unreadOnly {
+                    group("Show") {
+                        row("Unread only", icon: "eye", on: unreadOnly.wrappedValue) { unreadOnly.wrappedValue.toggle() }
+                    }
+                }
+                group(peopleTitle) {
+                    row(anyone, icon: "users", on: person == "all") { person = "all" }
+                    ForEach(people, id: \.id) { p in
+                        row(p.name, avatar: p, on: person == p.id) { person = person == p.id ? "all" : p.id }
+                    }
+                }
+                group("Board") {
+                    row("All boards", icon: "columns-3", on: board == "all") { board = "all" }
+                    ForEach(boards, id: \.id) { b in
+                        row(b.name, icon: "columns-3", on: board == b.id) { board = board == b.id ? "all" : b.id }
+                    }
+                }
+                HStack {
+                    TKButton("Clear all", icon: "x", variant: .subtle) { unreadOnly?.wrappedValue = false; person = "all"; board = "all" }
+                        .disabled(unreadOnly?.wrappedValue != true && person == "all" && board == "all")
+                    Spacer()
+                    TKButton("Done", variant: .primary) { dismiss() }
+                }
+                .padding(.horizontal, 12)
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 20)
+        }
+        .scrollIndicators(.hidden)
+        .frame(maxHeight: 560)
+    }
+
+    private func group<C: View>(_ title: String, @ViewBuilder _ rows: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(TK.Font.label).foregroundStyle(TK.ink2).padding(.horizontal, 12).padding(.bottom, 4)
+            rows()
+        }
+    }
+
+    private func row(_ title: String, icon: String? = nil, avatar: Person? = nil, on: Bool, _ pick: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.select()
+            tkWithAnimation(TK.Motion.fast, pick)
+        } label: {
+            HStack(spacing: 10) {
+                if let icon { TKIcon(icon, size: 16).foregroundStyle(TK.ink2).frame(width: 22) }
+                if let avatar { Avatar(name: avatar.name, color: avatar.color, image: avatar.avatar, size: 22) }
+                Text(title).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
+                Spacer(minLength: 8)
+                if on { TKIcon("check", size: 16, weight: 2).foregroundStyle(TK.ink) }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TKRowPressStyle())
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }

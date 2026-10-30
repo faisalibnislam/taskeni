@@ -147,6 +147,7 @@ struct BoardScreen: View {
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 .padding(.top, 2)
+                .tkEdgeFade()
             }
             HStack(spacing: 8) {
                 TKSearchField(placeholder: "Search this board", text: $store.search)
@@ -163,6 +164,7 @@ struct BoardScreen: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .tkEdgeFade()
         }
         .padding(.horizontal, compact ? TK.pagePad : 32)
         .padding(.top, compact ? 0 : 20)
@@ -231,7 +233,7 @@ struct BoardScreen: View {
                 .font(TK.Font.label)
                 .foregroundStyle(TK.ink)
                 .padding(.horizontal, 11)
-                .frame(height: 30)
+                .tkControlHeight(30, fixed: true)
                 .background(on.wrappedValue ? TK.accentSubtle : TK.surface, in: Capsule())
                 .overlay(Capsule().strokeBorder(on.wrappedValue ? TK.ink : TK.border))
                 .contentShape(Capsule())
@@ -265,6 +267,7 @@ struct BoardScreen: View {
             .padding(.bottom, 8)
         }
         .scrollIndicators(.hidden)
+        .tkEdgeFade()
     }
 
     private func chip(_ text: String, remove: @escaping () -> Void) -> some View {

@@ -53,6 +53,7 @@ struct TKTabs<Value: Hashable>: View {
         }
         .scrollIndicators(.hidden)
         .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1).allowsHitTesting(false) }
+        .tkEdgeFade()
     }
 }
 
@@ -63,6 +64,8 @@ struct TKChip: View {
     var count: Int? = nil
     let on: Bool
     let action: () -> Void
+    @Environment(\.horizontalSizeClass) private var hSize
+    private var phone: Bool { hSize == .compact }
 
     var body: some View {
         Button {
@@ -74,10 +77,11 @@ struct TKChip: View {
                 Text(label).lineLimit(1)
                 if let count { Text("\(count)").monospacedDigit().opacity(0.75) }
             }
-            .font(TK.Font.labelSm)
+            .font(phone ? TK.Font.of(14, .medium, .subheadline) : TK.Font.labelSm)
             .foregroundStyle(on ? TK.onAccent : TK.ink)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 30)
+            .padding(.horizontal, phone ? 14 : 10)
+            // 44pt on iPhone, the same as the buttons, fields and segmented controls around it.
+            .frame(minHeight: phone ? 44 : 30)
             .background(on ? TK.accent : TK.surface, in: Capsule())
             .overlay(Capsule().strokeBorder(on ? TK.accent : TK.border))
             .contentShape(Capsule())
