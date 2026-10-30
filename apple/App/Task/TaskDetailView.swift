@@ -81,6 +81,8 @@ struct TaskDetailView: View {
         .safeAreaInset(edge: .top, spacing: 0) { topBar }
         .hidesTabBar()
         .task { await load() }
+        // Edits made here are what the task opens on next time.
+        .onChange(of: detail) { _, d in if let d { state.taskDetailCache[key] = d } }
         .quickLookPreview($preview)
         .tkSheet(isPresented: sheetBinding(.due), title: "Due date") {
             if let d = detail {
@@ -961,8 +963,14 @@ struct TaskDetailView: View {
     // MARK: actions
 
     private func load() async {
+        if detail == nil, let c = state.taskDetailCache[key] {
+            detail = c
+            if !titleFocused { title = c.title }
+            board = state.boardDetails[c.boardId]
+        }
         do {
             let d = try await state.taskDetail(key)
+            state.taskDetailCache[key] = d
             detail = d
             if !titleFocused { title = d.title }
             error = nil
@@ -1126,7 +1134,7 @@ struct PropertyPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(configuration.isPressed ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
-            .animation(TK.Motion.fast, value: configuration.isPressed)
+            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
     }
 }
 

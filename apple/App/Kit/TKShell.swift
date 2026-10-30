@@ -91,15 +91,13 @@ struct TKMobileNav: View {
             }
             .padding(6)
             // Solid white like the web's MobileNav now: no blur anywhere.
-            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.surface.opacity(0.6)))
-            .tkShadow(.navFloat)
+            .tkShadow(.navFloat, fill: TK.surface, radius: TK.R.card)
             Button(action: keni) {
                 TKIcon("keni-ai", size: 25)
                     .frame(width: 50, height: 54)
-                    .background(TK.keniYellow, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.inkFixed.opacity(0.12)))
-                    .tkShadow(.navFloat)
+                    .tkShadow(.navFloat, fill: TK.keniYellow, radius: TK.R.card)
             }
             .buttonStyle(TKPressStyle())
             .accessibilityLabel("Ask Keni AI")
@@ -107,8 +105,7 @@ struct TKMobileNav: View {
                 TKIcon("plus", size: 23, weight: 1.75)
                     .foregroundStyle(TK.onAccent)
                     .frame(width: 50, height: 54)
-                    .background(TK.accent, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-                    .tkShadow(.navFloat)
+                    .tkShadow(.navFloat, fill: TK.accent, radius: TK.R.card)
             }
             .buttonStyle(TKPressStyle())
             .accessibilityLabel("Add a task")
@@ -192,9 +189,8 @@ struct TKTopBar: View {
         }
         .padding(.horizontal, 8)
         .frame(minHeight: 52)
-        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
-        .tkShadow(.card)
+        .tkShadow(.card, fill: TK.surface, radius: TK.R.card)
     }
 }
 

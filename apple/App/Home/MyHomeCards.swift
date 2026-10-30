@@ -97,9 +97,8 @@ private struct HomeCard<Content: View>: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
-        .tkShadow(.xs)
+        .tkShadow(.xs, fill: TK.surface, radius: TK.R.card)
     }
 }
 

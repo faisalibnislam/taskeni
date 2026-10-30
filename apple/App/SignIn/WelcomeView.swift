@@ -164,7 +164,7 @@ struct GoogleButtonStyle: ButtonStyle {
             .foregroundStyle(dark ? Color(red: 0.89, green: 0.89, blue: 0.89) : Color(red: 0.122, green: 0.122, blue: 0.122))
             .opacity(configuration.isPressed ? 0.85 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
     }
 }
 
@@ -183,7 +183,7 @@ struct AppleButtonStyle: ButtonStyle {
             .foregroundStyle(dark ? Color.black : Color.white)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
     }
 }
 

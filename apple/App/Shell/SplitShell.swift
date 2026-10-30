@@ -151,9 +151,8 @@ struct TopBar: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 7)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.borderSubtle))
-        .tkShadow(.card)
+        .tkShadow(.card, fill: Theme.card, radius: 8)
     }
 }
 

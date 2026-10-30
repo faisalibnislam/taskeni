@@ -108,7 +108,7 @@ struct TKPressStyle: ButtonStyle {
         configuration.label
             .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).fill(TK.inkFixed.opacity(configuration.isPressed ? 0.04 : 0)).allowsHitTesting(false))
             .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.fast, value: configuration.isPressed)
+            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
     }
 }
 

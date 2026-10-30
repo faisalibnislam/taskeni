@@ -19,7 +19,6 @@ struct BoardListView: View {
                     let tasks = store.tasks(in: list.id)
                     VStack(alignment: .leading, spacing: 10) {
                         Button {
-                            Haptics.select()
                             tkWithAnimation(TK.Motion.normal) { if folded.contains(list.id) { folded.remove(list.id) } else { folded.insert(list.id) } }
                         } label: {
                             HStack(spacing: 8) {

@@ -187,9 +187,8 @@ private struct BoardColumn: View {
                 }
             }
             .padding(10)
-            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.ink))
-            .tkShadow(.sm)
+            .tkShadow(.sm, fill: TK.surface, radius: TK.R.xl)
         } else {
             Button(action: startAdding) {
                 HStack(spacing: 6) {

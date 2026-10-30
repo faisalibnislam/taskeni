@@ -87,10 +87,9 @@ struct BoardTableView: View {
                     .scrollIndicators(.hidden)
                 }
                 // As on the web: the table on a white panel.
-                .background(TK.surface)
                 .clipShape(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle))
-                .tkShadow(.xs)
+                .tkShadow(.xs, fill: TK.surface, radius: TK.R.xxl)
                 .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
                 .padding(.top, 4)
                 .padding(.bottom, 120)
@@ -101,7 +100,7 @@ struct BoardTableView: View {
                     ForEach(Sort.allCases) { o in
                         TKMenuRow(title: o.rawValue, checked: o == sort) {
                             sorting = false
-                            tkWithAnimation(TK.Motion.normal) { sort = o }
+                            sort = o
                         }
                     }
                 }

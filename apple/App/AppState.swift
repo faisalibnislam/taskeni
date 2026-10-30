@@ -63,6 +63,8 @@ final class AppState {
     var inbox: NotificationsResponse?
     private(set) var inboxError: String?
     private(set) var boardDetails: [String: BoardDetail] = [:]
+    /// Each task as last opened, while the app is open: a task opens on it at once, then refreshes.
+    @ObservationIgnored var taskDetailCache: [String: TaskDetail] = [:]
     private(set) var people: [Person] = []
     private(set) var pending: [PendingTask] = []
     private(set) var isOnline = true

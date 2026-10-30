@@ -115,7 +115,6 @@ struct BoardCalendarView: View {
         let overdue = !open.isEmpty && day < store.today
         let past = day < store.today
         return Button {
-            Haptics.select()
             tkWithAnimation(TK.Motion.fast) { selected = day }
         } label: {
             VStack(spacing: 3) {
@@ -173,7 +172,6 @@ struct BoardCalendarView: View {
         if !tasks.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Button {
-                    Haptics.select()
                     tkWithAnimation(TK.Motion.normal) { showUndated.toggle() }
                 } label: {
                     HStack(spacing: 8) {
@@ -208,8 +206,7 @@ struct BoardCalendarView: View {
     }
 
     private func shift(_ months: Int) {
-        Haptics.select()
-        tkWithAnimation(TK.Motion.normal) { month = Self.cal.date(byAdding: .month, value: months, to: month) ?? month }
+        month = Self.cal.date(byAdding: .month, value: months, to: month) ?? month
     }
 
     /// The month's days, padded with nils so the 1st falls on its weekday.

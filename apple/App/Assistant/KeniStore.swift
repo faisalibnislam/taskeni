@@ -58,15 +58,28 @@ final class KeniStore {
 
     // MARK: loading
 
+    /// What was last loaded, kept while the app is open, so Keni AI opens on it at once (no spinner,
+    /// no jump) and refreshes underneath.
+    private static var statusCache: [String: KeniStatus] = [:]
+    private static var threadsCache: [String: [KeniThread]] = [:]
+    private static var messagesCache: [String: [KeniMessage]] = [:]
+
     func start() async {
         syncDraft()
         threadId = UserDefaults.standard.string(forKey: threadKey)
-        await loadStatus()
+        if let wsId {
+            status = status ?? Self.statusCache[wsId]
+            if threads.isEmpty { threads = Self.threadsCache[wsId] ?? [] }
+        }
+        if let threadId, messages.isEmpty { messages = Self.messagesCache[threadId] ?? [] }
+        // The three loads at once, not one after another.
+        async let s: Void = loadStatus()
+        async let t: Void = loadThreads()
+        async let m: Void = loadMessages()
+        _ = await (s, t, m)
         guard status?.configured == true else { return }
-        await loadThreads()
         // A remembered chat that's gone (deleted on another device) means a fresh one.
         if let id = threadId, !threads.contains(where: { $0.id == id }), threadsCursor == nil { setThread(nil) }
-        await loadMessages()
     }
 
     func loadStatus() async {
@@ -78,6 +91,7 @@ final class KeniStore {
         }
         do {
             status = KeniStatus(try await client().query("ai:status", ["wsId": .string(wsId), "now": .number(Date().timeIntervalSince1970 * 1000)]))
+            Self.statusCache[wsId] = status
             statusError = nil
         } catch {
             statusError = errorText(error)
@@ -91,6 +105,7 @@ final class KeniStore {
         let page = r["page"].array.compactMap(KeniThread.init)
         threads = more ? threads + page.filter { p in !threads.contains { $0.id == p.id } } : page
         threadsCursor = r["isDone"].bool == true ? nil : r["continueCursor"].string
+        Self.threadsCache[wsId] = threads
     }
 
     func loadMessages(earlier: Bool = false) async {
@@ -102,6 +117,7 @@ final class KeniStore {
               threadId == self.threadId else { return }
         let page = r["page"].array.compactMap(KeniMessage.init).reversed()
         messages = earlier ? Array(page) + messages : Array(page)
+        Self.messagesCache[threadId] = messages
         if !earlier || messagesCursor != nil { messagesCursor = r["isDone"].bool == true ? nil : r["continueCursor"].string }
     }
 

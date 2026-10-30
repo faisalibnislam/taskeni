@@ -137,9 +137,8 @@ struct QuickAddView: View {
                         }
                         .scrollIndicators(.hidden)
                         .frame(maxHeight: 230)
-                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
-                        .tkShadow(.popover)
+                        .tkShadow(.popover, fill: TK.surface, radius: TK.R.xl)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }

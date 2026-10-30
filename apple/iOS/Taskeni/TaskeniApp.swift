@@ -157,10 +157,8 @@ struct PhoneShell: View {
                 ZStack {
                     if showsNav {
                         TKMobileNav(items: items, active: navActive, select: select, keni: {
-                            Haptics.tap()
                             state.showAssistant = true
                         }) {
-                            Haptics.tap()
                             state.showQuickAdd = true
                         }
                         .padding(.bottom, 4)
@@ -196,25 +194,65 @@ struct PhoneShell: View {
     }
 
     private func select(_ s: AppSection) {
-        Haptics.select()
         if s == .settings { showMore = true; return }
         // Tapping the current item again goes back to its first page, as on the web.
         state.router.go(s)
     }
 
-    @ViewBuilder private var page: some View {
+    /// The bar's four pages stay alive once visited, so switching between them is instant and each
+    /// keeps its scroll position, instead of the whole page being rebuilt on every tap.
+    private static let kept: [AppSection] = [.home, .myTasks, .boards, .inbox]
+    @State private var visited: Set<AppSection> = []
+
+    private var keptKey: AppSection? {
         switch state.section {
-        case .home: stack($state.homePath) { WebHomeView(state: state) }
-        case .myTasks: stack($state.homePath) { MyTasksView(state: state) }
-        case .boards, .board: stack($state.boardsPath) { BoardsView(state: state) }
-        case .inbox: stack($state.inboxPath) { InboxView(state: state) }
+        case .home, .settings: return .home
+        case .myTasks: return .myTasks
+        case .boards, .board: return .boards
+        case .inbox: return .inbox
+        default: return nil
+        }
+    }
+
+    private var page: some View {
+        let key = keptKey
+        return ZStack {
+            ForEach(Self.kept, id: \.self) { s in
+                if visited.contains(s) || key == s {
+                    keptPage(s, active: key == s)
+                        .opacity(key == s ? 1 : 0)
+                        .allowsHitTesting(key == s)
+                        .accessibilityHidden(key != s)
+                }
+            }
+            if key == nil { otherPage }
+        }
+        .onChange(of: key, initial: true) { _, k in
+            guard let k else { return }
+            // A kept page doesn't appear again, so the Inbox refreshes when it's opened again.
+            if !visited.insert(k).inserted, k == .inbox { Task { await state.refreshInbox() } }
+        }
+    }
+
+    /// Home and My tasks share one path; the hidden one gets an empty path so a push lands only once.
+    @ViewBuilder private func keptPage(_ s: AppSection, active: Bool) -> some View {
+        switch s {
+        case .home: stack(active ? $state.homePath : .constant([])) { WebHomeView(state: state) }
+        case .myTasks: stack(active ? $state.homePath : .constant([])) { MyTasksView(state: state) }
+        case .boards: stack($state.boardsPath) { BoardsView(state: state) }
+        default: stack($state.inboxPath) { InboxView(state: state) }
+        }
+    }
+
+    @ViewBuilder private var otherPage: some View {
+        switch state.section {
         case .search: stack($state.searchPath) { SearchView(state: state) }
         case .team: stack($state.teamPath) { TeamView() }
         case .activity: stack($state.router.activityPath) { ActivityView(state: state) }
         case .reports: NavigationStack { ReportsView() }
         case .analytics: NavigationStack { TeamAnalyticsView() }
         case .members: NavigationStack { MembersView().environment(\.tkSettingsSection, true) }
-        case .settings: stack($state.homePath) { WebHomeView(state: state) }
+        default: EmptyView()
         }
     }
 

@@ -348,7 +348,7 @@ private struct YourTasksCard: View {
 
     private func viewButton(_ key: String, _ label: String, icon: String) -> some View {
         let on = view == key
-        return Button { withAnimation(.snappy(duration: 0.2)) { view = key } } label: {
+        return Button { view = key } label: {
             HStack(spacing: 6) {
                 TKIcon(icon, size: 13)
                 WebChip(text: label, color: on ? Theme.ink : Theme.ink2)

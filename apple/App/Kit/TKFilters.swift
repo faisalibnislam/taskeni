@@ -10,17 +10,22 @@ struct TKTabs<Value: Hashable>: View {
     let items: [Item]
     @Binding var selection: Value
     @Namespace private var line
+    /// As in TKSegmented: only the underline animates; the page below swaps at once.
+    @State private var lineAt: Value?
 
     var body: some View {
+        let shown = lineAt ?? selection
         ScrollView(.horizontal) {
             HStack(spacing: 2) {
                 ForEach(items.indices, id: \.self) { i in
                     let it = items[i]
-                    let on = it.value == selection
+                    let on = it.value == shown
                     Button {
-                        guard !on else { return }
-                        Haptics.select()
-                        tkWithAnimation(TK.Motion.fast) { selection = it.value }
+                        guard it.value != selection else { return }
+                        tkWithAnimation(TK.Motion.fast) { lineAt = it.value }
+                        var t = Transaction()
+                        t.disablesAnimations = true
+                        withTransaction(t) { selection = it.value }
                     } label: {
                         HStack(spacing: 6) {
                             Text(it.label).font(TK.Font.of(14, .medium, .subheadline)).lineLimit(1)
@@ -54,6 +59,9 @@ struct TKTabs<Value: Hashable>: View {
         .scrollIndicators(.hidden)
         .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1).allowsHitTesting(false) }
         .tkEdgeFade()
+        .onChange(of: selection) { _, v in
+            if lineAt != v { tkWithAnimation(TK.Motion.fast) { lineAt = v } }
+        }
     }
 }
 
@@ -69,7 +77,6 @@ struct TKChip: View {
 
     var body: some View {
         Button {
-            Haptics.select()
             action()
         } label: {
             HStack(spacing: 6) {
@@ -95,17 +102,21 @@ struct TKChip: View {
 struct TKSwitch: View {
     let label: String
     @Binding var on: Bool
+    /// Only the knob animates; what the switch controls changes at once.
+    @State private var knob: Bool?
 
     var body: some View {
+        let shown = knob ?? on
         Button {
             Haptics.select()
-            tkWithAnimation(TK.Motion.fast) { on.toggle() }
+            tkWithAnimation(TK.Motion.fast) { knob = !on }
+            on.toggle()
         } label: {
             HStack(spacing: 8) {
                 Capsule()
-                    .fill(on ? TK.accent : TK.stateNeutral)
+                    .fill(shown ? TK.accent : TK.stateNeutral)
                     .frame(width: 30, height: 18)
-                    .overlay(alignment: on ? .trailing : .leading) {
+                    .overlay(alignment: shown ? .trailing : .leading) {
                         Circle().fill(TK.surface).frame(width: 14, height: 14).padding(2).tkShadow(.xs)
                     }
                 Text(label).font(TK.Font.label).foregroundStyle(TK.ink)
@@ -117,6 +128,7 @@ struct TKSwitch: View {
         .accessibilityLabel(label)
         .accessibilityValue(on ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
+        .onChange(of: on) { _, v in if knob != v { knob = v } }
     }
 }
 

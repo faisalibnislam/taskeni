@@ -102,7 +102,8 @@ struct InboxView: View {
         let gs = groups
         let unreadCount = gs.reduce(0) { $0 + $1.items.filter { !$0.read }.count }
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+            // Lazy at the top too: a lazy stack inside a plain one builds every card up front.
+            LazyVStack(alignment: .leading, spacing: 0) {
                 header(gs, unreadCount: unreadCount)
                 TKTabs(items: Self.tabs.map { .init(value: $0.value, label: $0.label, count: tabCount($0.value)) }, selection: $tab)
                     .padding(.bottom, 14)
@@ -337,9 +338,8 @@ struct InboxCard: View {
         .padding(.vertical, 14)
         .padding(.horizontal, 16)
         // Read cards: the same white at 75% opacity, so the page shows through a little (text stays solid).
-        .background(unread ? TK.surface : TK.surface.opacity(0.75), in: shape)
         .overlay(shape.strokeBorder(TK.borderSubtle))
-        .tkShadow(.xs)
+        .tkShadow(.xs, fill: unread ? TK.surface : TK.surface.opacity(0.75), radius: TK.R.xxl)
         .contentShape(shape)
         .onTapGesture { open(group.items[0]) }
         .tkSwipe(leading: [TKSwipeAction(title: unread ? "Read" : "Unread", icon: unread ? "check" : "circle", fill: TK.stateInfo, ink: TK.inkFixed) { toggleRead() }],
@@ -726,8 +726,7 @@ struct PeopleBoardFilterSheet: View {
 
     private func row(_ title: String, icon: String? = nil, avatar: Person? = nil, on: Bool, _ pick: @escaping () -> Void) -> some View {
         Button {
-            Haptics.select()
-            tkWithAnimation(TK.Motion.fast, pick)
+            pick()
         } label: {
             HStack(spacing: 10) {
                 if let icon { TKIcon(icon, size: 16).foregroundStyle(TK.ink2).frame(width: 22) }

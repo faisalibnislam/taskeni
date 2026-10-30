@@ -230,8 +230,7 @@ struct BoardScreen: View {
     /// accent tint with an ink border.
     private func quick(_ title: String, on: Binding<Bool>) -> some View {
         Button {
-            Haptics.select()
-            tkWithAnimation(TK.Motion.fast) { on.wrappedValue.toggle() }
+            on.wrappedValue.toggle()
         } label: {
             Text(title)
                 .font(TK.Font.label)
@@ -265,7 +264,7 @@ struct BoardScreen: View {
                 ForEach(Array(store.priorityFilter).sorted(), id: \.self) { p in
                     chip(Theme.priorities.first { $0.value == p }?.label ?? p) { store.priorityFilter.remove(p) }
                 }
-                TKButton("Clear all", variant: .subtle, size: .sm) { tkWithAnimation(TK.Motion.fast) { store.clearFilters() } }
+                TKButton("Clear all", variant: .subtle, size: .sm) { store.clearFilters() }
             }
             .padding(.horizontal, compact ? TK.pagePad : 32)
             .padding(.bottom, 8)
@@ -277,7 +276,7 @@ struct BoardScreen: View {
     private func chip(_ text: String, remove: @escaping () -> Void) -> some View {
         let t = Tone.of("peach")
         return Button {
-            tkWithAnimation(TK.Motion.fast) { remove() }
+            remove()
         } label: {
             HStack(spacing: 5) {
                 Text(text).font(TK.Font.of(12, .medium, .caption))
@@ -296,7 +295,8 @@ struct BoardScreen: View {
 
     private func switchView(_ kind: BoardViewKind) {
         guard kind != store.view else { return }
-        tkWithAnimation(TK.Motion.normal) { store.view = kind }
+        // At once: animating a whole board's relayout into another view dropped frames.
+        store.view = kind
     }
 }
 
@@ -513,8 +513,7 @@ struct BoardFilterSheet: View {
 
     private func toggleRow(_ title: String, icon: String? = nil, avatar: Person? = nil, dot: Color? = nil, on: Bool, _ flip: @escaping () -> Void) -> some View {
         Button {
-            Haptics.select()
-            tkWithAnimation(TK.Motion.fast, flip)
+            flip()
         } label: {
             HStack(spacing: 10) {
                 if let icon { TKIcon(icon, size: 16).foregroundStyle(TK.ink2).frame(width: 22) }

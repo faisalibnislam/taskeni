@@ -78,7 +78,8 @@ struct ActivityView: View {
         let list = kinds.isEmpty ? searched : searched.filter { kinds.contains($0.kind) }
         let days = ActivityStore.days(list)
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+            // Lazy at the top too: a lazy stack inside a plain one builds every row up front.
+            LazyVStack(alignment: .leading, spacing: 0) {
                 header(list)
                 controls(counts: counts)
                 if let r = store.recap { recapCard(r, count: list.count) }

@@ -134,7 +134,11 @@ enum TK {
         static let fadeOut = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.14)
         /// Finger-driven moves (sheets, swipes, page changes): a critically damped spring.
         static let spring = Animation.spring(response: 0.32, dampingFraction: 1)
-        static let pressScale: CGFloat = 0.985
+        static let pressScale: CGFloat = 0.97
+        /// Press feedback: in at once on touch-down, back out on a lively spring on release.
+        static func press(_ down: Bool) -> Animation {
+            down ? .timingCurve(0.2, 0.8, 0.3, 1, duration: 0.05) : .spring(response: 0.3, dampingFraction: 0.62)
+        }
     }
 }
 
@@ -142,13 +146,11 @@ enum TK {
 
 enum TKShadow { case xs, sm, card, popover, dialog, navFloat, drag }
 
-private struct TKShadowModifier: ViewModifier {
-    let level: TKShadow
-    @Environment(\.colorScheme) private var scheme
-
-    func body(content: Content) -> some View {
-        // Light: wide, soft, very low opacity. Dark: a faint light hairline lifts it, shadows go darker.
-        let dark = scheme == .dark
+/// One elevation step's numbers. Light: wide, soft, very low opacity. Dark: a faint light hairline
+/// lifts it, shadows go darker.
+private struct TKShadowStyle {
+    let radius: CGFloat, y: CGFloat, alpha: Double, ring: Double, tint: Color, dark: Bool
+    init(_ level: TKShadow, dark: Bool) {
         let (r, y, a): (CGFloat, CGFloat, Double) = {
             switch level {
             case .xs: return (1, 1, dark ? 0.36 : 0.05)
@@ -160,19 +162,52 @@ private struct TKShadowModifier: ViewModifier {
             case .drag: return (22, 20, dark ? 0.55 : 0.12)
             }
         }()
-        let ring: Double = !dark ? 0 : (level == .xs ? 0 : level == .sm ? 0.05 : level == .card ? 0.06 : level == .dialog ? 0.1 : 0.08)
-        let tint = dark ? Color.black : TK.inkFixed
+        radius = r; self.y = y; alpha = a; self.dark = dark
+        ring = !dark ? 0 : (level == .xs ? 0 : level == .sm ? 0.05 : level == .card ? 0.06 : level == .dialog ? 0.1 : 0.08)
+        tint = dark ? Color.black : TK.inkFixed
+    }
+}
+
+private struct TKShadowModifier: ViewModifier {
+    let level: TKShadow
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let s = TKShadowStyle(level, dark: scheme == .dark)
         content
             .overlay {
-                if ring > 0 { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(Color.white.opacity(ring)).allowsHitTesting(false) }
+                if s.ring > 0 { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(Color.white.opacity(s.ring)).allowsHitTesting(false) }
             }
             // Flatten first: a shadow on a container otherwise lands under every chip and row inside
             // it too. Only the panel's outer edge should cast one.
             .compositingGroup()
             // Dialogs and sheets: a deeper, layered shadow now that the scrim is light and unblurred.
             // Each shadow is an off-screen pass, so the extra layer is only added where it shows.
-            .modifier(DialogDepth(on: level == .dialog, tint: tint, dark: dark))
-            .shadow(color: tint.opacity(a), radius: r, y: y)
+            .modifier(DialogDepth(on: level == .dialog, tint: s.tint, dark: s.dark))
+            .shadow(color: s.tint.opacity(s.alpha), radius: s.radius, y: s.y)
+    }
+}
+
+/// A panel's fill and shadow in one: the shadow is cast by the plain rounded shape behind the
+/// content, so the content isn't flattened into an off-screen pass on every frame of a scroll.
+private struct TKPanelShadow: ViewModifier {
+    let level: TKShadow
+    let fill: Color
+    let radius: CGFloat
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let s = TKShadowStyle(level, dark: scheme == .dark)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .overlay {
+                if s.ring > 0 { shape.strokeBorder(Color.white.opacity(s.ring)).allowsHitTesting(false) }
+            }
+            .background {
+                shape.fill(fill)
+                    .modifier(DialogDepth(on: level == .dialog, tint: s.tint, dark: s.dark))
+                    .shadow(color: s.tint.opacity(s.alpha), radius: s.radius, y: s.y)
+            }
     }
 }
 
@@ -187,6 +222,12 @@ private struct DialogDepth: ViewModifier {
 
 extension View {
     func tkShadow(_ level: TKShadow) -> some View { modifier(TKShadowModifier(level: level)) }
+
+    /// The panel's background `fill` in a rounded shape, casting the shadow. Prefer this to
+    /// `.background(fill, in: shape).tkShadow(level)`: same look, far cheaper to scroll.
+    func tkShadow(_ level: TKShadow, fill: Color, radius: CGFloat) -> some View {
+        modifier(TKPanelShadow(level: level, fill: fill, radius: radius))
+    }
 
     /// For a sideways-scrolling row of tabs or chips: the content fades out at an edge while there is
     /// more to scroll to that way, instead of being cut off hard.
@@ -210,9 +251,8 @@ extension View {
         self
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding ?? 0)
-            .background(fill, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
-            .tkShadow(.xs)
+            .tkShadow(.xs, fill: fill, radius: TK.R.card)
     }
 
     /// A row inside a card (--tk-row fill, 6–7pt corners).

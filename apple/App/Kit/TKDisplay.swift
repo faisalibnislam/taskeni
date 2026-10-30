@@ -131,7 +131,6 @@ struct TKInfoTip: View {
 
     var body: some View {
         Button {
-            Haptics.select()
             TKTipCenter.shared.toggle(text, below: frame)
         } label: {
             TKIcon("info", size: 14)
@@ -185,8 +184,7 @@ struct TKTipLayer: ViewModifier {
                             .frame(width: width - 28, alignment: .leading)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 12)
-                            .background(TK.inverse, in: RoundedRectangle(cornerRadius: TK.R.control, style: .continuous))
-                            .tkShadow(.popover)
+                            .tkShadow(.popover, fill: TK.inverse, radius: TK.R.control)
                             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
                             .offset(x: x, y: y)
                             .onTapGesture { tips.close() }

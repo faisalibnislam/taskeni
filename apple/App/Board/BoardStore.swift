@@ -179,7 +179,7 @@ final class BoardStore {
     func setDone(_ taskId: String, _ done: Bool) {
         guard let i = tasks.firstIndex(where: { $0.id == taskId }) else { return }
         let before = tasks
-        withAnimation(.snappy) { tasks[i].done = done }
+        tasks[i].done = done
         if done { Haptics.success() } else { Haptics.tap() }
         let key = tasks[i].key
         Task {

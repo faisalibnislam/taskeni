@@ -73,12 +73,15 @@ struct TKButtonStyle: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return configuration.label
             .foregroundStyle(ink(p))
-            .background(fill(p), in: shape)
             .overlay(shape.strokeBorder(stroke(p)))
-            .shadow(color: hasShadow ? TK.inkFixed.opacity(0.05) : .clear, radius: 1, y: 1)
+            // The shadow is cast by the shape alone, and only where there is one: a clear shadow on
+            // the label still cost an off-screen pass for every button on screen.
+            .background {
+                if hasShadow { shape.fill(fill(p)).shadow(color: TK.inkFixed.opacity(0.05), radius: 1, y: 1) } else { shape.fill(fill(p)) }
+            }
             .contentShape(shape.inset(by: -4))
             .scaleEffect(p ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.fast, value: p)
+            .animation(TK.Motion.press(p), value: p)
     }
 
     private var hasShadow: Bool { [.primary, .secondary, .destructive, .keni].contains(variant) }
@@ -192,9 +195,11 @@ struct TKIconButton: View {
                             .accessibilityHidden(true)
                     }
                 }
+                // Small targets dip further than wide buttons so the press reads.
+                .scaleEffect(p ? 0.92 : 1)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
-                .animation(TK.Motion.fast, value: p)
+                .animation(TK.Motion.press(p), value: p)
         }
     }
 }
@@ -206,20 +211,27 @@ struct TKSegmented<Value: Hashable>: View {
     var size: TKSize = .md
     var fullWidth = false
     @Namespace private var thumb
+    /// Where the thumb sits. Only the thumb animates; `selection` changes without animation, so the
+    /// content that depends on it (often a whole card or page) swaps in one frame instead of re-laying
+    /// out under the animation, which dropped frames.
+    @State private var thumbAt: Value?
     @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
         // On iPhone every segmented control is 44pt tall and spans the row, segments sharing it.
         let phone = hSize == .compact
         let sm = size == .sm && !phone
+        let shown = thumbAt ?? selection
         TKSegmentRow(fill: fullWidth || phone) {
             ForEach(options.indices, id: \.self) { i in
                 let o = options[i]
-                let on = o.value == selection
+                let on = o.value == shown
                 Button {
-                    guard !on else { return }
-                    Haptics.select()
-                    tkWithAnimation(TK.Motion.normal) { selection = o.value }
+                    guard o.value != selection else { return }
+                    tkWithAnimation(TK.Motion.normal) { thumbAt = o.value }
+                    var t = Transaction()
+                    t.disablesAnimations = true
+                    withTransaction(t) { selection = o.value }
                 } label: {
                     Text(o.label)
                         .font(sm ? TK.Font.of(12, .medium, .caption) : TK.Font.of(13, .medium, .footnote))
@@ -230,9 +242,8 @@ struct TKSegmented<Value: Hashable>: View {
                         .frame(maxWidth: fullWidth || phone ? .infinity : nil, minHeight: phone ? 40 : sm ? 28 : 32)
                         .background {
                             if on {
-                                RoundedRectangle(cornerRadius: phone ? TK.R.control - 2 : sm ? TK.R.sm : TK.R.md, style: .continuous)
-                                    .fill(TK.surface)
-                                    .tkShadow(.sm)
+                                Color.clear
+                                    .tkShadow(.sm, fill: TK.surface, radius: phone ? TK.R.control - 2 : sm ? TK.R.sm : TK.R.md)
                                     .matchedGeometryEffect(id: "thumb", in: thumb)
                             }
                         }
@@ -245,6 +256,9 @@ struct TKSegmented<Value: Hashable>: View {
         .padding(2)
         .background(TK.muted, in: RoundedRectangle(cornerRadius: phone ? TK.R.control : TK.R.lg, style: .continuous))
         .accessibilityElement(children: .contain)
+        .onChange(of: selection) { _, v in
+            if thumbAt != v { tkWithAnimation(TK.Motion.normal) { thumbAt = v } }
+        }
     }
 }
 

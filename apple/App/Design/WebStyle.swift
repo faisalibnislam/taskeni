@@ -73,9 +73,8 @@ extension View {
     func webPanel(padding: CGFloat? = nil, fill: Color = Theme.card) -> some View {
         self
             .padding(padding ?? 0)
-            .background(fill, in: RoundedRectangle(cornerRadius: Web.panel, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Web.panel, style: .continuous).strokeBorder(Web.borderSubtle))
-            .tkShadow(.xs)
+            .tkShadow(.xs, fill: fill, radius: Web.panel)
     }
 }
 
@@ -106,7 +105,7 @@ struct WebButtonStyle: ButtonStyle {
             }
             .contentShape(shape)
             .scaleEffect(p ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.fast, value: p)
+            .animation(TK.Motion.press(p), value: p)
     }
 
     private func foreground(_ p: Bool) -> Color {

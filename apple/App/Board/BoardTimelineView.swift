@@ -99,10 +99,9 @@ struct BoardTimelineView: View {
                     }
                 }
                 .padding(.bottom, 8)
-                .background(TK.surface)
                 .clipShape(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle))
-                .tkShadow(.xs)
+                .tkShadow(.xs, fill: TK.surface, radius: TK.R.xxl)
                 .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
                 .padding(.top, 4)
                 if undatedCount > 0 {

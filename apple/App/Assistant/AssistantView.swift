@@ -189,7 +189,9 @@ struct AssistantView: View {
         store.pending == nil && store.messages.isEmpty && !(store.threadId != nil && store.loadingMessages)
     }
 
+    /// Skipped on the welcome screen: scrolling short content to its bottom pulls it down, then it bounces back.
     private func scrollDown(_ proxy: ScrollViewProxy, animated: Bool = true) {
+        guard !isEmpty else { return }
         DispatchQueue.main.async {
             if animated { withAnimation(.snappy) { proxy.scrollTo("bottom", anchor: .bottom) } } else { proxy.scrollTo("bottom", anchor: .bottom) }
         }
@@ -218,7 +220,8 @@ struct AssistantView: View {
                                 TKIcon("arrow-up-right", size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true)
                             }
                             .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
+                            .padding(.vertical, 10)
+                            .frame(minHeight: TK.Phone.control)
                             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
                         }

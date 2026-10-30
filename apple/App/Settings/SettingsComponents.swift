@@ -269,7 +269,7 @@ struct SettingsActionStyle: ButtonStyle {
             .contentShape(shape)
             .scaleEffect(p ? TK.Motion.pressScale : 1)
             .opacity(enabled ? 1 : 0.45)
-            .animation(TK.Motion.fast, value: p)
+            .animation(TK.Motion.press(p), value: p)
     }
 }
 
@@ -306,7 +306,6 @@ struct TKDisclosure<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                Haptics.select()
                 tkWithAnimation(TK.Motion.normal) { open.toggle() }
             } label: {
                 HStack(spacing: 8) {
