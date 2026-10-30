@@ -329,7 +329,7 @@ export function ActivityPage({ v }) {
           const on = kinds.includes(k.id);
           return (
             <button key={k.id} type="button" aria-pressed={on} onClick={() => toggleKind(k.id)} className="tkhb"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', borderRadius: 'var(--radius-pill, 999px)', border: '1px solid ' + (on ? 'var(--text-primary)' : 'var(--border-default)'), background: on ? 'var(--text-primary)' : 'var(--surface-default)', color: on ? 'var(--surface-default)' : 'var(--text-primary)', cursor: 'pointer', font: 'var(--type-label-sm)' }}>
+              style={{ flex: '1 1 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 28, padding: '0 10px', borderRadius: 'var(--radius-pill, 999px)', border: '1px solid ' + (on ? 'var(--text-primary)' : 'var(--border-default)'), background: on ? 'var(--text-primary)' : 'var(--surface-default)', color: on ? 'var(--surface-default)' : 'var(--text-primary)', cursor: 'pointer', font: 'var(--type-label-sm)' }}>
               <DS.Icon name={k.icon} size={13} color="currentColor" />
               {k.label}
               <span style={{ fontVariantNumeric: 'tabular-nums', opacity: 0.75 }}>{counts[k.id] || 0}</span>

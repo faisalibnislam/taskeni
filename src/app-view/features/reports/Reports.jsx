@@ -4,7 +4,7 @@
  * from one Convex query (convex/reports.ts) that's subscribed only while this page is open.
  * Charts are plain SVG in the design system's colors; each downloads as CSV.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
@@ -14,7 +14,6 @@ import { reportCsvRows } from '@/shared/reports';
 import { Note } from '../ui';
 
 const PERIODS = [{ value: '4', label: '4 weeks' }, { value: '12', label: '12 weeks' }, { value: '26', label: '26 weeks' }];
-const W = 640;
 const H = 210;
 const PAD = { l: 36, r: 12, t: 12, b: 28 };
 
@@ -26,7 +25,17 @@ function niceMax(v) {
   return 10 * step;
 }
 
+/** Draws at the width it's given (measured), so a wide card gets a longer chart, not bigger text. */
 function Chart({ weeks, series, fmtShort, ariaLabel, unit }) {
+  const box = useRef(null);
+  const [W, setW] = useState(640);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const n = weeks.length;
   const all = series.flatMap((s) => s.values).filter((x) => typeof x === 'number');
   const max = niceMax(Math.max(0, ...all));
@@ -39,6 +48,7 @@ function Chart({ weeks, series, fmtShort, ariaLabel, unit }) {
   const bars = series.filter((s) => s.kind === 'bar');
   const barW = Math.min(28, (slot * 0.62) / Math.max(1, bars.length));
   return (
+    <div ref={box}>
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={ariaLabel} style={{ display: 'block', overflow: 'visible' }}>
       {ticks.map((t) => (
         <g key={t}>
@@ -46,7 +56,8 @@ function Chart({ weeks, series, fmtShort, ariaLabel, unit }) {
           <text x={PAD.l - 8} y={y(t) + 4} textAnchor="end" style={{ font: 'var(--type-meta)', fill: 'var(--text-tertiary)' }}>{t}</text>
         </g>
       ))}
-      {weeks.map((w, i) => (i % every === 0 || i === n - 1 ? (
+      {/* Every `every`th week, plus the last; a regular label too close to the last one is dropped. */}
+      {weeks.map((w, i) => ((i % every === 0 && (i === n - 1 || n - 1 - i >= every)) || i === n - 1 ? (
         <text key={w.start} x={PAD.l + slot * i + slot / 2} y={H - 8} textAnchor="middle" style={{ font: 'var(--type-meta)', fill: 'var(--text-tertiary)' }}>{fmtShort(w.start)}</text>
       ) : null))}
       {bars.map((s, si) => s.values.map((v, i) => {
@@ -73,6 +84,7 @@ function Chart({ weeks, series, fmtShort, ariaLabel, unit }) {
         );
       })}
     </svg>
+    </div>
   );
 }
 
@@ -170,11 +182,12 @@ export function Reports({ v }) {
   }
 
   const filters = (
+    // The row is filled: the period switch and the three filters share it; Refresh sits at the end.
     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 18 }}>
-      <DS.SegmentedControl options={PERIODS} value={weeks} onChange={setWeeks} size="sm" />
-      <div style={{ width: 190 }}><DS.Select size="sm" value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))} onChange={(x) => { setBoardId(x); setLabel('any'); }} /></div>
-      <div style={{ width: 170 }}><DS.Select size="sm" value={assigneeId} options={[{ value: 'any', label: 'Anyone' }].concat(people.map((u) => ({ value: u.id, label: u.name })))} onChange={setAssigneeId} /></div>
-      <div style={{ width: 160 }}><DS.Select size="sm" value={label} options={[{ value: 'any', label: 'Any label' }].concat(labelNames.map((n) => ({ value: n, label: n })))} onChange={setLabel} /></div>
+      <div style={{ flex: '1 1 240px' }}><DS.SegmentedControl options={PERIODS} value={weeks} onChange={setWeeks} size="sm" fullWidth /></div>
+      <div style={{ flex: '1 1 170px' }}><DS.Select size="sm" style={{ maxWidth: 'none' }} value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))} onChange={(x) => { setBoardId(x); setLabel('any'); }} /></div>
+      <div style={{ flex: '1 1 150px' }}><DS.Select size="sm" style={{ maxWidth: 'none' }} value={assigneeId} options={[{ value: 'any', label: 'Anyone' }].concat(people.map((u) => ({ value: u.id, label: u.name })))} onChange={setAssigneeId} /></div>
+      <div style={{ flex: '1 1 150px' }}><DS.Select size="sm" style={{ maxWidth: 'none' }} value={label} options={[{ value: 'any', label: 'Any label' }].concat(labelNames.map((n) => ({ value: n, label: n })))} onChange={setLabel} /></div>
       <DS.Button size="sm" variant="subtle" iconLeft="repeat" onClick={() => setNow(Date.now())}>Refresh</DS.Button>
     </div>
   );

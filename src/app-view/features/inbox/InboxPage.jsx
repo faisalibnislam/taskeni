@@ -388,12 +388,13 @@ export function InboxPage({ v }) {
         <div style={{ width: 170 }}><DS.Select value={person} options={people} size="sm" searchable searchPlaceholder="Search people" onChange={(x) => set({ inboxPerson: x })} /></div>
         <div style={{ width: 180 }}><DS.Select value={board} options={boards} size="sm" onChange={(x) => set({ inboxBoard: x })} /></div>
       </div>
+      {/* The kinds share the row, each chip stretching evenly (wrapping on narrow screens). */}
       <div role="group" aria-label="Kinds of update" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
         {KINDS.map((k) => {
           const on = kinds.includes(k.value);
           return (
             <button key={k.value} type="button" aria-pressed={on} className="tkhb" onClick={() => set({ inboxKinds: on ? kinds.filter((x) => x !== k.value) : kinds.concat([k.value]) })}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', borderRadius: 999, border: '1px solid ' + (on ? 'var(--text-primary)' : 'var(--border-default)'), background: on ? 'var(--text-primary)' : 'var(--surface-default)', color: on ? 'var(--surface-default)' : 'var(--text-primary)', cursor: 'pointer', font: 'var(--type-label-sm)' }}>
+              style={{ flex: '1 1 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 28, padding: '0 10px', borderRadius: 999, border: '1px solid ' + (on ? 'var(--text-primary)' : 'var(--border-default)'), background: on ? 'var(--text-primary)' : 'var(--surface-default)', color: on ? 'var(--surface-default)' : 'var(--text-primary)', cursor: 'pointer', font: 'var(--type-label-sm)' }}>
               <DS.Icon name={k.icon} size={13} color="currentColor" />{k.label}
             </button>
           );
