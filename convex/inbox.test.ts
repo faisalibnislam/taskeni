@@ -176,3 +176,22 @@ describe("Home's cards about my own work (convex/mobile.ts → myHome)", () => {
     expect(h.following).toMatchObject([{ id: "a1", focus: "a-a1", text: "moved this to Doing", task: { id: "f1" } }]);
   });
 });
+
+describe("checklist items from the apps", () => {
+  test("tick, rename and delete one item; empty text and outsiders are refused", async () => {
+    const { t, me, outsider } = await setup();
+    await t.run(async (ctx) => {
+      const task = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", "t1")).unique();
+      await ctx.db.patch(task!._id, { checklists: [{ id: "cl1", title: "Checklist", items: [{ id: "i1", text: "Analysis", done: false }, { id: "i2", text: "Write up", done: false }] }] });
+    });
+    const as = (u: string) => ({ userId: u as never, tokenWs: "ws_a", task: "t1" });
+    const items = async () => (await t.run((ctx) => ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", "t1")).unique()))!.checklists[0].items;
+    await t.mutation(internal.mobile.setChecklistItem, { ...as(me.userId), item: "i1", done: true });
+    await t.mutation(internal.mobile.setChecklistItem, { ...as(me.userId), item: "i1", text: "  Market analysis " });
+    expect(await items()).toMatchObject([{ id: "i1", text: "Market analysis", done: true }, { id: "i2" }]);
+    await expect(t.mutation(internal.mobile.setChecklistItem, { ...as(me.userId), item: "i1", text: "   " })).rejects.toThrow(/some text/);
+    await t.mutation(internal.mobile.setChecklistItem, { ...as(me.userId), item: "i2", remove: true });
+    expect((await items()).map((i) => i.id)).toEqual(["i1"]);
+    await expect(t.mutation(internal.mobile.setChecklistItem, { ...as(outsider.userId), item: "i1", remove: true })).rejects.toThrow();
+  });
+});

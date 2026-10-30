@@ -26,6 +26,11 @@ struct TaskDetailView: View {
     /// The checklist an item is being typed into ("" = a new first checklist).
     @State private var addingItemTo: String?
     @State private var newItem = ""
+    /// A checklist item being renamed or deleted (press and hold an item).
+    @State private var editingItem: TaskDetail.Checklist.Item?
+    @State private var editText = ""
+    /// Set by a press-and-hold, so the tap that ends it doesn't also tick the item.
+    @State private var heldItem: String?
     @FocusState private var itemFocused: Bool
     @FocusState private var titleFocused: Bool
     @FocusState private var commentFocused: Bool
@@ -138,6 +143,11 @@ struct TaskDetailView: View {
         }
         .sheet(isPresented: $sharing) {
             if let d = detail { ShareSheet(items: [state.taskURL(d.boardId, d.id)]).presentationDetents([.medium, .large]) }
+        }
+        .tkSheet(isPresented: Binding(get: { editingItem != nil }, set: { if !$0 { editingItem = nil } }), title: "Checklist item") {
+            ChecklistItemSheet(text: $editText,
+                               save: { if let i = editingItem { editItem(i, text: editText) } },
+                               delete: { if let i = editingItem { editItem(i, remove: true) } })
         }
     }
 
@@ -677,6 +687,7 @@ struct TaskDetailView: View {
             VStack(spacing: 0) {
                 ForEach(c.items) { item in
                     Button {
+                        if heldItem == item.id { heldItem = nil; return }
                         toggle(item, in: c, d)
                     } label: {
                         HStack(alignment: .top, spacing: 10) {
@@ -693,6 +704,15 @@ struct TaskDetailView: View {
                     }
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .disabled(!d.canEdit)
+                    // Press and hold (or the accessibility action) to rename or delete the item.
+                    .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
+                        guard d.canEdit else { return }
+                        Haptics.tap()
+                        heldItem = item.id
+                        editText = item.text
+                        editingItem = item
+                    })
+                    .accessibilityAction(named: "Rename or delete") { editText = item.text; editingItem = item }
                     .accessibilityAddTraits(item.done ? .isSelected : [])
                 }
             }
@@ -1015,6 +1035,28 @@ struct TaskDetailView: View {
         }
     }
 
+    /// Rename or delete a checklist item: shown at once, then saved (reloaded if that fails).
+    private func editItem(_ item: TaskDetail.Checklist.Item, text: String? = nil, remove: Bool = false) {
+        guard let d = detail else { return }
+        let clean = text?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !remove, (clean ?? "").isEmpty { return }
+        editingItem = nil
+        var dd = d
+        for ci in dd.checklists.indices {
+            if remove { dd.checklists[ci].items.removeAll { $0.id == item.id } }
+            else if let ii = dd.checklists[ci].items.firstIndex(where: { $0.id == item.id }) { dd.checklists[ci].items[ii].text = clean ?? item.text }
+        }
+        detail = dd
+        Task {
+            do {
+                try await state.session.requireAPI().setChecklistItem(d.key, item: item.id, text: remove ? nil : clean, remove: remove ? true : nil)
+            } catch {
+                state.toast = ToastMessage(text: state.message(for: error), isError: true)
+                await load()
+            }
+        }
+    }
+
     private func send(_ d: TaskDetail) {
         let body = comment.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty else { return }
@@ -1110,5 +1152,42 @@ private struct TimeButtonLabel: ViewModifier {
             .frame(maxWidth: .infinity)
             .tkControlHeight(28)
             .contentShape(Rectangle())
+    }
+}
+
+
+/// Rename a checklist item, or delete it.
+private struct ChecklistItemSheet: View {
+    @Binding var text: String
+    let save: () -> Void
+    let delete: () -> Void
+    @Environment(\.tkDismiss) private var dismiss
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            TextField("", text: $text, prompt: Text("Item").foregroundStyle(TK.placeholder), axis: .vertical)
+                .lineLimit(1...4)
+                .font(TK.Font.body)
+                .foregroundStyle(TK.ink)
+                .focused($focused)
+                .submitLabel(.done)
+                .onSubmit(save)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .frame(minHeight: 44)
+                .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+            HStack(spacing: 10) {
+                TKButton("Delete", icon: "trash", variant: .destructiveSubtle) { delete() }
+                Spacer()
+                TKButton("Save", variant: .primary) { save() }
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 20)
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
     }
 }

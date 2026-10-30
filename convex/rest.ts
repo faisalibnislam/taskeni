@@ -43,7 +43,7 @@ import { briefingFacts } from "./mobile";
  *   POST   /api/v1/tasks/:task/checklist-items { text, checklist? }  add a checklist item
  *   POST   /api/v1/boards/:board/lists       { name }          add a list
  *   PATCH  /api/v1/lists/:list               { name }          rename a list
- *   POST   /api/v1/tasks/:task/checklist     { item, done }
+ *   POST   /api/v1/tasks/:task/checklist     { item, done? , text?, remove? }  tick, rename or delete an item
  *   GET    /api/v1/team?days=30|90|182|365&boards=a,b   the Team screen (owners and admins; members: own record)
  *   POST   /api/v1/team/briefing             { days?, boards? }  Keni AI's briefing from those numbers
  *   POST   /api/v1/tasks/:task/nudge         notify whoever has the task
@@ -226,7 +226,10 @@ export const handle = httpAction(async (ctx, req) => {
     if (req.method === "GET" && a === "tasks" && b && c === "detail") return json(await ctx.runQuery(internal.mobile.taskDetail, { ...app, task: b }));
     if (req.method === "POST" && a === "tasks" && b && c === "checklist") {
       const p = await body(req);
-      return json(await ctx.runMutation(internal.mobile.setChecklistItem, { ...app, task: b, item: str(p.item) ?? "", done: p.done === true }));
+      return json(await ctx.runMutation(internal.mobile.setChecklistItem, {
+        ...app, task: b, item: str(p.item) ?? "",
+        done: typeof p.done === "boolean" ? p.done : undefined, text: str(p.text), remove: p.remove === true ? true : undefined,
+      }));
     }
     // The Team screen (convex/mobile.ts → team) and its 1:1 notes (only their writer can read them).
     const teamPick = (days: unknown, boards: unknown) => ({

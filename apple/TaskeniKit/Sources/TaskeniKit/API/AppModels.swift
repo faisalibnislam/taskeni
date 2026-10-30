@@ -604,9 +604,9 @@ extension Endpoint {
         Endpoint(method: "PATCH", path: ["tasks", keyOrId], query: [], body: try JSONCoding.encoder.encode(edit))
     }
 
-    public static func setChecklistItem(_ keyOrId: String, item: String, done: Bool) throws -> Endpoint {
-        struct Body: Encodable { var item: String; var done: Bool }
-        return Endpoint(method: "POST", path: ["tasks", keyOrId, "checklist"], query: [], body: try JSONCoding.encoder.encode(Body(item: item, done: done)))
+    public static func setChecklistItem(_ keyOrId: String, item: String, done: Bool? = nil, text: String? = nil, remove: Bool? = nil) throws -> Endpoint {
+        struct Body: Encodable { var item: String; var done: Bool?; var text: String?; var remove: Bool? }
+        return Endpoint(method: "POST", path: ["tasks", keyOrId, "checklist"], query: [], body: try JSONCoding.encoder.encode(Body(item: item, done: done, text: text, remove: remove)))
     }
 }
 
@@ -645,7 +645,7 @@ extension TaskeniAPI {
     @discardableResult
     public func editTask(_ keyOrId: String, _ edit: TaskEdit) async throws -> TaskSummary { try await send(try .editTask(keyOrId, edit)) }
     @discardableResult
-    public func setChecklistItem(_ keyOrId: String, item: String, done: Bool) async throws -> OKResponse {
-        try await send(try .setChecklistItem(keyOrId, item: item, done: done))
+    public func setChecklistItem(_ keyOrId: String, item: String, done: Bool? = nil, text: String? = nil, remove: Bool? = nil) async throws -> OKResponse {
+        try await send(try .setChecklistItem(keyOrId, item: item, done: done, text: text, remove: remove))
     }
 }

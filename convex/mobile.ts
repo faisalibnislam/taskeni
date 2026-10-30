@@ -442,13 +442,25 @@ export const addChecklistItem = internalMutation({
   },
 });
 
+/** Tick, rename or delete one checklist item (whichever of `done`, `text` and `remove` is given). */
 export const setChecklistItem = internalMutation({
-  args: { ...base, task: v.string(), item: v.string(), done: v.boolean() },
+  args: { ...base, task: v.string(), item: v.string(), done: v.optional(v.boolean()), text: v.optional(v.string()), remove: v.optional(v.boolean()) },
   handler: async (ctx, a) => {
     const s = await scopeFor(ctx, a.userId, a.tokenWs);
     const t = await findTask(ctx, s, a.task);
+    const text = a.text?.trim();
+    if (a.text !== undefined && !text) throw new ConvexError("A checklist item needs some text.");
+    if (text && text.length > 500) throw new ConvexError("Keep a checklist item under 500 characters.");
     let found = false;
-    const checklists = t.checklists.map((c) => ({ ...c, items: c.items.map((i) => (i.id === a.item ? ((found = true), { ...i, done: a.done }) : i)) }));
+    const checklists = t.checklists.map((c) => ({
+      ...c,
+      items: c.items.flatMap((i) => {
+        if (i.id !== a.item) return [i];
+        found = true;
+        if (a.remove) return [];
+        return [{ ...i, ...(a.done !== undefined ? { done: a.done } : {}), ...(text ? { text } : {}) }];
+      }),
+    }));
     if (!found) throw new ConvexError("That checklist item isn't on this task anymore.");
     await applyOps(ctx, await actorFor(ctx, a.userId), [{ c: "tasks", id: t.cid, op: "put", f: { checklists } }], { source: "app" });
     return { ok: true };
