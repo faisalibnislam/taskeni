@@ -84,14 +84,15 @@ function Empty({ children }) {
   return <p style={{ margin: 0, padding: '14px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{children}</p>;
 }
 
-function CardHead({ title, note, info, children }) {
+/** A card's head. `wide`: its control (a segmented switch) gets its own full-width row. */
+function CardHead({ title, note, info, wide, children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
       <div style={{ flex: '1 1 200px', minWidth: 0 }}>
         <h2 style={{ ...h2, display: 'flex', alignItems: 'center', gap: 6 }}>{title}{info ? <DS.InfoTip content={info} /> : null}</h2>
         {note ? <p style={{ ...meta, margin: '4px 0 0' }}>{note}</p> : null}
       </div>
-      {children}
+      {wide ? <div style={{ flex: '1 1 100%' }}>{children}</div> : children}
     </div>
   );
 }
@@ -396,8 +397,8 @@ function Stuck({ app }) {
   const ago = (ms) => T.relTime(ms, app.nowMs());
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <CardHead title="Blocked and in review" info="Work waiting on other work or on a sign-off. Nudge notifies the assignee.">
-        <DS.SegmentedControl size="sm" value={tab} onChange={setTab} options={[{ value: 'blocked', label: 'Blocked ' + blocked.length }, { value: 'review', label: 'In review ' + review.length }]} />
+      <CardHead title="Blocked and in review" wide info="Work waiting on other work or on a sign-off. Nudge notifies the assignee.">
+        <DS.SegmentedControl size="sm" fullWidth value={tab} onChange={setTab} options={[{ value: 'blocked', label: 'Blocked ' + blocked.length }, { value: 'review', label: 'In review ' + review.length }]} />
       </CardHead>
       <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
         {tab === 'blocked'
@@ -420,8 +421,8 @@ function Missing({ app }) {
   const list = tab === 'unassigned' ? unassigned : noDue;
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <CardHead title="Missing details" note="No owner or no due date">
-        <DS.SegmentedControl size="sm" value={tab} onChange={(x) => { setTab(x); setN(20); }} options={[{ value: 'unassigned', label: 'No one ' + unassigned.length }, { value: 'nodue', label: 'No date ' + noDue.length }]} />
+      <CardHead title="Missing details" wide note="No owner or no due date">
+        <DS.SegmentedControl size="sm" fullWidth value={tab} onChange={(x) => { setTab(x); setN(20); }} options={[{ value: 'unassigned', label: 'No one ' + unassigned.length }, { value: 'nodue', label: 'No date ' + noDue.length }]} />
       </CardHead>
       <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
         {list.slice(0, n).map((t) => (

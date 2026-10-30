@@ -87,7 +87,7 @@ export default function ScrHome({ v }) {
                         </DS.Button>
                       </div>
                       <div style={{ marginBottom: "12px" }}>
-                        <DS.SegmentedControl value={v.due?.tab} options={v.due?.tabs} size="sm" onChange={v.due?.onTab} />
+                        <DS.SegmentedControl value={v.due?.tab} options={v.due?.tabs} size="sm" fullWidth onChange={v.due?.onTab} />
                       </div>
                       {v.due?.empty ? (
                         <DS.EmptyState icon="calendar" title={v.due?.emptyTitle} description={v.due?.emptyBody} />

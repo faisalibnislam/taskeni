@@ -127,14 +127,15 @@ function mine(app) {
   return app._mine;
 }
 
-function Head({ title, note, info, children }) {
+/** A card's head. `wide`: its control (a segmented switch) gets its own full-width row. */
+function Head({ title, note, info, wide, children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
       <div style={{ flex: '1 1 200px', minWidth: 0 }}>
         <h2 style={{ ...h2, display: 'flex', alignItems: 'center', gap: 6 }}>{title}{info ? <DS.InfoTip content={info} /> : null}</h2>
         {note ? <p style={{ ...meta, margin: '4px 0 0' }}>{note}</p> : null}
       </div>
-      {children}
+      {wide ? <div style={{ flex: '1 1 100%' }}>{children}</div> : children}
     </div>
   );
 }
@@ -194,8 +195,8 @@ function WaitingOnMe({ app, d }) {
   const names = (ts) => [...new Set(ts.flatMap((t) => t.assigneeIds || []))].map((id) => S.users[id]).filter(Boolean);
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <Head title="Waiting on me" info="Work others can’t start until yours is done, and tasks waiting for your sign-off.">
-        <DS.SegmentedControl size="sm" value={tab} onChange={setTab} options={[{ value: 'blocking', label: 'Holding up ' + d.blocking.length }, { value: 'review', label: 'To sign off ' + d.review.length }]} />
+      <Head title="Waiting on me" wide info="Work others can’t start until yours is done, and tasks waiting for your sign-off.">
+        <DS.SegmentedControl size="sm" fullWidth value={tab} onChange={setTab} options={[{ value: 'blocking', label: 'Holding up ' + d.blocking.length }, { value: 'review', label: 'To sign off ' + d.review.length }]} />
       </Head>
       <div className="tkscroll" data-cut-lines="" style={scroller}>
         {tab === 'blocking' ? d.blocking.map((x) => {
@@ -264,8 +265,8 @@ function TrackRecord({ app }) {
   );
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <Head title="My track record" note={'Last ' + period + ' · only you'} info="Your tasks due in this period: how many were finished on time, and what is overdue now.">
-        <DS.SegmentedControl size="sm" value={String(days)} onChange={(x) => setDays(Number(x))} options={PERIODS.map((p) => ({ value: String(p.days), label: p.label }))} />
+      <Head title="My track record" wide note={'Last ' + period + ' · only you'} info="Your tasks due in this period: how many were finished on time, and what is overdue now.">
+        <DS.SegmentedControl size="sm" fullWidth value={String(days)} onChange={(x) => setDays(Number(x))} options={PERIODS.map((p) => ({ value: String(p.days), label: p.label }))} />
       </Head>
       {!r ? <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '20px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}><DS.Spinner size={16} /> Working out your record…</div> : (
         <>
