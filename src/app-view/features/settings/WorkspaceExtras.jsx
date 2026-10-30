@@ -52,7 +52,7 @@ export function AiSection({ v }) {
 
 export function EmailToTaskSection() {
   return (
-    <Section title="Email to task" description="Forward an email to a board and it becomes a task: the subject is the title, the message the description, and attachments come along.">
+    <Section title="Email to task" description="Forward an email to a board to make a task.">
       <Note>Each board can have its own private address. Set it from the board’s menu. Only members who can see the board can send to it.</Note>
     </Section>
   );

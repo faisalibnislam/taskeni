@@ -366,14 +366,14 @@ export default class TaskeniApp extends React.Component {
     copy.order = Object.values(this.S.tasks).filter((x) => x.listId === t.listId).length;
     this.S.tasks[copy.id] = copy;
     this.touch();
-    this.pushToast({ tone: 'success', title: 'Task duplicated', description: 'The copy has no comments or history.' });
+    this.pushToast({ tone: 'success', title: 'Task duplicated' });
   }
   archiveTask(id) {
     const t = this.S.tasks[id]; if (!t) return;
     t.archived = true; this.logAct(t, 'archived this task'); this.touch();
     if (this.state.route.taskId === id) this.go('/b/' + t.boardId);
     this.pushToast({
-      tone: 'default', title: 'Task archived', description: t.title, undo: true,
+      tone: 'default', title: 'Task archived', undo: true,
       undoAction: () => { t.archived = false; this.logAct(t, 'restored this task'); this.touch(); this.pushToast({ tone: 'success', title: 'Task restored' }); },
     });
   }
@@ -412,7 +412,7 @@ export default class TaskeniApp extends React.Component {
     return [
       { label: 'Open board', icon: 'arrow-right', onSelect: () => this.go('/b/' + b.id) },
       { label: 'Open in new tab', icon: 'arrow-up-right', onSelect: () => window.open(url, '_blank', 'noopener') },
-      { label: 'Copy link', icon: 'link', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {}); this.pushToast({ title: 'Link copied', description: 'Anyone opening it still needs access to this board.' }); } },
+      { label: 'Copy link', icon: 'link', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => { }); this.pushToast({ title: 'Link copied' }); } },
       { label: 'Add a task', icon: 'plus', disabled: b.archived, onSelect: () => this.openQuickAdd({ boardId: b.id }) },
       { separator: true },
     ].concat(this.boardSidebarItems(b, opts), [
@@ -455,7 +455,7 @@ export default class TaskeniApp extends React.Component {
   /** Puts a board in a category (null = Boards), before `beforeId` there (null = at the end). */
   placeBoard(b, categoryId, beforeId = null) {
     if (!b) return;
-    if (!this.canOrganise()) { this.pushToast({ title: "Guests can't organise boards", description: 'Ask a member to move it. You can still star it for yourself.' }); return; }
+    if (!this.canOrganise()) { this.pushToast({ title: "Guests can't organise boards" }); return; }
     const S = this.S;
     const m = sidebarModel(S, S.session.userId);
     const into = categoryId ? ((m.categories.find((c) => c.category.id === categoryId) || { boards: [] }).boards) : m.boards;
@@ -495,7 +495,7 @@ export default class TaskeniApp extends React.Component {
     if (to === 'starred') {
       const was = this.isStarred(b);
       this.setStar(b, true, before);
-      if (!was) this.pushToast({ tone: 'success', title: 'Added to Starred', description: b.name + ' stays in ' + this.navSectionName(from) + ' too.' });
+      if (!was) this.pushToast({ tone: 'success', title: 'Added to Starred' });
       return;
     }
     // From Starred into a section moves the board there too (its star stays).
@@ -547,7 +547,7 @@ export default class TaskeniApp extends React.Component {
     this.setUI({ mvCat: cur });
     const build = () => ({
       kind: 'movecat', title: 'Move to category', width: 420,
-      description: 'Categories group boards in the sidebar for everyone in the workspace.',
+      description: 'Shown in everyone’s sidebar.',
       fields: [{
         type: 'select', label: 'Category', value: this.state.ui.mvCat ?? cur,
         options: [{ value: '', label: 'Boards (no category)' }].concat(cats.map((c) => ({ value: c.id, label: c.name })), [{ value: '__new', label: 'New category…' }]),
@@ -583,7 +583,7 @@ export default class TaskeniApp extends React.Component {
         if (!v) { this.pushToast({ tone: 'error', title: 'Name the category' }); return; }
         this.closeDialog();
         this.createCategory(v, board || null);
-        this.pushToast({ tone: 'success', title: v + ' created', description: board ? board.name + ' is in it now.' : 'Drag boards into it, or use a board’s menu → Move to category.' });
+        this.pushToast({ tone: 'success', title: v + ' created' });
       },
     });
     this.openDialog(build);
@@ -604,7 +604,7 @@ export default class TaskeniApp extends React.Component {
     const n = Object.values(this.S.boards).filter((b) => b.categoryId === c.id && !b.archived).length;
     this.openDialog({
       kind: 'confirm', tone: 'danger', title: 'Delete ' + c.name + '?',
-      description: (n ? (n === 1 ? 'Its board moves' : 'Its ' + n + ' boards move') + ' back to Boards. ' : '') + 'No boards or tasks are deleted. This changes the sidebar for everyone in the workspace.',
+      description: (n ? (n === 1 ? 'Its board moves' : 'Its ' + n + ' boards move') + ' back to Boards. ' : '') + 'Nothing is deleted.',
       confirmLabel: 'Delete category',
       onConfirm: () => {
         this.closeDialog();
@@ -613,7 +613,7 @@ export default class TaskeniApp extends React.Component {
         this.setNavCollapsed('cat:' + c.id, false, true);
         this._undoLabel = 'Delete ' + c.name;
         this.touch();
-        this.pushToast({ title: c.name + ' deleted', description: n ? 'Its boards are back in Boards.' : undefined, actionLabel: 'Undo', onAction: () => this.undoLast() });
+        this.pushToast({ title: c.name + ' deleted', actionLabel: 'Undo', onAction: () => this.undoLast() });
       },
     });
   }
@@ -667,7 +667,7 @@ export default class TaskeniApp extends React.Component {
   copyLink(t) {
     const url = location.origin + '/b/' + t.boardId + '/t/' + t.id;
     if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
-    this.pushToast({ title: 'Link copied', description: 'Anyone opening it still needs access to this board.' });
+    this.pushToast({ title: 'Link copied' });
   }
   /* Opens a task. `focus` scrolls it to what you came for and flashes it (AppEffects): a comment
      ('c-<id>'), an activity entry ('a-<id>', on the Activity tab), or a field ('tf-assignees', 'tf-due'). */
@@ -705,7 +705,7 @@ export default class TaskeniApp extends React.Component {
     b.listOrder = order;
     this.touch();
     const moved = this.S.lists[draggedId];
-    if (moved) this.pushToast({ tone: 'success', title: moved.name + ' moved', description: 'Position ' + (order.indexOf(draggedId) + 1) + ' of ' + order.length + '.' });
+    if (moved) this.pushToast({ tone: 'success', title: moved.name + ' moved' });
   }
   archiveList(boardId, listId) {
     const b = this.S.boards[boardId];
@@ -716,7 +716,7 @@ export default class TaskeniApp extends React.Component {
     tasks.forEach((t) => { t.archived = true; t.archivedWithList = listId; });
     this.touch();
     this.pushToast({
-      title: 'List archived', description: l.name + ' and ' + tasks.length + ' task' + (tasks.length === 1 ? '' : 's') + ' archived.', undo: true,
+      title: 'List archived', undo: true,
       undoAction: () => {
         l.archived = false;
         b.listOrder = b.listOrder.concat([listId]);
@@ -766,7 +766,7 @@ export default class TaskeniApp extends React.Component {
     }
     this.closeDialog();
     this.touch();
-    this.pushToast({ tone: 'success', title: 'Board duplicated', description: withTasks ? n + ' tasks copied with new identifiers. Comment history was not copied.' : 'Lists and labels only.' });
+    this.pushToast({ tone: 'success', title: 'Board duplicated' });
     this.go('/b/' + nid);
   }
   archiveBoard(id) {
@@ -776,7 +776,7 @@ export default class TaskeniApp extends React.Component {
     this.touch();
     this.go('/boards');
     this.pushToast({
-      title: 'Board archived', description: b.name, undo: true,
+      title: 'Board archived', undo: true,
       undoAction: () => { b.archived = false; this.touch(); this.pushToast({ tone: 'success', title: 'Board restored' }); },
     });
   }
@@ -795,7 +795,7 @@ export default class TaskeniApp extends React.Component {
     this.setUI({ avKind: 'ws', avUser: wsId, avSrc: w.avatar || null, avZoom: 1, avX: 0, avY: 0, avNat: null });
     this.openDialog({
       kind: 'avatar', title: 'Workspace picture',
-      description: 'Shown wherever ' + w.name + ' appears. Without one, Taskeni uses the first letter of the name.',
+      description: 'Shown wherever ' + w.name + ' appears.',
       width: 460,
       fields: [{ type: 'avatar' }],
       confirmLabel: 'Save picture',
@@ -808,7 +808,7 @@ export default class TaskeniApp extends React.Component {
     this.setUI({ avKind: 'user', avUser: userId, avSrc: u.avatar || null, avZoom: 1, avX: 0, avY: 0, avNat: null });
     this.openDialog({
       kind: 'avatar', title: u.id === this.S.session.userId ? 'Your profile picture' : 'Profile picture for ' + u.name,
-      description: 'Pick a square-ish image, then drag to position and zoom to fit.',
+      description: 'Drag to position, zoom to fit.',
       width: 460,
       fields: [{ type: 'avatar' }],
       confirmLabel: 'Save picture',
@@ -876,7 +876,7 @@ export default class TaskeniApp extends React.Component {
         u.avatar = c.toDataURL('image/jpeg', 0.82);
         this.closeDialog();
         this.touch();
-        this.pushToast({ tone: 'success', title: 'Picture saved', description: 'It shows on cards, comments, and mentions.' });
+        this.pushToast({ tone: 'success', title: 'Picture saved' });
       } catch (err) {
         this.pushToast({ tone: 'error', title: "Couldn't save that crop", description: 'Try a different image.' });
       }
@@ -891,7 +891,7 @@ export default class TaskeniApp extends React.Component {
     delete u.avatar;
     this.setUI({ avSrc: null, avNat: null, avZoom: 1, avX: 0, avY: 0 });
     this.touch();
-    this.pushToast({ title: 'Picture removed', description: k === 'ws' ? 'The workspace shows its first letter again.' : 'Initials are back.' });
+    this.pushToast({ title: 'Picture removed' });
   }
 
   /* ── workspaces ── */
@@ -907,7 +907,6 @@ export default class TaskeniApp extends React.Component {
     this.setUI({ nwName: '', nwTz: (this.S.workspaces[this.S.currentWorkspaceId] || {}).timezone || guessTimeZone() });
     const build = () => ({
       kind: 'newws', title: 'New workspace', width: 460,
-      description: 'A workspace holds its own boards, members, and invitations.',
       fields: [
         { type: 'text', label: 'Workspace name', value: this.state.ui.nwName || '', placeholder: 'Northlight Studio', onChange: (e) => { this.setUI({ nwName: e.target.value }); this.openDialog(build); } },
         { type: 'select', label: 'Time zone', value: this.state.ui.nwTz || guessTimeZone(), options: timeZoneOptions(this.state.ui.nwTz), onChange: (v) => { this.setUI({ nwTz: v }); this.openDialog(build); } },
@@ -923,14 +922,13 @@ export default class TaskeniApp extends React.Component {
     this.setUI({ jtValue: u.title || '' });
     const build = () => ({
       kind: 'jobtitle', title: u.id === this.S.session.userId ? 'Your job title' : u.name + "'s job title", width: 440,
-      description: 'Shown next to their name in pickers, members, and mentions.',
       fields: [{ type: 'text', label: 'Job title', value: this.state.ui.jtValue || '', placeholder: 'Design lead', onChange: (e) => { this.setUI({ jtValue: e.target.value }); this.openDialog(build); } }],
       confirmLabel: 'Save title',
       onConfirm: () => {
         u.title = (this.state.ui.jtValue || '').trim();
         this.closeDialog();
         this.touch();
-        this.pushToast({ tone: 'success', title: 'Job title saved', description: u.name + ' · ' + (u.title || 'No title') });
+        this.pushToast({ tone: 'success', title: 'Job title saved' });
       },
     });
     this.openDialog(build);
@@ -950,14 +948,14 @@ export default class TaskeniApp extends React.Component {
     this.closeDialog();
     this.touch();
     this.go('/boards');
-    this.pushToast({ tone: 'success', title: name + ' created', description: 'You are the owner. Add a board to get started.' });
+    this.pushToast({ tone: 'success', title: name + ' created' });
   }
   leaveWorkspace(id) {
     const ws = this.S.workspaces[id]; const meId = this.S.session.userId;
     if (!ws || ws.ownerId === meId) return;
     this.openDialog({
       kind: 'confirm', tone: 'danger', title: 'Leave ' + ws.name + '?',
-      description: 'You lose access to its boards. The owner can invite you back.',
+      description: 'You lose access to its boards.',
       confirmLabel: 'Leave workspace',
       onConfirm: () => {
         ws.memberIds = ws.memberIds.filter((x) => x !== meId);
@@ -994,7 +992,7 @@ export default class TaskeniApp extends React.Component {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      this.pushToast({ tone: 'success', title: 'Export downloaded', description: 'A JSON snapshot of this workspace.' });
+      this.pushToast({ tone: 'success', title: 'Export downloaded' });
     } catch (e) {
       this.pushToast({ tone: 'error', title: "Couldn't build the export", description: 'The workspace is too large to export in one file.' });
     }
@@ -1246,7 +1244,7 @@ export default class TaskeniApp extends React.Component {
   confirmDeleteTask(t) {
     this.openDialog({
       kind: 'confirm', tone: 'danger', title: 'Delete this task?',
-      description: '"' + t.title + '" moves to Trash for everyone on this board. You can restore it, with its comments and files, for 30 days.',
+      description: 'You can restore it for 30 days.',
       confirmLabel: 'Move to Trash', onConfirm: () => this.deleteTask(t.id),
     });
   }
@@ -1337,7 +1335,7 @@ export default class TaskeniApp extends React.Component {
           { label: 'Move list left', icon: 'chevron-left', disabled: b.listOrder.indexOf(lid) === 0, onSelect: () => this.moveList(b.id, lid, -1) },
           { label: 'Move list right', icon: 'chevron-right', disabled: b.listOrder.indexOf(lid) === b.listOrder.length - 1, onSelect: () => this.moveList(b.id, lid, 1) },
           { separator: true },
-          { label: b.completionListId === lid ? 'Completion list (current)' : 'Set as completion list', icon: 'circle-check', disabled: b.completionListId === lid, onSelect: () => { b.completionListId = lid; this.touch(); this.pushToast({ tone: 'success', title: 'Completion list set to ' + l.name, description: 'Moving a task here completes it. Moving it out reopens it.' }); } },
+          { label: b.completionListId === lid ? 'Completion list (current)' : 'Set as completion list', icon: 'circle-check', disabled: b.completionListId === lid, onSelect: () => { b.completionListId = lid; this.touch(); this.pushToast({ tone: 'success', title: 'Completion list set to ' + l.name }); } },
           { separator: true },
           { label: 'Archive list', icon: 'folder', tone: 'danger', disabled: b.listOrder.length <= 1, onSelect: () => this.archiveList(b.id, lid) },
         ]),
@@ -1404,7 +1402,7 @@ export default class TaskeniApp extends React.Component {
       onClearFilters: () => this.setUI({ filters: {} }),
       hasSaved: (b.savedFilters || []).length > 0,
       savedTrigger: this.el('Button', { variant: 'secondary', size: 'sm', iconLeft: 'star', iconRight: 'chevron-down' }, 'Saved filters'),
-      savedMenu: [{ section: 'Apply' }].concat((b.savedFilters || []).map((sf) => ({ label: sf.name, icon: 'funnel', onSelect: () => this.setUI({ filters: JSON.parse(JSON.stringify(sf.filters || {})), boardQ: sf.q || '' }) }))).concat([{ separator: true }, { section: 'Remove' }]).concat((b.savedFilters || []).map((sf) => ({ label: sf.name, icon: 'trash', tone: 'danger', onSelect: () => { b.savedFilters = b.savedFilters.filter((x) => x.id !== sf.id); this.touch(); this.pushToast({ title: sf.name + ' removed' }); } }))),
+      savedMenu: [{ section: 'Apply' }].concat((b.savedFilters || []).map((sf) => ({ label: sf.name, icon: 'funnel', onSelect: () => this.setUI({ filters: JSON.parse(JSON.stringify(sf.filters || { })), boardQ: sf.q || '' }) }))).concat([{ separator: true }, { section: 'Remove' }]).concat((b.savedFilters || []).map((sf) => ({ label: sf.name, icon: 'trash', tone: 'danger', onSelect: () => { b.savedFilters = b.savedFilters.filter((x) => x.id !== sf.id); this.touch(); this.pushToast({ title: sf.name + ' removed' }); } }))),
       onSaveFilter: () => {
         if (!activeFilters.length && !q) { this.pushToast({ title: 'Pick at least one filter first' }); return; }
         this.setUI({ sfName: '' });
@@ -1416,7 +1414,7 @@ export default class TaskeniApp extends React.Component {
       visMenu: [
         { section: 'Who can see this board' },
         { label: 'Everyone in the workspace', icon: b.visibility === 'workspace' ? 'check' : 'users', onSelect: () => { b.visibility = 'workspace'; this.touch(); this.pushToast({ tone: 'success', title: 'Board is visible to the workspace' }); } },
-        { label: 'Only added members', icon: b.visibility === 'private' ? 'check' : 'lock', onSelect: () => { b.visibility = 'private'; this.touch(); this.pushToast({ tone: 'success', title: 'Board is private', description: 'Only the ' + b.memberIds.length + ' members added here can see its tasks.' }); } },
+        { label: 'Only added members', icon: b.visibility === 'private' ? 'check' : 'lock', onSelect: () => { b.visibility = 'private'; this.touch(); this.pushToast({ tone: 'success', title: 'Board is private' }); } },
       ],
       settingsTrigger: this.el('IconButton', { icon: 'sliders-horizontal', label: 'Board settings', variant: 'secondary', size: 'sm' }),
       settingsMenu: this.reg('board-settings:' + b.id, [
@@ -1474,7 +1472,7 @@ export default class TaskeniApp extends React.Component {
       if (S.invitations.some((i) => i.boardId === b.id && i.email === email && i.status === 'pending')) { this.pushToast({ title: email + ' is already invited' }); return; }
       this.addInvite({ wsId: ws.id, boardId: b.id, email, role: 'guest' });
       this.setUI({ bmEmail: '' }); this.touch(); this.openDialog(build);
-      this.pushToast({ tone: 'success', title: 'Invitation sent to ' + email, description: 'They join as a guest with access to ' + b.name + ' only.' });
+      this.pushToast({ tone: 'success', title: 'Invitation sent to ' + email });
     };
     const build = () => {
       const on = b.memberIds.filter((id) => S.users[id]);
@@ -1511,7 +1509,7 @@ export default class TaskeniApp extends React.Component {
   openLabelEditor(b) {
     const build = () => ({
       kind: 'labels', title: 'Board labels', width: 460,
-      description: 'Labels are shared by every task on this board. Clear a name to delete that label.',
+      description: 'Clear a name to delete that label.',
       fields: b.labels.map((l, i) => ({
         type: 'text', label: 'Label ' + (i + 1), value: l.name,
         onChange: (e) => { l.name = e.target.value; this.touch(); this.openDialog(build); },
@@ -1536,7 +1534,7 @@ export default class TaskeniApp extends React.Component {
   openCompletionPicker(b) {
     const build = () => ({
       kind: 'completion', title: 'Completion list', width: 460,
-      description: 'Moving a task into this list marks it complete. Moving it out reopens it.',
+      description: 'Tasks moved here are marked done.',
       fields: [{
         type: 'select', label: 'Completion list', value: b.completionListId || '',
         options: b.listOrder.map((id) => ({ value: id, label: this.S.lists[id].name })),
@@ -1549,7 +1547,7 @@ export default class TaskeniApp extends React.Component {
   openDuplicateBoard(b) {
     this.openDialog({
       kind: 'duplicate', title: 'Duplicate ' + b.name, width: 480,
-      description: 'Choose what the copy should contain. Copied tasks get new identifiers, and comment history is never copied.',
+      description: 'Comments aren’t copied.',
       footerButtons: [
         { label: 'Cancel', variant: 'subtle', onClick: () => this.closeDialog() },
         { label: 'Structure only', variant: 'secondary', onClick: () => this.duplicateBoard(b.id, false) },
@@ -1607,7 +1605,7 @@ export default class TaskeniApp extends React.Component {
     (t.followers || []).forEach((id) => { if (id !== meId && !mentioned.some((m) => m.id === id)) this.notify(id, 'comment', t, 'commented on'); });
     t.updatedAt = Date.now();
     this.touch();
-    this.pushToast({ tone: 'success', title: 'Comment posted', description: mentioned.length ? 'Notified ' + mentioned.map((m) => m.name.split(' ')[0]).join(', ') : undefined });
+    this.pushToast({ tone: 'success', title: 'Comment posted' });
   }
   /* Team page: reassign a task, set its due date, or nudge whoever has it. */
   setAssignees(t, ids) {
@@ -1629,7 +1627,7 @@ export default class TaskeniApp extends React.Component {
     if (!to.length) return;
     to.forEach((id) => this.notify(id, 'nudge', t, 'nudged you about'));
     this.touch();
-    this.pushToast({ tone: 'success', title: 'Nudge sent', description: to.map((id) => ((this.S.users[id] || {}).name || 'Someone').split(' ')[0]).join(', ') + ' will see it in Notifications.' });
+    this.pushToast({ tone: 'success', title: 'Nudged ' + to.map((id) => ((this.S.users[id] || { }).name || 'Someone').split(' ')[0]).join(', ') });
   }
   notify(userId, kind, t, text) {
     this.S.notifications = [{ id: this.T.uid('n'), userId, kind, taskId: t.id, boardId: t.boardId, actorId: this.S.session.userId, text, at: Date.now(), read: false }].concat(this.S.notifications);
@@ -1684,7 +1682,7 @@ export default class TaskeniApp extends React.Component {
     delete this._uploads[a.id];
     this.logAct(t, 'removed ' + a.name);
     this.touch();
-    this.pushToast({ title: 'Attachment removed', description: a.name });
+    this.pushToast({ title: 'Attachment removed' });
   }
   openPreview(t, a) {
     this.setUI({ previewTask: t.id, previewId: a.id, zoom: 1, previewText: null });
@@ -1741,7 +1739,7 @@ export default class TaskeniApp extends React.Component {
       this.logAct(t, 'changed the recurring schedule for this and future occurrences');
       this.setUI({ recOpen: false });
       this.touch();
-      this.pushToast({ tone: 'success', title: 'Schedule updated', description: T.summarizeRule(rule) });
+      this.pushToast({ tone: 'success', title: 'Schedule updated' });
       return;
     }
     const id = T.uid('s');
@@ -1761,14 +1759,13 @@ export default class TaskeniApp extends React.Component {
     this.logAct(t, 'made this task recurring');
     this.setUI({ recOpen: false });
     this.touch();
-    this.pushToast({ tone: 'success', title: 'Recurring schedule added', description: T.summarizeRule(rule) + '. Each occurrence is a separate task.' });
+    this.pushToast({ tone: 'success', title: 'Recurring schedule added' });
   }
   /* ───────── scoped edits on an occurrence ───────── */
   scopedEdit(t, patch, tplPatch, label) {
     if (!t.seriesId || !this.S.series[t.seriesId]) { this.patchTask(t.id, patch, label); return; }
     this.openDialog({
       kind: 'scope', title: 'Change this occurrence or the series?', width: 480,
-      description: 'This task repeats. Choose how far the change should reach.',
       footerButtons: [
         { label: 'Cancel', variant: 'subtle', onClick: () => this.closeDialog() },
         { label: 'This occurrence', variant: 'secondary', onClick: () => { this.closeDialog(); this.patchTask(t.id, patch, label + ' (this occurrence)'); } },
@@ -1777,7 +1774,7 @@ export default class TaskeniApp extends React.Component {
           Object.assign(s.template, tplPatch || patch);
           this.closeDialog();
           this.patchTask(t.id, patch, label + ' (this and future occurrences)');
-          this.pushToast({ tone: 'success', title: 'Series template updated', description: 'Future occurrences will be created with this change. Existing ones are untouched.' });
+          this.pushToast({ tone: 'success', title: 'Series template updated' });
         } },
       ],
     });
@@ -1799,7 +1796,7 @@ export default class TaskeniApp extends React.Component {
     if (t.seriesId && this.S.series[t.seriesId]) {
       this.openDialog({
         kind: 'scope', title: 'Reschedule this occurrence or the series?', width: 500,
-        description: 'This task comes from a recurring schedule. Moving one occurrence leaves the rest alone.',
+        description: 'Only this occurrence moves.',
         footerButtons: [
           { label: 'Cancel', variant: 'subtle', onClick: () => this.closeDialog() },
           { label: 'This occurrence', variant: 'secondary', onClick: () => { this.closeDialog(); apply(); } },
@@ -1809,7 +1806,7 @@ export default class TaskeniApp extends React.Component {
             this.closeDialog();
             apply();
                   this.touch();
-            this.pushToast({ tone: 'success', title: 'Series moved', description: this.T.summarizeRule(s.rule) });
+            this.pushToast({ tone: 'success', title: 'Series moved' });
           } },
         ],
       });
@@ -2019,7 +2016,7 @@ export default class TaskeniApp extends React.Component {
             ctx: this.ctxKey('checkitem:' + it.id, [
               { label: it.done ? 'Mark not done' : 'Mark done', icon: 'circle-check', onSelect: () => { it.done = !it.done; this.logAct(t, (it.done ? 'checked' : 'unchecked') + ' "' + it.text + '"'); this.touch(); } },
               { label: 'Edit', icon: 'pencil', onSelect: () => this.setUI({ editingItem: it.id, itemDraft: it.text }) },
-              { label: 'Copy text', icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(it.text).catch(() => {}); this.pushToast({ title: 'Copied' }); } },
+              { label: 'Copy text', icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(it.text).catch(() => { }); this.pushToast({ title: 'Copied' }); } },
               { separator: true },
               { label: 'Move up', icon: 'chevron-up', disabled: i === 0, onSelect: () => { const a = cl.items.slice(); a.splice(i - 1, 0, a.splice(i, 1)[0]); cl.items = a; this.touch(); } },
               { label: 'Move down', icon: 'chevron-down', disabled: i === cl.items.length - 1, onSelect: () => { const a = cl.items.slice(); a.splice(i + 1, 0, a.splice(i, 1)[0]); cl.items = a; this.touch(); } },
@@ -2065,11 +2062,11 @@ export default class TaskeniApp extends React.Component {
             { label: 'Download', icon: 'download', disabled: a.progress != null || !!a.error, onSelect: () => this.downloadAttachment(a) },
             kind === 'image' && a.progress == null ? { label: t.coverAttachmentId === a.id ? 'Remove as cover' : 'Use as card cover', icon: 'layout-grid', onSelect: () => { t.coverAttachmentId = t.coverAttachmentId === a.id ? null : a.id; this.touch(); } } : null,
             a.error ? { label: 'Try again', icon: 'repeat', onSelect: () => { const f = (this._uploads[a.id] || {}).file; if (f) this.readInto(t, a, f); } } : null,
-            { label: 'Copy file name', icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(a.name).catch(() => {}); this.pushToast({ title: 'Copied' }); } },
+            { label: 'Copy file name', icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(a.name).catch(() => { }); this.pushToast({ title: 'Copied' }); } },
             { separator: true },
             { label: 'Remove', icon: 'trash', tone: 'danger', onSelect: () => this.removeAttachment(t, a) },
           ].filter(Boolean)),
-          onRetry: () => { const f = (this._uploads[a.id] || {}).file; if (f) this.readInto(t, a, f); else this.pushToast({ tone: 'error', title: 'Cannot retry', description: 'Pick the file again — the original selection is gone.' }); },
+          onRetry: () => { const f = (this._uploads[a.id] || { }).file; if (f) this.readInto(t, a, f); else this.pushToast({ tone: 'error', title: 'Cannot retry', description: 'Pick the file again — the original selection is gone.' }); },
         };
       }),
       meName: this.me.name, meColor: this.me.color, meSrc: this.me.avatar || null,
@@ -2081,8 +2078,8 @@ export default class TaskeniApp extends React.Component {
         return {
           id: c.id, author: { name: u.name, color: u.color, src: u.avatar || null }, body: c.body,
           ctx: this.ctxKey('comment:' + c.id, [
-            { label: 'Copy text', icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(c.body).catch(() => {}); this.pushToast({ title: 'Comment copied' }); } },
-            { label: 'Copy link to comment', icon: 'link', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(location.origin + '/b/' + t.boardId + '/t/' + t.id + '#c-' + c.id).catch(() => {}); this.pushToast({ title: 'Link copied' }); } },
+            { label: 'Copy text', icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(c.body).catch(() => { }); this.pushToast({ title: 'Comment copied' }); } },
+            { label: 'Copy link to comment', icon: 'link', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(location.origin + '/b/' + t.boardId + '/t/' + t.id + '#c-' + c.id).catch(() => { }); this.pushToast({ title: 'Link copied' }); } },
             { label: 'Quote in a reply', icon: 'message-square', onSelect: () => this.setUI({ newComment: '> ' + c.body.split('\n').join('\n> ') + '\n\n' }) },
             c.authorId === S.session.userId ? { separator: true } : null,
             c.authorId === S.session.userId ? { label: 'Edit comment', icon: 'pencil', onSelect: () => this.setUI({ editingComment: c.id, commentDraft: c.body }) } : null,
@@ -2268,7 +2265,7 @@ export default class TaskeniApp extends React.Component {
       onPause: () => {
         series.paused = !series.paused;
         this.touch();
-        this.pushToast({ title: series.paused ? 'Series paused' : 'Series resumed', description: series.paused ? 'No new occurrences will be generated until you resume.' : T.summarizeRule(series.rule) });
+        this.pushToast({ title: series.paused ? 'Series paused' : 'Series resumed' });
       },
       onSkip: () => {
         const next = T.nextOccurrence(series, this.S.demoDate);
@@ -2276,11 +2273,11 @@ export default class TaskeniApp extends React.Component {
         series.skipped = (series.skipped || []).concat([next]);
         if (series.generated[next] && this.S.tasks[series.generated[next]]) { delete this.S.tasks[series.generated[next]]; delete series.generated[next]; }
         this.touch();
-        this.pushToast({ title: 'Skipped ' + T.fmtLong(next), description: 'The rest of the series is unchanged.' });
+        this.pushToast({ title: 'Skipped ' + T.fmtLong(next) });
       },
       onEnd: () => this.openDialog({
         kind: 'confirm', tone: 'danger', title: 'End this series?',
-        description: 'No further occurrences will be created. Occurrences that already exist stay on the board with their comments and history.',
+        description: 'Existing tasks stay.',
         confirmLabel: 'End series',
         onConfirm: () => { series.ended = true; this.closeDialog(); this.setUI({ recOpen: false }); this.touch(); this.pushToast({ title: 'Series ended' }); },
       }),
@@ -2291,7 +2288,7 @@ export default class TaskeniApp extends React.Component {
           if (t) { t.seriesId = null; t.occurrenceDate = null; }
           this.setUI({ recOpen: false });
           this.touch();
-          this.pushToast({ title: 'This task no longer repeats', description: 'The series itself is untouched.' });
+          this.pushToast({ title: 'This task no longer repeats' });
         } }, 'Detach this task') : null,
         this.el('Button', { key: 's', variant: 'primary', onClick: () => this.saveSeries() }, series ? 'Save schedule' : 'Add schedule'),
       ].filter(Boolean),
@@ -2357,7 +2354,7 @@ export default class TaskeniApp extends React.Component {
       const proj = this.projectedOn(b ? b.id : null, iso).map((p) => ({
         title: p.series.template.title + ' · projected', tone: 'gray', time: '', done: false,
         tooltip: 'Projected future occurrence. It becomes a real task when the date comes within ' + T.LOOKAHEAD_DAYS + ' days.',
-        onOpen: () => this.pushToast({ title: 'Projected occurrence', description: 'Not created yet. ' + T.summarizeRule(p.series.rule) + '. It appears as a real task once its date is within ' + T.LOOKAHEAD_DAYS + ' days.' }),
+        onOpen: () => this.pushToast({ title: 'Created ' + T.LOOKAHEAD_DAYS + ' days before it’s due' }),
         onPointerDown: () => {},
       }));
       const evs = real.concat(proj);
@@ -2430,7 +2427,6 @@ export default class TaskeniApp extends React.Component {
     this.setUI({ dtDraft: this.S.demoDate });
     const build = () => ({
       kind: 'setdate', title: 'Set a date', width: 420,
-      description: 'A keyboard-friendly alternative to dragging the card onto the calendar.',
       fields: [{ type: 'text', label: 'Due date', value: this.state.ui.dtDraft || '', placeholder: 'YYYY-MM-DD', onChange: (e) => { this.setUI({ dtDraft: e.target.value }); this.openDialog(build); } }],
       confirmLabel: 'Save date',
       onConfirm: () => {
@@ -2700,7 +2696,7 @@ export default class TaskeniApp extends React.Component {
     this.setUI({ invEmails: '', invRole: 'member' });
     const build = () => ({
       kind: 'invite', title: 'Invite people', width: 480,
-      description: 'Each person gets an email with a link to join.',
+      description: 'Each gets an email invite.',
       fields: [
         { type: 'area', label: 'Email addresses', value: this.state.ui.invEmails || '', placeholder: 'one@company.com\ntwo@company.com', hint: 'One per line.', onChange: (e) => { this.setUI({ invEmails: e.target.value }); this.openDialog(build); } },
         { type: 'select', label: 'Role', value: this.state.ui.invRole || 'member', options: [{ value: 'member', label: 'Member' }, { value: 'admin', label: 'Admin' }], onChange: (v) => { this.setUI({ invRole: v }); this.openDialog(build); } },
@@ -2714,7 +2710,7 @@ export default class TaskeniApp extends React.Component {
         emails.forEach((email) => this.addInvite({ wsId: this.S.currentWorkspaceId, email, role: this.state.ui.invRole || 'member' }));
         this.closeDialog();
         this.touch();
-        this.pushToast({ tone: 'success', title: emails.length + ' invitation' + (emails.length === 1 ? '' : 's') + ' sent', description: 'They show as pending until accepted.' });
+        this.pushToast({ tone: 'success', title: emails.length + ' invitation' + (emails.length === 1 ? '' : 's') + ' sent' });
       },
     });
     this.openDialog(build);
@@ -2750,7 +2746,7 @@ export default class TaskeniApp extends React.Component {
               onSelect: () => this.openDialog({
                 kind: 'confirm', tone: 'danger',
                 title: id === me.id ? 'Leave this workspace?' : 'Remove ' + u.name + '?',
-                description: 'They lose access to every board in ' + ws.name + '. Tasks they were assigned to stay, without them as an assignee.',
+                description: 'They lose access to every board in ' + ws.name + '.',
                 confirmLabel: id === me.id ? 'Leave workspace' : 'Remove member',
                 onConfirm: () => {
                   ws.memberIds = ws.memberIds.filter((x) => x !== id);
@@ -2775,11 +2771,11 @@ export default class TaskeniApp extends React.Component {
         canResend: canAdmin && (i.status === 'expired' || i.status === 'revoked'),
         canRevoke: canAdmin && i.status === 'pending',
         canAccept: canAdmin && i.status === 'pending',
-        onResend: () => { i.status = 'pending'; i.sentAt = Date.now(); i.expiresAt = Date.now() + 7 * 86400e3; i.token = T.randomToken(); T.queueEmail(S, i.email, 'invite', 'You are invited to ' + ws.name + ' on Taskeni', this.inviteLink(i)); this.touch(); this.pushToast({ tone: 'success', title: 'Invitation resent', description: 'Sent again to ' + i.email + '.' }); },
-        onRevoke: () => { i.status = 'revoked'; this.touch(); this.pushToast({ title: 'Invitation revoked', description: i.email + ' can no longer use that link.' }); },
+        onResend: () => { i.status = 'pending'; i.sentAt = Date.now(); i.expiresAt = Date.now() + 7 * 86400e3; i.token = T.randomToken(); T.queueEmail(S, i.email, 'invite', 'You are invited to ' + ws.name + ' on Taskeni', this.inviteLink(i)); this.touch(); this.pushToast({ tone: 'success', title: 'Invitation resent' }); },
+        onRevoke: () => { i.status = 'revoked'; this.touch(); this.pushToast({ title: 'Invitation revoked' }); },
         onAccept: () => {
           const url = this.inviteLink(i);
-          const done = () => this.pushToast({ tone: 'success', title: 'Invite link copied', description: 'Anyone with this link can join as ' + i.email + ' until ' + T.fmtLong(T.toISO(new Date(i.expiresAt))) + '.' });
+          const done = () => this.pushToast({ tone: 'success', title: 'Invite link copied' });
           if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, done); else done();
         },
       })),
@@ -2846,7 +2842,7 @@ export default class TaskeniApp extends React.Component {
       onResetAccount: () => this.setUI({ setName: null, setTitle: null, setEmail: null, setTz: null }),
       startValue: S.prefs.startPage || 'home',
       startOptions: [{ value: 'home', label: 'Home' }, { value: 'my', label: 'My tasks' }, { value: 'boards', label: 'All boards' }, { value: 'inbox', label: 'Inbox' }],
-      onStart: (v) => { S.prefs.startPage = v; this.touch(); this.pushToast({ title: 'Start page set', description: 'Taskeni opens there next time.' }); },
+      onStart: (v) => { S.prefs.startPage = v; this.touch(); this.pushToast({ title: 'Start page set' }); },
       densityValue: S.prefs.density || 'roomy',
       densityOptions: [{ value: 'roomy', label: 'Roomy' }, { value: 'compact', label: 'Compact' }],
       onDensity: (v) => { S.prefs.density = v; this.touch(); },
@@ -2858,10 +2854,10 @@ export default class TaskeniApp extends React.Component {
       wsDirty: wsDirty, wsClean: !wsDirty,
       onResetWs: () => this.setUI({ setWsName: null, setWsIcon: null, setWsTz: null, setWsVis: null }),
       wsStats: [
-        { value: ws.memberIds.length, unit: ws.memberIds.length === 1 ? 'person' : 'people', label: 'Members' },
-        { value: S.invitations.filter((i) => i.wsId === ws.id && i.status === 'pending').length, unit: 'sent', label: 'Pending invitations' },
-        { value: Object.values(S.boards).filter((b) => b.wsId === ws.id && !b.archived).length, unit: 'active', label: 'Boards' },
-        { value: Object.values(S.boards).filter((b) => b.wsId === ws.id && b.visibility === 'private').length, unit: 'private', label: 'Restricted boards' },
+        { value: ws.memberIds.length, label: 'Members' },
+        { value: S.invitations.filter((i) => i.wsId === ws.id && i.status === 'pending').length, label: 'Pending invitations' },
+        { value: Object.values(S.boards).filter((b) => b.wsId === ws.id && !b.archived).length, label: 'Boards' },
+        { value: Object.values(S.boards).filter((b) => b.wsId === ws.id && b.visibility === 'private').length, label: 'Restricted boards' },
       ],
       onOpenMembers: () => this.go('/members'),
       noUnread: unreadN === 0,
@@ -2869,10 +2865,10 @@ export default class TaskeniApp extends React.Component {
       onMarkAll: () => { S.notifications.filter((n) => n.userId === me.id).forEach((n) => { n.read = true; }); this.touch(); this.pushToast({ title: 'All notifications marked read' }); },
       onOpenInbox: () => this.go('/inbox'),
       dataStats: [
-        { value: Object.values(S.boards).length, unit: 'total', label: 'Boards' },
-        { value: Object.values(S.tasks).length, unit: 'total', label: 'Tasks' },
-        { value: Object.values(S.tasks).reduce((n, t) => n + (t.attachments || []).length, 0), unit: 'files', label: 'Attachments' },
-        { value: Object.values(S.series).length, unit: 'active', label: 'Recurring schedules' },
+        { value: Object.values(S.boards).length, label: 'Boards' },
+        { value: Object.values(S.tasks).length, label: 'Tasks' },
+        { value: Object.values(S.tasks).reduce((n, t) => n + (t.attachments || []).length, 0), label: 'Attachments' },
+        { value: Object.values(S.series).length, label: 'Recurring schedules' },
       ],
       onExport: () => this.exportData(),
       onImport: () => this.importData(),
@@ -2963,7 +2959,7 @@ export default class TaskeniApp extends React.Component {
       tfaOnNow: tfaOn,
       onBackupCodes: () => this.showBackupCodes(acctMe, false),
       sessionText: 'Signed in on this device since ' + T.fmtLong(T.toISO(new Date(S.session.startedAt || Date.now()))) + '. Sessions end after 30 days. Signing out everywhere ends every session, including this one.',
-      onSignOutAll: () => this.openDialog({ kind: 'confirm', title: 'Sign out everywhere?', description: 'Every device signed in to your account, including this one, is signed out.', confirmLabel: 'Sign out everywhere', onConfirm: () => this.signOutEverywhere() }),
+      onSignOutAll: () => this.openDialog({ kind: 'confirm', title: 'Sign out everywhere?', description: 'Including this one.', confirmLabel: 'Sign out everywhere', onConfirm: () => this.signOutEverywhere() }),
       onMyData: () => this.downloadMyData(),
       onDeleteAccount: () => this.openDeleteAccount(),
       wsNameValue: ui.setWsName != null ? ui.setWsName : ws.name,
@@ -2997,7 +2993,7 @@ export default class TaskeniApp extends React.Component {
         if (!to) return;
         this.openDialog({
           kind: 'confirm', tone: 'danger', title: 'Transfer ownership to ' + S.users[to].name + '?',
-          description: 'They become the workspace owner and can delete the workspace. You stay on as an admin.',
+          description: 'You stay on as an admin.',
           confirmLabel: 'Transfer ownership',
           onConfirm: () => {
             ws.roles[ws.ownerId] = 'admin';
@@ -3013,7 +3009,7 @@ export default class TaskeniApp extends React.Component {
       deleteDisabled: myRole !== 'owner' || Object.values(S.workspaces).filter((w) => !w.invitedOnly).length < 2,
       onDeleteWs: () => this.openDialog({
         kind: 'confirm', tone: 'danger', title: 'Delete ' + ws.name + '?',
-        description: 'Every board, list, and task in this workspace is removed for everyone. This cannot be undone.',
+        description: 'Everything in it is deleted for everyone, for good.',
         confirmLabel: 'Delete workspace',
         onConfirm: () => {
           const ids = Object.values(S.boards).filter((b) => b.wsId === ws.id).map((b) => b.id);
@@ -3032,15 +3028,15 @@ export default class TaskeniApp extends React.Component {
         },
       }),
       permNote: myRole === 'owner'
-        ? 'You own this workspace. Only you can transfer ownership or delete it.'
+        ? 'Only you can delete this workspace.'
         : myRole === 'admin'
-          ? 'Admins can manage members and workspace settings. Only the owner can transfer ownership or delete the workspace.'
-          : 'Members can create boards and collaborate. Workspace administration is limited to owners and admins.',
+          ? 'Only the owner can delete the workspace.'
+          : 'Owners and admins manage the workspace.',
       prefs: [
-        { key: 'assigned', label: 'Assignments', description: 'Tell me when someone assigns me a task.' },
-        { key: 'mentions', label: 'Mentions', description: 'Tell me when someone types my name in a comment.' },
-        { key: 'comments', label: 'Comments on tasks I follow', description: 'Following happens automatically when you comment or get assigned.' },
-        { key: 'deadlines', label: 'Deadlines', description: 'Tell me on the day a task assigned to me is due.' },
+        { key: 'assigned', label: 'Assignments' },
+        { key: 'mentions', label: 'Mentions' },
+        { key: 'comments', label: 'Comments on tasks I follow', description: 'Tasks you comment on or are assigned.' },
+        { key: 'deadlines', label: 'Deadlines' },
       ].map((p) => ({
         label: p.label, description: p.description, on: prefs[p.key] !== false,
         onChange: (v) => { S.prefs.notify = Object.assign({}, prefs, { [p.key]: checkedOf(v) }); this.touch(); },
@@ -3343,7 +3339,6 @@ export default class TaskeniApp extends React.Component {
         onMobileNav: (id) => {
           if (id === 'more') this.openDialog({
             kind: 'more', title: 'More', width: 380,
-            fields: [{ type: 'note', label: 'Members, reports, settings, and search live here on small screens.' }],
             footerButtons: [
               { label: 'Members', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/members'); } },
               { label: 'Settings', variant: 'secondary', onClick: () => { this.closeDialog(); this.go('/settings/profile'); } },
@@ -3853,7 +3848,7 @@ export default class TaskeniApp extends React.Component {
       const text = 'Taskeni backup codes for ' + (me ? me.email : '') + '\n\n' + list.join('\n') + '\n\nEach code works once.';
       this.openDialog({
         kind: 'backup', title: first ? 'Two-step verification is on' : 'New backup codes', width: 460,
-        description: 'Save these backup codes somewhere safe. Each one works once if you lose access to your authenticator app. You won\'t see them again.' + (first ? '' : ' Your old codes no longer work.'),
+        description: 'Save them somewhere safe; each works once and isn’t shown again.' + (first ? '' : ' Your old codes no longer work.'),
         fields: [{ type: 'note', label: list.join('   ') }],
         confirmLabel: 'Download codes',
         onConfirm: () => { const u = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); const l = document.createElement('a'); l.href = u; l.download = 'taskeni-backup-codes.txt'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); this.closeDialog(); },
@@ -3880,13 +3875,13 @@ export default class TaskeniApp extends React.Component {
     const S = this.S; const me = this.me;
     const blocking = Object.values(S.workspaces).filter((w) => !w.invitedOnly && w.ownerId === me.id && w.memberIds.length > 1);
     if (blocking.length) {
-      this.openDialog({ kind: 'confirm', title: 'Transfer ownership first', description: 'You own ' + blocking.map((w) => w.name).join(', ') + '. Make someone else the owner in Settings → Members, then delete your account.', confirmLabel: 'Open workspace settings', onConfirm: () => { this.closeDialog(); this.go('/settings/general'); } });
+      this.openDialog({ kind: 'confirm', title: 'Transfer ownership first', description: 'Make someone else the owner of ' + blocking.map((w) => w.name).join(', ') + ' first.', confirmLabel: 'Open workspace settings', onConfirm: () => { this.closeDialog(); this.go('/settings/general'); } });
       return;
     }
     this.setUI({ delConfirm: '' });
     const build = () => ({
       kind: 'delacct', tone: 'danger', title: 'Delete your account?', width: 460,
-      description: 'This cannot be undone. Workspaces where you are the only member are deleted with it. Type your email address to confirm.',
+      description: 'Workspaces only you are in go too. Type your email to confirm.',
       fields: [{ type: 'text', label: 'Email address', placeholder: me.email, value: this.state.ui.delConfirm || '', onChange: (e) => { this.setUI({ delConfirm: e.target.value }); this.openDialog(build); } }],
       confirmLabel: 'Delete account',
       onConfirm: () => {
@@ -3908,7 +3903,7 @@ export default class TaskeniApp extends React.Component {
       this.qrFor(otpauthUrl).then((qr) => { qrSrc = qr; if (qr && (this.dialogNow() || {}).kind === 'tfa-setup') this.openDialog(build); });
       const build = () => ({
         kind: 'tfa-setup', title: 'Set up two-step verification', width: 480,
-        description: 'Scan the code with your authenticator app, or add an account, choose to enter a setup key, and paste the key below. Use ' + me.email + ' as the account name and pick time-based.',
+        description: 'Scan with your authenticator app, or enter the setup key.',
         fields: [
           ...(qrSrc ? [{ type: 'qr', src: qrSrc, label: 'QR code for your authenticator app' }] : []),
           { type: 'text', label: 'Setup key', value: secret.match(/.{1,4}/g).join(' '), hint: 'Time-based · 6 digits · 30 seconds', onChange: () => {} },
@@ -3931,7 +3926,7 @@ export default class TaskeniApp extends React.Component {
     this.setUI({ tfaCode: '' });
     const build = () => ({
       kind: 'tfa-off', tone: 'danger', title: 'Turn off two-step verification?', width: 440,
-      description: 'Signing in will only need your password. Enter a current code to confirm.',
+      description: 'Enter a current code to confirm.',
       fields: [{ type: 'text', autoComplete: 'one-time-code', label: 'Code from the app', value: this.state.ui.tfaCode || '', placeholder: '123 456', hint: '', onChange: (e) => { this.setUI({ tfaCode: e.target.value }); this.openDialog(build); } }],
       confirmLabel: 'Turn off',
       onConfirm: () => {
@@ -3950,10 +3945,10 @@ export default class TaskeniApp extends React.Component {
     const F = (key, label, placeholder, hint, extra) => ({ key, label, type: 'text', placeholder, hint: hint || '', value: ui[key] != null ? ui[key] : '', onChange: (e) => this.setUI(Object.assign({ [key]: e.target.value, obError: '' }, extra || {})) });
     const tplId = ui.obTpl || 'blank';
     const V = {
-      1: { title: 'Tell your team who you are', subtitle: 'Your name and title show on cards, comments, and mentions.', fields: [F('obName', 'Full name', 'Alex Morgan'), F('obTitle', 'Job title', 'Product designer', 'Optional.')], next: 'Continue' },
-      2: { title: 'Create your workspace', subtitle: 'A workspace holds your team, boards, and tasks. You can add more later.', fields: [F('obWs', 'Workspace name', 'Acme design team')], next: 'Create workspace' },
-      3: { title: 'Invite your team', subtitle: 'Separate addresses with commas or new lines. They join as members.', fields: [], isInvite: true, canSkip: true, next: 'Send invitations' },
-      4: { title: 'Start your first board', subtitle: 'Pick a starting point. Lists, labels, and the name can all change later.', fields: [F('obBoard', 'Board name', 'Product launch', '', { obBoardEdited: true })], isBoard: true, next: 'Create board and finish' },
+      1: { title: 'Tell your team who you are', subtitle: 'Shown on cards, comments and mentions.', fields: [F('obName', 'Full name', 'Alex Morgan'), F('obTitle', 'Job title', 'Product designer', 'Optional.')], next: 'Continue' },
+      2: { title: 'Create your workspace', subtitle: 'Where your team, boards and tasks live.', fields: [F('obWs', 'Workspace name', 'Acme design team')], next: 'Create workspace' },
+      3: { title: 'Invite your team', subtitle: 'Separate addresses with commas or new lines.', fields: [], isInvite: true, canSkip: true, next: 'Send invitations' },
+      4: { title: 'Start your first board', subtitle: 'Pick a starting point.', fields: [F('obBoard', 'Board name', 'Product launch', '', { obBoardEdited: true })], isBoard: true, next: 'Create board and finish' },
     }[step];
     return Object.assign({ isInvite: false, isBoard: false, canSkip: false }, V, {
       stepLabel: 'Step ' + step + ' of 4',
@@ -4000,7 +3995,7 @@ export default class TaskeniApp extends React.Component {
       const bid = this.buildBoard(name, tpl, '', { icon: tpl.icon });
       delete S.session.onboarding;
       this.touch(); this.go('/b/' + bid);
-      this.pushToast({ tone: 'success', title: 'Welcome to Taskeni', description: name + ' is ready. Add your first task.' });
+      this.pushToast({ tone: 'success', title: 'Welcome to Taskeni' });
     }
   }
   trig(label, lead) {
@@ -4096,7 +4091,7 @@ export default class TaskeniApp extends React.Component {
       const ui = this.state.ui; const fields = b.fields || [];
       return {
         kind: 'fields', title: 'Custom fields', width: 480,
-        description: 'Fields show on every task in ' + b.name + ' and as columns in Table view.',
+        description: 'Shown on every task and as Table columns.',
         fields: [
           { type: 'people', groups: [{ title: 'Fields', count: String(fields.length), isEmpty: !fields.length, empty: 'No custom fields yet.', rows: fields.map((fd) => ({ name: fd.name, src: null, color: 'gray', meta: (types.find((x) => x.value === fd.type) || {}).label + (fd.options && fd.options.length ? ' · ' + fd.options.join(', ') : ''), hasBadge: false, hasAction2: false, hasAction: true, action: 'Remove', actionVariant: 'subtle', onAction: () => { b.fields = fields.filter((x) => x.id !== fd.id); this.touch(); this.openDialog(build); } })) }] },
           { type: 'text', label: 'New field name', placeholder: 'Story points', value: ui.cfName || '', onChange: (e) => { this.setUI({ cfName: e.target.value }); this.openDialog(build); } },
@@ -4131,7 +4126,7 @@ export default class TaskeniApp extends React.Component {
     const b = this.S.boards[t.boardId];
     const tpl = { id: this.T.uid('tt'), name: t.title, title: t.title, description: t.description || '', priority: t.priority || 'none', labelIds: (t.labelIds || []).slice(), estimate: t.estimate || null, custom: Object.assign({}, t.custom || {}), checklists: (t.checklists || []).map((c) => ({ title: c.title, items: (c.items || []).map((i) => i.text || i.title || '') })), subtasks: Object.values(this.S.tasks).filter((x) => x.parentId === t.id && !x.archived).map((x) => x.title) };
     b.templates = (b.templates || []).concat([tpl]); this.touch();
-    this.pushToast({ tone: 'success', title: 'Template saved', description: 'Use it from Board settings → Task templates.' });
+    this.pushToast({ tone: 'success', title: 'Template saved' });
   }
   useTemplate(b, tpl) {
     const T = this.T; const listId = b.listOrder[0]; if (!listId) return;
@@ -4146,7 +4141,7 @@ export default class TaskeniApp extends React.Component {
   openTemplates(b) {
     const build = () => {
       const list = b.templates || [];
-      return { kind: 'templates', title: 'Task templates', width: 480, description: 'Start a task with its description, checklists, subtasks, labels, and fields filled in. Save any task as a template from its menu.',
+      return { kind: 'templates', title: 'Task templates', width: 480, description: 'Save any task as a template from its menu.',
         fields: [{ type: 'people', groups: [{ title: 'Templates', count: String(list.length), isEmpty: !list.length, empty: 'No templates yet. Open a task menu and choose Save as template.', rows: list.map((tp) => ({ name: tp.name, src: null, color: 'gray', meta: [(tp.checklists || []).length ? tp.checklists.length + ' checklists' : '', (tp.subtasks || []).length ? tp.subtasks.length + ' subtasks' : '', tp.estimate ? this.fmtMins(tp.estimate) + ' estimate' : ''].filter(Boolean).join(' · ') || 'Title and description', hasBadge: false, hasAction2: true, action2: 'Remove', onAction2: () => { b.templates = list.filter((x) => x.id !== tp.id); this.touch(); this.openDialog(build); }, hasAction: true, action: 'Use', actionVariant: 'primary', onAction: () => this.useTemplate(b, tp) })) }] }],
         confirmLabel: 'Done', onConfirm: () => this.closeDialog() };
     };
@@ -4253,7 +4248,7 @@ export default class TaskeniApp extends React.Component {
       const rowsOf = (arr, map) => arr.map((x, i) => Object.assign({ border: i ? '1px solid var(--border-subtle)' : 'none' }, map(x)));
       return {
         kind: 'archived', title: 'Archived items', width: 520,
-        description: 'Restore anything archived from ' + b.name + '. Restored tasks go back to their list.',
+        description: 'Restored tasks go back to their list.',
         fields: [{
           type: 'archive',
           sections: [
@@ -4273,7 +4268,7 @@ export default class TaskeniApp extends React.Component {
                 return { title: t.title, meta: 'Returns to ' + (back ? back.name : 'the first list'), onRestore: () => {
                   t.archived = false; delete t.archivedWithList; if (back) t.listId = back.id;
                   t.updatedAt = Date.now(); this.logAct(t, 'restored this task');
-                  this.touch(); this.pushToast({ tone: 'success', title: 'Task restored', description: t.title }); this.openDialog(build);
+                  this.touch(); this.pushToast({ tone: 'success', title: 'Task restored' }); this.openDialog(build);
                 } };
               }) },
           ],
@@ -4339,7 +4334,7 @@ export default class TaskeniApp extends React.Component {
             this.closeDialog();
             this.touch();
             this.go('/boards');
-            this.pushToast({ tone: 'success', title: 'Import complete', description: boards.length + ' boards and ' + made + ' tasks added from ' + file.name + '.' });
+            this.pushToast({ tone: 'success', title: 'Imported ' + boards.length + ' boards, ' + made + ' tasks' });
           },
         });
       };
@@ -4360,7 +4355,6 @@ export default class TaskeniApp extends React.Component {
   openBoardIcon(b) {
     const build = () => ({
       kind: 'boardicon', title: 'Icon and colour', width: 480,
-      description: 'Shows next to ' + b.name + ' in the sidebar, search, and board lists.',
       fields: [this.lookField({ color: this.T.boardColorOf(b).key, icon: b.icon || 'columns-3' },
         (color) => { b.color = color; this.touch(); this.openDialog(build); },
         (name) => { b.icon = name; this.touch(); this.openDialog(build); })],
@@ -4392,7 +4386,7 @@ export default class TaskeniApp extends React.Component {
         this.closeDialog();
         this.touch();
         this.go('/b/' + id);
-        this.pushToast({ tone: 'success', title: 'Board created', description: name });
+        this.pushToast({ tone: 'success', title: 'Board created' });
       },
     });
     this.openDialog(build);
@@ -4430,7 +4424,7 @@ export default class TaskeniApp extends React.Component {
     this.props.api.changePassword({ current: u.pwCur || '', next: u.pwNew }).then(() => {
       this.setUI({ pwCur: '', pwNew: '', pwNew2: '' });
       this.closeDialog();
-      this.pushToast({ tone: 'success', title: 'Password updated', description: 'Other devices were signed out.' });
+      this.pushToast({ tone: 'success', title: 'Password updated' });
     }).catch((err) => this.pushToast({ tone: 'error', title: "Couldn't update your password", description: errorText(err) }));
   }
 
@@ -4458,7 +4452,7 @@ export default class TaskeniApp extends React.Component {
     a.download = name.replace(/[\\/:*?"<>|]+/g, '-') + ' ' + S.demoDate + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    this.pushToast({ tone: 'success', title: 'Exported ' + tasks.length + (tasks.length === 1 ? ' task' : ' tasks'), description: a.download });
+    this.pushToast({ tone: 'success', title: 'Exported ' + tasks.length + (tasks.length === 1 ? ' task' : ' tasks') });
   }
 
   /* Diff the store against what was last synced and send the changes, in order, in chunks the
@@ -4513,7 +4507,7 @@ export default class TaskeniApp extends React.Component {
     const S = this.S;
     const boards = this.T.visibleBoards(S, S.session.userId).filter((b) => !b.archived && b.wsId === S.currentWorkspaceId);
     const board = S.boards[boardId] || S.boards[(this.state.route || {}).boardId] || boards[0];
-    if (!board) { this.pushToast({ title: 'Create a board first', description: 'Imported tasks need a board.' }); return; }
+    if (!board) { this.pushToast({ title: 'Create a board first' }); return; }
     const file = await this.pickFile('.csv,text/csv');
     if (!file) return;
     const text = await file.text();
@@ -4535,7 +4529,7 @@ export default class TaskeniApp extends React.Component {
         this.closeDialog();
         this._undoLabel = 'CSV import';
         this.touch();
-        this.pushToast({ tone: 'success', title: drafts.length + ' tasks imported', description: 'Into ' + board.name, actionLabel: 'Undo', onAction: () => this.undoLast() });
+        this.pushToast({ tone: 'success', title: drafts.length + ' tasks imported', actionLabel: 'Undo', onAction: () => this.undoLast() });
       },
     });
   }
@@ -4570,7 +4564,7 @@ export default class TaskeniApp extends React.Component {
       delete S.session.onboarding;
       this.touch();
       this.go('/b/' + board.id);
-      this.pushToast({ tone: 'success', title: 'Welcome to Taskeni', description: summary });
+      this.pushToast({ tone: 'success', title: 'Welcome to Taskeni' });
       return;
     }
     this.openDialog({
@@ -4582,7 +4576,7 @@ export default class TaskeniApp extends React.Component {
         this.closeDialog();
         this._undoLabel = 'Import ' + board.name;
         this.touch();
-        this.pushToast({ tone: 'success', title: 'Imported ' + board.name, description: summary, actionLabel: 'Open board', onAction: () => this.go('/b/' + board.id) });
+        this.pushToast({ tone: 'success', title: 'Imported ' + board.name, actionLabel: 'Open board', onAction: () => this.go('/b/' + board.id) });
       },
     });
   }
@@ -4700,7 +4694,7 @@ export default class TaskeniApp extends React.Component {
       const res = await this.props.api.requestVerification();
       if (res && res.already) { this.pushToast({ tone: 'success', title: 'Your email is already confirmed' }); return; }
       this.setState({ verifySent: true });
-      this.pushToast({ tone: 'success', title: 'Confirmation link sent', description: 'Check ' + (this.me ? this.me.email : 'your inbox') + '. The link works for 3 days.' });
+      this.pushToast({ tone: 'success', title: 'Confirmation link sent' });
     } catch (err) {
       this.pushToast({ tone: 'error', title: "Couldn't send the link", description: errorText(err) });
     }

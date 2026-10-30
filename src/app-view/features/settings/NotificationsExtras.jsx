@@ -15,8 +15,8 @@ export function EmailSection({ v }) {
   const value = EMAIL_OPTIONS.some((o) => o.value === prefs.email) ? prefs.email : 'daily';
   const set = (next) => setPref(v.ctrl, 'email', next);
   return (
-    <Section title="Email" description="What reaches your inbox when you’re not in Taskeni.">
-      <SettingRow first label="Email me" help="The daily digest arrives at 8:00 in your time zone. Invitations and security emails always come through.">
+    <Section title="Email">
+      <SettingRow first label="Email me" help="Daily digest at 8:00.">
         <DS.Select size="sm" style={FULL} value={value} options={EMAIL_OPTIONS} onChange={set} />
       </SettingRow>
     </Section>
@@ -48,7 +48,7 @@ function BrowserPermission({ v }) {
   }
   const enable = () => act(async () => {
     const ok = await push.enable();
-    if (!ok) v.ctrl.pushToast({ title: 'Notifications not allowed', description: 'The browser didn’t grant permission.' });
+    if (!ok) v.ctrl.pushToast({ title: 'Notifications not allowed' });
   }, 'Couldn’t turn on notifications');
   return (
     <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -62,12 +62,12 @@ export function DesktopSection({ v }) {
   const on = (v.ctrl.S.prefs || {}).push !== false;
   const set = (e) => setPref(v.ctrl, 'push', e.target.checked);
   return (
-    <Section title="Desktop notifications" description="A pop-up on your computer when you’re mentioned, assigned, or something is due, even when Taskeni is in the background.">
-      <SettingRow first label="Send desktop notifications" help="Applies to every browser where you’ve allowed them.">
+    <Section title="Desktop notifications" description="When you’re mentioned, assigned or something is due.">
+      <SettingRow first label="Send desktop notifications" >
         <DS.Switch checked={on} onChange={set} />
       </SettingRow>
       {on ? (
-        <SettingRow label="This browser" help="Each browser asks once for permission.">
+        <SettingRow label="This browser" >
           <BrowserPermission v={v} />
         </SettingRow>
       ) : null}

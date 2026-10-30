@@ -1097,7 +1097,6 @@ function DeepDiveCard({ v }) {
   return (
     <section style={{ ...card, marginBottom: 16 }} aria-label="Productivity deep dive">
       <h2 style={h2}>Productivity deep dive</h2>
-      <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Who is delivering, where work waits, and how clean it ships · open anyone in By person for their scorecard</span>
       <div style={{ display: 'grid', gap: 16, marginTop: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr' }}>
 
         <InsightTile title="Throughput by person" note="Weekly" noteIcon="users">
@@ -1273,7 +1272,6 @@ function SignalsCard({ v }) {
   return (
     <section style={{ ...card, marginBottom: 16 }} aria-label="Team signals">
       <h2 style={h2}>Team signals</h2>
-      <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Early warnings: juggling, waiting on replies, growing scope, and when work lands</span>
       <div style={{ display: 'grid', gap: 16, marginTop: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gridAutoRows: '1fr' }}>
         <InsightTile title="Work in progress" note={sg.juggling.length ? sg.juggling.length + ' juggling 6+' : 'No one juggling'} noteTone={sg.juggling.length ? 'warning' : 'success'} noteIcon={sg.juggling.length ? 'triangle-alert' : 'circle-check'}>
           <Headline value={sg.wip.length ? Math.round(median(sg.wip.map((x) => x.tasks.length)) * 10) / 10 : 0} caption="tasks in progress per person (median), most first" />

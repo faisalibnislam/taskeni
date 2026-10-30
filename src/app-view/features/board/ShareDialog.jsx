@@ -46,7 +46,7 @@ export function ShareDialog({ app, boardId, onClose }) {
       remember(r.id, r.token);
       setTokens(remembered());
       setFresh(shareUrl(r.token));
-      app.pushToast({ tone: 'success', title: 'Link created', description: 'Copy it and send it to your client.' });
+      app.pushToast({ tone: 'success', title: 'Link created' });
     } catch (err) {
       app.pushToast({ tone: 'error', title: "Couldn't create the link", description: errorText(err) });
     } finally {
@@ -56,7 +56,7 @@ export function ShareDialog({ app, boardId, onClose }) {
   const stop = async (id) => {
     try {
       await revoke({ id });
-      app.pushToast({ title: 'Link revoked', description: 'It stopped working right away.' });
+      app.pushToast({ title: 'Link revoked' });
     } catch (err) {
       app.pushToast({ tone: 'error', title: "Couldn't revoke the link", description: errorText(err) });
     }
@@ -64,7 +64,7 @@ export function ShareDialog({ app, boardId, onClose }) {
   const copy = (token) => { navigator.clipboard?.writeText(shareUrl(token)); app.pushToast({ title: 'Link copied' }); };
 
   return (
-    <DS.Dialog open title={'Share with clients · ' + board.name} description="A read-only view of this board that needs no sign-in: lists, task titles, due dates, labels, and checklist progress. Never comments, files, time logs, or descriptions. Hidden from search engines." width={580} onClose={onClose}>
+    <DS.Dialog open title={'Share with clients · ' + board.name} description="Read-only, no sign-in. Never shows comments, files or descriptions." width={580} onClose={onClose}>
       {info === undefined ? <DS.Spinner size={18} /> : !info.allowed ? (
         <Note>Client share links are part of the Pro and Business plans. This workspace is on {info.planName}. Guests are another way to let a client follow along: invite them from Board members.</Note>
       ) : (

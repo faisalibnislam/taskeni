@@ -73,7 +73,7 @@ function taskMenu(app, id, ctx) {
     { separator: true },
     { label: 'Archive' + n, icon: 'folder', onSelect: () => ops.archive(app, ids) },
     many
-      ? { label: 'Move' + n + ' to Trash', icon: 'trash', tone: 'danger', onSelect: () => app.openDialog({ kind: 'confirm', tone: 'danger', title: 'Move ' + ids.length + ' tasks to Trash?', description: 'Everyone on these boards loses them. You can restore them, with their comments and files, for 30 days.', confirmLabel: 'Move to Trash', onConfirm: () => { app.closeDialog(); ops.trash(app, ids); ctx.clearSelection(); } }) }
+      ? { label: 'Move' + n + ' to Trash', icon: 'trash', tone: 'danger', onSelect: () => app.openDialog({ kind: 'confirm', tone: 'danger', title: 'Move ' + ids.length + ' tasks to Trash?', description: 'You can restore them for 30 days.', confirmLabel: 'Move to Trash', onConfirm: () => { app.closeDialog(); ops.trash(app, ids); ctx.clearSelection(); } }) }
       : { label: 'Delete', icon: 'trash', tone: 'danger', onSelect: () => app.confirmDeleteTask(t) },
   ].filter(Boolean);
 }

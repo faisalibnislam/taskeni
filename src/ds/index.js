@@ -42,6 +42,7 @@ import { Drawer } from './overlays/Drawer.jsx';
 import { Popover } from './overlays/Popover.jsx';
 import { Toast, ToastStack } from './overlays/Toast.jsx';
 import { Tooltip } from './overlays/Tooltip.jsx';
+import { InfoTip } from './overlays/InfoTip.jsx';
 import { initialsFrom, Avatar } from './people/Avatar.jsx';
 import { AvatarGroup } from './people/AvatarGroup.jsx';
 import { MemberPicker } from './people/MemberPicker.jsx';
@@ -113,6 +114,7 @@ export {
   Toast,
   ToastStack,
   Tooltip,
+  InfoTip,
   initialsFrom,
   Avatar,
   AvatarGroup,
@@ -188,6 +190,7 @@ export const DS = {
   Toast,
   ToastStack,
   Tooltip,
+  InfoTip,
   initialsFrom,
   Avatar,
   AvatarGroup,

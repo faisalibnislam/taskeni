@@ -127,11 +127,11 @@ function mine(app) {
   return app._mine;
 }
 
-function Head({ title, note, children }) {
+function Head({ title, note, info, children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
       <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-        <h2 style={h2}>{title}</h2>
+        <h2 style={{ ...h2, display: 'flex', alignItems: 'center', gap: 6 }}>{title}{info ? <DS.InfoTip content={info} /> : null}</h2>
         {note ? <p style={{ ...meta, margin: '4px 0 0' }}>{note}</p> : null}
       </div>
       {children}
@@ -165,7 +165,7 @@ function WeekAhead({ app, d }) {
   const total = d.week.reduce((n, x) => n + x.tasks.length, 0);
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <Head title="My week ahead" note={total ? plural(total, 'task is', 'tasks are') + ' due in the next 7 days.' : 'Nothing of yours is due in the next 7 days.'}>
+      <Head title="My week ahead" note="Next 7 days">
         {d.overdue.length ? <DS.Button size="sm" variant="subtle" iconLeft="triangle-alert" onClick={() => setOpen({ title: 'Your overdue tasks', tasks: d.overdue })} style={{ color: 'var(--text-danger)' }}>{d.overdue.length} overdue</DS.Button> : null}
       </Head>
       <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, alignItems: 'end', flex: '1 1 auto', minHeight: 180 }}>
@@ -195,7 +195,7 @@ function WaitingOnMe({ app, d }) {
   const names = (ts) => [...new Set(ts.flatMap((t) => t.assigneeIds || []))].map((id) => S.users[id]).filter(Boolean);
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <Head title="Waiting on me" note="Work others can’t start until yours is done, and tasks you asked for that wait for your sign-off.">
+      <Head title="Waiting on me" info="Work others can’t start until yours is done, and tasks waiting for your sign-off.">
         <DS.SegmentedControl size="sm" value={tab} onChange={setTab} options={[{ value: 'blocking', label: 'Holding up ' + d.blocking.length }, { value: 'review', label: 'To sign off ' + d.review.length }]} />
       </Head>
       <div className="tkscroll" data-cut-lines="" style={scroller}>
@@ -227,10 +227,10 @@ function DoneLately({ app, d }) {
   const S = app.S, T = app.T;
   const n = d.doneWeek.length;
   const max = Math.max(1, ...d.weeks.map((w) => w.n));
-  const vs = d.usual === undefined ? '' : n > d.usual ? 'More than your usual ' + d.usual + '.' : n < d.usual ? 'Fewer than your usual ' + d.usual + '.' : 'About your usual week.';
+  const vs = d.usual === undefined ? '' : n > d.usual ? 'above usual (' + d.usual + ')' : n < d.usual ? 'below usual (' + d.usual + ')' : 'about usual';
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <Head title="Done lately" note={'Finished in the last 7 days. ' + vs + ' “Usual” is your middle week of the 7 before.'} />
+      <Head title="Done lately" note={'Last 7 days' + (vs ? ' · ' + vs : '')} info="“Usual” is your middle week of the 7 before." />
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 18, marginBottom: 14 }}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ font: '300 44px/1 var(--font-core)', letterSpacing: '-.04em', fontVariantNumeric: 'tabular-nums' }}>{n}</span>
@@ -265,7 +265,7 @@ function TrackRecord({ app }) {
   );
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <Head title="My track record" note={'Your tasks due in the last ' + period + ': how many you finished on time, and what is overdue now. Only you see this here.'}>
+      <Head title="My track record" note={'Last ' + period + ' · only you'} info="Your tasks due in this period: how many were finished on time, and what is overdue now.">
         <DS.SegmentedControl size="sm" value={String(days)} onChange={(x) => setDays(Number(x))} options={PERIODS.map((p) => ({ value: String(p.days), label: p.label }))} />
       </Head>
       {!r ? <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '20px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}><DS.Spinner size={16} /> Working out your record…</div> : (
@@ -299,7 +299,7 @@ function MyTime({ app, d }) {
   const ratio = tm.est ? tm.logged / tm.est : 0;
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <Head title="My time this week" note={tm.total ? fmtMin(tm.total) + ' logged since Monday.' : 'No time logged since Monday.'} />
+      <Head title="My time this week" note={tm.total ? fmtMin(tm.total) + ' since Monday' : 'None since Monday'} />
       <div role="img" aria-label={'Time logged each day this week: ' + tm.days.map((x) => fmtMin(x.min)).join(', ')} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, alignItems: 'end', height: 120, marginBottom: 12 }}>
         {tm.days.map((x) => (
           <span key={x.iso} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 5, height: '100%' }}>
@@ -333,7 +333,7 @@ function MyTime({ app, d }) {
 function MyBoards({ app, d }) {
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <Head title="My boards" note={'The ' + plural(d.myBoards.length, 'board', 'boards') + ' you’re on or have open work on, with how each is doing.'} />
+      <Head title="My boards" />
       <div className="tkscroll" data-cut-lines="" style={scroller}>
         {d.myBoards.map((h) => {
           const look = HEALTH[h.status];
@@ -364,7 +364,7 @@ function Following({ app, d }) {
   const [n, setN] = useState(12);
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <Head title="Following" note="Changes in the last 14 days on tasks you follow but aren’t assigned to." />
+      <Head title="Following" note="Last 14 days" info="Tasks you follow but aren’t assigned to." />
       <div className="tkscroll" data-cut-lines="" style={scroller}>
         {d.follow.slice(0, n).map((x) => {
           const who = S.users[x.who];

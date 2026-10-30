@@ -33,7 +33,7 @@ function useCheckoutReturn(v, wsId, refresh) {
     (async () => {
       const r = await run(v, () => refresh({ wsId, checkoutId }), { fail: 'Couldn’t read the checkout' });
       if (!live) return;
-      if (r && r.credited) v.ctrl.pushToast({ tone: 'success', title: `${r.credited.toLocaleString()} Keni AI credits added`, description: 'They’re used after the plan’s monthly allowance.' });
+      if (r && r.credited) v.ctrl.pushToast({ tone: 'success', title: `${r.credited.toLocaleString()} Keni AI credits added` });
       const url = new URL(window.location.href);
       url.searchParams.delete('checkout');
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
@@ -108,7 +108,7 @@ function CurrentPlan({ v, status, readOnly }) {
   return (
     <Section
       title="Plan & billing"
-      description={readOnly ? undefined : 'Plans are billed per member. Guests are always free.'}
+      description={readOnly ? undefined : 'Per member. Guests are free.'}
       actions={!readOnly && status.canManage && status.hasCustomer ? <DS.Button variant="secondary" size="sm" iconLeft="arrow-up-right" loading={busy === 'portal'} onClick={openPortal}>Billing details</DS.Button> : null}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -233,7 +233,7 @@ function Credits({ v, status }) {
     else setBusy(null);
   };
   return (
-    <Section title="Keni AI credits" description="Top-up credits are used after the plan’s monthly allowance runs out, and they don’t expire.">
+    <Section title="Keni AI credits" description="Used after the monthly allowance. They don’t expire.">
       <Meta>{status.topupCredits > 0 ? `${Math.round(status.topupCredits).toLocaleString()} top-up credits left.` : 'No top-up credits right now.'}</Meta>
       {status.canManage ? (
         <Actions style={{ marginTop: '12px' }}>

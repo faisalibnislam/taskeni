@@ -40,7 +40,7 @@ export function CalendarFeedSection({ v }) {
   };
   const regenerate = () => ask({
     title: 'Get a new calendar link?',
-    description: 'The old link stops working. Calendars subscribed to it stop updating until you subscribe with the new one.',
+    description: 'Calendars using the old link stop updating.',
     confirmLabel: 'New link',
     onConfirm: makeLink,
   });

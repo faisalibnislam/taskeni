@@ -28,7 +28,7 @@ function finish(app, label, ids, description) {
   app.markUndo(label);
   app.touch();
   app.pushToast({
-    tone: 'success', title: label, description: description || (ids.length > 1 ? ids.length + ' tasks' : undefined),
+    tone: 'success', title: label,
     actionLabel: 'Undo', onAction: () => app.undoLast(),
   });
 }
@@ -200,7 +200,7 @@ export function copyForAI(app, id) {
   const t = S.tasks[id];
   if (!t) return;
   const md = taskBrief(store, id, { url: location.origin + '/b/' + t.boardId + '/t/' + t.id });
-  const done = () => app.pushToast({ tone: 'success', title: 'Brief copied', description: 'A Markdown brief of ' + t.key + ' is on your clipboard, ready for a coding agent.' });
+  const done = () => app.pushToast({ tone: 'success', title: 'Brief copied' });
   if (navigator.clipboard) navigator.clipboard.writeText(md).then(done, () => app.pushToast({ tone: 'error', title: "Couldn't copy", description: 'Your browser blocked clipboard access.' }));
 }
 

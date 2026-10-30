@@ -33,7 +33,7 @@ export function McpSection({ v, site }) {
     <Section
       title="Agents (MCP)"
       icon={<BrandIcon kind="agents" />}
-      description="Let Claude, ChatGPT, Cursor, or Claude Code read and update your tasks. Agents act as you, see only what you can see, and can’t delete anything."
+      description="Let AI agents read and update your tasks, as you."
       actions={<DS.Button variant="secondary" size="sm" iconLeft="plus" onClick={() => setCreating(true)}>Create agent API key</DS.Button>}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -72,7 +72,7 @@ function Connections({ v }) {
   if (!rows.length) return <Meta>No agents connected yet.</Meta>;
   const disconnect = (c) => ask({
     title: 'Disconnect ' + (c.name || 'this agent') + '?',
-    description: 'It loses access to Taskeni right away. You can connect it again later.',
+    description: 'It loses access right away.',
     confirmLabel: 'Disconnect',
     onConfirm: () => run(v, () => revoke({ id: c.id }), { ok: 'Agent disconnected', fail: 'Couldn’t disconnect the agent' }),
   });

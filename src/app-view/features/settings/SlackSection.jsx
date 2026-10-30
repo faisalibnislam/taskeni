@@ -57,7 +57,7 @@ export function SlackSection({ v, wsId, canManage, status }) {
 
   const confirmDisconnect = () => ask({
     title: 'Disconnect Slack?',
-    description: 'Taskeni stops posting to #' + (slack.channelName || 'the channel').replace(/^#/, '') + ', link previews stop, and the message shortcut stops working.',
+    description: 'Taskeni stops posting to #' + (slack.channelName || 'the channel').replace(/^#/, '') + '.',
     confirmLabel: 'Disconnect',
     onConfirm: () => run(v, () => disconnect({ wsId }), { ok: 'Slack disconnected', fail: 'Couldn’t disconnect Slack' }),
   });

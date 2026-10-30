@@ -29,7 +29,7 @@ export function RestSection({ v, site }) {
   return (
     <Section icon={<BrandIcon kind="rest" />}
       title="REST API"
-      description="Personal tokens for scripts and other tools. A token works in one workspace, acts as you, and follows the same permissions as the app."
+      description="Personal tokens that act as you."
       actions={<DS.Button variant="secondary" size="sm" iconLeft="plus" onClick={() => setCreating(true)}>Create token</DS.Button>}
     >
       <Tokens v={v} />
@@ -62,7 +62,7 @@ function Tokens({ v }) {
   if (!rows.length) return <Meta>No tokens yet.</Meta>;
   const confirmRevoke = (t) => ask({
     title: 'Revoke ' + t.name + '?',
-    description: 'Anything using this token stops working right away. This can’t be undone.',
+    description: 'Anything using it stops working right away.',
     confirmLabel: 'Revoke token',
     onConfirm: () => run(v, () => revoke({ id: t.id }), { ok: 'Token revoked', fail: 'Couldn’t revoke the token' }),
   });

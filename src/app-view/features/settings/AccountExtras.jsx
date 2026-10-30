@@ -17,8 +17,8 @@ export function AccountExtras({ v }) {
     if (typeof window !== 'undefined') window.taskeniTheme?.apply(next);
   };
   return (
-    <Section title="Appearance" description="Applies on every device you sign in on.">
-      <SettingRow first label="Theme" help="Light, dark, or System to follow your device’s setting.">
+    <Section title="Appearance">
+      <SettingRow first label="Theme">
         <DS.Select size="sm" style={FULL} value={value} options={THEMES} onChange={set} />
       </SettingRow>
     </Section>

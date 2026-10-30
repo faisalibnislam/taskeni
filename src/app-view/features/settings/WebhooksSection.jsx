@@ -160,7 +160,7 @@ function AddWebhookDialog({ v, wsId, open, events, onClose }) {
       open={open}
       width={520}
       title="Add webhook"
-      description="Taskeni sends a POST request to this URL for each event you pick."
+      description="Gets a POST for each event you pick."
       onClose={close}
       footer={(
         <>

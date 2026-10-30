@@ -95,7 +95,7 @@ function ChartCard({ title, description, summary, onCsv, empty, children }) {
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <h2 style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', margin: 0 }}>{title}</h2>
-          <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0', textWrap: 'pretty' }}>{description}</p>
+          {description ? <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0', textWrap: 'pretty' }}>{description}</p> : null}
         </div>
         <DS.Button size="sm" variant="secondary" iconLeft="download" onClick={onCsv}>Download CSV</DS.Button>
       </div>
@@ -153,7 +153,6 @@ export function Reports({ v }) {
     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
       <div style={{ flex: '1 1 260px', minWidth: 0 }}>
         <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Reports</h1>
-        <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0' }}>How work is flowing on the boards you can see: how long tasks take, how many get done, and whether overdue work is piling up.</p>
       </div>
     </div>
   );
@@ -196,7 +195,7 @@ export function Reports({ v }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: 16 }}>
         <ChartCard
           title="Cycle time"
-          description="Days from when work started (the task left its board's first list, or its start date) to done, for tasks completed each week."
+          description="Start to done, median days"
           onCsv={() => download(csvName('Cycle time'), reportCsvRows(data, 'cycle'))}
           summary={lastCycle ? <><Stat label="Median, latest week with completions" value={lastCycle.median + ' days'} /><Stat label="85th percentile" value={lastCycle.p85 + ' days'} /></> : null}
           empty={completed ? null : 'No tasks were completed in this period.'}
@@ -209,7 +208,6 @@ export function Reports({ v }) {
         </ChartCard>
         <ChartCard
           title="Throughput"
-          description="Tasks completed each week."
           onCsv={() => download(csvName('Throughput'), reportCsvRows(data, 'throughput'))}
           summary={<><Stat label="Completed in this period" value={completed} /><Stat label="Weekly average" value={Math.round((completed / data.weeks.length) * 10) / 10} /></>}
           empty={completed ? null : 'No tasks were completed in this period.'}
@@ -219,7 +217,6 @@ export function Reports({ v }) {
         </ChartCard>
         <ChartCard
           title="Overdue trend"
-          description="Open tasks that were overdue at the end of each week."
           onCsv={() => download(csvName('Overdue trend'), reportCsvRows(data, 'overdue'))}
           summary={<><Stat label="Overdue now" value={data.overdue[data.overdue.length - 1]} /><Stat label={'At the start of the period'} value={data.overdue[0]} /></>}
           empty={data.overdue.some((n) => n) ? null : 'Nothing was overdue at the end of any week.'}

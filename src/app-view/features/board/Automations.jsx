@@ -77,7 +77,7 @@ function Editor({ app, board, initial, onDone }) {
     setBusy(true);
     try {
       await save({ id: rule.id, boardId: board.id, name: rule.name || 'Untitled rule', enabled: rule.enabled !== false, trigger: rule.trigger, actions: rule.actions });
-      app.pushToast({ tone: 'success', title: 'Rule saved', description: rule.name });
+      app.pushToast({ tone: 'success', title: 'Rule saved' });
       onDone();
     } catch (err) {
       app.pushToast({ tone: 'error', title: "Couldn't save the rule", description: errorText(err) });

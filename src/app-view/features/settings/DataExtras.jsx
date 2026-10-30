@@ -10,7 +10,7 @@ const has = (v, name) => typeof v.ctrl[name] === 'function';
 export function ImportSection({ v }) {
   return (
     <>
-      <Section title="Import from Trello" description="Bring a Trello board over with its lists, cards, checklists, labels, and due dates.">
+      <Section title="Import from Trello">
         <Steps items={[
           'In Trello, open the board menu → Print, export and share → Export as JSON.',
           'Choose the downloaded file here.',
@@ -21,7 +21,7 @@ export function ImportSection({ v }) {
           {has(v, 'importTrello') ? null : <Meta>Not available yet.</Meta>}
         </Actions>
       </Section>
-      <Section title="Spreadsheets" description="Import tasks from a CSV file, or export this workspace’s tasks to open in Excel, Numbers, or Google Sheets.">
+      <Section title="Spreadsheets" description="CSV import and export.">
         <Actions>
           <DS.Button variant="secondary" size="sm" iconLeft="upload" disabled={!has(v, 'importCsv')} onClick={() => v.ctrl.importCsv()}>Import CSV</DS.Button>
           <DS.Button variant="secondary" size="sm" iconLeft="download" disabled={!has(v, 'exportCsv')} onClick={() => v.ctrl.exportCsv()}>Export CSV</DS.Button>
@@ -43,7 +43,7 @@ export function TrashSection({ v }) {
 
   const confirmPurge = (t) => ask({
     title: 'Delete ' + t.key + ' forever?',
-    description: 'The task, its comments, activity' + (t.files ? ', and ' + t.files + (t.files === 1 ? ' file' : ' files') : '') + ' are removed for good. This can’t be undone.',
+    description: 'Deleted for good, with its comments and files.',
     confirmLabel: 'Delete forever',
     onConfirm: () => run(v, () => purge({ taskId: t.id }), { ok: t.key + ' deleted forever', fail: 'Couldn’t delete it' }),
   });
@@ -74,7 +74,7 @@ export function TrashSection({ v }) {
   }
 
   return (
-    <Section title="Trash" description="Deleted tasks from boards you can see. Each one is deleted for good 30 days after it was removed.">
+    <Section title="Trash" description="Deleted for good after 30 days.">
       {body}
       {confirmDialog}
     </Section>

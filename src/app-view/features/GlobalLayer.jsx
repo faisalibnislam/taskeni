@@ -32,7 +32,7 @@ function ShortcutSheet({ onClose }) {
     g.items.push(s);
   }
   return (
-    <DS.Dialog open title="Keyboard shortcuts" description="Shortcuts work on Board, List, Table, and My tasks, and never while you're typing in a field." width={720} onClose={onClose}>
+    <DS.Dialog open title="Keyboard shortcuts" description="Not active while you type." width={720} onClose={onClose}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px 28px' }}>
         {groups.map((g) => (
           <div key={g.title}>

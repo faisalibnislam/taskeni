@@ -97,7 +97,7 @@ export function QuickAdd({ app, opts, onClose }) {
     for (const uid of result.assigneeIds) if (uid !== me) app.notify(uid, 'assigned', S.tasks[id], 'assigned you to');
     app.touch();
     onClose();
-    app.pushToast({ tone: 'success', title: 'Task created', description: S.tasks[id].key + ' in ' + list.name, actionLabel: 'Open', onAction: () => app.openTask(S.tasks[id]) });
+    app.pushToast({ tone: 'success', title: 'Task created', actionLabel: 'Open', onAction: () => app.openTask(S.tasks[id]) });
     const rule = ruleFrom(result.repeat, result.dueDate || S.demoDate, result.dueTime);
     if (rule) setTimeout(() => app.setUI({ recOpen: true, recTaskId: id, recRule: rule }), 60);
   };
@@ -111,7 +111,7 @@ export function QuickAdd({ app, opts, onClose }) {
     setBusy(true);
     try {
       const res = await keniRun(() => app.props.api.convex.action(api.ai.parseNotes, { wsId, boardId: board.id, text }));
-      if (!res.tasks.length) { app.pushToast({ title: 'No action items found', description: 'Try one task per line instead.' }); return; }
+      if (!res.tasks.length) { app.pushToast({ title: 'No action items found' }); return; }
       setDrafts(res.tasks.map((t) => ({ on: true, title: t.title, assigneeIds: t.assigneeId ? [t.assigneeId] : [], labelIds: t.labelIds, priority: t.priority, dueDate: t.dueDate, dueTime: null })));
     } catch (err) {
       app.pushToast({ tone: 'error', title: "Couldn't read the notes", description: errorText(err) });
@@ -130,7 +130,7 @@ export function QuickAdd({ app, opts, onClose }) {
     app.markUndo('Created ' + chosen.length + ' tasks');
     app.touch();
     onClose();
-    app.pushToast({ tone: 'success', title: chosen.length + ' tasks created', description: 'In ' + board.name + ' → ' + list.name, actionLabel: 'Undo', onAction: () => app.undoLast() });
+    app.pushToast({ tone: 'success', title: chosen.length + ' tasks created', actionLabel: 'Undo', onAction: () => app.undoLast() });
   };
 
   const who = (ids) => ids.map((id) => S.users[id] && S.users[id].name.split(' ')[0]).filter(Boolean).join(', ');

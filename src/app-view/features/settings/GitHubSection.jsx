@@ -65,13 +65,13 @@ export function GitHubSection({ v, wsId, canManage, status }) {
 
   const reconnect = () => ask({
     title: 'Create a new webhook secret?',
-    description: 'The current secret stops working right away. Paste the new one into GitHub’s webhook settings.',
+    description: 'Paste the new one into GitHub.',
     confirmLabel: 'New secret',
     onConfirm: doConnect,
   });
   const confirmDisconnect = () => ask({
     title: 'Disconnect GitHub?',
-    description: 'New pull requests stop linking to tasks. Links already on tasks stay. Remove the webhook in GitHub too.',
+    description: 'Remove the webhook in GitHub too.',
     confirmLabel: 'Disconnect',
     onConfirm: () => run(v, () => disconnect({ wsId }), { ok: 'GitHub disconnected', fail: 'Couldn’t disconnect GitHub' }),
   });
@@ -93,7 +93,7 @@ export function GitHubSection({ v, wsId, canManage, status }) {
       <div style={{ padding: '12px 0', borderTop: '1px solid var(--border-subtle)' }}>
         <DS.Switch
           label="Mark tasks done when a linked PR merges"
-          description="Moves the task to the board’s completion list, acting as the person who connected GitHub."
+          description="Moves the task to the completion list."
           checked={gh.autoComplete}
           disabled={!canManage}
           onChange={(e) => run(v, () => configure({ wsId, autoComplete: e.target.checked }), { fail: 'Couldn’t save' })}

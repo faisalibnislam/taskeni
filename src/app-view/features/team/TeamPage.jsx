@@ -84,11 +84,11 @@ function Empty({ children }) {
   return <p style={{ margin: 0, padding: '14px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{children}</p>;
 }
 
-function CardHead({ title, note, children }) {
+function CardHead({ title, note, info, children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
       <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-        <h2 style={h2}>{title}</h2>
+        <h2 style={{ ...h2, display: 'flex', alignItems: 'center', gap: 6 }}>{title}{info ? <DS.InfoTip content={info} /> : null}</h2>
         {note ? <p style={{ ...meta, margin: '4px 0 0' }}>{note}</p> : null}
       </div>
       {children}
@@ -151,7 +151,7 @@ function Ranking({ app, rank, watch }) {
   };
   return (
     <section style={{ ...card, marginBottom: 16 }}>
-      <CardHead title="People" note={'Judged on each person’s own tasks due in the last ' + period + ': how many were finished on time, and what is overdue now. Tasks with no due date don’t count.'}>
+      <CardHead title="People" note={'Tasks due in the last ' + period} info="Each person’s own tasks: how many were finished on time, and what is overdue now. Tasks with no due date don’t count.">
         {records.length > 8 ? <div style={{ width: 240, maxWidth: '100%' }}><DS.SearchField value={q} placeholder={'Search ' + records.length + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} /></div> : null}
       </CardHead>
       {rank.data === undefined ? (
@@ -200,7 +200,7 @@ function Watchlist({ app, rank, watch }) {
   const chip = { display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, padding: '10px 8px 10px 12px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: 'pointer', border: 'none', textAlign: 'left', color: 'var(--text-primary)' };
   return (
     <section style={{ ...card, marginBottom: 16 }}>
-      <CardHead title="Watchlist" note="People and boards you pinned. Only you see this list." />
+      <CardHead title="Watchlist" note="Only you see this." />
       <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))' }}>
         {watch.people.map((id) => S.users[id]).filter(Boolean).map((u) => {
           const r = rec.get(u.id);
@@ -310,7 +310,7 @@ function Standup({ app }) {
   const col = { flex: '1 1 0', minWidth: 0 };
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <CardHead title="Standup" note={sinceLabel + ' done, due today, and what’s in the way, for each person.'}>
+      <CardHead title="Standup" info={sinceLabel + ' done, due today, and what’s in the way, for each person.'}>
         <DS.Button size="sm" variant="subtle" onClick={() => setAll((x) => !x)}>{all ? 'Only people with news' : 'Everyone'}</DS.Button>
       </CardHead>
       <DS.SearchField value={q} placeholder={'Search ' + rows.length + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none', marginBottom: 10 }} />
@@ -350,7 +350,7 @@ function Deadlines({ app }) {
   const total = days.reduce((n, d) => n + d.tasks.length, 0);
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <CardHead title="Deadlines" note={total + ' open ' + (total === 1 ? 'task is' : 'tasks are') + ' due in the next 2 weeks.'}>
+      <CardHead title="Deadlines" note="Next 2 weeks">
         {overdue.length ? <DS.Button size="sm" variant="subtle" iconLeft="triangle-alert" onClick={() => setOpen({ title: 'Overdue', tasks: overdue })} style={{ color: 'var(--text-danger)' }}>{overdue.length} overdue</DS.Button> : null}
       </CardHead>
       <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(14, minmax(0, 1fr))', gap: 4, alignItems: 'end', flex: '1 1 auto', minHeight: 220 }}>
@@ -397,7 +397,7 @@ function Stuck({ app }) {
   const ago = (ms) => T.relTime(ms, app.nowMs());
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <CardHead title="Blocked and in review" note="Work waiting on other work, or on someone’s sign-off. Nudge sends the assignee a notification.">
+      <CardHead title="Blocked and in review" info="Work waiting on other work or on a sign-off. Nudge notifies the assignee.">
         <DS.SegmentedControl size="sm" value={tab} onChange={setTab} options={[{ value: 'blocked', label: 'Blocked ' + blocked.length }, { value: 'review', label: 'In review ' + review.length }]} />
       </CardHead>
       <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
@@ -421,7 +421,7 @@ function Missing({ app }) {
   const list = tab === 'unassigned' ? unassigned : noDue;
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
-      <CardHead title="Missing details" note="Open tasks nobody owns, or with no due date. Fix them here; the assignee is notified.">
+      <CardHead title="Missing details" note="No owner or no due date">
         <DS.SegmentedControl size="sm" value={tab} onChange={(x) => { setTab(x); setN(20); }} options={[{ value: 'unassigned', label: 'No one ' + unassigned.length }, { value: 'nodue', label: 'No date ' + noDue.length }]} />
       </CardHead>
       <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
@@ -459,7 +459,7 @@ function Grid({ app }) {
   const cellW = 46;
   return (
     <section style={{ ...card, marginBottom: 16 }}>
-      <CardHead title="People × boards" note="Open tasks for each person on each board. Red corners have overdue work; any cell opens its tasks.">
+      <CardHead title="People × boards" note="Open tasks" info="Red corners have overdue work.">
         <div style={{ width: 240, maxWidth: '100%' }}><DS.SearchField value={q} placeholder={'Search ' + rows.length + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} /></div>
       </CardHead>
       {!boards.length ? <Empty>No open work on these boards.</Empty> : (
@@ -549,7 +549,7 @@ function BoardsTable({ app, watch }) {
   ];
   return (
     <section style={{ ...card, marginBottom: 16 }}>
-      <CardHead title="All boards" note={rows.length + ' boards. Health follows the same rules as Every board at a glance.'} />
+      <CardHead title="All boards" />
       <div className="tkscroll" style={{ overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
         <DS.DataTable columns={columns} rows={rows.map((r) => ({ ...r, id: r.b.id }))} sort={sort}
           onSort={(key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc' }))}
@@ -571,7 +571,7 @@ function TimeVsEstimate({ app, rank }) {
   const period = (PERIODS.find((p) => p.days === rank.days) || PERIODS[0]).label;
   return (
     <section style={{ ...card, marginBottom: 16 }}>
-      <CardHead title="Logged time vs estimate" note={'Tasks finished in the last ' + period + ' that had an estimate and logged time. The line marks the estimate.'} />
+      <CardHead title="Logged time vs estimate" note={'Finished in the last ' + period} info="Tasks with an estimate and logged time. The line marks the estimate." />
       {!rows.length ? <Empty>{rank.data === undefined ? 'Loading…' : 'No finished tasks with both an estimate and logged time in this period.'}</Empty> : (
         <div className="tkscroll" data-cut-lines="" style={{ display: 'grid', gap: '6px 24px', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))', maxHeight: 360, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
           {rows.map((r) => {
@@ -605,7 +605,7 @@ function MemberView({ app, rank }) {
   const r = rank.data && rank.data.records.find((x) => x.userId === me.id);
   return (
     <section style={{ ...card, maxWidth: 560 }}>
-      <CardHead title="Your track record" note="The Team page is for workspace owners and admins. Here is how your own work looks over the last 30 days." />
+      <CardHead title="Your track record" note="Last 30 days" />
       {r ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <DS.Avatar name={me.name} src={me.avatar || null} color={me.color} size="lg" />
@@ -638,9 +638,6 @@ function TeamOverview({ v, app }) {
     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
       <div style={{ flex: '1 1 320px', minWidth: 0 }}>
         <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Team monitoring</h1>
-        <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0' }}>
-          {manager ? 'How each person and board is doing. Only owners and admins see this page; alerts and a Monday digest come to you too.' : 'Your own track record.'}
-        </p>
       </div>
       {manager ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

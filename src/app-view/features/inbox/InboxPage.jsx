@@ -123,7 +123,7 @@ function PickTime({ onPick, onClose }) {
   const ms = val ? new Date(val).getTime() : NaN;
   const ok = ms > now;
   return (
-    <DS.Dialog open title="Remind me" description="Pick when this task should come back to the top of your inbox." width={400} onClose={onClose}
+    <DS.Dialog open title="Remind me" width={400} onClose={onClose}
       footer={<><DS.Button variant="subtle" onClick={onClose}>Cancel</DS.Button><DS.Button variant="primary" disabled={!ok} onClick={() => onPick(ms)}>Set reminder</DS.Button></>}>
       <label style={{ display: 'flex', flexDirection: 'column', gap: 6, font: 'var(--type-label)' }}>
         Date and time
@@ -344,7 +344,7 @@ export function InboxPage({ v }) {
     try {
       if (at === null) { await clearReminder({ id: existing.id }); app.pushToast({ title: 'Reminder cancelled' }); return; }
       await setReminder({ taskId: g.t.id, at });
-      app.pushToast({ tone: 'success', title: 'Reminder set', description: 'For ' + fmtWhen(at) + '. You’ll get a notification then.' });
+      app.pushToast({ tone: 'success', title: 'Reminder set for ' + fmtWhen(at) });
     } catch (err) { app.pushToast({ tone: 'error', title: 'Couldn’t set the reminder', description: errorText(err) }); }
   };
   const markAll = () => { const rows = groups.flatMap((g) => g.items).filter((n) => !n.read); rows.forEach((n) => { n.read = true; }); app.touch(); app.pushToast({ title: rows.length + ' marked read', undo: true, undoAction: () => { rows.forEach((n) => { n.read = false; }); app.touch(); } }); };
@@ -373,7 +373,7 @@ export function InboxPage({ v }) {
         })}>Mark all read</DS.Button>
         <DS.Button variant="secondary" size="sm" iconLeft={tab === 'archive' ? 'archive-restore' : 'archive'} disabled={!groups.length} onClick={() => confirm({
           title: tab === 'archive' ? 'Move ' + groups.length + (groups.length === 1 ? ' task' : ' tasks') + ' back to your inbox?' : 'Archive ' + groups.length + (groups.length === 1 ? ' task' : ' tasks') + '?',
-          description: (filtered ? 'Only the ones in this tab and filter. ' : '') + (tab === 'archive' ? 'They return to Activity.' : 'They move to Archive and are marked read. A new update brings a task back.'),
+          description: tab === 'archive' ? 'They return to Activity.' : 'New updates bring them back.',
           confirmLabel: tab === 'archive' ? 'Move all to inbox' : 'Archive all', onConfirm: () => archive(groups),
         })}>
           {tab === 'archive' ? 'Move all to inbox' : 'Archive all'}{groups.length ? ' (' + groups.length + ')' : ''}

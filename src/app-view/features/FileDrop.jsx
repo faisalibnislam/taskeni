@@ -52,7 +52,7 @@ export function FileDrop({ app }) {
       const taskId = el.getAttribute('data-task-id');
       if (taskId && S.tasks[taskId]) {
         app.uploadFiles(S.tasks[taskId], files);
-        app.pushToast({ title: 'Attaching ' + (files.length > 1 ? files.length + ' files' : files[0].name), description: 'To ' + S.tasks[taskId].key });
+        app.pushToast({ title: 'Attaching ' + (files.length > 1 ? files.length + ' files' : files[0].name) });
         return;
       }
       const listId = el.getAttribute('data-drop-list');
@@ -62,7 +62,7 @@ export function FileDrop({ app }) {
       const id = app.addTask(list.boardId, list.id, title, true);
       app.touch();
       app.uploadFiles(S.tasks[id], files);
-      app.pushToast({ tone: 'success', title: 'Task created from ' + files[0].name, description: S.tasks[id].key + ' in ' + list.name, actionLabel: 'Open', onAction: () => app.openTask(S.tasks[id]) });
+      app.pushToast({ tone: 'success', title: 'Task created from ' + files[0].name, actionLabel: 'Open', onAction: () => app.openTask(S.tasks[id]) });
     };
     const onPaste = (e) => {
       const tid = openTaskId(app);
@@ -73,7 +73,7 @@ export function FileDrop({ app }) {
       e.preventDefault();
       const ready = files.map(named);
       app.uploadFiles(t, ready);
-      app.pushToast({ title: 'Attaching ' + (ready.length > 1 ? ready.length + ' files' : ready[0].name), description: 'To ' + t.key });
+      app.pushToast({ title: 'Attaching ' + (ready.length > 1 ? ready.length + ' files' : ready[0].name) });
     };
     document.addEventListener('dragover', onOver);
     document.addEventListener('dragleave', onLeave);

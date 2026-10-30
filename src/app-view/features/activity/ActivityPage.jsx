@@ -298,7 +298,7 @@ export function ActivityPage({ v }) {
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Activities</h1>
           <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0' }}>
-            {loading ? 'Loading older updates…' : list.length + ' ' + (list.length === 1 ? 'update' : 'updates') + ' ' + rangeLabel + ' across ' + (board === 'all' ? 'the boards you can open in ' + ws.name : (S.boards[board] || {}).name)}
+            {loading ? 'Loading older updates…' : list.length + ' ' + (list.length === 1 ? 'update' : 'updates') + ' ' + rangeLabel}
           </p>
         </div>
         {recap.on ? <DS.Button size="sm" variant="secondary" iconLeft="keni-ai" loading={recap.busy} disabled={!list.length} onClick={() => recap.run(list, scopeText)}>Summarise</DS.Button> : null}

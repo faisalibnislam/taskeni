@@ -32,19 +32,19 @@ import { useSlackResultToast } from './IntegrationsTab';
 /* ───────── the menu ───────── */
 
 const PAGES = [
-  { group: 'You', id: 'profile', label: 'Profile', icon: 'user', tone: 'blue', blurb: 'Your name, photo and time zone, as your team sees them.' },
-  { group: 'You', id: 'preferences', label: 'Preferences', icon: 'sliders-horizontal', tone: 'green', blurb: 'How Taskeni looks and where it opens, just for you.' },
-  { group: 'You', id: 'notifications', label: 'Notifications', icon: 'bell', tone: 'peach', blurb: 'What Taskeni tells you about, in the app, by email and on your desktop.' },
-  { group: 'You', id: 'security', label: 'Security', icon: 'lock', tone: 'green', blurb: 'Your password, two-step sign-in, and where you’re signed in.' },
-  { group: 'You', id: 'my-account', label: 'Your account', icon: 'folder', tone: 'lavender', blurb: 'Your workspaces, a copy of your data, and closing your account.' },
-  { group: 'Workspace', id: 'general', label: 'General', icon: 'settings', tone: 'gray', blurb: 'This workspace’s name, picture, time zone and defaults.' },
-  { group: 'Workspace', id: 'members', label: 'Members', icon: 'users', tone: 'blue', blurb: 'Who’s in the workspace, and who owns it.' },
-  { group: 'Workspace', id: 'billing', label: 'Plan & billing', icon: 'star', tone: 'yellow', blurb: 'Your plan, seats, invoices and Keni AI credits.' },
-  { group: 'Workspace', id: 'ai', label: 'Keni AI', icon: 'keni-ai', tone: 'yellow', blurb: 'Summaries, suggested steps and the Keni AI panel for this workspace.' },
-  { group: 'Workspace', id: 'data', label: 'Data & Trash', icon: 'table-2', tone: 'green', blurb: 'Bring work in, take a copy out, and get deleted tasks back.' },
-  { group: 'Workspace', id: 'audit', label: 'Audit log', icon: 'eye', tone: 'gray', blurb: 'A record of who changed people, boards, integrations and the plan.' },
-  { group: 'Connections', id: 'integrations', label: 'Integrations', icon: 'link', tone: 'peach', blurb: 'Connect Slack, GitHub, email and your calendar.' },
-  { group: 'Connections', id: 'api', label: 'API & agents', icon: 'zap', tone: 'lavender', blurb: 'Let AI assistants and your own tools work with Taskeni.' },
+  { group: 'You', id: 'profile', label: 'Profile', icon: 'user', tone: 'blue' },
+  { group: 'You', id: 'preferences', label: 'Preferences', icon: 'sliders-horizontal', tone: 'green' },
+  { group: 'You', id: 'notifications', label: 'Notifications', icon: 'bell', tone: 'peach' },
+  { group: 'You', id: 'security', label: 'Security', icon: 'lock', tone: 'green' },
+  { group: 'You', id: 'my-account', label: 'Your account', icon: 'folder', tone: 'lavender' },
+  { group: 'Workspace', id: 'general', label: 'General', icon: 'settings', tone: 'gray' },
+  { group: 'Workspace', id: 'members', label: 'Members', icon: 'users', tone: 'blue' },
+  { group: 'Workspace', id: 'billing', label: 'Plan & billing', icon: 'star', tone: 'yellow' },
+  { group: 'Workspace', id: 'ai', label: 'Keni AI', icon: 'keni-ai', tone: 'yellow' },
+  { group: 'Workspace', id: 'data', label: 'Data & Trash', icon: 'table-2', tone: 'green' },
+  { group: 'Workspace', id: 'audit', label: 'Audit log', icon: 'eye', tone: 'gray' },
+  { group: 'Connections', id: 'integrations', label: 'Integrations', icon: 'link', tone: 'peach' },
+  { group: 'Connections', id: 'api', label: 'API & agents', icon: 'zap', tone: 'lavender' },
 ];
 const pageOf = (id) => PAGES.find((p) => p.id === id) || PAGES[0];
 
@@ -201,7 +201,6 @@ function PageHeader({ page, onBack }) {
         <Tile icon={page.icon} tone={page.tone} size={40} />
         <div style={{ minWidth: 0 }}>
           <h2 style={{ font: 'var(--type-h3)', fontWeight: 'var(--weight-medium)', letterSpacing: 'var(--tracking-tight)', margin: 0 }}>{page.label}</h2>
-          <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '2px 0 0', textWrap: 'pretty' }}>{page.blurb}</p>
         </div>
       </div>
     </header>
@@ -274,7 +273,7 @@ function ProfilePage({ v }) {
   const [saved, tick] = useSaved();
   return (
     <Stack>
-      <Section id="set-profile" title="Your profile" description="Shown on cards, comments and mentions." actions={tick}>
+      <Section id="set-profile" title="Your profile" actions={tick}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '6px' }}>
           <DS.Avatar name={s.meName} src={s.meAvatar} color={s.meColor} size="xl" />
           <div style={{ flex: '1 1 160px', minWidth: 0 }}>
@@ -286,16 +285,16 @@ function ProfilePage({ v }) {
             {s.hasAvatar ? <DS.Button variant="subtle" size="sm" onClick={s.onAvatarRemove}>Remove</DS.Button> : null}
           </div>
         </div>
-        <Row label="Full name" help="How teammates see you everywhere in Taskeni.">
+        <Row label="Full name">
           <AutoText ariaLabel="Full name" value={v.ctrl.me.name} onSave={(name) => s.saveProfile({ name })} onSaved={saved} />
         </Row>
-        <Row label="Job title" help="Optional. Helps people know who to ask.">
+        <Row label="Job title" help="Optional.">
           <AutoText ariaLabel="Job title" value={v.ctrl.me.title || ''} placeholder="Design lead" onSave={(title) => s.saveProfile({ title })} onSaved={saved} />
         </Row>
-        <Row label="Email" help="You sign in with this, and invitations and mentions reach you here. To change it, contact support.">
+        <Row label="Email" help="Contact support to change it.">
           <DS.Input size="sm" value={s.emailValue || ''} disabled aria-label="Email" />
         </Row>
-        <Row label="Time zone" help="Due dates, reminders and your daily email follow this time zone.">
+        <Row label="Time zone" help="For due dates and reminders.">
           <div style={{ width: '100%' }}><DS.Select size="sm" style={FULL} value={s.tzValue} options={v.tzOptions} searchable searchPlaceholder="Search time zones" onChange={(timezone) => { if (s.saveProfile({ timezone })) saved(); }} /></div>
         </Row>
       </Section>
@@ -308,14 +307,14 @@ function PreferencesPage({ v }) {
   return (
     <Stack>
       <div id="set-appearance"><AccountExtras v={v} /></div>
-      <Section id="set-start" title="Working in Taskeni" description="These only change Taskeni for you, not your teammates.">
-        <Row first label="Open Taskeni on" help="The page you land on when you open Taskeni.">
+      <Section id="set-start" title="Working in Taskeni" description="Just for you.">
+        <Row first label="Open Taskeni on">
           <div style={{ width: '100%' }}><DS.Select size="sm" style={FULL} value={s.startValue} options={s.startOptions} onChange={s.onStart} /></div>
         </Row>
-        <Row label="Task list density" help="Compact fits more tasks on screen; Roomy is easier to scan.">
+        <Row label="Task list density">
           <div style={{ width: '100%' }}><DS.Select size="sm" style={FULL} value={s.densityValue} options={s.densityOptions} onChange={s.onDensity} /></div>
         </Row>
-        <Row label="Start with the sidebar collapsed" help="Keeps the left menu narrow until you open it.">
+        <Row label="Start with the sidebar collapsed">
           <DS.Switch checked={s.railValue} onChange={s.onRail} />
         </Row>
       </Section>
@@ -327,7 +326,7 @@ function NotificationsPage({ v }) {
   const s = v.set;
   return (
     <Stack>
-      <Section id="set-inapp" title="In Taskeni" description="What shows up under the bell. Turning one off hides that kind for you only.">
+      <Section id="set-inapp" title="In Taskeni">
         {(s.prefs || []).map((p, i) => (
           <Row key={p.label} first={i === 0} label={p.label} help={p.description}>
             <DS.Switch checked={p.on} onChange={p.onChange} />
@@ -353,7 +352,7 @@ function SecurityPage({ v }) {
       {!s.tfaOnNow ? (
         <Note tone="warning">Two-step verification is off. Turning it on means a stolen password alone can’t get into your account.</Note>
       ) : null}
-      <Section id="set-password" title="Password" description="Use 8 or more characters. Changing it keeps you signed in on this device." actions={<DS.Button variant="secondary" size="sm" onClick={s.onPassword}>Change password</DS.Button>} />
+      <Section id="set-password" title="Password" actions={<DS.Button variant="secondary" size="sm" onClick={s.onPassword}>Change password</DS.Button>} />
       <Section
         id="set-tfa"
         title="Two-step verification"
@@ -400,9 +399,9 @@ function AccountPage({ v }) {
           </div>
         ) : null}
       </Section>
-      <Section id="set-mydata" title="Download my data" description="A copy of your profile, the tasks assigned to you, and the comments you wrote, as a JSON file." actions={<DS.Button variant="secondary" size="sm" iconLeft="download" onClick={s.onMyData}>Download</DS.Button>} />
+      <Section id="set-mydata" title="Download my data" description="Your profile, tasks and comments, as JSON." actions={<DS.Button variant="secondary" size="sm" iconLeft="download" onClick={s.onMyData}>Download</DS.Button>} />
       <Section id="set-danger" tone="danger" title="Danger zone" description="This can’t be undone.">
-        <Row first label="Delete your account" help="Removes your sign-in and takes you off every workspace and board. Your comments stay, credited to a deleted user. Workspaces where you’re the only member are deleted too.">
+        <Row first label="Delete your account" help="Removes you from every workspace.">
           <DS.Button variant="destructive-subtle" size="sm" iconLeft="trash" onClick={s.onDeleteAccount}>Delete account</DS.Button>
         </Row>
       </Section>
@@ -418,7 +417,7 @@ function GeneralPage({ v }) {
   return (
     <Stack>
       {ro ? <DS.PermissionMessage title="You can see these settings but not change them" description={s.wsReadOnlyNote} layout="card" /> : null}
-      <Section id="set-ws" title="Workspace details" description="These apply to everyone in the workspace." actions={tick}>
+      <Section id="set-ws" title="Workspace details" actions={tick}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '6px' }}>
           {s.wsTile}
           <div style={{ flex: '1 1 160px', minWidth: 0 }}>
@@ -432,23 +431,23 @@ function GeneralPage({ v }) {
             </div>
           ) : null}
         </div>
-        <Row label="Workspace name" help="Shown in the sidebar, the workspace switcher and invitations.">
+        <Row label="Workspace name">
           <AutoText ariaLabel="Workspace name" value={ws.name} disabled={ro} onSave={(name) => s.saveWs({ name })} onSaved={saved} />
         </Row>
-        <Row label="Time zone" help="Used for the workspace’s due dates, recurring tasks and reports.">
+        <Row label="Time zone" help="For due dates, repeats and reports.">
           <div style={{ width: '100%' }}><DS.Select size="sm" style={FULL} value={ws.timezone} options={v.tzOptions} searchable searchPlaceholder="Search time zones" disabled={ro} onChange={(timezone) => { if (s.saveWs({ timezone })) saved(); }} /></div>
         </Row>
-        <Row label="New boards are visible to" help="The starting choice when someone makes a board. They can change it per board.">
+        <Row label="New boards are visible to">
           <div style={{ width: '100%' }}><DS.Select size="sm" style={FULL} value={ws.defaultVisibility} options={s.visOptions} disabled={ro} onChange={(defaultVisibility) => { if (s.saveWs({ defaultVisibility })) saved(); }} /></div>
         </Row>
       </Section>
       <Section id="set-danger" tone="danger" title="Danger zone" description={s.permNote}>
         {s.canLeaveWs ? (
-          <Row first label="Leave this workspace" help={'You lose access to every board in ' + ws.name + '. An owner or admin can invite you back.'}>
+          <Row first label="Leave this workspace" help={'You lose access to its boards.'}>
             <DS.Button variant="destructive-subtle" size="sm" onClick={s.onLeaveWs}>Leave workspace</DS.Button>
           </Row>
         ) : null}
-        <Row first={!s.canLeaveWs} label="Delete this workspace" help={'Every board, task, comment and file in ' + ws.name + ' is removed for everyone. This can’t be undone.'}>
+        <Row first={!s.canLeaveWs} label="Delete this workspace" help="Deleted for everyone, for good.">
           <DS.Button variant="destructive-subtle" size="sm" iconLeft="trash" disabled={s.deleteDisabled} onClick={s.onDeleteWs}>Delete workspace</DS.Button>
         </Row>
       </Section>
@@ -460,22 +459,19 @@ function MembersPage({ v }) {
   const s = v.set;
   return (
     <Stack>
-      <Section id="set-team" title="People" description="Invite people, change roles and remove members on the Members page." actions={<DS.Button variant="primary" size="sm" iconRight="arrow-right" onClick={s.onOpenMembers}>Manage members</DS.Button>}>
+      <Section id="set-team" title="People" actions={<DS.Button variant="primary" size="sm" iconRight="arrow-right" onClick={s.onOpenMembers}>Manage members</DS.Button>}>
         <div style={{ display: 'grid', gap: '10px', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
           {(s.wsStats || []).map((st) => (
             <div key={st.label} style={{ padding: '12px 14px', borderRadius: 'var(--radius-xl)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                <span style={{ font: 'var(--type-metric-sm)', letterSpacing: 'var(--tracking-display)' }}>{st.value}</span>
-                <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{st.unit}</span>
-              </div>
+              <div style={{ font: 'var(--type-metric-sm)', letterSpacing: 'var(--tracking-display)' }}>{st.value}</div>
               <div style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)', marginTop: '4px' }}>{st.label}</div>
             </div>
           ))}
         </div>
       </Section>
-      <Section id="set-owner" title="Ownership" description={'The owner is ' + s.ownerName + '. Only the owner can delete the workspace or hand it to someone else.'}>
+      <Section id="set-owner" title="Ownership" description={'Owned by ' + s.ownerName + '.'}>
         {s.isOwner ? (
-          <Row first label="Transfer ownership" help="The new owner gets full control. You stay on as an admin.">
+          <Row first label="Transfer ownership" help="You stay on as an admin.">
             <div style={{ width: '200px', maxWidth: '100%' }}><DS.Select size="sm" value={s.transferTo} placeholder="Choose a member" options={s.transferOptions} onChange={s.onTransferTo} /></div>
             <DS.Button variant="secondary" size="sm" disabled={s.transferDisabled} onClick={s.onTransfer}>Transfer</DS.Button>
           </Row>
@@ -489,7 +485,7 @@ function DataPage({ v }) {
   const s = v.set;
   return (
     <Stack>
-      <Section id="set-data" title="Workspace copy" description="Everything in this workspace right now. Download a full copy any time, or bring boards back in from a Taskeni copy.">
+      <Section id="set-data" title="Workspace copy">
         <div style={{ display: 'grid', gap: '10px', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
           {(s.dataStats || []).map((st) => (
             <div key={st.label} style={{ padding: '12px 14px', borderRadius: 'var(--radius-xl)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>

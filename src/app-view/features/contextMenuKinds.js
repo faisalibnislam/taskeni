@@ -108,7 +108,7 @@ export const MENUS = {
       pending ? { label: 'Copy invite link', icon: 'link', onSelect: () => copy(app, app.inviteLink(i), 'Invite link copied') } : null,
       { label: 'Copy email address', icon: 'copy', onSelect: () => copy(app, i.email, 'Email address copied') },
       pending ? { separator: true } : null,
-      pending ? { label: 'Revoke invitation', icon: 'x', tone: 'danger', onSelect: () => { i.status = 'revoked'; app.touch(); app.pushToast({ title: 'Invitation revoked', description: i.email + ' can no longer use that link.' }); } } : null,
+      pending ? { label: 'Revoke invitation', icon: 'x', tone: 'danger', onSelect: () => { i.status = 'revoked'; app.touch(); app.pushToast({ title: 'Invitation revoked' }); } } : null,
     ].filter(Boolean);
   },
 

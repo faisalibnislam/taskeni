@@ -28,7 +28,7 @@ export function FormDialog({ app, boardId, onClose }) {
     } catch (err) { app.pushToast({ tone: 'error', title: "Couldn't save the form", description: errorText(err) }); }
   };
   return (
-    <DS.Dialog open title={'Request form · ' + board.name} description="Anyone with the link can send a request — no account needed. Each request becomes a task, with the requester’s email in a “Requester email” field. They get a receipt and an email when it’s done." width={560} onClose={onClose}>
+    <DS.Dialog open title={'Request form · ' + board.name} description="Anyone with the link can send a request; each becomes a task." width={560} onClose={onClose}>
       {!cur ? <DS.Spinner size={18} /> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <DS.Switch checked={cur.enabled} label="Accept requests" description="Turning it off closes the link immediately." onChange={() => setDraft({ ...cur, enabled: !cur.enabled })} />
@@ -65,7 +65,7 @@ export function InboxDialog({ app, boardId, onClose }) {
     catch (err) { app.pushToast({ tone: 'error', title: 'Something went wrong', description: errorText(err) }); }
   };
   return (
-    <DS.Dialog open title={'Email to ' + board.name} description="Forward or send an email to this address and it becomes a task in the first list: the subject is the title, the message the description, and attachments become files. You get a reply with the link." width={520} onClose={onClose}>
+    <DS.Dialog open title={'Email to ' + board.name} description="Emails sent here become tasks in the first list." width={520} onClose={onClose}>
       {info === undefined ? <DS.Spinner size={18} /> : !info.available ? (
         <Note>Email to task isn’t set up on this server yet (it needs the inbound email domain).</Note>
       ) : (
