@@ -103,7 +103,10 @@ private struct GlanceCard: View {
                 if hSize != .compact { Spacer(minLength: 0) }
             }
             .frame(minHeight: 28)
-            .padding(.leading, 2)
+            // The title lines up with the other cards' titles (18pt in from the card's edge, 16 down).
+            .padding(.leading, 8)
+            .padding(.trailing, 4)
+            .padding(.top, 4)
 
             Button { router.openMyTasks() } label: {
                 VStack(spacing: 2) {

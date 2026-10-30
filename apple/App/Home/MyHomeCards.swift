@@ -631,6 +631,7 @@ private struct FollowingCard: View {
 /// first. A row opens the task at that update and reads it; the header goes to the Inbox.
 struct HomeInboxCard: View {
     @Environment(Router.self) private var router
+    @Environment(\.horizontalSizeClass) private var hSize
     @Bindable var state: AppState
 
     var body: some View {
@@ -664,8 +665,9 @@ struct HomeInboxCard: View {
                         .background(TK.successSubtle, in: Circle())
                     Text("You’re all caught up").font(TK.Font.of(14, .medium, .subheadline)).foregroundStyle(TK.ink)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.vertical, 28)
+                .frame(maxWidth: .infinity, maxHeight: hSize == .compact ? nil : .infinity)
+                .padding(.top, hSize == .compact ? 4 : 28)
+                .padding(.bottom, hSize == .compact ? 12 : 28)
             } else {
                 VStack(spacing: 6) {
                     ForEach(groups.prefix(5)) { g in
