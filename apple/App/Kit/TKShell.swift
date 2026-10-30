@@ -124,15 +124,14 @@ struct TKMoreMenu: View {
 
     var body: some View {
         let account = AccountStore.shared
+        // Scrolls when the list is taller than the sheet (bigger text on smaller iPhones).
+        ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Members, reports, settings, and search live here on small screens.")
-                .font(TK.Font.meta).foregroundStyle(TK.ink3)
-                .padding(.horizontal, 20).padding(.bottom, 8)
             VStack(spacing: 0) {
                 if account.canManage {
-                    TKMenuRow(icon: "users", title: "Team monitoring", detail: "How each person and board is doing") { go(.team) }
+                    TKMenuRow(icon: "users", title: "Team monitoring") { go(.team) }
                 }
-                TKMenuRow(icon: "message-square", title: "Activities", detail: "Every update on the boards you can open") { go(.activity) }
+                TKMenuRow(icon: "message-square", title: "Activities") { go(.activity) }
                 TKMenuRow(icon: "search", title: "Search") { go(.search) }
                 TKMenuRow(icon: "keni-ai", title: "Ask Keni AI") {
                     dismiss()
@@ -146,8 +145,13 @@ struct TKMoreMenu: View {
                 }
             }
             .padding(.horizontal, 8)
-            .padding(.bottom, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 20)
         }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: 560)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func go(_ s: AppSection) {
@@ -177,8 +181,9 @@ struct TKTopBar: View {
             .accessibilityLabel("Workspace: \(ws)")
             Spacer(minLength: 6)
             Button { router.showSettings = true } label: {
-                Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 36)
-                    .overlay(Circle().strokeBorder(TK.borderSubtle))
+                // A rounded square, as in the web's top bar.
+                Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 36, square: true)
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.borderSubtle))
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }

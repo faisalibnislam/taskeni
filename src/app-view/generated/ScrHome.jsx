@@ -7,6 +7,8 @@ export default function ScrHome({ v }) {
   return (
     <div style={{ flex: "0 0 auto", paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkpage"}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "16px", marginBottom: "16px" }}>
+                  {/* The top row is always 460px tall: Your tasks and Inbox keep that height whatever they
+                      show (longer content scrolls inside them), so switching views never moves the page. */}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "stretch" }}>
                     <div style={{ flex: "1 1 270px", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px", padding: "12px 10px 10px", borderRadius: "8px", background: "var(--tk-hero)", border: "1px solid var(--tk-hero)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px", minHeight: "28px", paddingLeft: "2px" }}>
@@ -66,7 +68,7 @@ export default function ScrHome({ v }) {
                         ))}
                       </div>
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", flex: "2 1 340px", minWidth: "0", maxHeight: "460px", overflow: "hidden", padding: "16px 18px 0", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)" }}>
+                    <div style={{ display: "flex", flexDirection: "column", flex: "2 1 340px", minWidth: "0", height: "460px", overflow: "hidden", padding: "16px 18px 0", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "4px", marginBottom: "14px", minHeight: "30px" }}>
                         <span style={{ display: "block", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", whiteSpace: "nowrap" }}>
                           Your tasks
@@ -134,7 +136,8 @@ export default function ScrHome({ v }) {
                               </div>
                             </div>
                           </div>
-                          <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "4px" }}>
+                          {/* The next tasks sit at the bottom of the card (the card's height is fixed). */}
+                          <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "auto", paddingTop: "4px" }}>
                             {(v.due?.focus?.upNext || []).map((t, i0) => (
                               <Fragment key={t != null && typeof t === 'object' && (t.id ?? t.key) != null ? String(t.id ?? t.key) + ':' + i0 : i0}>
                                 <button data-ctx={t.ctx} type="button" onClick={t.onJump} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "9px 10px", border: "none", borderRadius: "6px", background: "var(--tk-row)", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkh9"}>

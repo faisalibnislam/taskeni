@@ -169,6 +169,7 @@ struct ActivityView: View {
                     .tracking(router.usesSidebar ? -1.1 : -0.6)
                     .foregroundStyle(TK.ink)
                     .accessibilityAddTraits(.isHeader)
+                if !router.usesSidebar { Spacer(minLength: 8) }  // iPhone: the button at the far right
                 if store.keniOn {
                     TKButton(store.recapBusy ? "Summarising…" : "Summarise", icon: "keni-ai", variant: .keni, size: .sm) {
                         Task { await store.summarise(list, scope: scopeText) }

@@ -224,13 +224,15 @@ struct MyTaskRow: View {
                             trailing
                         }
                     } else {
-                        VStack(alignment: .leading, spacing: 6) {
+                        // Details start under the title, on the left (labels, then date, key and person).
+                        VStack(alignment: .leading, spacing: 8) {
                             title
-                            HStack(spacing: 6) {
-                                ForEach(tags.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) }
-                                Spacer(minLength: 0)
-                                trailing
+                            // Wraps onto a second line rather than cutting a label short.
+                            FlowLayout(spacing: 6, lineSpacing: 6) {
+                                ForEach(tags.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone).fixedSize() }
+                                trailing.fixedSize()
                             }
+                            .padding(.leading, task.priority != "none" ? 15 : 0)
                         }
                     }
                 }

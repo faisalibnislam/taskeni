@@ -98,6 +98,8 @@ struct Avatar: View {
     var color: String = "gray"
     var image: String? = nil
     var size: CGFloat = 28
+    /// A rounded square instead of a circle (the top bar's account button).
+    var square = false
 
     private var initials: String { Self.initialsOf(name) }
 
@@ -109,10 +111,11 @@ struct Avatar: View {
 
     var body: some View {
         let tone = Tone.of(color)
+        let shape = square ? AnyShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)) : AnyShape(Circle())
         ZStack {
-            Circle().fill(tone.solid)
+            shape.fill(tone.solid)
             if let image, let ui = Self.decode(image) {
-                Image(platformImage: ui).resizable().scaledToFill().clipShape(Circle())
+                Image(platformImage: ui).resizable().scaledToFill().clipShape(shape)
             } else {
                 // Sized to the circle, not to the text scale, so initials always fit.
                 Text(initials)

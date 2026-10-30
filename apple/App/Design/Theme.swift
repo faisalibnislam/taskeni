@@ -168,11 +168,21 @@ enum TypeScale {
     nonisolated(unsafe) static var factor: CGFloat = 1
     static var icon: CGFloat { 1 + (factor - 1) / 2 }
 
-    /// Reading sizes grow by the factor; display sizes (26pt and up) are already large and stay put.
+    /// On iPhone every text snaps to one fixed scale (by the size it was designed at, the web's):
+    /// page title 28 · heading 22 · card title 17 · body 16 · meta 15 · caption 13 (the floor).
+    /// Display sizes (26pt and up, like the gauge's percentage) stay as they are. iPad: unchanged.
     static func scaled(_ size: CGFloat) -> CGFloat {
-        size >= big ? size : min(size * factor, big)
+        guard factor > 1 else { return size }
+        switch size {
+        case 26...: return size          // display
+        case 22..<26: return 28          // page titles
+        case 18..<22: return 22          // headings (sheet and section titles)
+        case 15..<18: return 17          // card titles, emphasised lines
+        case 14..<15: return 16          // body
+        case 11.5..<14: return 15        // meta, labels, chips
+        default: return 13               // captions, badges
+        }
     }
-    private static let big: CGFloat = 26
 }
 
 /// The bundled Geist faces (Light to SemiBold: the web never goes heavier than 600).

@@ -425,7 +425,7 @@ export function HomeInbox({ v }) {
     openNotification(app, n);
   };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: '1.3 1 300px', minWidth: 0, maxHeight: 460, overflow: 'hidden', padding: '16px 18px 0', borderRadius: 8, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: '1.3 1 300px', minWidth: 0, height: 460, overflow: 'hidden', padding: '16px 18px 0', borderRadius: 8, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, minHeight: 30 }}>
         <span style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', whiteSpace: 'nowrap' }}>Inbox</span>
         {unread ? <span style={{ minWidth: 20, padding: '1px 6px', borderRadius: 999, textAlign: 'center', background: '#A23F28', color: '#FFFFFF', font: 'var(--weight-medium) var(--text-2xs)/18px var(--font-core)' }}>{unread}</span> : null}

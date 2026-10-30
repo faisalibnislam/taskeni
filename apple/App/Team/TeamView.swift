@@ -41,6 +41,7 @@ struct TeamView: View {
             // As on the web: Brief me right after the title.
             HStack(spacing: 12) {
                 Text("Team monitoring").font(TK.Font.titleLg).tracking(-1.3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
+                if hSize != .regular { Spacer(minLength: 8) }  // iPhone: the button at the far right
                 if store.screen?.manager != false, store.screen?.aiOn == true {
                     TKButton("Brief me", icon: "keni-ai", variant: .keni, size: .sm, loading: store.briefingBusy) {
                         Task { await store.brief() }

@@ -83,6 +83,7 @@ struct WebHomeView: View {
 private struct GlanceCard: View {
     @Bindable var state: AppState
     @Environment(Router.self) private var router
+    @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
         let c = state.home?.counts
@@ -91,14 +92,15 @@ private struct GlanceCard: View {
         let done = c?.assignedDone ?? (c?.doneToday ?? 0)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                // As on the web: Catch me up right after the title, in Keni yellow.
+                // Catch me up in Keni yellow: at the far right on iPhone, right after the title on iPad.
                 WebSectionTitle(text: "At a glance")
+                if hSize == .compact { Spacer(minLength: 8) }
                 TKButton("Catch me up", icon: "keni-ai", variant: .keni, size: .sm) {
                     router.assistantQuestion = "Catch me up: what changed on my boards since I last looked?"
                     router.showAssistant = true
                 }
                 .fixedSize()
-                Spacer(minLength: 0)
+                if hSize != .compact { Spacer(minLength: 0) }
             }
             .frame(minHeight: 28)
             .padding(.leading, 2)

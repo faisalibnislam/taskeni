@@ -261,17 +261,19 @@ struct TKMenuRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                if let icon { TKIcon(icon, size: 16).foregroundStyle(danger ? TK.danger : TK.ink2).frame(width: 20) }
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 12) {
+                if let icon { TKIcon(icon, size: 16).foregroundStyle(danger ? TK.danger : TK.ink2).frame(width: 22) }
+                VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(danger ? TK.danger : TK.ink)
                     if let detail { Text(detail).font(TK.Font.meta).foregroundStyle(TK.ink3) }
                 }
                 Spacer(minLength: 8)
                 if checked { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
             }
+            // Room to breathe: 52pt rows with a little padding, so two-line rows don't touch.
             .padding(.horizontal, 12)
-            .frame(minHeight: 44)
+            .padding(.vertical, 4)
+            .frame(minHeight: 50)
             .contentShape(Rectangle())
         }
         .buttonStyle(TKRowPressStyle())
