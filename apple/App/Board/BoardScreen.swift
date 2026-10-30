@@ -108,11 +108,15 @@ struct BoardScreen: View {
                     AvatarStack(names: people.map(\.name), people: people, size: 28)
                     TKButton("Invite", icon: "users", variant: .secondary, size: .sm) { showSettings = true }
                 }
-                TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
-                    .frame(minWidth: 32, minHeight: 32)
+                // More and New task sit together as a pair (the kit sizes them: 44pt squares on iPhone).
+                HStack(spacing: 8) {
+                    TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
+                    if compact {
+                        TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
+                    }
+                }
                 if compact {
-                    TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
-                        .frame(minWidth: 32, minHeight: 32)
+                    EmptyView()
                 } else {
                     TKButton("New task", icon: "plus", variant: .primary, size: .sm) { newTask() }
                 }

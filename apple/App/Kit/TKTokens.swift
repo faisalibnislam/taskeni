@@ -85,6 +85,18 @@ enum TK {
     enum R {
         static let xs: CGFloat = 2, sm: CGFloat = 3, md: CGFloat = 4, lg: CGFloat = 5, xl: CGFloat = 6
         static let xxl: CGFloat = 7, card: CGFloat = 8
+        /// iPhone controls (buttons, icon buttons, fields, segmented tracks) share one corner.
+        static let control: CGFloat = 10
+    }
+
+    /// The iPhone button scale (iPad and the Mac keep the web's sizes):
+    /// - Primary (ink), Secondary (white, hairline), Keni (yellow), Destructive: 44pt tall, radius 10.
+    /// - Quiet (subtle): no box until pressed; icon-only ones draw 36pt inside a 44pt touch area.
+    /// - Icon buttons follow the same tiers: bordered ones are 44×44, quiet ones 36×36.
+    /// - Chips and filter pills: 44pt capsules. Fields and segmented controls: 44pt, radius 10.
+    enum Phone {
+        static let control: CGFloat = 44
+        static let quietIcon: CGFloat = 36
     }
 
     // MARK: spacing

@@ -68,7 +68,7 @@ struct TKMobileNav: View {
                 ForEach(items) { it in
                     let on = it.id == active
                     Button { select(it.id) } label: {
-                        TKIcon(it.icon, size: 19)
+                        TKIcon(it.icon, size: 22)
                             .foregroundStyle(on ? TK.onAccent : TK.ink2)
                             .frame(width: 44, height: 42)
                             .background {
@@ -95,7 +95,7 @@ struct TKMobileNav: View {
             .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.surface.opacity(0.6)))
             .tkShadow(.navFloat)
             Button(action: keni) {
-                TKIcon("keni-ai", size: 22)
+                TKIcon("keni-ai", size: 25)
                     .frame(width: 50, height: 54)
                     .background(TK.keniYellow, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.inkFixed.opacity(0.12)))
@@ -104,7 +104,7 @@ struct TKMobileNav: View {
             .buttonStyle(TKPressStyle())
             .accessibilityLabel("Ask Keni AI")
             Button(action: add) {
-                TKIcon("plus", size: 20, weight: 1.75)
+                TKIcon("plus", size: 23, weight: 1.75)
                     .foregroundStyle(TK.onAccent)
                     .frame(width: 50, height: 54)
                     .background(TK.accent, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))

@@ -52,8 +52,8 @@ struct TKButton: View {
     private var dims: (height: CGFloat, pad: CGFloat, font: Font, radius: CGFloat, icon: CGFloat, gap: CGFloat) {
         // iPhone: every button is 44pt tall, like the segmented controls, fields and chips beside it.
         if hSize == .compact {
-            return size == .lg ? (44, 18, TK.Font.of(15, .medium, .body), TK.R.xl, 18, 8)
-                               : (44, 14, TK.Font.of(14, .medium, .subheadline), TK.R.lg, 16, 6)
+            return size == .lg ? (TK.Phone.control, 18, TK.Font.of(15, .medium, .body), TK.R.control, 18, 8)
+                               : (TK.Phone.control, 14, TK.Font.of(14, .medium, .subheadline), TK.R.control, 16, 6)
         }
         switch size {
         case .sm: return (28, 10, TK.Font.of(13, .medium, .footnote), TK.R.md, 14, 5)
@@ -126,6 +126,7 @@ struct TKIconButton: View {
     var tint: Color? = nil
     let action: () -> Void
 
+    @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.isEnabled) private var enabled
 
     var body: some View {
@@ -141,6 +142,10 @@ struct TKIconButton: View {
     }
 
     private var dims: (box: CGFloat, icon: CGFloat, radius: CGFloat) {
+        // iPhone: bordered icon buttons are full 44pt squares; quiet ones draw 36pt (44pt to touch).
+        if hSize == .compact {
+            return variant == .subtle ? (TK.Phone.quietIcon, 18, TK.R.control) : (TK.Phone.control, 18, TK.R.control)
+        }
         switch size {
         case .sm: return (28, 14, TK.R.md)
         case .md: return (32, 16, TK.R.lg)
@@ -225,7 +230,7 @@ struct TKSegmented<Value: Hashable>: View {
                         .frame(maxWidth: fullWidth || phone ? .infinity : nil, minHeight: phone ? 40 : sm ? 28 : 32)
                         .background {
                             if on {
-                                RoundedRectangle(cornerRadius: sm ? TK.R.sm : TK.R.md, style: .continuous)
+                                RoundedRectangle(cornerRadius: phone ? TK.R.control - 2 : sm ? TK.R.sm : TK.R.md, style: .continuous)
                                     .fill(TK.surface)
                                     .tkShadow(.sm)
                                     .matchedGeometryEffect(id: "thumb", in: thumb)
@@ -238,7 +243,7 @@ struct TKSegmented<Value: Hashable>: View {
             }
         }
         .padding(2)
-        .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+        .background(TK.muted, in: RoundedRectangle(cornerRadius: phone ? TK.R.control : TK.R.lg, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 }
@@ -278,7 +283,7 @@ private struct TKFieldShell: ViewModifier {
     var radius: CGFloat = TK.R.lg
     @Environment(\.horizontalSizeClass) private var hSize
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: hSize == .compact && height != nil ? TK.R.control : radius, style: .continuous)
         content
             .frame(minHeight: height.map { hSize == .compact ? max($0, 44) : $0 })
             .background(TK.surface, in: shape)

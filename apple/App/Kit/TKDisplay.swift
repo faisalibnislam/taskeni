@@ -123,13 +123,17 @@ extension TKCardHead where Trailing == EmptyView {
     init(title: String, note: String? = nil, info: String? = nil) { self.init(title: title, note: note, info: info) { EmptyView() } }
 }
 
-/// A quiet ⓘ that shows a short explanation in a dark bubble when tapped.
+/// A quiet ⓘ that shows a short explanation in a dark rounded card when tapped (the web's DS.InfoTip).
+/// The card is drawn by `TKTipLayer` at the root, above everything, so no card or list clips it.
 struct TKInfoTip: View {
     let text: String
-    @State private var open = false
+    @State private var frame: CGRect = .zero
 
     var body: some View {
-        Button { open.toggle() } label: {
+        Button {
+            Haptics.select()
+            TKTipCenter.shared.toggle(text, below: frame)
+        } label: {
             TKIcon("info", size: 14)
                 .foregroundStyle(TK.ink3)
                 .frame(width: 44, height: 44)
@@ -137,19 +141,67 @@ struct TKInfoTip: View {
         }
         .buttonStyle(.plain)
         .frame(width: 18, height: 18)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
         .accessibilityLabel("More info")
         .accessibilityHint(text)
-        .popover(isPresented: $open, arrowEdge: .top) {
-            Text(text)
-                .font(TK.Font.bodySm)
-                .foregroundStyle(TK.page)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 260, alignment: .leading)
-                .padding(12)
-                .presentationBackground(TK.inverse)
-                .presentationCompactAdaptation(.popover)
+    }
+}
+
+/// The one tooltip on screen, if any.
+@Observable @MainActor
+final class TKTipCenter {
+    static let shared = TKTipCenter()
+    var text: String?
+    var anchor: CGRect = .zero
+
+    func toggle(_ text: String, below anchor: CGRect) {
+        if self.text == text, self.anchor == anchor { close(); return }
+        tkWithAnimation(TK.Motion.fast) { self.text = text; self.anchor = anchor }
+    }
+    func close() { tkWithAnimation(TK.Motion.fast) { text = nil } }
+}
+
+/// Put once at the root: draws the open tooltip under its ⓘ, kept 16pt inside the screen edges;
+/// a tap anywhere closes it.
+struct TKTipLayer: ViewModifier {
+    @State private var tips = TKTipCenter.shared
+    @State private var size: CGSize = .zero
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if let text = tips.text {
+                GeometryReader { g in
+                    let screen = g.frame(in: .global)
+                    let width = min(280, screen.width - 32)
+                    let x = min(max(tips.anchor.midX - width / 2, screen.minX + 16), screen.maxX - 16 - width) - screen.minX
+                    let below = tips.anchor.maxY + 8 - screen.minY
+                    let y = below + size.height > g.size.height - 16 ? tips.anchor.minY - 8 - size.height - screen.minY : below
+                    ZStack(alignment: .topLeading) {
+                        Color.clear.contentShape(Rectangle()).onTapGesture { tips.close() }
+                        Text(text)
+                            .font(TK.Font.bodySm)
+                            .foregroundStyle(TK.page)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(width: width - 28, alignment: .leading)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(TK.inverse, in: RoundedRectangle(cornerRadius: TK.R.control, style: .continuous))
+                            .tkShadow(.popover)
+                            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+                            .offset(x: x, y: y)
+                            .onTapGesture { tips.close() }
+                            .transition(.opacity)
+                            .accessibilityAddTraits(.isStaticText)
+                    }
+                }
+                .ignoresSafeArea()
+            }
         }
     }
+}
+
+extension View {
+    func tkTipLayer() -> some View { modifier(TKTipLayer()) }
 }
 
 /// DS.Tag: a small tinted chip.

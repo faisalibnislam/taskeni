@@ -93,6 +93,7 @@ struct RootView: View {
         .tint(Theme.ink)
         .font(.geist(.body))
         .formStyle(WebFormStyle())
+        .tkTipLayer()
         // Light, dark or automatic, as chosen in Settings (shared with the web app). Set on the
         // window, so sheets and alerts follow it too.
         .onAppear { AccountStore.shared.applyAppearance() }
