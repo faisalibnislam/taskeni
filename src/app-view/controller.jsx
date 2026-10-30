@@ -489,7 +489,7 @@ export default class TaskeniApp extends React.Component {
     else this.placeBoard(b, sectionId === 'boards' ? null : sectionId.slice(4), before);
   }
   /** A drop from the sidebar (DS.SideNav onMoveItem). Dropping on Starred stars; elsewhere it moves. */
-  onNavMove({ id, from, to, before }) {
+  onNavMove({ id, to, before }) {
     const b = this.S.boards[id];
     if (!b || !to) return;
     if (to === 'starred') {
@@ -748,7 +748,6 @@ export default class TaskeniApp extends React.Component {
       labels, listOrder: listIds, completionListId: listMap[src.completionListId] || listIds[listIds.length - 1],
       createdAt: Date.now(),
     });
-    let n = 0;
     if (withTasks) {
       Object.values(this.S.tasks).filter((t) => t.boardId === id && !t.archived).forEach((t) => {
         const c = JSON.parse(JSON.stringify(t));
@@ -761,7 +760,6 @@ export default class TaskeniApp extends React.Component {
         c.coverAttachmentId = null;
         c.seriesId = null; c.occurrenceDate = null;
         this.S.tasks[c.id] = c;
-        n += 1;
       });
     }
     this.closeDialog();
@@ -3895,7 +3893,6 @@ export default class TaskeniApp extends React.Component {
     this.openDialog(build);
   }
   openTfaSetup() {
-    const me = this.me;
     this.setUI({ tfaCode: '' });
     this.props.api.startTotpSetup().then(({ secret, otpauthUrl }) => {
       this.setUI({ tfaSetupSecret: secret });

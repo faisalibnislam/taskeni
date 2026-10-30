@@ -162,7 +162,6 @@ const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 function WeekAhead({ app, d }) {
   const [open, setOpen] = useState(null);
   const T = app.T;
-  const total = d.week.reduce((n, x) => n + x.tasks.length, 0);
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
       <Head title="My week ahead" note="Next 7 days">

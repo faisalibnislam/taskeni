@@ -347,7 +347,6 @@ function Deadlines({ app }) {
   const [open, setOpen] = useState(null);
   const { days, overdue, max } = deadlines(app);
   const T = app.T;
-  const total = days.reduce((n, d) => n + d.tasks.length, 0);
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
       <CardHead title="Deadlines" note="Next 2 weeks">

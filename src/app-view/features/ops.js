@@ -24,7 +24,7 @@ export function openTaskId(app) {
   return (r.name === 'board' && r.taskId) || (app.state.ui && app.state.ui.openTaskId) || null;
 }
 
-function finish(app, label, ids, description) {
+function finish(app, label) {
   app.markUndo(label);
   app.touch();
   app.pushToast({
@@ -51,7 +51,7 @@ export function assignToMe(app, ids) {
     }
     stamp(app, t, allMine ? 'unassigned themselves' : 'assigned this to themselves');
   }
-  finish(app, allMine ? 'Unassigned you' : 'Assigned to you', ids);
+  finish(app, allMine ? 'Unassigned you' : 'Assigned to you');
 }
 
 export function setAssignees(app, ids, userIds, mode = 'set') {
@@ -65,7 +65,7 @@ export function setAssignees(app, ids, userIds, mode = 'set') {
     for (const uid of added) if (uid !== app.S.session.userId) app.notify(uid, 'assigned', t, 'assigned you to');
     stamp(app, t, 'changed the assignees');
   }
-  finish(app, 'Assignees updated', ids);
+  finish(app, 'Assignees updated');
 }
 
 export function setDue(app, ids, iso) {
@@ -75,12 +75,12 @@ export function setDue(app, ids, iso) {
     if (!iso) t.dueTime = null;
     stamp(app, t, iso ? 'set the due date to ' + app.T.fmtLong(iso) : 'removed the due date');
   }
-  finish(app, iso ? 'Due ' + app.T.fmtShort(iso) : 'Due date removed', ids);
+  finish(app, iso ? 'Due ' + app.T.fmtShort(iso) : 'Due date removed');
 }
 
 export function setPriority(app, ids, priority) {
   for (const t of tasksOf(app, ids)) { t.priority = priority; stamp(app, t, 'set priority to ' + priority); }
-  finish(app, 'Priority set to ' + (priority === 'none' ? 'none' : priority), ids);
+  finish(app, 'Priority set to ' + (priority === 'none' ? 'none' : priority));
 }
 
 export function toggleLabel(app, ids, labelId, on) {
@@ -89,7 +89,7 @@ export function toggleLabel(app, ids, labelId, on) {
     t.labelIds = on ? Array.from(new Set(cur.concat([labelId]))) : cur.filter((x) => x !== labelId);
     stamp(app, t, null);
   }
-  finish(app, on ? 'Label added' : 'Label removed', ids);
+  finish(app, on ? 'Label added' : 'Label removed');
 }
 
 export function moveToList(app, ids, listId) {
@@ -106,7 +106,7 @@ export function moveToList(app, ids, listId) {
     else if (from && board.completionListId === from.id && t.done) { t.done = false; t.completedAt = null; }
     stamp(app, t, 'moved this to ' + to.name);
   }
-  finish(app, 'Moved to ' + to.name, ids);
+  finish(app, 'Moved to ' + to.name);
 }
 
 export function setDone(app, ids, done) {
@@ -123,12 +123,12 @@ export function setDone(app, ids, done) {
     }
     stamp(app, t, target ? 'marked this complete' : 'reopened this task');
   }
-  finish(app, target ? (ts.length > 1 ? 'Marked done' : 'Task completed') : 'Reopened', ids);
+  finish(app, target ? (ts.length > 1 ? 'Marked done' : 'Task completed') : 'Reopened');
 }
 
 export function archive(app, ids) {
   for (const t of tasksOf(app, ids)) { t.archived = true; stamp(app, t, 'archived this task'); }
-  finish(app, ids.length > 1 ? 'Archived' : 'Task archived', ids);
+  finish(app, ids.length > 1 ? 'Archived' : 'Task archived');
 }
 
 /** Deleting moves tasks to Trash (30 days); Undo puts them straight back. */
@@ -144,7 +144,7 @@ export function trash(app, ids) {
   }
   const open = openTaskId(app);
   if (open && ids.includes(open)) { const b = ts[0] && ts[0].boardId; if (b) app.go('/b/' + b); else app.setUI({ openTaskId: null }); }
-  finish(app, ts.length > 1 ? ts.length + ' tasks moved to Trash' : 'Moved to Trash', [], 'Restore any time in Settings → Data & Trash → Trash for 30 days.');
+  finish(app, ts.length > 1 ? ts.length + ' tasks moved to Trash' : 'Moved to Trash');
 }
 
 /** Moves tasks to another board's list. Comments, files, history, and the task key stay. */
@@ -166,7 +166,7 @@ export function moveToBoard(app, ids, boardId, listId) {
     if (to.visibility === 'private') t.assigneeIds = (t.assigneeIds || []).filter((u) => to.memberIds.includes(u));
     stamp(app, t, 'moved this from ' + (from ? from.name : 'another board') + ' to ' + to.name);
   }
-  finish(app, 'Moved to ' + to.name, ids, dropped.size ? 'Labels not on that board were dropped: ' + Array.from(dropped).join(', ') : undefined);
+  finish(app, 'Moved to ' + to.name);
 }
 
 /** Copies tasks to another board's list as new tasks (new keys); comments and history don't come along. */
@@ -189,7 +189,7 @@ export function copyToBoard(app, ids, boardId, listId) {
     app.logAct(app.S.tasks[nid], 'copied this from ' + t.key);
     made.push(nid);
   }
-  finish(app, made.length > 1 ? made.length + ' tasks copied to ' + to.name : 'Copied to ' + to.name, made, dropped.size ? 'Labels not on that board were dropped: ' + Array.from(dropped).join(', ') : undefined);
+  finish(app, made.length > 1 ? made.length + ' tasks copied to ' + to.name : 'Copied to ' + to.name);
   return made;
 }
 
@@ -214,5 +214,5 @@ export function addSteps(app, taskId, texts, asSubtasks) {
     t.checklists = (t.checklists || []).concat([{ id: app.T.uid('cl'), title: 'Steps', items: texts.map((text) => ({ id: app.T.uid('ci'), text, done: false })) }]);
     app.logAct(t, 'added ' + texts.length + ' suggested steps');
   }
-  finish(app, 'Add suggested steps', [], texts.length + (asSubtasks ? ' subtasks added' : ' checklist items added'));
+  finish(app, texts.length + (asSubtasks ? ' subtasks added' : ' checklist items added'));
 }
