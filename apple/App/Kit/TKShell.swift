@@ -57,6 +57,8 @@ struct TKMobileNav: View {
     let items: [TKNavItem]
     let active: AppSection
     let select: (AppSection) -> Void
+    /// Keni AI sits in the bar so it's a thumb away on every page.
+    let keni: () -> Void
     let add: () -> Void
     @Namespace private var pill
 
@@ -68,7 +70,7 @@ struct TKMobileNav: View {
                     Button { select(it.id) } label: {
                         TKIcon(it.icon, size: 19)
                             .foregroundStyle(on ? TK.onAccent : TK.ink2)
-                            .frame(width: 50, height: 42)
+                            .frame(width: 44, height: 42)
                             .background {
                                 if on {
                                     RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).fill(TK.inverse)
@@ -77,7 +79,7 @@ struct TKMobileNav: View {
                             }
                             .overlay(alignment: .topTrailing) {
                                 if it.badge {
-                                    Circle().fill(on ? TK.onAccent : TK.highlight).frame(width: 7, height: 7).offset(x: -11, y: 7)
+                                    Circle().fill(on ? TK.onAccent : TK.highlight).frame(width: 7, height: 7).offset(x: -8, y: 7)
                                 }
                             }
                             .contentShape(Rectangle())
@@ -92,10 +94,19 @@ struct TKMobileNav: View {
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.surface.opacity(0.6)))
             .tkShadow(.navFloat)
+            Button(action: keni) {
+                TKIcon("keni-ai", size: 22)
+                    .frame(width: 50, height: 54)
+                    .background(TK.keniYellow, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.inkFixed.opacity(0.12)))
+                    .tkShadow(.navFloat)
+            }
+            .buttonStyle(TKPressStyle())
+            .accessibilityLabel("Ask Keni AI")
             Button(action: add) {
                 TKIcon("plus", size: 20, weight: 1.75)
                     .foregroundStyle(TK.onAccent)
-                    .frame(width: 54, height: 54)
+                    .frame(width: 50, height: 54)
                     .background(TK.accent, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                     .tkShadow(.navFloat)
             }
@@ -156,11 +167,8 @@ struct TKTopBar: View {
         let me = state.home?.me
         HStack(spacing: 6) {
             HStack(spacing: 8) {
-                Text(String(ws.prefix(1)).uppercased())
-                    .font(TK.Font.of(15, .medium, .subheadline))
-                    .foregroundStyle(TK.onAccent)
-                    .frame(width: 28, height: 28)
-                    .background(TK.accent, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                // The workspace picture when there is one, else its first letter (as the web's switcher).
+                WorkspaceTile(name: ws, avatar: state.home?.workspace.avatar ?? AccountStore.shared.workspace?.avatar, size: 28)
                     .accessibilityHidden(true)
                 Text(ws).font(TK.Font.of(13, .medium, .footnote)).foregroundStyle(TK.ink).lineLimit(1)
             }
@@ -168,7 +176,6 @@ struct TKTopBar: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Workspace: \(ws)")
             Spacer(minLength: 6)
-            TKIconButton(icon: "keni-ai", label: "Ask Keni AI", variant: .keni, size: .lg) { router.showAssistant = true }
             Button { router.showSettings = true } label: {
                 Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 36)
                     .overlay(Circle().strokeBorder(TK.borderSubtle))

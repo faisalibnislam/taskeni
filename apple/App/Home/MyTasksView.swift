@@ -233,8 +233,9 @@ struct MyTaskRow: View {
                         }
                     }
                 }
-                // The whole row beside the checkbox opens the task, padding and gaps included.
-                .padding(.vertical, dense ? 8 : 10)
+                // The whole row beside the checkbox opens the task, padding and gaps included. The
+                // block sits in the middle of the card: equal space above and below, checkbox centred on it.
+                .padding(.vertical, dense ? 8 : 14)
                 .padding(.trailing, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())

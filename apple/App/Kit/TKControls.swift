@@ -195,10 +195,13 @@ struct TKSegmented<Value: Hashable>: View {
     var size: TKSize = .md
     var fullWidth = false
     @Namespace private var thumb
+    @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
-        let sm = size == .sm
-        HStack(spacing: 2) {
+        // On iPhone every segmented control is 44pt tall and spans the row, segments sharing it.
+        let phone = hSize == .compact
+        let sm = size == .sm && !phone
+        TKSegmentRow(fill: fullWidth || phone) {
             ForEach(options.indices, id: \.self) { i in
                 let o = options[i]
                 let on = o.value == selection
@@ -212,8 +215,8 @@ struct TKSegmented<Value: Hashable>: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .foregroundStyle(on ? TK.ink : TK.ink2)
-                        .padding(.horizontal, sm ? 8 : 12)
-                        .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: sm ? 28 : 32)
+                        .padding(.horizontal, phone ? 6 : sm ? 8 : 12)
+                        .frame(maxWidth: fullWidth || phone ? .infinity : nil, minHeight: phone ? 40 : sm ? 28 : 32)
                         .background {
                             if on {
                                 RoundedRectangle(cornerRadius: sm ? TK.R.sm : TK.R.md, style: .continuous)
@@ -234,15 +237,44 @@ struct TKSegmented<Value: Hashable>: View {
     }
 }
 
+/// Lays segments side by side. Filling a row, each gets its natural width plus an equal share of
+/// the spare room (shrinking evenly when there is none), so no label is squeezed for another's sake.
+private struct TKSegmentRow: Layout {
+    var fill: Bool
+    var spacing: CGFloat = 2
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
+        let natural = ideal.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, subviews.count - 1))
+        let h = ideal.map(\.height).max() ?? 0
+        let w = fill ? (proposal.width ?? natural) : min(natural, proposal.width ?? natural)
+        return CGSize(width: w, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
+        let gaps = spacing * CGFloat(subviews.count - 1)
+        let extra = (bounds.width - gaps - ideal.reduce(0, +)) / CGFloat(subviews.count)
+        var x = bounds.minX
+        for (i, v) in subviews.enumerated() {
+            let w = max(0, ideal[i] + extra)
+            v.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: w, height: bounds.height))
+            x += w + spacing
+        }
+    }
+}
+
 /// The web's field shell (Input, SearchField): white, hairline, focus ring in terracotta.
 private struct TKFieldShell: ViewModifier {
     let focused: Bool
     var height: CGFloat? = 36
     var radius: CGFloat = TK.R.lg
+    @Environment(\.horizontalSizeClass) private var hSize
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
-            .frame(minHeight: height)
+            .frame(minHeight: height.map { hSize == .compact ? max($0, 44) : $0 })
             .background(TK.surface, in: shape)
             .overlay(shape.strokeBorder(focused ? TK.focus : TK.border))
             .background(shape.stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))

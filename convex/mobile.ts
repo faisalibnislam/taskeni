@@ -96,7 +96,7 @@ export const home = internalQuery({
     const running = tasks.find((t) => t.timer && typeof t.timer === "object" && (t.timer as { userId?: string }).userId === a.userId);
     return {
       today,
-      workspace: { id: s.wsId, name: s.ws.name, role: s.role, plan: planFor(s.ws).id },
+      workspace: { id: s.wsId, name: s.ws.name, role: s.role, plan: planFor(s.ws).id, avatar: s.ws.avatar ?? null },
       me: { ...me, email: user?.email ?? "" },
       counts: {
         overdue: overdue.length, today: dueToday.length, upcoming: upcoming.length, later: later.length, done_today: doneToday.length,

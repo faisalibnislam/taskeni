@@ -76,18 +76,20 @@ struct BoardsView: View {
     /// "All boards" with Active / Archived and New board, as on the web.
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("All boards")
-                .font(hSize == .regular ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
-                .tracking(hSize == .regular ? -1.1 : -0.6)
-                .foregroundStyle(TK.ink)
-                .accessibilityAddTraits(.isHeader)
+            // New board beside the title; Active / Archived on its own row (full width on iPhone).
             HStack(spacing: 8) {
-                TKSegmented(options: [(false, "Active"), (true, "Archived")], selection: $showArchived, size: .sm)
+                Text("All boards")
+                    .font(hSize == .regular ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
+                    .tracking(hSize == .regular ? -1.1 : -0.6)
+                    .foregroundStyle(TK.ink)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if AccountStore.shared.myRole != "guest" {
-                    TKButton("New board", icon: "plus", variant: .primary, size: .sm) { creating = true }
+                    TKButton("New board", icon: "plus", variant: .primary, size: hSize == .regular ? .sm : .lg) { creating = true }
+                        .fixedSize()
                 }
             }
+            TKSegmented(options: [(false, "Active"), (true, "Archived")], selection: $showArchived, size: .sm)
         }
         .padding(.bottom, 4)
     }

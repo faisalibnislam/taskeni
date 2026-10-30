@@ -91,11 +91,19 @@ struct TKCardHead<Trailing: View>: View {
     /// A longer explanation behind an ⓘ beside the title (the web's DS.InfoTip).
     var info: String? = nil
     @ViewBuilder var trailing: () -> Trailing
+    @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 10) { text; Spacer(minLength: 8); trailing() }
-            VStack(alignment: .leading, spacing: 10) { text; trailing() }
+        Group {
+            // iPhone: controls get their own full-width row under the title.
+            if hSize == .compact {
+                VStack(alignment: .leading, spacing: 10) { text; trailing() }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 10) { text; Spacer(minLength: 8); trailing() }
+                    VStack(alignment: .leading, spacing: 10) { text; trailing() }
+                }
+            }
         }
         .padding(.bottom, 12)
     }

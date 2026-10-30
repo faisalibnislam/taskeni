@@ -225,6 +225,7 @@ private struct Gauge: View {
 /// "Your tasks": All, Overdue, Due soon or No date, as a stack of cards (one at a time, with the
 /// next two peeking behind) or as a list of tickets.
 private struct YourTasksCard: View {
+    @Environment(\.horizontalSizeClass) private var hSize
     @Bindable var state: AppState
     @Environment(Router.self) private var router
     @AppStorage("homeDueTab") private var tab = "all"
@@ -257,8 +258,9 @@ private struct YourTasksCard: View {
             viewButton("list", "List", icon: "list")
         }
         .padding(2)
+        .frame(maxWidth: hSize == .compact ? .infinity : nil)
         .background(Theme.background, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .fixedSize()
+        .fixedSize(horizontal: hSize != .compact, vertical: true)
     }
 
     private var seeAll: some View {
@@ -272,7 +274,18 @@ private struct YourTasksCard: View {
     var body: some View {
         let tasks = list
         VStack(alignment: .leading, spacing: 0) {
-            // One row when it fits; otherwise the Cards/List switch moves under the title.
+            // iPhone: title and See all, then Cards/List full width. Wider: one row when it fits.
+            if hSize == .compact {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 4) {
+                        WebSectionTitle(text: "Your tasks").lineLimit(1)
+                        Spacer(minLength: 4)
+                        seeAll
+                    }
+                    viewSwitch
+                }
+                .padding(.bottom, 14)
+            } else {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
                     WebSectionTitle(text: "Your tasks").lineLimit(1).fixedSize()
@@ -291,6 +304,7 @@ private struct YourTasksCard: View {
             }
             .frame(minHeight: 30)
             .padding(.bottom, 14)
+            }
 
             WebSegmented(options: [("all", "All"), ("overdue", "Overdue"), ("soon", "Due soon"), ("none", "No date")], selection: $tab)
                 .padding(.bottom, 12)
@@ -346,7 +360,8 @@ private struct YourTasksCard: View {
             .foregroundStyle(on ? Theme.ink : Theme.ink2)
             .fixedSize()
             .padding(.horizontal, 9)
-            .frame(height: 26)
+            .frame(maxWidth: hSize == .compact ? .infinity : nil)
+            .frame(height: hSize == .compact ? 40 : 26)
             .background(on ? Theme.card : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             .contentShape(Rectangle())
         }

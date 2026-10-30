@@ -35,11 +35,14 @@ public struct HomeData: Codable, Sendable, Equatable {
         public var name: String
         public var role: String
         public var plan: String
-        public init(id: String, name: String, role: String, plan: String) {
+        /// The workspace picture (a JPEG data URL), when one was uploaded.
+        public var avatar: String?
+        public init(id: String, name: String, role: String, plan: String, avatar: String? = nil) {
             self.id = id
             self.name = name
             self.role = role
             self.plan = plan
+            self.avatar = avatar
         }
     }
     public struct Counts: Codable, Sendable, Equatable {

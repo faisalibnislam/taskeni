@@ -133,14 +133,21 @@ struct BoardScreen: View {
                     }
                 }
             }
-            ScrollView(.horizontal) {
+            // iPhone: the switcher spans the row (it fits); wider screens keep it compact.
+            if compact {
                 TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
                             selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
-                    .padding(.vertical, 2)
+                    .padding(.top, 2)
+            } else {
+                ScrollView(.horizontal) {
+                    TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
+                                selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
+                        .padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .padding(.top, 2)
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .padding(.top, 2)
             HStack(spacing: 8) {
                 TKSearchField(placeholder: "Search this board", text: $store.search)
                     .frame(maxWidth: compact ? .infinity : 240)
@@ -234,7 +241,7 @@ struct BoardScreen: View {
     }
 
     private var filterButton: some View {
-        TKButton(store.filtersActive ? "Filter · \(store.activeFilterCount)" : "Filter", icon: "funnel", variant: .secondary, size: .md) {
+        TKButton(store.filtersActive ? "Filter · \(store.activeFilterCount)" : "Filter", icon: "funnel", variant: .secondary, size: compact ? .lg : .md) {
             showFilters = true
         }
         .accessibilityValue(store.filtersActive ? "\(store.activeFilterCount) on" : "Off")

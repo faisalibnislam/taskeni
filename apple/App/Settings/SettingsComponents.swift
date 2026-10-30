@@ -218,10 +218,15 @@ struct WorkspaceTile: View {
         .accessibilityHidden(true)
     }
 
+    /// Decoded once per picture: the tile sits in the top bar of every page.
     static func decode(_ dataURL: String) -> PlatformImage? {
-        guard dataURL.hasPrefix("data:"), let comma = dataURL.firstIndex(of: ",") else { return nil }
-        return Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])).flatMap(PlatformImage.init(data:))
+        if let hit = cache.object(forKey: dataURL as NSString) { return hit }
+        guard dataURL.hasPrefix("data:"), let comma = dataURL.firstIndex(of: ","),
+              let image = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])).flatMap(PlatformImage.init(data:)) else { return nil }
+        cache.setObject(image, forKey: dataURL as NSString)
+        return image
     }
+    nonisolated(unsafe) private static let cache = NSCache<NSString, PlatformImage>()
 }
 
 extension Date {

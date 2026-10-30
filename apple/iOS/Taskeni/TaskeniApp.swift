@@ -154,7 +154,10 @@ struct PhoneShell: View {
                 // Only the bar animates; the page's inset changes at once, so a push isn't animated twice.
                 ZStack {
                     if showsNav {
-                        TKMobileNav(items: items, active: navActive, select: select) {
+                        TKMobileNav(items: items, active: navActive, select: select, keni: {
+                            Haptics.tap()
+                            state.showAssistant = true
+                        }) {
                             Haptics.tap()
                             state.showQuickAdd = true
                         }
