@@ -10,7 +10,7 @@ export default function ScrHome({ v }) {
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "stretch" }}>
                     <div style={{ flex: "1 1 270px", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px", padding: "12px 10px 10px", borderRadius: "8px", background: "var(--tk-hero)", border: "1px solid var(--tk-hero)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px", minHeight: "28px", paddingLeft: "2px" }}>
-                        <span style={{ flex: "1", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)" }}>
+                        <span style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)" }}>
                           At a glance
                         </span>
                         <CatchUpButton v={v} />

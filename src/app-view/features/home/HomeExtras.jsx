@@ -250,13 +250,12 @@ function BoardsCard({ app, ai, bb }) {
   const rank = (b) => { const h = health.get(b.id); return h ? HEALTH[h.status].rank : 3; };
   return (
     <section style={card} aria-label="Every board at a glance">
+      {/* Keni AI's button right after the card title, as on the pages; the dates underneath. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <span style={{ flex: '1 1 260px', minWidth: 0 }}>
-          <h2 style={h2}>Every board at a glance</h2>
-          <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>This week {fmt(r.from)} – {fmt(r.to)} · lines show the last 14 days</span>
-        </span>
-        {ai ? <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={busy} {...thinkingWhile(busy)} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
+        <h2 style={h2}>Every board at a glance</h2>
+        {ai ? <DS.Button variant="keni" size="sm" iconLeft="keni-ai" disabled={busy} {...thinkingWhile(busy)} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
       </div>
+      <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>This week {fmt(r.from)} – {fmt(r.to)} · lines show the last 14 days</span>
       <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
         <Num n={r.done.length} label="Done" tone="success" onOpen={() => show('Done this week', r.done)} />
         <Num n={r.slipped.length} label="Missed this week" hint="Due this week and not done in time" tone="danger" onOpen={() => show('Missed this week', r.slipped)} />
@@ -705,7 +704,7 @@ function CatchUpInner({ app, shown, setShown }) {
   const run = async () => { setShown(true); if (!cu.res) await cu.run(); };
   return (
     <>
-      <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={cu.busy} {...thinkingWhile(cu.busy)} title={'What changed on your boards since ' + cu.sinceText} onClick={run}>{cu.busy ? 'Keni AI is reading…' : 'Catch me up'}</DS.Button>
+      <DS.Button variant="keni" size="sm" iconLeft="keni-ai" disabled={cu.busy} {...thinkingWhile(cu.busy)} title={'What changed on your boards since ' + cu.sinceText} onClick={run}>{cu.busy ? 'Keni AI is reading…' : 'Catch me up'}</DS.Button>
       {shown && (cu.res || cu.busy) ? (
         <DS.Dialog open title="Catch me up" width={560} onClose={() => setShown(false)}>
           {cu.busy && !cu.res ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>Keni AI is reading what changed since {cu.sinceText}…</p> : <CatchUpResult app={app} cu={cu} />}

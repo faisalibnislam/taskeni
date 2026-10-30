@@ -186,8 +186,8 @@ function AiHelpers({ app, t }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={!!busy} {...thinkingWhile(busy === 'catchup')} onClick={catchUp}>{busy === 'catchup' ? 'Keni AI is reading…' : 'Catch me up'}</DS.Button>
-        <DS.Button variant="secondary" size="sm" iconLeft="keni-ai" disabled={!!busy} {...thinkingWhile(busy === 'steps')} onClick={suggest}>{busy === 'steps' ? 'Keni AI is thinking…' : 'Suggest steps'}</DS.Button>
+        <DS.Button variant="keni" size="sm" iconLeft="keni-ai" disabled={!!busy} {...thinkingWhile(busy === 'catchup')} onClick={catchUp}>{busy === 'catchup' ? 'Keni AI is reading…' : 'Catch me up'}</DS.Button>
+        <DS.Button variant="keni" size="sm" iconLeft="keni-ai" disabled={!!busy} {...thinkingWhile(busy === 'steps')} onClick={suggest}>{busy === 'steps' ? 'Keni AI is thinking…' : 'Suggest steps'}</DS.Button>
       </div>
       {summary ? (
         <div role="region" aria-label="Summary" style={{ padding: 12, borderRadius: 'var(--radius-lg)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>
