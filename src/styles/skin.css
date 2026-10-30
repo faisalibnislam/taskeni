@@ -54,7 +54,7 @@
     /* The board's own scroll bar (BoardScrollbar) replaces the browser's sideways one. */
     .tkboard { scrollbar-width: none; }
     .tkboard::-webkit-scrollbar { display: none; }
-    .tk-board-hbar { flex: 0 0 auto; position: relative; height: 10px; margin: 10px var(--pad-page-x) 12px; border-radius: 999px; background: var(--surface-muted); cursor: pointer; touch-action: none; }
+    .tk-board-hbar { flex: 0 0 auto; position: relative; height: 14px; margin: 10px var(--pad-page-x) 12px; border-radius: 999px; background: var(--surface-muted); cursor: pointer; touch-action: none; }
     .tk-board-hbar[data-show="false"] { visibility: hidden; }
     /* Cut-off lines (features/cutLines.js): a scrolling area marked data-cut-lines gets a very light
        fixed line at an edge where its content is cut off, like the sidebar's scrolling part. "top" or
@@ -64,9 +64,9 @@
     [data-cut-lines="bottom"] { border-top: 0; }
     [data-cut-lines]:not([data-cut-lines="bottom"])[data-cut-top] { border-top-color: var(--tk-cut-line); }
     [data-cut-lines]:not([data-cut-lines="top"])[data-cut-bottom] { border-bottom-color: var(--tk-cut-line); }
-    .tk-board-hbar-thumb { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 999px; background: var(--text-tertiary); cursor: grab; transition: background var(--duration-fast) var(--ease-standard); }
-    .tk-board-hbar-thumb:hover { background: var(--text-secondary); }
-    .tk-board-hbar-thumb:active { background: var(--text-primary); cursor: grabbing; }
+    .tk-board-hbar-thumb { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 999px; background: color-mix(in srgb, var(--text-tertiary) 50%, var(--surface-muted)); cursor: grab; transition: background var(--duration-fast) var(--ease-standard); }
+    .tk-board-hbar-thumb:hover { background: color-mix(in srgb, var(--text-tertiary) 80%, var(--surface-muted)); }
+    .tk-board-hbar-thumb:active { background: var(--text-secondary); cursor: grabbing; }
     @media (max-width: 767px), (pointer: coarse) { .tk-board-hbar { display: none; } }
     body.tk-dragging, body.tk-dragging * { cursor: grabbing !important; user-select: none !important; touch-action: none !important; }
     body.tk-dragging { overscroll-behavior: contain; }

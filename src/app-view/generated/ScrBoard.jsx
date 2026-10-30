@@ -72,8 +72,10 @@ export default function ScrBoard({ v }) {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "16px 0 12px", flexWrap: "wrap" }}>
                   <DS.SegmentedControl value={v.board?.viewValue} options={v.board?.viewOptions} onChange={v.board?.onView} />
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap", marginLeft: "auto" }}>
-                  <div style={{ width: "240px" }}>
+                  {/* Fills what's left of the row; when it wraps, search stretches from the left edge so
+                      both rows line up at both ends. */}
+                  <div style={{ flex: "1 1 520px", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }}>
+                  <div style={{ flex: "1 1 220px", minWidth: "200px" }}>
                     <DS.SearchField value={v.ui?.boardQ} size="sm" placeholder="Search this board" onChange={v.board?.onQuery} onClear={v.board?.onClearQuery} />
                   </div>
                   <QuickFilters v={v} />
