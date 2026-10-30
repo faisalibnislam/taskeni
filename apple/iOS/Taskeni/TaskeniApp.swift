@@ -230,6 +230,14 @@ struct PhoneShell: View {
             }
             if key == nil { otherPage }
         }
+        // Measured in Instruments: a page's first build costs 60–100ms (a visible hitch on the
+        // first tap). Build the others quietly, one at a time, once launch has settled.
+        .task {
+            for s in [AppSection.inbox, .myTasks, .boards] {
+                try? await Task.sleep(for: .milliseconds(700))
+                visited.insert(s)
+            }
+        }
         .onChange(of: key, initial: true) { _, k in
             guard let k else { return }
             // A kept page doesn't appear again, so the Inbox refreshes when it's opened again.
@@ -292,6 +300,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         center.delegate = self
         Appearance.apply()
         KeyboardDismiss.install()
+        // Foundation sets up its Markdown and attributed-text support on first use (~40ms on the
+        // main thread, measured opening the first task). Do it now, off the main thread.
+        Task.detached(priority: .utility) {
+            if let a = try? AttributedString(markdown: "**b** *i* `c` [l](https://taskeni.app)") { _ = NSAttributedString(a) }
+        }
         let done = UNNotificationAction(identifier: PushPayload.doneAction, title: "Mark done", options: [.authenticationRequired])
         center.setNotificationCategories([UNNotificationCategory(identifier: PushPayload.taskCategory, actions: [done], intentIdentifiers: [])])
         Task { @MainActor in await PushRegistrar.shared.registerIfPossible() }

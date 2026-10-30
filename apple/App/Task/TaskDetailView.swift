@@ -62,6 +62,9 @@ struct TaskDetailView: View {
     @State private var focusYs: [String: CGFloat] = [:]
     @State private var viewportH: CGFloat = 0
     @State private var position = ScrollPosition()
+    /// The page below the description is built a moment after the top (measured: building the
+    /// whole page at once held the push back by ~70ms). The slide runs on its own once it starts.
+    @State private var restShown = false
 
 
     var body: some View {
@@ -216,16 +219,18 @@ struct TaskDetailView: View {
                 statusRow(d)
                 divider
                 if !d.description.isEmpty || d.canEdit { descriptionCard(d) }
-                ForEach(d.checklists) { checklist($0, d) }
-                if d.checklists.isEmpty && d.canEdit { newChecklist(d) }
-                if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d) }
-                if !d.blockedBy.isEmpty { refs("Blocked by", icon: "circle-alert", d.blockedBy) }
-                if !d.subtasks.isEmpty { refs("Subtasks", icon: "list", d.subtasks) }
-                if let p = d.parent { refs("Part of", icon: "arrow-up-right", [p]) }
-                if !d.files.isEmpty { files(d) }
-                divider
-                comments(d)
-                if !d.activity.isEmpty { activity(d) }
+                if restShown {
+                    ForEach(d.checklists) { checklist($0, d) }
+                    if d.checklists.isEmpty && d.canEdit { newChecklist(d) }
+                    if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d) }
+                    if !d.blockedBy.isEmpty { refs("Blocked by", icon: "circle-alert", d.blockedBy) }
+                    if !d.subtasks.isEmpty { refs("Subtasks", icon: "list", d.subtasks) }
+                    if let p = d.parent { refs("Part of", icon: "arrow-up-right", [p]) }
+                    if !d.files.isEmpty { files(d) }
+                    divider
+                    comments(d)
+                    if !d.activity.isEmpty { activity(d) }
+                }
             }
             .padding(hSize == .regular ? 28 : 18)
             .coordinateSpace(name: "taskPage")
@@ -243,6 +248,7 @@ struct TaskDetailView: View {
         .scrollPosition($position)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportH = $0 }
         .task(id: d.id) { await focus(d) }
+        .onAppear { if !restShown { DispatchQueue.main.async { restShown = true } } }
     }
 
     /// Scrolls to what the task was opened for and flashes it; read once from the router.

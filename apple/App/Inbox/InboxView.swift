@@ -142,7 +142,8 @@ struct InboxView: View {
         .refreshable { await state.refreshInbox() }
         .tkPage()
         .tkTopBar(if: !router.usesSidebar)
-        .task { await state.refreshInbox() }
+        // Loaded at launch; the phone shell refreshes it each time the Inbox is opened again.
+        .task { if state.inbox == nil { await state.refreshInbox() } }
         .onChange(of: tab) { _, _ in limit = 40 }
         .tkConfirm(isPresented: $confirmRead,
                    title: "Mark \(unreadCount) unread \(unreadCount == 1 ? "update" : "updates") as read?",
