@@ -70,15 +70,16 @@ export default function ScrBoard({ v }) {
                     </DS.Button>
                   </div>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "16px 0 12px", flexWrap: "wrap" }}>
-                  <DS.SegmentedControl value={v.board?.viewValue} options={v.board?.viewOptions} onChange={v.board?.onView} />
-                  {/* Fills what's left of the row; when it wraps, search stretches from the left edge so
-                      both rows line up at both ends. */}
-                  <div style={{ flex: "1 1 520px", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "10px", flexWrap: "wrap" }}>
-                  <div style={{ flex: "1 1 220px", minWidth: "200px" }}>
-                    <DS.SearchField value={v.ui?.boardQ} size="sm" placeholder="Search this board" onChange={v.board?.onQuery} onClear={v.board?.onClearQuery} />
+                {/* The toolbar picks a layout from its own width (skin.css, .tk-btools): one row when wide;
+                    views, search and Filter, then the quick filters, when medium; stacked when narrow. */}
+                <div className="tk-btools">
+                <div className="tk-btools-grid">
+                  <div className="tk-bt-view"><DS.SegmentedControl value={v.board?.viewValue} options={v.board?.viewOptions} onChange={v.board?.onView} /></div>
+                  <div className="tk-bt-search">
+                    <DS.SearchField value={v.ui?.boardQ} size="sm" placeholder="Search this board" style={{ maxWidth: "none" }} onChange={v.board?.onQuery} onClear={v.board?.onClearQuery} />
                   </div>
-                  <QuickFilters v={v} />
+                  <div className="tk-bt-chips tk-noscrollbar"><QuickFilters v={v} /></div>
+                  <div className="tk-bt-tools">
                   <DS.Popover width="300px" align="end" title="Filters" trigger={v.board?.filterTrigger}>
                     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                       <div>
@@ -124,6 +125,12 @@ export default function ScrBoard({ v }) {
                   {v.board?.hasSaved ? (
                     <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="240px" items={v.board?.savedMenu} trigger={v.board?.savedTrigger} />
                   ) : null}
+                  {v.board?.showSort ? (
+                    <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="200px" items={v.board?.sort?.menu} trigger={v.board?.sort?.trigger} />
+                  ) : null}
+                  </div>
+                  {(v.board?.activeFilters || []).length || v.board?.hasFilters ? (
+                  <div className="tk-bt-active">
                   {(v.board?.activeFilters || []).map((f, i0) => (
                     <Fragment key={f != null && typeof f === 'object' && (f.id ?? f.key) != null ? String(f.id ?? f.key) + ':' + i0 : i0}>
                       <DS.Tag tone="orange" size="md" onRemove={f.onRemove}>
@@ -136,10 +143,9 @@ export default function ScrBoard({ v }) {
                       Clear all
                     </DS.Button>
                   ) : null}
-                  {v.board?.showSort ? (
-                    <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="200px" items={v.board?.sort?.menu} trigger={v.board?.sort?.trigger} />
-                  ) : null}
                   </div>
+                  ) : null}
+                </div>
                 </div>
               </div>
     {v.board?.viewList ? (

@@ -54,6 +54,23 @@
     /* The board's own scroll bar (BoardScrollbar) replaces the browser's sideways one. */
     .tkboard { scrollbar-width: none; }
     .tkboard::-webkit-scrollbar { display: none; }
+    /* Board toolbar (ScrBoard): laid out by its own width, so it never wraps into odd rows. */
+    .tk-btools { container-type: inline-size; margin: 16px 0 12px; }
+    .tk-btools-grid { display: grid; gap: 10px; align-items: center;
+      grid-template-columns: auto minmax(200px, 1fr) auto auto; grid-template-areas: "view search chips tools"; }
+    .tk-bt-view { grid-area: view; min-width: 0; }
+    .tk-bt-search { grid-area: search; min-width: 0; }
+    .tk-bt-chips { grid-area: chips; min-width: 0; overflow-x: auto; }
+    .tk-bt-chips > [role="group"] { flex-wrap: nowrap !important; }
+    .tk-bt-tools { grid-area: tools; display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+    .tk-bt-active { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    @container (max-width: 1120px) {
+      .tk-btools-grid { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "view search tools" "chips chips chips"; }
+    }
+    @container (max-width: 640px) {
+      .tk-btools-grid { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "view view" "search tools" "chips chips"; }
+      .tk-bt-view { overflow-x: auto; }
+    }
     .tk-board-hbar { flex: 0 0 auto; position: relative; height: 14px; margin: 10px var(--pad-page-x) 12px; border-radius: 999px; background: var(--surface-muted); cursor: pointer; touch-action: none; }
     .tk-board-hbar[data-show="false"] { visibility: hidden; }
     /* Cut-off lines (features/cutLines.js): a scrolling area marked data-cut-lines gets a very light
