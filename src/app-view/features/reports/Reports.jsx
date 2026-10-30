@@ -89,9 +89,10 @@ function Legend({ items }) {
   );
 }
 
-function ChartCard({ title, description, summary, onCsv, empty, children }) {
+/** One chart in a card. `wide`: spans the whole grid row (the last chart, alone on its row). */
+function ChartCard({ title, description, summary, onCsv, empty, wide, children }) {
   return (
-    <section style={{ padding: 22, borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)', minWidth: 0 }}>
+    <section style={{ padding: 22, borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)', minWidth: 0, gridColumn: wide ? '1 / -1' : undefined }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <h2 style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', margin: 0 }}>{title}</h2>
@@ -217,6 +218,7 @@ export function Reports({ v }) {
         </ChartCard>
         <ChartCard
           title="Overdue trend"
+          wide
           onCsv={() => download(csvName('Overdue trend'), reportCsvRows(data, 'overdue'))}
           summary={<><Stat label="Overdue now" value={data.overdue[data.overdue.length - 1]} /><Stat label={'At the start of the period'} value={data.overdue[0]} /></>}
           empty={data.overdue.some((n) => n) ? null : 'Nothing was overdue at the end of any week.'}
