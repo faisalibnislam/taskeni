@@ -91,23 +91,14 @@ private struct GlanceCard: View {
         let done = c?.assignedDone ?? (c?.doneToday ?? 0)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
+                // As on the web: Catch me up right after the title, in Keni yellow.
                 WebSectionTitle(text: "At a glance")
-                Spacer()
-                Button {
+                TKButton("Catch me up", icon: "keni-ai", variant: .keni, size: .sm) {
                     router.assistantQuestion = "Catch me up: what changed on my boards since I last looked?"
                     router.showAssistant = true
-                } label: {
-                    HStack(spacing: 6) {
-                        KeniMark(size: 14)
-                        Text("Catch me up").lineLimit(1).fixedSize()
-                    }
-                    .font(.geist(size: 13, weight: .medium, relativeTo: .footnote))
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 9)
-                    .frame(height: 28)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .fixedSize()
+                Spacer(minLength: 0)
             }
             .frame(minHeight: 28)
             .padding(.leading, 2)

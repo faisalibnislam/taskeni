@@ -161,25 +161,27 @@ struct ActivityView: View {
 
     private func header(_ list: [ActivityStore.Entry]) -> some View {
         let rangeLabel = range == "year" ? "this year" : range == "custom" ? "from \(DueTimePanel.short(min(customFrom, customTo))) to \(DueTimePanel.short(max(customFrom, customTo)))" : "this month"
-        return HStack(alignment: .bottom, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
+        // As on the web: Summarise right after the title, in Keni yellow; the count underneath.
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
                 Text("Activities")
                     .font(router.usesSidebar ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
                     .tracking(router.usesSidebar ? -1.1 : -0.6)
                     .foregroundStyle(TK.ink)
                     .accessibilityAddTraits(.isHeader)
-                Text(store.loading && store.entries.isEmpty ? "Loading updates…" : "\(list.count) \(list.count == 1 ? "update" : "updates") \(rangeLabel)")
-                    .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            if store.keniOn {
-                TKButton(store.recapBusy ? "Summarising…" : "Summarise", icon: "keni-ai", variant: .secondary, size: .sm) {
-                    Task { await store.summarise(list, scope: scopeText) }
+                if store.keniOn {
+                    TKButton(store.recapBusy ? "Summarising…" : "Summarise", icon: "keni-ai", variant: .keni, size: .sm) {
+                        Task { await store.summarise(list, scope: scopeText) }
+                    }
+                    .fixedSize()
+                    .disabled(list.isEmpty || store.recapBusy)
                 }
-                .disabled(list.isEmpty || store.recapBusy)
             }
+            Text(store.loading && store.entries.isEmpty ? "Loading updates…" : "\(list.count) \(list.count == 1 ? "update" : "updates") \(rangeLabel)")
+                .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, 16)
     }
 

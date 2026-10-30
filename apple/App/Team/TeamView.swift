@@ -38,8 +38,16 @@ struct TeamView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
+            // As on the web: Brief me right after the title.
+            HStack(spacing: 12) {
                 Text("Team monitoring").font(TK.Font.titleLg).tracking(-1.3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
+                if store.screen?.manager != false, store.screen?.aiOn == true {
+                    TKButton("Brief me", icon: "keni-ai", variant: .keni, size: .sm, loading: store.briefingBusy) {
+                        Task { await store.brief() }
+                    }
+                    .fixedSize()
+                    .disabled(store.screen == nil)
+                }
             }
             if store.screen?.manager != false {
                 let controls = HStack(spacing: 8) {
@@ -57,12 +65,6 @@ struct TeamView: View {
                     }
                     .buttonStyle(TKButtonStyle(variant: .secondary))
                     .accessibilityLabel("Boards: \(scopeLabel)")
-                    if store.screen?.aiOn == true {
-                        TKButton("Brief me", icon: "keni-ai", variant: .keni, loading: store.briefingBusy) {
-                            Task { await store.brief() }
-                        }
-                        .disabled(store.screen == nil)
-                    }
                     if hSize == .regular { Spacer(minLength: 0) }
                 }
                 let period = TKSegmented(options: TeamStore.periods.map { ($0.days, $0.label) }, selection: $store.days, size: .sm, fullWidth: hSize != .regular)
