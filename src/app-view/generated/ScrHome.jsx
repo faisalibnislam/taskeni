@@ -96,7 +96,8 @@ export default function ScrHome({ v }) {
                       ) : null}
                       {v.due?.showFocus ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px", flex: "1", minHeight: "0", paddingBottom: "16px" }}>
-                          <div style={{ position: "relative", flex: "0 0 auto", height: "228px", perspective: "900px" }}>
+                          {/* Breathing room above the stack and below the front card. */}
+                          <div style={{ position: "relative", flex: "0 0 auto", height: "228px", perspective: "900px", marginTop: "8px", marginBottom: "12px" }}>
                             {v.due?.focus?.back2 ? (
                               <div style={{ position: "absolute", left: "28px", right: "28px", top: "0", height: "200px", borderRadius: "10px", background: v.due?.focus?.back2, opacity: ".7" }} />
                             ) : null}
