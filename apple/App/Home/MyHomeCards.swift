@@ -656,11 +656,15 @@ struct HomeInboxCard: View {
             if state.inbox == nil {
                 ForEach(0..<3, id: \.self) { _ in TKSkeleton(height: 58, radius: 7).padding(.bottom, 6) }
             } else if groups.isEmpty {
-                VStack(spacing: 8) {
-                    TKIcon("inbox", size: 22).foregroundStyle(TK.ink3)
-                    Text("You’re all caught up.").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
+                // As on the web: a soft success tile and one line, centred.
+                VStack(spacing: 12) {
+                    TKIcon("circle-check", size: 24)
+                        .foregroundStyle(TK.success)
+                        .frame(width: 48, height: 48)
+                        .background(TK.successSubtle, in: Circle())
+                    Text("You’re all caught up").font(TK.Font.of(14, .medium, .subheadline)).foregroundStyle(TK.ink)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.vertical, 28)
             } else {
                 VStack(spacing: 6) {

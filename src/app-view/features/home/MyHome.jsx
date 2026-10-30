@@ -440,9 +440,12 @@ export function HomeInbox({ v }) {
           </div>
         ))}
         {!groups.length ? (
-          <div style={{ padding: '28px 8px', textAlign: 'center' }}>
-            <DS.Icon name="inbox" size={22} color="var(--text-tertiary)" />
-            <p style={{ margin: '8px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>You’re all caught up.</p>
+          // Centred in whatever height the card has: a soft success tile, then one line.
+          <div style={{ flex: '1 1 auto', minHeight: 180, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '24px 8px', textAlign: 'center' }}>
+            <span style={{ width: 48, height: 48, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'var(--surface-success-subtle)' }}>
+              <DS.Icon name="circle-check" size={24} color="var(--text-success)" />
+            </span>
+            <p style={{ margin: 0, font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)' }}>You’re all caught up</p>
           </div>
         ) : null}
         {groups.length > 5 ? <button type="button" onClick={() => app.go('/inbox')} style={{ alignSelf: 'center', border: 'none', background: 'none', padding: '4px 0', cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>{groups.length - 5} more in your inbox</button> : null}
