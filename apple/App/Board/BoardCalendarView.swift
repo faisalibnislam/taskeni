@@ -28,7 +28,6 @@ struct BoardCalendarView: View {
         let byDay = Dictionary(grouping: store.visibleTasks.filter { $0.dueDate != nil }, by: { $0.dueDate! })
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                monthHeader
                 grid(byDay)
                     .gesture(DragGesture(minimumDistance: 30).onEnded { v in
                         if v.translation.width < -40 { shift(1) } else if v.translation.width > 40 { shift(-1) }
@@ -51,44 +50,61 @@ struct BoardCalendarView: View {
         }
     }
 
-    /// The web's calendar toolbar: earlier, Today, later, then the month.
+    /// The month card's head: the month on the left, then Today and the arrows on the right.
     private var monthHeader: some View {
         HStack(spacing: 8) {
-            TKIconButton(icon: "chevron-left", label: "Previous month", variant: .secondary, size: .md) { shift(-1) }
-                .frame(minWidth: 32, minHeight: 32)
-            TKButton("Today", variant: .secondary, size: .sm) {
-                tkWithAnimation(TK.Motion.normal) {
-                    month = Self.startOfMonth(DueText.date(store.today) ?? Date())
-                    selected = store.today
-                }
-            }
-            TKIconButton(icon: "chevron-right", label: "Next month", variant: .secondary, size: .md) { shift(1) }
-                .frame(minWidth: 32, minHeight: 32)
             Text(month.formatted(.dateTime.month(.wide).year().locale(Locale.current)))
-                .font(TK.Font.of(15, .medium, .headline))
+                .font(TK.Font.of(17, .medium, .headline))
                 .foregroundStyle(TK.ink)
                 .contentTransition(.numericText())
-                .padding(.leading, 4)
-            Spacer()
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            if !isCurrentMonth {
+                TKButton("Today", variant: .secondary, size: .sm) {
+                    tkWithAnimation(TK.Motion.normal) {
+                        month = Self.startOfMonth(DueText.date(store.today) ?? Date())
+                        selected = store.today
+                    }
+                }
+                .fixedSize()
+            }
+            HStack(spacing: 0) {
+                TKIconButton(icon: "chevron-left", label: "Previous month", variant: .subtle, size: .md) { shift(-1) }
+                TKIconButton(icon: "chevron-right", label: "Next month", variant: .subtle, size: .md) { shift(1) }
+            }
         }
+        .padding(.leading, 14)
+        .padding(.trailing, 6)
+        .padding(.vertical, 6)
     }
 
+    private var isCurrentMonth: Bool {
+        Self.cal.isDate(month, equalTo: DueText.date(store.today) ?? Date(), toGranularity: .month)
+    }
+
+    /// One card: the month head, a hairline, weekday initials, then the days.
     private func grid(_ byDay: [String: [BoardTask]]) -> some View {
         let days = monthDays()
         let symbols = Self.weekdaySymbols()
-        return VStack(spacing: 6) {
+        return VStack(spacing: 0) {
+            monthHeader
+            Rectangle().fill(TK.borderSubtle).frame(height: 1)
             HStack(spacing: 0) {
                 ForEach(Array(symbols.enumerated()), id: \.offset) { _, s in
-                    Text(s).font(TK.Font.labelSm).foregroundStyle(TK.ink3).frame(maxWidth: .infinity)
+                    Text(s.uppercased()).font(TK.Font.of(11, .medium, .caption2)).tracking(0.4)
+                        .foregroundStyle(TK.ink3).frame(maxWidth: .infinity)
                 }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 4) {
+            .padding(.top, 12)
+            .padding(.bottom, 6)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                    if let day { dayCell(day, tasks: byDay[day] ?? []) } else { Color.clear.frame(height: 50) }
+                    if let day { dayCell(day, tasks: byDay[day] ?? []) } else { Color.clear.frame(height: 52) }
                 }
             }
+            .padding(.horizontal, 6)
+            .padding(.bottom, 8)
         }
-        .padding(10)
         .tkCard(padding: 0)
     }
 
@@ -97,18 +113,21 @@ struct BoardCalendarView: View {
         let isSelected = day == selected
         let open = tasks.filter { !$0.done }
         let overdue = !open.isEmpty && day < store.today
-        let shape = RoundedRectangle(cornerRadius: TK.R.md, style: .continuous)
+        let past = day < store.today
         return Button {
             Haptics.select()
             tkWithAnimation(TK.Motion.fast) { selected = day }
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
+                // Selected: a filled ink circle. Today: a terracotta ring (the number stays ink, for contrast).
                 Text(String(Int(day.suffix(2)) ?? 0))
-                    .font(TK.Font.of(13, isToday || isSelected ? .medium : .regular, .subheadline).monospacedDigit())
-                    .foregroundStyle(isSelected ? TK.onAccent : isToday ? TK.ink : TK.ink2)
-                    .frame(width: 32, height: 32)
-                    .background(isSelected ? TK.accent : isToday ? TK.accentSubtle : .clear, in: shape)
-                    .overlay(shape.strokeBorder(isToday && !isSelected ? TK.ink : .clear))
+                    .font(TK.Font.of(15, isToday || isSelected ? .semibold : .regular, .subheadline).monospacedDigit())
+                    .foregroundStyle(isSelected ? TK.onAccent : isToday ? TK.ink : past ? TK.ink3 : TK.ink)
+                    .frame(width: 36, height: 36)
+                    .background {
+                        if isSelected { Circle().fill(TK.accent) }
+                        else if isToday { Circle().strokeBorder(TK.highlight, lineWidth: 2) }
+                    }
                 HStack(spacing: 3) {
                     ForEach(0..<min(tasks.count, 3), id: \.self) { i in
                         Circle()
@@ -118,7 +137,7 @@ struct BoardCalendarView: View {
                 }
                 .frame(height: 5)
             }
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .frame(maxWidth: .infinity, minHeight: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

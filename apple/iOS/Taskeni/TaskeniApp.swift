@@ -249,6 +249,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         Appearance.apply()
+        KeyboardDismiss.install()
         let done = UNNotificationAction(identifier: PushPayload.doneAction, title: "Mark done", options: [.authenticationRequired])
         center.setNotificationCategories([UNNotificationCategory(identifier: PushPayload.taskCategory, actions: [done], intentIdentifiers: [])])
         Task { @MainActor in await PushRegistrar.shared.registerIfPossible() }
@@ -338,5 +339,46 @@ final class PushRegistrar {
         } catch {
             // Try again next launch.
         }
+    }
+}
+
+
+/// Tapping anywhere outside a text field puts the keyboard away, everywhere in the app. The tap
+/// still reaches whatever was tapped (the recognizer doesn't cancel touches).
+enum KeyboardDismiss {
+    @MainActor static func install() {
+        // Dragging any list or page also puts the keyboard away.
+        UIScrollView.appearance().keyboardDismissMode = .interactive
+        NotificationCenter.default.addObserver(forName: UIWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
+            guard let window = note.object as? UIWindow else { return }
+            MainActor.assumeIsolated { attach(to: window) }
+        }
+    }
+
+    @MainActor private static func attach(to window: UIWindow) {
+        guard !(window.gestureRecognizers ?? []).contains(where: { $0.name == name }) else { return }
+        let tap = UITapGestureRecognizer(target: Target.shared, action: #selector(Target.tapped(_:)))
+        tap.name = name
+        tap.cancelsTouchesInView = false
+        tap.delegate = Target.shared
+        window.addGestureRecognizer(tap)
+    }
+
+    private static let name = "taskeni.keyboardDismiss"
+
+    private final class Target: NSObject, UIGestureRecognizerDelegate {
+        static let shared = Target()
+        @objc func tapped(_ g: UITapGestureRecognizer) { g.view?.endEditing(true) }
+        // Not when the tap is on a text field or text view itself (that would fight the cursor),
+        // and never blocking other gestures.
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            var v = touch.view
+            while let cur = v {
+                if cur is UITextField || cur is UITextView { return false }
+                v = cur.superview
+            }
+            return true
+        }
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 }
