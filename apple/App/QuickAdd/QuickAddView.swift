@@ -8,12 +8,14 @@ struct QuickAddView: View {
     @Bindable var state: AppState
     @Environment(\.tkDismiss) private var tkDismiss
     @State private var text = ""
-    @State private var pickingBoard = false
     @State private var boardID: String?
     @State private var isSending = false
     @State private var keepOpen = false
     @State private var error: String?
     @State private var boardLabels: [LabelTag] = []
+    /// Cancel with something typed asks first; leaving any other way keeps the draft for next time.
+    @State private var confirmDiscard = false
+    @State private var discarded = false
     @FocusState private var focused: Bool
 
     private var parsed: QuickAddResult {
@@ -31,22 +33,19 @@ struct QuickAddView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 8) {
-                    Text("New task")
-                        .font(TK.Font.h3)
+                    Text("New Task")
+                        .font(TK.Font.title3)
                         .foregroundStyle(TK.ink)
                         .accessibilityAddTraits(.isHeader)
                     if !state.isOnline {
                         TKTag(text: "Offline", fill: TK.muted, ink: TK.ink2, icon: "cloud-off")
                     }
                     Spacer()
-                    TKIconButton(icon: "x", label: "Close", variant: .subtle, size: .sm) { dismiss() }
-                        .frame(minWidth: 32, minHeight: 32)
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Task").font(TK.Font.label).foregroundStyle(TK.ink2)
                     TextField("", text: $text, prompt: Text("Review launch email tomorrow 3pm").foregroundStyle(TK.placeholder), axis: .vertical)
-                        .font(TK.Font.of(15, .regular, .body))
+                        .font(TK.Font.body)
                         .foregroundStyle(TK.ink)
                         .lineLimit(2...5)
                         .focused($focused)
@@ -59,6 +58,7 @@ struct QuickAddView: View {
                         .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
                         .tkAnimation(TK.Motion.fast, value: focused)
                         .accessibilityLabel("New task")
+                        .accessibilityIdentifier("quickAdd.field")
                     if !parsed.tokens.isEmpty {
                         FlowLayout {
                             ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
@@ -77,71 +77,37 @@ struct QuickAddView: View {
                         }
                         .transition(.opacity)
                     } else {
-                        Text("@person  #label  !priority  “tomorrow 3pm”  “every monday”")
-                            .font(TK.Font.meta)
+                        Text("Add details as you type: tomorrow 3pm · !high · #label · @name · every Monday")
+                            .font(TK.Font.footnote)
                             .foregroundStyle(TK.ink3)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .tkAnimation(TK.Motion.normal, value: parsed.tokens.count)
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Board").font(TK.Font.label).foregroundStyle(TK.ink2)
-                    Button {
-                        Haptics.select()
-                        tkWithAnimation(TK.Motion.normal) { pickingBoard.toggle() }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if let b = state.boards.first(where: { $0.id == (boardID ?? state.defaultBoardID) }) {
-                                BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
-                            }
-                            Text(state.boards.isEmpty ? (state.prefs.defaultBoardName ?? "Loading boards…") : boardName).lineLimit(1)
-                            Spacer()
-                            TKIcon("chevron-down", size: 14).foregroundStyle(TK.ink3).rotationEffect(.degrees(pickingBoard ? 180 : 0))
-                        }
-                        .font(TK.Font.body)
-                        .foregroundStyle(TK.ink)
-                        .padding(.horizontal, 12)
-                        .tkControlHeight(40, fixed: true)
-                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(pickingBoard ? TK.focus : TK.border))
-                        .contentShape(Rectangle())
+                Menu {
+                    Picker("Board", selection: Binding(get: { boardID ?? state.defaultBoardID ?? "" }, set: { boardID = $0 })) {
+                        ForEach(state.boards) { b in Text(b.name).tag(b.id) }
                     }
-                    .buttonStyle(.plain)
-                    .disabled(state.boards.isEmpty)
-                    .accessibilityLabel("Board: \(boardName)")
-                    if pickingBoard {
-                        ScrollView {
-                            VStack(spacing: 0) {
-                                ForEach(state.boards) { b in
-                                    let on = b.id == (boardID ?? state.defaultBoardID)
-                                    Button {
-                                        Haptics.select()
-                                        boardID = b.id
-                                        tkWithAnimation(TK.Motion.normal) { pickingBoard = false }
-                                    } label: {
-                                        HStack(spacing: 10) {
-                                            BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
-                                            Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
-                                            Spacer()
-                                            if on { TKIcon("check", size: 15).foregroundStyle(TK.ink) }
-                                        }
-                                        .padding(.horizontal, 10)
-                                        .frame(minHeight: 42)
-                                        .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(TKRowPressStyle(radius: TK.R.md))
-                                    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-                                }
-                            }
-                            .padding(4)
+                } label: {
+                    HStack(spacing: 10) {
+                        if let b = state.boards.first(where: { $0.id == (boardID ?? state.defaultBoardID) }) {
+                            BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 22)
                         }
-                        .scrollIndicators(.hidden)
-                        .frame(maxHeight: 230)
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
-                        .tkShadow(.popover, fill: TK.surface, radius: TK.R.xl)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        Text(state.boards.isEmpty ? (state.prefs.defaultBoardName ?? "Loading boards…") : boardName).lineLimit(1)
+                        Spacer()
+                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(TK.ink3)
                     }
+                    .font(TK.Font.body)
+                    .foregroundStyle(TK.ink)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 48)
+                    .background(TK.subtle, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .contentShape(Rectangle())
                 }
+                .disabled(state.boards.isEmpty)
+                .accessibilityLabel("Board: \(boardName)")
+                .accessibilityIdentifier("quickAdd.board")
 
                 if let error {
                     HStack(spacing: 8) {
@@ -152,14 +118,18 @@ struct QuickAddView: View {
                 }
 
                 Toggle(isOn: $keepOpen) { Text("Add another after this one").font(TK.Font.body).foregroundStyle(TK.ink) }
-                    .toggleStyle(WebToggleStyle())
+                    .tint(TK.success)
                     .padding(.vertical, 2)
 
                 HStack(spacing: 10) {
-                    TKButton("Cancel", variant: .secondary, fullWidth: true) { dismiss() }
-                    TKButton(isSending ? "Creating…" : "Create task", variant: .primary, loading: isSending, fullWidth: true, action: add)
+                    TKButton("Cancel", variant: .secondary, fullWidth: true) {
+                        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { discarded = true; dismiss() } else { confirmDiscard = true }
+                    }
+                    .keyboardShortcut(.cancelAction)
+                    TKButton(isSending ? "Creating…" : "Create Task", variant: .primary, loading: isSending, fullWidth: true, action: add)
                         .disabled(!canAdd)
                         .keyboardShortcut(.return, modifiers: .command)
+                        .accessibilityIdentifier("quickAdd.create")
                 }
 
                 if !state.pending.isEmpty { pendingList }
@@ -179,7 +149,20 @@ struct QuickAddView: View {
             boardID = router.quickAddBoardID ?? boardID ?? state.defaultBoardID
             router.quickAddBoardID = nil
             if let draft = router.quickAddDraft { text = draft; router.quickAddDraft = nil }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { focused = true }
+        }
+        // Focus once the sheet is on screen (the field must be in a window to take the keyboard).
+        .task {
+            await Task.yield()
+            focused = true
+        }
+        // Swiped away or closed with something typed: the draft comes back next time.
+        .onDisappear {
+            let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !discarded, !line.isEmpty { router.quickAddDraft = text }
+        }
+        .confirmationDialog("Discard this task?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+            Button("Discard", role: .destructive) { discarded = true; text = ""; dismiss() }
+            Button("Keep Editing", role: .cancel) {}
         }
         .task { if state.boards.isEmpty { await state.refreshBoards(); if boardID == nil { boardID = state.defaultBoardID } } }
         .task { await state.loadPeople() }
@@ -261,7 +244,7 @@ struct QuickAddView: View {
                     state.toast = ToastMessage(text: "Saved offline. It'll be sent when you're back online.", icon: "tray.and.arrow.down.fill")
                 }
                 text = ""
-                if keepOpen { focused = true } else { dismiss() }
+                if keepOpen { focused = true } else { discarded = true; dismiss() }
             } catch {
                 Haptics.warning()
                 self.error = state.message(for: error)

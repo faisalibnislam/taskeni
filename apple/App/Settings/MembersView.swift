@@ -99,7 +99,7 @@ struct MembersView: View {
                 if canRemove(p) {
                     TKMenuRow(icon: "trash", title: "Remove from workspace", danger: true) {
                         roleFor = nil
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { removing = p }
+                        TKPresentation.afterDismiss { removing = p }
                     }
                 }
             }

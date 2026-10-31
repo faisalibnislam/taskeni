@@ -9,8 +9,10 @@ struct BoardTimelineView: View {
     @Environment(\.horizontalSizeClass) private var hSize
 
     private let dayWidth: CGFloat = 34
-    private let rowHeight: CGFloat = 46
-    private let headerHeight: CGFloat = 50
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 52
+    @ScaledMetric(relativeTo: .footnote) private var headerHeight: CGFloat = 52
+    @ScaledMetric(relativeTo: .body) private var compactLabelWidth: CGFloat = 180
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private struct Row: Identifiable {
         let task: BoardTask
@@ -20,6 +22,11 @@ struct BoardTimelineView: View {
     }
 
     var body: some View {
+        // At accessibility text sizes a day-wide grid can't hold readable labels: show the List.
+        if typeSize.isAccessibilitySize { BoardListView(store: store) } else { timeline }
+    }
+
+    @ViewBuilder private var timeline: some View {
         let today = store.today
         let dated = store.visibleTasks.filter { $0.startDate != nil || $0.dueDate != nil }
         let undatedCount = store.visibleTasks.count - dated.count
@@ -33,7 +40,7 @@ struct BoardTimelineView: View {
         }
         // Open work first, by start; finished tasks after it.
         .sorted { ($0.task.done ? 1 : 0, $0.start, $0.task.order) < ($1.task.done ? 1 : 0, $1.start, $1.task.order) }
-        let labelWidth: CGFloat = hSize == .regular ? 240 : 172
+        let labelWidth: CGFloat = hSize == .regular ? 260 : compactLabelWidth
 
         if rows.isEmpty {
             EmptyState(icon: "chart-column", title: "Nothing on the timeline yet",

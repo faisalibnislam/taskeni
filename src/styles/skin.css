@@ -42,9 +42,9 @@
     /* Bottom clearance for the floating mobile nav. Needs a media query, so it cannot be inline. */
     /* Pages end 20px above the window, like the sidebar; the bottom comes from here so phones can add room for the floating nav. */
     .tkpage { padding-bottom: 20px; }
-    /* Page content is at most 1520px wide (--container-max, set for the app here), centred beside
+    /* Page content is at most 1440px wide (--container-max, set for the app here), centred beside
        the sidebar on wide windows; the side padding sits outside it. The top bar stays full width. */
-    :root { --container-max: 1520px; }
+    :root { --container-max: 1440px; }
     .tkpage { width: 100%; max-width: calc(var(--container-max) + 2 * var(--pad-page-x)); margin-inline: auto; box-sizing: border-box; }
     .tkboard { padding-bottom: 16px; }
     /* Home: By person is as tall as Team activity beside it (which keeps its own height) and scrolls

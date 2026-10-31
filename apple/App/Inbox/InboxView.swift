@@ -104,10 +104,9 @@ struct InboxView: View {
         ScrollView {
             // Lazy at the top too: a lazy stack inside a plain one builds every card up front.
             LazyVStack(alignment: .leading, spacing: 0) {
-                header(gs, unreadCount: unreadCount)
                 TKTabs(items: Self.tabs.map { .init(value: $0.value, label: $0.label, count: tabCount($0.value)) }, selection: $tab)
-                    .padding(.bottom, 14)
-                filters
+                    .padding(.bottom, filtered ? 8 : 14)
+                if filtered { filterSummary.padding(.bottom, 12) }
                 if state.inbox == nil && state.inboxError == nil {
                     skeleton
                 } else if gs.isEmpty {
@@ -140,8 +139,23 @@ struct InboxView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await state.refreshInbox() }
-        .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
+        .searchable(text: $query, prompt: "Search Inbox")
+        .tkSubtitle(unreadCount == 0 ? "All caught up" : "\(unreadCount) unread")
+        .tkRootPage("Inbox", search: false)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    Button("Mark All Read", systemImage: "envelope.open") { confirmRead = true }
+                        .disabled(unreadCount == 0)
+                    Button(tab == "archive" ? "Move All to Inbox" : "Archive All", systemImage: tab == "archive" ? "tray.and.arrow.up" : "archivebox") { confirmArchive = true }
+                        .disabled(gs.isEmpty)
+                } label: {
+                    Label("Inbox Actions", systemImage: "checkmark.circle")
+                }
+                .accessibilityIdentifier("inbox.actions")
+            }
+            ToolbarItem(placement: .topBarTrailing) { filterMenu }
+        }
         // Loaded at launch; the phone shell refreshes it each time the Inbox is opened again.
         .task { if state.inbox == nil { await state.refreshInbox() } }
         .onChange(of: tab) { _, _ in limit = 40 }
@@ -163,74 +177,48 @@ struct InboxView: View {
         }
     }
 
-    /// The title, then Mark all read and Archive all (both ask first).
-    private func header(_ gs: [Group], unreadCount: Int) -> some View {
-        SwiftUI.Group {
-            if router.usesSidebar {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .lastTextBaseline, spacing: 10) { title; Spacer(minLength: 8); actions(gs, unreadCount: unreadCount) }
-                    VStack(alignment: .leading, spacing: 10) { title; HStack(spacing: 8) { actions(gs, unreadCount: unreadCount) } }
-                }
-            } else {
-                // iPhone: the title, then both actions sharing a row at full size.
-                VStack(alignment: .leading, spacing: 12) {
-                    title
-                    HStack(spacing: 8) { actions(gs, unreadCount: unreadCount, fill: true) }
+    /// Unread, the kinds, and From / Board (in a sheet) in one native menu; filled while on.
+    private var filterMenu: some View {
+        Menu {
+            Toggle("Unread Only", systemImage: "envelope.badge", isOn: Binding(get: { unreadOnly }, set: { unreadOnly = $0; limit = 40 }))
+            Section("Show") {
+                ForEach(Self.kindsList, id: \.value) { k in
+                    Toggle(k.label, isOn: Binding(get: { kinds.contains(k.value) }, set: { on in
+                        if on { kinds.insert(k.value) } else { kinds.remove(k.value) }
+                        limit = 40
+                    }))
                 }
             }
+            Button("From and Board…", systemImage: "person.crop.rectangle.stack") { showFilters = true }
+            if filtered {
+                Divider()
+                Button("Clear Filters", systemImage: "xmark.circle", role: .destructive, action: clearFilters)
+            }
+        } label: {
+            Label("Filter", systemImage: filtered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
         }
-        .padding(.bottom, 14)
+        .accessibilityIdentifier("inbox.filter")
     }
 
-    private var title: some View {
-        Text("Inbox")
-            .font(router.usesSidebar ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
-            .tracking(router.usesSidebar ? -1.1 : -0.6)
-            .foregroundStyle(TK.ink)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    @ViewBuilder private func actions(_ gs: [Group], unreadCount: Int, fill: Bool = false) -> some View {
-        TKButton("Mark all read", icon: "check", variant: .secondary, size: .sm, fullWidth: fill) { confirmRead = true }
-            .disabled(unreadCount == 0)
-        TKButton((tab == "archive" ? "Move all to inbox" : "Archive all") + (gs.isEmpty ? "" : " (\(gs.count))"),
-                 icon: tab == "archive" ? "archive-restore" : "archive", variant: .secondary, size: .sm, fullWidth: fill) { confirmArchive = true }
-            .disabled(gs.isEmpty)
-    }
-
-    /// Search with a Filter button (From and Board in a sheet), then one row of chips: Unread and the kinds.
-    private var filters: some View {
-        let sheetCount = (person != "all" ? 1 : 0) + (board != "all" ? 1 : 0)
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                TKSearchField(placeholder: "Search", text: $query)
-                TKButton(sheetCount > 0 ? "Filter · \(sheetCount)" : "Filter", icon: "funnel", variant: .secondary,
-                         size: router.usesSidebar ? .md : .lg) { showFilters = true }
-                    .fixedSize()
-                    .accessibilityValue(sheetCount > 0 ? "\(sheetCount) on" : "Off")
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    TKChip(label: "Unread", icon: "eye", on: unreadOnly) { unreadOnly.toggle(); limit = 40 }
-                    Rectangle().fill(TK.borderSubtle).frame(width: 1, height: 20).padding(.horizontal, 2)
-                    ForEach(Self.kindsList, id: \.value) { k in
-                        TKChip(label: k.label, icon: k.icon, on: kinds.contains(k.value)) {
-                            if kinds.contains(k.value) { kinds.remove(k.value) } else { kinds.insert(k.value) }
-                            limit = 40
-                        }
-                    }
-                    if filtered {
-                        TKButton("Clear", icon: "x", variant: .subtle, size: .sm) {
-                            query = ""; unreadOnly = false; kinds = []; person = "all"; board = "all"
-                        }
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-            .scrollClipDisabled()
-            .tkEdgeFade()
+    /// What the list is narrowed to, in words, with Clear.
+    private var filterSummary: some View {
+        var parts: [String] = []
+        if unreadOnly { parts.append("Unread") }
+        parts += Self.kindsList.filter { kinds.contains($0.value) }.map(\.label)
+        if let p = people.first(where: { $0.id == person }) { parts.append("From \(p.name)") }
+        if let b = boards.first(where: { $0.id == board }) { parts.append(b.name) }
+        if !words.isEmpty { parts.append("“\(query)”") }
+        return HStack(spacing: 8) {
+            Image(systemName: "line.3.horizontal.decrease").foregroundStyle(TK.ink3)
+            Text(parts.joined(separator: " · ")).foregroundStyle(TK.ink2).lineLimit(2)
+            Spacer(minLength: 8)
+            Button("Clear", action: clearFilters).font(TK.Font.subheadlineMedium).foregroundStyle(TK.ink)
         }
-        .padding(.bottom, 18)
+        .font(TK.Font.subheadline)
+    }
+
+    private func clearFilters() {
+        query = ""; unreadOnly = false; kinds = []; person = "all"; board = "all"; limit = 40
     }
 
     private var people: [Person] {
@@ -343,6 +331,7 @@ struct InboxCard: View {
         .tkShadow(.xs, fill: unread ? TK.surface : TK.surface.opacity(0.75), radius: TK.R.xxl)
         .contentShape(shape)
         .onTapGesture { open(group.items[0]) }
+        .contextMenu { menuItems(unread: unread) }
         .tkSwipe(leading: [TKSwipeAction(title: unread ? "Read" : "Unread", icon: unread ? "check" : "circle", fill: TK.stateInfo, ink: TK.inkFixed) { toggleRead() }],
                  trailing: [TKSwipeAction(title: tab == "archive" ? "Inbox" : "Archive", icon: tab == "archive" ? "archive-restore" : "archive", fill: TK.stateSuccess, ink: TK.inkFixed) { archive(group) }],
                  radius: TK.R.xxl)
@@ -364,6 +353,7 @@ struct InboxCard: View {
                     .lineLimit(2)
                 Text([t.key, t.board, t.list ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(2)
+                    .accessibilityRespondsToUserInteraction(false)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
@@ -408,38 +398,45 @@ struct InboxCard: View {
         .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { replyFocused = true } }
     }
 
+    /// Reply (and Mark done on my tasks) stay on the card; the rest is in its menu, which is also
+    /// the card's context menu.
     private func actions(unread: Bool) -> some View {
         let t = group.task
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { primary(t); Spacer(minLength: 4); secondary(unread: unread) }
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) { primary(t) }
-                HStack(spacing: 6) { Spacer(minLength: 0); secondary(unread: unread) }
+        return HStack(spacing: 6) {
+            if t != nil {
+                InboxAction(icon: "message-square", label: "Reply", on: replying == group.id) {
+                    tkWithAnimation(TK.Motion.normal) { replying = replying == group.id ? nil : group.id }
+                }
             }
+            if let t, t.mine == true, !t.done {
+                InboxAction(icon: "check", label: "Mark done") { state.markDone(taskKey: t.key, taskId: t.id) }
+            }
+            Spacer(minLength: 4)
+            if group.bookmarked {
+                Image(systemName: "bookmark.fill").font(.footnote).foregroundStyle(TK.ink2).accessibilityLabel("Bookmarked")
+            }
+            Menu { menuItems(unread: unread) } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(TK.ink2)
+                    .frame(width: 44, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("More actions")
         }
     }
 
-    @ViewBuilder private func primary(_ t: NotificationItem.TaskRef?) -> some View {
-        if t != nil {
-            InboxAction(icon: "message-square", label: "Reply", on: replying == group.id) {
-                tkWithAnimation(TK.Motion.normal) { replying = replying == group.id ? nil : group.id }
-            }
-        }
-        if let t, t.mine == true, !t.done {
-            InboxAction(icon: "check", label: "Mark done") { state.markDone(taskKey: t.key, taskId: t.id) }
-        }
-        InboxAction(icon: "bookmark", label: group.bookmarked ? "Bookmarked" : "Bookmark", on: group.bookmarked) {
+    @ViewBuilder private func menuItems(unread: Bool) -> some View {
+        Button(unread ? "Mark Read" : "Mark Unread", systemImage: unread ? "envelope.open" : "envelope.badge") { toggleRead() }
+        Button(group.bookmarked ? "Remove Bookmark" : "Bookmark", systemImage: group.bookmarked ? "bookmark.slash" : "bookmark") {
             Haptics.tap()
             state.setInboxFlag(.bookmarked, ids: group.items.map(\.id), value: !group.bookmarked)
         }
-        if t != nil {
-            InboxAction(icon: "alarm-clock", label: "Remind me", on: reminder != nil) { remind(group) }
+        if group.task != nil {
+            Button(reminder == nil ? "Remind Me…" : "Change Reminder…", systemImage: "alarm") { remind(group) }
         }
-    }
-
-    @ViewBuilder private func secondary(unread: Bool) -> some View {
-        InboxAction(icon: unread ? "check" : "circle", label: unread ? "Mark read" : "Mark unread") { toggleRead() }
-        InboxAction(icon: tab == "archive" ? "archive-restore" : "archive", label: tab == "archive" ? "Move to inbox" : "Archive") { archive(group) }
+        Divider()
+        Button(tab == "archive" ? "Move to Inbox" : "Archive", systemImage: tab == "archive" ? "tray.and.arrow.up" : "archivebox") { archive(group) }
     }
 
     /// Read marks every update on the card read; unread marks only the newest, as Asana does.
@@ -497,6 +494,7 @@ struct InboxUpdate: View {
     /// Home's Inbox card: the comment as two quiet lines, no Like.
     var compact = false
     let open: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let verb: [String: String] = ["comment": "commented", "mention": "mentioned you", "assigned": "assigned you", "nudge": "nudged you about this"]
 
@@ -518,7 +516,8 @@ struct InboxUpdate: View {
                     .background(TK.muted, in: Circle())
             }
             VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                // At accessibility text sizes the time goes under the line instead of beside it.
+                (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))) {
                     Text(line)
                         .font(TK.Font.of(13, n.read ? .regular : .medium, .subheadline))
                         .foregroundStyle(TK.ink)
@@ -527,9 +526,14 @@ struct InboxUpdate: View {
                     Text(RelTime.text(n.at)).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1).fixedSize()
                     if !n.read {
                         Circle().fill(TK.unread).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
-                            .accessibilityLabel("Unread")
+                            .accessibilityHidden(true)
                     }
                 }
+                // Read as one line: who did what, when, and whether it's unread. The card is what
+                // you tap; the line itself isn't a separate target.
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(n.read ? "" : "Unread")
+                .accessibilityRespondsToUserInteraction(false)
                 if let c = n.comment, compact {
                     Text(c.body)
                         .font(TK.Font.meta).foregroundStyle(TK.ink2)

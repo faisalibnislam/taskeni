@@ -637,19 +637,17 @@ struct HomeInboxCard: View {
         let groups = Self.groups(state.inbox?.items ?? [])
         let unread = groups.filter(\.unread).count
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                WebSectionTitle(text: "Inbox").lineLimit(1)
-                if unread > 0 {
-                    Text("\(unread)")
-                        .font(TK.Font.of(11, .medium, .caption2).monospacedDigit())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .frame(minWidth: 20, minHeight: 18)
-                        .background(TK.unread, in: Capsule())
-                        .accessibilityLabel("\(unread) unread")
+            // One row when it fits; the title over Open Inbox at big text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    inboxTitle(unread)
+                    Spacer(minLength: 4)
+                    TKButton("Open Inbox", iconRight: "arrow-right", variant: .subtle, size: .sm) { router.go(.inbox) }
                 }
-                Spacer(minLength: 4)
-                TKButton("Open Inbox", iconRight: "arrow-right", variant: .subtle, size: .sm) { router.go(.inbox) }
+                VStack(alignment: .leading, spacing: 6) {
+                    inboxTitle(unread)
+                    TKButton("Open Inbox", iconRight: "arrow-right", variant: .subtle, size: .sm) { router.go(.inbox) }
+                }
             }
             .frame(minHeight: 30)
             .padding(.bottom, 14)
@@ -701,6 +699,21 @@ struct HomeInboxCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(TK.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.borderSubtle))
+    }
+
+    private func inboxTitle(_ unread: Int) -> some View {
+        HStack(spacing: 8) {
+            WebSectionTitle(text: "Inbox").lineLimit(1)
+            if unread > 0 {
+                Text("\(unread)")
+                    .font(TK.Font.of(11, .medium, .caption2).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .frame(minWidth: 20, minHeight: 18)
+                    .background(TK.unread, in: Capsule())
+                    .accessibilityLabel("\(unread) unread")
+            }
+        }
     }
 
     static func groups(_ items: [NotificationItem]) -> [InboxView.Group] {

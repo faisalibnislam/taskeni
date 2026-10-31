@@ -108,13 +108,26 @@ enum TK {
         static func of(_ size: CGFloat, _ weight: SwiftUI.Font.Weight = .regular, _ style: SwiftUI.Font.TextStyle = .body) -> SwiftUI.Font {
             .geist(size: size, weight: weight, relativeTo: style)
         }
+        // Native roles (docs/native-design-contract.md): Geist at the platform's text-style sizes.
+        static let largeTitle = SwiftUI.Font.geistRole(34, .light, .largeTitle)
+        static let title = SwiftUI.Font.geistRole(28, .light, .title)
+        static let title2 = SwiftUI.Font.geistRole(22, .regular, .title2)
+        static let title3 = SwiftUI.Font.geistRole(20, .regular, .title3)
+        static let headline = SwiftUI.Font.geistRole(17, .medium, .headline)
+        static let body = SwiftUI.Font.geistRole(17, .regular, .body)
+        static let callout = SwiftUI.Font.geistRole(16, .regular, .callout)
+        static let subheadline = SwiftUI.Font.geistRole(15, .regular, .subheadline)
+        static let subheadlineMedium = SwiftUI.Font.geistRole(15, .medium, .subheadline)
+        static let footnote = SwiftUI.Font.geistRole(13, .regular, .footnote)
+        static let footnoteMedium = SwiftUI.Font.geistRole(13, .medium, .footnote)
+        static let caption = SwiftUI.Font.geistRole(12, .medium, .caption)
+
         static let titleLg = of(24, .light, .title2)          // page titles on phones (clamp 18–30; 24 reads better on iPhone)
         static let h1 = of(32, .light, .largeTitle)
         static let h2 = of(26, .light, .title)
         static let h3 = of(20, .regular, .title3)
         static let h4 = of(17, .medium, .headline)
         static let cardTitle = of(15, .medium, .headline)
-        static let body = of(14, .regular, .body)
         static let bodySm = of(13, .regular, .subheadline)
         static let label = of(12, .medium, .footnote)
         static let labelSm = of(11.5, .medium, .caption)

@@ -1,6 +1,7 @@
 import XCTest
 
 /// End-to-end flows against the local dev backend (`npx convex dev`), linked with a device token.
+/// The layout and navigation tests that need no account are in NativeShellUITests.
 ///
 /// Run with the token in the runner's environment:
 ///   TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -scheme Taskeni-iOS -destination …
@@ -30,9 +31,8 @@ final class TaskeniUITests: XCTestCase {
         XCTAssertTrue(titleField.waitForExistence(timeout: 8), "Task detail didn't open for \(title)")
         XCTAssertTrue(app.staticTexts["Due"].exists)
         XCTAssertTrue(app.staticTexts["Priority"].exists)
-        XCTAssertFalse(app.buttons["Add a task"].isHittable, "Quick add bar should hide on task screens")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["Add a task"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["shell.newTask"].waitForExistence(timeout: 5))
     }
 
     func testDueDateSheetOpensAndCancels() throws {
@@ -45,17 +45,17 @@ final class TaskeniUITests: XCTestCase {
     }
 
     func testQuickAddCreatesTask() throws {
-        let bar = app.buttons["Add a task"]
+        let bar = app.buttons["shell.newTask"]
         XCTAssertTrue(bar.waitForExistence(timeout: 10))
         bar.tap()
-        let field = app.textViews["New task"].exists ? app.textViews["New task"] : app.textFields["New task"]
+        let field = app.textViews["quickAdd.field"].exists ? app.textViews["quickAdd.field"] : app.textFields["quickAdd.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let title = "UI test \(Int(Date().timeIntervalSince1970))"
         field.typeText("\(title) tomorrow !high")
         let chip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Due Tomorrow'")).firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 3), "Quick add didn't show the Tomorrow chip")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Priority High'")).firstMatch.exists)
-        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add to'")).firstMatch
+        let add = app.buttons["quickAdd.create"]
         XCTAssertTrue(add.isEnabled)
         add.tap()
         let toast = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Added TSK-'")).firstMatch
@@ -77,7 +77,7 @@ final class TaskeniUITests: XCTestCase {
         app.terminate()
         app.launch()
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
-        XCTAssertTrue(app.buttons["Add a task"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["shell.newTask"].waitForExistence(timeout: 15))
         XCTAssertTrue(scrollTo(row), "New task \(key) isn't on Home")
         row.swipeRight()
         let done = app.buttons["Done"]
@@ -87,7 +87,7 @@ final class TaskeniUITests: XCTestCase {
     }
 
     func testSearchFindsTasks() throws {
-        let tab = app.tabBars.buttons["Search"].exists ? app.tabBars.buttons["Search"] : app.buttons["Search"]
+        let tab = app.buttons["Search"].firstMatch
         XCTAssertTrue(tab.waitForExistence(timeout: 10))
         tab.tap()
         let field = app.searchFields.firstMatch
@@ -103,14 +103,10 @@ final class TaskeniUITests: XCTestCase {
         XCTAssertTrue(inbox.waitForExistence(timeout: 10))
         inbox.tap()
         XCTAssertTrue(app.navigationBars["Inbox"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Home"].tap()
-        let account = app.buttons["Account and settings"]
-        XCTAssertTrue(account.waitForExistence(timeout: 5))
-        account.tap()
+        app.tabBars.buttons["More"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Members and invitations"].exists)
         XCTAssertTrue(scrollTo(app.buttons["Sign out"]), "No Sign out in Settings")
-        app.buttons["Done"].tap()
     }
 
     // MARK: helpers

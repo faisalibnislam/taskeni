@@ -1,190 +1,135 @@
 import SwiftUI
 import TaskeniKit
 
-// Sheets, dialogs, menus and pickers drawn like the web's (src/ds/overlays, menus, forms). They ride
-// on a transparent full-screen cover, so the system draws nothing: our scrim fades in (200ms) and the
-// panel settles into place (280ms, ease-out), as the web's tk-anim-scrim and tk-anim-sheet.
+// Sheets, dialogs and confirmations, on the system's presentations: sheets size to their content
+// (and grow to full height when they need it), with the grabber, interactive dismissal, scroll
+// handoff and keyboard avoidance the system gives; dialogs are system alerts. The content inside
+// stays Taskeni's (menus, pickers, forms below).
 
-private struct TKCoverHost<Panel: View>: ViewModifier {
-    @Binding var isPresented: Bool
-    let panel: (_ close: @escaping () -> Void) -> Panel
-    @State private var cover = false
-
-    func body(content: Content) -> some View {
-        content
-            .onAppear { if isPresented { show(true) } }
-            .onChange(of: isPresented) { _, on in show(on) }
-            .fullScreenCover(isPresented: $cover) {
-                panel { isPresented = false }
-                    .presentationBackground(.clear)
-            }
-    }
-
-    private func show(_ on: Bool) {
-        var t = Transaction()
-        t.disablesAnimations = true
-        withTransaction(t) { cover = on }
-    }
-}
-
-/// Scrim plus an entrance/exit for whatever panel sits on it. `dismiss` plays the exit, then closes.
-private struct TKStage<Panel: View>: View {
-    let alignment: Alignment
-    let close: () -> Void
-    var tapOutside = true
-    @ViewBuilder let panel: (_ dismiss: @escaping () -> Void, _ drag: CGFloat, _ setDrag: @escaping (CGFloat) -> Void) -> Panel
-    @State private var shown = false
-    @State private var drag: CGFloat = 0
-
-    var body: some View {
-        ZStack(alignment: alignment) {
-            TK.scrim.opacity(shown ? 1 : 0)
-                .ignoresSafeArea()
-                .onTapGesture { if tapOutside { dismiss() } }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel("Close")
-            if shown {
-                panel(dismiss, drag) { drag = $0 }
-                    .transition(alignment == .bottom
-                        ? .move(edge: .bottom)
-                        : .opacity.combined(with: .scale(scale: 0.985)).combined(with: .offset(y: 8)))
-            }
-        }
-        .onAppear { tkWithAnimation(TK.Motion.slowOut) { shown = true } }
-    }
-
-    private func dismiss() {
-        tkWithAnimation(TK.Motion.fadeOut) { shown = false }
-        // The cover swallows taps until it's gone, so close as soon as the (ease-out) exit looks done.
-        DispatchQueue.main.asyncAfter(deadline: .now() + (UIAccessibility.isReduceMotionEnabled ? 0 : 0.12)) { close() }
-    }
-}
-
-/// The web's sheet on a phone: a panel from the bottom with a grabber, a title and a close button.
-/// Drag it down (or tap the scrim) to close.
-struct TKSheetPanel<Content: View>: View {
+/// A sheet's body: an optional title row with Close, then the content, scrolling when it outgrows
+/// the screen. The sheet is as tall as the content.
+private struct TKSheetBody<Content: View>: View {
     let title: String?
-    let dismiss: () -> Void
-    let drag: CGFloat
-    let setDrag: (CGFloat) -> Void
+    let close: () -> Void
     @ViewBuilder let content: () -> Content
+    @State private var height: CGFloat = 320
 
     var body: some View {
-        VStack(spacing: 0) {
-            Capsule().fill(TK.border).frame(width: 36, height: 4).padding(.top, 8).accessibilityHidden(true)
-            if let title {
-                HStack(alignment: .center, spacing: 12) {
-                    Text(title).font(TK.Font.h3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    TKIconButton(icon: "x", label: "Close", size: .sm, action: dismiss)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let title {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(title)
+                            .font(TK.Font.headline)
+                            .foregroundStyle(TK.ink)
+                            .lineLimit(2)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 0)
+                        Button(action: close) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(TK.ink2)
+                                .frame(width: 30, height: 30)
+                                .background(TK.muted, in: Circle())
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Close")
+                    }
+                    .padding(.leading, 20)
+                    .padding(.trailing, 8)
+                    .padding(.top, 14)
                 }
-                .padding(.leading, 20)
-                .padding(.trailing, 8)
-                .padding(.top, 4)
+                content()
+                    .environment(\.tkDismiss, TKDismissAction(close))
             }
-            content()
+            .padding(.top, title == nil ? 8 : 0)
+            .padding(.bottom, 8)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-        // The white runs on under the keyboard and the home indicator, so nothing shows through
-        // round the keyboard's corners.
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14, style: .continuous)
-                .fill(TK.surface)
-                .ignoresSafeArea(.container, edges: .bottom)
-                .ignoresSafeArea(.keyboard, edges: .bottom)
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(height + 24), .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(TK.surface)
+        .presentationSizing(.form.fitted(horizontal: false, vertical: true))
+    }
+}
+
+/// Chains a presentation after the sheet that's closing: the next one appears once the system
+/// has finished dismissing (a sheet's onDismiss), never on a guessed delay. If no sheet was
+/// open, it runs on the next turn.
+@MainActor
+enum TKPresentation {
+    private static var pending: (() -> Void)?
+
+    static func afterDismiss(_ next: @escaping () -> Void) {
+        pending = next
+        // Nothing dismissing (a menu, not a sheet): don't wait for an onDismiss that won't come.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(700))
+            if let p = pending { pending = nil; p() }
         }
-        .tkShadow(.dialog)
-        .offset(y: max(0, drag))
-        // Only a clear downward pull moves the sheet, so slightly sloppy taps on its rows still count.
-        .gesture(DragGesture(minimumDistance: 20)
-            .onChanged { v in if v.translation.height > abs(v.translation.width) { setDrag(v.translation.height) } }
-            .onEnded { v in
-                if v.translation.height > 120 || v.predictedEndTranslation.height > 260 { dismiss() }
-                tkWithAnimation(TK.Motion.spring) { setDrag(0) }
-            })
-        .accessibilityAction(.escape, dismiss)
+    }
+
+    static func didDismiss() {
+        guard let p = pending else { return }
+        pending = nil
+        p()
     }
 }
 
 extension View {
-    /// A custom bottom sheet. Put scrolling content in a ScrollView yourself; the panel sizes to it.
+    /// A sheet with a title and Close, as tall as its content.
     func tkSheet<Content: View>(isPresented: Binding<Bool>, title: String? = nil, @ViewBuilder content: @escaping () -> Content) -> some View {
-        modifier(TKCoverHost(isPresented: isPresented) { close in
-            TKStage(alignment: .bottom, close: close) { dismiss, drag, setDrag in
-                TKSheetPanel(title: title, dismiss: dismiss, drag: drag, setDrag: setDrag) {
-                    content().environment(\.tkDismiss, TKDismissAction(dismiss))
-                }
-            }
-        })
-    }
-
-    func tkSheet<Item: Identifiable, Content: View>(item: Binding<Item?>, title: ((Item) -> String)? = nil, @ViewBuilder content: @escaping (Item) -> Content) -> some View {
-        let on = Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })
-        return modifier(TKCoverHost(isPresented: on) { close in
-            TKStage(alignment: .bottom, close: close) { dismiss, drag, setDrag in
-                if let value = item.wrappedValue {
-                    TKSheetPanel(title: title?(value), dismiss: dismiss, drag: drag, setDrag: setDrag) {
-                        content(value).environment(\.tkDismiss, TKDismissAction(dismiss))
-                    }
-                }
-            }
-        })
-    }
-
-    /// Free-form content on a panel: a bottom sheet on a phone, or (centered) a dialog card, as the
-    /// web shows New task on wide screens. The content draws its own title and close button.
-    @ViewBuilder
-    func tkPanel<Content: View>(isPresented: Binding<Bool>, centered: Bool, @ViewBuilder content: @escaping () -> Content) -> some View {
-        if centered {
-            modifier(TKCoverHost(isPresented: isPresented) { close in
-                TKStage(alignment: .center, close: close) { dismiss, _, _ in
-                    content()
-                        .environment(\.tkDismiss, TKDismissAction(dismiss))
-                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-                        .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-                        .tkShadow(.dialog)
-                        .frame(maxWidth: 560)
-                        .padding(24)
-                        .accessibilityAction(.escape, dismiss)
-                }
-            })
-        } else {
-            tkSheet(isPresented: isPresented, content: content)
+        sheet(isPresented: isPresented, onDismiss: TKPresentation.didDismiss) {
+            TKSheetBody(title: title, close: { isPresented.wrappedValue = false }, content: content)
         }
     }
 
-    /// DS.Dialog with a single OK: errors and notices.
+    func tkSheet<Item: Identifiable, Content: View>(item: Binding<Item?>, title: ((Item) -> String)? = nil, @ViewBuilder content: @escaping (Item) -> Content) -> some View {
+        sheet(item: item, onDismiss: TKPresentation.didDismiss) { value in
+            TKSheetBody(title: title?(value), close: { item.wrappedValue = nil }) { content(value) }
+        }
+    }
+
+    /// Free-form content that draws its own title and close button, in a sheet sized to it.
+    func tkPanel<Content: View>(isPresented: Binding<Bool>, centered: Bool, @ViewBuilder content: @escaping () -> Content) -> some View {
+        sheet(isPresented: isPresented, onDismiss: TKPresentation.didDismiss) {
+            TKSheetBody(title: nil, close: { isPresented.wrappedValue = false }, content: content)
+        }
+    }
+
+    /// A system alert with a single OK: errors and notices.
     func tkAlert(_ message: Binding<String?>, title: String = "Something went wrong") -> some View {
         let on = Binding(get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } })
         let text = message.wrappedValue
-        return modifier(TKCoverHost(isPresented: on) { close in
-            TKStage(alignment: .center, close: close) { dismiss, _, _ in
-                TKDialogPanel(title: title, message: text ?? message.wrappedValue, destructive: false, dismiss: dismiss) {
-                    TKButton("OK", variant: .primary, action: dismiss)
-                }
-            }
-        })
+        return alert(title, isPresented: on) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            if let text { Text(text) }
+        }
     }
 
-    /// DS.Dialog as a confirmation: title, a line, Cancel and the action in a footer.
+    /// A system confirmation: title, a line, Cancel and the action (with an optional field, such as
+    /// typing a name to delete). Destructive actions are marked so the system shows them in red.
     func tkConfirm(isPresented: Binding<Bool>, title: String, message: String? = nil, confirmTitle: String, destructive: Bool = false,
                    field: Binding<String>? = nil, fieldPrompt: String = "", action: @escaping () -> Void) -> some View {
-        modifier(TKCoverHost(isPresented: isPresented) { close in
-            TKStage(alignment: .center, close: close) { dismiss, _, _ in
-                TKDialogPanel(title: title, message: message, destructive: destructive, field: field, fieldPrompt: fieldPrompt, dismiss: dismiss) {
-                    TKButton("Cancel", variant: .subtle, action: dismiss)
-                    TKButton(confirmTitle, variant: destructive ? .destructive : .primary) {
-                        dismiss()
-                        action()
-                    }
-                }
+        alert(title, isPresented: isPresented) {
+            if let field {
+                TextField(fieldPrompt, text: field)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
             }
-        })
+            Button("Cancel", role: .cancel) {}
+            Button(confirmTitle, role: destructive ? .destructive : nil, action: action)
+        } message: {
+            if let message { Text(message) }
+        }
     }
 }
 
-/// The closing action of the sheet or dialog a view is in (plays the exit animation).
+/// The closing action of the sheet or dialog a view is in.
 struct TKDismissAction {
     let run: () -> Void
     init(_ run: @escaping () -> Void) { self.run = run }
@@ -193,59 +138,6 @@ struct TKDismissAction {
 
 extension EnvironmentValues {
     @Entry var tkDismiss = TKDismissAction {}
-}
-
-/// DS.Dialog's look: 8pt corners, title in h3, a subtle footer strip with the buttons.
-struct TKDialogPanel<Footer: View>: View {
-    let title: String
-    var message: String?
-    var destructive = false
-    /// An input under the message (type the name to delete, a 6-digit code).
-    var field: Binding<String>? = nil
-    var fieldPrompt = ""
-    let dismiss: () -> Void
-    @ViewBuilder let footer: () -> Footer
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(TK.Font.h3).foregroundStyle(destructive ? TK.danger : TK.ink).accessibilityAddTraits(.isHeader)
-                    if let message { Text(message).font(TK.Font.bodySm).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true) }
-                    if let field {
-                        TextField("", text: field, prompt: Text(fieldPrompt).foregroundStyle(TK.placeholder))
-                            .font(TK.Font.body)
-                            .foregroundStyle(TK.ink)
-                            .focused($focused)
-                            .autocorrectionDisabled()
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 40)
-                            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
-                            .padding(.top, 8)
-                            .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
-                    }
-                }
-                Spacer(minLength: 0)
-                TKIconButton(icon: "x", label: "Close", size: .sm, action: dismiss).padding(.top, -10).padding(.trailing, -10)
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 20)
-            HStack(spacing: 8) { Spacer(minLength: 0); footer() }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .background(TK.subtle)
-                .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
-                .padding(.top, 20)
-        }
-        .background(TK.surface)
-        .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-        .tkShadow(.dialog)
-        .frame(maxWidth: 420)
-        .padding(.horizontal, 20)
-        .accessibilityAction(.escape, dismiss)
-    }
 }
 
 // MARK: - Menus and pickers (presented in a tkSheet)

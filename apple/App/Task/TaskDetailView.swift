@@ -11,6 +11,7 @@ struct TaskDetailView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.supportsMultipleWindows) private var multipleWindows
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var detail: TaskDetail?
     @State private var board: BoardDetail?
@@ -48,7 +49,7 @@ struct TaskDetailView: View {
     }
 
     enum Sheet: String, Identifiable {
-        case due, start, people, labels, description, priority, list, more
+        case due, start, people, labels, description
         var id: String { rawValue }
     }
     @State private var sharing = false
@@ -80,9 +81,33 @@ struct TaskDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .tkPage()
-        .safeAreaInset(edge: .top, spacing: 0) { topBar }
-        .hidesTabBar()
+        .background(TK.page.ignoresSafeArea())
+        .scrollContentBackground(.hidden)
+        .navigationTitle(detail?.key ?? key)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if saving { ProgressView().controlSize(.small) }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                if let d = detail {
+                    Menu {
+                        Button("Open on Board", systemImage: "square.grid.2x2") { router.openBoard(d.boardId) }
+                        if multipleWindows {
+                            Button("Open in New Window", systemImage: "macwindow.badge.plus") { openWindow(value: d.key) }
+                        }
+                        Divider()
+                        Button("Copy Link", systemImage: "link") {
+                            Clipboard.copy(state.taskURL(d.boardId, d.id))
+                            state.toast = ToastMessage(text: "Link copied", icon: "link")
+                        }
+                        Button("Share…", systemImage: "square.and.arrow.up") { sharing = true }
+                    } label: { Image(systemName: "ellipsis") }
+                        .accessibilityLabel("More")
+                        .accessibilityIdentifier("task.more")
+                }
+            }
+        }
         .task { await load() }
         // Edits made here are what the task opens on next time.
         .onChange(of: detail) { _, d in if let d { state.taskDetailCache[key] = d } }
@@ -133,15 +158,6 @@ struct TaskDetailView: View {
                 }
             }
         }
-        .tkSheet(isPresented: sheetBinding(.priority), title: "Priority") {
-            if let d = detail { priorityMenu(d) }
-        }
-        .tkSheet(isPresented: sheetBinding(.list), title: "Move to list") {
-            if let d = detail { listMenu(d) }
-        }
-        .tkSheet(isPresented: sheetBinding(.more), title: detail?.key) {
-            if let d = detail { moreMenu(d) }
-        }
         .tkSheet(isPresented: Binding(get: { duration != nil }, set: { if !$0 { duration = nil } }),
                  title: duration == .estimate ? "Estimate" : "Log time") {
             DurationSheet(estimate: duration == .estimate, text: $durationText) { saveDuration() }
@@ -161,21 +177,6 @@ struct TaskDetailView: View {
     }
 
     /// The web's drawer head on a phone: back, the board › list crumb, and the task's menu.
-    private var topBar: some View {
-        HStack(spacing: 8) {
-            TKBackButton(title: "Back")
-            Spacer(minLength: 8)
-            if saving { TKSpinner(size: 14).foregroundStyle(TK.ink3) }
-            if detail != nil {
-                TKIconButton(icon: "ellipsis", label: "More", variant: .subtle, size: .md) { sheet = .more }
-            }
-        }
-        .padding(.horizontal, hSize == .regular ? 24 : TK.pagePad)
-        .padding(.leading, 0)
-        .frame(minHeight: 44)
-        .background(TK.page)
-    }
-
     private var loading: some View {
         VStack(alignment: .leading, spacing: 14) {
             TKSkeleton(width: 160, height: 11)
@@ -199,46 +200,53 @@ struct TaskDetailView: View {
 
     private func content(_ d: TaskDetail) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                // The task itself: where it lives, its title, and finishing it.
+                VStack(alignment: .leading, spacing: 10) {
                     breadcrumb(d)
-                    titleField(d).padding(.top, 6)
-                    if let by = d.createdBy, let at = d.createdAt {
-                        HStack(spacing: 8) {
-                            if let p = d.people.first(where: { $0.name == by }) {
-                                Avatar(name: p.name, color: p.color, image: p.avatar, size: 18)
-                            }
-                            Text("\(by) created this on \(Date(timeIntervalSince1970: at / 1000).formatted(date: .abbreviated, time: .omitted))")
-                        }
-                        .font(TK.Font.meta)
-                        .foregroundStyle(TK.ink3)
-                        .padding(.top, 10)
+                    titleField(d)
+                    statusRow(d).padding(.top, 4)
+                }
+                .padding(.horizontal, 4)
+                properties(d)
+                // The work: description, checklists, time, links between tasks and files.
+                VStack(alignment: .leading, spacing: 22) {
+                    if !d.description.isEmpty || d.canEdit { descriptionCard(d) }
+                    if restShown {
+                        ForEach(d.checklists) { checklist($0, d) }
+                        if d.checklists.isEmpty && d.canEdit { newChecklist(d) }
+                        if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d) }
+                        if !d.blockedBy.isEmpty { refs("Blocked by", icon: "circle-alert", d.blockedBy) }
+                        if !d.subtasks.isEmpty { refs("Subtasks", icon: "list", d.subtasks) }
+                        if let p = d.parent { refs("Part of", icon: "arrow-up-right", [p]) }
+                        if !d.files.isEmpty { files(d) }
                     }
                 }
-                properties(d)
-                statusRow(d)
-                divider
-                if !d.description.isEmpty || d.canEdit { descriptionCard(d) }
+                .padding(18)
+                .background(TK.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clampWidth()
+                // The conversation, then the history (with who created the task) at the end.
                 if restShown {
-                    ForEach(d.checklists) { checklist($0, d) }
-                    if d.checklists.isEmpty && d.canEdit { newChecklist(d) }
-                    if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d) }
-                    if !d.blockedBy.isEmpty { refs("Blocked by", icon: "circle-alert", d.blockedBy) }
-                    if !d.subtasks.isEmpty { refs("Subtasks", icon: "list", d.subtasks) }
-                    if let p = d.parent { refs("Part of", icon: "arrow-up-right", [p]) }
-                    if !d.files.isEmpty { files(d) }
-                    divider
-                    comments(d)
-                    if !d.activity.isEmpty { activity(d) }
+                    VStack(alignment: .leading, spacing: 22) {
+                        comments(d)
+                        if !d.activity.isEmpty { activity(d) }
+                        if let by = d.createdBy, let at = d.createdAt {
+                            Text("Created by \(by) on \(Date(timeIntervalSince1970: at / 1000).formatted(date: .abbreviated, time: .omitted))")
+                                .font(TK.Font.footnote)
+                                .foregroundStyle(TK.ink3)
+                        }
+                    }
+                    .padding(18)
+                    .background(TK.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clampWidth()
                 }
             }
-            .padding(hSize == .regular ? 28 : 18)
             .coordinateSpace(name: "taskPage")
-            .tkCard(padding: 0)
-            .padding(.horizontal, hSize == .regular ? 32 : 12)
-            .padding(.top, 2)
+            .padding(.horizontal, 16)
+            .containerRelativeFrame(.horizontal) { w, _ in min(w, 792) }
+            .padding(.top, 4)
             .padding(.bottom, 24)
-            .frame(maxWidth: 860)
+            .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
@@ -293,36 +301,33 @@ struct TaskDetailView: View {
     private var divider: some View { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
 
     /// "Board › List": both open the board (the web's breadcrumb links); moving lives in the List row.
+    /// "Board › List", one button that opens the board (moving lives in the List property).
     private func breadcrumb(_ d: TaskDetail) -> some View {
-        HStack(spacing: 6) {
-            Button { router.openBoard(d.boardId) } label: {
-                HStack(spacing: 6) {
-                    if let b = state.home?.boards.first(where: { $0.id == d.boardId }) {
-                        BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 16)
-                    }
-                    Text(d.board).lineLimit(1).underline(true, color: TK.ink3.opacity(0.35))
+        Button { router.openBoard(d.boardId) } label: {
+            HStack(spacing: 6) {
+                if let b = state.home?.boards.first(where: { $0.id == d.boardId }) {
+                    BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 16)
                 }
+                Text(d.board).lineLimit(1)
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(TK.ink3)
+                Text(d.list.isEmpty ? "List" : d.list).lineLimit(1)
+                Spacer(minLength: 0)
             }
-            .accessibilityLabel("Open \(d.board)")
-            TKIcon("chevron-right", size: 12).foregroundStyle(TK.ink3)
-            Button { router.openBoard(d.boardId) } label: {
-                Text(d.list.isEmpty ? "List" : d.list).lineLimit(1).underline(true, color: TK.ink3.opacity(0.35))
-            }
-            .accessibilityLabel("\(d.list), open \(d.board)")
-            Spacer(minLength: 0)
-            Text(d.key).monospacedDigit()
+            .font(TK.Font.subheadline)
+            .foregroundStyle(TK.ink2)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .font(TK.Font.meta)
-        .foregroundStyle(TK.ink3)
         .buttonStyle(.plain)
-        .frame(minHeight: 28)
+        .accessibilityLabel("\(d.board), \(d.list.isEmpty ? "List" : d.list)")
+        .accessibilityHint("Opens the board")
     }
 
     private func titleField(_ d: TaskDetail) -> some View {
         TextField("", text: $title, prompt: Text("Task title").foregroundStyle(TK.placeholder), axis: .vertical)
             .textFieldStyle(.plain)
-            .font(hSize == .regular ? TK.Font.h2 : TK.Font.titleLg)
-            .tracking(-0.6)
+            .font(TK.Font.title)
+            .tracking(-0.4)
             .foregroundStyle(TK.ink)
             .focused($titleFocused)
             .submitLabel(.done)
@@ -334,18 +339,23 @@ struct TaskDetailView: View {
 
     /// The web's action row: Mark complete (ink) or Reopen, and Copy link.
     private func statusRow(_ d: TaskDetail) -> some View {
-        FlowLayout(spacing: 8, lineSpacing: 8) {
-            TKButton(d.done ? "Reopen task" : "Mark complete", icon: d.done ? "repeat" : "circle-check", variant: d.done ? .secondary : .primary) {
+        // A flow on ordinary sizes; one item per line at accessibility sizes (a flow can't wrap a
+        // single wide button).
+        (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(FlowLayout(spacing: 8, lineSpacing: 8))) {
+            if d.done {
+                Label("Completed", systemImage: "checkmark.circle.fill")
+                    .font(TK.Font.subheadlineMedium)
+                    .foregroundStyle(TK.success)
+                    .frame(minHeight: 44)
+            }
+            TKButton(d.done ? "Reopen" : "Mark Complete", icon: d.done ? "repeat" : "circle-check", variant: d.done ? .secondary : .primary) {
                 Haptics.success()
                 var e = TaskEdit()
                 e.done = .set(!d.done)
                 apply(e, success: d.done ? "Reopened \(d.key)" : "Completed \(d.key)")
             }
             .disabled(!d.canEdit || saving)
-            TKButton("Copy link", icon: "link", variant: .secondary) {
-                if let url = d.url.flatMap(URL.init(string:)) { Clipboard.copy(url) }
-                state.toast = ToastMessage(text: "Link copied", icon: "link")
-            }
+            .accessibilityIdentifier("task.complete")
             if let timer = d.timer, timer.startedAt != nil, !isMine(timer) {
                 TKTag(text: "\(timerOwner(timer)) is tracking time", fill: TK.infoSubtle, ink: TK.info, icon: "clock")
                     .frame(minHeight: 36)
@@ -391,7 +401,7 @@ struct TaskDetailView: View {
             }
             if d.canEdit {
                 // Three equal, outlined buttons of one height, so the row lines up.
-                HStack(spacing: 8) {
+                (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
                     Button { toggleTimer(d, running: started != nil) } label: {
                         HStack(spacing: 6) {
                             if timerBusy { TKSpinner(size: 14) } else { TKIcon("clock", size: 14) }
@@ -507,78 +517,139 @@ struct TaskDetailView: View {
 
     // MARK: properties
 
-    /// DS.PropertyRow list, in the web's order: assignees, priority, labels, start, due, list, time.
+    /// The properties in two quiet groups: what matters day to day (due, people, priority, list),
+    /// then the rest (labels, start date, time). Small choices are menus; richer edits open sheets.
     private func properties(_ d: TaskDetail) -> some View {
-        VStack(spacing: 2) {
-            propertyRow("Assignees", icon: "users", action: { sheet = .people }) {
-                if d.people.isEmpty { placeholder("Assign") } else {
-                    HStack(spacing: 6) {
-                        AvatarStack(names: d.people.map(\.name), people: d.people, size: 22)
-                        Text(d.people.count == 1 ? d.people[0].name : "\(d.people.count) people").lineLimit(1)
+        VStack(spacing: 12) {
+            VStack(spacing: 0) {
+                propertyRow("Due", symbol: "calendar", action: { sheet = .due }) {
+                    if let due = d.dueDate {
+                        let w = DueWords(due, time: d.dueTime, today: state.today, done: d.done)
+                        Text(w.text).foregroundStyle(w.tint)
+                    } else { placeholder("Add") }
+                }
+                .background(flashed("tf-due"))
+                .id("tf-due")
+                rowDivider
+                propertyRow("Assignees", symbol: "person.2", action: { sheet = .people }) {
+                    if d.people.isEmpty { placeholder("Assign") } else {
+                        HStack(spacing: 6) {
+                            Text(d.people.count == 1 ? d.people[0].name : "\(d.people.count) people").lineLimit(1)
+                            AvatarStack(names: d.people.map(\.name), people: d.people, size: 22)
+                        }
                     }
                 }
-            }
-            .background(flashed("tf-assignees"))
-            .id("tf-assignees")
-            propertyRow("Priority", icon: "flag", action: { sheet = .priority }) {
-                if d.priority == "none" { placeholder("No priority") } else {
-                    HStack(spacing: 6) {
-                        Circle().fill(TK.priority(d.priority).dot).frame(width: 7, height: 7)
-                        Text(Theme.priorities.first { $0.value == d.priority }?.label ?? d.priority)
+                .background(flashed("tf-assignees"))
+                .id("tf-assignees")
+                rowDivider
+                Menu {
+                    Picker("Priority", selection: Binding(get: { d.priority }, set: { p in
+                        var e = TaskEdit()
+                        e.priority = .set(p)
+                        apply(e)
+                    })) {
+                        ForEach(Theme.priorities, id: \.value) { p in Text(p.label).tag(p.value) }
+                    }
+                } label: {
+                    propertyLabel("Priority", symbol: "flag", menu: true) {
+                        if d.priority == "none" { placeholder("None") } else {
+                            HStack(spacing: 6) {
+                                Circle().fill(TK.priority(d.priority).dot).frame(width: 8, height: 8)
+                                Text(Theme.priorities.first { $0.value == d.priority }?.label ?? d.priority)
+                            }
+                        }
                     }
                 }
-            }
-            propertyRow("Labels", icon: "tag", action: { sheet = .labels }) {
-                if d.labelTags.isEmpty { placeholder("Add labels") } else {
-                    FlowLayout(spacing: 4, lineSpacing: 4) { ForEach(d.labelTags) { LabelChip(name: $0.name, tone: $0.tone) } }
+                .buttonStyle(PropertyPressStyle())
+                .accessibilityIdentifier("property.priority")
+                rowDivider
+                if let lists = board?.lists, !lists.isEmpty {
+                    Menu {
+                        ForEach(lists) { l in
+                            Button { move(d, to: l) } label: {
+                                if l.id == d.listId { Label(l.name, systemImage: "checkmark") } else { Text(l.name) }
+                            }
+                        }
+                    } label: {
+                        propertyLabel("List", symbol: "rectangle.split.3x1", menu: true) { Text(d.list.isEmpty ? "—" : d.list).lineLimit(1) }
+                    }
+                    .buttonStyle(PropertyPressStyle())
+                    .accessibilityIdentifier("property.list")
+                } else {
+                    propertyRow("List", symbol: "rectangle.split.3x1") { Text(d.list.isEmpty ? "—" : d.list).lineLimit(1) }
                 }
             }
-            propertyRow("Start date", icon: "calendar", action: { sheet = .start }) {
-                if let start = d.startDate { Text(DueText.label(start, today: state.today)) } else { placeholder("Add a date") }
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            VStack(spacing: 0) {
+                propertyRow("Labels", symbol: "tag", action: { sheet = .labels }) {
+                    if d.labelTags.isEmpty { placeholder("Add") } else {
+                        HStack(spacing: 4) {
+                            ForEach(d.labelTags.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) }
+                            if d.labelTags.count > 3 { Text("+\(d.labelTags.count - 3)").font(TK.Font.footnote).foregroundStyle(TK.ink3) }
+                        }
+                    }
+                }
+                rowDivider
+                propertyRow("Start", symbol: "calendar.badge.clock", action: { sheet = .start }) {
+                    if let start = d.startDate { Text(DueText.label(start, today: state.today)) } else { placeholder("Add") }
+                }
+                if d.estimateMinutes != nil || d.trackedMinutes > 0 {
+                    rowDivider
+                    propertyRow("Time", symbol: "clock") { Text(timeText(d)) }
+                }
             }
-            propertyRow("Due date", icon: "calendar-days", action: { sheet = .due }) {
-                if let due = d.dueDate { DueChip(due: due, time: d.dueTime, today: state.today, done: d.done) } else { placeholder("Add a date") }
-            }
-            .background(flashed("tf-due"))
-            .id("tf-due")
-            propertyRow("List", icon: "columns-3", action: board == nil ? nil : { sheet = .list }) {
-                Text(d.list.isEmpty ? "—" : d.list).lineLimit(1)
-            }
-            if d.estimateMinutes != nil || d.trackedMinutes > 0 {
-                propertyRow("Time", icon: "clock") { Text(timeText(d)) }
-            }
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .disabled(!d.canEdit)
     }
 
-    /// One property: the label on the left, the value a pressable pill; VoiceOver reads it as one.
+    private var rowDivider: some View { Divider().overlay(TK.borderSubtle).padding(.leading, 50) }
+
+    /// One property: the symbol and name on the left, the value on the right; VoiceOver reads it as one.
     @ViewBuilder
-    private func propertyRow<V: View>(_ label: String, icon: String, action: (() -> Void)? = nil, @ViewBuilder value: () -> V) -> some View {
-        let row = HStack(alignment: .center, spacing: 12) {
-            HStack(spacing: 7) {
-                TKIcon(icon, size: 14)
-                Text(label)
-            }
-            .font(TK.Font.label)
-            .foregroundStyle(TK.ink3)
-            .frame(width: hSize == .regular ? 116 : 104, alignment: .leading)
-            value()
-                .font(TK.Font.bodySm)
-                .foregroundStyle(TK.ink)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-                .contentShape(Rectangle())
-        }
+    private func propertyRow<V: View>(_ label: String, symbol: String, action: (() -> Void)? = nil, @ViewBuilder value: () -> V) -> some View {
         if let action {
-            Button(action: action) { row }
+            Button(action: action) { propertyLabel(label, symbol: symbol, chevron: true, value: value) }
                 .buttonStyle(PropertyPressStyle())
-                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("property.\(label.lowercased())")
         } else {
-            row
-                .accessibilityElement(children: .combine)
+            propertyLabel(label, symbol: symbol, value: value)
                 .accessibilityIdentifier("property.\(label.lowercased())")
         }
+    }
+
+    private func propertyLabel<V: View>(_ label: String, symbol: String, chevron: Bool = false, menu: Bool = false, @ViewBuilder value: () -> V) -> some View {
+        // At accessibility text sizes the value goes under the name instead of beside it.
+        let ax = typeSize.isAccessibilitySize
+        let row = ax ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        return HStack(spacing: 12) {
+            row {
+                HStack(spacing: 12) {
+                    if !ax {
+                        Image(systemName: symbol)
+                            .font(.system(size: 15))
+                            .foregroundStyle(TK.ink3)
+                            .frame(width: 22)
+                    }
+                    Text(label).foregroundStyle(TK.ink2)
+                }
+                if !ax { Spacer(minLength: 12) }
+                value()
+                    .foregroundStyle(TK.ink)
+                    .multilineTextAlignment(ax ? .leading : .trailing)
+            }
+            if ax { Spacer(minLength: 0) }
+            if chevron || menu {
+                Image(systemName: menu ? "chevron.up.chevron.down" : "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(TK.ink3)
+            }
+        }
+        .font(TK.Font.body)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     private func placeholder(_ s: String) -> some View {
@@ -593,66 +664,6 @@ struct TaskDetailView: View {
     }
 
     // MARK: menus
-
-    private func priorityMenu(_ d: TaskDetail) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Theme.priorities, id: \.value) { p in
-                Button {
-                    sheet = nil
-                    var e = TaskEdit()
-                    e.priority = .set(p.value)
-                    apply(e)
-                } label: {
-                    HStack(spacing: 10) {
-                        Circle().fill(TK.priority(p.value).dot).frame(width: 8, height: 8).frame(width: 20)
-                        Text(p.label).font(TK.Font.body).foregroundStyle(TK.ink)
-                        Spacer()
-                        if d.priority == p.value { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 46)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(TKRowPressStyle())
-                .accessibilityAddTraits(d.priority == p.value ? [.isButton, .isSelected] : .isButton)
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
-    }
-
-    private func listMenu(_ d: TaskDetail) -> some View {
-        VStack(spacing: 0) {
-            ForEach(board?.lists ?? []) { l in
-                TKMenuRow(icon: l.id == board?.completionListId ? "circle-check" : "columns-3", title: l.name, checked: l.id == d.listId) {
-                    sheet = nil
-                    move(d, to: l)
-                }
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
-    }
-
-    private func moreMenu(_ d: TaskDetail) -> some View {
-        VStack(spacing: 0) {
-            TKMenuRow(icon: "columns-3", title: "Open on board") { sheet = nil; router.openBoard(d.boardId) }
-            if multipleWindows {
-                TKMenuRow(icon: "maximize-2", title: "Open in new window") { sheet = nil; openWindow(value: d.key) }
-            }
-            TKMenuRow(icon: "link", title: "Copy link") {
-                sheet = nil
-                Clipboard.copy(state.taskURL(d.boardId, d.id))
-                state.toast = ToastMessage(text: "Link copied", icon: "link")
-            }
-            TKMenuRow(icon: "share-2", title: "Share") {
-                sheet = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { sharing = true }
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
-    }
 
     // MARK: sections
 
@@ -988,6 +999,22 @@ struct TaskDetailView: View {
 
     private func apply(_ edit: TaskEdit, success: String? = nil) {
         guard !edit.isEmpty, let d = detail else { return }
+        #if DEBUG
+        // Debug sample data: the edit stays on the device (no server to send it to).
+        if state.isDemoMode {
+            var n = d
+            if case .set(let v) = edit.title { n.title = v }
+            if case .set(let v) = edit.description { n.description = v }
+            if case .set(let v) = edit.priority { n.priority = v }
+            if case .set(let v) = edit.dueDate { n.dueDate = v } else if case .clear = edit.dueDate { n.dueDate = nil }
+            if case .set(let v) = edit.dueTime { n.dueTime = v } else if case .clear = edit.dueTime { n.dueTime = nil }
+            if case .set(let v) = edit.startDate { n.startDate = v } else if case .clear = edit.startDate { n.startDate = nil }
+            if case .set(let v) = edit.done { n.done = v }
+            detail = n
+            if let success { state.toast = ToastMessage(text: success) }
+            return
+        }
+        #endif
         saving = true
         Task {
             defer { saving = false }

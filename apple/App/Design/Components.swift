@@ -191,7 +191,8 @@ struct LabelChip: View {
             .font(TK.Font.of(11, .medium, .caption2))
             .lineLimit(1)
             .padding(.horizontal, 6)
-            .frame(height: 18)
+            .padding(.vertical, 1)
+            .frame(minHeight: 18)
             .background(t.bg, in: RoundedRectangle(cornerRadius: TK.R.sm, style: .continuous))
             .foregroundStyle(t.fg)
     }
@@ -505,4 +506,25 @@ enum AppBadge {
         #endif
         try? await UNUserNotificationCenter.current().setBadgeCount(count)
     }
+}
+
+/// Lays its content out at exactly the width it's offered and reports that width, so a row that
+/// can't fit (very large text) can't widen and shift the whole page; the rest keeps its margins.
+struct ClampWidth: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = proposal.width
+        let h = subviews.map { $0.sizeThatFits(ProposedViewSize(width: w, height: proposal.height)).height }.max() ?? 0
+        return CGSize(width: w ?? subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for s in subviews {
+            s.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: proposal.height))
+        }
+    }
+}
+
+extension View {
+    /// See `ClampWidth`.
+    func clampWidth() -> some View { ClampWidth { self } }
 }

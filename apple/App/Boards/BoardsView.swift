@@ -10,7 +10,6 @@ struct BoardsView: View {
     @State private var settingsFor: BoardSheetRef?
     @State private var showArchived = false
     @State private var error: String?
-    @State private var menuFor: HomeData.BoardGlance?
     private var admin: BoardAdmin { BoardAdmin.shared }
 
     private var boards: [HomeData.BoardGlance] {
@@ -20,133 +19,157 @@ struct BoardsView: View {
 
     @Environment(\.horizontalSizeClass) private var hSize
 
+    private var sorted: [HomeData.BoardGlance] {
+        boards.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header
-                if showArchived {
-                    archived
-                } else if boards.isEmpty {
+        Group {
+            if showArchived {
+                ScrollView { archived.padding(16) }
+            } else if boards.isEmpty {
+                ScrollView {
                     if state.home == nil {
-                        ForEach(0..<4, id: \.self) { _ in
-                            VStack(alignment: .leading, spacing: 12) {
-                                TKSkeleton(width: 30, height: 30, radius: TK.R.xxl)
-                                TKSkeleton(width: 160, height: 13)
-                                TKSkeleton(width: 220, height: 11)
+                        VStack(spacing: 12) {
+                            ForEach(0..<4, id: \.self) { _ in
+                                HStack(spacing: 12) { TKSkeleton(width: 36, height: 36, radius: 9); TKSkeleton(width: 160, height: 13) }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(16)
+                                    .background(TK.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             }
-                            .tkCard()
                         }
+                        .padding(16)
                     } else {
-                        TKEmptyState(icon: "layout-grid", title: "No boards yet", message: "Start from a template: lists and labels are ready in a moment.", actionTitle: "New board") {
-                            creating = true
-                        }
-                        .tkCard(padding: 0)
-                    }
-                } else {
-                    // The web's board directory: cards two or more across, one across on a phone.
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: hSize == .regular ? 300 : 280), spacing: 12)], spacing: 12) {
-                        ForEach(boards.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) { card($0) }
+                        TKEmptyState(icon: "layout-grid", title: "No boards yet", message: "Start from a template: lists and labels are ready in a moment.",
+                                     actionTitle: canCreate ? "New Board" : nil) { creating = true }
+                            .padding(16)
                     }
                 }
+            } else if hSize == .regular {
+                grid
+            } else {
+                list
             }
-            .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
-            .padding(.top, hSize == .regular ? 20 : 4)
-            .padding(.bottom, 120)
         }
-        .scrollIndicators(.hidden)
         .refreshable {
             await state.refreshAll()
             await admin.load()
         }
-        .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
+        .tkSubtitle(showArchived ? "Archived" : "\(boards.count) \(boards.count == 1 ? "board" : "boards")")
+        .tkRootPage(showArchived ? "Archived Boards" : "Boards")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    if canCreate {
+                        Button("New Board", systemImage: "plus.square.on.square") { creating = true }
+                    }
+                    Picker("Show", selection: $showArchived) {
+                        Label("Active Boards", systemImage: "square.grid.2x2").tag(false)
+                        Label("Archived Boards", systemImage: "archivebox").tag(true)
+                    }
+                } label: {
+                    Label("Board Options", systemImage: "ellipsis.circle")
+                }
+                .accessibilityIdentifier("boards.options")
+            }
+        }
         .tkPageCover(isPresented: $creating) {
             NewBoardSheet { id in router.openBoard(id) }
         }
         .tkPageCover(item: $settingsFor) { ref in
             NavigationStack { BoardSettingsView(boardId: ref.id) }
         }
-        .tkSheet(item: $menuFor, title: { $0.name }) { b in
-            BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
-        }
         .errorAlert($error)
         .task { await admin.load() }
     }
 
-    /// "All boards" with Active / Archived and New board, as on the web.
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // New board beside the title; Active / Archived on its own row (full width on iPhone).
-            HStack(spacing: 8) {
-                Text("All boards")
-                    .font(hSize == .regular ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
-                    .tracking(hSize == .regular ? -1.1 : -0.6)
-                    .foregroundStyle(TK.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                if AccountStore.shared.myRole != "guest" {
-                    TKButton("New board", icon: "plus", variant: .primary, size: hSize == .regular ? .sm : .lg) { creating = true }
-                        .fixedSize()
-                }
+    private var canCreate: Bool { AccountStore.shared.myRole != "guest" }
+
+    /// iPhone: compact rows, Starred first; swipe to star, hold for the board's menu.
+    private var list: some View {
+        let starred = sorted.filter(\.starred)
+        return List {
+            if !starred.isEmpty {
+                Section { ForEach(starred) { row($0) } } header: { SettingsHeader("Starred") }
             }
-            TKSegmented(options: [(false, "Active"), (true, "Archived")], selection: $showArchived, size: .sm)
+            Section { ForEach(sorted) { row($0) } } header: { if !starred.isEmpty { SettingsHeader("All Boards") } }
         }
-        .padding(.bottom, 4)
+        .listStyle(.insetGrouped)
+        .headerProminence(.standard)
     }
 
-    /// One board as the web shows it: tile and category, star and more; name and description;
-    /// then the task counts.
-    private func card(_ b: HomeData.BoardGlance) -> some View {
-        Button { if menuFor == nil { router.openBoard(b.id) } } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 32)
-                    if let cat = b.category { TKTag(text: cat, icon: "folder") }
-                    if b.private { TKIcon("lock", size: 13).foregroundStyle(TK.ink3).accessibilityLabel("Private") }
-                    Spacer()
-                    Button { run { try await admin.setStarred(b.id, !b.starred); await state.refreshHome() } } label: {
-                        TKIcon("star", size: 16, weight: 1.75)
-                            .foregroundStyle(b.starred ? TK.warning : TK.ink3)
-                            .background { if b.starred { StarFill().foregroundStyle(TK.warning) } }
-                            .frame(width: 32, height: 32)
-                            .tkHitArea(6)
+    private func row(_ b: HomeData.BoardGlance) -> some View {
+        Button { router.openBoard(b.id) } label: {
+            HStack(spacing: 12) {
+                BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(b.name).font(TK.Font.headline).foregroundStyle(TK.ink).lineLimit(2)
+                        if b.private { Image(systemName: "lock.fill").font(.caption).foregroundStyle(TK.ink3).accessibilityLabel("Private") }
                     }
-                    .buttonStyle(TKRowPressStyle(radius: TK.R.md))
-                    .accessibilityLabel(b.starred ? "Unstar \(b.name)" : "Star \(b.name)")
-                    Button { menuFor = b } label: {
-                        TKIcon("ellipsis", size: 16).foregroundStyle(TK.ink2).frame(width: 32, height: 32).tkHitArea(6)
-                    }
-                    .buttonStyle(TKRowPressStyle(radius: TK.R.md))
-                    .accessibilityLabel("More for \(b.name)")
+                    counts(b)
                 }
-                Text(b.name)
-                    .font(TK.Font.of(14, .medium, .subheadline))
-                    .foregroundStyle(TK.ink)
-                    .lineLimit(1)
-                    .padding(.top, 12)
-                Text(b.description?.isEmpty == false ? b.description! : " ")
-                    .font(TK.Font.bodySm)
-                    .foregroundStyle(TK.ink2)
-                    .lineLimit(2, reservesSpace: true)
-                    .multilineTextAlignment(.leading)
-                    .padding(.top, 4)
-                Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.top, 14).padding(.horizontal, -16)
-                HStack(spacing: 4) {
-                    Text("\(b.open + b.done) \(b.open + b.done == 1 ? "task" : "tasks") · \(b.done) done")
-                    if b.overdue > 0 { Text("· \(b.overdue) overdue").foregroundStyle(TK.danger) }
-                    Spacer()
-                }
-                .font(TK.Font.meta)
-                .foregroundStyle(TK.ink3)
-                .padding(.top, 12)
+                Spacer(minLength: 4)
+                if b.starred { Image(systemName: "star.fill").font(.footnote).foregroundStyle(TK.warning).accessibilityLabel("Starred") }
             }
-            .tkCard()
+            .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(TKPressStyle())
-        .onMenuGesture(minimumDuration: 0.4) { menuFor = b }
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "More") { menuFor = b }
+        .buttonStyle(.plain)
+        .listRowBackground(TK.surface)
+        .swipeActions(edge: .leading) {
+            Button(b.starred ? "Unstar" : "Star", systemImage: b.starred ? "star.slash" : "star") { star(b) }.tint(TK.warning)
+        }
+        .boardActions(b, state: state, star: { star(b) }, settings: { settingsFor = BoardSheetRef(id: b.id) })
+        .accessibilityIdentifier("board.\(b.name)")
+    }
+
+    /// iPad: cards across the page, as tall as what they show.
+    private var grid: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 260, maximum: 420), spacing: 16)], alignment: .leading, spacing: 16) {
+                ForEach(sorted) { b in
+                    Button { router.openBoard(b.id) } label: {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 10) {
+                                BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 36)
+                                Spacer()
+                                if let cat = b.category { TKTag(text: cat, icon: "folder") }
+                                if b.private { Image(systemName: "lock.fill").font(.caption).foregroundStyle(TK.ink3).accessibilityLabel("Private") }
+                                if b.starred { Image(systemName: "star.fill").font(.footnote).foregroundStyle(TK.warning).accessibilityLabel("Starred") }
+                            }
+                            Text(b.name).font(TK.Font.headline).foregroundStyle(TK.ink).lineLimit(2).multilineTextAlignment(.leading)
+                            if let d = b.description, !d.isEmpty {
+                                Text(d).font(TK.Font.subheadline).foregroundStyle(TK.ink2).lineLimit(2).multilineTextAlignment(.leading)
+                            }
+                            counts(b)
+                        }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(TK.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(PressableCardStyle())
+                    .hoverEffect(.highlight)
+                    .boardActions(b, state: state, star: { star(b) }, settings: { settingsFor = BoardSheetRef(id: b.id) })
+                    .accessibilityIdentifier("board.\(b.name)")
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 8)
+        }
+    }
+
+    /// "12 open · 1 overdue · 9 done" (overdue in words and colour).
+    private func counts(_ b: HomeData.BoardGlance) -> some View {
+        let overdue = Text(b.overdue > 0 ? "  ·  \(b.overdue) overdue" : "").foregroundStyle(TK.danger)
+        return Text("\(b.open) open\(overdue)  ·  \(b.done) done")
+            .font(TK.Font.subheadline)
+            .foregroundStyle(TK.ink2)
+    }
+
+    private func star(_ b: HomeData.BoardGlance) {
+        run { try await admin.setStarred(b.id, !b.starred); await state.refreshHome() }
     }
 
     @ViewBuilder
@@ -184,34 +207,6 @@ struct BoardSheetRef: Identifiable, Hashable {
     let id: String
 }
 
-/// A board's actions (the Boards list's more button and long press, and the iPad sidebar).
-struct BoardMenu: View {
-    @Environment(Router.self) private var router
-    @Environment(\.tkDismiss) private var dismiss
-    let boardId: String
-    let starred: Bool
-    let state: AppState
-    let openSettings: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            TKMenuRow(icon: "layout-grid", title: "Open") { dismiss(); router.openBoard(boardId) }
-            TKMenuRow(icon: "star", title: starred ? "Unstar" : "Star") {
-                dismiss()
-                Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
-            }
-            TKMenuRow(icon: "sliders-horizontal", title: "Board settings") { dismiss(); openSettings() }
-            TKMenuRow(icon: "link", title: "Copy link") {
-                dismiss()
-                Clipboard.copy(state.server.appURL(path: "/b/\(boardId)"))
-                state.toast = ToastMessage(text: "Link copied", icon: "link")
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
-    }
-}
-
 /// A filled star under the outline one (DS.Icon fill="currentColor").
 struct StarFill: View {
     var body: some View {
@@ -225,5 +220,23 @@ struct StarFill: View {
         }
         .frame(width: 16, height: 16)
         .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// A board's context menu and accessibility actions: open, star, settings, copy link.
+    func boardActions(_ b: HomeData.BoardGlance, state: AppState, star: @escaping () -> Void, settings: @escaping () -> Void) -> some View {
+        self
+            .contextMenu {
+                Button("Open", systemImage: "square.grid.2x2") { AppState.shared.router.openBoard(b.id) }
+                Button(b.starred ? "Unstar" : "Star", systemImage: b.starred ? "star.slash" : "star", action: star)
+                Button("Board Settings", systemImage: "slider.horizontal.3", action: settings)
+                Button("Copy Link", systemImage: "link") {
+                    Clipboard.copy(state.server.appURL(path: "/b/\(b.id)"))
+                    state.toast = ToastMessage(text: "Link copied", icon: "link")
+                }
+            }
+            .accessibilityAction(named: b.starred ? "Unstar" : "Star", star)
+            .accessibilityAction(named: "Board settings", settings)
     }
 }

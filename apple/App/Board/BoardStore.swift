@@ -109,6 +109,13 @@ final class BoardStore {
     // MARK: loading
 
     func load(quietly: Bool = false) async {
+        #if DEBUG
+        if state.isDemoMode, let d = state.boardDetails[boardId] {
+            if detail == nil { detail = d; tasks = state.demoBoardTasks(boardId) }
+            loading = false
+            return
+        }
+        #endif
         guard let api = state.session.api() else { error = "This device isn't signed in."; return }
         if !quietly { loading = detail == nil }
         #if DEBUG
@@ -166,6 +173,7 @@ final class BoardStore {
         let key = t.key
         Task {
             do {
+                if state.isDemoMode { return }
                 guard let api = state.session.api() else { throw APIError.missingToken }
                 try await api.moveTask(key, list: listId, index: at)
                 if fromList != listId && listId == completionListId { Haptics.success() }
@@ -184,6 +192,7 @@ final class BoardStore {
         let key = tasks[i].key
         Task {
             do {
+                if state.isDemoMode { return }
                 guard let api = state.session.api() else { throw APIError.missingToken }
                 try await api.setDone(key, done)
                 // A board with a completion list moves the task there.
@@ -214,6 +223,7 @@ final class BoardStore {
         Haptics.tap()
         Task {
             do {
+                if state.isDemoMode { return }
                 guard let api = state.session.api() else { throw APIError.missingToken }
                 _ = try await api.createTask(NewTask(board: boardId, list: listId, title: temp.title, assignees: draft.assigneeIds.isEmpty ? nil : draft.assigneeIds,
                                                      dueDate: temp.dueDate, dueTime: temp.dueTime, priority: priority == "none" ? nil : priority,
@@ -232,6 +242,7 @@ final class BoardStore {
         guard !text.isEmpty else { return }
         Task {
             do {
+                if state.isDemoMode { return }
                 guard let api = state.session.api() else { throw APIError.missingToken }
                 _ = try await api.addList(board: boardId, name: text)
                 Haptics.success()
@@ -248,6 +259,7 @@ final class BoardStore {
         detail = d
         Task {
             do {
+                if state.isDemoMode { return }
                 guard let api = state.session.api() else { throw APIError.missingToken }
                 try await api.renameList(id, name: text)
             } catch {

@@ -32,7 +32,7 @@ struct TKTabs<Value: Hashable>: View {
                             if let n = it.count, n > 0 {
                                 Text("\(n)")
                                     .font(TK.Font.of(10.5, .medium, .caption2).monospacedDigit())
-                                    .foregroundStyle(on ? TK.ink : TK.ink3)
+                                    .foregroundStyle(on ? TK.ink : TK.ink2)
                                     .padding(.horizontal, 5)
                                     .frame(minWidth: 18, minHeight: 16)
                                     .background(on ? TK.accentSubtle : TK.muted, in: RoundedRectangle(cornerRadius: TK.R.sm, style: .continuous))
