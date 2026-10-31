@@ -285,8 +285,10 @@ struct TKMenuRow: View {
 struct TKRowPressStyle: ButtonStyle {
     var radius: CGFloat = TK.R.lg
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(configuration.isPressed ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        TKHover { hovered in
+            configuration.label
+                .background(configuration.isPressed || hovered ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        }
     }
 }
 

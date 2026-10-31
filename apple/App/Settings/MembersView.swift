@@ -69,7 +69,7 @@ struct MembersView: View {
                             TKSwipeAction(title: "Revoke", icon: "x", fill: TK.stateDanger, ink: TK.inkFixed) { run { try await account.revoke(inv) } },
                             TKSwipeAction(title: "Resend", icon: "mail", fill: TK.stateInfo, ink: TK.inkFixed) { run { try await account.resend(inv) } },
                         ])
-                        .onLongPressGesture(minimumDuration: 0.45) { Haptics.tap(); inviteMenu = inv }
+                        .onMenuGesture { inviteMenu = inv }
                     }
                 } header: {
                     Text("Invitations")

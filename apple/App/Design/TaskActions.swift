@@ -30,11 +30,7 @@ struct TaskActions: ViewModifier {
                         Haptics.tap(); state.reschedule(task, to: DueText.nextWeek(from: state.today))
                     },
                 ])
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
-                Haptics.tap()
-                page = .main
-                menu = true
-            })
+            .onMenuGesture { page = .main; menu = true }
             .accessibilityAction(named: "More actions") { page = .main; menu = true }
             .tkSheet(isPresented: $menu, title: task.title) { sheet }
             .sheet(isPresented: $sharing) { ShareSheet(items: [state.taskURL(task.boardId, task.id)]).presentationDetents([.medium, .large]) }

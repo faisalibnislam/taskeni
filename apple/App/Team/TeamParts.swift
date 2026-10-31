@@ -105,8 +105,12 @@ struct TeamPersonRow: View {
 /// Rows shrink a touch and darken when pressed (the web's hover on rows).
 struct TKPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
+        TKHover { hovered in body(configuration, hovered: hovered) }
+    }
+
+    private func body(_ configuration: Configuration, hovered: Bool) -> some View {
         configuration.label
-            .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).fill(TK.inkFixed.opacity(configuration.isPressed ? 0.04 : 0)).allowsHitTesting(false))
+            .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).fill(TK.inkFixed.opacity(configuration.isPressed ? 0.05 : hovered ? 0.03 : 0)).allowsHitTesting(false))
             .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
             .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
     }

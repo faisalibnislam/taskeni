@@ -257,9 +257,14 @@ struct SettingsActionStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let p = configuration.isPressed
+        TKHover { hovered in body(configuration, hovered: hovered) }
+    }
+
+    private func body(_ configuration: Configuration, hovered: Bool) -> some View {
+        let pressed = configuration.isPressed
+        let p = pressed || hovered
         let shape = RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous)
-        configuration.label
+        return configuration.label
             .font(TK.Font.of(14, .medium, .subheadline))
             .lineLimit(1)
             .foregroundStyle(primary ? TK.onAccent : (p ? TK.ink : TK.ink2))
@@ -267,9 +272,9 @@ struct SettingsActionStyle: ButtonStyle {
             .frame(minHeight: 40)
             .background(primary ? (p ? TK.accentPressed : TK.accent) : (p ? TK.hover : .clear), in: shape)
             .contentShape(shape)
-            .scaleEffect(p ? TK.Motion.pressScale : 1)
+            .scaleEffect(pressed ? TK.Motion.pressScale : 1)
             .opacity(enabled ? 1 : 0.45)
-            .animation(TK.Motion.press(p), value: p)
+            .animation(TK.Motion.press(pressed), value: pressed)
     }
 }
 

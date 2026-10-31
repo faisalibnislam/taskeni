@@ -383,7 +383,7 @@ struct WebSidebar: View {
 
     private func boardRow(_ b: HomeData.BoardGlance) -> some View {
         let on = router.section == .board(b.id)
-        return Button { router.go(.board(b.id)) } label: {
+        return Button { if boardMenu == nil { router.go(.board(b.id)) } } label: {
             HStack(spacing: 10) {
                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 18)
                 Text(b.name).font(.geist(size: 13, weight: .medium, relativeTo: .subheadline)).lineLimit(1)
@@ -398,7 +398,7 @@ struct WebSidebar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(SidebarRowStyle(selected: on))
-        .onLongPressGesture(minimumDuration: 0.4) { Haptics.tap(); boardMenu = b }
+        .onMenuGesture(minimumDuration: 0.4) { boardMenu = b }
         .accessibilityLabel("\(b.name), \(b.open) open")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
@@ -418,8 +418,10 @@ struct WebSidebar: View {
 private struct SidebarRowStyle: ButtonStyle {
     let selected: Bool
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(!selected && configuration.isPressed ? Web.sidebarHover : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+        TKHover { hovered in
+            configuration.label
+                .background(!selected && (configuration.isPressed || hovered) ? Web.sidebarHover : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+        }
     }
 }
 

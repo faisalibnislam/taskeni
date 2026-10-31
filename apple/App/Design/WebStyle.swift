@@ -86,10 +86,15 @@ struct WebButtonStyle: ButtonStyle {
     var height: CGFloat = 36
 
     func makeBody(configuration: Configuration) -> some View {
-        let p = configuration.isPressed
+        TKHover { hovered in body(configuration, hovered: hovered) }
+    }
+
+    private func body(_ configuration: Configuration, hovered: Bool) -> some View {
+        let pressed = configuration.isPressed
+        let p = pressed || hovered
         let radius = height <= 30 ? TK.R.md : height <= 36 ? TK.R.lg : TK.R.xl
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        configuration.label
+        return configuration.label
             .font(height <= 32 ? TK.Font.of(13, .medium, .footnote) : TK.Font.of(14, .medium, .subheadline))
             .lineLimit(1)
             .padding(.horizontal, kind == .subtle ? 8 : height <= 32 ? 10 : 14)
@@ -104,8 +109,8 @@ struct WebButtonStyle: ButtonStyle {
                 }
             }
             .contentShape(shape)
-            .scaleEffect(p ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(p), value: p)
+            .scaleEffect(pressed ? TK.Motion.pressScale : 1)
+            .animation(TK.Motion.press(pressed), value: pressed)
     }
 
     private func foreground(_ p: Bool) -> Color {

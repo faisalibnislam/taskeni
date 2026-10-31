@@ -11,6 +11,57 @@ typealias PlatformWindow = UIWindow
 typealias PlatformWindow = NSWindow
 #endif
 
+/// Tracks the pointer over a view (iPad with a trackpad or mouse) for the web's hover fills.
+struct TKHover<Content: View>: View {
+    @ViewBuilder let content: (_ hovered: Bool) -> Content
+    @State private var hovered = false
+    var body: some View {
+        content(hovered).onHover { hovered = $0 }
+    }
+}
+
+extension View {
+    /// Opens a view's actions menu: press and hold, or right-click with a trackpad or mouse on iPad.
+    /// A button underneath still gets the tap that ends a hold; it should ignore it while its menu is open.
+    func onMenuGesture(minimumDuration: Double = 0.45, perform action: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        simultaneousGesture(LongPressGesture(minimumDuration: minimumDuration).onEnded { _ in
+            Haptics.tap()
+            action()
+        })
+        .gesture(SecondaryClick(action: action))
+        #else
+        self
+        #endif
+    }
+}
+
+#if os(iOS)
+/// A right-click (secondary button) from a pointer; touches don't trigger it.
+private struct SecondaryClick: UIGestureRecognizerRepresentable {
+    let action: () -> Void
+
+    /// Never holds up taps, long presses or scrolling: it only ever ends on a secondary click.
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool { touch.type == .indirectPointer }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+        let tap = UITapGestureRecognizer()
+        tap.buttonMaskRequired = .secondary
+        tap.cancelsTouchesInView = false
+        tap.delegate = context.coordinator
+        return tap
+    }
+    func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
+        if recognizer.state == .ended { action() }
+    }
+}
+#endif
+
 /// The few app-level things the shared screens need from UIKit (iPhone/iPad) or AppKit (Mac).
 extension PlatformImage {
     /// JPEG data for uploads (profile and workspace pictures).

@@ -69,15 +69,21 @@ struct TKButtonStyle: ButtonStyle {
     var radius: CGFloat = TK.R.lg
 
     func makeBody(configuration: Configuration) -> some View {
+        TKHover { hovered in body(configuration, hovered: hovered) }
+    }
+
+    /// Hover shows the pressed fill (the web's :hover); only a press scales.
+    private func body(_ configuration: Configuration, hovered: Bool) -> some View {
         let p = configuration.isPressed
+        let lit = p || hovered
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return configuration.label
-            .foregroundStyle(ink(p))
-            .overlay(shape.strokeBorder(stroke(p)))
+            .foregroundStyle(ink(lit))
+            .overlay(shape.strokeBorder(stroke(lit)))
             // The shadow is cast by the shape alone, and only where there is one: a clear shadow on
             // the label still cost an off-screen pass for every button on screen.
             .background {
-                if hasShadow { shape.fill(fill(p)).shadow(color: TK.inkFixed.opacity(0.05), radius: 1, y: 1) } else { shape.fill(fill(p)) }
+                if hasShadow { shape.fill(fill(lit)).shadow(color: TK.inkFixed.opacity(0.05), radius: 1, y: 1) } else { shape.fill(fill(lit)) }
             }
             .contentShape(shape.inset(by: -4))
             .scaleEffect(p ? TK.Motion.pressScale : 1)
@@ -163,7 +169,12 @@ struct TKIconButton: View {
         let tint: Color?
         let badge: Int?
         func makeBody(configuration: Configuration) -> some View {
-            let p = configuration.isPressed
+            TKHover { hovered in body(configuration, hovered: hovered) }
+        }
+
+        private func body(_ configuration: Configuration, hovered: Bool) -> some View {
+            let pressed = configuration.isPressed
+            let p = pressed || hovered
             let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
             let (bg, fg, line): (Color, Color, Color) = {
                 if selected { return (TK.inverse, TK.onAccent, .clear) }
@@ -196,7 +207,7 @@ struct TKIconButton: View {
                     }
                 }
                 // Small targets dip further than wide buttons so the press reads.
-                .scaleEffect(p ? 0.92 : 1)
+                .scaleEffect(pressed ? 0.92 : 1)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
                 .animation(TK.Motion.press(p), value: p)

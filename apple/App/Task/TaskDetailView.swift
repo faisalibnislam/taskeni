@@ -718,13 +718,12 @@ struct TaskDetailView: View {
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .disabled(!d.canEdit)
                     // Press and hold (or the accessibility action) to rename or delete the item.
-                    .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
+                    .onMenuGesture {
                         guard d.canEdit else { return }
-                        Haptics.tap()
                         heldItem = item.id
                         editText = item.text
                         editingItem = item
-                    })
+                    }
                     .accessibilityAction(named: "Rename or delete") { editText = item.text; editingItem = item }
                     .accessibilityAddTraits(item.done ? .isSelected : [])
                 }
@@ -1138,9 +1137,11 @@ struct MarkdownText: View {
 /// DS.PropertyRow's value: the hover fill, shown while pressed.
 struct PropertyPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(configuration.isPressed ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
-            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+        TKHover { hovered in
+            configuration.label
+                .background(configuration.isPressed || hovered ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+        }
     }
 }
 

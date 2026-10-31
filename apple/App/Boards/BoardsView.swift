@@ -97,7 +97,7 @@ struct BoardsView: View {
     /// One board as the web shows it: tile and category, star and more; name and description;
     /// then the task counts.
     private func card(_ b: HomeData.BoardGlance) -> some View {
-        Button { router.openBoard(b.id) } label: {
+        Button { if menuFor == nil { router.openBoard(b.id) } } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 32)
@@ -144,7 +144,7 @@ struct BoardsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(TKPressStyle())
-        .onLongPressGesture(minimumDuration: 0.4) { Haptics.tap(); menuFor = b }
+        .onMenuGesture(minimumDuration: 0.4) { menuFor = b }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "More") { menuFor = b }
     }

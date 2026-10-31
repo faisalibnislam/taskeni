@@ -145,10 +145,7 @@ private struct BoardTaskMenuHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in
-                Haptics.tap()
-                open = true
-            })
+            .onMenuGesture { open = true }
             .accessibilityAction(named: "Actions") { open = true }
             .tkSheet(isPresented: $open, title: task.title) { BoardTaskMenu(task: task, store: store) }
     }
