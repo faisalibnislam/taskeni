@@ -58,7 +58,7 @@ struct TaskeniApp: App {
 struct TaskeniCommands: Commands {
     let state: AppState
     var body: some Commands {
-        CommandGroup(after: .newItem) {
+        CommandGroup(replacing: .newItem) {
             Button("New Task") { state.showQuickAdd = true }
                 .keyboardShortcut("n", modifiers: .command)
                 .disabled(!state.isLinked)
