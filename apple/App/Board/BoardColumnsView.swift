@@ -16,8 +16,8 @@ struct BoardColumnsView: View {
     }
 
     private var gap: CGFloat { hSize == .regular ? 16 : 12 }
-    /// The keyboard's top edge on screen (infinity when it's down).
-    @State private var keyboardTop = CGFloat.infinity
+    /// 0 while the keyboard is up (the bar steps aside): the lists then run right down to it.
+    @Environment(\.tkBarRoom) private var barRoom
 
     var body: some View {
         GeometryReader { geo in
@@ -25,7 +25,7 @@ struct BoardColumnsView: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: gap) {
                     ForEach(store.lists) { list in
-                        BoardColumn(list: list, store: store, width: width, maxHeight: geo.size.height - 20, keyboardTop: keyboardTop)
+                        BoardColumn(list: list, store: store, width: width, maxHeight: geo.size.height - (hSize == .compact && barRoom == 0 ? 18 : 20))
                     }
                     AddListColumn(store: store, width: width)
                 }
@@ -38,15 +38,6 @@ struct BoardColumnsView: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }
-        // The lists run on under the keyboard, as they do under the floating bar, instead of
-        // being cut off above it (which left a strip of page between them and the keyboard).
-        // Each list makes room for the keyboard inside itself (`keyboardTop`).
-        .ignoresSafeArea(.keyboard, edges: .bottom)
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-            keyboardTop = frame.minY
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardTop = .infinity }
     }
 }
 
@@ -55,9 +46,6 @@ private struct BoardColumn: View {
     let store: BoardStore
     let width: CGFloat
     let maxHeight: CGFloat
-    let keyboardTop: CGFloat
-    /// Where the list's scrolling part ends on screen, to know how much of it the keyboard covers.
-    @State private var scrollBottom: CGFloat = 0
     @State private var adding = false
     /// The cards' natural height: the list is that tall, up to the screen, then scrolls.
     @State private var cardsHeight: CGFloat = 0
@@ -81,10 +69,6 @@ private struct BoardColumn: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
-                // Room under the cards for the part of the list the keyboard covers, so the composer
-                // can scroll clear of it.
-                .contentMargins(.bottom, max(0, scrollBottom - keyboardTop + 12), for: .scrollContent)
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { scrollBottom = $0 }
                 // Dragging the list down puts the keyboard away.
                 .scrollDismissesKeyboard(.interactively)
                 // The system only scrolls the text field above the keyboard; bring the whole
@@ -140,6 +124,8 @@ private struct BoardColumn: View {
                             BoardCard(task: task, store: store)
                         }
                         .buttonStyle(.plain)
+                        .tkZoomSource(task.key.isEmpty ? task.id : task.key)
+                        .transition(.asymmetric(insertion: .scale(scale: 0.92).combined(with: .opacity), removal: .opacity))
                         .disabled(task.id.hasPrefix("pending-"))
                         .draggable(task.id) {
                             BoardCard(task: task, store: store).frame(width: width - 24)
@@ -252,7 +238,7 @@ private struct BoardColumn: View {
     private func submit() {
         let text = newTitle
         newTitle = ""
-        store.addTask(text, list: list.id)
+        tkWithAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { store.addTask(text, list: list.id) }
         addFocused = true
     }
 }

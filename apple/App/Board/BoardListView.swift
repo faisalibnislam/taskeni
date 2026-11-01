@@ -51,6 +51,7 @@ struct BoardListView: View {
                                         BoardListRow(task: task, store: store, dense: hSize == .regular)
                                     }
                                     .buttonStyle(TKRowPressStyle(radius: 0))
+                                    .tkZoomSource(task.key.isEmpty ? task.id : task.key)
                                     .disabled(task.id.hasPrefix("pending-"))
                                     .boardTaskMenu(task, store: store)
                                     Rectangle().fill(TK.borderSubtle).frame(height: 1)

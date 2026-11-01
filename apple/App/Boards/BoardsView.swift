@@ -54,6 +54,7 @@ struct BoardsView: View {
             .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
+        .tkBarScroll()
         .refreshable {
             await state.refreshAll()
             await admin.load()

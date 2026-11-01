@@ -138,6 +138,7 @@ struct InboxView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+        .tkBarScroll()
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await state.refreshInbox() }
         .tkPage()

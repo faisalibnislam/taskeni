@@ -148,6 +148,10 @@ struct WorkspaceSettingsView: View {
                 }
             }
         }
+        .tkUnsavedChanges(dirty) {
+            let account = AccountStore.shared
+            Task { try? await account.saveWorkspace(name: name, timezone: timezone, visibility: visibility) }
+        }
         .onAppear(perform: fill)
         .onChange(of: ws) { _, _ in fill() }
         .onChange(of: photo) { _, item in

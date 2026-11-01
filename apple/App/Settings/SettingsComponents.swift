@@ -351,17 +351,11 @@ private struct SettingsActionsHost<A: View>: ViewModifier {
                     .padding(.trailing, hSize == .regular ? 32 : TK.pagePad)
             }
         } else {
-            content.safeAreaInset(edge: .bottom, spacing: 0) {
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    actions
-                }
-                .padding(.horizontal, 32)
-                .padding(.vertical, 10)
-                .background(alignment: .top) {
-                    Rectangle().fill(TK.page).overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
-                        .ignoresSafeArea()
-                }
+            // No bar: the actions float at the bottom right, so a hidden Save leaves nothing behind.
+            content.overlay(alignment: .bottomTrailing) {
+                HStack(spacing: 8) { actions }
+                    .padding(.trailing, 32)
+                    .padding(.bottom, 16)
             }
         }
     }

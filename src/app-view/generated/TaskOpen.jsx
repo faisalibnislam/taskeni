@@ -88,8 +88,21 @@ export default function TaskOpen({ v }) {
                     <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="190px" items={v.task?.priorityMenu} trigger={v.task?.priorityTrigger} />
                   </DS.PropertyRow>
                   <DS.PropertyRow icon="tag" label="Labels">
-                    <DS.Popover width="280px" align="start" title="Labels" trigger={v.task?.labelTrigger}>
-                      <DS.MultiSelect options={v.task?.labelOptions} value={v.task?.labelIds} placeholder="Pick labels" onChange={v.task?.onLabels} />
+                    <DS.Popover width="264px" align="start" title="Labels" trigger={v.task?.labelTrigger}>
+                      {(v.task?.labelRows || []).length ? (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "1px", maxHeight: "232px", overflowY: "auto", margin: "-4px" }} className={"tkscroll"}>
+                          {(v.task?.labelRows || []).map((l) => (
+                            <button key={l.id} type="button" role="menuitemcheckbox" aria-checked={l.selected} onClick={l.onToggle} style={{ display: "flex", alignItems: "center", gap: "9px", width: "100%", padding: "7px 8px", border: "none", borderRadius: "var(--radius-md)", background: l.bg, textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhl"}>
+                              <span style={{ flex: "1", minWidth: "0" }}>
+                                <DS.Tag tone={l.tone} size="sm" dot={true}>{l.name}</DS.Tag>
+                              </span>
+                              {l.selected ? <DS.Icon name="check" size={15} color="var(--accent-primary)" /> : null}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div style={{ font: "var(--type-body-sm)", color: "var(--text-tertiary)", padding: "4px 2px" }}>This board has no labels yet. Add them in the board&apos;s settings.</div>
+                      )}
                     </DS.Popover>
                   </DS.PropertyRow>
                   <DS.PropertyRow icon="calendar" label="Start date">

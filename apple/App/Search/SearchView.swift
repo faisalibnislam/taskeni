@@ -76,6 +76,7 @@ struct SearchView: View {
             .padding(.bottom, 120)
         }
         .scrollIndicators(.hidden)
+        .tkBarScroll()
         .scrollDismissesKeyboard(.interactively)
         .tkPage()
         .tkTopBar(if: !router.usesSidebar)

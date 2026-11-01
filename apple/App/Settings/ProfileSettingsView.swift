@@ -72,6 +72,10 @@ struct ProfileSettingsView: View {
                 }
             }
         }
+        .tkUnsavedChanges(dirty) {
+            let account = AccountStore.shared
+            Task { try? await account.saveProfile(name: name, title: title, timezone: timezone) }
+        }
         .onAppear(perform: fill)
         .onChange(of: account.me) { _, _ in fill() }
         .onChange(of: photo) { _, item in

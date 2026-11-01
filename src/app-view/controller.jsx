@@ -1902,6 +1902,17 @@ export default class TaskeniApp extends React.Component {
         ? this.el('span', { style: { display: 'inline-flex', gap: 5, flexWrap: 'wrap', cursor: 'pointer' } }, this.labelsOf(t).map((l, i) => this.el('Tag', { key: i, tone: l.tone, size: 'sm', dot: true }, l.label)))
         : this.el('span', { style: { color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer' } }, 'No labels'),
       onLabels: (ids) => this.scopedEdit(t, { labelIds: ids }, { labelIds: ids }, 'changed the labels'),
+      // The labels as rows in the popover, ticked when on (a dropdown inside the popover closed it).
+      labelRows: b.labels.map((l) => {
+        const on = (t.labelIds || []).includes(l.id);
+        return {
+          id: l.id, name: l.name, tone: l.tone, selected: on, bg: on ? 'var(--surface-accent-subtle)' : 'transparent',
+          onToggle: () => {
+            const ids = on ? (t.labelIds || []).filter((x) => x !== l.id) : (t.labelIds || []).concat([l.id]);
+            this.scopedEdit(t, { labelIds: ids }, { labelIds: ids }, 'changed the labels');
+          },
+        };
+      }),
       startTrigger: t.startDate
         ? this.el('span', { style: { font: 'var(--type-body-sm)', cursor: 'pointer' } }, T.fmtLong(t.startDate))
         : this.el('span', { style: { color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer' } }, 'No start date'),

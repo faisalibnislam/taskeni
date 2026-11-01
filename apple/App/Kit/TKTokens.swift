@@ -358,3 +358,34 @@ struct TKPageTitleStyle: ViewModifier {
 extension View {
     func tkPageTitle() -> some View { modifier(TKPageTitleStyle()) }
 }
+
+// MARK: - Task zoom
+
+extension EnvironmentValues {
+    /// Set on the iPhone's stacks: a task opens by growing out of the card that was tapped.
+    @Entry var tkZoom: Namespace.ID? = nil
+}
+
+extension View {
+    /// Marks a task's card (or row) as where its page grows from and shrinks back to.
+    func tkZoomSource(_ key: String) -> some View { modifier(TKZoomSource(key: key)) }
+    /// The task page's side of the zoom.
+    func tkZoomDestination(_ key: String) -> some View { modifier(TKZoomDestination(key: key)) }
+}
+
+private struct TKZoomSource: ViewModifier {
+    let key: String
+    @Environment(\.tkZoom) private var ns
+    func body(content: Content) -> some View {
+        if let ns { content.matchedTransitionSource(id: key, in: ns) } else { content }
+    }
+}
+
+private struct TKZoomDestination: ViewModifier {
+    let key: String
+    @Environment(\.tkZoom) private var ns
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    func body(content: Content) -> some View {
+        if let ns, !reduce { content.navigationTransition(.zoom(sourceID: key, in: ns)) } else { content }
+    }
+}

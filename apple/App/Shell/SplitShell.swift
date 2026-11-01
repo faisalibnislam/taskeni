@@ -431,7 +431,7 @@ struct RouteView: View {
     @Bindable var state: AppState
     var body: some View {
         switch route {
-        case .task(let key): TaskDetailView(key: key, state: state)
+        case .task(let key): TaskDetailView(key: key, state: state).tkZoomDestination(key)
         case .board(let id): BoardScreen(boardId: id, state: state)
         case .myTasks: MyTasksView(state: state)
         case .person(let id): TeamPersonView(userId: id)

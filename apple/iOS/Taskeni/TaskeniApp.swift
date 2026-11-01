@@ -147,13 +147,26 @@ struct PhoneShell: View {
     @Bindable var state: AppState
     @State private var showMore = false
     @State private var keyboardUp = false
+    /// Tasks grow out of the card or row that opened them.
+    @Namespace private var zoom
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The screen's own bottom inset (home indicator), to place the bar from the screen's edge.
+    /// Read from the window, never from the layout: that changes while the keyboard moves.
+    private var bottomInset: CGFloat {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return (windows.first(where: \.isKeyWindow) ?? windows.first)?.safeAreaInsets.bottom ?? 34
+    }
+
+    /// The bar sits as far from the bottom edge as from the sides.
+    private static let barMargin: CGFloat = 26
+    private static let barHeight: CGFloat = 58
 
     var body: some View {
         page
             // Room for the floating bar (54pt) plus a margin, so the last card clears it. Each page
             // reserves it itself (`barRoom`): an inset added out here doesn't reach the pages inside
             // the navigation stacks, so their last card ended under the bar.
-            .environment(\.tkBarRoom, showsNav ? 92 : 0)
+            .environment(\.tkBarRoom, showsNav ? max(0, Self.barMargin * 2 + Self.barHeight - bottomInset) : 0)
             .overlay(alignment: .bottom) {
                 // Only the bar animates; the page's inset changes at once, so a push isn't animated twice.
                 ZStack(alignment: .bottom) {
@@ -165,17 +178,39 @@ struct PhoneShell: View {
                             .allowsHitTesting(false)
                     }
                     if showsNav {
-                        TKMobileNav(items: items, active: navActive, select: select, keni: {
+                        TKMobileNav(items: items, active: navActive, select: select) {
                             state.showAssistant = true
-                        }) {
-                            state.showQuickAdd = true
                         }
-                        .padding(.bottom, 4)
+                        .padding(.horizontal, Self.barMargin)
+                        .padding(.bottom, Self.barMargin - bottomInset)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
                 .tkAnimation(TK.Motion.normal, value: showsNav)
             }
+            // While typing: a round button just above the keyboard puts it away, on every page.
+            .overlay(alignment: .bottomTrailing) {
+                if keyboardUp {
+                    Button {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    } label: {
+                        VStack(spacing: 1) {
+                            TKIcon("keyboard", size: 20)
+                            TKIcon("chevron-down", size: 11)
+                        }
+                        .foregroundStyle(TK.ink)
+                        .frame(width: 46, height: 46)
+                        .overlay(Circle().strokeBorder(TK.border))
+                        .tkShadow(.sm, fill: TK.surface, radius: 23)
+                    }
+                    .buttonStyle(TKPressStyle())
+                    .padding(.trailing, Self.barMargin)
+                    .padding(.bottom, 10)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    .accessibilityLabel("Hide keyboard")
+                }
+            }
+            .tkAnimation(TK.Motion.normal, value: keyboardUp)
             .background(TK.page.ignoresSafeArea())
             // The bar steps aside while the keyboard takes the bottom of the screen. Read from the
             // keyboard's real room in the layout, not from show/hide notifications: a hide that never
@@ -188,9 +223,30 @@ struct PhoneShell: View {
                     }
                 }
             }
-            .tkSheet(isPresented: $showMore, title: "More") {
-                TKMoreMenu { state.router.go($0) }
+            // More grows out of the bar (from its corner) instead of sliding up as a sheet.
+            .overlay {
+                if showMore {
+                    Color.black.opacity(0.18).ignoresSafeArea()
+                        .onTapGesture { closeMore() }
+                        .transition(.opacity)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityLabel("Close menu")
+                }
             }
+            .overlay(alignment: .bottomTrailing) {
+                if showMore {
+                    TKMoreMenu { state.router.go($0) }
+                        .environment(\.tkDismiss, TKDismissAction { closeMore() })
+                        .frame(maxWidth: 300)
+                        .background(TK.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(TK.border))
+                        .shadow(color: .black.opacity(0.14), radius: 24, y: 10)
+                        .padding(.trailing, Self.barMargin)
+                        .padding(.bottom, Self.barMargin - bottomInset + Self.barHeight + 10)
+                        .transition(reduceMotion ? .opacity : .scale(scale: 0.4, anchor: .bottomTrailing).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.34, dampingFraction: 0.82), value: showMore)
     }
 
     /// The web's mobile nav: Home, My tasks, Boards, Inbox, More.
@@ -211,7 +267,11 @@ struct PhoneShell: View {
         }
     }
 
+    private func closeMore() { showMore = false }
+
     private func select(_ s: AppSection) {
+        TKBarCompact.shared.on = false
+        if showMore { showMore = false; if s == .settings { return } }
         if s == .settings { showMore = true; return }
         // Tapping the current item again goes back to its first page, as on the web. Pages stay
         // alive between tabs, so that reset happens without the pop animation.
@@ -308,6 +368,7 @@ struct PhoneShell: View {
                 .barRoom()
                 .navigationDestination(for: Route.self) { route in RouteView(route: route, state: state).barRoom() }
         }
+        .environment(\.tkZoom, zoom)
     }
 }
 

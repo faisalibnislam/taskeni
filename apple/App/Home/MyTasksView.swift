@@ -80,7 +80,7 @@ struct MyTasksView: View {
                             .padding(.top, 8)
                             VStack(spacing: 0) {
                                 ForEach(g.tasks) { t in
-                                    MyTaskRow(task: t, today: state.today, dense: hSize == .regular) { state.toggleDone(t) }
+                                    MyTaskRow(task: t, today: state.today, dense: hSize == .regular) { tkWithAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { state.toggleDone(t) } }
                                         .taskActions(t, state: state)
                                     if t.id != g.tasks.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                                 }
@@ -95,6 +95,7 @@ struct MyTasksView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+        .tkBarScroll()
         .refreshable { await state.refreshHome() }
         .tkPage()
         .tkTopBar(if: !router.usesSidebar)
@@ -244,6 +245,7 @@ struct MyTaskRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .tkZoomSource(task.key)
         }
         .padding(.leading, 12)
         .contentShape(Rectangle())

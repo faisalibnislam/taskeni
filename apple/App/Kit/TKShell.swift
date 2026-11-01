@@ -19,11 +19,40 @@ extension View {
 struct TKBackButton: View {
     let title: String
     @Environment(\.dismiss) private var dismiss
+    @State private var asking = false
+    private var unsaved: TKUnsavedGuard { TKUnsavedGuard.shared }
 
     var body: some View {
-        TKButton(title, icon: "arrow-left", variant: .subtle, size: .sm) { dismiss() }
-            .padding(.leading, -8)
-            .accessibilityLabel("Back to \(title)")
+        TKButton(title, icon: "arrow-left", variant: .subtle, size: .sm) {
+            if unsaved.dirty { asking = true } else { dismiss() }
+        }
+        .padding(.leading, -8)
+        .accessibilityLabel("Back to \(title)")
+        // Leaving with edits that aren't saved asks first.
+        .confirmationDialog("Save your changes?", isPresented: $asking, titleVisibility: .visible) {
+            Button("Save") { unsaved.save?(); unsaved.clear(); dismiss() }
+            Button("Discard changes", role: .destructive) { unsaved.clear(); dismiss() }
+            Button("Keep editing", role: .cancel) {}
+        }
+    }
+}
+
+/// The page on screen with edits that aren't saved yet: Back asks before leaving, and the swipe
+/// back is held off so the edits can't be lost by accident.
+@MainActor @Observable final class TKUnsavedGuard {
+    static let shared = TKUnsavedGuard()
+    private(set) var dirty = false
+    private(set) var save: (() -> Void)?
+    func set(_ dirty: Bool, save: (() -> Void)?) { self.dirty = dirty; self.save = dirty ? save : nil }
+    func clear() { dirty = false; save = nil }
+}
+
+extension View {
+    /// Marks this page as having unsaved edits while `dirty`; `save` is what Back's "Save" runs.
+    func tkUnsavedChanges(_ dirty: Bool, save: @escaping () -> Void) -> some View {
+        self
+            .onChange(of: dirty, initial: true) { _, d in TKUnsavedGuard.shared.set(d, save: save) }
+            .onDisappear { TKUnsavedGuard.shared.clear() }
     }
 }
 
@@ -35,7 +64,8 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     }
 
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        viewControllers.count > 1
+        // Unsaved edits on the page: back goes through the Back button, which asks first.
+        viewControllers.count > 1 && !MainActor.assumeIsolated { TKUnsavedGuard.shared.dirty }
     }
 
     public func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
@@ -57,48 +87,98 @@ struct TKMobileNav: View {
     let items: [TKNavItem]
     let active: AppSection
     let select: (AppSection) -> Void
-    /// Keni AI sits in the bar so it's a thumb away on every page.
+    /// Keni AI sits beside the bar so it's a thumb away on every page.
     let keni: () -> Void
-    let add: () -> Void
     @Namespace private var pill
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var compact: TKBarCompact { TKBarCompact.shared }
 
     var body: some View { capsule }
 
-    /// Tabs, Keni and New task in one capsule, one height, one shadow.
+    /// The tabs in one white pill, Keni AI in its own yellow circle beside it, the same height.
+    /// (Tasks are added from boards on iPhone.)
     private var capsule: some View {
-        HStack(spacing: 2) {
-            ForEach(items) { it in
-                let on = it.id == active
-                Button { select(it.id) } label: {
-                    TKIcon(it.icon, size: 22)
-                        .foregroundStyle(on ? TK.onAccent : TK.ink2)
-                        .frame(width: 44, height: 44)
-                        .background { if on { Circle().fill(TK.inverse).matchedGeometryEffect(id: "active", in: pill) } }
-                        .overlay(alignment: .topTrailing) {
-                            if it.badge { Circle().fill(on ? TK.onAccent : TK.highlight).frame(width: 7, height: 7).offset(x: -9, y: 9) }
-                        }
-                        .contentShape(Rectangle())
+        HStack(spacing: 10) {
+            HStack(spacing: 2) {
+                ForEach(items) { it in
+                    let on = it.id == active
+                    Button { select(it.id) } label: {
+                        TKIcon(it.icon, size: 22)
+                            .foregroundStyle(on ? TK.onAccent : TK.ink2)
+                            // The icon gives a little pop as its tab becomes the active one.
+                            .keyframeAnimator(initialValue: CGFloat(1), trigger: on) { icon, scale in
+                                icon.scaleEffect(scale)
+                            } keyframes: { _ in
+                                if on && !reduceMotion {
+                                    SpringKeyframe(1.18, duration: 0.14, spring: .snappy)
+                                    SpringKeyframe(1, duration: 0.3, spring: .bouncy)
+                                } else {
+                                    LinearKeyframe(1, duration: 0.01)
+                                }
+                            }
+                            .frame(width: 44, height: 44)
+                            .background { if on { Circle().fill(TK.inverse).matchedGeometryEffect(id: "active", in: pill) } }
+                            .overlay(alignment: .topTrailing) {
+                                if it.badge {
+                                    Circle().fill(on ? TK.onAccent : TK.highlight).frame(width: 7, height: 7).offset(x: -9, y: 9)
+                                        .transition(.scale(scale: 0.2).combined(with: .opacity))
+                                }
+                            }
+                            // The tabs share the pill's width; the active circle stays 44pt.
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(TabPressStyle())
+                    .accessibilityLabel(it.label + (it.badge ? ", unread" : ""))
+                    .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(it.label + (it.badge ? ", unread" : ""))
-                .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
             }
-            Rectangle().fill(TK.border).frame(width: 1, height: 28).padding(.horizontal, 4).accessibilityHidden(true)
+            .padding(6)
+            .frame(maxWidth: 440)
+            .overlay(Capsule().strokeBorder(TK.border))
+            .tkShadow(.navFloat, fill: TK.surface, radius: 28)
             Button(action: keni) {
-                TKIcon("keni-ai", size: 22).frame(width: 44, height: 44).background(TK.keniYellow, in: Circle())
+                TKIcon("keni-ai", size: 24)
+                    .frame(width: 56, height: 56)
+                    .overlay(Circle().strokeBorder(TK.inkFixed.opacity(0.1)))
+                    .tkShadow(.navFloat, fill: TK.keniYellow, radius: 28)
             }
             .buttonStyle(TKPressStyle())
             .accessibilityLabel("Ask Keni AI")
-            Button(action: add) {
-                TKIcon("plus", size: 22, weight: 1.75).foregroundStyle(TK.onAccent).frame(width: 44, height: 44).background(TK.accent, in: Circle())
-            }
-            .buttonStyle(TKPressStyle())
-            .accessibilityLabel("Add a task")
         }
-        .padding(6)
-        .overlay(Capsule().strokeBorder(TK.border))
-        .tkShadow(.navFloat, fill: TK.surface, radius: 28)
-        .animation(TK.Motion.normal, value: active)
+        // While scrolling down the bar eases a size smaller, and back when scrolling up or at the top.
+        .scaleEffect(compact.on ? 0.88 : 1, anchor: .bottom)
+        .opacity(compact.on ? 0.96 : 1)
+        .animation(reduceMotion ? nil : TK.Motion.spring, value: compact.on)
+        .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.78), value: active)
+        .animation(TK.Motion.normal, value: items.map(\.badge))
+    }
+}
+
+/// Tabs press in at once and spring back out on release.
+private struct TabPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.86 : 1)
+            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+    }
+}
+
+/// Whether the page is being scrolled down (the bar eases smaller). Pages report it with `tkBarScroll()`.
+@MainActor @Observable final class TKBarCompact {
+    static let shared = TKBarCompact()
+    var on = false
+}
+
+extension View {
+    /// Lets the floating bar ease smaller while this scroll view moves down, and back on the way up.
+    func tkBarScroll() -> some View {
+        onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
+            let bar = TKBarCompact.shared
+            if new < 40 { if bar.on { bar.on = false } }
+            else if new - old > 4 { if !bar.on { bar.on = true } }
+            else if old - new > 4 { if bar.on { bar.on = false } }
+        }
     }
 }
 

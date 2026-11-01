@@ -69,6 +69,7 @@ struct WebHomeView: View {
             .padding(.bottom, 20)
         }
         .scrollIndicators(.hidden)
+        .tkBarScroll()
         .refreshable { await state.refreshAll() }
         .tkPage()
         .tkTopBar(if: !router.usesSidebar)
@@ -418,6 +419,7 @@ private struct YourTasksCard: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(.plain)
+                    .tkZoomSource(cur.key)
                     Text([cur.board, cur.dueDate.map { "due " + DueLook.short($0) }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(TK.Font.secondary)
                         .foregroundStyle(Web.onPastel2)
@@ -545,6 +547,7 @@ private struct Ticket: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .tkZoomSource(task.key)
             HStack(spacing: 6) {
                 Button { state.toggleDone(task) } label: {
                     TKIcon("check", size: 13)

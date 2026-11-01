@@ -384,13 +384,31 @@ struct TKTextArea: View {
 /// DS.Checkbox: a 16pt rounded square; checked is an ink fill with a white check.
 struct TKCheckbox: View {
     let on: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         RoundedRectangle(cornerRadius: TK.R.md, style: .continuous)
             .fill(on ? TK.accent : TK.surface)
             .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(on ? .clear : TK.borderStrong, lineWidth: 1.5))
-            .overlay { if on { TKIcon("check", size: 12, weight: 2.25).foregroundStyle(TK.onAccent) } }
+            .overlay {
+                if on {
+                    TKIcon("check", size: 12, weight: 2.25).foregroundStyle(TK.onAccent)
+                        .transition(.scale(scale: 0.3).combined(with: .opacity))
+                }
+            }
             .frame(width: 18, height: 18)
-            .animation(TK.Motion.fast, value: on)
+            // Ticking: the box dips, then springs a touch past full size and settles.
+            .keyframeAnimator(initialValue: CGFloat(1), trigger: on) { box, scale in
+                box.scaleEffect(scale)
+            } keyframes: { _ in
+                if on && !reduceMotion {
+                    SpringKeyframe(0.8, duration: 0.08, spring: .snappy)
+                    SpringKeyframe(1.12, duration: 0.16, spring: .snappy)
+                    SpringKeyframe(1, duration: 0.3, spring: .bouncy)
+                } else {
+                    LinearKeyframe(1, duration: 0.01)
+                }
+            }
+            .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.7), value: on)
             .accessibilityHidden(true)
     }
 }
