@@ -112,6 +112,7 @@ struct BoardScreen: View {
                     TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
                     if compact {
                         TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
+                            .accessibilityIdentifier("board.newTaskButton")
                     }
                 }
                 if compact {

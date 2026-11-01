@@ -194,6 +194,15 @@ private struct BoardColumn: View {
                     .foregroundStyle(TK.ink)
                     .lineLimit(2...4)
                     .focused($addFocused)
+                    .accessibilityIdentifier("board.newTask")
+                    // The field grows to several lines, so Return types a line break: treat it as
+                    // "add", as the placeholder says.
+                    .onChange(of: newTitle) { _, t in
+                        if t.contains("\n") {
+                            newTitle = t.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
+                            submit()
+                        }
+                    }
                     // Focus once the field exists: set in the same step that adds it, focus was lost
                     // and the keyboard didn't come up.
                     .onAppear { addFocused = true }
@@ -221,6 +230,7 @@ private struct BoardColumn: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(TKRowPressStyle(radius: TK.R.lg))
+            .accessibilityLabel("Add task")
             .padding(.top, 0)
         }
     }

@@ -27,6 +27,7 @@ struct TKBackButton: View {
             if unsaved.dirty { asking = true } else { dismiss() }
         }
         .padding(.leading, -8)
+        .accessibilityIdentifier("nav.back")
         .accessibilityLabel("Back to \(title)")
         // Leaving with edits that aren't saved asks first.
         .confirmationDialog("Save your changes?", isPresented: $asking, titleVisibility: .visible) {
@@ -130,6 +131,7 @@ struct TKMobileNav: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(TabPressStyle())
+                    .accessibilityIdentifier("tab.\(it.id)")
                     .accessibilityLabel(it.label + (it.badge ? ", unread" : ""))
                     .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
                 }
@@ -145,6 +147,7 @@ struct TKMobileNav: View {
                     .tkShadow(.navFloat, fill: TK.keniYellow, radius: 28)
             }
             .buttonStyle(TKPressStyle())
+            .accessibilityIdentifier("shell.keni")
             .accessibilityLabel("Ask Keni AI")
         }
         // While scrolling down the bar eases a size smaller, and back when scrolling up or at the top.

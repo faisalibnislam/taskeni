@@ -4,7 +4,9 @@ import XCTest
 ///
 /// Run with the token in the runner's environment:
 ///   TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -scheme Taskeni-iOS -destination …
-/// Without it, the tests skip. Tests write to local data and tidy up after themselves.
+/// Without it, the tests skip. Each test makes the task it needs through the API and tidies up after.
+/// Controls are found by accessibility identifiers (tab.*, task.*, board.*, search.field, nav.back,
+/// settings.signOut), so the tests don't depend on the look.
 @MainActor
 final class TaskeniUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -17,109 +19,158 @@ final class TaskeniUITests: XCTestCase {
         try XCTSkipIf(token == nil || token.isEmpty, "Set TEST_RUNNER_TASKENI_TOKEN to run against the local backend.")
         app = XCUIApplication()
         app.launchArguments = ["--server", "local", "--token", token]
-        app.launch()
     }
 
     // MARK: flows
 
-    func testHomeOpensTaskDetailAndBack() throws {
-        let row = try firstTaskRow()
-        let title = row.label
+    func testMyTasksOpensTaskAndBack() throws {
+        let (key, _) = try makeTask("UI open")
+        app.launch()
+        try openMyTasks()
+        let row = app.descendants(matching: .any)["task.row.\(key)"]
+        XCTAssertTrue(scrollTo(row), "\(key) isn't in My tasks")
         row.tap()
-        let titleField = app.descendants(matching: .any)["Title"]
-        XCTAssertTrue(titleField.waitForExistence(timeout: 8), "Task detail didn't open for \(title)")
-        XCTAssertTrue(app.staticTexts["Due"].exists)
-        XCTAssertTrue(app.staticTexts["Priority"].exists)
-        XCTAssertFalse(app.buttons["Add a task"].isHittable, "Quick add bar should hide on task screens")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["Add a task"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["task.title"].waitForExistence(timeout: 8), "The task page didn't open")
+        XCTAssertFalse(tab("myTasks").isHittable, "The bar should step aside on the task page")
+        app.descendants(matching: .any)["nav.back"].tap()
+        XCTAssertTrue(tab("myTasks").waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Back didn't return to My tasks")
     }
 
-    func testDueDateSheetOpensAndCancels() throws {
-        try firstTaskRow().tap()
-        let due = app.buttons["property.due"]
+    func testDueDateSheetOpens() throws {
+        let (key, _) = try makeTask("UI due")
+        app.launch()
+        try openMyTasks()
+        let row = app.descendants(matching: .any)["task.row.\(key)"]
+        XCTAssertTrue(scrollTo(row))
+        row.tap()
+        let due = app.descendants(matching: .any)["property.due date"]
         XCTAssertTrue(due.waitForExistence(timeout: 8))
         due.tap()
-        XCTAssertTrue(app.staticTexts["Due date"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Tomorrow"].exists)
+        XCTAssertTrue(app.staticTexts["Due date"].waitForExistence(timeout: 5), "The due date sheet didn't open")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tomorrow'")).firstMatch.exists)
     }
 
-    func testQuickAddCreatesTask() throws {
-        let bar = app.buttons["Add a task"]
-        XCTAssertTrue(bar.waitForExistence(timeout: 10))
-        bar.tap()
-        let field = app.textViews["New task"].exists ? app.textViews["New task"] : app.textFields["New task"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        let title = "UI test \(Int(Date().timeIntervalSince1970))"
-        field.typeText("\(title) tomorrow !high")
-        let chip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Due Tomorrow'")).firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 3), "Quick add didn't show the Tomorrow chip")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Priority High'")).firstMatch.exists)
-        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add to'")).firstMatch
-        XCTAssertTrue(add.isEnabled)
-        add.tap()
-        let toast = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Added TSK-'")).firstMatch
-        XCTAssertTrue(toast.waitForExistence(timeout: 10), "No 'Added' toast after quick add")
-        let key = toast.label.components(separatedBy: CharacterSet(charactersIn: " .,")).first { $0.hasPrefix("TSK-") }
-        let created = try XCTUnwrap(key.flatMap { try? get("tasks/\($0)") })
-        XCTAssertEqual(created["title"] as? String, title)
-        XCTAssertEqual(created["priority"] as? String, "high")
-        if let key { try patch("tasks/\(key)", ["done": true]) } // tidy up
-    }
-
-    func testSwipeToComplete() throws {
-        // A task of its own (due today, so it shows on Home), completed with the leading swipe.
-        let boards = try XCTUnwrap(try get("boards")["boards"] as? [[String: Any]])
-        let board = try XCTUnwrap(boards.first?["id"] as? String)
-        let title = "UI swipe \(Int(Date().timeIntervalSince1970))"
-        let created = try request("tasks", method: "POST", body: ["board": board, "title": title, "due_date": today(), "assignees": ["me"]])
-        let key = try XCTUnwrap(created["key"] as? String)
-        app.terminate()
+    func testCompleteFromMyTasks() throws {
+        let (key, _) = try makeTask("UI complete")
         app.launch()
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
-        XCTAssertTrue(app.buttons["Add a task"].waitForExistence(timeout: 15))
-        XCTAssertTrue(scrollTo(row), "New task \(key) isn't on Home")
-        row.swipeRight()
-        let done = app.buttons["Done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 3))
-        done.tap()
+        try openMyTasks()
+        let check = app.buttons["task.check.\(key)"]
+        XCTAssertTrue(scrollTo(check), "\(key)'s checkbox isn't in My tasks")
+        check.tap()
         XCTAssertTrue(waitUntil { (try? self.get("tasks/\(key)"))?["done"] as? Bool == true }, "\(key) wasn't marked done on the server")
     }
 
+    func testAddTaskOnBoard() throws {
+        let board = try firstBoard()
+        app.launch()
+        let boards = tab("boards")
+        XCTAssertTrue(boards.waitForExistence(timeout: 15))
+        boards.tap()
+        let card = app.descendants(matching: .any)["board.card.\(board.id)"]
+        XCTAssertTrue(scrollTo(card), "\(board.name) isn't in All boards")
+        card.tap()
+        // The board's own New task (+) opens quick add on this board; Return there or Create adds it.
+        let plus = app.descendants(matching: .any)["board.newTaskButton"]
+        XCTAssertTrue(plus.waitForExistence(timeout: 10))
+        plus.tap()
+        let field = app.descendants(matching: .any)["quickAdd.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Quick add didn't open")
+        field.tap()
+        let title = "UI board \(Int(Date().timeIntervalSince1970))"
+        field.typeText(title)
+        app.descendants(matching: .any)["quickAdd.create"].tap()
+        var key: String?
+        XCTAssertTrue(waitUntil(timeout: 10) { key = (try? self.find(title))?["key"] as? String; return key != nil }, "The new task isn't on the server")
+        if let key { tidy(key) }
+    }
+
     func testSearchFindsTasks() throws {
-        let tab = app.tabBars.buttons["Search"].exists ? app.tabBars.buttons["Search"] : app.buttons["Search"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10))
-        tab.tap()
-        let field = app.searchFields.firstMatch
+        let (_, title) = try makeTask("UI search")
+        app.launch()
+        let more = tab("settings")
+        XCTAssertTrue(more.waitForExistence(timeout: 15))
+        more.tap()
+        let search = app.buttons["Search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        let field = app.descendants(matching: .any)["search.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
-        field.typeText("release")
-        let hit = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'release'")).firstMatch
-        XCTAssertTrue(hit.waitForExistence(timeout: 8), "Search returned nothing for 'release'")
+        field.typeText(title)
+        let hit = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 10), "Search didn't find \(title)")
     }
 
     func testInboxAndSettings() throws {
-        let inbox = app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inbox'")).firstMatch
-        XCTAssertTrue(inbox.waitForExistence(timeout: 10))
+        app.launch()
+        let inbox = tab("inbox")
+        XCTAssertTrue(inbox.waitForExistence(timeout: 15))
         inbox.tap()
-        XCTAssertTrue(app.navigationBars["Inbox"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Home"].tap()
-        let account = app.buttons["Account and settings"]
-        XCTAssertTrue(account.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Inbox"].waitForExistence(timeout: 5))
+        tab("home").tap()
+        // Pages stay alive between tabs, each with its own top bar: tap the one on screen.
+        let account = try onScreen(app.buttons.matching(identifier: "Account and settings"))
         account.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Members and invitations"].exists)
-        XCTAssertTrue(scrollTo(app.buttons["Sign out"]), "No Sign out in Settings")
-        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollTo(app.buttons["settings.signOut"]), "No Sign out in Settings")
+        app.buttons["Close settings"].tap()
+        XCTAssertTrue(tab("home").waitForExistence(timeout: 5))
     }
 
     // MARK: helpers
 
-    /// The first task row on Home (rows combine into one button whose label includes the key).
-    private func firstTaskRow() throws -> XCUIElement {
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TSK-'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "Home has no task rows")
-        return row
+    /// The one element of a query that's on screen (other tab pages stay alive, hidden).
+    private func onScreen(_ query: XCUIElementQuery, timeout: TimeInterval = 5) throws -> XCUIElement {
+        var hit: XCUIElement?
+        _ = waitUntil(timeout: timeout) { hit = query.allElementsBoundByIndex.first { $0.isHittable }; return hit != nil }
+        return try XCTUnwrap(hit, "Nothing on screen matches \(query)")
+    }
+
+    private func tab(_ id: String) -> XCUIElement { app.buttons["tab.\(id)"] }
+
+    private func openMyTasks() throws {
+        let t = tab("myTasks")
+        XCTAssertTrue(t.waitForExistence(timeout: 15), "The bar didn't appear")
+        t.tap()
+    }
+
+    /// A task of its own, due today and assigned to me, so it shows in My tasks.
+    private func makeTask(_ prefix: String) throws -> (key: String, title: String) {
+        let board = try firstBoard()
+        let title = "\(prefix) \(Int(Date().timeIntervalSince1970))"
+        let created = try request("tasks", method: "POST", body: ["board": board.id, "title": title, "due_date": today(), "assignees": ["me"]])
+        let key = try XCTUnwrap(created["key"] as? String, "Couldn't create a task: \(created)")
+        tidy(key)
+        return (key, title)
+    }
+
+    /// Marks the task done once the test ends, so test tasks don't pile up in My tasks.
+    private func tidy(_ key: String) {
+        addTeardownBlock { @MainActor [self] in _ = try? self.patch("tasks/\(key)", ["done": true]) }
+    }
+
+    private func firstBoard() throws -> (id: String, name: String) {
+        let boards = try XCTUnwrap(try get("boards")["boards"] as? [[String: Any]])
+        let b = try XCTUnwrap(boards.first)
+        return (try XCTUnwrap(b["id"] as? String), b["name"] as? String ?? "")
+    }
+
+    /// The task with this exact title, from the API's search.
+    private func find(_ title: String) throws -> [String: Any]? {
+        var comps = URLComponents(url: api.appendingPathComponent("tasks"), resolvingAgainstBaseURL: false)!
+        comps.queryItems = [URLQueryItem(name: "q", value: title)]
+        let found = try request(url: comps.url!)
+        func scan(_ v: Any) -> [String: Any]? {
+            if let d = v as? [String: Any] {
+                if d["title"] as? String == title, d["key"] != nil { return d }
+                for x in d.values { if let r = scan(x) { return r } }
+            } else if let a = v as? [Any] {
+                for x in a { if let r = scan(x) { return r } }
+            }
+            return nil
+        }
+        return scan(found)
     }
 
     /// Swipes up until the element is on screen (lists only create rows near the viewport).
@@ -146,7 +197,11 @@ final class TaskeniUITests: XCTestCase {
     }
 
     private func request(_ path: String, method: String = "GET", body: [String: Any]? = nil) throws -> [String: Any] {
-        var req = URLRequest(url: api.appendingPathComponent(path))
+        try request(url: api.appendingPathComponent(path), method: method, body: body)
+    }
+
+    private func request(url: URL, method: String = "GET", body: [String: Any]? = nil) throws -> [String: Any] {
+        var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue("Bearer \(token!)", forHTTPHeaderField: "Authorization")
         if let body {

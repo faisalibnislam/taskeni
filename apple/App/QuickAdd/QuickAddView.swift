@@ -59,6 +59,7 @@ struct QuickAddView: View {
                         .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
                         .tkAnimation(TK.Motion.fast, value: focused)
                         .accessibilityLabel("New task")
+                        .accessibilityIdentifier("quickAdd.field")
                     if !parsed.tokens.isEmpty {
                         FlowLayout {
                             ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
@@ -158,6 +159,7 @@ struct QuickAddView: View {
                 HStack(spacing: 12) {
                     TKButton("Cancel", variant: .secondary, fullWidth: true) { dismiss() }
                     TKButton(isSending ? "Creating…" : "Create task", variant: .primary, loading: isSending, fullWidth: true, action: add)
+                        .accessibilityIdentifier("quickAdd.create")
                         .disabled(!canAdd)
                         .keyboardShortcut(.return, modifiers: .command)
                 }

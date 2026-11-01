@@ -144,6 +144,7 @@ struct BoardsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(TKPressStyle())
+        .accessibilityIdentifier("board.card.\(b.id)")
         .onMenuGesture(minimumDuration: 0.4) { menuFor = b }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "More") { menuFor = b }

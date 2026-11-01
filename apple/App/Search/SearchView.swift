@@ -102,6 +102,7 @@ struct SearchView: View {
         HStack(spacing: 8) {
             TKIcon("search", size: 16).foregroundStyle(TK.ink3)
             TextField("", text: $query, prompt: Text("Tasks, comments, or TSK-12").foregroundStyle(TK.placeholder))
+                .accessibilityIdentifier("search.field")
                 .font(TK.Font.body)
                 .foregroundStyle(TK.ink)
                 .focused($focused)

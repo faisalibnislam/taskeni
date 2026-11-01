@@ -105,6 +105,7 @@ struct SettingsView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("settings.signOut")
                 }
                 LabeledContent("Version", value: BuildInfo.version)
                     .contentShape(Rectangle())

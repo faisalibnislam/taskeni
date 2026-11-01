@@ -320,6 +320,7 @@ struct TaskDetailView: View {
 
     private func titleField(_ d: TaskDetail) -> some View {
         TextField("", text: $title, prompt: Text("Task title").foregroundStyle(TK.placeholder), axis: .vertical)
+            .accessibilityIdentifier("task.title")
             .textFieldStyle(.plain)
             .font(hSize == .regular ? TK.Font.h2 : TK.Font.titleLg)
             .tracking(-0.6)

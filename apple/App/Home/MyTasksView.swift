@@ -215,6 +215,7 @@ struct MyTaskRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(task.done ? "Mark not done" : "Mark done")
+            .accessibilityIdentifier("task.check.\(task.key)")
             Button { router.openTask(task.key) } label: {
                 Group {
                     if dense {
@@ -246,6 +247,7 @@ struct MyTaskRow: View {
             }
             .buttonStyle(.plain)
             .tkZoomSource(task.key)
+            .accessibilityIdentifier("task.row.\(task.key)")
         }
         .padding(.leading, 12)
         .contentShape(Rectangle())
