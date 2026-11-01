@@ -150,11 +150,20 @@ struct PhoneShell: View {
 
     var body: some View {
         page
-            // Room for the floating bar (54pt) plus a margin, so the last card clears it.
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: showsNav ? 92 : 0) }
+            // Room for the floating bar (54pt) plus a margin, so the last card clears it. Each page
+            // reserves it itself (`barRoom`): an inset added out here doesn't reach the pages inside
+            // the navigation stacks, so their last card ended under the bar.
+            .environment(\.tkBarRoom, showsNav ? 92 : 0)
             .overlay(alignment: .bottom) {
                 // Only the bar animates; the page's inset changes at once, so a push isn't animated twice.
-                ZStack {
+                ZStack(alignment: .bottom) {
+                    // The page fades out before the bar, so cards don't run into it.
+                    if showsNav {
+                        LinearGradient(colors: [TK.page.opacity(0), TK.page.opacity(0.9), TK.page], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 110)
+                            .ignoresSafeArea(edges: .bottom)
+                            .allowsHitTesting(false)
+                    }
                     if showsNav {
                         TKMobileNav(items: items, active: navActive, select: select, keni: {
                             state.showAssistant = true
@@ -168,8 +177,17 @@ struct PhoneShell: View {
                 .tkAnimation(TK.Motion.normal, value: showsNav)
             }
             .background(TK.page.ignoresSafeArea())
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
+            // The bar steps aside while the keyboard takes the bottom of the screen. Read from the
+            // keyboard's real room in the layout, not from show/hide notifications: a hide that never
+            // arrived (a field removed while focused) left the bar gone until the app restarted.
+            .background {
+                GeometryReader { g in
+                    Color.clear.onChange(of: g.safeAreaInsets.bottom, initial: true) { _, inset in
+                        let up = inset > 120
+                        if up != keyboardUp { keyboardUp = up }
+                    }
+                }
+            }
             .tkSheet(isPresented: $showMore, title: "More") {
                 TKMoreMenu { state.router.go($0) }
             }
@@ -260,9 +278,9 @@ struct PhoneShell: View {
         case .search: stack($state.searchPath) { SearchView(state: state) }
         case .team: stack($state.teamPath) { TeamView() }
         case .activity: stack($state.router.activityPath) { ActivityView(state: state) }
-        case .reports: NavigationStack { ReportsView() }
-        case .analytics: NavigationStack { TeamAnalyticsView() }
-        case .members: NavigationStack { MembersView().environment(\.tkSettingsSection, true) }
+        case .reports: NavigationStack { ReportsView().barRoom() }
+        case .analytics: NavigationStack { TeamAnalyticsView().barRoom() }
+        case .members: NavigationStack { MembersView().environment(\.tkSettingsSection, true).barRoom() }
         default: EmptyView()
         }
     }
@@ -286,9 +304,34 @@ struct PhoneShell: View {
 
     private func stack<V: View>(_ path: Binding<[Route]>, @ViewBuilder root: () -> V) -> some View {
         NavigationStack(path: path) {
-            root().navigationDestination(for: Route.self) { route in RouteView(route: route, state: state) }
+            root()
+                .barRoom()
+                .navigationDestination(for: Route.self) { route in RouteView(route: route, state: state).barRoom() }
         }
     }
+}
+
+private struct TKBarRoomKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+
+extension EnvironmentValues {
+    /// How much of the bottom the iPhone's floating bar covers (0 when it's hidden).
+    var tkBarRoom: CGFloat {
+        get { self[TKBarRoomKey.self] }
+        set { self[TKBarRoomKey.self] = newValue }
+    }
+}
+
+/// Keeps a page's content clear of the floating bar: scrolling pages can still scroll under it,
+/// but their end stops above it.
+private struct BarRoom: ViewModifier {
+    @Environment(\.tkBarRoom) private var room
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: room) }
+    }
+}
+
+private extension View {
+    func barRoom() -> some View { modifier(BarRoom()) }
 }
 
 // MARK: - push

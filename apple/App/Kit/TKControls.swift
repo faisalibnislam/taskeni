@@ -52,13 +52,13 @@ struct TKButton: View {
     private var dims: (height: CGFloat, pad: CGFloat, font: Font, radius: CGFloat, icon: CGFloat, gap: CGFloat) {
         // iPhone: every button is 44pt tall, like the segmented controls, fields and chips beside it.
         if hSize == .compact {
-            return size == .lg ? (TK.Phone.control, 18, TK.Font.of(15, .medium, .body), TK.R.control, 18, 8)
-                               : (TK.Phone.control, 14, TK.Font.of(14, .medium, .subheadline), TK.R.control, 16, 6)
+            return size == .lg ? (TK.Phone.control, 18, TK.Font.headline, TK.R.control, 18, 8)
+                               : (TK.Phone.control, 14, TK.Font.bodyMedium, TK.R.control, 16, 6)
         }
         switch size {
-        case .sm: return (28, 10, TK.Font.of(13, .medium, .footnote), TK.R.md, 14, 5)
-        case .md: return (36, 14, TK.Font.of(14, .medium, .subheadline), TK.R.lg, 16, 6)
-        case .lg: return (44, 18, TK.Font.of(15, .medium, .body), TK.R.xl, 18, 8)
+        case .sm: return (28, 10, TK.Font.secondaryMedium, TK.R.md, 14, 5)
+        case .md: return (36, 14, TK.Font.bodyMedium, TK.R.lg, 16, 6)
+        case .lg: return (44, 18, TK.Font.headline, TK.R.xl, 18, 8)
         }
     }
 }
@@ -196,7 +196,7 @@ struct TKIconButton: View {
                 .overlay(alignment: .topTrailing) {
                     if let badge, badge > 0 {
                         Text(badge > 99 ? "99+" : "\(badge)")
-                            .font(TK.Font.of(10, .medium, .caption2)).monospacedDigit()
+                            .font(TK.Font.caption).monospacedDigit()
                             .foregroundStyle(TK.onAccent)
                             .padding(.horizontal, 4)
                             .frame(minWidth: 17, minHeight: 17)
@@ -221,6 +221,8 @@ struct TKSegmented<Value: Hashable>: View {
     @Binding var selection: Value
     var size: TKSize = .md
     var fullWidth = false
+    /// Optional icon names, one per option, drawn before the label (Home's Cards / List).
+    var icons: [String] = []
     @Namespace private var thumb
     /// Where the thumb sits. Only the thumb animates; `selection` changes without animation, so the
     /// content that depends on it (often a whole card or page) swaps in one frame instead of re-laying
@@ -244,10 +246,13 @@ struct TKSegmented<Value: Hashable>: View {
                     t.disablesAnimations = true
                     withTransaction(t) { selection = o.value }
                 } label: {
-                    Text(o.label)
-                        .font(sm ? TK.Font.of(12, .medium, .caption) : TK.Font.of(13, .medium, .footnote))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+                    HStack(spacing: 6) {
+                        if i < icons.count { TKIcon(icons[i], size: 13) }
+                        Text(o.label)
+                            .font(sm ? TK.Font.label : TK.Font.secondaryMedium)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
                         .foregroundStyle(on ? TK.ink : TK.ink2)
                         .padding(.horizontal, phone ? 6 : sm ? 8 : 12)
                         .frame(maxWidth: fullWidth || phone ? .infinity : nil, minHeight: phone ? 40 : sm ? 28 : 32)
@@ -328,7 +333,7 @@ struct TKSearchField: View {
         HStack(spacing: 8) {
             TKIcon("search", size: 15).foregroundStyle(TK.ink3)
             TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(TK.placeholder))
-                .font(TK.Font.of(14, .regular, .subheadline))
+                .font(TK.Font.body)
                 .foregroundStyle(TK.ink)
                 .focused($focused)
                 .submitLabel(.search)

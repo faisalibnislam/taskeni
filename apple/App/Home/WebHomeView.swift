@@ -118,7 +118,7 @@ private struct GlanceCard: View {
                         Spacer()
                         Text("▴ \(max(0, total - done)) open")
                     }
-                    .font(.geist(size: 13, relativeTo: .footnote))
+                    .font(TK.Font.secondary)
                     .padding(.horizontal, 4)
                     .padding(.top, -6)
                 }
@@ -155,7 +155,7 @@ private struct GlanceCard: View {
                 }
                 Spacer(minLength: 4)
                 Text(value.map { "\($0) \($0 == 1 ? "task" : "tasks")" } ?? "– tasks")
-                    .font(.geist(size: 15, relativeTo: .subheadline))
+                    .font(TK.Font.body)
             }
             .foregroundStyle(Theme.ink)
             .padding(10)
@@ -190,7 +190,7 @@ private struct Gauge: View {
                         .monospacedDigit()
                         .contentTransition(.numericText())
                     Text("\(done) of \(total) done")
-                        .font(.geist(size: 14, relativeTo: .subheadline))
+                        .font(TK.Font.body)
                 }
                 .position(x: geo.size.width / 2, y: geo.size.height * 0.4 + 34 * k)
             }
@@ -249,14 +249,8 @@ private struct YourTasksCard: View {
     }
 
     private var viewSwitch: some View {
-        HStack(spacing: 2) {
-            viewButton("focus", "Cards", icon: "layout-grid")
-            viewButton("list", "List", icon: "list")
-        }
-        .padding(2)
-        .frame(maxWidth: hSize == .compact ? .infinity : nil)
-        .background(Theme.background, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .fixedSize(horizontal: hSize != .compact, vertical: true)
+        TKSegmented(options: [("focus", "Cards"), ("list", "List")], selection: $view, size: .sm, icons: ["layout-grid", "list"])
+            .fixedSize(horizontal: hSize != .compact, vertical: true)
     }
 
     private var seeAll: some View {
@@ -346,26 +340,6 @@ private struct YourTasksCard: View {
         }
     }
 
-    private func viewButton(_ key: String, _ label: String, icon: String) -> some View {
-        let on = view == key
-        return Button { view = key } label: {
-            HStack(spacing: 6) {
-                TKIcon(icon, size: 13)
-                WebChip(text: label, color: on ? Theme.ink : Theme.ink2)
-            }
-            .foregroundStyle(on ? Theme.ink : Theme.ink2)
-            .fixedSize()
-            .padding(.horizontal, 9)
-            .frame(maxWidth: hSize == .compact ? .infinity : nil)
-            .frame(height: hSize == .compact ? 40 : 26)
-            .background(on ? Theme.card : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-    }
-
     /// The deck goes round: after the last card comes the first. Next flips the front card to the
     /// back of the stack; Previous brings the last one back to the front.
     private func flip(_ next: Bool, count n: Int) {
@@ -435,7 +409,7 @@ private struct YourTasksCard: View {
                     Spacer(minLength: 8)
                     Button { router.openTask(cur.key) } label: {
                         Text(cur.title)
-                            .font(.geist(size: 28, weight: .light, relativeTo: .title))
+                            .font(TK.Font.displaySm)
                             .tracking(-1.1)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
@@ -445,7 +419,7 @@ private struct YourTasksCard: View {
                     }
                     .buttonStyle(.plain)
                     Text([cur.board, cur.dueDate.map { "due " + DueLook.short($0) }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.geist(size: 13, relativeTo: .footnote))
+                        .font(TK.Font.secondary)
                         .foregroundStyle(Web.onPastel2)
                         .lineLimit(1)
                         .padding(.top, 6)
@@ -453,17 +427,17 @@ private struct YourTasksCard: View {
                         Button { state.toggleDone(cur) } label: {
                             HStack(spacing: 8) {
                                 TKIcon("check", size: 14)
-                                Text("Mark done").textCase(.uppercase)
+                                Text("Mark done")
                             }
-                            .font(.geist(size: 12, weight: .medium, relativeTo: .caption))
+                            .font(TK.Font.label)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 36)
                             .background(Web.onPastel, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         }
                         .buttonStyle(PressableCardStyle())
                         Button { router.openTask(cur.key) } label: {
-                            Text("Open").textCase(.uppercase)
-                                .font(.geist(size: 12, weight: .medium, relativeTo: .caption))
+                            Text("Open")
+                                .font(TK.Font.label)
                                 .foregroundStyle(Web.onPastel)
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 36)
@@ -501,7 +475,7 @@ private struct YourTasksCard: View {
                     Button { withAnimation(.snappy) { index = j } } label: {
                         HStack(spacing: 10) {
                             Circle().fill(DueLook(t, today: state.today).ink).frame(width: 8, height: 8)
-                            Text(t.title).font(.geist(size: 13, relativeTo: .footnote)).foregroundStyle(Theme.ink).lineLimit(2)
+                            Text(t.title).font(TK.Font.secondary).foregroundStyle(Theme.ink).lineLimit(2)
                             Spacer(minLength: 4)
                             WebChip(text: t.dueDate.map(DueLook.short) ?? "No date", color: Theme.ink2)
                         }
@@ -561,7 +535,7 @@ private struct Ticket: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(task.dueDate.map { "Due " + DueLook.short($0) } ?? "No due date")
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(task.title).font(.geist(size: 13.5, weight: .medium, relativeTo: .subheadline)).foregroundStyle(Theme.ink).lineLimit(2)
+                        Text(task.title).font(TK.Font.secondaryMedium).foregroundStyle(Theme.ink).lineLimit(2)
                         WebChip(text: "\(task.board) · \(look.chip)", color: Theme.ink2).lineLimit(2)
                     }
                     .padding(.horizontal, 12)
@@ -582,7 +556,7 @@ private struct Ticket: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Mark done")
                 Text(Avatar.initialsOf(task.assignees.first ?? ""))
-                    .font(.geist(size: 10, weight: .medium, relativeTo: .caption2))
+                    .font(TK.Font.caption)
                     .foregroundStyle(Theme.ink)
                     .frame(width: 26, height: 26)
                     .background(Theme.muted, in: Circle())

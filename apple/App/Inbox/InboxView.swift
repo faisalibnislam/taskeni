@@ -184,8 +184,7 @@ struct InboxView: View {
 
     private var title: some View {
         Text("Inbox")
-            .font(router.usesSidebar ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
-            .tracking(router.usesSidebar ? -1.1 : -0.6)
+            .tkPageTitle()
             .foregroundStyle(TK.ink)
             .accessibilityAddTraits(.isHeader)
     }
@@ -358,7 +357,7 @@ struct InboxCard: View {
             BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 24)
             VStack(alignment: .leading, spacing: 3) {
                 Text(t.title)
-                    .font(TK.Font.of(15, unread ? .semibold : .medium, .subheadline))
+                    .font((unread ? TK.Font.headline : TK.Font.headline))
                     .foregroundStyle(t.done ? TK.ink3 : TK.ink)
                     .strikethrough(t.done, color: TK.ink3)
                     .lineLimit(2)
@@ -520,7 +519,7 @@ struct InboxUpdate: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(line)
-                        .font(TK.Font.of(13, n.read ? .regular : .medium, .subheadline))
+                        .font((n.read ? TK.Font.secondary : TK.Font.secondaryMedium))
                         .foregroundStyle(TK.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)

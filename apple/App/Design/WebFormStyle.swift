@@ -15,70 +15,78 @@ private struct WebFormBody<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 24) {
                 ForEach(sections: content) { section in
                     WebFormSection(section: section)
                 }
             }
             .padding(.horizontal, hSize == .regular ? 32 : 16)
             .padding(.top, hSize == .regular ? 8 : 12)
-            .padding(.bottom, 24)
-            .frame(maxWidth: 900, alignment: .leading)
+            .padding(.bottom, 32)
+            .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(TK.page)
         .environment(\.inWebForm, true)
-        .textFieldStyle(WebFieldStyle())
+        .textFieldStyle(WebInlineFieldStyle())
         .labeledContentStyle(WebRowStyle())
         .toggleStyle(WebToggleStyle())
     }
 }
 
+/// A form section as a settings group: its label above the white group, the rows inside split by
+/// hairlines inset to the text, and its note under the group.
 private struct WebFormSection: View {
     let section: SectionConfiguration
 
     var body: some View {
-        let hasHeader = !section.header.isEmpty
-        let hasFooter = !section.footer.isEmpty
-        VStack(alignment: .leading, spacing: 0) {
-            if hasHeader || hasFooter {
-                VStack(alignment: .leading, spacing: 4) {
-                    if hasHeader {
-                        section.header
-                            .font(TK.Font.section)
-                            .textCase(.uppercase)
-                            .tracking(0.25)
-                            .foregroundStyle(TK.ink)
-                    }
-                    if hasFooter {
-                        section.footer
-                            .font(TK.Font.bodySm)
-                            .foregroundStyle(TK.ink2)
-                            .textCase(nil)
-                    }
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 16)
-                .padding(.bottom, 6)
+        VStack(alignment: .leading, spacing: 8) {
+            if !section.header.isEmpty {
+                section.header
+                    .font(TK.Font.label)
+                    .foregroundStyle(TK.ink2)
+                    .textCase(nil)
+                    .padding(.horizontal, 4)
+                    .accessibilityAddTraits(.isHeader)
             }
-            ForEach(subviews: section.content) { row in
-                if row.id != section.content.first?.id {
-                    Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 18)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(subviews: section.content) { row in
+                    if row.id != section.content.first?.id {
+                        Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 16)
+                    }
+                    row
+                        .font(TK.Font.body)
+                        .foregroundStyle(TK.ink)
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 2)
                 }
-                row
-                    .font(TK.Font.body)
-                    .foregroundStyle(TK.ink)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 4)
             }
-            .padding(.bottom, hasHeader || hasFooter ? 6 : 0)
+            .padding(.vertical, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tkCard(padding: 0)
+            if !section.footer.isEmpty {
+                section.footer
+                    .font(TK.Font.secondary)
+                    .foregroundStyle(TK.ink2)
+                    .textCase(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
         }
-        .padding(.vertical, hasHeader || hasFooter ? 0 : 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .tkCard(padding: 0)
+    }
+}
+
+/// Fields inside a form row: the row is the container, so the field is plain, with its text
+/// where the row puts it (right-aligned after a label, full width on its own).
+struct WebInlineFieldStyle: TextFieldStyle {
+    func _body(configuration: TextField<Self._Label>) -> some View {
+        configuration
+            .font(TK.Font.body)
+            .foregroundStyle(TK.ink)
+            .frame(minHeight: 44)
     }
 }
 
@@ -221,7 +229,7 @@ private struct WebPickerOptions<Value: Hashable, Content: View, Label: View>: Vi
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             label()
-                .font(TK.Font.of(15, .medium, .headline))
+                .font(TK.Font.headline)
                 .foregroundStyle(TK.ink)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 6)

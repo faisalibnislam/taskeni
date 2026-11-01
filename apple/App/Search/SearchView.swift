@@ -21,8 +21,7 @@ struct SearchView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Search")
-                    .font(router.usesSidebar ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
-                    .tracking(router.usesSidebar ? -1.1 : -0.6)
+                    .tkPageTitle()
                     .foregroundStyle(TK.ink)
                     .accessibilityAddTraits(.isHeader)
                 field
@@ -102,7 +101,7 @@ struct SearchView: View {
         HStack(spacing: 8) {
             TKIcon("search", size: 16).foregroundStyle(TK.ink3)
             TextField("", text: $query, prompt: Text("Tasks, comments, or TSK-12").foregroundStyle(TK.placeholder))
-                .font(TK.Font.of(15, .regular, .body))
+                .font(TK.Font.body)
                 .foregroundStyle(TK.ink)
                 .focused($focused)
                 .submitLabel(.search)

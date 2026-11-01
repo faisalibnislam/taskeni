@@ -17,9 +17,9 @@ struct PersonScorecardView: View {
                     HStack(spacing: 12) {
                         Avatar(name: person.name, color: person.color ?? "gray", image: person.avatar, size: 48)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(person.name).font(.geist(.title3).weight(.semibold)).foregroundStyle(Theme.ink)
+                            Text(person.name).font(TK.Font.heading).foregroundStyle(Theme.ink)
                             Text("\(person.title?.isEmpty == false ? person.title! : "Member") · last 30 days unless noted")
-                                .font(.geist(.footnote)).foregroundStyle(Theme.ink2)
+                                .font(TK.Font.secondary).foregroundStyle(Theme.ink2)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -39,14 +39,14 @@ struct PersonScorecardView: View {
                                     .accessibilityValue("\(card.weeks[i]) done")
                             }
                         }
-                        .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.geist(.caption2)) } }
-                        .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel().font(.geist(.caption2)) } }
+                        .chartXAxis { AxisMarks { _ in AxisValueLabel().font(TK.Font.captionRegular) } }
+                        .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel().font(TK.Font.captionRegular) } }
                         .frame(height: 140)
                     }
 
                     AnalyticsCard("Recent updates") {
                         if card.updates.isEmpty {
-                            Text("No updates on their tasks yet.").font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
+                            Text("No updates on their tasks yet.").font(TK.Font.body).foregroundStyle(Theme.ink2)
                         }
                         ForEach(Array(card.updates.enumerated()), id: \.offset) { _, u in
                             Button {
@@ -55,9 +55,9 @@ struct PersonScorecardView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("\(u.text.prefix(1).uppercased() + u.text.dropFirst()) · \(u.task.title)")
-                                        .font(.geist(.subheadline)).foregroundStyle(Theme.ink).lineLimit(2)
+                                        .font(TK.Font.body).foregroundStyle(Theme.ink).lineLimit(2)
                                     Text(Date(timeIntervalSince1970: u.at / 1000).formatted(.relative(presentation: .named)))
-                                        .font(.geist(.caption)).foregroundStyle(Theme.ink3)
+                                        .font(TK.Font.meta).foregroundStyle(Theme.ink3)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(Rectangle())
@@ -81,9 +81,9 @@ struct PersonScorecardView: View {
     private func stat(_ s: TeamAnalytics.Scorecard.Stat) -> some View {
         let tone = s.tone < 0 ? Theme.danger : (s.tone > 0 ? Theme.success : Theme.ink)
         return VStack(alignment: .leading, spacing: 4) {
-            Text(s.label).font(.geist(.footnote).weight(.medium)).foregroundStyle(Theme.ink2)
-            Text(s.format(s.value)).font(.geist(.title2).weight(.semibold)).foregroundStyle(tone).monospacedDigit()
-            Text("Team average \(s.format(s.team))").font(.geist(.caption)).foregroundStyle(Theme.ink3)
+            Text(s.label).font(TK.Font.secondaryMedium).foregroundStyle(Theme.ink2)
+            Text(s.format(s.value)).font(TK.Font.number).foregroundStyle(tone).monospacedDigit()
+            Text("Team average \(s.format(s.team))").font(TK.Font.meta).foregroundStyle(Theme.ink3)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

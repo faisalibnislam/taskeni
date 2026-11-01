@@ -16,6 +16,8 @@ struct BoardColumnsView: View {
     }
 
     private var gap: CGFloat { hSize == .regular ? 16 : 12 }
+    /// The keyboard's top edge on screen (infinity when it's down).
+    @State private var keyboardTop = CGFloat.infinity
 
     var body: some View {
         GeometryReader { geo in
@@ -23,7 +25,7 @@ struct BoardColumnsView: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: gap) {
                     ForEach(store.lists) { list in
-                        BoardColumn(list: list, store: store, width: width, maxHeight: geo.size.height - 20)
+                        BoardColumn(list: list, store: store, width: width, maxHeight: geo.size.height - 20, keyboardTop: keyboardTop)
                     }
                     AddListColumn(store: store, width: width)
                 }
@@ -36,6 +38,15 @@ struct BoardColumnsView: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }
+        // The lists run on under the keyboard, as they do under the floating bar, instead of
+        // being cut off above it (which left a strip of page between them and the keyboard).
+        // Each list makes room for the keyboard inside itself (`keyboardTop`).
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            keyboardTop = frame.minY
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardTop = .infinity }
     }
 }
 
@@ -44,6 +55,9 @@ private struct BoardColumn: View {
     let store: BoardStore
     let width: CGFloat
     let maxHeight: CGFloat
+    let keyboardTop: CGFloat
+    /// Where the list's scrolling part ends on screen, to know how much of it the keyboard covers.
+    @State private var scrollBottom: CGFloat = 0
     @State private var adding = false
     /// The cards' natural height: the list is that tall, up to the screen, then scrolls.
     @State private var cardsHeight: CGFloat = 0
@@ -60,12 +74,28 @@ private struct BoardColumn: View {
         VStack(alignment: .leading, spacing: 0) {
             header(count: tasks.count)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
-            ScrollView {
-                cards(tasks)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardsHeight = $0 }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    cards(tasks)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardsHeight = $0 }
+                }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                // Room under the cards for the part of the list the keyboard covers, so the composer
+                // can scroll clear of it.
+                .contentMargins(.bottom, max(0, scrollBottom - keyboardTop + 12), for: .scrollContent)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { scrollBottom = $0 }
+                // Dragging the list down puts the keyboard away.
+                .scrollDismissesKeyboard(.interactively)
+                // The system only scrolls the text field above the keyboard; bring the whole
+                // composer up so Add task and Cancel are in sight, also after each task added.
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    if addFocused { showComposer(proxy) }
+                }
+                .onChange(of: tasks.count) { _, _ in if adding { showComposer(proxy) } }
+                // Opened from the list's + at the top of a long list: bring the composer into view.
+                .onChange(of: adding) { _, open in if open { showComposer(proxy) } }
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
             .frame(height: max(60, min(cardsHeight, maxHeight - headerHeight)))
             // Dropping on the list (not on a card) puts the task at the end.
             .dropDestination(for: String.self) { ids, _ in
@@ -143,7 +173,7 @@ private struct BoardColumn: View {
         return HStack(spacing: 8) {
             Circle().fill(TK.accent).frame(width: 7, height: 7)
             Text(list.name)
-                .font(TK.Font.of(13, .medium, .subheadline))
+                .font(TK.Font.secondaryMedium)
                 .foregroundStyle(TK.ink)
                 .lineLimit(1)
             Text(list.wipLimit.map { "\(count)/\($0)" } ?? "\(count)")
@@ -178,6 +208,9 @@ private struct BoardColumn: View {
                     .foregroundStyle(TK.ink)
                     .lineLimit(2...4)
                     .focused($addFocused)
+                    // Focus once the field exists: set in the same step that adds it, focus was lost
+                    // and the keyboard didn't come up.
+                    .onAppear { addFocused = true }
                     .submitLabel(.done)
                     .onSubmit(submit)
                 HStack(spacing: 8) {
@@ -189,6 +222,7 @@ private struct BoardColumn: View {
             .padding(10)
             .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.ink))
             .tkShadow(.sm, fill: TK.surface, radius: TK.R.xl)
+            .id(Self.composer)
         } else {
             Button(action: startAdding) {
                 HStack(spacing: 6) {
@@ -205,9 +239,14 @@ private struct BoardColumn: View {
         }
     }
 
+    private static let composer = "composer"
+
+    private func showComposer(_ proxy: ScrollViewProxy) {
+        tkWithAnimation(TK.Motion.normal) { proxy.scrollTo(Self.composer, anchor: .bottom) }
+    }
+
     private func startAdding() {
-        adding = true
-        addFocused = true
+        if adding { addFocused = true } else { adding = true }
     }
 
     private func submit() {

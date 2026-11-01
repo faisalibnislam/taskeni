@@ -105,11 +105,11 @@ struct TopBar: View {
                     TKIcon("search", size: 15).foregroundStyle(TK.ink3)
                     Text("Search boards and tasks").foregroundStyle(Theme.ink3).lineLimit(1)
                     Spacer(minLength: 4)
-                    Text("⌘K").font(.geist(size: 11, weight: .medium, relativeTo: .caption2)).foregroundStyle(Theme.ink2)
+                    Text("⌘K").font(TK.Font.caption).foregroundStyle(Theme.ink2)
                         .padding(.horizontal, 5).padding(.vertical, 2)
                         .background(Theme.muted, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 }
-                .font(.geist(size: 14, relativeTo: .subheadline))
+                .font(TK.Font.body)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: 300, minHeight: 36)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
@@ -136,7 +136,7 @@ struct TopBar: View {
                     .overlay(alignment: .topTrailing) {
                         if state.unread > 0 {
                             Text(state.unread > 99 ? "99+" : "\(state.unread)")
-                                .font(.geist(size: 10, weight: .semibold, relativeTo: .caption2))
+                                .font(TK.Font.caption)
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 4)
                                 .frame(minWidth: 16, minHeight: 16)
@@ -217,6 +217,7 @@ struct WebSidebar: View {
     @Environment(Router.self) private var router
     @State private var boardSettings: BoardSheetRef?
     @State private var boardMenu: HomeData.BoardGlance?
+    @State private var pickingWorkspace = false
     @AppStorage("sidebarClosedGroups") private var closedGroups = ""
 
     private var boards: [HomeData.BoardGlance] {
@@ -247,7 +248,7 @@ struct WebSidebar: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
                     BrandMark(size: 30)
-                    Text("Taskeni").font(.geist(size: 19, weight: .medium, relativeTo: .title3)).tracking(-0.57)
+                    Text("Taskeni").font(TK.Font.heading)
                     Spacer()
                     Button(action: collapse) { TKIcon("chevron-left", size: 16).frame(width: 32, height: 32).contentShape(Rectangle()) }
                         .buttonStyle(TKRowPressStyle(radius: TK.R.md))
@@ -256,10 +257,10 @@ struct WebSidebar: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.top, 8)
-                Button { router.section = .settings } label: {
+                Button { pickingWorkspace = true } label: {
                     HStack(spacing: 8) {
                         WorkspaceTile(name: wsName, avatar: AppState.shared.home?.workspace.avatar ?? AccountStore.shared.workspace?.avatar, size: 24)
-                        Text(wsName).font(.geist(size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.ink).lineLimit(1)
+                        Text(wsName).font(TK.Font.body).foregroundStyle(Theme.ink).lineLimit(1)
                         Spacer()
                         TKIcon("chevron-down", size: 14).foregroundStyle(Web.sidebarInk2)
                     }
@@ -273,6 +274,8 @@ struct WebSidebar: View {
                 .padding(.horizontal, 6)
                 .padding(.top, 14)
                 .accessibilityLabel("Workspace: \(wsName)")
+                .accessibilityHint("Switch workspace")
+                .workspacePicker(isPresented: $pickingWorkspace)
 
                 group(wsName, closable: false) {
                     row("Home", icon: "house", section: .home)
@@ -286,7 +289,7 @@ struct WebSidebar: View {
                 group("Starred") {
                     if starred.isEmpty {
                         Text("Star boards to keep them here")
-                            .font(.geist(size: 12, relativeTo: .caption)).foregroundStyle(Web.sidebarInk3)
+                            .font(TK.Font.meta).foregroundStyle(Web.sidebarInk3)
                             .padding(.horizontal, 10).padding(.vertical, 6)
                     } else {
                         ForEach(starred) { boardRow($0) }
@@ -340,9 +343,7 @@ struct WebSidebar: View {
         } label: {
             HStack(spacing: 4) {
                 Text(title)
-                    .font(.geist(size: 11, weight: .medium, relativeTo: .caption2))
-                    .textCase(.uppercase)
-                    .tracking(0.33)
+                    .font(TK.Font.label)
                     .foregroundStyle(Web.sidebarInk3)
                     .lineLimit(1)
                 if closable {
@@ -367,7 +368,7 @@ struct WebSidebar: View {
         return Button { router.go(section) } label: {
             HStack(spacing: 10) {
                 TKIcon(TKIconLibrary.lucide(icon), size: 16).frame(width: 18)
-                Text(title).font(.geist(size: 13, weight: .medium, relativeTo: .subheadline)).lineLimit(1)
+                Text(title).font(TK.Font.secondaryMedium).lineLimit(1)
                 Spacer(minLength: 4)
                 if let count, count > 0 { countPill(count, on: on, alert: alert) }
             }
@@ -386,7 +387,7 @@ struct WebSidebar: View {
         return Button { if boardMenu == nil { router.go(.board(b.id)) } } label: {
             HStack(spacing: 10) {
                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 18)
-                Text(b.name).font(.geist(size: 13, weight: .medium, relativeTo: .subheadline)).lineLimit(1)
+                Text(b.name).font(TK.Font.secondaryMedium).lineLimit(1)
                 if b.private { TKIcon("lock", size: 12).accessibilityLabel("Private") }
                 Spacer(minLength: 4)
                 countPill(b.open, on: on)
@@ -406,7 +407,7 @@ struct WebSidebar: View {
     /// `alert`: an unread count, white on the deep terracotta red in both themes (6.4:1), as the web.
     private func countPill(_ n: Int, on: Bool, alert: Bool = false) -> some View {
         Text("\(n)")
-            .font(.geist(size: 11, weight: .medium, relativeTo: .caption2).monospacedDigit())
+            .font(TK.Font.caption.monospacedDigit())
             .foregroundStyle(alert ? .white : on ? Theme.onAction : Web.sidebarInk3)
             .padding(.horizontal, 6)
             .frame(minHeight: 20)

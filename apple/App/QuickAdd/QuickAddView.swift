@@ -46,7 +46,7 @@ struct QuickAddView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Task").font(TK.Font.label).foregroundStyle(TK.ink2)
                     TextField("", text: $text, prompt: Text("Review launch email tomorrow 3pm").foregroundStyle(TK.placeholder), axis: .vertical)
-                        .font(TK.Font.of(15, .regular, .body))
+                        .font(TK.Font.body)
                         .foregroundStyle(TK.ink)
                         .lineLimit(2...5)
                         .focused($focused)
@@ -66,7 +66,7 @@ struct QuickAddView: View {
                                     TKIcon(icon(token.kind), size: 12)
                                     Text(token.display)
                                 }
-                                .font(TK.Font.of(12, .medium, .caption))
+                                .font(TK.Font.label)
                                 .padding(.horizontal, 8)
                                 .frame(height: 22)
                                 .background(TK.accentSubtle, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))

@@ -264,7 +264,7 @@ struct TKMenuRow: View {
             HStack(spacing: 12) {
                 if let icon { TKIcon(icon, size: 16).foregroundStyle(danger ? TK.danger : TK.ink2).frame(width: 22) }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(danger ? TK.danger : TK.ink)
+                    Text(title).font(TK.Font.body).foregroundStyle(danger ? TK.danger : TK.ink)
                     if let detail { Text(detail).font(TK.Font.meta).foregroundStyle(TK.ink3) }
                 }
                 Spacer(minLength: 8)
@@ -328,7 +328,7 @@ struct TKPersonPicker: View {
                             HStack(spacing: 10) {
                                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 28)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(p.name).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                                    Text(p.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
                                     if let d = p.detail { Text(d).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1) }
                                 }
                                 Spacer(minLength: 8)
@@ -375,7 +375,7 @@ struct TKDatePicker: View {
             }
             HStack {
                 Text(month.formatted(Date.FormatStyle(timeZone: cal.timeZone).month(.wide).year()))
-                    .font(TK.Font.of(14, .medium, .subheadline)).foregroundStyle(TK.ink)
+                    .font(TK.Font.bodyMedium).foregroundStyle(TK.ink)
                 Spacer()
                 TKIconButton(icon: "chevron-left", label: "Previous month", size: .sm) { shift(-1) }
                 TKIconButton(icon: "chevron-right", label: "Next month", size: .sm) { shift(1) }
@@ -403,7 +403,7 @@ struct TKDatePicker: View {
         let isToday = iso == today
         return Button { choose(iso) } label: {
             Text(String(Int(iso.suffix(2)) ?? 0))
-                .font(TK.Font.of(14, on ? .medium : .regular, .subheadline)).monospacedDigit()
+                .font((on ? TK.Font.bodyMedium : TK.Font.body)).monospacedDigit()
                 .foregroundStyle(on ? TK.onAccent : TK.ink)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(on ? TK.accent : .clear, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))

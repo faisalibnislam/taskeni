@@ -267,7 +267,7 @@ struct BoardSettingsView: View {
         .settingsPage("Board settings")
         .settingsActions {
             SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
-            SettingsAction(.confirmationAction) {
+            SettingsAction(.confirmationAction, hidesUntilEnabled: true) {
                 if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
                     Button("Save") {
                         run {
@@ -430,7 +430,7 @@ private struct ListEditSheet: View {
             .settingsPage(list.name)
             .settingsActions {
                 SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
-                SettingsAction(.confirmationAction) {
+                SettingsAction(.confirmationAction, hidesUntilEnabled: true) {
                     if working { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Save") {
                             save(["name": .string(name.trimmingCharacters(in: .whitespacesAndNewlines)), "wipLimit": limitOn ? .number(Double(limit)) : .null])
@@ -549,7 +549,7 @@ private struct LabelEditSheet: View {
             .settingsPage(label.name.isEmpty ? "New label" : "Edit label")
             .settingsActions {
                 SettingsAction(.cancellationAction) { Button("Cancel") { dismiss() } }
-                SettingsAction(.confirmationAction) {
+                SettingsAction(.confirmationAction, hidesUntilEnabled: true) {
                     if working { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Save") {
                             working = true

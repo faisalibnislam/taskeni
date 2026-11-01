@@ -125,7 +125,7 @@ struct BoardTableView: View {
                     TKIcon("flag", size: 13, weight: 1.75).foregroundStyle(TK.priority(t.priority).dot)
                     Text(Theme.priorities.first { $0.value == t.priority }?.label ?? t.priority)
                 }
-                .font(TK.Font.of(12, .medium, .caption))
+                .font(TK.Font.label)
                 .foregroundStyle(TK.priority(t.priority).ink)
                 .padding(.horizontal, 7)
                 .frame(height: 22)

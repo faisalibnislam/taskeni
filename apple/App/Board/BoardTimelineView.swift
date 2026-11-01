@@ -52,7 +52,7 @@ struct BoardTimelineView: View {
                             NavigationLink(value: Route.task(row.task.key.isEmpty ? row.task.id : row.task.key)) {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(row.task.title)
-                                        .font(TK.Font.of(13, .medium, .footnote))
+                                        .font(TK.Font.secondaryMedium)
                                         .foregroundStyle(row.task.done ? TK.ink3 : TK.ink)
                                         .strikethrough(row.task.done, color: TK.ink3)
                                         .lineLimit(1)
@@ -131,7 +131,7 @@ struct BoardTimelineView: View {
                         .fixedSize()
                         .frame(width: dayWidth, alignment: .leading)
                     Text(String(Int(day.suffix(2)) ?? 0))
-                        .font(TK.Font.of(12, day == today ? .medium : .regular, .caption).monospacedDigit())
+                        .font((day == today ? TK.Font.label : TK.Font.meta).monospacedDigit())
                         .foregroundStyle(day == today ? TK.onAccent : TK.ink3)
                         .frame(width: 24, height: 24)
                         .background(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).fill(day == today ? TK.accent : .clear))
@@ -173,7 +173,7 @@ struct BoardTimelineView: View {
         let width = CGFloat(row.span) * dayWidth - 6
         return NavigationLink(value: Route.task(row.task.key.isEmpty ? row.task.id : row.task.key)) {
             Text(row.task.title)
-                .font(TK.Font.of(12, .medium, .caption))
+                .font(TK.Font.label)
                 .foregroundStyle(TK.inkFixed)
                 .strikethrough(row.task.done)
                 .lineLimit(1)

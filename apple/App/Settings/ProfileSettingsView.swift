@@ -34,7 +34,7 @@ struct ProfileSettingsView: View {
                                 .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
                         }
                     }
-                    .font(.geist(.subheadline).weight(.medium))
+                    .font(TK.Font.bodyMedium)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
@@ -59,7 +59,7 @@ struct ProfileSettingsView: View {
         }
         .settingsPage("Profile")
         .settingsActions {
-            SettingsAction(.confirmationAction) {
+            SettingsAction(.confirmationAction, hidesUntilEnabled: true) {
                 if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
                     Button("Save") {
                         run {

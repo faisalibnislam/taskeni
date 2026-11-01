@@ -107,7 +107,7 @@ struct MyTasksView: View {
         let boards = Set(all.map(\.boardId)).count
         return VStack(alignment: .leading, spacing: 10) {
             if !router.usesSidebar {
-                Text("My tasks").font(TK.Font.titleLg).tracking(-1.3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
+                Text("My tasks").tkPageTitle().foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
             }
             WebChip(text: "Assigned to you across \(boards) \(boards == 1 ? "board" : "boards")", color: TK.ink2)
             ScrollView(.horizontal) {
@@ -135,7 +135,7 @@ struct MyTasksView: View {
                 Text(text).lineLimit(1).frame(maxWidth: 160, alignment: .leading).fixedSize(horizontal: true, vertical: false)
                 TKIcon("chevron-down", size: 12).foregroundStyle(TK.ink3)
             }
-            .font(TK.Font.of(13, .medium, .footnote))
+            .font(TK.Font.secondaryMedium)
             .padding(.horizontal, 10)
             .tkControlHeight(32)
         }
@@ -182,7 +182,7 @@ private struct PickRow: View {
         } label: {
             HStack(spacing: 10) {
                 if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
-                Text(title).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
+                Text(title).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(2)
                 Spacer(minLength: 8)
                 if checked { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
             }
@@ -256,7 +256,7 @@ struct MyTaskRow: View {
                     .accessibilityLabel("\(task.priority.capitalized) priority")
             }
             Text(task.title)
-                .font(TK.Font.of(13.5, .regular, .subheadline))
+                .font(TK.Font.secondary)
                 .foregroundStyle(task.done ? TK.ink3 : TK.ink)
                 .strikethrough(task.done, color: TK.ink3)
                 .lineLimit(dense ? 1 : 2)

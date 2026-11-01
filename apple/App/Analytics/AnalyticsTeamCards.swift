@@ -16,10 +16,10 @@ private struct Panel<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink)
+            Text(title).font(TK.Font.bodyMedium).foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
             content()
-            if let help { Text(help).font(.geist(.caption)).foregroundStyle(Theme.ink3) }
+            if let help { Text(help).font(TK.Font.meta).foregroundStyle(Theme.ink3) }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -62,15 +62,15 @@ struct TeamInsightsCard: View {
                         .accessibilityValue("\(v.weeks[i]) done")
                 }
             }
-            .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.geist(.caption2)) } }
-            .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel().font(.geist(.caption2)) } }
+            .chartXAxis { AxisMarks { _ in AxisValueLabel().font(TK.Font.captionRegular) } }
+            .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel().font(TK.Font.captionRegular) } }
             .frame(height: 130)
             .accessibilityLabel("Tasks done per week, last 8 weeks")
             VStack(alignment: .leading, spacing: 4) {
                 Text("Median \(TeamAnalytics.daysText(v.medianDays)) from created to done")
                 Text("Backlog \(v.backlog > 0 ? "+" : "")\(v.backlog) in 14 days (\(v.created14) created, \(v.done14) done)")
             }
-            .font(.geist(.footnote)).foregroundStyle(Theme.ink2)
+            .font(TK.Font.secondary).foregroundStyle(Theme.ink2)
         }
     }
 
@@ -80,7 +80,7 @@ struct TeamInsightsCard: View {
             BigNumber(value: TeamAnalytics.daysText(g.medianAge), caption: "median age of open work")
             Button { show("Stuck 7+ days", a.stuckTasks) } label: {
                 Text(g.stuckCount > 0 ? "\(g.stuckCount) stuck 7+ days" : "Nothing stuck")
-                    .font(.geist(.footnote).weight(.semibold))
+                    .font(TK.Font.secondaryMedium)
                     .foregroundStyle(g.stuckCount > 0 ? Theme.warning : Theme.success)
             }
             .buttonStyle(.plain)
@@ -88,10 +88,10 @@ struct TeamInsightsCard: View {
             ForEach(g.rows, id: \.task.id) { r in
                 Button { show(r.task.title, [r.task]) } label: {
                     HStack {
-                        Text(r.task.title).font(.geist(.footnote)).foregroundStyle(Theme.ink).lineLimit(2)
+                        Text(r.task.title).font(TK.Font.secondary).foregroundStyle(Theme.ink).lineLimit(2)
                         Spacer()
                         Text(g.stuckCount > 0 ? "idle \(TeamAnalytics.daysText(r.idle))" : TeamAnalytics.daysText(r.age))
-                            .font(.geist(.caption)).foregroundStyle(Theme.ink2).monospacedDigit()
+                            .font(TK.Font.meta).foregroundStyle(Theme.ink2).monospacedDigit()
                     }
                     .contentShape(Rectangle())
                 }
@@ -112,15 +112,15 @@ struct TeamInsightsCard: View {
                     .accessibilityLabel("Group by")
                 ForEach(groups.prefix(6), id: \.id) { g in
                     HStack {
-                        Text(g.name).font(.geist(.footnote)).foregroundStyle(Theme.ink).lineLimit(1)
+                        Text(g.name).font(TK.Font.secondary).foregroundStyle(Theme.ink).lineLimit(1)
                         Spacer()
-                        Text("\(g.rate)%").font(.geist(.footnote).weight(.semibold)).foregroundStyle(rateColor(g.rate)).monospacedDigit()
-                        Text("of \(g.count)").font(.geist(.caption)).foregroundStyle(Theme.ink3)
+                        Text("\(g.rate)%").font(TK.Font.secondaryMedium).foregroundStyle(rateColor(g.rate)).monospacedDigit()
+                        Text("of \(g.count)").font(TK.Font.meta).foregroundStyle(Theme.ink3)
                     }
                     .accessibilityElement(children: .combine)
                 }
             } else {
-                Text("Shows up once tasks with due dates get done.").font(.geist(.footnote)).foregroundStyle(Theme.ink2)
+                Text("Shows up once tasks with due dates get done.").font(TK.Font.secondary).foregroundStyle(Theme.ink2)
             }
         }
     }
@@ -156,7 +156,7 @@ struct ProductivityCard: View {
         let names = t.series.map(\.name)
         return Panel(title: "Throughput by person") {
             if t.series.isEmpty {
-                Text("Nothing completed by assigned people in 8 weeks.").font(.geist(.footnote)).foregroundStyle(Theme.ink2)
+                Text("Nothing completed by assigned people in 8 weeks.").font(TK.Font.secondary).foregroundStyle(Theme.ink2)
             } else {
                 Chart {
                     ForEach(t.series, id: \.id) { s in
@@ -170,15 +170,15 @@ struct ProductivityCard: View {
                 }
                 .chartForegroundStyleScale(domain: names, range: names.indices.map { Self.palette[min($0, Self.palette.count - 1)] })
                 .chartLegend(.hidden)
-                .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.geist(.caption2)) } }
-                .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel().font(.geist(.caption2)) } }
+                .chartXAxis { AxisMarks { _ in AxisValueLabel().font(TK.Font.captionRegular) } }
+                .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel().font(TK.Font.captionRegular) } }
                 .frame(height: 140)
                 ForEach(Array(t.series.enumerated()), id: \.element.id) { i, s in
                     HStack(spacing: 8) {
                         RoundedRectangle(cornerRadius: 2).fill(Self.palette[min(i, Self.palette.count - 1)]).frame(width: 10, height: 10)
-                        Text(s.name).font(.geist(.footnote)).foregroundStyle(Theme.ink).lineLimit(1)
+                        Text(s.name).font(TK.Font.secondary).foregroundStyle(Theme.ink).lineLimit(1)
                         Spacer()
-                        Text("\(s.total)").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink).monospacedDigit()
+                        Text("\(s.total)").font(TK.Font.secondaryMedium).foregroundStyle(Theme.ink).monospacedDigit()
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -194,18 +194,18 @@ struct ProductivityCard: View {
         return Panel(title: "Where work waits", help: "Time since each open task entered its current list, grouped by list name across boards.") {
             if let worst {
                 Text(worst.avg >= 5 ? "Slowest: \(worst.name), \(TeamAnalytics.daysText(worst.avg)) on average" : "Flowing")
-                    .font(.geist(.footnote).weight(.semibold))
+                    .font(TK.Font.secondaryMedium)
                     .foregroundStyle(worst.avg >= 5 ? Theme.warning : Theme.success)
             } else {
-                Text("Flowing").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.success)
+                Text("Flowing").font(TK.Font.secondaryMedium).foregroundStyle(Theme.success)
             }
             ForEach(top) { s in
                 Button { show(s.name, s.tasks) } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text(s.backlog ? "\(s.name) (not started)" : s.name).font(.geist(.footnote)).foregroundStyle(Theme.ink).lineLimit(1)
+                            Text(s.backlog ? "\(s.name) (not started)" : s.name).font(TK.Font.secondary).foregroundStyle(Theme.ink).lineLimit(1)
                             Spacer()
-                            Text("\(TeamAnalytics.daysText(s.avg)) · \(s.count)").font(.geist(.caption)).foregroundStyle(Theme.ink2).monospacedDigit()
+                            Text("\(TeamAnalytics.daysText(s.avg)) · \(s.count)").font(TK.Font.meta).foregroundStyle(Theme.ink2).monospacedDigit()
                         }
                         GeometryReader { geo in
                             Capsule().fill(s.backlog ? Theme.ink3 : (s.avg >= 5 ? Theme.warning : Theme.info))
@@ -230,15 +230,15 @@ struct ProductivityCard: View {
             ShareRow(label: "Urgent & high, open 7+ days", count: q.urgentStale.count, total: a.tasks.count, tone: Theme.priority("urgent")) { show("Urgent & high, open 7+ days", q.urgentStale) }
             Divider().overlay(Theme.line)
             HStack {
-                Text("Priority respected?").font(.geist(.subheadline)).foregroundStyle(Theme.ink)
+                Text("Priority respected?").font(TK.Font.body).foregroundStyle(Theme.ink)
                 Spacer()
-                Text(q.respected).font(.geist(.subheadline).weight(.semibold))
+                Text(q.respected).font(TK.Font.bodyMedium)
                     .foregroundStyle(q.respected == "Yes, faster" ? Theme.success : (q.respected == "No, slower" ? Theme.danger : Theme.ink2))
             }
             .accessibilityElement(children: .combine)
             if q.fastMedian != nil || q.otherMedian != nil {
                 Text("Urgent & high: \(TeamAnalytics.daysText(q.fastMedian)) · others: \(TeamAnalytics.daysText(q.otherMedian))")
-                    .font(.geist(.caption)).foregroundStyle(Theme.ink2)
+                    .font(TK.Font.meta).foregroundStyle(Theme.ink2)
             }
         }
     }
@@ -270,10 +270,10 @@ struct TeamSignalsCard: View {
             ForEach(rows.prefix(5), id: \.id) { r in
                 Button { show("\(r.name): in progress", r.tasks) } label: {
                     HStack {
-                        Text(r.name).font(.geist(.footnote)).foregroundStyle(Theme.ink).lineLimit(1)
+                        Text(r.name).font(TK.Font.secondary).foregroundStyle(Theme.ink).lineLimit(1)
                         if r.tasks.count >= 6 { ToneChip(text: "Juggling", color: Theme.warning) }
                         Spacer()
-                        Text("\(r.tasks.count)").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink).monospacedDigit()
+                        Text("\(r.tasks.count)").font(TK.Font.secondaryMedium).foregroundStyle(Theme.ink).monospacedDigit()
                     }
                     .contentShape(Rectangle())
                 }
@@ -286,18 +286,18 @@ struct TeamSignalsCard: View {
         let rows = a.unansweredMentions
         return Panel(title: "Unanswered mentions", help: "@mentions in comments older than 2 days with no reply from that person on the task.") {
             if rows.isEmpty {
-                Text("Everyone has answered their mentions.").font(.geist(.footnote)).foregroundStyle(Theme.success)
+                Text("Everyone has answered their mentions.").font(TK.Font.secondary).foregroundStyle(Theme.success)
             }
             ForEach(rows.prefix(5), id: \.id) { r in
                 Button { show("Waiting on \(r.name)", r.mentions.map(\.task)) } label: {
                     HStack {
-                        Text(r.name).font(.geist(.footnote)).foregroundStyle(Theme.ink).lineLimit(1)
+                        Text(r.name).font(TK.Font.secondary).foregroundStyle(Theme.ink).lineLimit(1)
                         Spacer()
                         if let oldest = r.mentions.first {
                             Text("oldest \(TeamAnalytics.daysText((Date().timeIntervalSince1970 * 1000 - oldest.at) / TeamAnalytics.day))")
-                                .font(.geist(.caption)).foregroundStyle(Theme.ink2)
+                                .font(TK.Font.meta).foregroundStyle(Theme.ink2)
                         }
-                        Text("\(r.mentions.count)").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.warning).monospacedDigit()
+                        Text("\(r.mentions.count)").font(TK.Font.secondaryMedium).foregroundStyle(Theme.warning).monospacedDigit()
                     }
                     .contentShape(Rectangle())
                 }
@@ -309,14 +309,14 @@ struct TeamSignalsCard: View {
     private var growth: some View {
         let rows = a.scopeGrowth
         return Panel(title: "Scope growth", help: "Tasks created and done on each board in the last 14 days.") {
-            if rows.isEmpty { Text("Nothing created or done in 14 days.").font(.geist(.footnote)).foregroundStyle(Theme.ink2) }
+            if rows.isEmpty { Text("Nothing created or done in 14 days.").font(TK.Font.secondary).foregroundStyle(Theme.ink2) }
             ForEach(rows.prefix(5)) { g in
                 HStack(spacing: 8) {
                     BoardTile(id: g.board.id, icon: g.board.icon, colorHex: g.board.color, size: 20)
-                    Text(g.board.name).font(.geist(.footnote)).foregroundStyle(Theme.ink).lineLimit(1)
+                    Text(g.board.name).font(TK.Font.secondary).foregroundStyle(Theme.ink).lineLimit(1)
                     if g.net >= 5 { ToneChip(text: "Growing", color: Theme.warning) }
                     Spacer()
-                    Text("+\(g.created) / −\(g.done)").font(.geist(.caption)).foregroundStyle(Theme.ink2).monospacedDigit()
+                    Text("+\(g.created) / −\(g.done)").font(TK.Font.meta).foregroundStyle(Theme.ink2).monospacedDigit()
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(g.board.name): \(g.created) created, \(g.done) done\(g.net >= 5 ? ", growing" : "")")
@@ -331,9 +331,9 @@ struct TeamSignalsCard: View {
         let weekend = total == 0 ? 0 : Int((Double(days[5] + days[6]) / Double(total) * 100).rounded())
         return Panel(title: "When work gets done", help: "Completions by weekday over the last 8 weeks.") {
             if total == 0 {
-                Text("Nothing completed in 8 weeks.").font(.geist(.footnote)).foregroundStyle(Theme.ink2)
+                Text("Nothing completed in 8 weeks.").font(TK.Font.secondary).foregroundStyle(Theme.ink2)
             } else {
-                if let b = busiest { Text("Busiest on \(Self.full(b)) · \(weekend)% at weekends").font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink) }
+                if let b = busiest { Text("Busiest on \(Self.full(b)) · \(weekend)% at weekends").font(TK.Font.secondaryMedium).foregroundStyle(Theme.ink) }
                 Chart {
                     ForEach(0..<7, id: \.self) { i in
                         BarMark(x: .value("Day", Self.weekdays[i]), y: .value("Done", days[i]))
@@ -343,7 +343,7 @@ struct TeamSignalsCard: View {
                             .accessibilityValue("\(days[i]) done")
                     }
                 }
-                .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.geist(.caption2)) } }
+                .chartXAxis { AxisMarks { _ in AxisValueLabel().font(TK.Font.captionRegular) } }
                 .chartYAxis(.hidden)
                 .frame(height: 110)
             }
@@ -388,7 +388,7 @@ struct PeopleLoadCard: View {
             if !l.unassigned.isEmpty {
                 Button { show("No one assigned", l.unassigned) } label: {
                     Label("\(l.unassigned.count) open \(l.unassigned.count == 1 ? "task has" : "tasks have") no one assigned", systemImage: "person.crop.circle.badge.questionmark")
-                        .font(.geist(.footnote).weight(.medium))
+                        .font(TK.Font.secondaryMedium)
                         .foregroundStyle(Theme.warning)
                 }
                 .buttonStyle(.plain)
@@ -401,12 +401,12 @@ struct PeopleLoadCard: View {
             }
             if rows.count > 5 && query.isEmpty {
                 Button(showAll ? "Show fewer" : "View all \(rows.count) people") { withAnimation(.snappy) { showAll.toggle() } }
-                    .font(.geist(.subheadline).weight(.medium)).foregroundStyle(Theme.ink)
+                    .font(TK.Font.bodyMedium).foregroundStyle(Theme.ink)
             }
             HStack(spacing: 14) {
                 legend("Overdue", Theme.danger); legend("On track", Theme.info); legend("Done", Theme.success)
             }
-            .font(.geist(.caption)).foregroundStyle(Theme.ink2).accessibilityHidden(true)
+            .font(TK.Font.meta).foregroundStyle(Theme.ink2).accessibilityHidden(true)
         }
     }
 
@@ -423,7 +423,7 @@ struct PeopleLoadCard: View {
                 Avatar(name: r.person.name, color: r.person.color ?? "gray", image: r.person.avatar, size: 30)
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 6) {
-                        Text(r.person.name).font(.geist(.subheadline).weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                        Text(r.person.name).font(TK.Font.bodyMedium).foregroundStyle(Theme.ink).lineLimit(1)
                         if let tag = r.tag { ToneChip(text: tag, color: tag == "High load" ? Theme.danger : Theme.success) }
                     }
                     GeometryReader { geo in
@@ -433,7 +433,7 @@ struct PeopleLoadCard: View {
                     }
                     .frame(height: 10)
                     Text("\(r.open.count) open · \(r.overdue.count) overdue · \(r.done.count) done")
-                        .font(.geist(.caption)).foregroundStyle(Theme.ink2).monospacedDigit()
+                        .font(TK.Font.meta).foregroundStyle(Theme.ink2).monospacedDigit()
                 }
                 if can { TKIcon("chevron-right", size: 14).foregroundStyle(Theme.ink3) }
             }

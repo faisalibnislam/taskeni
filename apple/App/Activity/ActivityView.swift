@@ -166,8 +166,7 @@ struct ActivityView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
                 Text("Activities")
-                    .font(router.usesSidebar ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
-                    .tracking(router.usesSidebar ? -1.1 : -0.6)
+                    .tkPageTitle()
                     .foregroundStyle(TK.ink)
                     .accessibilityAddTraits(.isHeader)
                 if !router.usesSidebar { Spacer(minLength: 8) }  // iPhone: the button at the far right
@@ -334,7 +333,7 @@ struct ActivityRowView: View {
                     VStack(alignment: .leading, spacing: 2) { title(t); meta(t) }
                 }
                 FlowLayout(spacing: 6, lineSpacing: 4) {
-                    Text(p?.name ?? "Someone").font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink)
+                    Text(p?.name ?? "Someone").font(TK.Font.secondaryMedium).foregroundStyle(TK.ink)
                     if burst {
                         Button { tkWithAnimation(TK.Motion.normal) { open.toggle() } } label: {
                             HStack(spacing: 4) {
@@ -395,7 +394,7 @@ struct ActivityRowView: View {
     }
 
     private func title(_ t: ActivityStore.TaskStub) -> some View {
-        Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
+        Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
     }
 
     private func meta(_ t: ActivityStore.TaskStub) -> some View {
@@ -423,7 +422,7 @@ struct ActivityChange: View {
                 if let f = e.from { chip(f); TKIcon("arrow-right", size: 12).foregroundStyle(TK.ink3) }
                 if let t = e.to { chip(t) }
             }
-        case "done": Text("Finished").font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.success)
+        case "done": Text("Finished").font(TK.Font.secondaryMedium).foregroundStyle(TK.success)
         case "due":
             if let d = e.due { HStack(spacing: 5) { Text("Due").font(TK.Font.bodySm).foregroundStyle(TK.ink2); chip(d) } }
             else { Text(e.label ?? "").font(TK.Font.bodySm).foregroundStyle(TK.ink2) }

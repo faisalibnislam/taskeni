@@ -88,7 +88,7 @@ struct BoardShareLinksView: View {
                     }
                     if let fresh {
                         Section("Your new link") {
-                            Text(fresh.absoluteString).font(.geist(.footnote).monospaced()).textSelection(.enabled).foregroundStyle(TK.ink)
+                            Text(fresh.absoluteString).font(TK.Font.secondary.monospaced()).textSelection(.enabled).foregroundStyle(TK.ink)
                             ShareLink(item: fresh) { TKLabel("Share link", icon: "square.and.arrow.up") }
                             Button { copy(fresh) } label: { TKLabel("Copy link", icon: "doc.on.doc") }
                         }
@@ -245,7 +245,7 @@ struct BoardFormView: View {
                 }
                 if let link {
                     Section {
-                        Text(link.absoluteString).font(.geist(.footnote).monospaced()).textSelection(.enabled).foregroundStyle(TK.ink)
+                        Text(link.absoluteString).font(TK.Font.secondary.monospaced()).textSelection(.enabled).foregroundStyle(TK.ink)
                         ShareLink(item: link) { TKLabel("Share link", icon: "square.and.arrow.up") }
                         Button {
                             Clipboard.copy(link)

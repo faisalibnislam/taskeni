@@ -158,7 +158,8 @@ extension Font {
     }
 
     static func geist(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom(Geist.name(weight), size: TypeScale.scaled(size), relativeTo: style)
+        let size = TypeScale.scaled(size)
+        return .custom(Geist.name(TypeScale.weight(weight, at: size)), size: size, relativeTo: style)
     }
 }
 
@@ -171,8 +172,30 @@ enum TypeScale {
     /// On iPhone every text snaps to one fixed scale (by the size it was designed at, the web's):
     /// page title 28 · heading 22 · card title 17 · body 16 · meta 15 · caption 13 (the floor).
     /// Display sizes (26pt and up, like the gauge's percentage) stay as they are. iPad: unchanged.
+    /// Two weights for text: semibold and heavier become medium, and light is kept for titles
+    /// and big numbers only (20pt and up).
+    static func weight(_ w: Font.Weight, at size: CGFloat) -> Font.Weight {
+        switch w {
+        case .semibold, .bold, .heavy, .black: return .medium
+        case .ultraLight, .thin, .light: return size >= 20 ? .light : .regular
+        default: return w
+        }
+    }
+
     static func scaled(_ size: CGFloat) -> CGFloat {
-        guard factor > 1 else { return size }
+        // iPad and extensions: the web's sizes, snapped to its scale.
+        guard factor > 1 else {
+            switch size {
+            case 26...: return size      // display
+            case 22..<26: return 24      // page titles
+            case 18..<22: return 20      // headings
+            case 15..<18: return 15      // card titles
+            case 14..<15: return 14      // body
+            case 12.5..<14: return 13    // secondary
+            case 11.5..<12.5: return 12  // labels, meta
+            default: return 11           // captions, badges
+            }
+        }
         switch size {
         case 26...: return size          // display
         case 22..<26: return 28          // page titles
@@ -198,7 +221,8 @@ enum Geist {
 
     #if os(iOS)
     static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: UIFont.TextStyle = .body) -> UIFont {
-        let base = UIFont(name: name(weight), size: TypeScale.scaled(size)) ?? .systemFont(ofSize: TypeScale.scaled(size))
+        let sized = TypeScale.scaled(size)
+        let base = UIFont(name: name(TypeScale.weight(weight, at: sized)), size: sized) ?? .systemFont(ofSize: sized)
         return UIFontMetrics(forTextStyle: style).scaledFont(for: base)
     }
     #endif

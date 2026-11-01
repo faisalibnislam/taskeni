@@ -17,7 +17,7 @@ struct ToneChip: View {
     let color: Color
     var body: some View {
         Text(text)
-            .font(.geist(.caption).weight(.semibold))
+            .font(TK.Font.label)
             .foregroundStyle(color)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
@@ -58,7 +58,7 @@ struct BoardsGlanceCard: View {
             }
             if rows.isEmpty {
                 Text("No boards yet. Create one and its tasks show up here.")
-                    .font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
+                    .font(TK.Font.body).foregroundStyle(Theme.ink2)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array((showAll ? rows : Array(rows.prefix(12))).enumerated()), id: \.element.id) { i, row in
@@ -68,7 +68,7 @@ struct BoardsGlanceCard: View {
                 }
                 if rows.count > 12 {
                     Button(showAll ? "Show fewer" : "View all \(rows.count) boards") { withAnimation(.snappy) { showAll.toggle() } }
-                        .font(.geist(.subheadline).weight(.medium))
+                        .font(TK.Font.bodyMedium)
                         .foregroundStyle(Theme.ink)
                 }
                 SparkLegend()
@@ -99,16 +99,16 @@ private struct BoardGlanceRow: View {
                     BoardTile(id: row.board.id, icon: row.board.icon, colorHex: row.board.color, size: 30)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
-                            Text(row.board.name).font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            Text(row.board.name).font(TK.Font.bodyMedium).foregroundStyle(Theme.ink).lineLimit(1)
                             ToneChip(text: row.open == 0 && row.total > 0 ? "All done" : row.health.label, color: row.health.color)
                         }
-                        Text(row.why.joined(separator: " · ")).font(.geist(.caption)).foregroundStyle(Theme.ink2).lineLimit(2)
+                        Text(row.why.joined(separator: " · ")).font(TK.Font.meta).foregroundStyle(Theme.ink2).lineLimit(2)
                         HStack(spacing: 8) {
                             if row.doneWeek > 0 { Text("\(row.doneWeek) done this week").foregroundStyle(Theme.success) }
                             if row.missedWeek > 0 { Text("\(row.missedWeek) missed").foregroundStyle(Theme.danger) }
                             Text("\(row.total) · \(row.pct)% done").foregroundStyle(Theme.ink3)
                         }
-                        .font(.geist(.caption).weight(.medium))
+                        .font(TK.Font.label)
                     }
                 }
                 Spacer(minLength: 0)
@@ -157,7 +157,7 @@ private struct SparkLegend: View {
             item("Open", Theme.info)
             item("Overdue", Theme.danger)
         }
-        .font(.geist(.caption))
+        .font(TK.Font.meta)
         .foregroundStyle(Theme.ink2)
         .accessibilityHidden(true)
     }
@@ -192,10 +192,10 @@ struct TeamOverviewCard: View {
 
     private func tile(_ title: String, value: Int, caption: String, rows: [(String, [AData.Task], Color)], total: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.geist(.subheadline).weight(.semibold)).foregroundStyle(Theme.ink)
+            Text(title).font(TK.Font.bodyMedium).foregroundStyle(Theme.ink)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("\(value)").font(.geist(.title).weight(.light)).foregroundStyle(Theme.ink).monospacedDigit()
-                Text(caption).font(.geist(.footnote)).foregroundStyle(Theme.ink2)
+                Text("\(value)").font(TK.Font.displaySm).foregroundStyle(Theme.ink).monospacedDigit()
+                Text(caption).font(TK.Font.secondary).foregroundStyle(Theme.ink2)
             }
             .accessibilityElement(children: .combine)
             StackedBar(parts: rows.map { ($0.1.count, $0.2) })

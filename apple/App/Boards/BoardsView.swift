@@ -79,8 +79,7 @@ struct BoardsView: View {
             // New board beside the title; Active / Archived on its own row (full width on iPhone).
             HStack(spacing: 8) {
                 Text("All boards")
-                    .font(hSize == .regular ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
-                    .tracking(hSize == .regular ? -1.1 : -0.6)
+                    .tkPageTitle()
                     .foregroundStyle(TK.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
@@ -120,7 +119,7 @@ struct BoardsView: View {
                     .accessibilityLabel("More for \(b.name)")
                 }
                 Text(b.name)
-                    .font(TK.Font.of(14, .medium, .subheadline))
+                    .font(TK.Font.bodyMedium)
                     .foregroundStyle(TK.ink)
                     .lineLimit(1)
                     .padding(.top, 12)

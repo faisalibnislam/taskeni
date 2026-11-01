@@ -120,8 +120,7 @@ struct SettingsView: View {
             if isSheet {
                 HStack(alignment: .center) {
                     Text("Settings")
-                        .font(TK.Font.titleLg)
-                        .tracking(-0.6)
+                        .tkPageTitle()
                         .foregroundStyle(TK.ink)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
@@ -252,41 +251,11 @@ struct WebSettingsTabs: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Your profile, workspaces, notifications, data, and connected apps.")
-                .font(.geist(size: 13, relativeTo: .footnote))
+                .font(TK.Font.secondary)
                 .foregroundStyle(Theme.ink2)
                 .padding(.horizontal, 32)
-            ScrollView(.horizontal) {
-                HStack(spacing: 2) {
-                    ForEach(tabs, id: \.id) { t in
-                        let on = t.id == tab
-                        Button { tab = t.id } label: {
-                            HStack(spacing: 6) {
-                                Text(t.title)
-                                if t.badge > 0 {
-                                    Text("\(t.badge)").font(.geist(size: 11, weight: .medium, relativeTo: .caption2))
-                                        .padding(.horizontal, 5).frame(minHeight: 18)
-                                        .background(Theme.muted, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                                }
-                            }
-                            .font(.geist(size: 14, weight: on ? .medium : .regular, relativeTo: .subheadline))
-                            .foregroundStyle(on ? Theme.ink : Theme.ink2)
-                            .padding(.horizontal, 10)
-                            .frame(height: 40)
-                            .overlay(alignment: .bottom) {
-                                Rectangle().fill(on ? Theme.ink : .clear).frame(height: 2)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-                    }
-                }
-                .padding(.horizontal, 22)
-            }
-            .scrollIndicators(.hidden)
-            .overlay(alignment: .bottom) { Rectangle().fill(Web.borderSubtle).frame(height: 1).padding(.horizontal, 32) }
-            .padding(.top, 10)
-            .tkEdgeFade()
+            TKTabs(items: tabs.map { .init(value: $0.id, label: $0.title, count: $0.badge) }, selection: $tab, inset: 22)
+                .padding(.top, 10)
             page
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .padding(.top, 8)

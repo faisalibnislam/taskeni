@@ -25,7 +25,7 @@ struct DueTimePanel: View {
                     if shortcuts { quickPicks }
                     HStack(spacing: 2) {
                         Text("\(Self.months[month.m - 1]) \(String(month.y))")
-                            .font(TK.Font.of(14, .medium, .subheadline)).foregroundStyle(TK.ink)
+                            .font(TK.Font.bodyMedium).foregroundStyle(TK.ink)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         TKIconButton(icon: "chevron-left", label: "Previous month", variant: .subtle, size: .sm) { step(-1) }
                         TKIconButton(icon: "chevron-right", label: "Next month", variant: .subtle, size: .sm) { step(1) }
@@ -69,7 +69,7 @@ struct DueTimePanel: View {
                 let on = value == q.1
                 Button { pick(q.1) } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(q.0).font(TK.Font.of(12, .medium, .caption)).foregroundStyle(TK.ink).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(q.0).font(TK.Font.label).foregroundStyle(TK.ink).lineLimit(1).minimumScaleFactor(0.8)
                         // The weekday too where there's room (iPad); the date alone on a phone.
                         ViewThatFits(in: .horizontal) {
                             Text("\(Self.dow[Self.weekday(q.1)]) \(Self.short(q.1))")
@@ -101,7 +101,7 @@ struct DueTimePanel: View {
                 let isToday = today == c.iso
                 Button { pick(c.iso) } label: {
                     Text("\(c.d)")
-                        .font(TK.Font.of(14, on || isToday ? .semibold : .regular, .subheadline).monospacedDigit())
+                        .font((on || isToday ? TK.Font.bodyMedium : TK.Font.body).monospacedDigit())
                         .foregroundStyle(on ? TK.surface : c.outside ? TK.ink3 : TK.ink)
                         .opacity(c.outside && !on ? 0.7 : 1)
                         .frame(maxWidth: .infinity, minHeight: 36)
@@ -147,7 +147,7 @@ struct DueTimePanel: View {
             onTime?(t)
         } label: {
             Text(label)
-                .font(t == nil ? TK.Font.bodySm : TK.Font.of(14, on ? .medium : .regular, .subheadline).monospacedDigit())
+                .font(t == nil ? TK.Font.bodySm : (on ? TK.Font.bodyMedium : TK.Font.body).monospacedDigit())
                 .foregroundStyle(on && t != nil ? TK.surface : t == nil ? TK.ink2 : TK.ink)
                 .lineLimit(1)
                 .padding(.horizontal, 8)

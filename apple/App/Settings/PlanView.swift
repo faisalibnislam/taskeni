@@ -11,14 +11,14 @@ struct PlanView: View {
                 Section {
                     HStack(spacing: 14) {
                         TKIcon(TKIconLibrary.lucide(icon(b["plan"].string), fallback: "sparkles"), size: 16)
-                            .font(.geist(.title2).weight(.semibold))
+                            .font(TK.Font.number)
                             .foregroundStyle(Theme.inkFixed)
                             .frame(width: 52, height: 52)
                             .background(Tone.of(tone(b["plan"].string)).solid, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(b["planName"].string ?? "Free").font(.geist(.title3).weight(.semibold)).foregroundStyle(Theme.ink)
-                            Text(account.workspace?.name ?? "").font(.geist(.subheadline)).foregroundStyle(Theme.ink3)
+                            Text(b["planName"].string ?? "Free").font(TK.Font.heading).foregroundStyle(Theme.ink)
+                            Text(account.workspace?.name ?? "").font(TK.Font.body).foregroundStyle(Theme.ink3)
                         }
                     }
                     .padding(.vertical, 6)
@@ -44,7 +44,7 @@ struct PlanView: View {
                         }
                         if ai["exhausted"].bool == true {
                             Text("Out of credits until next month.")
-                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                                .font(TK.Font.secondary).foregroundStyle(Theme.ink3)
                         }
                     } header: {
                         Text("Keni AI")

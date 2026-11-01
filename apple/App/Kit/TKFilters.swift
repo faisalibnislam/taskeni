@@ -9,8 +9,10 @@ struct TKTabs<Value: Hashable>: View {
     }
     let items: [Item]
     @Binding var selection: Value
+    /// Leading and trailing room inside the scrolling row (pages with wider margins than 16).
+    var inset: CGFloat = 0
     @Namespace private var line
-    /// As in TKSegmented: only the underline animates; the page below swaps at once.
+    /// As in TKSegmented (same motion): only the underline animates; the page below swaps at once.
     @State private var lineAt: Value?
 
     var body: some View {
@@ -22,16 +24,16 @@ struct TKTabs<Value: Hashable>: View {
                     let on = it.value == shown
                     Button {
                         guard it.value != selection else { return }
-                        tkWithAnimation(TK.Motion.fast) { lineAt = it.value }
+                        tkWithAnimation(TK.Motion.normal) { lineAt = it.value }
                         var t = Transaction()
                         t.disablesAnimations = true
                         withTransaction(t) { selection = it.value }
                     } label: {
                         HStack(spacing: 6) {
-                            Text(it.label).font(TK.Font.of(14, .medium, .subheadline)).lineLimit(1)
+                            Text(it.label).font(TK.Font.bodyMedium).lineLimit(1)
                             if let n = it.count, n > 0 {
                                 Text("\(n)")
-                                    .font(TK.Font.of(10.5, .medium, .caption2).monospacedDigit())
+                                    .font(TK.Font.caption.monospacedDigit())
                                     .foregroundStyle(on ? TK.ink : TK.ink3)
                                     .padding(.horizontal, 5)
                                     .frame(minWidth: 18, minHeight: 16)
@@ -55,12 +57,13 @@ struct TKTabs<Value: Hashable>: View {
                     .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
                 }
             }
+            .padding(.horizontal, inset)
         }
         .scrollIndicators(.hidden)
         .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1).allowsHitTesting(false) }
         .tkEdgeFade()
         .onChange(of: selection) { _, v in
-            if lineAt != v { tkWithAnimation(TK.Motion.fast) { lineAt = v } }
+            if lineAt != v { tkWithAnimation(TK.Motion.normal) { lineAt = v } }
         }
     }
 }
@@ -84,7 +87,7 @@ struct TKChip: View {
                 Text(label).lineLimit(1)
                 if let count { Text("\(count)").monospacedDigit().opacity(0.75) }
             }
-            .font(phone ? TK.Font.of(14, .medium, .subheadline) : TK.Font.labelSm)
+            .font(phone ? TK.Font.bodyMedium : TK.Font.labelSm)
             .foregroundStyle(on ? TK.onAccent : TK.ink)
             .padding(.horizontal, phone ? 14 : 10)
             // 44pt on iPhone, the same as the buttons, fields and segmented controls around it.

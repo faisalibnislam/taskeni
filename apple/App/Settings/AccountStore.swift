@@ -382,6 +382,9 @@ final class AccountStore {
         try app.switchLink(token: token, workspaceId: id, workspaceName: r["workspaceName"].string ?? name ?? "", userName: me?.name)
         reset()
         await load()
+        // Revoking the old link removed this phone's push registration with it: register again,
+        // or notifications stop until the next launch.
+        await PushRegistrar.shared.registerIfPossible()
     }
 
     func leaveWorkspace() async throws {

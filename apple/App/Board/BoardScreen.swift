@@ -96,8 +96,7 @@ struct BoardScreen: View {
             HStack(alignment: .center, spacing: 10) {
                 BoardTile(id: boardId, icon: store.detail?.icon ?? glance?.icon, colorHex: store.detail?.colorHex ?? glance?.colorHex, size: compact ? 32 : 36)
                 Text(name)
-                    .font(compact ? TK.Font.titleLg : TK.Font.of(30, .light, .title))
-                    .tracking(compact ? -0.6 : -1.1)
+                    .tkPageTitle()
                     .foregroundStyle(TK.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -279,7 +278,7 @@ struct BoardScreen: View {
             remove()
         } label: {
             HStack(spacing: 5) {
-                Text(text).font(TK.Font.of(12, .medium, .caption))
+                Text(text).font(TK.Font.label)
                 TKIcon("x", size: 11).opacity(0.7)
             }
             .foregroundStyle(t.fg)

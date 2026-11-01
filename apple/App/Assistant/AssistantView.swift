@@ -52,7 +52,7 @@ struct AssistantView: View {
                 HStack(spacing: 8) {
                     KeniMark(size: 26)
                     Text(store.current?.title ?? "Keni AI")
-                        .font(TK.Font.of(15, .medium, .headline))
+                        .font(TK.Font.headline)
                         .foregroundStyle(TK.ink)
                         .lineLimit(1)
                     TKIcon("chevron-down", size: 14).foregroundStyle(TK.ink3)
@@ -76,8 +76,8 @@ struct AssistantView: View {
             }
         }
         .padding(.horizontal, TK.pagePad)
-        .padding(.top, 6)
-        .padding(.bottom, 4)
+        .padding(.top, 10)
+        .padding(.bottom, 12)
         .background(TK.page)
         .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
     }
@@ -290,7 +290,7 @@ struct AssistantView: View {
                 .fixedSize(horizontal: false, vertical: true)
             if status.canManage {
                 Button { Task { await store.turnOn() } } label: {
-                    KeniLabel(title: "Turn on Keni AI", size: 20).font(TK.Font.bodySm.weight(.semibold))
+                    KeniLabel(title: "Turn on Keni AI", size: 20).font(TK.Font.bodySm.weight(.medium))
                 }
                 .buttonStyle(SettingsActionStyle(primary: true))
             }
@@ -399,7 +399,7 @@ private struct AnswerView: View {
                         let tag = KeniText.stateTag(c.state)
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(tag.label)
-                                .font(TK.Font.meta.weight(.semibold))
+                                .font(TK.Font.meta.weight(.medium))
                                 .foregroundStyle(Tone.of(tag.tone).fg)
                                 .padding(.horizontal, 7)
                                 .frame(height: 20)
@@ -438,7 +438,7 @@ private struct AnswerView: View {
             }
             if !m.dropped.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Left out").font(TK.Font.meta.weight(.semibold)).foregroundStyle(TK.ink2)
+                    Text("Left out").font(TK.Font.meta.weight(.medium)).foregroundStyle(TK.ink2)
                     ForEach(m.dropped, id: \.self) { d in
                         Text("• " + d).font(TK.Font.meta).foregroundStyle(TK.ink3)
                     }
@@ -456,7 +456,7 @@ private struct AnswerView: View {
         let notUndoable = chosen.filter { !m.changes[$0].coversUndo }.count
         let applying = store.applying == m.id
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Proposed changes").font(TK.Font.meta.weight(.semibold)).foregroundStyle(TK.ink2)
+            Text("Proposed changes").font(TK.Font.meta.weight(.medium)).foregroundStyle(TK.ink2)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(proposed.enumerated()), id: \.element) { n, i in
                     let c = m.changes[i]

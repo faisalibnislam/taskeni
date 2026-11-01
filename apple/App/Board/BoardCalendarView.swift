@@ -54,7 +54,7 @@ struct BoardCalendarView: View {
     private var monthHeader: some View {
         HStack(spacing: 8) {
             Text(month.formatted(.dateTime.month(.wide).year().locale(Locale.current)))
-                .font(TK.Font.of(17, .medium, .headline))
+                .font(TK.Font.headline)
                 .foregroundStyle(TK.ink)
                 .contentTransition(.numericText())
                 .lineLimit(1)
@@ -91,7 +91,7 @@ struct BoardCalendarView: View {
             Rectangle().fill(TK.borderSubtle).frame(height: 1)
             HStack(spacing: 0) {
                 ForEach(Array(symbols.enumerated()), id: \.offset) { _, s in
-                    Text(s.uppercased()).font(TK.Font.of(11, .medium, .caption2)).tracking(0.4)
+                    Text(s).font(TK.Font.caption)
                         .foregroundStyle(TK.ink3).frame(maxWidth: .infinity)
                 }
             }
@@ -120,7 +120,7 @@ struct BoardCalendarView: View {
             VStack(spacing: 3) {
                 // Selected: a filled ink circle. Today: a terracotta ring (the number stays ink, for contrast).
                 Text(String(Int(day.suffix(2)) ?? 0))
-                    .font(TK.Font.of(15, isToday || isSelected ? .semibold : .regular, .subheadline).monospacedDigit())
+                    .font((isToday || isSelected ? TK.Font.headline : TK.Font.body).monospacedDigit())
                     .foregroundStyle(isSelected ? TK.onAccent : isToday ? TK.ink : past ? TK.ink3 : TK.ink)
                     .frame(width: 36, height: 36)
                     .background {

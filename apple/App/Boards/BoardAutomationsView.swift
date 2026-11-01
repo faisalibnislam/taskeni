@@ -281,7 +281,7 @@ struct BoardAutomationsView: View {
                             .foregroundStyle(TK.ink3)
                     }
                 }
-                .font(.geist(.caption))
+                .font(TK.Font.meta)
             }
             Spacer(minLength: 8)
             Toggle(r.enabled ? "On" : "Off", isOn: Binding(get: { r.enabled }, set: { on in setEnabled(r, on) }))

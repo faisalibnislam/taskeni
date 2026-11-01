@@ -107,7 +107,7 @@ struct EmailSignInSheet: View {
             Section {
                 Button(action: submit) {
                     HStack {
-                        Text(submitTitle).fontWeight(.semibold)
+                        Text(submitTitle).fontWeight(.medium)
                         Spacer()
                         if flow.busy { TKSpinner().foregroundStyle(TK.ink3) }
                     }
@@ -125,7 +125,7 @@ struct EmailSignInSheet: View {
                     Button("Back to sign in") { switchTo(.signIn) }
                 }
             }
-            .font(.geist(.subheadline))
+            .font(TK.Font.body)
         }
         .settingsPage(title)
         .toolbar {
@@ -183,7 +183,7 @@ struct SignInNextStep: View {
                             .textContentType(.oneTimeCode)
                             .noAutocapitalization()
                             .autocorrectionDisabled()
-                            .font(.geist(.title3).monospacedDigit())
+                            .font(TK.Font.heading.monospacedDigit())
                             .focused($focused)
                             .onSubmit(verify)
                             .onChange(of: code) { _, c in if c.filter(\.isNumber).count == 6 && c.count == 6 { verify() } }
@@ -195,7 +195,7 @@ struct SignInNextStep: View {
                     if let error = flow.error { Section { Text(error).foregroundStyle(Theme.danger) } }
                     Section {
                         Button(action: verify) {
-                            HStack { Text("Continue").fontWeight(.semibold); Spacer(); if flow.busy { TKSpinner().foregroundStyle(TK.ink3) } }
+                            HStack { Text("Continue").fontWeight(.medium); Spacer(); if flow.busy { TKSpinner().foregroundStyle(TK.ink3) } }
                         }
                         .disabled(code.count < 6 || flow.busy)
                     }
@@ -211,7 +211,7 @@ struct SignInNextStep: View {
                                     WorkspaceTile(name: ws.name, size: 32)
                                     Text(ws.name).foregroundStyle(Theme.ink)
                                     Spacer()
-                                    if ws.id == current { Text("Last used").font(.geist(.footnote)).foregroundStyle(Theme.ink3) }
+                                    if ws.id == current { Text("Last used").font(TK.Font.secondary).foregroundStyle(Theme.ink3) }
                                 }
                                 .contentShape(Rectangle())
                             }
@@ -242,7 +242,7 @@ struct SignInNextStep: View {
                     if let error = flow.error { Section { Text(error).foregroundStyle(Theme.danger) } }
                     Section {
                         Button(action: create) {
-                            HStack { Text("Create workspace").fontWeight(.semibold); Spacer(); if flow.busy { TKSpinner().foregroundStyle(TK.ink3) } }
+                            HStack { Text("Create workspace").fontWeight(.medium); Spacer(); if flow.busy { TKSpinner().foregroundStyle(TK.ink3) } }
                         }
                         .disabled(workspaceName.trimmingCharacters(in: .whitespaces).isEmpty || flow.busy)
                     }

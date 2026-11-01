@@ -208,7 +208,7 @@ private struct TwoStepSetupSheet: View {
                 }
                 LabeledContent("Setup key") {
                     Text(Self.grouped(secret))
-                        .font(.geist(.footnote).monospaced())
+                        .font(TK.Font.secondary.monospaced())
                         .textSelection(.enabled)
                         .multilineTextAlignment(.trailing)
                 }
@@ -226,7 +226,7 @@ private struct TwoStepSetupSheet: View {
                 TextField("6-digit code", text: $code)
                     .keyboard(.number)
                     .textContentType(.oneTimeCode)
-                    .font(.geist(.title3).monospacedDigit())
+                    .font(TK.Font.heading.monospacedDigit())
                     .onChange(of: code) { _, c in
                         // Six digits is a whole code: check it straight away.
                         if c.filter(\.isNumber).count == 6 && !working { confirm() }
@@ -280,7 +280,7 @@ struct BackupCodesView: View {
         let content = Form {
             Section {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    ForEach(codes, id: \.self) { Text($0).font(.geist(.body).monospaced()).foregroundStyle(Theme.ink) }
+                    ForEach(codes, id: \.self) { Text($0).font(TK.Font.body.monospaced()).foregroundStyle(Theme.ink) }
                 }
                 .padding(.vertical, 8)
                 .textSelection(.enabled)

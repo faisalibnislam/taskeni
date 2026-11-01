@@ -12,7 +12,7 @@ struct IntegrationCopyRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(label).font(.geist(.footnote).weight(.semibold)).foregroundStyle(Theme.ink2)
+                Text(label).font(TK.Font.secondaryMedium).foregroundStyle(Theme.ink2)
                 Spacer()
                 Button {
                     Clipboard.copy(value)
@@ -24,13 +24,13 @@ struct IntegrationCopyRow: View {
                     }
                 } label: {
                     TKLabel(copied ? "Copied" : "Copy", icon: copied ? "check" : "copy")
-                        .font(.geist(.footnote).weight(.semibold))
+                        .font(TK.Font.secondaryMedium)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(copied ? "Copied" : "Copy \(label)")
             }
             Text(value)
-                .font(monospaced ? .footnote.monospaced() : .geist(.footnote))
+                .font(monospaced ? .footnote.monospaced() : TK.Font.secondary)
                 .foregroundStyle(Theme.ink)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -47,8 +47,8 @@ struct IntegrationSteps: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("\(i + 1).").font(.geist(.footnote).weight(.semibold).monospacedDigit()).foregroundStyle(Theme.ink3)
-                    Text(.init(step)).font(.geist(.footnote)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                    Text("\(i + 1).").font(TK.Font.secondaryMedium.monospacedDigit()).foregroundStyle(Theme.ink3)
+                    Text(.init(step)).font(TK.Font.secondary).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -64,7 +64,7 @@ struct IntegrationTag: View {
     var body: some View {
         let t = Tone.of(tone)
         Text(text)
-            .font(.geist(.caption).weight(.semibold))
+            .font(TK.Font.label)
             .foregroundStyle(t.fg)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)

@@ -64,7 +64,7 @@ struct TeamPersonView: View {
             HStack(alignment: .center, spacing: 14) {
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 48)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(p.name).font(TK.Font.titleLg).tracking(-1.1).foregroundStyle(TK.ink).lineLimit(2).accessibilityAddTraits(.isHeader)
+                    Text(p.name).tkPageTitle().foregroundStyle(TK.ink).lineLimit(2).accessibilityAddTraits(.isHeader)
                     if let r { BandTag(band: r.band) }
                 }
             }
@@ -112,7 +112,7 @@ private struct RecordCard: View {
     private func stat(_ label: String, _ value: String, _ sub: String, tone: Color? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(TK.Font.meta).foregroundStyle(TK.ink3)
-            Text(value).font(TK.Font.of(30, .light, .title)).tracking(-1.2).monospacedDigit().foregroundStyle(tone ?? TK.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(TK.Font.displaySm).tracking(-1.2).monospacedDigit().foregroundStyle(tone ?? TK.ink).lineLimit(1).minimumScaleFactor(0.7)
             Text(sub).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(2)
         }
         .padding(.horizontal, 14)

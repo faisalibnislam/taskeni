@@ -77,13 +77,13 @@ struct TeamPersonRow: View {
             HStack(spacing: 10) {
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 28)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(p.name).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                    Text(p.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(1)
                     Text(record.reason).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(2)
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(record.rate.map { "\(Int(($0 * 100).rounded()))%" } ?? "—")
-                        .font(TK.Font.of(22, .light, .title3)).monospacedDigit()
+                        .font(TK.Font.title).monospacedDigit()
                         .tracking(-0.6)
                         .foregroundStyle(record.overdueNow >= 3 ? TK.danger : TK.ink)
                     Text(record.due > 0 ? "\(record.onTime) of \(record.due)" : "on time").font(TK.Font.meta).foregroundStyle(TK.ink3)
@@ -130,7 +130,7 @@ struct TeamTaskLine<Trailing: View>: View {
         HStack(spacing: 8) {
             Button { router.openTask(task.key) } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(task.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
+                    Text(task.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
                     HStack(spacing: 6) {
                         Text(detail ?? [task.key, store.boardName(task.boardId), task.list].filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(TK.Font.meta).foregroundStyle(detailTone).lineLimit(1)
@@ -191,7 +191,7 @@ struct TaskSetList: View {
                     } label: {
                         HStack(spacing: 8) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
+                                Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
                                 Text([t.key, TeamStore.shared.boardName(t.boardId), t.list].filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
                             }
@@ -229,7 +229,7 @@ struct PeopleStack: View {
                     .overlay(Circle().strokeBorder(TK.surface, lineWidth: 1.5))
             }
             if ids.count > max {
-                Text("+\(ids.count - max)").font(TK.Font.of(9, .medium, .caption2)).foregroundStyle(TK.ink2)
+                Text("+\(ids.count - max)").font(TK.Font.caption).foregroundStyle(TK.ink2)
                     .frame(width: size, height: size).background(TK.muted, in: Circle())
             }
         }

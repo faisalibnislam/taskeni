@@ -138,8 +138,7 @@ struct ReportsView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .center) {
                         Text("Reports")
-                            .font(hSize == .regular ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
-                            .tracking(hSize == .regular ? -1.1 : -0.6)
+                            .tkPageTitle()
                             .foregroundStyle(TK.ink)
                             .accessibilityAddTraits(.isHeader)
                         Spacer()
@@ -156,11 +155,11 @@ struct ReportsView: View {
                             .frame(width: 48, height: 48)
                             .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
                         Text("Reports are part of Pro and Business")
-                            .font(.geist(size: 20, weight: .light, relativeTo: .title3))
+                            .font(TK.Font.heading)
                             .foregroundStyle(Theme.ink)
                             .multilineTextAlignment(.center)
                         Text("Cycle time, throughput, and the overdue trend for any board or the whole workspace. This workspace is on \(planName). For a quick weekly snapshot on any plan, use This week on Home.")
-                            .font(.geist(size: 13, relativeTo: .footnote))
+                            .font(TK.Font.secondary)
                             .foregroundStyle(Theme.ink2)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 440)
@@ -255,11 +254,11 @@ struct ReportsView: View {
             overdueCard
             if store.truncated {
                 TKLabel("This workspace has more tasks than one report reads, so the oldest ones may be missing. Filter by board for exact numbers.", icon: "info.circle")
-                    .font(.geist(.footnote)).foregroundStyle(Theme.warning)
+                    .font(TK.Font.secondary).foregroundStyle(Theme.warning)
             }
             if let last = store.rows.last {
                 Text("Weeks end on \(AClock.short(last.end)) in the workspace's time zone. Private boards you aren't on are never counted.")
-                    .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                    .font(TK.Font.secondary).foregroundStyle(Theme.ink3)
             }
         }
     }
@@ -276,7 +275,7 @@ struct ReportsView: View {
                 BigNumber(value: Self.days(latest?.p85), caption: "85th percentile")
             }
             if store.rows.allSatisfy({ $0.completed == 0 }) {
-                Text("No tasks were completed in this period.").font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
+                Text("No tasks were completed in this period.").font(TK.Font.body).foregroundStyle(Theme.ink2)
             } else {
                 Charts.Chart {
                     ForEach(store.rows) { w in
@@ -333,7 +332,7 @@ struct ReportsView: View {
                 BigNumber(value: "\(store.rows.first?.overdue ?? 0)", caption: "At the start of the period")
             }
             if store.rows.allSatisfy({ $0.overdue == 0 }) {
-                Text("Nothing was overdue at the end of any week.").font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
+                Text("Nothing was overdue at the end of any week.").font(TK.Font.body).foregroundStyle(Theme.ink2)
             } else {
                 Charts.Chart {
                     ForEach(store.rows) { w in
@@ -381,11 +380,11 @@ private struct ReportAxes: ViewModifier {
             .chartXAxis {
                 AxisMarks { v in
                     if count <= 4 || v.index % max(1, count / 6) == 0 {
-                        AxisValueLabel().font(.geist(.caption2))
+                        AxisValueLabel().font(TK.Font.captionRegular)
                     }
                 }
             }
-            .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel().font(.geist(.caption2)) } }
+            .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine(); AxisValueLabel().font(TK.Font.captionRegular) } }
     }
 }
 

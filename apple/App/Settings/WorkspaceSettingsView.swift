@@ -33,23 +33,23 @@ struct WorkspaceSettingsView: View {
             if let ws {
                 Section {
                     HStack(spacing: 14) {
-                        WorkspaceTile(name: ws.name, avatar: ws.avatar, size: 56)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(ws.name).font(.geist(.headline)).foregroundStyle(Theme.ink)
+                        WorkspaceTile(name: ws.name, avatar: ws.avatar, size: 48)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(ws.name).font(TK.Font.headline).foregroundStyle(Theme.ink)
                             if !readOnly {
-                                HStack(spacing: 8) {
-                                    PhotosPicker(selection: $photo, matching: .images) { Text(ws.avatar == nil ? "Add picture" : "Change") }
-                                        .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
+                                HStack(spacing: 14) {
+                                    PhotosPicker(selection: $photo, matching: .images) { Text(ws.avatar == nil ? "Add picture" : "Change picture") }
                                     if ws.avatar != nil {
-                                        Button("Remove", role: .destructive) { run { try await account.setAvatar(nil, workspace: true) } }
-                                            .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
+                                        Button("Remove") { run { try await account.setAvatar(nil, workspace: true) } }
                                     }
                                 }
-                                .font(.geist(.footnote).weight(.medium))
+                                .buttonStyle(.plain)
+                                .font(TK.Font.secondary)
+                                .foregroundStyle(TK.ink2)
                             }
                         }
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 8)
                 } footer: {
                     if readOnly {
                         Text("Owners and admins manage the workspace.")
@@ -65,37 +65,35 @@ struct WorkspaceSettingsView: View {
                         Text("Only people I add").tag("private")
                     }
                     .disabled(readOnly)
+                } header: {
+                    Text("General")
                 } footer: {
-                    Text("Due dates and reminders are read in the workspace's time zone.")
+                    Text("Due dates and reminders use the workspace's time zone.")
                 }
                 Section {
-                    LabeledContent("Members", value: "\(ws.memberIds?.count ?? 0)")
-                    LabeledContent("Pending invitations", value: "\(account.invitations.filter { $0.status == "pending" }.count)")
-                    LabeledContent("Boards", value: "\(account.boardCount)")
-                    LabeledContent("Private boards", value: "\(account.privateBoardCount)")
-                    NavigationLink("Members and invitations") { MembersView() }
+                    SettingsStats(items: [(ws.memberIds?.count ?? 0, "Members"),
+                                          (account.invitations.filter { $0.status == "pending" }.count, "Invited"),
+                                          (account.boardCount, "Boards"),
+                                          (account.privateBoardCount, "Private")])
+                    NavigationLink { MembersView() } label: { SettingsNavRow(title: "Members and invitations") }
+                        .buttonStyle(.plain)
                 } header: {
                     Text("Team")
                 }
                 if let ai = account.ai, ai["configured"].bool == true {
                     Section {
-                        Toggle("Keni AI", isOn: Binding(get: { ai["enabled"].bool ?? false }, set: { on in run { try await account.setAI(on) } }))
+                        Toggle("Keni AI for everyone", isOn: Binding(get: { ai["enabled"].bool ?? false }, set: { on in run { try await account.setAI(on) } }))
                             .tint(Theme.success)
                             .disabled(!account.canManage)
+                    } header: {
+                        Text("Keni AI")
                     } footer: {
-                        Text("Catch-ups, task breakdowns, smart search and the Keni assistant, for everyone in this workspace.")
+                        Text("Catch-ups, task breakdowns, smart search and the assistant.")
                     }
                 }
                 if account.isOwner {
                     Section {
-                        Button { pickingOwner = true } label: {
-                            HStack {
-                                Text("Transfer ownership…").foregroundStyle(TK.ink)
-                                Spacer()
-                                TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3)
-                            }
-                            .contentShape(Rectangle())
-                        }
+                        Button { pickingOwner = true } label: { SettingsNavRow(title: "Transfer ownership") }
                         .buttonStyle(.plain)
                         .disabled(account.members.count < 2)
                         .tkSheet(isPresented: $pickingOwner, title: "New owner") {
@@ -112,24 +110,23 @@ struct WorkspaceSettingsView: View {
                     } footer: {
                         Text("You stay on as an admin.")
                     }
-                } else {
-                    Section {
-                        Button("Leave workspace", role: .destructive) { confirmLeave = true }
-                    } footer: {
-                        Text("You lose access to its boards.")
-                    }
                 }
                 Section {
-                    Button("New workspace…") { creating = true }
+                    Button { creating = true } label: { SettingsNavRow(title: "New workspace") }
+                        .buttonStyle(.plain)
                 } footer: {
                     Text("You become its owner.")
                 }
-                if account.isOwner {
-                    Section {
-                        Button("Delete workspace…", role: .destructive) { deleteName = ""; confirmDelete = true }
-                    } footer: {
-                        Text("Deleted for everyone, for good.")
+                Section {
+                    if account.isOwner {
+                        Button("Delete workspace", role: .destructive) { deleteName = ""; confirmDelete = true }
+                            .foregroundStyle(TK.danger)
+                    } else {
+                        Button("Leave workspace", role: .destructive) { confirmLeave = true }
+                            .foregroundStyle(TK.danger)
                     }
+                } footer: {
+                    Text(account.isOwner ? "Deleted for everyone, for good." : "You lose access to its boards.")
                 }
             } else {
                 Section { TKSpinner().foregroundStyle(TK.ink3).frame(maxWidth: .infinity) }
@@ -138,7 +135,7 @@ struct WorkspaceSettingsView: View {
         .settingsPage("Workspace")
         .settingsActions {
             if !readOnly {
-                SettingsAction(.confirmationAction) {
+                SettingsAction(.confirmationAction, hidesUntilEnabled: true) {
                     if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
                         Button("Save") {
                             run {
@@ -186,7 +183,11 @@ struct WorkspaceSettingsView: View {
         }
         .tkPageCover(isPresented: $creating) { NewWorkspaceSheet() }
         .errorAlert($error)
-        .task { await account.loadWorkspace() }
+        .task {
+            // Opened before the account list has this workspace (a switch, a fresh launch): load it.
+            if account.workspace == nil { await account.load() }
+            await account.loadWorkspace()
+        }
     }
 
     private func fill() {
@@ -262,9 +263,9 @@ struct WorkspacesView: View {
                     ForEach(account.myInvitations) { inv in
                         let wsName = account.workspaces.first { $0.id == inv.wsId }?.name ?? "A workspace"
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(wsName).font(.geist(.headline)).foregroundStyle(Theme.ink)
+                            Text(wsName).font(TK.Font.headline).foregroundStyle(Theme.ink)
                             Text("As \(RoleTag.label(inv.role).lowercased())" + (inv.invitedBy.flatMap { account.users[$0]?.name }.map { " · from \($0)" } ?? ""))
-                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                                .font(TK.Font.secondary).foregroundStyle(Theme.ink3)
                             HStack {
                                 Button("Join") { run(inv.id) { try await account.accept(inv) } }
                                     .buttonStyle(SettingsActionStyle(primary: true))
@@ -274,7 +275,7 @@ struct WorkspacesView: View {
                                     .buttonStyle(WebButtonStyle(kind: .outline, height: 32))
                                 if working == inv.id { TKSpinner().foregroundStyle(TK.ink3) }
                             }
-                            .font(.geist(.subheadline).weight(.medium))
+                            .font(TK.Font.bodyMedium)
                         }
                         .padding(.vertical, 4)
                     }
@@ -294,7 +295,7 @@ struct WorkspacesView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(ws.name).foregroundStyle(Theme.ink)
                                 Text("\(ws.memberIds?.count ?? 0) \((ws.memberIds?.count ?? 0) == 1 ? "person" : "people")")
-                                    .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                                    .font(TK.Font.secondary).foregroundStyle(Theme.ink3)
                             }
                             Spacer()
                             if working == ws.id { TKSpinner().foregroundStyle(TK.ink3) }

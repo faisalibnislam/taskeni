@@ -71,14 +71,12 @@ struct TKEmptyState: View {
     }
 }
 
-/// Uppercase panel titles ("PEOPLE", "STANDUP"): --type-section.
+/// A panel's title ("People", "Standup"): the headline style, sentence case.
 struct TKSectionTitle: View {
     let text: String
     var body: some View {
         Text(text)
-            .font(TK.Font.section)
-            .textCase(.uppercase)
-            .tracking(0.25)
+            .font(TK.Font.headline)
             .foregroundStyle(TK.ink)
             .accessibilityAddTraits(.isHeader)
     }
@@ -252,7 +250,7 @@ struct TKDueBadge: View {
             TKIcon(status == "done" ? "circle-check" : "calendar", size: small ? 12 : 13)
             Text(label).lineLimit(1)
         }
-        .font(TK.Font.of(small ? 11 : 12, .medium, .caption))
+        .font(small ? TK.Font.caption : TK.Font.label)
         .foregroundStyle(fg)
         .padding(.horizontal, status == "later" ? 0 : 7)
         .frame(minHeight: small ? 18 : 22)

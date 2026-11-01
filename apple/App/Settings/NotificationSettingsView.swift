@@ -46,7 +46,7 @@ struct NotificationSettingsView: View {
                     })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(kind.title)
-                            Text(kind.detail).font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                            Text(kind.detail).font(TK.Font.secondary).foregroundStyle(Theme.ink3)
                         }
                     }
                     .tint(Theme.success)

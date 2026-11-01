@@ -120,7 +120,7 @@ private struct HomeTaskRow<Right: View>: View {
         Button { router.openTask(t.key, focus: focus) } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
+                    Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
                     Text(detail).font(TK.Font.meta).foregroundStyle(tone).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -288,7 +288,7 @@ private struct MyTaskSetSheet: View {
             Button { dismiss(); router.openTask(t.key) } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(t.title).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(done ? TK.ink3 : TK.ink).lineLimit(2)
+                        Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(done ? TK.ink3 : TK.ink).lineLimit(2)
                         HStack(spacing: 6) {
                             BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 14)
                             Text([t.board, t.list, t.key].filter { !$0.isEmpty }.joined(separator: " · ")).lineLimit(1)
@@ -411,7 +411,7 @@ private struct DoneLatelyCard: View {
         HomeCard(title: "Done lately", note: "Last 7 days" + (vs.isEmpty ? "" : " · " + vs), info: "“Usual” is your middle week of the 7 before.") {
             HStack(alignment: .bottom, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(n)").font(TK.Font.of(44, .light, .largeTitle).monospacedDigit()).tracking(-1.7).foregroundStyle(TK.ink)
+                    Text("\(n)").font(TK.Font.display.monospacedDigit()).tracking(-1.7).foregroundStyle(TK.ink)
                     Text(n == 1 ? "task this week" : "tasks this week").font(TK.Font.meta).foregroundStyle(TK.ink3)
                 }
                 HStack(alignment: .bottom, spacing: 4) {
@@ -449,7 +449,7 @@ private struct TrackRecordCard: View {
                 let look = Band.look(r.band)
                 HStack(spacing: 14) {
                     Text(r.rate.map { "\(Int(($0 * 100).rounded()))%" } ?? "—")
-                        .font(TK.Font.of(44, .light, .largeTitle).monospacedDigit()).tracking(-1.7)
+                        .font(TK.Font.display.monospacedDigit()).tracking(-1.7)
                         .foregroundStyle(look.ink)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(Band.label(r.band)).font(TK.Font.label).foregroundStyle(TK.ink)
@@ -481,7 +481,7 @@ private struct TrackRecordCard: View {
 
     private func stat(_ n: Int, _ label: String, danger: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text("\(n)").font(TK.Font.of(24, .light, .title2).monospacedDigit()).tracking(-0.7).foregroundStyle(danger && n > 0 ? TK.danger : TK.ink)
+            Text("\(n)").font(TK.Font.title.monospacedDigit()).tracking(-0.7).foregroundStyle(danger && n > 0 ? TK.danger : TK.ink)
             Text(label).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(2).minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -569,7 +569,7 @@ private struct MyBoardsCard: View {
                         HStack(spacing: 10) {
                             BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 24)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(b.name).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
+                                Text(b.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
                                 Text((b.mineOpen > 0 ? "\(b.mineOpen) of yours open" + (b.mineOverdue > 0 ? ", \(b.mineOverdue) overdue" : "") : "Nothing of yours open") + " · \(b.open) open in all")
                                     .font(TK.Font.meta).foregroundStyle(b.mineOverdue > 0 ? TK.danger : TK.ink3).lineLimit(2)
                             }
@@ -641,7 +641,7 @@ struct HomeInboxCard: View {
                 WebSectionTitle(text: "Inbox").lineLimit(1)
                 if unread > 0 {
                     Text("\(unread)")
-                        .font(TK.Font.of(11, .medium, .caption2).monospacedDigit())
+                        .font(TK.Font.caption.monospacedDigit())
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6)
                         .frame(minWidth: 20, minHeight: 18)
@@ -662,7 +662,7 @@ struct HomeInboxCard: View {
                         .foregroundStyle(TK.success)
                         .frame(width: 48, height: 48)
                         .background(TK.successSubtle, in: Circle())
-                    Text("You’re all caught up").font(TK.Font.of(14, .medium, .subheadline)).foregroundStyle(TK.ink)
+                    Text("You’re all caught up").font(TK.Font.bodyMedium).foregroundStyle(TK.ink)
                 }
                 .frame(maxWidth: .infinity, maxHeight: hSize == .compact ? nil : .infinity)
                 .padding(.top, hSize == .compact ? 4 : 28)
@@ -674,7 +674,7 @@ struct HomeInboxCard: View {
                         Button { open(g) } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 if let t = g.task {
-                                    Text(t.title).font(TK.Font.of(13, g.unread ? .semibold : .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
+                                    Text(t.title).font((g.unread ? TK.Font.secondaryMedium : TK.Font.secondaryMedium)).foregroundStyle(TK.ink).lineLimit(2)
                                 }
                                 InboxUpdate(state: state, n: n, task: g.task, compact: true) { open(g) }
                             }

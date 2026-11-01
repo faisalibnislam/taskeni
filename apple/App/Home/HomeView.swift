@@ -10,11 +10,9 @@ struct SectionLabel: View {
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 7, height: 7)
             Text(title)
-                .font(.geist(.footnote).weight(.semibold))
+                .font(TK.Font.label)
                 .foregroundStyle(Theme.ink2)
-                .textCase(.uppercase)
-                .tracking(0.6)
-            if let count { Text("\(count)").font(.geist(.footnote).monospacedDigit()).foregroundStyle(Theme.ink3) }
+            if let count { Text("\(count)").font(TK.Font.secondary.monospacedDigit()).foregroundStyle(Theme.ink3) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
@@ -32,7 +30,7 @@ struct StatCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
                 TKIcon(TKIconLibrary.lucide(icon), size: 16)
-                    .font(.geist(.footnote).weight(.semibold))
+                    .font(TK.Font.secondaryMedium)
                     .foregroundStyle(tone.fg)
                 // Until Home loads, a placeholder block instead of a dash.
                 Text(value.map(String.init) ?? "00")
@@ -42,7 +40,7 @@ struct StatCard: View {
                     .contentTransition(.numericText())
                     .redacted(reason: value == nil ? .placeholder : [])
                 Text(label)
-                    .font(.geist(.caption).weight(.medium))
+                    .font(TK.Font.label)
                     .foregroundStyle(Theme.ink2)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -68,7 +66,7 @@ struct BoardGlanceCard: View {
                 Spacer(minLength: 4)
                 if board.overdue > 0 {
                     Text("\(board.overdue) late")
-                        .font(.geist(.caption2).weight(.semibold))
+                        .font(TK.Font.caption)
                         .foregroundStyle(Theme.danger)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
@@ -79,11 +77,11 @@ struct BoardGlanceCard: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(board.name)
-                    .font(.geist(.subheadline).weight(.semibold))
+                    .font(TK.Font.bodyMedium)
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
                 Text(board.open == 1 ? "1 open task" : "\(board.open) open tasks")
-                    .font(.geist(.caption))
+                    .font(TK.Font.meta)
                     .foregroundStyle(Theme.ink3)
             }
             // How much of the board's recent work is done.

@@ -104,25 +104,55 @@ enum TK {
     static let cardPad: CGFloat = 16
 
     // MARK: type (font shorthands of tokens/typography.css and skin.css; scale with Dynamic Type)
+    /// The app's one type scale. Every text uses one of these named styles; sizes are the iPad/web
+    /// sizes, and on iPhone they snap to the larger phone scale (TypeScale). Two weights for text,
+    /// regular and medium; light only for titles and big numbers. Sentence case everywhere.
     enum Font {
+        /// For the kit's own building blocks only; screens use the named styles below.
         static func of(_ size: CGFloat, _ weight: SwiftUI.Font.Weight = .regular, _ style: SwiftUI.Font.TextStyle = .body) -> SwiftUI.Font {
             .geist(size: size, weight: weight, relativeTo: style)
         }
-        static let titleLg = of(24, .light, .title2)          // page titles on phones (clamp 18–30; 24 reads better on iPhone)
-        static let h1 = of(32, .light, .largeTitle)
-        static let h2 = of(26, .light, .title)
-        static let h3 = of(20, .regular, .title3)
-        static let h4 = of(17, .medium, .headline)
-        static let cardTitle = of(15, .medium, .headline)
+        /// Big numbers (the gauge, metrics).
+        static let display = of(44, .light, .largeTitle)
+        static let displaySm = of(30, .light, .title)
+        /// Page titles.
+        static let title = of(24, .light, .title2)
+        /// Stat figures in cards (counts, scores).
+        static let number = of(24, .medium, .title2)
+        /// Sheet titles, section heroes.
+        static let heading = of(20, .regular, .title3)
+        /// Card titles and row titles that lead.
+        static let headline = of(15, .medium, .headline)
+        /// Running text, task titles, fields.
         static let body = of(14, .regular, .body)
-        static let bodySm = of(13, .regular, .subheadline)
+        static let bodyMedium = of(14, .medium, .body)
+        /// Second lines, descriptions.
+        static let secondary = of(13, .regular, .subheadline)
+        static let secondaryMedium = of(13, .medium, .subheadline)
+        /// Section labels, small buttons, field labels.
         static let label = of(12, .medium, .footnote)
-        static let labelSm = of(11.5, .medium, .caption)
+        /// Metadata: dates, counts, board · due.
         static let meta = of(12, .regular, .caption)
-        static let section = of(12.5, .medium, .footnote)    // uppercase panel titles
-        static let chip = of(10.5, .medium, .caption2)
-        static let metric = of(44, .light, .largeTitle)
-        static let metricSm = of(30, .light, .title)
+        /// Badges, chips, keys.
+        static let caption = of(11, .medium, .caption2)
+        static let captionRegular = of(11, .regular, .caption2)
+
+        /// A letter drawn into a shape (workspace tiles, initials): sized to the shape, not the text scale.
+        static func mark(_ size: CGFloat) -> SwiftUI.Font { .custom(Geist.name(.medium), fixedSize: size) }
+
+        // Older names, kept as aliases of the scale.
+        static let titleLg = title
+        static let h1 = displaySm
+        static let h2 = title
+        static let h3 = heading
+        static let h4 = headline
+        static let cardTitle = headline
+        static let bodySm = secondary
+        static let labelSm = label
+        static let section = label
+        static let chip = caption
+        static let metric = display
+        static let metricSm = displaySm
     }
 
     // MARK: motion (tokens/motion.css): quick, damped, never bouncy
@@ -312,4 +342,19 @@ private struct TKControlHeight: ViewModifier {
         let h = hSize == .compact ? max(regular, 44) : regular
         if fixed { content.frame(height: h) } else { content.frame(minHeight: h) }
     }
+}
+
+/// A page's title: the title style on a phone, the larger display size in the iPad's wide layout,
+/// with the same tight spacing everywhere.
+struct TKPageTitleStyle: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var hSize
+    func body(content: Content) -> some View {
+        content
+            .font(hSize == .regular ? TK.Font.displaySm : TK.Font.title)
+            .tracking(hSize == .regular ? -1.1 : -0.6)
+    }
+}
+
+extension View {
+    func tkPageTitle() -> some View { modifier(TKPageTitleStyle()) }
 }

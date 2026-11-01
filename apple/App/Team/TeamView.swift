@@ -40,7 +40,7 @@ struct TeamView: View {
         VStack(alignment: .leading, spacing: 12) {
             // As on the web: Brief me right after the title.
             HStack(spacing: 12) {
-                Text("Team monitoring").font(TK.Font.titleLg).tracking(-1.3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
+                Text("Team monitoring").tkPageTitle().foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
                 if hSize != .regular { Spacer(minLength: 8) }  // iPhone: the button at the far right
                 if store.screen?.manager != false, store.screen?.aiOn == true {
                     TKButton("Brief me", icon: "keni-ai", variant: .keni, size: .sm, loading: store.briefingBusy) {
@@ -59,7 +59,7 @@ struct TeamView: View {
                             Spacer(minLength: 0)
                             TKIcon("chevron-down", size: 12).foregroundStyle(TK.ink3)
                         }
-                        .font(TK.Font.of(14, .medium, .subheadline))
+                        .font(TK.Font.bodyMedium)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 36)
                         .frame(maxWidth: hSize == .regular ? 220 : .infinity)
@@ -361,7 +361,7 @@ private struct StandupCard: View {
             Button { router.openPerson(r.userId) } label: {
                 HStack(spacing: 8) {
                     Avatar(name: p.name, color: p.color, image: p.avatar, size: 24)
-                    Text(p.name).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                    Text(p.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(1)
                     Spacer(minLength: 4)
                     if !r.overdue.isEmpty { Text("\(r.overdue.count) overdue").font(TK.Font.meta).foregroundStyle(TK.danger) }
                 }
@@ -417,13 +417,13 @@ private struct DeadlinesCard: View {
                         open = TaskSet(title: i == 0 ? "Due today" : "Due \(AClock.short(d.iso))", tasks: store.tasks(d.tasks))
                     } label: {
                         VStack(spacing: 5) {
-                            Text(d.tasks.isEmpty ? " " : "\(d.tasks.count)").font(TK.Font.of(11, .medium, .caption2)).monospacedDigit()
+                            Text(d.tasks.isEmpty ? " " : "\(d.tasks.count)").font(TK.Font.caption).monospacedDigit()
                                 .foregroundStyle(TK.ink)
                             RoundedRectangle(cornerRadius: 3, style: .continuous)
                                 .fill(i == 0 ? TK.ink : d.weekend ? TK.border : TK.data[1])
                                 .frame(width: 14, height: max(d.tasks.isEmpty ? 2 : 6, CGFloat(d.tasks.count) / CGFloat(peak) * 120))
-                            Text(i == 0 ? "Now" : String(d.dow.prefix(2))).font(TK.Font.of(10, .regular, .caption2)).foregroundStyle(i == 0 ? TK.ink : TK.ink3).lineLimit(1)
-                            Text("\(d.day)").font(TK.Font.of(10, .regular, .caption2)).foregroundStyle(TK.ink3).monospacedDigit()
+                            Text(i == 0 ? "Now" : String(d.dow.prefix(2))).font(TK.Font.captionRegular).foregroundStyle(i == 0 ? TK.ink : TK.ink3).lineLimit(1)
+                            Text("\(d.day)").font(TK.Font.captionRegular).foregroundStyle(TK.ink3).monospacedDigit()
                         }
                         .frame(maxWidth: .infinity, minHeight: 180, alignment: .bottom)
                         .contentShape(Rectangle())
@@ -653,7 +653,7 @@ private struct BoardsTableCard: View {
                         TKIcon("sliders-horizontal", size: 13)
                         Text(Self.sorts.first { $0.0 == sort }?.1 ?? "Health")
                     }
-                    .font(TK.Font.of(12, .medium, .caption))
+                    .font(TK.Font.label)
                     .padding(.horizontal, 10)
                     .frame(minHeight: 28)
                 }
@@ -666,7 +666,7 @@ private struct BoardsTableCard: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 8) {
                                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 22)
-                                Text(b.name).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                                Text(b.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(1)
                                 Spacer(minLength: 6)
                                 HealthTag(status: b.status)
                             }
@@ -709,8 +709,8 @@ private struct BoardsTableCard: View {
 
     private func stat(_ n: Int, _ label: String, danger: Bool = false) -> some View {
         VStack(spacing: 1) {
-            Text("\(n)").font(TK.Font.of(14, .medium, .subheadline)).monospacedDigit().foregroundStyle(danger && n > 0 ? TK.danger : n > 0 ? TK.ink : TK.ink3)
-            Text(label).font(TK.Font.of(10, .regular, .caption2)).foregroundStyle(TK.ink3).lineLimit(1).minimumScaleFactor(0.8)
+            Text("\(n)").font(TK.Font.bodyMedium).monospacedDigit().foregroundStyle(danger && n > 0 ? TK.danger : n > 0 ? TK.ink : TK.ink3)
+            Text(label).font(TK.Font.captionRegular).foregroundStyle(TK.ink3).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
     }
@@ -790,7 +790,7 @@ struct TeamBoardPicker: View {
                         } label: {
                             HStack(spacing: 10) {
                                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 24)
-                                Text(b.name).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                                Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
                                 Spacer()
                                 if selection.contains(b.id) { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
                             }

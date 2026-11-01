@@ -188,7 +188,7 @@ struct LabelChip: View {
         // DS.Tag size sm: 18pt, 11pt medium, 3pt corners.
         let t = Tone.of(tone)
         Text(name)
-            .font(TK.Font.of(11, .medium, .caption2))
+            .font(TK.Font.caption)
             .lineLimit(1)
             .padding(.horizontal, 6)
             .frame(height: 18)
@@ -220,7 +220,7 @@ struct DueChip: View {
             TKIcon(done ? "circle-check" : "calendar", size: 12)
             Text(DueText.label(due, today: today) + (DueText.time(time).map { " " + $0 } ?? ""))
         }
-        .font(TK.Font.of(11, .medium, .caption))
+        .font(TK.Font.caption)
         .foregroundStyle(fg)
         .padding(.horizontal, 6)
         .frame(minHeight: 18)
@@ -299,7 +299,7 @@ struct TaskRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(task.title)
-                        .font(.geist(.body))
+                        .font(TK.Font.body)
                         .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
                         .strikethrough(task.done, color: Theme.ink3)
                         .lineLimit(3)
@@ -311,12 +311,12 @@ struct TaskRow: View {
                     if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: today, done: task.done) }
                     if showBoard {
                         Text(task.board)
-                            .font(.geist(.caption))
+                            .font(TK.Font.meta)
                             .foregroundStyle(Theme.ink3)
                             .lineLimit(1)
                     }
                     Text(task.key)
-                        .font(.geist(.caption).monospacedDigit())
+                        .font(TK.Font.meta.monospacedDigit())
                         .foregroundStyle(Theme.ink3.opacity(0.8))
                         .lineLimit(1)
                         .fixedSize()
@@ -327,7 +327,7 @@ struct TaskRow: View {
                 if !tags.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(tags.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) }
-                        if tags.count > 3 { Text("+\(tags.count - 3)").font(.geist(.caption2)).foregroundStyle(Theme.ink3) }
+                        if tags.count > 3 { Text("+\(tags.count - 3)").font(TK.Font.captionRegular).foregroundStyle(Theme.ink3) }
                     }
                 }
             }
@@ -385,7 +385,7 @@ struct PrimaryButtonStyle: ButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(TK.Font.of(15, .medium, .body))
+            .font(TK.Font.headline)
             .padding(.horizontal, 18)
             .frame(minHeight: 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
@@ -401,7 +401,7 @@ struct SecondaryButtonStyle: ButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(TK.Font.of(15, .medium, .body))
+            .font(TK.Font.headline)
             .padding(.horizontal, 18)
             .frame(minHeight: 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
@@ -436,7 +436,7 @@ struct ToastView: View {
             TKIcon(toast.isError ? "circle-alert" : TKIconLibrary.lucide(toast.icon, fallback: "circle-check"), size: 17)
                 .foregroundStyle(toast.isError ? TK.danger : TK.success)
             Text(toast.text)
-                .font(TK.Font.of(13, .medium, .subheadline))
+                .font(TK.Font.secondaryMedium)
                 .foregroundStyle(TK.ink)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -426,7 +426,7 @@ struct TaskDetailView: View {
                 VStack(spacing: 0) {
                     ForEach(entries.prefix(6)) { e in
                         HStack(spacing: 10) {
-                            Text(TimerStore.format(e.minutes)).font(TK.Font.of(13, .medium, .subheadline)).monospacedDigit().foregroundStyle(TK.ink)
+                            Text(TimerStore.format(e.minutes)).font(TK.Font.secondaryMedium).monospacedDigit().foregroundStyle(TK.ink)
                                 .frame(minWidth: 52, alignment: .leading)
                             Text("\(e.userName) · \(e.at.formatted(.relative(presentation: .named)))")
                                 .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
@@ -752,7 +752,7 @@ struct TaskDetailView: View {
                     addingItemTo = nil
                     itemFocused = false
                 } label: {
-                    Text("Done").font(TK.Font.of(14, .medium, .subheadline)).foregroundStyle(TK.ink)
+                    Text("Done").font(TK.Font.bodyMedium).foregroundStyle(TK.ink)
                         .padding(.horizontal, 10)
                         .frame(minHeight: 32)
                         .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
@@ -830,7 +830,7 @@ struct TaskDetailView: View {
                                 .frame(width: 34, height: 34)
                                 .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(f.name).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink).lineLimit(1)
+                                Text(f.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(1)
                                 if let size = f.size {
                                     Text(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)).font(TK.Font.meta).foregroundStyle(TK.ink3)
                                 }
@@ -863,7 +863,7 @@ struct TaskDetailView: View {
                     Avatar(name: c.author.name, color: c.author.color, image: c.author.avatar, size: 28)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
-                            Text(c.mine ? "You" : c.author.name).font(TK.Font.of(13, .medium, .subheadline)).foregroundStyle(TK.ink)
+                            Text(c.mine ? "You" : c.author.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink)
                             Text(c.date, format: .relative(presentation: .named)).font(TK.Font.meta).foregroundStyle(TK.ink3)
                             if c.edited { Text("· edited").font(TK.Font.meta).foregroundStyle(TK.ink3) }
                         }
@@ -1150,7 +1150,7 @@ struct PropertyPressStyle: ButtonStyle {
 private struct TimeButtonLabel: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .font(TK.Font.of(14, .medium, .subheadline))
+            .font(TK.Font.bodyMedium)
             .lineLimit(1)
             .minimumScaleFactor(0.85)
             .padding(.horizontal, 8)

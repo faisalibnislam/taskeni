@@ -86,7 +86,7 @@ struct IntegrationsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Connected to \(s["teamName"].string ?? "Slack")").foregroundStyle(Theme.ink)
                             Text("Posts to #\((s["channelName"].string ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "#"))) · connected \(IntegrationDates.relative(s["connectedAt"].double))")
-                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                                .font(TK.Font.secondary).foregroundStyle(Theme.ink3)
                         }
                         Spacer()
                         IntegrationTag(text: "Connected", tone: "green")
@@ -157,7 +157,7 @@ struct IntegrationsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Webhook connected").foregroundStyle(Theme.ink)
-                            Text("Since \(IntegrationDates.relative(gh["connectedAt"].double))").font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                            Text("Since \(IntegrationDates.relative(gh["connectedAt"].double))").font(TK.Font.secondary).foregroundStyle(Theme.ink3)
                         }
                         Spacer()
                         IntegrationTag(text: "Connected", tone: "green")
@@ -172,7 +172,7 @@ struct IntegrationsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Complete tasks when a linked PR merges")
                             Text("Moves the task to the completion list.")
-                                .font(.geist(.footnote)).foregroundStyle(Theme.ink3)
+                                .font(TK.Font.secondary).foregroundStyle(Theme.ink3)
                         }
                     }
                     .tint(Theme.success)
@@ -439,7 +439,7 @@ private struct GitHubSetupSheet: View {
             Form {
                 Section {
                     TKLabel("Copy the secret now. It isn't shown again; make a new one if you lose it.", icon: "exclamationmark.triangle.fill")
-                        .font(.geist(.footnote))
+                        .font(TK.Font.secondary)
                         .foregroundStyle(Theme.warning)
                 }
                 Section("In GitHub") {

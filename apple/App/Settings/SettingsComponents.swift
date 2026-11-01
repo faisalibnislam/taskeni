@@ -27,6 +27,41 @@ struct SettingsLabel: View {
     }
 }
 
+/// A row that opens another page: its title, an optional value, and a chevron.
+struct SettingsNavRow: View {
+    let title: String
+    var value: String? = nil
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title).foregroundStyle(TK.ink)
+            Spacer(minLength: 8)
+            if let value { Text(value).foregroundStyle(TK.ink2).lineLimit(1) }
+            TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// A group's numbers side by side (members, invited, boards…), instead of a row each.
+struct SettingsStats: View {
+    let items: [(value: Int, label: String)]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(items.indices, id: \.self) { i in
+                VStack(spacing: 2) {
+                    Text("\(items[i].value)").font(TK.Font.heading).monospacedDigit().foregroundStyle(TK.ink)
+                    Text(items[i].label).font(TK.Font.meta).foregroundStyle(TK.ink2).lineLimit(1).minimumScaleFactor(0.85)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.vertical, 10)
+    }
+}
+
 /// A settings page: no system navigation bar. Pushed pages get back and the title; on a phone, a
 /// section's own page (Members) gets the top bar and the title; sheets get the title. iPad's
 /// Settings tabs already name the page, so nothing is added there.
@@ -45,8 +80,7 @@ struct SettingsPage: ViewModifier {
                     VStack(alignment: .leading, spacing: 4) {
                         if pushed { TKBackButton(title: "Back") }
                         Text(title)
-                            .font(TK.Font.titleLg)
-                            .tracking(-0.6)
+                            .tkPageTitle()
                             .foregroundStyle(TK.ink)
                             .accessibilityAddTraits(.isHeader)
                     }
@@ -178,7 +212,7 @@ struct RoleTag: View {
     var body: some View {
         let tone = Tone.of(role == "owner" ? "orange" : role == "admin" ? "teal" : role == "guest" ? "lavender" : "gray")
         Text(Self.label(role))
-            .font(TK.Font.of(12, .medium, .caption))
+            .font(TK.Font.label)
             .foregroundStyle(tone.fg)
             .padding(.horizontal, 8)
             .frame(height: 22)
@@ -207,7 +241,7 @@ struct WorkspaceTile: View {
                 Image(platformImage: ui).resizable().scaledToFill()
             } else {
                 Text(String(name.prefix(1)).uppercased())
-                    .font(.system(size: size * 0.45, weight: .semibold))
+                    .font(TK.Font.mark(size * 0.45))
                     .foregroundStyle(Theme.onAction)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Theme.action)
@@ -236,25 +270,32 @@ extension Date {
 /// Where a page action sits and how it looks: Cancel quiet on the left, the main action ink.
 enum SettingsActionKind { case cancellationAction, confirmationAction, primaryAction }
 
-/// One action in a page's action bar (what the toolbar held before the navigation bar went).
+/// One action in a page's header. `hidesUntilEnabled` keeps a Save out of sight until there's
+/// something to save, instead of a greyed-out button sitting there.
 struct SettingsAction<Content: View>: View {
     let kind: SettingsActionKind
+    var hidesUntilEnabled = false
     @ViewBuilder let content: () -> Content
+    @Environment(\.isEnabled) private var enabled
 
-    init(_ kind: SettingsActionKind, @ViewBuilder content: @escaping () -> Content) {
+    init(_ kind: SettingsActionKind, hidesUntilEnabled: Bool = false, @ViewBuilder content: @escaping () -> Content) {
         self.kind = kind
+        self.hidesUntilEnabled = hidesUntilEnabled
         self.content = content
     }
 
     var body: some View {
-        content().buttonStyle(SettingsActionStyle(primary: kind != .cancellationAction))
+        content()
+            .buttonStyle(SettingsActionStyle(primary: kind != .cancellationAction, hidesWhenDisabled: hidesUntilEnabled))
     }
 }
 
 /// DS.Button md: ink for the main action, subtle for Cancel.
 struct SettingsActionStyle: ButtonStyle {
     let primary: Bool
+    var hidesWhenDisabled = false
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.settingsActionsInHeader) private var inHeader
 
     func makeBody(configuration: Configuration) -> some View {
         TKHover { hovered in body(configuration, hovered: hovered) }
@@ -263,38 +304,71 @@ struct SettingsActionStyle: ButtonStyle {
     private func body(_ configuration: Configuration, hovered: Bool) -> some View {
         let pressed = configuration.isPressed
         let p = pressed || hovered
-        let shape = RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: inHeader ? 18 : TK.R.lg, style: .continuous)
+        let hidden = hidesWhenDisabled && !enabled
         return configuration.label
-            .font(TK.Font.of(14, .medium, .subheadline))
+            .font(TK.Font.bodyMedium)
             .lineLimit(1)
             .foregroundStyle(primary ? TK.onAccent : (p ? TK.ink : TK.ink2))
-            .padding(.horizontal, 16)
-            .frame(minHeight: 40)
+            .padding(.horizontal, inHeader ? (primary ? 16 : 10) : 16)
+            .frame(minHeight: inHeader ? 36 : 40)
             .background(primary ? (p ? TK.accentPressed : TK.accent) : (p ? TK.hover : .clear), in: shape)
             .contentShape(shape)
+            // Header buttons keep a 44pt target around the smaller pill.
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
             .scaleEffect(pressed ? TK.Motion.pressScale : 1)
-            .opacity(enabled ? 1 : 0.45)
+            .opacity(hidden ? 0 : enabled ? 1 : 0.45)
+            .allowsHitTesting(!hidden)
+            .accessibilityHidden(hidden)
             .animation(TK.Motion.press(pressed), value: pressed)
+            .animation(TK.Motion.normal, value: hidden)
     }
 }
 
 extension View {
-    /// The page's actions in a bar pinned to the bottom (the web's form footer): Cancel, then the
-    /// main action on the right.
+    /// The page's actions in its header, on the right of the back row: Cancel as plain text, the
+    /// main action as a small ink button. Where a page has no header (the iPad's Settings tabs),
+    /// they sit in a bar at the foot instead.
     func settingsActions<A: View>(@ViewBuilder _ actions: () -> A) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                actions()
+        modifier(SettingsActionsHost(actions: actions()))
+    }
+}
+
+private struct SettingsActionsHost<A: View>: ViewModifier {
+    let actions: A
+    @Environment(\.isPresented) private var pushed
+    @Environment(\.horizontalSizeClass) private var hSize
+
+    func body(content: Content) -> some View {
+        // Matches SettingsPage: a header shows when pushed, and always on a phone.
+        if pushed || hSize != .regular {
+            content.overlay(alignment: .topTrailing) {
+                HStack(spacing: 4) { actions }
+                    .environment(\.settingsActionsInHeader, true)
+                    .frame(minHeight: 44)
+                    .padding(.top, pushed ? 4 : 12)
+                    .padding(.trailing, hSize == .regular ? 32 : TK.pagePad)
             }
-            .padding(.horizontal, TK.pagePad)
-            .padding(.vertical, 10)
-            .background(alignment: .top) {
-                Rectangle().fill(TK.page).overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
-                    .ignoresSafeArea()
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) {
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    actions
+                }
+                .padding(.horizontal, 32)
+                .padding(.vertical, 10)
+                .background(alignment: .top) {
+                    Rectangle().fill(TK.page).overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+                        .ignoresSafeArea()
+                }
             }
         }
     }
+}
+
+extension EnvironmentValues {
+    @Entry var settingsActionsInHeader = false
 }
 
 /// A row that folds its content open and shut (the web's expandable setup steps).

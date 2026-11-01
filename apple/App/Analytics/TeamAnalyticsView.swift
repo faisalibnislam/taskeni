@@ -72,7 +72,7 @@ struct TeamAnalyticsView: View {
             } else if !store.loaded {
                 HStack(spacing: 10) {
                     TKSpinner().foregroundStyle(TK.ink3)
-                    Text("Working out the numbers…").font(.geist(.subheadline)).foregroundStyle(Theme.ink2)
+                    Text("Working out the numbers…").font(TK.Font.body).foregroundStyle(Theme.ink2)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, 30)
@@ -93,14 +93,14 @@ struct TeamAnalyticsView: View {
     private var scopeBar: some View {
         HStack(spacing: 8) {
             WebSectionTitle(text: "Team analytics", color: Theme.ink2)
-            Text("for").font(.geist(size: 13, relativeTo: .footnote)).foregroundStyle(Theme.ink3)
+            Text("for").font(TK.Font.secondary).foregroundStyle(Theme.ink3)
             Button { pickingScope = true } label: {
                 HStack(spacing: 6) {
                     TKIcon("layout-grid", size: 14)
                     Text(scopeLabel).lineLimit(1)
                     TKIcon("chevron-down", size: 13).foregroundStyle(TK.ink3)
                 }
-                .font(.geist(size: 13, weight: .medium, relativeTo: .footnote))
+                .font(TK.Font.secondaryMedium)
             }
             .buttonStyle(WebButtonStyle(kind: .outline, height: 30))
             .accessibilityLabel("Boards: \(scopeLabel)")

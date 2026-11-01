@@ -38,29 +38,26 @@ enum Web {
     static let muted = Color(hex: 0xE3E7E4), stone = Color(hex: 0x98A19B)
 }
 
-/// "AT A GLANCE", "YOUR TASKS": 12.5pt medium caps.
+/// A card's title ("At a glance", "Your tasks"): the headline style, sentence case.
 struct WebSectionTitle: View {
     let text: String
     var color: Color = Theme.ink
     var body: some View {
         Text(text)
-            .font(.geist(size: 12.5, weight: .medium, relativeTo: .footnote))
-            .textCase(.uppercase)
-            .tracking(0.25)
+            .font(TK.Font.headline)
             .foregroundStyle(color)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// Small caps chips ("ASSIGNED TO YOU", "OVERDUE · 3 DAYS"): 10.5pt medium.
+/// Small chips ("Assigned to you", "Overdue · 3 days"): the caption style.
 struct WebChip: View {
     let text: String
     var fill: Color? = nil
     var color: Color = Theme.ink
     var body: some View {
         Text(text)
-            .font(.geist(size: 10.5, weight: .medium, relativeTo: .caption2))
-            .textCase(.uppercase)
+            .font(TK.Font.caption)
             .foregroundStyle(color)
             .padding(.horizontal, fill == nil ? 0 : 8)
             .padding(.vertical, fill == nil ? 0 : 5)
@@ -95,7 +92,7 @@ struct WebButtonStyle: ButtonStyle {
         let radius = height <= 30 ? TK.R.md : height <= 36 ? TK.R.lg : TK.R.xl
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return configuration.label
-            .font(height <= 32 ? TK.Font.of(13, .medium, .footnote) : TK.Font.of(14, .medium, .subheadline))
+            .font(height <= 32 ? TK.Font.secondaryMedium : TK.Font.bodyMedium)
             .lineLimit(1)
             .padding(.horizontal, kind == .subtle ? 8 : height <= 32 ? 10 : 14)
             .frame(minHeight: height)
@@ -151,7 +148,7 @@ struct WebChipLabel: View {
     var body: some View {
         HStack(spacing: 5) {
             TKIcon(TKIconLibrary.lucide(icon), size: 12)
-            Text(text).font(TK.Font.of(12, .medium, .caption))
+            Text(text).font(TK.Font.label)
         }
         .foregroundStyle(tone.fg)
         .padding(.horizontal, 8)
@@ -183,8 +180,7 @@ private struct WebPageTitle: ViewModifier {
                 .safeAreaInset(edge: .top, spacing: 0) {
                     HStack {
                         Text(title)
-                            .font(.geist(size: 30, weight: .light, relativeTo: .title))
-                            .tracking(-1.1)
+                            .tkPageTitle()
                             .foregroundStyle(Theme.ink)
                             .accessibilityAddTraits(.isHeader)
                         Spacer()
