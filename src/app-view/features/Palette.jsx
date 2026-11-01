@@ -83,7 +83,7 @@ export function Palette({ app, actions, onClose, initialQuery = '' }) {
   return (
     <div role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} style={{ position: 'fixed', inset: 0, zIndex: 90, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: 'min(14vh, 120px) 16px 16px', background: 'var(--surface-scrim)' }}>
       <div role="dialog" aria-modal="true" aria-label="Command palette" className="tk-anim-pop" style={{ width: '100%', maxWidth: 580, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-2xl)', boxShadow: 'var(--shadow-dialog)', overflow: 'hidden' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', height: 'var(--control-height-2xl, 52px)', borderBottom: '1px solid var(--border-subtle)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px', height: 'var(--control-height-2xl, 52px)', borderBottom: '1px solid var(--border-subtle)' }}>
           <DS.Icon name="search" size={17} color="var(--text-tertiary)" />
           <input
             ref={inputRef}
@@ -100,15 +100,15 @@ export function Palette({ app, actions, onClose, initialQuery = '' }) {
           />
           <span className="tk-kbd">Esc</span>
         </div>
-        <div id={listId} role="listbox" aria-label="Results" data-cut-lines="" style={{ maxHeight: 'min(56vh, 420px)', overflowY: 'auto', padding: 6 }}>
+        <div id={listId} role="listbox" aria-label="Results" data-cut-lines="" style={{ maxHeight: 'min(56vh, 420px)', overflowY: 'auto', padding: 8 }}>
           {!items.length ? (
-            <div style={{ padding: '28px 14px', textAlign: 'center', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>Nothing matches “{q}”.</div>
+            <div style={{ padding: '28px 16px', textAlign: 'center', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>Nothing matches “{q}”.</div>
           ) : items.map((it, i) => {
             const head = it.group !== lastGroup ? it.group : null;
             lastGroup = it.group;
             return (
               <div key={it.id || it.label}>
-                {head ? <div style={{ padding: '8px 9px 4px', font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{head}</div> : null}
+                {head ? <div style={{ padding: '8px 8px 4px', font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{head}</div> : null}
                 <div
                   id={listId + '-' + i}
                   role="option"
@@ -117,7 +117,7 @@ export function Palette({ app, actions, onClose, initialQuery = '' }) {
                   className="tk-palette-item"
                   onMouseMove={() => { if (i !== safeActive) setActive(i); }}
                   onClick={() => run(it)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 9px', borderRadius: 'var(--radius-md)', cursor: it.disabled ? 'default' : 'pointer', opacity: it.disabled ? 0.5 : 1, color: 'var(--text-primary)', font: 'var(--type-body-sm)' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px', borderRadius: 'var(--radius-md)', cursor: it.disabled ? 'default' : 'pointer', opacity: it.disabled ? 0.5 : 1, color: 'var(--text-primary)', font: 'var(--type-body-sm)' }}
                 >
                   {it.board ? <DS.BoardIcon board={it.board} size="sm" /> : <DS.Icon name={it.icon || 'arrow-right'} size={16} color={i === safeActive ? 'var(--accent-ink, var(--text-primary))' : 'var(--text-tertiary)'} />}
                   <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{it.label}</span>
@@ -128,10 +128,10 @@ export function Palette({ app, actions, onClose, initialQuery = '' }) {
             );
           })}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', font: 'var(--type-meta)', color: 'var(--text-tertiary)', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px', borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', font: 'var(--type-meta)', color: 'var(--text-tertiary)', flexWrap: 'wrap' }}>
           <span><span className="tk-kbd">↑</span> <span className="tk-kbd">↓</span> to move</span>
           <span><span className="tk-kbd">↩</span> to run</span>
-          {smart.loading ? <span role="status" data-keni-think="" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><DS.Icon name="keni-ai" size={13} /> Keni AI is searching by meaning…</span> : null}
+          {smart.loading ? <span role="status" data-keni-think="" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><DS.Icon name="keni-ai" size={13} /> Keni AI is searching by meaning…</span> : null}
           <span style={{ marginLeft: 'auto' }}><span className="tk-kbd">?</span> all shortcuts</span>
         </div>
       </div>

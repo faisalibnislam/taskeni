@@ -36,12 +36,12 @@ html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) .t
    from the app (the buttons keep their size when the page is zoomed). */
 html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) .tk-sidebar-wrap[data-rail="collapsed"] { padding-top: 76px !important; }
 html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) [data-tk-topbar][data-rail="collapsed"] {
-  margin-left: max(var(--pad-page-x), calc(var(--tk-mac-buttons-right, 84px) + 14px - 76px)) !important;
+  margin-left: max(var(--pad-page-x), calc(var(--tk-mac-buttons-right, 84px) + 16px - 76px)) !important;
 }
 
 /* No sidebar (narrow window): the top bar starts after the buttons. */
 html[data-shell="mac"]:not([data-fullscreen]):not([data-titlebar="standard"]) [data-tk-topbar][data-rail="none"] {
-  margin-left: calc(var(--tk-mac-buttons-right, 84px) + 14px) !important;
+  margin-left: calc(var(--tk-mac-buttons-right, 84px) + 16px) !important;
 }
 
 /* Keni AI as a full-screen sheet (narrow window): its header starts below the window buttons. */

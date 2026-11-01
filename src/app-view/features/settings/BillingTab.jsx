@@ -111,12 +111,12 @@ function CurrentPlan({ v, status, readOnly }) {
       description={readOnly ? undefined : 'Per member. Guests are free.'}
       actions={!readOnly && status.canManage && status.hasCustomer ? <DS.Button variant="secondary" size="sm" iconLeft="arrow-up-right" loading={busy === 'portal'} onClick={openPortal}>Billing details</DS.Button> : null}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <span style={{ font: 'var(--type-title, var(--weight-semibold) var(--text-xl)/1.2 var(--font-core))', color: 'var(--text-primary)' }}>{status.planName}</span>
         {line ? <DS.Tag tone={line.tone}>{line.tag}</DS.Tag> : null}
         {status.complimentary ? <DS.Tag tone="lavender">Complimentary</DS.Tag> : null}
       </div>
-      <Meta style={{ marginTop: '6px' }}>
+      <Meta style={{ marginTop: '8px' }}>
         {status.members} member{status.members === 1 ? '' : 's'}
         {s && price !== null ? ` · ${money(price)} per member a month, billed ${s.interval === 'year' ? 'yearly' : 'monthly'} for ${seats}` : ''}
         {!s && status.plan === 'free' ? ' · up to 10 members on Free' : ''}
@@ -125,7 +125,7 @@ function CurrentPlan({ v, status, readOnly }) {
       {s && s.pendingPlan ? <Meta style={{ marginTop: '4px' }}>Switches to {PLANS[s.pendingPlan].name}{s.pendingInterval ? ` (${s.pendingInterval === 'year' ? 'yearly' : 'monthly'})` : ''} on {s.currentPeriodEnd ? day(s.currentPeriodEnd) : 'the next renewal'}.</Meta> : null}
       {status.complimentary && !readOnly ? <Meta style={{ marginTop: '4px' }}>Set up by Taskeni; nothing to pay.</Meta> : null}
       {!readOnly && s && status.canManage ? (
-        <Actions style={{ marginTop: '14px' }}>
+        <Actions style={{ marginTop: '16px' }}>
           {s.cancelAtPeriodEnd
             ? <DS.Button variant="secondary" size="sm" loading={busy === 'cancel'} onClick={() => cancel(false)}>Keep {status.planName}</DS.Button>
             : <DS.Button variant="subtle" size="sm" loading={busy === 'cancel'} onClick={() => cancel(true)}>{s.status === 'trialing' ? 'Cancel trial' : 'Cancel plan'}</DS.Button>}
@@ -184,7 +184,7 @@ function Plans({ v, status }) {
           const current = s && s.plan === id && s.interval === interval;
           const trial = id === 'pro' && !s && status.trialAvailable;
           return (
-            <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px', borderRadius: 'var(--radius-2xl)', border: '1px solid ' + (current ? 'var(--border-strong, var(--border-default))' : 'var(--border-subtle)'), background: 'var(--surface-subtle)', minWidth: 0 }}>
+            <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', borderRadius: 'var(--radius-2xl)', border: '1px solid ' + (current ? 'var(--border-strong, var(--border-default))' : 'var(--border-subtle)'), background: 'var(--surface-subtle)', minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span style={{ font: 'var(--weight-semibold) var(--text-lg)/1.2 var(--font-core)', color: 'var(--text-primary)' }}>{plan.name}</span>
                 {current ? <DS.Tag size="sm" tone="green">Current</DS.Tag> : null}
@@ -194,7 +194,7 @@ function Plans({ v, status }) {
                 <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}> per member / month</span>
               </div>
               <Meta>{money(total)} {interval === 'year' ? 'a year' : 'a month'} for {members} member{members === 1 ? '' : 's'}{trial ? `, after a ${status.trialDays}-day free trial` : ''}</Meta>
-              <ul style={{ margin: 0, paddingLeft: '18px', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+              <ul style={{ margin: 0, paddingLeft: '20px', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                 {plan.highlights.slice(1).map((h) => <li key={h}>{h}</li>)}
               </ul>
               <div style={{ marginTop: 'auto' }}>

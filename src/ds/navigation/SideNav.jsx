@@ -72,7 +72,7 @@ function NavRow({ item, sectionId, active, collapsed, onSelect, onPress, draggin
         onPointerDown={item.draggable && onPress ? (e) => onPress(e, { kind: 'item', id: item.dragId || item.id, section: sectionId, item }) : undefined}
         title={collapsed ? item.label : undefined}
         style={{
-          display: 'flex', alignItems: 'center', gap: 10, width: '100%',
+          display: 'flex', alignItems: 'center', gap: 12, width: '100%',
           height: ROW_H, padding: collapsed ? 0 : '0 10px',
           justifyContent: collapsed ? 'center' : 'flex-start',
           border: 'none', borderRadius: 'var(--radius-lg)',
@@ -87,7 +87,7 @@ function NavRow({ item, sectionId, active, collapsed, onSelect, onPress, draggin
         {collapsed ? null : <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: item.star && showStar ? 22 : 0 }}>{item.label}</span>}
         {!collapsed && item.count != null ? (
           <span style={{
-            minWidth: 20, padding: '1px 6px', borderRadius: 'var(--radius-pill)', textAlign: 'center',
+            minWidth: 20, padding: '1px 8px', borderRadius: 'var(--radius-pill)', textAlign: 'center',
             // Unread: white on the deep terracotta red in both themes (6.4:1).
             background: item.alert ? '#A23F28' : on ? 'color-mix(in srgb, var(--text-inverse) 16%, transparent)' : 'var(--surface-muted)',
             color: item.alert ? '#FFFFFF' : on ? 'var(--text-inverse)' : 'var(--text-tertiary)',
@@ -113,7 +113,7 @@ function DropLine({ inset = 6 }) {
 function SectionHead({ sec, onPress, dragging }) {
   const head = {
     flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 4,
-    padding: '8px 10px 5px', font: 'var(--type-eyebrow)',
+    padding: '8px 12px 4px', font: 'var(--type-eyebrow)',
     letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)',
   };
   const title = <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sec.title}</span>;
@@ -181,7 +181,7 @@ function Section({ sec, first, last, active, collapsed, onSelect, onPress, drag,
             </React.Fragment>
           ))}
           {empty ? (
-            <div style={{ padding: '6px 10px 4px', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{adding ? sec.dropHint || sec.hint : sec.hint}</div>
+            <div style={{ padding: '8px 12px 4px', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{adding ? sec.dropHint || sec.hint : sec.hint}</div>
           ) : null}
           {itemTarget && itemTarget.before == null && items.length ? <div style={{ height: 2 }}><DropLine /></div> : null}
         </div>
@@ -351,7 +351,7 @@ export function SideNav({ sections = [], active, onSelect, brand, footer, collap
         <div aria-hidden="true" style={{
           // Nudged off the pointer's row so the drop line under it stays visible.
           position: 'fixed', left: drag.x + 10, top: drag.y + 12, width: drag.w, zIndex: 2147483000, pointerEvents: 'none', opacity: 0.94,
-          display: 'flex', alignItems: 'center', gap: 10, height: drag.kind === 'item' ? ROW_H : 28, padding: '0 10px',
+          display: 'flex', alignItems: 'center', gap: 12, height: drag.kind === 'item' ? ROW_H : 28, padding: '0 12px',
           borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-popover)',
           color: 'var(--text-primary)', font: drag.kind === 'item' ? 'var(--weight-medium) var(--text-sm)/1 var(--font-core)' : 'var(--type-eyebrow)',
           letterSpacing: drag.kind === 'item' ? undefined : 'var(--tracking-caps)', textTransform: drag.kind === 'item' ? undefined : 'uppercase',

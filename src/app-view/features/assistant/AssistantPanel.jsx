@@ -224,7 +224,7 @@ function KeniPanel({ app, dock, wsId }) {
     ...(current ? [{ separator: true }, { label: 'Rename this chat', icon: 'pencil', run: () => setRenaming(current.title) }, { label: 'Delete this chat', icon: 'trash', tone: 'danger', run: () => setConfirmDelete(true) }] : []),
   ];
   const switcher = renaming !== null ? (
-    <form onSubmit={(e) => { e.preventDefault(); saveRename(); }} style={{ display: 'flex', gap: 6, alignItems: 'center', flex: 1, minWidth: 0 }}>
+    <form onSubmit={(e) => { e.preventDefault(); saveRename(); }} style={{ display: 'flex', gap: 8, alignItems: 'center', flex: 1, minWidth: 0 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <DS.Input aria-label="Chat name" value={renaming} autoFocus onChange={(e) => setRenaming(e.target.value)} />
       </div>
@@ -237,7 +237,7 @@ function KeniPanel({ app, dock, wsId }) {
       onSelect={(it) => it.run && it.run()}
       style={{ flex: 1, minWidth: 0 }}
       trigger={(
-        <button type="button" aria-haspopup="menu" className="tk-keni-switch" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', minWidth: 0, minHeight: 32, padding: '4px 8px', border: 0, borderRadius: 'var(--radius-md)', background: 'transparent', color: 'var(--text-primary)', font: 'var(--type-label)', cursor: 'pointer' }}>
+        <button type="button" aria-haspopup="menu" className="tk-keni-switch" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, maxWidth: '100%', minWidth: 0, minHeight: 32, padding: '4px 8px', border: 0, borderRadius: 'var(--radius-md)', background: 'transparent', color: 'var(--text-primary)', font: 'var(--type-label)', cursor: 'pointer' }}>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current ? current.title : 'New chat'}</span>
           <DS.Icon name="chevron-down" size={14} color="var(--text-secondary)" />
           <span className="tk-sr-only">, switch chats</span>
@@ -246,7 +246,7 @@ function KeniPanel({ app, dock, wsId }) {
     />
   );
   const header = (
-    <header data-tk-drag="" style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '10px 10px 10px 12px', borderBottom: '1px solid var(--border-subtle)', minHeight: 56 }}>
+    <header data-tk-drag="" style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '12px 12px 12px 12px', borderBottom: '1px solid var(--border-subtle)', minHeight: 56 }}>
       <KeniLive><DS.Icon name="keni-ai" size={22} /></KeniLive>
       <h2 className="tk-sr-only">Keni AI</h2>
       {switcher}
@@ -260,13 +260,13 @@ function KeniPanel({ app, dock, wsId }) {
   const gutter = mode === 'full' ? 'max(16px, calc((100% - 760px) / 2))' : 16;
   let body;
   if (status === undefined) body = <div style={{ padding: 24 }}><DS.Spinner size={18} /></div>;
-  else if (!status.configured) body = <div style={{ padding: 18 }}><Note>Keni AI isn’t set up on this server yet.</Note></div>;
+  else if (!status.configured) body = <div style={{ padding: 20 }}><Note>Keni AI isn’t set up on this server yet.</Note></div>;
   else {
     const empty = (!threadId && !showPending) || (threadId && msgs.status !== 'LoadingFirstPage' && !messages.length && !showPending);
     body = (
-      <div ref={logRef} role="log" aria-label="Keni AI conversation" aria-busy={busy || undefined} className="tkscroll" data-cut-lines="" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 16px 8px', paddingInline: gutter, display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div ref={logRef} role="log" aria-label="Keni AI conversation" aria-busy={busy || undefined} className="tkscroll" data-cut-lines="" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 16px 8px', paddingInline: gutter, display: 'flex', flexDirection: 'column', gap: 20 }}>
         {confirmDelete && current ? (
-          <div role="alertdialog" aria-label="Delete this chat?" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-danger-subtle)', border: '1px solid var(--border-subtle)' }}>
+          <div role="alertdialog" aria-label="Delete this chat?" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '12px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-danger-subtle)', border: '1px solid var(--border-subtle)' }}>
             <span style={{ flex: '1 1 180px', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>Delete “{current.title}”? Its messages go too.</span>
             <DS.Button size="sm" variant="subtle" onClick={() => setConfirmDelete(false)}>Cancel</DS.Button>
             <DS.Button size="sm" variant="destructive" onClick={deleteChat}>Delete chat</DS.Button>
@@ -279,9 +279,9 @@ function KeniPanel({ app, dock, wsId }) {
             <p style={{ margin: 0, font: 'var(--type-h3)', color: 'var(--text-primary)', letterSpacing: 'var(--tracking-tight)' }}>Hi, I’m Keni AI</p>
             <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>Ask about the work you can see, or describe a change to tasks, boards, lists, or rules. Nothing changes until you click Apply.</p>
             {ready ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
                 {EXAMPLES.map((x) => (
-                  <button key={x} type="button" className="tk-palette-item" onClick={() => { setQ(x); inputRef.current?.querySelector('textarea')?.focus(); }} style={{ textAlign: 'left', padding: '8px 10px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: 'var(--surface-subtle)', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>{x}</button>
+                  <button key={x} type="button" className="tk-palette-item" onClick={() => { setQ(x); inputRef.current?.querySelector('textarea')?.focus(); }} style={{ textAlign: 'left', padding: '8px 12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: 'var(--surface-subtle)', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>{x}</button>
                 ))}
               </div>
             ) : null}
@@ -308,7 +308,7 @@ function KeniPanel({ app, dock, wsId }) {
   if (status && status.configured) {
     if (!status.enabled) {
       composer = (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Note>Keni AI is off for this workspace. While it’s off, nothing from this workspace is sent anywhere. {status.canManage ? 'You can turn it on in Settings → Keni AI.' : 'An owner or admin can turn it on in Settings → Keni AI.'}</Note>
           {status.canManage ? <div><DS.Button size="sm" variant="secondary" iconRight="arrow-right" onClick={openSettings}>Open workspace settings</DS.Button></div> : null}
         </div>
@@ -317,7 +317,7 @@ function KeniPanel({ app, dock, wsId }) {
       composer = <Note tone="warning">This workspace has used its Keni AI credits for the month. {status.canManage ? 'You can add a top-up, or the allowance renews on the 1st.' : 'An owner or admin can add a top-up, or the allowance renews on the 1st.'}</Note>;
     } else {
       composer = (
-        <div ref={inputRef} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div ref={inputRef} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <DS.Textarea
             aria-label="Ask Keni AI about your work, or describe a change"
             rows={2}
@@ -350,7 +350,7 @@ function KeniPanel({ app, dock, wsId }) {
     >
       {header}
       {body}
-      {composer ? <div style={{ padding: '10px 14px 14px', paddingInline: mode === 'full' ? gutter : 14, borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-default)' }}>{composer}</div> : null}
+      {composer ? <div style={{ padding: '12px 16px 16px', paddingInline: mode === 'full' ? gutter : 14, borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-default)' }}>{composer}</div> : null}
     </aside>
   );
 
@@ -390,12 +390,12 @@ function Answer({ m, chosen, applying, links, canUndo, onToggle, onApply, onDisc
   const picked = chosen.filter((i) => m.changes[i] && m.changes[i].state === 'proposed');
   const notUndoable = picked.filter((i) => !coversUndo(m.changes[i])).length;
   return (
-    <section aria-label="Keni AI’s answer" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <section aria-label="Keni AI’s answer" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {m.text ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'pre-wrap', textWrap: 'pretty', overflowWrap: 'anywhere' }}>{m.text}</p> : null}
       {proposed.length ? (
         <div>
           <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 8 }}>Proposed changes</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 9, padding: '10px 12px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 12px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)' }}>
             {proposed.map(([c, i]) => (
               <DS.Checkbox
                 key={i} size="sm" label={c.line} checked={picked.includes(i)} onChange={() => onToggle(i)}
@@ -413,7 +413,7 @@ function Answer({ m, chosen, applying, links, canUndo, onToggle, onApply, onDisc
         </div>
       ) : null}
       {done.length ? (
-        <ul aria-label="Changes" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <ul aria-label="Changes" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {done.map(([c, i]) => {
             const tag = STATE_TAG[c.state] || STATE_TAG.dismissed;
             return (
@@ -430,15 +430,15 @@ function Answer({ m, chosen, applying, links, canUndo, onToggle, onApply, onDisc
       ) : null}
       {links.map((l) => (
         <div key={l.index} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <code style={{ flex: 1, minWidth: 0, padding: '7px 10px', borderRadius: 'var(--radius-md)', background: 'var(--surface-muted)', border: '1px solid var(--border-subtle)', font: '12px ui-monospace, Menlo, monospace', overflowWrap: 'anywhere', userSelect: 'all' }}>{l.url}</code>
+          <code style={{ flex: 1, minWidth: 0, padding: '8px 12px', borderRadius: 'var(--radius-md)', background: 'var(--surface-muted)', border: '1px solid var(--border-subtle)', font: '12px ui-monospace, Menlo, monospace', overflowWrap: 'anywhere', userSelect: 'all' }}>{l.url}</code>
           <DS.Button size="sm" variant="secondary" iconLeft="copy" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(l.url).catch(() => {}); onCopied(); }}>Copy</DS.Button>
         </div>
       ))}
       {canUndo ? <div><DS.Button size="sm" variant="secondary" onClick={onUndo}>Undo these changes</DS.Button></div> : null}
       {m.dropped.length ? (
         <div>
-          <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 6 }}>Left out</div>
-          <ul style={{ margin: 0, paddingLeft: 18, font: 'var(--type-body-sm)', color: 'var(--text-tertiary)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 8 }}>Left out</div>
+          <ul style={{ margin: 0, paddingLeft: 20, font: 'var(--type-body-sm)', color: 'var(--text-tertiary)', display: 'flex', flexDirection: 'column', gap: 4 }}>
             {m.dropped.map((d, i) => <li key={i}>{d}</li>)}
           </ul>
         </div>

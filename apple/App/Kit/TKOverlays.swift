@@ -210,7 +210,7 @@ struct TKDialogPanel<Footer: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(title).font(TK.Font.h3).foregroundStyle(destructive ? TK.danger : TK.ink).accessibilityAddTraits(.isHeader)
                     if let message { Text(message).font(TK.Font.bodySm).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true) }
                     if let field {
@@ -228,13 +228,13 @@ struct TKDialogPanel<Footer: View>: View {
                     }
                 }
                 Spacer(minLength: 0)
-                TKIconButton(icon: "x", label: "Close", size: .sm, action: dismiss).padding(.top, -10).padding(.trailing, -10)
+                TKIconButton(icon: "x", label: "Close", size: .sm, action: dismiss).padding(.top, -12).padding(.trailing, -12)
             }
             .padding(.horizontal, 20)
             .padding(.top, 20)
             HStack(spacing: 8) { Spacer(minLength: 0); footer() }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+                .padding(.vertical, 16)
                 .background(TK.subtle)
                 .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                 .padding(.top, 20)
@@ -325,7 +325,7 @@ struct TKPersonPicker: View {
                             dismiss()
                             pick(p)
                         } label: {
-                            HStack(spacing: 10) {
+                            HStack(spacing: 12) {
                                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 28)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(p.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
@@ -368,7 +368,7 @@ struct TKDatePicker: View {
     var body: some View {
         let cal = Self.utc
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 quick("Today", today)
                 quick("Tomorrow", DueText.add(1, to: today))
                 quick("Next week", DueText.nextWeek(from: today))

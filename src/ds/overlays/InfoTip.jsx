@@ -5,8 +5,8 @@ import { Icon } from '../icon/Icon.jsx';
 export function InfoTip({ content, label = 'More info', side = 'bottom' }) {
   const [open, setOpen] = React.useState(false);
   const pos = side === 'top'
-    ? { bottom: '100%', marginBottom: 7 }
-    : { top: '100%', marginTop: 7 };
+    ? { bottom: '100%', marginBottom: 8 }
+    : { top: '100%', marginTop: 8 };
   return (
     <span style={{ position: 'relative', display: 'inline-flex', verticalAlign: 'middle' }}
       onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
@@ -17,7 +17,7 @@ export function InfoTip({ content, label = 'More info', side = 'bottom' }) {
       </button>
       <span role="tooltip" style={{
         position: 'absolute', left: '50%', transform: 'translateX(-50%)', zIndex: 'var(--z-tooltip)', pointerEvents: 'none',
-        width: 'max-content', maxWidth: 260, padding: '7px 10px', borderRadius: 'var(--radius-md)',
+        width: 'max-content', maxWidth: 260, padding: '8px 12px', borderRadius: 'var(--radius-md)',
         background: 'var(--surface-inverse)', color: 'var(--text-inverse)', textTransform: 'none', letterSpacing: 'normal',
         font: 'var(--weight-regular) var(--text-xs)/1.4 var(--font-core)', whiteSpace: 'normal', textAlign: 'left',
         boxShadow: 'var(--shadow-popover)', opacity: open ? 1 : 0, visibility: open ? 'visible' : 'hidden',

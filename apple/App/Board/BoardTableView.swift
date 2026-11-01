@@ -42,7 +42,7 @@ struct BoardTableView: View {
                         .accessibilityLabel("Sort by \(sort.rawValue)")
                         ForEach(rows) { task in
                             NavigationLink(value: Route.task(task.key.isEmpty ? task.id : task.key)) {
-                                HStack(spacing: 10) {
+                                HStack(spacing: 12) {
                                     CheckCircle(done: task.done, size: 24) { store.setDone(task.id, !task.done) }
                                     Text(task.title)
                                         .font(TK.Font.bodySm)
@@ -127,7 +127,7 @@ struct BoardTableView: View {
                 }
                 .font(TK.Font.label)
                 .foregroundStyle(TK.priority(t.priority).ink)
-                .padding(.horizontal, 7)
+                .padding(.horizontal, 8)
                 .frame(height: 22)
                 .background(PriorityFlag.tint(t.priority), in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
             }

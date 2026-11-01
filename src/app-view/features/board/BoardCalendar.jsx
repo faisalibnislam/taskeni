@@ -33,15 +33,15 @@ export function BoardCalendar({ v }) {
         {c.isGrid ? (
           <div role="grid" aria-label={c.label} style={{ overflowX: 'auto' }} className="tkscroll">
             <div style={{ minWidth: 640 }}>
-              <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, marginBottom: 6 }}>
+              <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 8, marginBottom: 8 }}>
                 {c.weekdayNames.map((d) => <div key={d.label} role="columnheader" style={{ font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)', padding: '0 4px' }}>{d.label}</div>)}
               </div>
-              <div role="rowgroup" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}>
+              <div role="rowgroup" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 8 }}>
                 {c.cells.map((cell) => (
                   <div data-ctx={'calday:' + cell.iso} key={cell.iso} role="gridcell" aria-label={cell.addLabel.replace('Add a task on ', '')} data-drop-date={cell.iso} onClick={cell.onSelect}
-                    style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 3, minHeight: c.mode === 'week' ? 220 : 108, padding: 7, background: cell.isDropTarget ? 'var(--surface-accent-subtle)' : cell.bg, border: '1px solid ' + (cell.isDropTarget ? 'var(--border-accent)' : cell.bd), borderRadius: 'var(--radius-lg)', transition: 'var(--transition-control)' }}>
+                    style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 3, minHeight: c.mode === 'week' ? 220 : 108, padding: 8, background: cell.isDropTarget ? 'var(--surface-accent-subtle)' : cell.bg, border: '1px solid ' + (cell.isDropTarget ? 'var(--border-accent)' : cell.bd), borderRadius: 'var(--radius-lg)', transition: 'var(--transition-control)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 22, height: 22, borderRadius: 999, background: cell.numBg, color: cell.numColor, font: 'var(--weight-medium) var(--text-xs)/1 var(--font-core)', padding: '0 5px' }}>{cell.day}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 22, height: 22, borderRadius: 999, background: cell.numBg, color: cell.numColor, font: 'var(--weight-medium) var(--text-xs)/1 var(--font-core)', padding: '0 4px' }}>{cell.day}</span>
                       <button type="button" aria-label={cell.addLabel} title={cell.addLabel} onClick={(e) => { e.stopPropagation(); cell.onAdd(); }} className="tkhs" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, border: 'none', borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--text-tertiary)', cursor: 'pointer' }}>
                         <DS.Icon name="plus" size={13} />
                       </button>
@@ -56,11 +56,11 @@ export function BoardCalendar({ v }) {
             </div>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {c.agendaEmpty ? <DS.EmptyState icon="calendar" title="Nothing due in the next three weeks" description="Tasks with due dates on this board show up here, day by day." /> : null}
             {c.agenda.map((day) => (
               <section key={day.iso}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
                   <h3 style={{ margin: 0, font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)' }}>{day.label}</h3>
                   <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{day.count}</span>
                 </div>
@@ -81,7 +81,7 @@ export function BoardCalendar({ v }) {
           <h3 style={{ margin: 0, font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)' }}>Unscheduled</h3>
           <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{c.unscheduledCount}</span>
         </div>
-        <p style={{ margin: '0 0 10px', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{c.dragHint}</p>
+        <p style={{ margin: '0 0 12px', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{c.dragHint}</p>
         {c.noUnscheduled ? <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>Every open task has a date.</p> : null}
         <div data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '60vh', overflowY: 'auto' }} className="tkscroll">
           {c.unscheduled.map((cv) => (

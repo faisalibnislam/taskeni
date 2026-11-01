@@ -15,13 +15,13 @@ private struct Panel<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(title).font(TK.Font.bodyMedium).foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
             content()
             if let help { Text(help).font(TK.Font.meta).foregroundStyle(Theme.ink3) }
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(Theme.muted.opacity(0.45), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
@@ -403,7 +403,7 @@ struct PeopleLoadCard: View {
                 Button(showAll ? "Show fewer" : "View all \(rows.count) people") { withAnimation(.snappy) { showAll.toggle() } }
                     .font(TK.Font.bodyMedium).foregroundStyle(Theme.ink)
             }
-            HStack(spacing: 14) {
+            HStack(spacing: 16) {
                 legend("Overdue", Theme.danger); legend("On track", Theme.info); legend("Done", Theme.success)
             }
             .font(TK.Font.meta).foregroundStyle(Theme.ink2).accessibilityHidden(true)
@@ -411,7 +411,7 @@ struct PeopleLoadCard: View {
     }
 
     private func legend(_ s: String, _ c: Color) -> some View {
-        HStack(spacing: 5) { RoundedRectangle(cornerRadius: 2).fill(c).frame(width: 10, height: 10); Text(s) }
+        HStack(spacing: 4) { RoundedRectangle(cornerRadius: 2).fill(c).frame(width: 10, height: 10); Text(s) }
     }
 
     private func row(_ r: TeamAnalytics.Load, maxBar: Int) -> some View {
@@ -419,10 +419,10 @@ struct PeopleLoadCard: View {
         return Button {
             if can { openScorecard(r.person) } else { show(r.person.name, r.open) }
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 Avatar(name: r.person.name, color: r.person.color ?? "gray", image: r.person.avatar, size: 30)
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
                         Text(r.person.name).font(TK.Font.bodyMedium).foregroundStyle(Theme.ink).lineLimit(1)
                         if let tag = r.tag { ToneChip(text: tag, color: tag == "High load" ? Theme.danger : Theme.success) }
                     }

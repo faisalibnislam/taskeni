@@ -19,13 +19,13 @@ export function ErrorState({ tone = 'error', title, description, action, layout 
         }}><Icon name={t.icon} size={24} strokeWidth={1.25} /></span>
         <h3 style={{ font: 'var(--type-h4)', color: 'var(--text-primary)' }}>{title}</h3>
         {description ? <p style={{ maxWidth: 340, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{description}</p> : null}
-        {action ? <div style={{ marginTop: 14 }}>{action}</div> : null}
+        {action ? <div style={{ marginTop: 16 }}>{action}</div> : null}
       </div>
     );
   }
   return (
     <div role="alert" style={{
-      display: 'flex', alignItems: 'flex-start', gap: 10, padding: '11px 13px',
+      display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 12px',
       background: t.tint, border: '1px solid ' + t.color + '33',
       borderRadius: 'var(--radius-lg)', ...style,
     }}>

@@ -36,7 +36,7 @@ export function Dialog({ open = false, onClose, title, description, children, fo
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '20px 20px 0 24px' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 id={titleId} style={{ font: 'var(--type-h3)', color: tone === 'danger' ? 'var(--text-danger)' : 'var(--text-primary)', letterSpacing: 'var(--tracking-tight)' }}>{title}</h2>
-          {description ? <p id={descId} style={{ marginTop: 6, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{description}</p> : null}
+          {description ? <p id={descId} style={{ marginTop: 8, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{description}</p> : null}
         </div>
         {onClose ? <IconButton icon="x" label="Close" variant="subtle" size="sm" onClick={onClose} /> : null}
       </div>

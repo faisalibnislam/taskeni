@@ -35,7 +35,7 @@ struct TeamPersonView: View {
                 } else if let error = store.error {
                     TKEmptyState(icon: "cloud-off", title: "Couldn't load this page", message: error, actionTitle: "Try again") { Task { await store.load() } }.tkCard()
                 } else {
-                    HStack(spacing: 8) { TKSpinner(); Text("Loading…").font(TK.Font.bodySm).foregroundStyle(TK.ink3) }.padding(.vertical, 30)
+                    HStack(spacing: 8) { TKSpinner(); Text("Loading…").font(TK.Font.bodySm).foregroundStyle(TK.ink3) }.padding(.vertical, 32)
                 }
             }
             .padding(.horizontal, TK.pagePad)
@@ -61,9 +61,9 @@ struct TeamPersonView: View {
         let role = store.person(userId)?.role ?? "member"
         let roleLabel = role == "owner" ? "Owner" : role == "admin" ? "Admin" : role == "guest" ? "Guest" : "Member"
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 14) {
+            HStack(alignment: .center, spacing: 16) {
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 48)
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(p.name).tkPageTitle().foregroundStyle(TK.ink).lineLimit(2).accessibilityAddTraits(.isHeader)
                     if let r { BandTag(band: r.band) }
                 }
@@ -92,7 +92,7 @@ private struct RecordCard: View {
             .padding(.bottom, 12)
             if let r {
                 let ratio = r.estimated > 0 ? r.logged / r.estimated : nil
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
                     stat("On time", r.rate.map { "\(Int(($0 * 100).rounded()))%" } ?? "—", "\(r.onTime) of \(r.due) due")
                     stat("Finished late", "\(r.late)", "Counts against on time")
                     stat("Overdue now", "\(r.overdueNow)", "\(r.missed) due in this period", tone: r.overdueNow >= 3 ? TK.danger : nil)
@@ -110,12 +110,12 @@ private struct RecordCard: View {
     }
 
     private func stat(_ label: String, _ value: String, _ sub: String, tone: Color? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(label).font(TK.Font.meta).foregroundStyle(TK.ink3)
             Text(value).font(TK.Font.displaySm).tracking(-1.2).monospacedDigit().foregroundStyle(tone ?? TK.ink).lineLimit(1).minimumScaleFactor(0.7)
             Text(sub).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(2)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .tkRow(radius: TK.R.xxl)
@@ -184,9 +184,9 @@ private struct OpenWorkCard: View {
                             selection: Binding(get: { filter }, set: { filter = $0; limit = 25 }), size: .sm)
             }
             .scrollIndicators(.hidden)
-            .padding(.bottom, 10)
+            .padding(.bottom, 12)
             .tkEdgeFade()
-            LazyVStack(spacing: 6) {
+            LazyVStack(spacing: 8) {
                 ForEach(shown.prefix(limit)) { t in
                     TeamTaskLine(task: t) {
                         TKIconButton(icon: "user", label: "Reassign \(t.key)", size: .sm) { reassigning = t }
@@ -194,7 +194,7 @@ private struct OpenWorkCard: View {
                             .disabled(userId == store.screen?.me)
                     }
                 }
-                if shown.isEmpty { Text("Nothing here.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 10) }
+                if shown.isEmpty { Text("Nothing here.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 12) }
                 if shown.count > limit {
                     TKButton("Show \(min(25, shown.count - limit)) more", variant: .subtle, size: .sm) { limit += 25 }.frame(maxWidth: .infinity)
                 }
@@ -224,7 +224,7 @@ private struct ByBoardCard: View {
             ForEach(counts, id: \.0) { id, n in
                 let b = store.board(id)
                 Button { router.openBoard(id) } label: {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         BoardTile(id: id, icon: b?.icon, colorHex: b?.colorHex, size: 20)
                         Text(store.boardName(id)).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1).frame(width: 120, alignment: .leading)
                         TKBar(fraction: Double(n) / Double(peak), color: TK.data[1])
@@ -297,7 +297,7 @@ private struct NotesCard: View {
             }
             if let e = editing, e.id == n.id {
                 TKTextArea(placeholder: "", text: Binding(get: { editing?.body ?? "" }, set: { editing?.body = $0 }), maxLength: 5000)
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     Spacer()
                     TKButton("Cancel", variant: .subtle, size: .sm) { editing = nil }
                     TKButton("Save", variant: .primary, size: .sm, loading: busy) {
@@ -312,7 +312,7 @@ private struct NotesCard: View {
         }
         .padding(.leading, 12)
         .padding(.trailing, 4)
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .tkRow(radius: TK.R.xl)
     }
 

@@ -127,7 +127,7 @@ function MenuItem({ page, active, badge, onGo, chevron }) {
       aria-current={active ? 'page' : undefined}
       className={active ? undefined : 'tkho'}
       style={{
-        display: 'flex', alignItems: 'center', gap: '10px', width: '100%', minHeight: '36px', padding: '4px 8px', border: 'none', borderRadius: 'var(--radius-lg)', cursor: 'pointer', textAlign: 'left',
+        display: 'flex', alignItems: 'center', gap: '12px', width: '100%', minHeight: '36px', padding: '4px 8px', border: 'none', borderRadius: 'var(--radius-lg)', cursor: 'pointer', textAlign: 'left',
         background: active ? 'var(--surface-default)' : 'transparent', boxShadow: active ? 'var(--shadow-xs), inset 0 0 0 1px var(--border-subtle)' : 'none',
         font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)',
       }}
@@ -149,7 +149,7 @@ function SettingsMenu({ v, current, onGo }) {
     onGo(e.page, e.anchor);
   };
   return (
-    <nav aria-label="Settings" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+    <nav aria-label="Settings" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <DS.Input
         size="sm"
         iconLeft="search"
@@ -165,7 +165,7 @@ function SettingsMenu({ v, current, onGo }) {
             const p = pageOf(e.page);
             return (
               <button key={i} type="button" role="option" aria-selected={i === 0} className="tkho" onClick={() => jump(e)}
-                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 8px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 8px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
                 <Tile icon={p.icon} tone={p.tone} size={22} />
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: 'block', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)' }}>{e.label}</span>
@@ -173,7 +173,7 @@ function SettingsMenu({ v, current, onGo }) {
                 </span>
               </button>
             );
-          }) : <Meta style={{ padding: '6px 8px' }}>No settings match “{q.trim()}”.</Meta>}
+          }) : <Meta style={{ padding: '8px 8px' }}>No settings match “{q.trim()}”.</Meta>}
         </div>
       ) : ['You', 'Workspace', 'Connections'].map((g) => (
         <div key={g} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
@@ -197,7 +197,7 @@ function PageHeader({ page, onBack }) {
           <DS.Icon name="chevron-left" size={15} /> Settings
         </button>
       ) : null}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
         <Tile icon={page.icon} tone={page.tone} size={40} />
         <div style={{ minWidth: 0 }}>
           <h2 style={{ font: 'var(--type-h3)', fontWeight: 'var(--weight-medium)', letterSpacing: 'var(--tracking-tight)', margin: 0 }}>{page.label}</h2>
@@ -259,7 +259,7 @@ const Stack = ({ children }) => <div style={{ display: 'flex', flexDirection: 'c
 /** Explains a technical feature in one or two plain sentences. */
 function WhatIsThis({ children }) {
   return (
-    <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+    <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', padding: '12px 16px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
       <DS.Icon name="info" size={15} color="var(--text-tertiary)" style={{ marginTop: '2px', flex: '0 0 auto' }} />
       <div>{children}</div>
     </div>
@@ -274,7 +274,7 @@ function ProfilePage({ v }) {
   return (
     <Stack>
       <Section id="set-profile" title="Your profile" actions={tick}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '8px' }}>
           <DS.Avatar name={s.meName} src={s.meAvatar} color={s.meColor} size="xl" />
           <div style={{ flex: '1 1 160px', minWidth: 0 }}>
             <div style={{ font: 'var(--weight-medium) var(--text-md)/1.3 var(--font-core)' }}>{s.meName}</div>
@@ -332,7 +332,7 @@ function NotificationsPage({ v }) {
             <DS.Switch checked={p.on} onChange={p.onChange} />
           </Row>
         ))}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', paddingTop: '14px', borderTop: '1px solid var(--border-subtle)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', paddingTop: '16px', borderTop: '1px solid var(--border-subtle)' }}>
           <DS.Button variant="secondary" size="sm" iconLeft="check" disabled={s.noUnread} onClick={s.onMarkAll}>Mark all as read</DS.Button>
           <Meta>{s.unreadLabel}</Meta>
           <div style={{ flex: 1 }} />
@@ -376,7 +376,7 @@ function AccountPage({ v }) {
       <Section id="set-workspaces" title="Your workspaces" description={s.wsCountLabel + '. Open one to change its settings.'} actions={<DS.Button variant="secondary" size="sm" iconLeft="plus" onClick={s.onNewWs}>New workspace</DS.Button>}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {(s.myWorkspaces || []).map((w) => (
-            <div key={w.id} data-ctx={'workspace:' + w.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '12px 14px', borderRadius: 'var(--radius-xl)', background: w.bg, border: '1px solid ' + w.border }}>
+            <div key={w.id} data-ctx={'workspace:' + w.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '12px 16px', borderRadius: 'var(--radius-xl)', background: w.bg, border: '1px solid ' + w.border }}>
               {w.tile}
               <span style={{ flex: '1 1 140px', minWidth: 0 }}>
                 <span style={{ display: 'block', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)' }}>{w.name}</span>
@@ -388,8 +388,8 @@ function AccountPage({ v }) {
           ))}
         </div>
         {(s.myInvites || []).length ? (
-          <div style={{ marginTop: '14px' }}>
-            <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', marginBottom: '6px' }}>Invitations for you</div>
+          <div style={{ marginTop: '16px' }}>
+            <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', marginBottom: '8px' }}>Invitations for you</div>
             {s.myInvites.map((i, k) => (
               <Row key={i.id} first={k === 0} label={i.wsName} help={i.meta}>
                 <DS.Button variant="subtle" size="sm" onClick={i.onDecline}>Decline</DS.Button>
@@ -418,7 +418,7 @@ function GeneralPage({ v }) {
     <Stack>
       {ro ? <DS.PermissionMessage title="You can see these settings but not change them" description={s.wsReadOnlyNote} layout="card" /> : null}
       <Section id="set-ws" title="Workspace details" actions={tick}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '8px' }}>
           {s.wsTile}
           <div style={{ flex: '1 1 160px', minWidth: 0 }}>
             <div style={{ font: 'var(--weight-medium) var(--text-md)/1.3 var(--font-core)' }}>{ws.name}</div>
@@ -460,9 +460,9 @@ function MembersPage({ v }) {
   return (
     <Stack>
       <Section id="set-team" title="People" actions={<DS.Button variant="primary" size="sm" iconRight="arrow-right" onClick={s.onOpenMembers}>Manage members</DS.Button>}>
-        <div style={{ display: 'grid', gap: '10px', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
+        <div style={{ display: 'grid', gap: '12px', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
           {(s.wsStats || []).map((st) => (
-            <div key={st.label} style={{ padding: '12px 14px', borderRadius: 'var(--radius-xl)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>
+            <div key={st.label} style={{ padding: '12px 16px', borderRadius: 'var(--radius-xl)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>
               <div style={{ font: 'var(--type-metric-sm)', letterSpacing: 'var(--tracking-display)' }}>{st.value}</div>
               <div style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)', marginTop: '4px' }}>{st.label}</div>
             </div>
@@ -486,15 +486,15 @@ function DataPage({ v }) {
   return (
     <Stack>
       <Section id="set-data" title="Workspace copy">
-        <div style={{ display: 'grid', gap: '10px', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
+        <div style={{ display: 'grid', gap: '12px', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
           {(s.dataStats || []).map((st) => (
-            <div key={st.label} style={{ padding: '12px 14px', borderRadius: 'var(--radius-xl)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>
+            <div key={st.label} style={{ padding: '12px 16px', borderRadius: 'var(--radius-xl)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>
               <div style={{ font: 'var(--type-metric-sm)', letterSpacing: 'var(--tracking-display)' }}>{st.value}</div>
               <div style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)', marginTop: '4px' }}>{st.label}</div>
             </div>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '14px' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '16px' }}>
           <DS.Button variant="secondary" size="sm" iconLeft="download" onClick={s.onExport}>Download a copy (JSON)</DS.Button>
           <DS.Button variant="secondary" size="sm" iconLeft="upload" onClick={s.onImport}>Import a copy</DS.Button>
           <Meta>Uploaded files aren’t included.</Meta>
@@ -584,13 +584,13 @@ export function SettingsPage({ v }) {
     <div style={{ paddingTop: '92px', paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">
       {s.isMobile && tab === 'menu' ? (
         <>
-          <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: '0 0 18px' }}>Settings</h1>
+          <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: '0 0 20px' }}>Settings</h1>
           <SettingsMenu v={v} current={null} onGo={go} />
           {footer}
         </>
       ) : s.isMobile ? content : (
         <>
-          <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: '0 0 22px' }}>Settings</h1>
+          <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: '0 0 24px' }}>Settings</h1>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '32px' }}>
             <aside data-cut-lines="" style={{ flex: '0 0 236px', position: 'sticky', top: '92px', maxHeight: 'calc(100vh - 110px)', overflowY: 'auto', paddingBottom: '16px' }}>
               <SettingsMenu v={v} current={tab} onGo={go} />

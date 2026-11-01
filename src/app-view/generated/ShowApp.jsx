@@ -35,7 +35,7 @@ export default function ShowApp({ v }) {
         <main data-tk-drag="self" aria-hidden={keniFull ? true : undefined} style={{ position: "relative", flex: "1", minWidth: "0", display: keniFull ? "none" : "flex", flexDirection: "column" }}>
           {/* Mac app only: the gutter around the top bar drags the window (src/styles/mac-shell.css). */}
           <div className="tk-mac-topgutter" data-tk-drag="" aria-hidden="true" />
-          <div data-tk-topbar="" data-tk-drag="" data-rail={v.app?.showSidebar ? (v.app?.collapsed ? "collapsed" : "expanded") : "none"} style={{ position: "absolute", top: "0", left: "0", right: "0", zIndex: "40", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px", minHeight: "52px", margin: "12px var(--pad-page-x) 0 var(--pad-page-x)", padding: "6px 8px", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)" }}>
+          <div data-tk-topbar="" data-tk-drag="" data-rail={v.app?.showSidebar ? (v.app?.collapsed ? "collapsed" : "expanded") : "none"} style={{ position: "absolute", top: "0", left: "0", right: "0", zIndex: "40", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "8px", minHeight: "52px", margin: "12px var(--pad-page-x) 0 var(--pad-page-x)", padding: "8px", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-card)" }}>
             {v.app?.isMobile ? (
               <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", minWidth: "0", marginRight: "auto", paddingLeft: "2px" }}>
                 <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "28px", height: "28px", borderRadius: "var(--radius-md)", background: "var(--accent-primary)", color: "var(--tk-on-accent)", font: "var(--weight-medium) 15px/1 var(--font-display)", flex: "0 0 auto" }}>
@@ -47,23 +47,23 @@ export default function ShowApp({ v }) {
               </span>
             ) : null}
             {v.app?.showSearchField ? (
-              <div style={{ width: "300px", maxWidth: "100%", position: "relative", marginRight: "auto" }}>
+              <div style={{ flex: "0 1 300px", minWidth: "120px", position: "relative", marginRight: "auto" }}>
                 <DS.SearchField value={v.searchQ} size="sm" placeholder="Search boards and tasks" shortcut="⌘K" onChange={v.app?.onSearch} onClear={v.app?.onSearchClear} />
                 {v.app?.searchOpen ? (
                   <div data-tk-nodrag="" style={{ position: "absolute", zIndex: "60", top: "46px", left: "0", width: "420px", maxWidth: "calc(100vw - 32px)", maxHeight: "420px", overflowY: "auto", padding: "8px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", boxShadow: "var(--shadow-popover)", border: "1px solid var(--border-subtle)" }} className={"tkscroll"}>
                     {v.app?.searchEmpty ? (
-                      <div style={{ padding: "18px 10px" }}>
+                      <div style={{ padding: "20px 12px" }}>
                         <DS.EmptyState icon="search" title="No results" description="Nothing in the boards you can access matches that." />
                       </div>
                     ) : null}
                     {(v.app?.searchGroups || []).map((g, i0) => (
                       <Fragment key={g != null && typeof g === 'object' && (g.id ?? g.key) != null ? String(g.id ?? g.key) + ':' + i0 : i0}>
-                        <div style={{ padding: "8px 10px 4px", font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
+                        <div style={{ padding: "8px 12px 4px", font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
                           {g.title}
                         </div>
                         {(g.items || []).map((r, i1) => (
                           <Fragment key={r != null && typeof r === 'object' && (r.id ?? r.key) != null ? String(r.id ?? r.key) + ':' + i1 : i1}>
-                            <button data-ctx={r.ctx} type="button" onClick={r.onOpen} style={{ display: "flex", width: "100%", alignItems: "center", gap: "10px", padding: "9px 10px", border: "none", borderRadius: "var(--radius-lg)", background: "transparent", textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkh3"}>
+                            <button data-ctx={r.ctx} type="button" onClick={r.onOpen} style={{ display: "flex", width: "100%", alignItems: "center", gap: "12px", padding: "8px 12px", border: "none", borderRadius: "var(--radius-lg)", background: "transparent", textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkh3"}>
                               {r.board ? <DS.BoardIcon board={r.board} size="sm" /> : <DS.Icon name={r.icon} size={15} color="var(--text-tertiary)" />}
                               <span style={{ flex: "1", minWidth: "0" }}>
                                 <span style={{ display: "block", font: "var(--type-body-sm)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -79,7 +79,7 @@ export default function ShowApp({ v }) {
                       </Fragment>
                     ))}
                     {!v.app?.searchEmpty ? (
-                  <div style={{ padding: "8px 10px 4px", borderTop: "1px solid var(--border-subtle)", marginTop: "6px" }}>
+                  <div style={{ padding: "8px 12px 4px", borderTop: "1px solid var(--border-subtle)", marginTop: "8px" }}>
                       <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={v.app?.onSearchAll}>
                         See all results
                       </DS.Button>
@@ -108,15 +108,15 @@ export default function ShowApp({ v }) {
                 {(v.app?.profileRows || []).map((m, i0) => (
                   <Fragment key={m != null && typeof m === 'object' && (m.id ?? m.key) != null ? String(m.id ?? m.key) + ':' + i0 : i0}>
                     {m.isSection ? (
-                      <div style={{ padding: "7px 9px 3px", font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
+                      <div style={{ padding: "8px 8px 3px", font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
                         {m.label}
                       </div>
                     ) : null}
                     {m.isSeparator ? (
-                      <div style={{ height: "1px", margin: "4px 6px", background: "var(--border-subtle)" }} />
+                      <div style={{ height: "1px", margin: "4px 8px", background: "var(--border-subtle)" }} />
                     ) : null}
                     {m.isTheme ? (
-                      <div style={{ padding: "4px 6px 6px" }}>
+                      <div style={{ padding: "4px 8px 8px" }}>
                         <DS.SegmentedControl
                           size="sm"
                           fullWidth
@@ -127,7 +127,7 @@ export default function ShowApp({ v }) {
                       </div>
                     ) : null}
                     {m.isItem ? (
-                      <button type="button" onClick={m.onClick} disabled={m.disabled} style={{ display: "flex", alignItems: "center", gap: "9px", width: "100%", padding: "7px 9px", border: "none", borderRadius: "var(--radius-md)", background: "transparent", textAlign: "left", cursor: "pointer", font: "var(--type-body-sm)", color: m.color, transition: "var(--transition-control)" }} className={"tkh2"}>
+                      <button type="button" onClick={m.onClick} disabled={m.disabled} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "8px 8px", border: "none", borderRadius: "var(--radius-md)", background: "transparent", textAlign: "left", cursor: "pointer", font: "var(--type-body-sm)", color: m.color, transition: "var(--transition-control)" }} className={"tkh2"}>
                         <DS.Icon name={m.icon} size={15} color={m.iconColor} />
                         <span style={{ flex: "1" }}>
                           {m.label}
@@ -142,7 +142,7 @@ export default function ShowApp({ v }) {
           </div>
           <div style={{ flex: "1", minHeight: "0", display: "flex", flexDirection: "column", overflowY: "auto", overflowX: "hidden" }} className={"tkscroll"}>
             {v.app?.needsVerify ? (
-              <div role="status" style={{ flex: "0 0 auto", position: "relative", zIndex: "1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", margin: "76px var(--pad-page-x) -76px", padding: "10px 14px", borderRadius: "6px", background: "var(--surface-warning-subtle)", border: "1px solid var(--border-subtle)" }}>
+              <div role="status" style={{ flex: "0 0 auto", position: "relative", zIndex: "1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", margin: "76px var(--pad-page-x) -76px", padding: "12px 16px", borderRadius: "6px", background: "var(--surface-warning-subtle)", border: "1px solid var(--border-subtle)" }}>
                 <DS.Icon name="info" size={16} color="var(--text-warning)" />
                 <span style={{ flex: "1 1 240px", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
                   Confirm your email address. We sent a link to{" "}

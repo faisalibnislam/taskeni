@@ -60,13 +60,13 @@ export function DatePicker({ value = null, today, shortcuts = true, onSelect, on
     if (el) list.current.scrollTop = el.offsetTop - 8;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const chip = { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '7px 9px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: 'var(--surface-default)', cursor: 'pointer', textAlign: 'left', transition: 'var(--transition-control)' };
+  const chip = { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '8px 8px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: 'var(--surface-default)', cursor: 'pointer', textAlign: 'left', transition: 'var(--transition-control)' };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, ...style }}>
       <div style={{ display: 'flex', alignItems: 'stretch', gap: 12 }}>
-        <div style={{ flex: '1 1 auto', minWidth: 252, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ flex: '1 1 auto', minWidth: 252, display: 'flex', flexDirection: 'column', gap: 12 }}>
           {shortcuts ? (
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div style={{ display: 'flex', gap: 8 }}>
               {quick.map((q) => {
                 const on = value === q.iso;
                 return (
@@ -86,7 +86,7 @@ export function DatePicker({ value = null, today, shortcuts = true, onSelect, on
           </div>
           <div role="grid" aria-label={MONTHS[view.m] + ' ' + view.y} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 2 }}>
             {WEEK.map((w, i) => (
-              <span key={i} aria-hidden="true" style={{ textAlign: 'center', padding: '0 0 6px', font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{w}</span>
+              <span key={i} aria-hidden="true" style={{ textAlign: 'center', padding: '0 0 8px', font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{w}</span>
             ))}
             {cells.map((c) => {
               const on = value === c.iso;
@@ -108,24 +108,24 @@ export function DatePicker({ value = null, today, shortcuts = true, onSelect, on
         </div>
         {withTime ? (
           <div style={{ flex: '0 0 124px', display: 'flex', flexDirection: 'column', borderLeft: '1px solid var(--border-subtle)', paddingLeft: 12, minHeight: 0 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 4px 8px', font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 4px 8px', font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>
               <Icon name="clock" size={13} color="currentColor" /> Time
             </span>
             <div ref={list} className="tkscroll" style={{ position: 'relative', flex: '1 1 0', minHeight: 0, maxHeight: shortcuts ? 300 : 252, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
               <button type="button" onClick={() => onTime(null)} className={!time ? undefined : 'tkhb'} data-on={!time ? '1' : undefined}
-                style={{ flex: '0 0 auto', padding: '7px 8px', border: 'none', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer', background: !time ? 'var(--surface-muted)' : 'transparent', color: 'var(--text-secondary)', font: 'var(--type-body-sm)' }}>No time</button>
+                style={{ flex: '0 0 auto', padding: '8px 8px', border: 'none', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer', background: !time ? 'var(--surface-muted)' : 'transparent', color: 'var(--text-secondary)', font: 'var(--type-body-sm)' }}>No time</button>
               {times.map((t) => {
                 const on = t === time;
                 return (
                   <button key={t} type="button" data-t={t} data-on={on ? '1' : undefined} onClick={() => onTime(t)} className={on ? undefined : 'tkhb'}
-                    style={{ flex: '0 0 auto', padding: '7px 8px', border: 'none', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer', background: on ? 'var(--text-primary)' : 'transparent', color: on ? 'var(--surface-default)' : 'var(--text-primary)', font: (on ? 'var(--weight-medium)' : 'var(--weight-regular)') + ' var(--text-sm)/1.2 var(--font-core)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{t}</button>
+                    style={{ flex: '0 0 auto', padding: '8px 8px', border: 'none', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer', background: on ? 'var(--text-primary)' : 'transparent', color: on ? 'var(--surface-default)' : 'var(--text-primary)', font: (on ? 'var(--weight-medium)' : 'var(--weight-regular)') + ' var(--text-sm)/1.2 var(--font-core)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{t}</button>
                 );
               })}
             </div>
           </div>
         ) : null}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
         <Icon name="calendar" size={14} color="var(--text-tertiary)" />
         <span style={{ flex: 1, minWidth: 0, font: 'var(--type-body-sm)', color: value ? 'var(--text-primary)' : 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {value ? DOW[parse(value).getDay()] + ', ' + short(value) + ', ' + parse(value).getFullYear() + (withTime && time ? ' · ' + time : '') : emptyLabel}

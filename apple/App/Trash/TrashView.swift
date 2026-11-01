@@ -54,7 +54,7 @@ struct TrashView: View {
 
     private func row(_ t: Item) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(t.key).font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3)
                 Text(t.title).foregroundStyle(TK.ink).lineLimit(2)
             }

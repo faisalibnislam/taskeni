@@ -24,7 +24,7 @@ struct ProfileSettingsView: View {
             Section {
                 VStack(spacing: 12) {
                     Avatar(name: name.isEmpty ? (account.me?.name ?? "You") : name, color: account.me?.color ?? "teal", image: account.me?.avatar, size: 96)
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         PhotosPicker(selection: $photo, matching: .images) {
                             Text(account.me?.avatar == nil ? "Add photo" : "Change photo")
                         }

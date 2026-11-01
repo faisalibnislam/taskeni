@@ -201,7 +201,7 @@ private struct TwoStepSetupSheet: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 180, height: 180)
-                        .padding(10)
+                        .padding(12)
                         .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
                         .frame(maxWidth: .infinity)
                         .accessibilityLabel("QR code to scan with an authenticator app on another device")

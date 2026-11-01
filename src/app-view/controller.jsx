@@ -1899,7 +1899,7 @@ export default class TaskeniApp extends React.Component {
       labelOptions: b.labels.map((l) => ({ value: l.id, label: l.name })),
       labelIds: (t.labelIds || []).slice(),
       labelTrigger: (t.labelIds || []).length
-        ? this.el('span', { style: { display: 'inline-flex', gap: 5, flexWrap: 'wrap', cursor: 'pointer' } }, this.labelsOf(t).map((l, i) => this.el('Tag', { key: i, tone: l.tone, size: 'sm', dot: true }, l.label)))
+        ? this.el('span', { style: { display: 'inline-flex', gap: 4, flexWrap: 'wrap', cursor: 'pointer' } }, this.labelsOf(t).map((l, i) => this.el('Tag', { key: i, tone: l.tone, size: 'sm', dot: true }, l.label)))
         : this.el('span', { style: { color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer' } }, 'No labels'),
       onLabels: (ids) => this.scopedEdit(t, { labelIds: ids }, { labelIds: ids }, 'changed the labels'),
       // The labels as rows in the popover, ticked when on (a dropdown inside the popover closed it).
@@ -1961,7 +1961,7 @@ export default class TaskeniApp extends React.Component {
       },
       cadence: series ? T.summarizeRule(series.rule) + (series.paused ? ' (paused)' : '') : 'Does not repeat',
       cadenceTone: series ? 'accent' : 'neutral',
-      listTrigger: this.el('span', { style: { font: 'var(--type-body-sm)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 } }, [
+      listTrigger: this.el('span', { style: { font: 'var(--type-body-sm)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 } }, [
         list ? list.name : 'No list',
         this.el('Icon', { key: 'c', name: 'chevron-down', size: 13, color: 'var(--text-tertiary)' }),
       ]),
@@ -2123,7 +2123,7 @@ export default class TaskeniApp extends React.Component {
         const u = S.users[a.userId] || { name: 'Someone', color: 'gray' };
         return { id: a.id, name: u.name, color: u.color, src: u.avatar || null, text: a.text, when: T.relTime(a.at, this.nowMs()) };
       }),
-      headerActions: this.el('span', { style: { display: 'inline-flex', gap: 6 } }, [
+      headerActions: this.el('span', { style: { display: 'inline-flex', gap: 8 } }, [
         this.el('IconButton', { key: 'l', icon: 'link', label: 'Copy link', variant: 'subtle', size: 'sm', onClick: () => this.copyLink(t) }),
         this.el('DropdownMenu', { key: 'm', align: 'right', width: 232, onSelect: (it) => { if (it.onSelect) it.onSelect(); }, items: this.taskMenu(t), trigger: this.el('IconButton', { icon: 'ellipsis', label: 'Task actions', variant: 'subtle', size: 'sm' }) }),
       ]),
@@ -2144,7 +2144,7 @@ export default class TaskeniApp extends React.Component {
   crumbLink(key, label, title, onClick, board) {
     return this.el('button', {
       key, type: 'button', title, onClick, className: 'tkcrumb',
-      style: { display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: 220, padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit', verticalAlign: 'bottom' },
+      style: { display: 'inline-flex', alignItems: 'center', gap: 8, maxWidth: 220, padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit', verticalAlign: 'bottom' },
     }, [
       board ? this.el('BoardIcon', { key: 'i', board, size: 'xs' }) : null,
       this.el('span', { key: 't', style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
@@ -2169,7 +2169,7 @@ export default class TaskeniApp extends React.Component {
     return this.el('span', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, marginBottom: 2 } }, [
       this.el('button', {
         key: 'p', type: 'button', className: 'tkho', title: 'Back to ' + (parent.title || 'the main task'), onClick: () => this.openTask(parent),
-        style: { display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0, maxWidth: '70%', height: 24, padding: '0 8px 0 6px', margin: '0 0 0 -6px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: 'var(--surface-subtle)', cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)' },
+        style: { display: 'inline-flex', alignItems: 'center', gap: 4, minWidth: 0, maxWidth: '70%', height: 24, padding: '0 8px 0 8px', margin: '0 0 0 -8px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: 'var(--surface-subtle)', cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)' },
       }, [
         this.el('Icon', { key: 'i', name: 'arrow-left', size: 13, color: 'var(--text-secondary)' }),
         this.el('span', { key: 't', style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' } }, parent.title || 'Untitled task'),
@@ -3154,7 +3154,7 @@ export default class TaskeniApp extends React.Component {
       booting: false, showApp, skeletonColumns: [1, 2, 3, 4],
       menuSelect: (it) => { if (it && it.onSelect) it.onSelect(); },
       ui, searchQ: this.state.searchQ,
-      rowProps: { style: { background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-2xl)', height: rowH, flex: '0 0 ' + rowH + 'px', padding: '0 14px' } },
+      rowProps: { style: { background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-2xl)', height: rowH, flex: '0 0 ' + rowH + 'px', padding: '0 16px' } },
       priorityOptions: T.PRIORITIES.map((p) => ({ value: p.value, label: p.label })),
       dueFilterOptions: [{ value: 'any', label: 'Any due date' }, { value: 'overdue', label: 'Overdue' }, { value: 'today', label: 'Due today' }, { value: 'week', label: 'Due in 7 days' }, { value: 'none', label: 'No due date' }],
       doneFilterOptions: [{ value: 'any', label: 'All tasks' }, { value: 'open', label: 'Open only' }, { value: 'done', label: 'Completed only' }],
@@ -3260,12 +3260,12 @@ export default class TaskeniApp extends React.Component {
           else this.go('/' + id);
         },
         // data-tk-drag: in the Mac app the brand area moves the window (features/MacShell).
-        brand: collapsed ? this.el('div', { 'data-tk-drag': '', style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 } }, [
+        brand: collapsed ? this.el('div', { 'data-tk-drag': '', style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 } }, [
           this.el('img', { key: 'mk', src: '/brand/taskeni-mark.svg', alt: 'Taskeni', style: { display: 'block', width: 28, height: 28, flex: '0 0 auto' } }),
           this.el('span', { key: 'i', style: { display: 'inline-flex' } }, this.wsTile(ws, 28)),
           this.el('IconButton', { key: 'x', icon: 'chevron-right', label: 'Expand sidebar', variant: 'subtle', size: 'sm', onClick: () => { S.prefs.sidebarCollapsed = false; S.prefs.sidebarTouched = true; this.touch(); } }),
-        ]) : this.el('div', { 'data-tk-drag': '', style: { display: 'flex', flexDirection: 'column', gap: 10, width: '100%' } }, [
-          this.el('div', { key: 'logo', style: { display: 'flex', alignItems: 'center', gap: 9, padding: '2px 0 0 4px' } }, [
+        ]) : this.el('div', { 'data-tk-drag': '', style: { display: 'flex', flexDirection: 'column', gap: 12, width: '100%' } }, [
+          this.el('div', { key: 'logo', style: { display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0 0 4px' } }, [
             this.el('img', { key: 'mk', src: '/brand/taskeni-mark.svg', alt: '', style: { display: 'block', width: 26, height: 26, flex: '0 0 auto' } }),
             this.el('span', { key: 'wm', style: { font: "500 19px/1 'Geist', sans-serif", letterSpacing: '-.03em', color: PALETTE.ink } }, 'Taskeni'),
             this.el('span', { key: 'col', style: { marginLeft: 'auto', display: 'inline-flex', flex: '0 0 auto' } },
@@ -3275,7 +3275,7 @@ export default class TaskeniApp extends React.Component {
             key: 'ws', align: 'left', width: 240, style: { display: 'block', width: '100%' }, onSelect: (it) => { if (it.onSelect) it.onSelect(); },
             trigger: this.el('button', {
               type: 'button',
-              style: { display: 'flex', alignItems: 'center', gap: 9, width: '100%', minWidth: 0, padding: '6px 8px', border: '1px solid var(--border-subtle)', borderRadius: 5, background: 'var(--surface-subtle)', cursor: 'pointer', textAlign: 'left' },
+              style: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minWidth: 0, padding: '8px 8px', border: '1px solid var(--border-subtle)', borderRadius: 5, background: 'var(--surface-subtle)', cursor: 'pointer', textAlign: 'left' },
             }, [
               this.el('span', { key: 'i', style: { display: 'inline-flex', flex: '0 0 auto' } }, this.wsTile(ws, 24)),
               this.el('span', { key: 'n', style: { flex: 1, minWidth: 0, font: 'var(--weight-medium) 14px/24px var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, ws.name),
@@ -3286,7 +3286,7 @@ export default class TaskeniApp extends React.Component {
               const rlLabel = rl === 'owner' ? 'Owner' : rl === 'admin' ? 'Admin' : 'Member';
               return {
                 // The workspace's own avatar, its name and my role; a tick on the right marks the current one.
-                label: this.el('span', { style: { display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 } }, [
+                label: this.el('span', { style: { display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 } }, [
                   this.el('span', { key: 't', style: { display: 'inline-flex', flex: '0 0 auto' } }, this.wsTile(w, 28)),
                   this.el('span', { key: 'x', style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, [
                     this.el('span', { key: 'n', style: { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)' } }, w.name),
@@ -4007,7 +4007,7 @@ export default class TaskeniApp extends React.Component {
     }
   }
   trig(label, lead) {
-    return this.el('span', { style: { font: 'var(--type-body-sm)', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 26 } }, [
+    return this.el('span', { style: { font: 'var(--type-body-sm)', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 26 } }, [
       lead ? this.el('Icon', { key: 'l', name: lead, size: 14, color: 'var(--text-secondary)' }) : null,
       this.el('span', { key: 't' }, String(label)),
       lead ? null : this.el('Icon', { key: 'c', name: 'chevron-down', size: 13, color: 'var(--text-tertiary)' }),

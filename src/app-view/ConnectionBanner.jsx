@@ -22,7 +22,7 @@ export default function ConnectionBanner() {
     <div role="status" aria-live="polite" style={{
       position: 'fixed', left: '50%', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)', transform: 'translateX(-50%)',
       zIndex: 'var(--z-toast)', display: 'flex', alignItems: 'center', gap: 8, maxWidth: 'calc(100vw - 32px)',
-      padding: '8px 14px', borderRadius: 'var(--radius-pill)', background: 'var(--surface-inverse)', color: 'var(--text-inverse)',
+      padding: '8px 16px', borderRadius: 'var(--radius-pill)', background: 'var(--surface-inverse)', color: 'var(--text-inverse)',
       boxShadow: 'var(--shadow-popover)', font: 'var(--type-body-sm)',
     }}>
       <DS.Spinner size={14} />

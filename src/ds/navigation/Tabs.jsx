@@ -22,7 +22,7 @@ export function Tabs({ items = [], value, defaultValue, onChange, size = 'md', s
             onMouseLeave={() => setHover(null)}
             onClick={() => { setInternal(it.value); if (onChange) onChange(it.value); }}
             style={{
-              position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 6, flex: '0 0 auto', whiteSpace: 'nowrap',
+              position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8, flex: '0 0 auto', whiteSpace: 'nowrap',
               padding: size === 'sm' ? '0 10px 9px' : '0 12px 11px', border: 'none', background: 'transparent',
               font, cursor: 'pointer', transition: 'var(--transition-control)',
               color: active ? 'var(--text-primary)' : hover === it.value ? 'var(--text-primary)' : 'var(--text-tertiary)',
@@ -32,7 +32,7 @@ export function Tabs({ items = [], value, defaultValue, onChange, size = 'md', s
             {it.label}
             {it.count != null ? (
               <span style={{
-                minWidth: 18, padding: '2px 5px', borderRadius: 'var(--radius-sm)',
+                minWidth: 18, padding: '2px 4px', borderRadius: 'var(--radius-sm)',
                 background: active ? 'var(--melon-50)' : 'var(--surface-muted)',
                 color: active ? 'var(--text-accent)' : 'var(--text-tertiary)',
                 font: 'var(--weight-medium) var(--text-2xs)/1.3 var(--font-core)', textAlign: 'center',

@@ -95,7 +95,7 @@ private struct HomeCard<Content: View>: View {
             content()
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 18)
+        .padding(.vertical, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
         .tkShadow(.xs, fill: TK.surface, radius: TK.R.card)
@@ -104,7 +104,7 @@ private struct HomeCard<Content: View>: View {
 
 private struct EmptyLine: View {
     let text: String
-    var body: some View { Text(text).font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14) }
+    var body: some View { Text(text).font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 16) }
 }
 
 /// A task in a card: title and a detail line on the row tint; tap opens it.
@@ -118,7 +118,7 @@ private struct HomeTaskRow<Right: View>: View {
 
     var body: some View {
         Button { router.openTask(t.key, focus: focus) } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
                     Text(detail).font(TK.Font.meta).foregroundStyle(tone).lineLimit(1)
@@ -126,9 +126,9 @@ private struct HomeTaskRow<Right: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 right()
             }
-            .padding(.vertical, 9)
+            .padding(.vertical, 8)
             .padding(.leading, 12)
-            .padding(.trailing, 10)
+            .padding(.trailing, 12)
             .background(TK.row, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
             .contentShape(Rectangle())
         }
@@ -151,13 +151,13 @@ private struct CardList<Content: View>: View {
     var body: some View {
         if hSize == .regular {
             ScrollView {
-                VStack(spacing: 6) { content() }
+                VStack(spacing: 8) { content() }
             }
             .scrollIndicators(.hidden)
             .frame(maxHeight: maxHeight)
             .fixedSize(horizontal: false, vertical: true)
         } else {
-            VStack(spacing: 6) { content() }
+            VStack(spacing: 8) { content() }
         }
     }
 }
@@ -214,7 +214,7 @@ private struct MyTaskSetSheet: View {
             ? Array(NSOrderedSet(array: list.map(\.boardId))).compactMap { $0 as? String }.map { id in (id, list.first { $0.boardId == id }, list.filter { $0.boardId == id }) }
             : [("all", nil, list)]
         VStack(alignment: .leading, spacing: 12) {
-            FlowLayout(spacing: 6, lineSpacing: 6) {
+            FlowLayout(spacing: 8, lineSpacing: 6) {
                 chip(tasks.count, tasks.count == 1 ? "task" : "tasks")
                 chip(boards, boards == 1 ? "board" : "boards")
                 if overdue > 0 { chip(overdue, "overdue", danger: true) }
@@ -223,7 +223,7 @@ private struct MyTaskSetSheet: View {
             }
             if tasks.count > 6 { TKSearchField(placeholder: "Search \(tasks.count) tasks", text: $query) }
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 16) {
                     if list.isEmpty {
                         VStack(spacing: 8) {
                             TKIcon("circle-check", size: 22).foregroundStyle(TK.ink3)
@@ -232,7 +232,7 @@ private struct MyTaskSetSheet: View {
                         .frame(maxWidth: .infinity).padding(.vertical, 28)
                     }
                     ForEach(groups, id: \.id) { g in
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 8) {
                             if let b = g.row {
                                 HStack(spacing: 8) {
                                     BoardTile(id: b.boardId, icon: b.boardIcon, colorHex: b.boardColorHex, size: 16)
@@ -257,12 +257,12 @@ private struct MyTaskSetSheet: View {
     }
 
     private func chip(_ n: Int, _ label: String, danger: Bool = false) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text("\(n)").monospacedDigit().foregroundStyle(danger ? TK.danger : TK.ink)
             Text(label).foregroundStyle(danger ? TK.danger : TK.ink2)
         }
         .font(TK.Font.labelSm)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 12)
         .frame(minHeight: 26)
         .background(danger ? TK.dangerSubtle : TK.muted, in: Capsule())
     }
@@ -283,13 +283,13 @@ private struct MyTaskSetSheet: View {
                     .tkHitArea(6)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, -6)
+            .padding(.horizontal, -8)
             .accessibilityLabel(done ? "Mark \(t.title) not done" : "Mark \(t.title) done")
             Button { dismiss(); router.openTask(t.key) } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(done ? TK.ink3 : TK.ink).lineLimit(2)
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 14)
                             Text([t.board, t.list, t.key].filter { !$0.isEmpty }.joined(separator: " · ")).lineLimit(1)
                         }
@@ -313,7 +313,7 @@ private struct MyTaskSetSheet: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
         .padding(.horizontal, 12)
         .background(TK.row, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
     }
@@ -334,12 +334,12 @@ private struct WeekAheadCard: View {
                  trailing: d.overdue.isEmpty ? nil : AnyView(
                     TKButton("\(d.overdue.count) overdue", icon: "triangle-alert", variant: .subtle, size: .sm) { open = MyTaskSet(title: "Your overdue tasks", tasks: d.overdue) }
                         .foregroundStyle(TK.danger))) {
-            HStack(alignment: .bottom, spacing: 6) {
+            HStack(alignment: .bottom, spacing: 8) {
                 ForEach(Array(d.week.enumerated()), id: \.element.iso) { i, x in
                     Button {
                         open = MyTaskSet(title: "Due " + (i == 0 ? "today" : i == 1 ? "tomorrow" : dow(x.iso) + " " + DueTimePanel.short(x.iso)), tasks: x.tasks)
                     } label: {
-                        VStack(spacing: 6) {
+                        VStack(spacing: 8) {
                             Text(x.tasks.isEmpty ? " " : "\(x.tasks.count)").font(TK.Font.labelSm.monospacedDigit()).foregroundStyle(TK.ink)
                             RoundedRectangle(cornerRadius: 4)
                                 .fill(i == 0 ? TK.ink : x.weekend ? TK.stateNeutral : TK.data[1])
@@ -350,7 +350,7 @@ private struct WeekAheadCard: View {
                             Text("\(DueTimePanel.parts(x.iso)?.d ?? 0)").font(TK.Font.meta).foregroundStyle(TK.ink3)
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 8)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(TKPressStyle())
@@ -409,7 +409,7 @@ private struct DoneLatelyCard: View {
             return n > u ? "above usual (\(u))" : n < u ? "below usual (\(u))" : "about usual"
         }()
         HomeCard(title: "Done lately", note: "Last 7 days" + (vs.isEmpty ? "" : " · " + vs), info: "“Usual” is your middle week of the 7 before.") {
-            HStack(alignment: .bottom, spacing: 18) {
+            HStack(alignment: .bottom, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(n)").font(TK.Font.display.monospacedDigit()).tracking(-1.7).foregroundStyle(TK.ink)
                     Text(n == 1 ? "task this week" : "tasks this week").font(TK.Font.meta).foregroundStyle(TK.ink3)
@@ -426,7 +426,7 @@ private struct DoneLatelyCard: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Tasks finished each week, the last 8 weeks: " + d.done.weeks.map { "\($0.n)" }.joined(separator: ", "))
             }
-            .padding(.bottom, 14)
+            .padding(.bottom, 16)
             CardList(maxHeight: 220) {
                 ForEach(d.done.tasks.prefix(12)) { t in HomeTaskRow(t: t, detail: "\(t.board) · done \(RelTime.text(t.completedAt ?? 0))") }
                 if n == 0 { EmptyLine(text: "Nothing finished in the last 7 days yet.") }
@@ -447,7 +447,7 @@ private struct TrackRecordCard: View {
                  trailing: AnyView(TKSegmented(options: TeamStore.periods.map { ($0.days, $0.label) }, selection: $store.days, size: .sm))) {
             if let r = store.record {
                 let look = Band.look(r.band)
-                HStack(spacing: 14) {
+                HStack(spacing: 16) {
                     Text(r.rate.map { "\(Int(($0 * 100).rounded()))%" } ?? "—")
                         .font(TK.Font.display.monospacedDigit()).tracking(-1.7)
                         .foregroundStyle(look.ink)
@@ -458,7 +458,7 @@ private struct TrackRecordCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.vertical, 12)
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .background(look.fill, in: RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
                 .padding(.bottom, 16)
                 HStack(alignment: .top, spacing: 12) {
@@ -502,9 +502,9 @@ private struct MyTimeCard: View {
         let today = DueText.local(.now)
         let ratio = tm.est > 0 ? Double(tm.logged) / Double(tm.est) : 0
         HomeCard(title: "My time this week", note: tm.total > 0 ? fmtMinutes(Double(tm.total)) + " since Monday" : "None since Monday") {
-            HStack(alignment: .bottom, spacing: 6) {
+            HStack(alignment: .bottom, spacing: 8) {
                 ForEach(tm.days) { x in
-                    VStack(spacing: 5) {
+                    VStack(spacing: 4) {
                         Text(x.min > 0 ? fmtMinutes(Double(x.min)) : " ").font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink2).lineLimit(1).minimumScaleFactor(0.7)
                         RoundedRectangle(cornerRadius: 4)
                             .fill(x.iso == today ? TK.ink : TK.data[2])
@@ -521,10 +521,10 @@ private struct MyTimeCard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Time logged each day this week: " + tm.days.map { fmtMinutes(Double($0.min)) }.joined(separator: ", "))
             if !tm.boards.isEmpty {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     ForEach(tm.boards.prefix(4)) { b in
                         Button { router.openBoard(b.id) } label: {
-                            HStack(spacing: 10) {
+                            HStack(spacing: 12) {
                                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 18)
                                 Text(b.name).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                                 TKBar(fraction: Double(b.min) / Double(max(1, tm.total)), color: TK.data[2]).frame(maxWidth: .infinity)
@@ -548,7 +548,7 @@ private struct MyTimeCard: View {
             }
             .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 10)
+            .padding(.top, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
         }
@@ -566,7 +566,7 @@ private struct MyBoardsCard: View {
             CardList {
                 ForEach(d.boards) { b in
                     Button { router.openBoard(b.id) } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 24)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(b.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
@@ -576,7 +576,7 @@ private struct MyBoardsCard: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             HealthTag(status: b.status)
                         }
-                        .padding(.vertical, 9).padding(.leading, 12).padding(.trailing, 10)
+                        .padding(.vertical, 8).padding(.leading, 12).padding(.trailing, 12)
                         .background(TK.row, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                         .contentShape(Rectangle())
                     }
@@ -600,7 +600,7 @@ private struct FollowingCard: View {
             CardList {
                 ForEach(d.following.prefix(n)) { x in
                     Button { router.openTask(x.task.key, focus: x.focus) } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             if let w = x.who { Avatar(name: w.name, color: w.color, image: w.avatar, size: 28) }
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("\(Text(x.who.map { String($0.name.split(separator: " ").first ?? "") } ?? "Someone").fontWeight(.medium)) \(x.text)")
@@ -609,7 +609,7 @@ private struct FollowingCard: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .padding(.vertical, 9).padding(.leading, 12).padding(.trailing, 10)
+                        .padding(.vertical, 8).padding(.leading, 12).padding(.trailing, 12)
                         .background(TK.row, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                         .contentShape(Rectangle())
                     }
@@ -643,7 +643,7 @@ struct HomeInboxCard: View {
                     Text("\(unread)")
                         .font(TK.Font.caption.monospacedDigit())
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, 8)
                         .frame(minWidth: 20, minHeight: 18)
                         .background(TK.unread, in: Capsule())
                         .accessibilityLabel("\(unread) unread")
@@ -652,9 +652,9 @@ struct HomeInboxCard: View {
                 TKButton("Open Inbox", iconRight: "arrow-right", variant: .subtle, size: .sm) { router.go(.inbox) }
             }
             .frame(minHeight: 30)
-            .padding(.bottom, 14)
+            .padding(.bottom, 16)
             if state.inbox == nil {
-                ForEach(0..<3, id: \.self) { _ in TKSkeleton(height: 58, radius: 7).padding(.bottom, 6) }
+                ForEach(0..<3, id: \.self) { _ in TKSkeleton(height: 58, radius: 7).padding(.bottom, 8) }
             } else if groups.isEmpty {
                 // As on the web: a soft success tile and one line, centred.
                 VStack(spacing: 12) {
@@ -668,17 +668,17 @@ struct HomeInboxCard: View {
                 .padding(.top, hSize == .compact ? 4 : 28)
                 .padding(.bottom, hSize == .compact ? 12 : 28)
             } else {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     ForEach(groups.prefix(5)) { g in
                         let n = g.items.first { !$0.read } ?? g.items[0]
                         Button { open(g) } label: {
-                            VStack(alignment: .leading, spacing: 6) {
+                            VStack(alignment: .leading, spacing: 8) {
                                 if let t = g.task {
                                     Text(t.title).font((g.unread ? TK.Font.secondaryMedium : TK.Font.secondaryMedium)).foregroundStyle(TK.ink).lineLimit(2)
                                 }
                                 InboxUpdate(state: state, n: n, task: g.task, compact: true) { open(g) }
                             }
-                            .padding(.vertical, 10)
+                            .padding(.vertical, 12)
                             .padding(.horizontal, 12)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(TK.row, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -695,7 +695,7 @@ struct HomeInboxCard: View {
                 }
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .padding(.top, 16)
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -21,7 +21,7 @@ export function AttachmentTile({ name, meta, kind = 'doc', thumb, uploading, onO
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        display: 'flex', alignItems: 'center', gap: 10, padding: 8,
+        display: 'flex', alignItems: 'center', gap: 12, padding: 8,
         background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
         borderRadius: 'var(--radius-lg)', cursor: 'pointer',
         boxShadow: hover ? 'var(--shadow-sm)' : 'none',
@@ -38,7 +38,7 @@ export function AttachmentTile({ name, meta, kind = 'doc', thumb, uploading, onO
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: 'block', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         {uploading != null ? (
-          <span style={{ display: 'block', marginTop: 5, height: 3, borderRadius: 'var(--radius-pill)', background: 'var(--surface-muted)' }}>
+          <span style={{ display: 'block', marginTop: 4, height: 3, borderRadius: 'var(--radius-pill)', background: 'var(--surface-muted)' }}>
             <span style={{ display: 'block', width: uploading + '%', height: '100%', borderRadius: 'var(--radius-pill)', background: 'var(--accent-primary)', transition: 'width var(--duration-slow) var(--ease-standard)' }} />
           </span>
         ) : meta ? (

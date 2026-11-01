@@ -17,7 +17,7 @@ export function DataTable({ columns = [], rows = [], sort, onSort, onRowClick, s
                 key={c.key}
                 onClick={() => c.sortable && onSort && onSort(c.key)}
                 style={{
-                  padding: '10px 14px', textAlign: c.align || 'left',
+                  padding: '12px 16px', textAlign: c.align || 'left',
                   width: c.width, whiteSpace: 'nowrap',
                   borderBottom: '1px solid var(--border-subtle)',
                   background: 'var(--surface-subtle)',
@@ -53,7 +53,7 @@ export function DataTable({ columns = [], rows = [], sort, onSort, onRowClick, s
               >
                 {columns.map((c) => (
                   <td key={c.key} style={{
-                    padding: '11px 14px', textAlign: c.align || 'left',
+                    padding: '12px 16px', textAlign: c.align || 'left',
                     borderBottom: ri === rows.length - 1 ? 'none' : '1px solid var(--border-subtle)',
                     font: 'var(--type-body-sm)', color: 'var(--text-primary)', verticalAlign: 'middle',
                   }}>

@@ -38,7 +38,7 @@ export default function View({ v }) {
         </div>
       ) : null}
       {v.preview?.isPdf ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "10px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "12px" }}>
           {" "}{v.preview?.pdfNode}{" "}
           <span style={{ font: "var(--type-meta)", color: "var(--text-inverse-secondary)" }}>
             Document navigation comes from your browser’s built-in PDF viewer.
@@ -46,24 +46,24 @@ export default function View({ v }) {
         </div>
       ) : null}
       {v.preview?.isVideo ? (
-        <div style={{ padding: "10px" }}>
+        <div style={{ padding: "12px" }}>
           {" "}{v.preview?.videoNode}{" "}
         </div>
       ) : null}
       {v.preview?.isText ? (
-        <pre style={{ margin: "0", padding: "18px", maxHeight: "62vh", overflow: "auto", background: "var(--surface-default)", color: "var(--text-primary)", borderRadius: "var(--radius-lg)", font: "var(--type-mono)", whiteSpace: "pre-wrap", textAlign: "left" }}>
+        <pre style={{ margin: "0", padding: "20px", maxHeight: "62vh", overflow: "auto", background: "var(--surface-default)", color: "var(--text-primary)", borderRadius: "var(--radius-lg)", font: "var(--type-mono)", whiteSpace: "pre-wrap", textAlign: "left" }}>
           {v.preview?.text}
         </pre>
       ) : null}
       {v.preview?.isOther ? (
-        <div style={{ padding: "30px", textAlign: "center", background: "var(--surface-default)", borderRadius: "var(--radius-lg)" }}>
-          <div style={{ font: "var(--weight-medium) var(--text-md)/1.4 var(--font-core)", marginBottom: "6px" }}>
+        <div style={{ padding: "32px", textAlign: "center", background: "var(--surface-default)", borderRadius: "var(--radius-lg)" }}>
+          <div style={{ font: "var(--weight-medium) var(--text-md)/1.4 var(--font-core)", marginBottom: "8px" }}>
             {v.preview?.name}
           </div>
           <div style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", marginBottom: "16px" }}>
             {v.preview?.meta}
           </div>
-          <div style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", marginBottom: "18px", maxWidth: "46ch", marginLeft: "auto", marginRight: "auto", textWrap: "pretty" }}>
+          <div style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", marginBottom: "20px", maxWidth: "46ch", marginLeft: "auto", marginRight: "auto", textWrap: "pretty" }}>
             No preview for this file type. Download it to open it in its own app.
           </div>
           <DS.Button variant="primary" iconLeft="download" onClick={v.preview?.onDownload}>
@@ -80,7 +80,7 @@ export default function View({ v }) {
             <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
               On these days
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "14px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
               {(v.rec?.weekdays || []).map((d, i0) => (
                 <Fragment key={d != null && typeof d === 'object' && (d.id ?? d.key) != null ? String(d.id ?? d.key) + ':' + i0 : i0}>
                   <DS.Checkbox checked={d.on} label={d.label} size="sm" onChange={d.onToggle} />
@@ -127,14 +127,14 @@ export default function View({ v }) {
             </div>
           ) : null}
         </div>
-        <div style={{ padding: "14px", borderRadius: "var(--radius-lg)", background: "var(--surface-subtle)", border: "1px solid var(--border-subtle)" }}>
-          <div style={{ font: "var(--weight-medium) var(--text-sm)/1.4 var(--font-core)", marginBottom: "6px" }}>
+        <div style={{ padding: "16px", borderRadius: "var(--radius-lg)", background: "var(--surface-subtle)", border: "1px solid var(--border-subtle)" }}>
+          <div style={{ font: "var(--weight-medium) var(--text-sm)/1.4 var(--font-core)", marginBottom: "8px" }}>
             {v.rec?.summary}
           </div>
-          <div style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", marginBottom: "10px" }}>
+          <div style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", marginBottom: "12px" }}>
             {v.rec?.nextLabel}
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             {(v.rec?.preview || []).map((p, i0) => (
               <Fragment key={p != null && typeof p === 'object' && (p.id ?? p.key) != null ? String(p.id ?? p.key) + ':' + i0 : i0}>
                 <DS.Tag tone={p.tone} size="sm">
@@ -144,11 +144,11 @@ export default function View({ v }) {
             ))}
           </div>
           {v.rec?.clampNote ? (
-            <div style={{ font: "var(--type-meta)", color: "var(--text-warning)", marginTop: "10px", textWrap: "pretty" }}>
+            <div style={{ font: "var(--type-meta)", color: "var(--text-warning)", marginTop: "12px", textWrap: "pretty" }}>
               {v.rec?.clampText}
             </div>
           ) : null}
-          <div style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", marginTop: "10px" }}>
+          <div style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", marginTop: "12px" }}>
             {v.rec?.tzNote}
           </div>
         </div>
@@ -176,11 +176,11 @@ export default function View({ v }) {
     </DS.ToastStack>
     <DS.Dialog open={v.dialog?.open} title={v.dialog?.title} description={v.dialog?.description} tone={v.dialog?.tone} width={v.dialog?.width} footer={v.dialog?.footer} onClose={v.dialog?.onClose}>
       {v.dialog?.hasBody ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           {(v.dialog?.fields || []).map((f, i0) => (
             <Fragment key={f != null && typeof f === 'object' && (f.id ?? f.key) != null ? String(f.id ?? f.key) + ':' + i0 : i0}>
               {f.isQr ? (
-                <div style={{ display: "flex", justifyContent: "center", padding: "6px 0" }}>
+                <div style={{ display: "flex", justifyContent: "center", padding: "8px 0" }}>
                   <img src={f.src} alt={f.label} width={176} height={176} style={{ display: "block", borderRadius: "6px", border: "1px solid var(--border-subtle)" }} />
                 </div>
               ) : null}
@@ -202,7 +202,7 @@ export default function View({ v }) {
                 </div>
               ) : null}
               {f.isPeople ? (
-                <div data-cut-lines="" style={{ display: "flex", flexDirection: "column", gap: "18px", maxHeight: "min(calc(100vh - 260px), 460px)", overflowY: "auto", margin: "0 -8px", padding: "0 8px" }}>
+                <div data-cut-lines="" style={{ display: "flex", flexDirection: "column", gap: "20px", maxHeight: "min(calc(100vh - 260px), 460px)", overflowY: "auto", margin: "0 -8px", padding: "0 8px" }}>
                   {f.canInvite ? (
                     <div>
                       <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
@@ -216,7 +216,7 @@ export default function View({ v }) {
                           Invite
                         </DS.Button>
                       </div>
-                      <div style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", marginTop: "6px", textWrap: "pretty" }}>
+                      <div style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", marginTop: "8px", textWrap: "pretty" }}>
                         People outside the workspace join as guests and only see this board.
                       </div>
                     </div>
@@ -224,7 +224,7 @@ export default function View({ v }) {
                   {(f.groups || []).map((g, i1) => (
                     <Fragment key={g != null && typeof g === 'object' && (g.id ?? g.key) != null ? String(g.id ?? g.key) + ':' + i1 : i1}>
                       <div>
-                        <div style={{ display: "flex", alignItems: "baseline", gap: "6px", marginBottom: "6px" }}>
+                        <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "8px" }}>
                           <span style={{ font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
                             {g.title}
                           </span>
@@ -240,7 +240,7 @@ export default function View({ v }) {
                         <div style={{ display: "flex", flexDirection: "column", margin: "0 -8px" }}>
                           {(g.rows || []).map((p, i2) => (
                             <Fragment key={p != null && typeof p === 'object' && (p.id ?? p.key) != null ? String(p.id ?? p.key) + ':' + i2 : i2}>
-                              <div style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "44px", padding: "4px 8px", borderRadius: "5px" }} className={"tkhr"}>
+                              <div style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "44px", padding: "4px 8px", borderRadius: "5px" }} className={"tkhr"}>
                                 <DS.Avatar name={p.name} src={p.src} color={p.color} size="sm" />
                                 <div style={{ flex: "1", minWidth: "0" }}>
                                   <div style={{ font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -278,7 +278,7 @@ export default function View({ v }) {
                 <DS.Switch checked={f.value} label={f.label} description={f.hint} onChange={f.onChange} />
               ) : null}
               {f.isAvatar ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "14px", alignItems: "center" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "16px", alignItems: "center" }}>
                   {v.dialog?.av?.hasImage ? (
                     <>
                     <div onPointerDown={v.dialog?.av?.onDown} style={{ position: "relative", width: v.dialog?.av?.stage, height: v.dialog?.av?.stage, borderRadius: "50%", overflow: "hidden", background: "var(--surface-sunken)", border: "1px solid var(--border-subtle)", cursor: "grab", touchAction: "none" }}>
@@ -292,7 +292,7 @@ export default function View({ v }) {
                       </span>
                     </div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: "center" }}>
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: "7px", height: "32px", padding: "0 12px", borderRadius: "4px", border: "1px solid var(--border-default)", background: "var(--surface-default)", font: "var(--type-label)", color: "var(--text-primary)", cursor: "pointer" }}>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: "8px", height: "32px", padding: "0 12px", borderRadius: "4px", border: "1px solid var(--border-default)", background: "var(--surface-default)", font: "var(--type-label)", color: "var(--text-primary)", cursor: "pointer" }}>
                         <DS.Icon name="upload" size={14} />
                         {" "}Choose another{" "}
                         <input type="file" accept="image/*" onChange={v.dialog?.av?.onFile} style={{ display: "none" }} />
@@ -312,7 +312,7 @@ export default function View({ v }) {
                     </>
                   ) : null}
                   {v.dialog?.av?.empty ? (
-                    <label style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "12px", width: "100%", padding: "30px 20px", borderRadius: "6px", border: "1px dashed var(--border-default)", background: "var(--surface-subtle)", cursor: "pointer", textAlign: "center" }}>
+                    <label style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "12px", width: "100%", padding: "32px 20px", borderRadius: "6px", border: "1px dashed var(--border-default)", background: "var(--surface-subtle)", cursor: "pointer", textAlign: "center" }}>
                       <DS.Avatar name={v.dialog?.av?.name} color={v.dialog?.av?.color} size="xl" />
                       <span style={{ font: "var(--weight-medium) var(--text-sm)/1.4 var(--font-core)", color: "var(--text-primary)" }}>
                         Choose an image
@@ -326,7 +326,7 @@ export default function View({ v }) {
                 </div>
               ) : null}
               {f.isArchive ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
                   {(f.sections || []).map((sec, i1) => (
                     <Fragment key={sec != null && typeof sec === 'object' && (sec.id ?? sec.key) != null ? String(sec.id ?? sec.key) + ':' + i1 : i1}>
                       <div>
@@ -339,7 +339,7 @@ export default function View({ v }) {
                           </span>
                         </div>
                         {sec.empty ? (
-                          <div style={{ padding: "12px 14px", borderRadius: "6px", background: "var(--surface-muted)", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
+                          <div style={{ padding: "12px 16px", borderRadius: "6px", background: "var(--surface-muted)", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
                             {sec.emptyText}
                           </div>
                         ) : null}
@@ -347,7 +347,7 @@ export default function View({ v }) {
                           <div style={{ display: "flex", flexDirection: "column", maxHeight: "240px", overflowY: "auto", border: "1px solid var(--border-subtle)", borderRadius: "6px" }}>
                             {(sec.rows || []).map((ar, i2) => (
                               <Fragment key={ar != null && typeof ar === 'object' && (ar.id ?? ar.key) != null ? String(ar.id ?? ar.key) + ':' + i2 : i2}>
-                                <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: "0 0 auto", padding: "10px 12px", borderTop: ar.border }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: "0 0 auto", padding: "12px 12px", borderTop: ar.border }}>
                                   <span style={{ flex: "1", minWidth: "0" }}>
                                     <span style={{ display: "block", font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                       {ar.title}
@@ -371,10 +371,10 @@ export default function View({ v }) {
               ) : null}
               {f.isIcons ? (
                 <div>
-                  <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "9px" }}>
+                  <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
                     {f.label}
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(8, minmax(0, 1fr))", gap: "7px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(8, minmax(0, 1fr))", gap: "8px" }}>
                     {(f.options || []).map((ic, i1) => (
                       <Fragment key={ic != null && typeof ic === 'object' && (ic.id ?? ic.key) != null ? String(ic.id ?? ic.key) + ':' + i1 : i1}>
                         <button type="button" onClick={ic.onSelect} title={ic.label} aria-label={ic.label} aria-pressed={ic.selected} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", aspectRatio: "1 / 1", padding: "0", borderRadius: "5px", border: `1.5px solid ${ic.border ?? ''}`, background: ic.bg, color: ic.color, cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhs"}>
@@ -389,7 +389,7 @@ export default function View({ v }) {
                 <DS.BoardLookPicker {...f.look} />
               ) : null}
               {f.isNote ? (
-                <div style={{ padding: "12px 14px", borderRadius: "var(--radius-lg)", background: "var(--surface-subtle)", border: "1px solid var(--border-subtle)", font: "var(--type-body-sm)", color: "var(--text-secondary)", textWrap: "pretty" }}>
+                <div style={{ padding: "12px 16px", borderRadius: "var(--radius-lg)", background: "var(--surface-subtle)", border: "1px solid var(--border-subtle)", font: "var(--type-body-sm)", color: "var(--text-secondary)", textWrap: "pretty" }}>
                   {f.label}
                 </div>
               ) : null}

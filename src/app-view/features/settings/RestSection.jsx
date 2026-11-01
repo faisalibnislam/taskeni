@@ -33,10 +33,10 @@ export function RestSection({ v, site }) {
       actions={<DS.Button variant="secondary" size="sm" iconLeft="plus" onClick={() => setCreating(true)}>Create token</DS.Button>}
     >
       <Tokens v={v} />
-      <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <Eyebrow>Endpoints</Eyebrow>
         <SecretBox label="Base URL" value={base} onCopied={() => v.ctrl.pushToast({ title: 'Copied' })} />
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {ENDPOINTS.map(([method, path, what]) => (
             <li key={method + path} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'baseline', minWidth: 0 }}>
               <code style={{ font: 'var(--type-mono)', fontWeight: 600, minWidth: '48px' }}>{method}</code>
@@ -128,7 +128,7 @@ function CreateTokenDialog({ v, open, onClose }) {
         </>
       )}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <DS.Input label="Name" placeholder="Weekly report script" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
         <DS.Select label="Workspace" value={ws} options={workspaces} onChange={setWs} />
         <DS.Select label="Access" value={scope} options={SCOPES} onChange={setScope} />

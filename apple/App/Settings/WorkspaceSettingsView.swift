@@ -32,12 +32,12 @@ struct WorkspaceSettingsView: View {
         Form {
             if let ws {
                 Section {
-                    HStack(spacing: 14) {
+                    HStack(spacing: 16) {
                         WorkspaceTile(name: ws.name, avatar: ws.avatar, size: 48)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(ws.name).font(TK.Font.headline).foregroundStyle(Theme.ink)
                             if !readOnly {
-                                HStack(spacing: 14) {
+                                HStack(spacing: 16) {
                                     PhotosPicker(selection: $photo, matching: .images) { Text(ws.avatar == nil ? "Add picture" : "Change picture") }
                                     if ws.avatar != nil {
                                         Button("Remove") { run { try await account.setAvatar(nil, workspace: true) } }

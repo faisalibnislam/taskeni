@@ -21,7 +21,7 @@ struct AnalyticsCard<Content: View, Accessory: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     WebSectionTitle(text: title)
@@ -65,7 +65,7 @@ struct CountTile: View {
     var body: some View {
         Button { action?() } label: {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     Circle().fill(tone).frame(width: 8, height: 8)
                     Text(label).font(TK.Font.secondaryMedium).foregroundStyle(Theme.ink2).lineLimit(2)
                 }
@@ -93,7 +93,7 @@ struct ShareRow: View {
 
     var body: some View {
         Button { action?() } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 Circle().fill(tone).frame(width: 8, height: 8)
                 Text(label).font(TK.Font.body).foregroundStyle(Theme.ink)
                 Spacer()
@@ -186,14 +186,14 @@ struct AnalyticsTaskList: View {
             dismiss()
             open(t.key)
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 TKIcon(t.done ? "circle-check" : "circle", size: 16)
                     .foregroundStyle(t.done ? Theme.success : Theme.ink3)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(t.title).font(TK.Font.body).foregroundStyle(Theme.ink).lineLimit(2)
                         .strikethrough(t.done, color: Theme.ink3)
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         Text("\(t.key) · \(boards[t.boardId]?.name ?? "Board")").foregroundStyle(Theme.ink3)
                         if let due = Self.dueText(t, today: today) {
                             Text(due.text).foregroundStyle(due.late ? Theme.danger : Theme.ink2)

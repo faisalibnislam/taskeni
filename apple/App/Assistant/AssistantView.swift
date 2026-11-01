@@ -76,7 +76,7 @@ struct AssistantView: View {
             }
         }
         .padding(.horizontal, TK.pagePad)
-        .padding(.top, 10)
+        .padding(.top, 12)
         .padding(.bottom, 12)
         .background(TK.page)
         .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
@@ -106,7 +106,7 @@ struct AssistantView: View {
                     }
                 }
                 if let current = store.current {
-                    Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.vertical, 6)
+                    Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.vertical, 8)
                     TKMenuRow(icon: "pencil", title: "Rename this chat") {
                         chats = false
                         newTitle = current.title
@@ -148,7 +148,7 @@ struct AssistantView: View {
     private var conversation: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 22) {
+                LazyVStack(alignment: .leading, spacing: 24) {
                     if store.messagesCursor != nil {
                         TKButton("Earlier messages", icon: "chevron-up", variant: .secondary, size: .sm) { Task { await store.loadMessages(earlier: true) } }
                             .frame(maxWidth: .infinity)
@@ -198,7 +198,7 @@ struct AssistantView: View {
     }
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             KeniMark(size: 48)
             Text("Hi, I’m Keni AI")
                 .font(TK.Font.h2)
@@ -219,8 +219,8 @@ struct AssistantView: View {
                                 Spacer(minLength: 8)
                                 TKIcon("arrow-up-right", size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true)
                             }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
                             .frame(minHeight: TK.Phone.control)
                             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
@@ -272,8 +272,8 @@ struct AssistantView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 10)
-                .padding(.bottom, 10)
+                .padding(.top, 12)
+                .padding(.bottom, 12)
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
@@ -283,7 +283,7 @@ struct AssistantView: View {
     }
 
     private func offNotice(_ status: KeniStatus) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Keni AI is off for this workspace. While it’s off, nothing from this workspace is sent anywhere." + (status.canManage ? "" : " An owner or admin can turn it on."))
                 .font(TK.Font.bodySm)
                 .foregroundStyle(TK.ink)
@@ -346,8 +346,8 @@ private struct UserBubble: View {
                 .font(TK.Font.body)
                 .foregroundStyle(TK.ink)
                 .textSelection(.enabled)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
                 .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                 .accessibilityLabel("You asked: \(text)")
         }
@@ -357,7 +357,7 @@ private struct UserBubble: View {
 private struct ThinkingRow: View {
     @State private var on = false
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             KeniMark(size: 26)
                 .scaleEffect(on ? 1.06 : 0.94)
                 .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: on)
@@ -381,7 +381,7 @@ private struct AnswerView: View {
         let proposed = m.proposedIndexes
         let done = m.changes.indices.filter { !m.changes[$0].isProposed }
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
                 KeniMark(size: 26)
                 if !m.text.isEmpty {
                     Text(KeniText.markdown(m.text))
@@ -401,7 +401,7 @@ private struct AnswerView: View {
                             Text(tag.label)
                                 .font(TK.Font.meta.weight(.medium))
                                 .foregroundStyle(Tone.of(tag.tone).fg)
-                                .padding(.horizontal, 7)
+                                .padding(.horizontal, 8)
                                 .frame(height: 20)
                                 .background(Tone.of(tag.tone).bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
                             VStack(alignment: .leading, spacing: 2) {
@@ -421,7 +421,7 @@ private struct AnswerView: View {
                         .foregroundStyle(TK.ink)
                         .lineLimit(2)
                         .textSelection(.enabled)
-                        .padding(10)
+                        .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
                     Button {
@@ -455,14 +455,14 @@ private struct AnswerView: View {
         let chosen = store.chosen(m).intersection(proposed)
         let notUndoable = chosen.filter { !m.changes[$0].coversUndo }.count
         let applying = store.applying == m.id
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 12) {
             Text("Proposed changes").font(TK.Font.meta.weight(.medium)).foregroundStyle(TK.ink2)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(proposed.enumerated()), id: \.element) { n, i in
                     let c = m.changes[i]
                     let on = chosen.contains(i)
                     Button { store.toggle(m, i) } label: {
-                        HStack(alignment: .top, spacing: 10) {
+                        HStack(alignment: .top, spacing: 12) {
                             TKCheckbox(on: on).padding(.top, 1)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(c.line).font(TK.Font.bodySm).foregroundStyle(TK.ink).multilineTextAlignment(.leading)
@@ -472,7 +472,7 @@ private struct AnswerView: View {
                             }
                             Spacer(minLength: 0)
                         }
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 12)
                         .padding(.horizontal, 12)
                         .contentShape(Rectangle())
                     }
@@ -487,7 +487,7 @@ private struct AnswerView: View {
             Text("Nothing changes until you tap Apply. " + (notUndoable == 0 ? "One Undo reverts the whole batch." : notUndoable == chosen.count ? "Undo doesn’t cover these." : "One Undo reverts the rest of the batch."))
                 .font(TK.Font.meta)
                 .foregroundStyle(TK.ink3)
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 Spacer()
                 TKButton("Discard", variant: .subtle, size: .sm) { Task { await store.discard(m) } }
                     .disabled(applying)

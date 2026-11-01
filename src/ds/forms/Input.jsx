@@ -54,7 +54,7 @@ export function Input({
   return (
     <div style={{ width: '100%', ...style }}>
       {label ? (
-        <label htmlFor={fieldId} style={{ display: 'block', marginBottom: 6, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>
+        <label htmlFor={fieldId} style={{ display: 'block', marginBottom: 8, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>
           {label}{required ? <span style={{ color: 'var(--text-accent)' }}> *</span> : null}
         </label>
       ) : null}

@@ -24,7 +24,7 @@ export function EmptyState({ icon = 'inbox', title, description, action, seconda
         <p style={{ maxWidth: 320, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{description}</p>
       ) : null}
       {action || secondaryAction ? (
-        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>{action}{secondaryAction}</div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>{action}{secondaryAction}</div>
       ) : null}
     </div>
   );

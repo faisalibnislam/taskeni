@@ -222,7 +222,7 @@ private struct OpenedCell: View {
         Form {
             Section {
                 ForEach(opened.tasks) { t in
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         NavigationLink(value: Route.task(t.key)) {
                             HStack(spacing: 8) {
                                 Text(t.key).font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink3)

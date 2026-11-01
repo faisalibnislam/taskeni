@@ -15,7 +15,7 @@ import { boardStatus, loadOf } from '@/shared/team';
 import { errorText } from '../ui';
 import { keniRun, thinkingWhile } from '../assistant/motion';
 
-const card = { padding: '18px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' };
+const card = { padding: '20px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' };
 const h2 = { margin: 0, font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)' };
 
 /* Team analytics read the controller's cached Home index (tasks by board and by person, scoped to
@@ -61,19 +61,19 @@ export function TaskLine({ app, t, onOpen }) {
   return (
     <div data-ctx={'task:' + t.id} className="tkhb" role="button" tabIndex={0} onClick={(e) => { if (!e.target.closest('button')) onOpen(t); }}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(t); }}
-      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)', cursor: 'pointer' }}>
+      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)', cursor: 'pointer' }}>
       <button type="button" onClick={() => app.toggleDone(t.id)} aria-pressed={!!t.done} aria-label={t.done ? 'Mark ' + t.title + ' not done' : 'Mark ' + t.title + ' done'} title={t.done ? 'Mark not done' : 'Mark done'}
         style={{ flex: '0 0 auto', width: 20, height: 20, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', border: '1.5px solid ' + (t.done ? 'var(--text-success)' : 'var(--border-strong)'), background: t.done ? 'var(--text-success)' : 'var(--surface-default)', cursor: 'pointer', padding: 0 }}>
         {t.done ? <DS.Icon name="check" size={12} color="#FFFFFF" /> : null}
       </button>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: t.done ? 'var(--text-tertiary)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
           {board ? <DS.BoardIcon board={board} size="xs" /> : null}
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[board && board.name, list && list.name, t.key].filter(Boolean).join(' · ')}</span>
         </span>
       </span>
-      <span style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10 }}>
+      <span style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12 }}>
         {prio ? <span title={PRIO_LABEL[prio] + ' priority'} style={{ display: 'inline-flex', alignItems: 'center' }}><DS.PriorityBadge level={prio} variant="dot" showLabel={false} /></span> : null}
         {due ? <DS.DueDateBadge size="sm" status={due.status} date={due.label} /> : <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No date</span>}
         {people.length ? <DS.AvatarGroup members={people.map((u) => ({ id: u.id, name: u.name, src: u.avatar || null, color: u.color }))} size="xs" max={3} />
@@ -104,13 +104,13 @@ export function TaskListDialog({ app, title, tasks, onClose }) {
     ? [...new Set(list.map((t) => t.boardId))].map((id) => ({ id, board: S.boards[id], items: list.filter((t) => t.boardId === id) }))
     : [{ id: 'all', board: null, items: list }];
   const stat = (n, label, tone) => (
-    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 5, padding: '4px 10px', borderRadius: 'var(--radius-pill, 999px)', background: tone === 'danger' ? 'var(--surface-danger-subtle)' : 'var(--surface-muted)', color: tone === 'danger' ? 'var(--text-danger)' : 'var(--text-secondary)', font: 'var(--type-label-sm)' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4, padding: '4px 12px', borderRadius: 'var(--radius-pill, 999px)', background: tone === 'danger' ? 'var(--surface-danger-subtle)' : 'var(--surface-muted)', color: tone === 'danger' ? 'var(--text-danger)' : 'var(--text-secondary)', font: 'var(--type-label-sm)' }}>
       <span style={{ fontVariantNumeric: 'tabular-nums', color: tone === 'danger' ? 'var(--text-danger)' : 'var(--text-primary)' }}>{n}</span>{label}
     </span>
   );
   return (
     <DS.Dialog open title={title} width={640} onClose={onClose}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', margin: '-4px 0 14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '-4px 0 16px' }}>
         {stat(tasks.length, tasks.length === 1 ? 'task' : 'tasks')}
         {stat(boards, boards === 1 ? 'board' : 'boards')}
         {overdue ? stat(overdue, 'overdue', 'danger') : null}
@@ -123,14 +123,14 @@ export function TaskListDialog({ app, title, tasks, onClose }) {
           <DS.SearchField value={q} placeholder={'Search ' + tasks.length + ' tasks'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} />
         </div>
       ) : null}
-      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxHeight: '58vh', overflowY: 'auto', margin: '0 -6px', padding: '0 6px 4px' }}>
+      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 16, maxHeight: '58vh', overflowY: 'auto', margin: '0 -8px', padding: '0 8px 4px' }}>
         {!list.length ? (
           <div style={{ padding: '28px 0', textAlign: 'center' }}>
             <DS.Icon name="circle-check" size={22} color="var(--text-tertiary)" />
             <p style={{ margin: '8px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{tasks.length ? 'No task matches “' + q.trim() + '”.' : 'No tasks here.'}</p>
           </div>
         ) : groups.map((g) => (
-          <section key={g.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <section key={g.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {g.board ? (
               <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 2px', position: 'sticky', top: 0, zIndex: 1, padding: '4px 0', background: 'var(--surface-default)', font: 'var(--type-label)', color: 'var(--text-primary)' }}>
                 <DS.BoardIcon board={g.board} size="xs" />{g.board.name}
@@ -156,7 +156,7 @@ const TONES = {
 function Num({ n, label, hint, onOpen, tone }) {
   const t = n && TONES[tone] ? TONES[tone] : null;
   return (
-    <button type="button" onClick={onOpen} disabled={!n} aria-label={n + ' ' + label} title={hint} className={n ? 'tk-tile' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '10px 12px', borderRadius: 'var(--radius-2xl)', border: 'none', background: t ? t[1] : 'var(--surface-page)', cursor: n ? 'pointer' : 'default', textAlign: 'left', minWidth: 0 }}>
+    <button type="button" onClick={onOpen} disabled={!n} aria-label={n + ' ' + label} title={hint} className={n ? 'tk-tile' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '12px 12px', borderRadius: 'var(--radius-2xl)', border: 'none', background: t ? t[1] : 'var(--surface-page)', cursor: n ? 'pointer' : 'default', textAlign: 'left', minWidth: 0 }}>
       <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: t ? t[0] : 'var(--text-primary)' }}>{n}</span>
       <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)' }}>{label}</span>
     </button>
@@ -184,9 +184,9 @@ function BoardRow({ b, week, health, show }) {
   const parts = week ? PARTS.filter(([k]) => week[k].length) : [];
   const hs = health ? HEALTH[health.status] : null;
   return (
-    <div data-ctx={b.ctx} onClick={b.onOpen} className="tkhb" style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: '0 0 auto', padding: 12, borderRadius: 7, background: 'var(--tk-row)', cursor: 'pointer' }}>
+    <div data-ctx={b.ctx} onClick={b.onOpen} className="tkhb" style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: '0 0 auto', padding: 12, borderRadius: 7, background: 'var(--tk-row)', cursor: 'pointer' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', width: '100%' }}>
-        {hs ? <span title={health.why.join(' · ')} style={{ order: 2, flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: hs.bg, color: hs.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{health.open ? hs.label : 'All done'}</span> : null}
+        {hs ? <span title={health.why.join(' · ')} style={{ order: 2, flex: '0 0 auto', padding: '2px 8px', borderRadius: 'var(--radius-md)', background: hs.bg, color: hs.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{health.open ? hs.label : 'All done'}</span> : null}
         <DS.BoardIcon board={b.look || { id: b.id }} size="sm" style={{ order: 1 }} />
         <button type="button" onClick={(e) => { e.stopPropagation(); b.onOpen(); }} style={{ order: 1, flex: '0 1 auto', minWidth: 0, padding: 0, border: 'none', background: 'none', textAlign: 'left', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer' }}>{b.name}</button>
         <span style={{ order: 3, flex: '1 1 0' }} />
@@ -194,12 +194,12 @@ function BoardRow({ b, week, health, show }) {
         {parts.map(([k, label, tone]) => (
           <WeekChip key={k} order={5} n={week[k].length} tone={tone} label={label} title={'Show ' + week[k].length + ' ' + label + ' on ' + b.name + ' this week'} onOpen={() => show(b.name + ' · ' + label + ' this week', week[k])} />
         ))}
-        <span style={{ order: 6, flex: '0 0 auto', marginLeft: 6, font: 'var(--type-label-sm)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{b.total} · {b.pctLabel} done</span>
+        <span style={{ order: 6, flex: '0 0 auto', marginLeft: 8, font: 'var(--type-label-sm)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{b.total} · {b.pctLabel} done</span>
       </span>
-      <span style={{ display: 'flex', gap: 10, width: '100%' }}>
+      <span style={{ display: 'flex', gap: 12, width: '100%' }}>
         {(b.charts || []).map((c, i) => (
           <span key={i} style={{ flex: '1 1 0', minWidth: 0 }}>
-            <span style={{ display: 'block', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: c.numColor, marginBottom: 5 }}>
+            <span style={{ display: 'block', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: c.numColor, marginBottom: 4 }}>
               {c.value} <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>{c.label}</span>
             </span>
             <svg viewBox="0 0 76 30" preserveAspectRatio="none" aria-hidden="true" style={{ display: 'block', width: '100%', height: 30, overflow: 'visible' }}>
@@ -251,23 +251,23 @@ function BoardsCard({ app, ai, bb }) {
   return (
     <section style={card} aria-label="Every board at a glance">
       {/* Keni AI's button right after the card title, as on the pages; the dates underneath. */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <h2 style={h2}>Every board at a glance</h2>
         {ai ? <DS.Button variant="keni" size="sm" iconLeft="keni-ai" disabled={busy} {...thinkingWhile(busy)} onClick={summarise}>{busy ? 'Keni AI is writing…' : prose ? 'Rewrite summary' : 'Summarise'}</DS.Button> : null}
       </div>
       <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>This week {fmt(r.from)} – {fmt(r.to)} · lines show the last 14 days</span>
-      <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
+      <div style={{ marginTop: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
         <Num n={r.done.length} label="Done" tone="success" onOpen={() => show('Done this week', r.done)} />
         <Num n={r.slipped.length} label="Missed this week" hint="Due this week and not done in time" tone="danger" onOpen={() => show('Missed this week', r.slipped)} />
         <Num n={r.started.length} label="Started" tone="info" onOpen={() => show('Started this week', r.started)} />
         <Num n={r.created.length} label="New" onOpen={() => show('Created this week', r.created)} />
       </div>
-      {prose ? <p style={{ margin: '14px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{prose} <span style={{ color: 'var(--text-tertiary)' }}>(by Keni AI)</span></p> : null}
+      {prose ? <p style={{ margin: '16px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-primary)', textWrap: 'pretty' }}>{prose} <span style={{ color: 'var(--text-tertiary)' }}>(by Keni AI)</span></p> : null}
       {bb.empty ? (
-        <p style={{ margin: '14px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No boards yet. Create one and its tasks show up here.</p>
+        <p style={{ margin: '16px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No boards yet. Create one and its tasks show up here.</p>
       ) : (
         <div className="tkscroll" tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? 'Boards, ' + rows.length + ' in all' : undefined}
-          style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14, maxHeight: scrolls ? 3 * 104 + 3 * 12 + 30 : undefined, overflowY: scrolls ? 'auto' : undefined, paddingBottom: scrolls ? 18 : 0, marginBottom: scrolls ? -18 : 0 }}>
+          style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 16, maxHeight: scrolls ? 3 * 104 + 3 * 12 + 30 : undefined, overflowY: scrolls ? 'auto' : undefined, paddingBottom: scrolls ? 18 : 0, marginBottom: scrolls ? -18 : 0 }}>
           {rows.slice(0, 12).map(boardRow)}
         </div>
       )}
@@ -315,7 +315,7 @@ function CatchUpResult({ app, cu }) {
         <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)' }}>What changed since {cu.sinceText}</span>
       </div>
       {cu.res.points.length ? (
-        <ul style={{ margin: '8px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, font: 'var(--type-body-sm)' }}>
+        <ul style={{ margin: '8px 0 0', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8, font: 'var(--type-body-sm)' }}>
           {cu.res.points.map((p, i) => (
             <li key={i}>
               {p.text}{' '}
@@ -357,33 +357,33 @@ export function ScopeBar({ app }) {
   const label = !picked.length ? 'All boards' : picked.length === 1 ? (S.boards[picked[0]] || {}).name : picked.length + ' boards';
   const trigger = (
     <button type="button" aria-haspopup="dialog" aria-expanded={open}
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, maxWidth: 280, padding: '0 10px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-xs)', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-primary)', cursor: 'pointer' }}>
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 30, maxWidth: 280, padding: '0 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-xs)', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-primary)', cursor: 'pointer' }}>
       <DS.Icon name="columns-3" size={14} color="var(--text-tertiary)" />
       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
       <DS.Icon name="chevron-down" size={14} color="var(--text-tertiary)" />
     </button>
   );
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '2px 4px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '2px 4px' }}>
       <span style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', color: 'var(--text-secondary)' }}>Team analytics</span>
       <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>for</span>
       <DS.Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(''); }} width={320} align="start" trigger={trigger}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <DS.SearchField value={q} placeholder={'Search ' + boards.length.toLocaleString() + ' boards'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} />
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 8 }}>
             <DS.Button variant="subtle" size="sm" onClick={() => set([])} disabled={!picked.length}>All boards</DS.Button>
             {words.length && match.length ? <DS.Button variant="subtle" size="sm" onClick={() => set([...new Set(picked.concat(match.map((b) => b.id)))])}>Add {match.length} shown</DS.Button> : null}
           </div>
-          <div className="tkscroll" data-cut-lines="" role="listbox" aria-multiselectable="true" style={{ display: 'flex', flexDirection: 'column', maxHeight: 260, overflowY: 'auto', margin: '0 -6px' }}>
+          <div className="tkscroll" data-cut-lines="" role="listbox" aria-multiselectable="true" style={{ display: 'flex', flexDirection: 'column', maxHeight: 260, overflowY: 'auto', margin: '0 -8px' }}>
             {shown.map((b) => (
-              <label key={b.id} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px', borderRadius: 'var(--radius-md)', cursor: 'pointer', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
+              <label key={b.id} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px', borderRadius: 'var(--radius-md)', cursor: 'pointer', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
                 <DS.Checkbox size="sm" checked={on.has(b.id)} onChange={() => set(on.has(b.id) ? picked.filter((x) => x !== b.id) : picked.concat([b.id]))} />
                 <DS.BoardIcon board={b} size="xs" />
                 <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
               </label>
             ))}
-            {!match.length ? <span style={{ padding: 6, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No board matches.</span> : null}
-            {match.length > shown.length ? <span style={{ padding: 6, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{match.length - shown.length} more — type to narrow down.</span> : null}
+            {!match.length ? <span style={{ padding: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No board matches.</span> : null}
+            {match.length > shown.length ? <span style={{ padding: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{match.length - shown.length} more — type to narrow down.</span> : null}
           </div>
         </div>
       </DS.Popover>
@@ -424,7 +424,7 @@ function PagedListDialog({ title, description, items, textOf, sorts, renderRow, 
   if (cmp) list.sort(cmp.cmp);
   return (
     <DS.Dialog open title={title} description={description} width={width} onClose={onClose}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <DS.SearchField value={q} placeholder={'Search ' + items.length + ' ' + noun} onChange={(e) => { setQ(e.target.value); setLimit(25); }} onClear={() => { setQ(''); setLimit(25); }} style={{ maxWidth: 'none' }} />
         </div>
@@ -437,10 +437,10 @@ function PagedListDialog({ title, description, items, textOf, sorts, renderRow, 
       <span style={{ display: 'block', marginBottom: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
         {list.length ? 'Showing ' + Math.min(limit, list.length).toLocaleString() + ' of ' + list.length.toLocaleString() + (words.length ? ' matching' : '') : 'Nothing matches “' + q.trim() + '”.'}
       </span>
-      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '58vh', overflowY: 'auto', margin: '0 -6px', padding: '0 6px 4px' }}>
+      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '58vh', overflowY: 'auto', margin: '0 -8px', padding: '0 8px 4px' }}>
         {list.slice(0, limit).map(renderRow)}
         {list.length > limit ? (
-          <span style={{ display: 'flex', justifyContent: 'center', padding: '6px 0' }}>
+          <span style={{ display: 'flex', justifyContent: 'center', padding: '8px 0' }}>
             <DS.Button variant="secondary" size="sm" onClick={() => setLimit(limit + 25)}>Show {Math.min(25, list.length - limit)} more</DS.Button>
           </span>
         ) : null}
@@ -452,7 +452,7 @@ function PagedListDialog({ title, description, items, textOf, sorts, renderRow, 
 function ViewAll({ count, noun, onClick }) {
   return (
     <button type="button" onClick={onClick} className="tkhr"
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', height: 34, flex: '0 0 auto', marginTop: 8, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 34, flex: '0 0 auto', marginTop: 8, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-secondary)', cursor: 'pointer' }}>
       View all {count.toLocaleString()} {noun}<DS.Icon name="arrow-right" size={14} />
     </button>
   );
@@ -473,15 +473,15 @@ function PersonCard({ p, max, tag, teamAvg, onOpen }) {
   return (
     <div role={open ? 'button' : undefined} tabIndex={open ? 0 : undefined} title={open ? 'Open ' + p.name + '\'s scorecard' : undefined} className={open ? 'tkhb' : undefined}
       onClick={open || undefined} onKeyDown={open ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } : undefined}
-      style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: '0 0 auto', padding: '12px 14px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: open ? 'pointer' : 'default' }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+      style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: '0 0 auto', padding: '12px 16px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: open ? 'pointer' : 'default' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
         <DS.Avatar name={p.name} src={p.src} color={p.color} size="md" />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
           {p.role ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.role}</span> : null}
         </span>
-        {tag ? <span title={'Team average is ' + (Math.round(teamAvg * 10) / 10) + ' open'} style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: tag[2], color: tag[1], font: 'var(--type-label-sm)' }}>{tag[0]}</span> : null}
-        <span style={{ display: 'flex', alignItems: 'baseline', gap: 5, flex: '0 0 auto' }}>
+        {tag ? <span title={'Team average is ' + (Math.round(teamAvg * 10) / 10) + ' open'} style={{ flex: '0 0 auto', padding: '2px 8px', borderRadius: 'var(--radius-md)', background: tag[2], color: tag[1], font: 'var(--type-label-sm)' }}>{tag[0]}</span> : null}
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 4, flex: '0 0 auto' }}>
           <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: 'var(--text-primary)' }}>{p.open}</span>
           <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>open</span>
         </span>
@@ -489,9 +489,9 @@ function PersonCard({ p, max, tag, teamAvg, onOpen }) {
       <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden', background: 'var(--surface-page)' }}>
         {total ? SEG.map(([k, color]) => (parts[k] ? <span key={k} style={{ width: (parts[k] / max) * 100 + '%', background: color, borderRadius: 2 }} /> : null)) : null}
       </span>
-      <span style={{ display: 'flex', gap: 14, flexWrap: 'wrap', font: 'var(--type-meta)', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
+      <span style={{ display: 'flex', gap: 16, flexWrap: 'wrap', font: 'var(--type-meta)', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
         {SEG.map(([k, color, label]) => (
-          <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <span style={{ width: 8, height: 8, borderRadius: 2, background: color }} />
             <b style={{ fontWeight: 'var(--weight-medium)', color: k === 'overdue' && parts[k] ? 'var(--text-danger)' : 'var(--text-primary)' }}>{parts[k]}</b>{label}
           </span>
@@ -543,7 +543,7 @@ function PeopleLoadCard({ v }) {
       ) : null}
       {words.length ? <span style={{ marginBottom: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{list.length.toLocaleString()} of {people.length.toLocaleString()} people</span> : null}
       {unassigned.length && !words.length ? (
-        <button type="button" onClick={() => setOpen(true)} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 8px', padding: '8px 10px', border: '1px dashed var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'transparent', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textAlign: 'left', cursor: 'pointer' }}>
+        <button type="button" onClick={() => setOpen(true)} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 8px', padding: '8px 12px', border: '1px dashed var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'transparent', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textAlign: 'left', cursor: 'pointer' }}>
           <DS.Icon name="user" size={14} color="var(--text-tertiary)" />
           <span style={{ flex: 1 }}><b style={{ fontWeight: 'var(--weight-medium)', color: 'var(--text-primary)' }}>{unassigned.length.toLocaleString()}</b> open {unassigned.length === 1 ? 'task has' : 'tasks have'} no one assigned</span>
           <DS.Icon name="arrow-right" size={14} color="var(--text-tertiary)" />
@@ -552,7 +552,7 @@ function PeopleLoadCard({ v }) {
       {/* Scrolls inside when the card is shorter than its rows (beside Team activity, which sets the height). */}
       <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: '1 1 auto', minHeight: 0, overflowY: 'auto', margin: '0 -20px', padding: '0 20px' }}>
         {list.slice(0, TOP).map(card)}
-        {!list.length ? <p style={{ margin: '10px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{people.length ? 'No one matches “' + q.trim() + '”.' : 'No one on this workspace yet.'}</p> : null}
+        {!list.length ? <p style={{ margin: '12px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{people.length ? 'No one matches “' + q.trim() + '”.' : 'No one on this workspace yet.'}</p> : null}
       </div>
       {list.length > TOP ? <ViewAll count={list.length} noun={words.length ? 'matches' : 'people'} onClick={() => setAllOpen(true)} /> : null}
       {all ? (
@@ -581,7 +581,7 @@ function lastTouched(t) {
 function BreakdownTile({ title, value, valueInk, caption, bar, rows, onOpen }) {
   const total = bar.reduce((n, s) => n + s.n, 0);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, padding: '14px 14px 8px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, padding: '16px 16px 8px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }}>
       <span style={{ font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{title}</span>
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
         <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: valueInk || 'var(--text-primary)' }}>{value}</span>
@@ -593,7 +593,7 @@ function BreakdownTile({ title, value, valueInk, caption, bar, rows, onOpen }) {
       {rows.map((r) => (
         <button key={r.label} type="button" disabled={!r.tasks.length} onClick={() => onOpen(r.dialog || r.label, r.tasks)} title={r.hint || r.tasks.length + ' · ' + r.label}
           className={r.tasks.length ? 'tkhr' : undefined}
-          style={{ display: 'flex', alignItems: 'center', gap: 9, margin: '0 -6px', padding: '6px', border: 'none', borderRadius: 'var(--radius-md)', background: 'transparent', textAlign: 'left', cursor: r.tasks.length ? 'pointer' : 'default' }}>
+          style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 -8px', padding: '8px', border: 'none', borderRadius: 'var(--radius-md)', background: 'transparent', textAlign: 'left', cursor: r.tasks.length ? 'pointer' : 'default' }}>
           <span style={{ width: 8, height: 8, borderRadius: 2, flex: '0 0 auto', background: r.color }} />
           <span style={{ flex: 1, minWidth: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span>
           <span style={{ font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: r.tasks.length ? (r.ink || 'var(--text-primary)') : 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{r.tasks.length}</span>
@@ -743,11 +743,11 @@ const NOTE_TONES = {
 function InsightTile({ title, note, noteTone = 'neutral', noteIcon, children }) {
   const nt = NOTE_TONES[noteTone] || NOTE_TONES.neutral;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, padding: '14px 14px 10px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, marginBottom: 6 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, padding: '16px 16px 12px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 8, height: 32, marginBottom: 8 }}>
         <span style={{ minWidth: 0, font: 'var(--type-label)', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
         {typeof note === 'string' ? (
-          <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5, height: 24, padding: '0 9px', borderRadius: 'var(--radius-pill)', background: nt[1], color: nt[0], boxShadow: noteTone === 'neutral' ? '0 0 0 1px var(--border-subtle)' : 'none', font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>
+          <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 8px', borderRadius: 'var(--radius-pill)', background: nt[1], color: nt[0], boxShadow: noteTone === 'neutral' ? '0 0 0 1px var(--border-subtle)' : 'none', font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>
             {noteIcon ? <DS.Icon name={noteIcon} size={12} /> : null}{note}
           </span>
         ) : note ? <span style={{ marginLeft: 'auto' }}>{note}</span> : null}
@@ -771,7 +771,7 @@ function Headline({ value, ink, caption }) {
 function InsightRow({ left, right, sub, onClick, title }) {
   return (
     <button type="button" onClick={onClick} title={title} disabled={!onClick} className={onClick ? 'tkhr' : undefined}
-      style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 -6px', padding: '6px', border: 'none', borderRadius: 'var(--radius-md)', background: 'transparent', textAlign: 'left', cursor: onClick ? 'pointer' : 'default', minWidth: 0 }}>
+      style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 -8px', padding: '8px', border: 'none', borderRadius: 'var(--radius-md)', background: 'transparent', textAlign: 'left', cursor: onClick ? 'pointer' : 'default', minWidth: 0 }}>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{left}</span>
         {sub ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span> : null}
@@ -839,7 +839,7 @@ function TeamInsightsCard({ v }) {
   const rateRow = (g) => (
     <InsightRow key={g.k} onClick={() => show(g.name + ' · finished in the last 30 days', g.xs)} title={g.xs.filter(onTime).length + ' of ' + g.xs.length + ' on time'}
                 left={g.name} sub={g.xs.filter(onTime).length + ' of ' + g.xs.length + ' on time'}
-                right={<span style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '0 0 auto' }}>
+                right={<span style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '0 0 auto' }}>
                   <span aria-hidden="true" style={{ width: 90, height: 6, borderRadius: 3, background: 'color-mix(in srgb, var(--text-primary) 9%, transparent)', overflow: 'hidden' }}>
                     <span style={{ display: 'block', width: g.r + '%', height: '100%', borderRadius: 3, background: g.r >= 80 ? 'var(--state-success)' : g.r >= 60 ? 'var(--state-warning)' : 'var(--state-danger)' }} />
                   </span>
@@ -851,11 +851,11 @@ function TeamInsightsCard({ v }) {
     <section style={{ ...card, marginBottom: 16 }} aria-label="Team insights">
       <h2 style={h2}>Team insights</h2>
       <span style={{ display: 'block', marginTop: 3, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Pace, stalled work and reliability · as of {T.fmtShort(today)}</span>
-      <div style={{ display: 'grid', gap: 12, marginTop: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr' }}>
+      <div style={{ display: 'grid', gap: 12, marginTop: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr' }}>
 
         <InsightTile title="Velocity" note="Completed per week" noteIcon="chart-column">
           <Headline value={thisWeek} caption={'this week · ' + (diff > 0 ? diff + ' above' : diff < 0 ? -diff + ' below' : 'level with') + ' the 8-week average'} />
-          <div role="img" aria-label={'Completed per week: ' + weeks.map((w) => w.done.length).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 92, marginTop: 12 }}>
+          <div role="img" aria-label={'Completed per week: ' + weeks.map((w) => w.done.length).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 92, marginTop: 12 }}>
             {weeks.map((w, i) => (
               <button key={i} type="button" disabled={!w.done.length} onClick={() => show('Completed in the week of ' + w.label, w.done)} title={w.done.length + ' completed, week of ' + w.label}
                 style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', cursor: w.done.length ? 'pointer' : 'default' }}>
@@ -864,10 +864,10 @@ function TeamInsightsCard({ v }) {
               </button>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
             {weeks.map((w, i) => <span key={i} style={{ flex: 1, minWidth: 0, textAlign: 'center', font: 'var(--type-meta)', fontSize: 10.5, color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'visible' }}>{i === 7 ? 'Now' : i === 0 || i === 4 ? w.label : ''}</span>)}
           </div>
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 'auto', paddingTop: 10, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 'auto', paddingTop: 12, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
             <span title={'Last 30 days, ' + recent.length + ' tasks'}>Median <b style={{ fontWeight: 'var(--weight-medium)', color: 'var(--text-primary)' }}>{daysTxt(cycle)}</b> from created to done</span>
             <span title={created14 + ' created, ' + done14 + ' done in the last 14 days'}>Backlog <b style={{ fontWeight: 'var(--weight-medium)', color: backlog > 0 ? 'var(--text-danger)' : 'var(--text-success)' }}>{backlog > 0 ? '+' + backlog : backlog < 0 ? '−' + -backlog : '±0'}</b> in 14 days <span style={{ color: 'var(--text-tertiary)' }}>({created14} created, {done14} done)</span></span>
           </span>
@@ -884,7 +884,7 @@ function TeamInsightsCard({ v }) {
             {!agingRows.length ? <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No open work.</span> : null}
           </div>
           {stuck.length > 4 || (!stuck.length && live.length > 4) ? (
-            <span style={{ marginTop: 'auto', paddingTop: 6 }}>
+            <span style={{ marginTop: 'auto', paddingTop: 8 }}>
               <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={() => show(stuck.length ? 'Stuck for 7+ days' : 'Open work, oldest first', stuck.length ? stuck : oldest)}>{stuck.length ? 'All ' + stuck.length + ' stuck tasks' : 'All open work by age'}</DS.Button>
             </span>
           ) : null}
@@ -900,7 +900,7 @@ function TeamInsightsCard({ v }) {
             {!rateRows.length ? <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>Shows up once tasks with due dates get done.</span> : null}
           </div>
           {rateAll.length > 4 ? (
-            <span style={{ marginTop: 'auto', paddingTop: 6 }}>
+            <span style={{ marginTop: 'auto', paddingTop: 8 }}>
               <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={() => setRateList(true)}>All {rateAll.length.toLocaleString()} {onTimeBy === 'board' ? 'boards' : 'people'}</DS.Button>
             </span>
           ) : null}
@@ -986,7 +986,7 @@ function PersonScorecard({ app, user, onClose }) {
     const tone = n == null || teamAvg == null ? null : (worseWhenHigher ? n > teamAvg * 1.25 : n < teamAvg * 0.8) ? 'var(--text-danger)' : (worseWhenHigher ? n < teamAvg * 0.8 : n > teamAvg * 1.25) ? 'var(--text-success)' : null;
     return (
       <button type="button" disabled={!onOpen} onClick={onOpen} className={onOpen ? 'tk-tile' : undefined}
-        style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: '10px 12px', border: 'none', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)', textAlign: 'left', cursor: onOpen ? 'pointer' : 'default', minWidth: 0 }}>
+        style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: '12px 12px', border: 'none', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)', textAlign: 'left', cursor: onOpen ? 'pointer' : 'default', minWidth: 0 }}>
         <span style={{ font: 'var(--type-metric-sm, 500 22px/1.1 var(--font-core))', letterSpacing: 'var(--tracking-display)', color: tone || 'var(--text-primary)' }}>{value == null ? '—' : value}</span>
         <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)' }}>{label}</span>
         <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Team avg {teamAvg == null ? '—' : fmtAvg(teamAvg, typeof value === 'string' && value.endsWith('%') ? '%' : '')}</span>
@@ -1003,7 +1003,7 @@ function PersonScorecard({ app, user, onClose }) {
         {stat('On time', me.onTime == null ? null : me.onTime + '%', avg((p) => p.onTime), false, null)}
         {stat('Days to done', me.cycle == null ? null : me.cycle < 1 ? '<1' : Math.round(me.cycle * 10) / 10, avg((p) => p.cycle), true, null)}
       </div>
-      <div style={{ marginTop: 18, font: 'var(--type-label)', color: 'var(--text-primary)' }}>Completed per week</div>
+      <div style={{ marginTop: 20, font: 'var(--type-label)', color: 'var(--text-primary)' }}>Completed per week</div>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 86, marginTop: 8 }}>
         {weeks.map((w, i) => (
           <span key={i} title={w.n.length + ' completed, week of ' + w.label} style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4 }}>
@@ -1013,11 +1013,11 @@ function PersonScorecard({ app, user, onClose }) {
           </span>
         ))}
       </div>
-      <div style={{ marginTop: 18, font: 'var(--type-label)', color: 'var(--text-primary)' }}>Recent updates</div>
+      <div style={{ marginTop: 20, font: 'var(--type-label)', color: 'var(--text-primary)' }}>Recent updates</div>
       <div style={{ display: 'flex', flexDirection: 'column', marginTop: 4 }}>
         {recent.length ? recent.map(({ a, t }) => (
           <button key={a.id || a.at} type="button" onClick={() => { onClose(); app.openTask(t); }} className="tkhr"
-            style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '7px 6px', margin: '0 -6px', border: 'none', borderRadius: 'var(--radius-md)', background: 'transparent', textAlign: 'left', cursor: 'pointer' }}>
+            style={{ display: 'flex', gap: 12, alignItems: 'baseline', padding: '8px 8px', margin: '0 -8px', border: 'none', borderRadius: 'var(--radius-md)', background: 'transparent', textAlign: 'left', cursor: 'pointer' }}>
             <span style={{ flex: 1, minWidth: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.text} <span style={{ color: 'var(--text-primary)' }}>{t.title}</span></span>
             <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{st.T.fmtShort(st.T.toISO(new Date(a.at)))}</span>
           </button>
@@ -1096,10 +1096,10 @@ function DeepDiveCard({ v }) {
   return (
     <section style={{ ...card, marginBottom: 16 }} aria-label="Productivity deep dive">
       <h2 style={h2}>Productivity deep dive</h2>
-      <div style={{ display: 'grid', gap: 16, marginTop: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr' }}>
+      <div style={{ display: 'grid', gap: 16, marginTop: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr' }}>
 
         <InsightTile title="Throughput by person" note="Weekly" noteIcon="users">
-          <div role="img" aria-label="Completed per week by person" style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 120, marginTop: 4 }}>
+          <div role="img" aria-label="Completed per week by person" style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 120, marginTop: 4 }}>
             {cols.map((c, i) => (
               <span key={i} title={c.n + ' completed, week of ' + c.w.label + (c.n ? ': ' + c.seg.filter((x) => x.tasks.length).map((x) => x.s.name + ' ' + x.tasks.length).join(', ') : '')}
                 style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'stretch', gap: 2 }}>
@@ -1113,12 +1113,12 @@ function DeepDiveCard({ v }) {
               </span>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
             {weeks.map((w, i) => <span key={i} style={{ flex: 1, minWidth: 0, textAlign: 'center', font: 'var(--type-meta)', fontSize: 10.5, color: 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'visible' }}>{i === 7 ? 'Now' : i === 0 || i === 4 ? w.label : ''}</span>)}
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', marginTop: 'auto', paddingTop: 12 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', marginTop: 'auto', paddingTop: 12 }}>
             {series.length ? series.map((s) => (
-              <span key={s.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
+              <span key={s.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
                 <span style={{ width: 8, height: 8, borderRadius: 2, background: s.color }} />{s.name} <b style={{ fontWeight: 'var(--weight-medium)', color: 'var(--text-primary)' }}>{s.total}</b>
               </span>
             )) : <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>Nothing completed by assigned people in 8 weeks.</span>}
@@ -1130,7 +1130,7 @@ function DeepDiveCard({ v }) {
             {stageRows.map(stageRow)}
             {!stageRows.length ? <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No open work.</span> : null}
           </div>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 'auto', paddingTop: 6 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 'auto', paddingTop: 8 }}>
             {stageAll.length > 5 ? <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={() => setStageList(true)}>All {stageAll.length.toLocaleString()} stages</DS.Button> : null}
             <span title="Time since each open task entered its current list, grouped by list name across boards." style={{ marginLeft: 'auto', font: 'var(--type-meta)', color: 'var(--text-tertiary)', cursor: 'help' }}>How it’s measured ⓘ</span>
           </span>
@@ -1148,7 +1148,7 @@ function DeepDiveCard({ v }) {
               left="Urgent & high, open 7+ days" sub="Important work waiting too long"
               right={<b style={{ flex: '0 0 auto', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: urgentOpenOld.length ? 'var(--text-danger)' : 'var(--text-tertiary)' }}>{urgentOpenOld.length}</b>} />
             <InsightRow left="Priority respected?" sub={hi == null || lo == null ? 'Needs finished work of both kinds' : 'Urgent & high: ' + daysTxt(hi) + ' to done · others: ' + daysTxt(lo)}
-              right={<span style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', font: 'var(--type-label-sm)', whiteSpace: 'nowrap', background: pace === 'faster' ? 'var(--surface-success-subtle)' : pace === 'slower' ? 'var(--surface-danger-subtle)' : 'var(--surface-default)', color: pace === 'faster' ? 'var(--text-success)' : pace === 'slower' ? 'var(--text-danger)' : 'var(--text-secondary)' }}>{pace === 'faster' ? 'Yes, faster' : pace === 'slower' ? 'No, slower' : pace === 'same' ? 'Same pace' : 'Not enough data'}</span>} />
+              right={<span style={{ flex: '0 0 auto', padding: '2px 8px', borderRadius: 'var(--radius-md)', font: 'var(--type-label-sm)', whiteSpace: 'nowrap', background: pace === 'faster' ? 'var(--surface-success-subtle)' : pace === 'slower' ? 'var(--surface-danger-subtle)' : 'var(--surface-default)', color: pace === 'faster' ? 'var(--text-success)' : pace === 'slower' ? 'var(--text-danger)' : 'var(--text-secondary)' }}>{pace === 'faster' ? 'Yes, faster' : pace === 'slower' ? 'No, slower' : pace === 'same' ? 'Same pace' : 'Not enough data'}</span>} />
           </div>
         </InsightTile>
       </div>
@@ -1267,11 +1267,11 @@ function SignalsCard({ v }) {
   const peak = Math.max(1, ...sg.days);
   const busiest = sg.totalDone ? WEEKDAYS[sg.days.indexOf(Math.max(...sg.days))] : null;
   const weekend = sg.totalDone ? Math.round(((sg.days[5] + sg.days[6]) / sg.totalDone) * 100) : 0;
-  const allBtn = (n, noun, onClick) => (n > 4 ? <span style={{ marginTop: 'auto', paddingTop: 6 }}><DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={onClick}>All {n.toLocaleString()} {noun}</DS.Button></span> : null);
+  const allBtn = (n, noun, onClick) => (n > 4 ? <span style={{ marginTop: 'auto', paddingTop: 8 }}><DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={onClick}>All {n.toLocaleString()} {noun}</DS.Button></span> : null);
   return (
     <section style={{ ...card, marginBottom: 16 }} aria-label="Team signals">
       <h2 style={h2}>Team signals</h2>
-      <div style={{ display: 'grid', gap: 16, marginTop: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gridAutoRows: '1fr' }}>
+      <div style={{ display: 'grid', gap: 16, marginTop: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gridAutoRows: '1fr' }}>
         <InsightTile title="Work in progress" note={sg.juggling.length ? sg.juggling.length + ' juggling 6+' : 'No one juggling'} noteTone={sg.juggling.length ? 'warning' : 'success'} noteIcon={sg.juggling.length ? 'triangle-alert' : 'circle-check'}>
           <Headline value={sg.wip.length ? Math.round(median(sg.wip.map((x) => x.tasks.length)) * 10) / 10 : 0} caption="tasks in progress per person (median), most first" />
           <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>{sg.wip.slice(0, 4).map(wipRow)}{!sg.wip.length ? <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>Nothing in progress.</span> : null}</div>
@@ -1289,7 +1289,7 @@ function SignalsCard({ v }) {
         </InsightTile>
         <InsightTile title="When work gets done" note="Last 8 weeks" noteIcon="calendar">
           <Headline value={busiest || '—'} caption={sg.totalDone ? 'busiest day · ' + weekend + '% done on weekends · ' + sg.totalDone.toLocaleString() + ' completed' : 'nothing completed in 8 weeks'} />
-          <div role="img" aria-label={'Completed by weekday: ' + WEEKDAYS.map((d, i) => d + ' ' + sg.days[i]).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flex: 1, minHeight: 110, marginTop: 10 }}>
+          <div role="img" aria-label={'Completed by weekday: ' + WEEKDAYS.map((d, i) => d + ' ' + sg.days[i]).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flex: 1, minHeight: 110, marginTop: 12 }}>
             {sg.days.map((n, i) => (
               <button key={i} type="button" disabled={!n} onClick={() => show('Completed on ' + WEEKDAYS[i] + 's, last 8 weeks', sg.dayTasks[i])} title={n + ' completed on ' + WEEKDAYS[i] + 's'}
                 style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', cursor: n ? 'pointer' : 'default' }}>

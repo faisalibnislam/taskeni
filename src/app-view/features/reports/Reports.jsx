@@ -90,9 +90,9 @@ function Chart({ weeks, series, fmtShort, ariaLabel, unit }) {
 
 function Legend({ items }) {
   return (
-    <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
+    <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
       {items.map((it) => (
-        <span key={it.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <span key={it.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: it.round ? '50%' : 3, background: it.round ? 'var(--surface-default)' : it.color, border: it.round ? '2px solid ' + it.color : 'none' }} />
           {it.name}
         </span>
@@ -104,11 +104,11 @@ function Legend({ items }) {
 /** One chart in a card. `wide`: spans the whole grid row (the last chart, alone on its row). */
 function ChartCard({ title, description, summary, onCsv, empty, wide, children }) {
   return (
-    <section style={{ padding: 22, borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)', minWidth: 0, gridColumn: wide ? '1 / -1' : undefined }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+    <section style={{ padding: 24, borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)', minWidth: 0, gridColumn: wide ? '1 / -1' : undefined }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <h2 style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', margin: 0 }}>{title}</h2>
-          {description ? <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0', textWrap: 'pretty' }}>{description}</p> : null}
+          {description ? <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '8px 0 0', textWrap: 'pretty' }}>{description}</p> : null}
         </div>
         <DS.Button size="sm" variant="secondary" iconLeft="download" onClick={onCsv}>Download CSV</DS.Button>
       </div>
@@ -183,7 +183,7 @@ export function Reports({ v }) {
 
   const filters = (
     // The row is filled: the period switch and the three filters share it; Refresh sits at the end.
-    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 18 }}>
+    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 20 }}>
       <div style={{ flex: '1 1 240px' }}><DS.SegmentedControl options={PERIODS} value={weeks} onChange={setWeeks} size="sm" fullWidth /></div>
       <div style={{ flex: '1 1 170px' }}><DS.Select size="sm" style={{ maxWidth: 'none' }} value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))} onChange={(x) => { setBoardId(x); setLabel('any'); }} /></div>
       <div style={{ flex: '1 1 150px' }}><DS.Select size="sm" style={{ maxWidth: 'none' }} value={assigneeId} options={[{ value: 'any', label: 'Anyone' }].concat(people.map((u) => ({ value: u.id, label: u.name })))} onChange={setAssigneeId} /></div>
@@ -195,7 +195,7 @@ export function Reports({ v }) {
   let content;
   if (data === undefined) {
     content = <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}><DS.Spinner size={16} /> Working out the numbers…</div>;
-  } else if (!data.tasks) {
+  } else if (!data || !data.tasks) {
     content = (
       <div style={{ padding: '40px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px dashed var(--border-default)' }}>
         <DS.EmptyState icon="chart-column" title="Nothing to report yet" description="No tasks match these filters in this period. Try a longer period, or clear the filters." size="lg" />
@@ -215,7 +215,7 @@ export function Reports({ v }) {
           empty={completed ? null : 'No tasks were completed in this period.'}
         >
           <Legend items={[{ name: 'Median', color: C.median }, { name: '85th percentile', color: C.p85, round: true }]} />
-          <div style={{ marginTop: 10 }}>
+          <div style={{ marginTop: 12 }}>
             <Chart weeks={data.weeks} fmtShort={fmtShort} unit="days" ariaLabel={'Cycle time per week. ' + data.cycle.map((c, i) => fmtShort(data.weeks[i].start) + ': median ' + (c.median ?? 'none')).join(', ')}
               series={[{ name: 'Median', kind: 'bar', color: C.median, values: data.cycle.map((c) => c.median) }, { name: '85th percentile', kind: 'line', color: C.p85, values: data.cycle.map((c) => c.p85) }]} />
           </div>
@@ -248,7 +248,7 @@ export function Reports({ v }) {
       {header}
       {filters}
       {content}
-      {data && data.truncated ? <div style={{ marginTop: 14 }}><Note>This workspace has more tasks than one report reads, so the oldest ones may be missing. Filter by board for exact numbers.</Note></div> : null}
+      {data && data.truncated ? <div style={{ marginTop: 16 }}><Note>This workspace has more tasks than one report reads, so the oldest ones may be missing. Filter by board for exact numbers.</Note></div> : null}
       <p style={{ margin: '16px 0 0', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Weeks end on {data ? fmtShort(data.weeks[data.weeks.length - 1].end) : 'today'} in the workspace’s time zone. Private boards you aren’t on are never counted.</p>
     </div>
   );

@@ -13,7 +13,7 @@ export function DueDateBadge({ date = '', status = 'later', size = 'md', icon = 
   const [bg, fg] = tones[status] || tones.later;
   return (
     <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5,
+      display: 'inline-flex', alignItems: 'center', gap: 4,
       height: size === 'sm' ? 18 : 22, padding: bg === 'transparent' ? 0 : '0 7px',
       borderRadius: 'var(--radius-md)', background: bg, color: fg,
       font: 'var(--weight-medium) ' + (size === 'sm' ? 'var(--text-2xs)' : 'var(--text-xs)') + '/1 var(--font-core)',

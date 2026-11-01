@@ -68,7 +68,7 @@ struct BoardTimelineView: View {
                             .boardTaskMenu(row.task, store: store)
                         }
                     }
-                    .padding(.leading, 14)
+                    .padding(.leading, 16)
                     .frame(width: labelWidth + 4, alignment: .leading)
                     .background(TK.surface)
                     .overlay(alignment: .trailing) { Rectangle().fill(TK.borderSubtle).frame(width: 1) }

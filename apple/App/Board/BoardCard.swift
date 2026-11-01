@@ -38,11 +38,11 @@ struct BoardCard: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if task.priority != "none" || task.dueDate != nil {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         PriorityFlag(priority: task.priority)
                         if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: store.today, done: task.done) }
                     }
-                    .padding(.top, 9)
+                    .padding(.top, 8)
                 }
                 CardMeta(task: task, people: people, today: store.today)
             }
@@ -68,7 +68,7 @@ struct CardMeta: View {
 
     var body: some View {
         if task.checklistTotal > 0 || task.subtasksTotal > 0 || task.files > 0 || !people.isEmpty {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 Spacer(minLength: 0)
                 if task.files > 0 { meta("paperclip", "\(task.files)", done: false) }
                 if task.checklistTotal > 0 {
@@ -79,7 +79,7 @@ struct CardMeta: View {
                 }
                 if !people.isEmpty { AvatarStack(names: people.map(\.name), people: people, size: 22) }
             }
-            .padding(.top, 10)
+            .padding(.top, 12)
         }
     }
 

@@ -27,7 +27,7 @@ struct BoardCalendarView: View {
     var body: some View {
         let byDay = Dictionary(grouping: store.visibleTasks.filter { $0.dueDate != nil }, by: { $0.dueDate! })
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 20) {
                 grid(byDay)
                     .gesture(DragGesture(minimumDistance: 30).onEnded { v in
                         if v.translation.width < -40 { shift(1) } else if v.translation.width > 40 { shift(-1) }
@@ -73,9 +73,9 @@ struct BoardCalendarView: View {
                 TKIconButton(icon: "chevron-right", label: "Next month", variant: .subtle, size: .md) { shift(1) }
             }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 6)
-        .padding(.vertical, 6)
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .padding(.vertical, 8)
     }
 
     private var isCurrentMonth: Bool {
@@ -96,13 +96,13 @@ struct BoardCalendarView: View {
                 }
             }
             .padding(.top, 12)
-            .padding(.bottom, 6)
+            .padding(.bottom, 8)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                     if let day { dayCell(day, tasks: byDay[day] ?? []) } else { Color.clear.frame(height: 52) }
                 }
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 8)
             .padding(.bottom, 8)
         }
         .tkCard(padding: 0)
@@ -146,7 +146,7 @@ struct BoardCalendarView: View {
 
     @ViewBuilder
     private func agenda(_ tasks: [BoardTask]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 TKSectionTitle(text: DueText.date(selected)?.formatted(.dateTime.weekday(.wide).month(.wide).day()) ?? selected)
                 Spacer()
@@ -170,7 +170,7 @@ struct BoardCalendarView: View {
     private var undated: some View {
         let tasks = store.visibleTasks.filter { $0.dueDate == nil && !$0.done }
         if !tasks.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 Button {
                     tkWithAnimation(TK.Motion.normal) { showUndated.toggle() }
                 } label: {

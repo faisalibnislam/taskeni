@@ -25,7 +25,7 @@ export function CommandSearch({
       border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-2xl)',
       boxShadow: 'var(--shadow-dialog)', overflow: 'hidden', ...style,
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', height: 'var(--control-height-2xl)', borderBottom: '1px solid var(--border-subtle)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px', height: 'var(--control-height-2xl)', borderBottom: '1px solid var(--border-subtle)' }}>
         <Icon name="search" size={17} color="var(--text-tertiary)" />
         <input
           autoFocus
@@ -34,17 +34,17 @@ export function CommandSearch({
           onChange={(e) => { setQuery(e.target.value); if (onQueryChange) onQueryChange(e.target.value); }}
           style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', font: 'var(--type-body)', color: 'var(--text-primary)' }}
         />
-        <span style={{ padding: '2px 6px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-muted)', color: 'var(--text-tertiary)', font: 'var(--weight-medium) var(--text-2xs)/1.4 var(--font-core)' }}>Esc</span>
+        <span style={{ padding: '2px 8px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-muted)', color: 'var(--text-tertiary)', font: 'var(--weight-medium) var(--text-2xs)/1.4 var(--font-core)' }}>Esc</span>
       </div>
-      <div data-cut-lines="" style={{ maxHeight: 300, overflowY: 'auto', padding: 6 }}>
+      <div data-cut-lines="" style={{ maxHeight: 300, overflowY: 'auto', padding: 8 }}>
         {filtered.length === 0 ? (
-          <div style={{ padding: '28px 14px', textAlign: 'center', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>
+          <div style={{ padding: '28px 16px', textAlign: 'center', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>
             No matches for “{text}”
           </div>
         ) : filtered.map((g, gi) => (
           <div key={g.title || gi} style={{ marginBottom: 4 }}>
             {g.title ? (
-              <div style={{ padding: '8px 9px 4px', font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{g.title}</div>
+              <div style={{ padding: '8px 8px 4px', font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{g.title}</div>
             ) : null}
             {g.items.map((it, ii) => {
               const key = gi + '-' + ii;
@@ -56,7 +56,7 @@ export function CommandSearch({
                   onMouseEnter={() => setActive(key)}
                   onClick={() => onSelect && onSelect(it)}
                   style={{
-                    display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 9px',
+                    display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '8px 8px',
                     border: 'none', borderRadius: 'var(--radius-md)', textAlign: 'left',
                     background: on ? 'var(--surface-accent-subtle)' : 'transparent',
                     color: 'var(--text-primary)', font: 'var(--type-body-sm)', cursor: 'pointer',
@@ -73,7 +73,7 @@ export function CommandSearch({
           </div>
         ))}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
         <Icon name="arrow-right" size={13} />
         {footerHint}
       </div>

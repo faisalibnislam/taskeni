@@ -91,11 +91,11 @@ struct ActivityView: View {
                         .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                 }
-                LazyVStack(alignment: .leading, spacing: 22) {
+                LazyVStack(alignment: .leading, spacing: 24) {
                     ForEach(shown(days)) { d in
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 12) {
                             ViewThatFits(in: .horizontal) {
-                                HStack(alignment: .firstTextBaseline, spacing: 10) { dayTitle(d); daySummary(d) }
+                                HStack(alignment: .firstTextBaseline, spacing: 12) { dayTitle(d); daySummary(d) }
                                 VStack(alignment: .leading, spacing: 2) { dayTitle(d); daySummary(d) }
                             }
                             LazyVStack(spacing: 8) {
@@ -107,7 +107,7 @@ struct ActivityView: View {
                 if days.reduce(0, { $0 + $1.rows.count }) > limit {
                     TKButton("Show more", variant: .secondary, size: .sm) { limit += 60 }
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 18)
+                        .padding(.top, 20)
                 }
             }
             .padding(.horizontal, router.usesSidebar ? 32 : TK.pagePad)
@@ -163,7 +163,7 @@ struct ActivityView: View {
     private func header(_ list: [ActivityStore.Entry]) -> some View {
         let rangeLabel = range == "year" ? "this year" : range == "custom" ? "from \(DueTimePanel.short(min(customFrom, customTo))) to \(DueTimePanel.short(max(customFrom, customTo)))" : "this month"
         // As on the web: Summarise right after the title, in Keni yellow; the count underneath.
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 Text("Activities")
                     .tkPageTitle()
@@ -194,13 +194,13 @@ struct ActivityView: View {
     }
 
     private func controls(counts: [String: Int]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 TKSegmented(options: [("month", "This month"), ("year", "This year"), ("custom", "Custom")], selection: $range, size: .sm)
                 if store.loading { TKSpinner(size: 14).foregroundStyle(TK.ink3) }
             }
             if range == "custom" {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     dateButton("from", customFrom)
                     Text("to").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
                     dateButton("to", customTo)
@@ -221,7 +221,7 @@ struct ActivityView: View {
             }
             // One row of kinds that scrolls sideways, as in the Inbox.
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     ForEach(Self.kindsList.filter { (counts[$0.id] ?? 0) > 0 || kinds.contains($0.id) }, id: \.id) { k in
                         TKChip(label: k.label, icon: k.icon, count: counts[k.id] ?? 0, on: kinds.contains(k.id)) {
                             if kinds.contains(k.id) { kinds.remove(k.id) } else { kinds.insert(k.id) }
@@ -243,7 +243,7 @@ struct ActivityView: View {
 
     private func dateButton(_ which: String, _ iso: String) -> some View {
         Button { picking = which } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 TKIcon("calendar", size: 13).foregroundStyle(TK.ink3)
                 Text(DueText.date(iso).map { $0.formatted(Date.FormatStyle(timeZone: TimeZone(identifier: "UTC")!).month(.abbreviated).day().year()) } ?? iso)
             }
@@ -290,7 +290,7 @@ struct ActivityView: View {
                             Text("•").foregroundStyle(TK.ink2)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(p.text).font(TK.Font.bodySm).foregroundStyle(TK.ink).fixedSize(horizontal: false, vertical: true)
-                                HStack(spacing: 6) {
+                                HStack(spacing: 8) {
                                     ForEach(p.refs.prefix(4), id: \.self) { id in
                                         if let t = store.task(id) {
                                             Button { router.openTask(t.key) } label: { Text(t.key).underline().font(TK.Font.meta).foregroundStyle(TK.ink2) }
@@ -307,7 +307,7 @@ struct ActivityView: View {
                 .font(TK.Font.meta).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .padding(.vertical, 16)
         .background(TK.hero, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
         .padding(.bottom, 20)
@@ -325,14 +325,14 @@ struct ActivityRowView: View {
         let t = e.task
         let burst = row.items.count > 1
         let p = AccountStore.shared.users[e.userId]
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
             Avatar(name: p?.name ?? "Someone", color: p?.color ?? "gray", image: p?.avatar, size: 28)
             VStack(alignment: .leading, spacing: 4) {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) { title(t); meta(t) }
                     VStack(alignment: .leading, spacing: 2) { title(t); meta(t) }
                 }
-                FlowLayout(spacing: 6, lineSpacing: 4) {
+                FlowLayout(spacing: 8, lineSpacing: 4) {
                     Text(p?.name ?? "Someone").font(TK.Font.secondaryMedium).foregroundStyle(TK.ink)
                     if burst {
                         Button { tkWithAnimation(TK.Motion.normal) { open.toggle() } } label: {
@@ -350,7 +350,7 @@ struct ActivityRowView: View {
                     }
                 }
                 if burst && open {
-                    VStack(alignment: .leading, spacing: 5) {
+                    VStack(alignment: .leading, spacing: 4) {
                         ForEach(row.items) { x in
                             Button { go(x) } label: {
                                 HStack(spacing: 8) {
@@ -361,18 +361,18 @@ struct ActivityRowView: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.leading, 10)
+                    .padding(.leading, 12)
                     .overlay(alignment: .leading) { Rectangle().fill(TK.borderSubtle).frame(width: 2) }
                     .padding(.top, 2)
                 }
                 if e.kind == "comment" {
-                    HStack(alignment: .bottom, spacing: 10) {
+                    HStack(alignment: .bottom, spacing: 12) {
                         Text(e.body ?? "")
                             .font(TK.Font.bodySm).foregroundStyle(TK.ink)
                             .lineLimit(2)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
                             .background(TK.page, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
                         TKButton("Reply", icon: "message-square", variant: .subtle, size: .sm) {
                             router.openTask(t.key, focus: "c-" + e.id)
@@ -383,8 +383,8 @@ struct ActivityRowView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(e.date.formatted(date: .omitted, time: .shortened)).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1).fixedSize()
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
         .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle))
         .contentShape(Rectangle())
@@ -417,14 +417,14 @@ struct ActivityChange: View {
         switch e.kind {
         case "comment": Text("commented").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
         case "moved":
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 if let l = e.label { Text(l).font(TK.Font.bodySm).foregroundStyle(TK.ink2) }
                 if let f = e.from { chip(f); TKIcon("arrow-right", size: 12).foregroundStyle(TK.ink3) }
                 if let t = e.to { chip(t) }
             }
         case "done": Text("Finished").font(TK.Font.secondaryMedium).foregroundStyle(TK.success)
         case "due":
-            if let d = e.due { HStack(spacing: 5) { Text("Due").font(TK.Font.bodySm).foregroundStyle(TK.ink2); chip(d) } }
+            if let d = e.due { HStack(spacing: 4) { Text("Due").font(TK.Font.bodySm).foregroundStyle(TK.ink2); chip(d) } }
             else { Text(e.label ?? "").font(TK.Font.bodySm).foregroundStyle(TK.ink2) }
         default: Text(e.label ?? "").font(TK.Font.bodySm).foregroundStyle(TK.ink2).lineLimit(2)
         }
@@ -432,7 +432,7 @@ struct ActivityChange: View {
 
     private func chip(_ s: String) -> some View {
         Text(s).font(TK.Font.labelSm).foregroundStyle(TK.ink).lineLimit(1)
-            .padding(.horizontal, 6).padding(.vertical, 1)
+            .padding(.horizontal, 8).padding(.vertical, 1)
             .frame(maxWidth: 180)
             .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.sm, style: .continuous))
             .fixedSize()

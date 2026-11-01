@@ -13,7 +13,7 @@ const DESCRIPTION = 'Mention a task key like TSK-12 in a pull request’s title,
 function WebhookSetup({ v, setup, onDone }) {
   const copied = () => v.ctrl.pushToast({ title: 'Copied' });
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <Note tone="warning">Copy the secret now. It isn’t shown again; reconnect to get a new one.</Note>
       <Steps items={[
         'In GitHub, open the repository (or organization) → Settings → Webhooks → Add webhook.',

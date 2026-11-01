@@ -70,7 +70,7 @@ struct PeoplePickerSheet: View {
                             if on { selected.remove(p.id) } else { selected.insert(p.id) }
                             onSave(selected)
                         } label: {
-                            HStack(spacing: 9) {
+                            HStack(spacing: 8) {
                                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 28)
                                 Text(p.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
                                 Spacer(minLength: 8)
@@ -114,7 +114,7 @@ struct LabelPickerSheet: View {
                         if on { selected.remove(l.name) } else { selected.insert(l.name) }
                         onSave(selected)
                     } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             TKCheckbox(on: on)
                             LabelChip(name: l.name, tone: l.tone)
                             Spacer()
@@ -143,7 +143,7 @@ struct DescriptionEditorSheet: View {
     @Environment(\.tkDismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             TKTextArea(placeholder: "Add a description. What does done look like? Markdown works.", text: $text, minLines: 6)
             Text("Markdown works: **bold**, *italic*, lists, links.").font(TK.Font.meta).foregroundStyle(TK.ink3)
             HStack(spacing: 8) {

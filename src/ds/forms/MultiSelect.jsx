@@ -40,12 +40,12 @@ export function MultiSelect({
 
   return (
     <div ref={ref} style={{ position: 'relative', width: '100%', maxWidth: 300, ...style }}>
-      {label ? <label style={{ display: 'block', marginBottom: 6, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{label}</label> : null}
+      {label ? <label style={{ display: 'block', marginBottom: 8, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{label}</label> : null}
       <div
         ref={trigger}
         onClick={() => !disabled && setOpen(!open)}
         style={{
-          display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 5,
+          display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4,
           minHeight: 'var(--control-height-lg)', padding: selected.length ? '4px 8px 4px 5px' : '0 8px 0 12px',
           borderRadius: 'var(--radius-lg)', background: disabled ? 'var(--surface-muted)' : 'var(--surface-default)',
           border: '1px solid ' + (open ? 'var(--border-accent)' : 'var(--border-default)'),
@@ -88,7 +88,7 @@ export function MultiSelect({
               <span style={{ flex: 1 }}>{o.label}</span>
             </div>
           ))}
-          {max ? <div style={{ padding: '6px 9px', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{selected.length} of {max} selected</div> : null}
+          {max ? <div style={{ padding: '8px 8px', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{selected.length} of {max} selected</div> : null}
       </Floating>
     </div>
   );

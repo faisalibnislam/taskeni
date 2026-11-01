@@ -6,7 +6,7 @@ import { Workload } from '../features';
 export default function ScrMembers({ v }) {
   return (
     <div style={{ paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkpage"}>
-                <div style={{ display: "flex", alignItems: "flex-end", gap: "14px", flexWrap: "wrap", marginBottom: "20px" }}>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
                   <div style={{ flex: "1", minWidth: "220px" }}>
                     <h1 style={{ font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", margin: "0" }}>
                       Members
@@ -19,7 +19,7 @@ export default function ScrMembers({ v }) {
                     Invite people
                   </DS.Button>
                 </div>
-                <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", boxShadow: "var(--shadow-xs)", overflow: "hidden", marginBottom: "26px" }}>
+                <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", boxShadow: "var(--shadow-xs)", overflow: "hidden", marginBottom: "28px" }}>
                   {(v.team?.members || []).map((m, i0) => (
                     <Fragment key={m != null && typeof m === 'object' && (m.id ?? m.key) != null ? String(m.id ?? m.key) + ':' + i0 : i0}>
                       <div data-ctx={m.ctx} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "12px 16px", borderBottom: "1px solid var(--border-subtle)" }}>
@@ -56,7 +56,7 @@ export default function ScrMembers({ v }) {
                   Invitations
                 </h2>
                 {v.team?.noInvites ? (
-                  <div style={{ padding: "18px", borderRadius: "var(--radius-2xl)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
+                  <div style={{ padding: "20px", borderRadius: "var(--radius-2xl)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
                     No invitations yet. Invite people by email and they show here until they join.
                   </div>
                 ) : null}
@@ -79,7 +79,7 @@ export default function ScrMembers({ v }) {
                         <span className="tk-hide-sm" style={{ flex: "0 0 170px", font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
                           {i.expiry}
                         </span>
-                        <div className="tk-full-sm" style={{ display: "flex", flex: "0 0 150px", justifyContent: "flex-end", gap: "6px" }}>
+                        <div className="tk-full-sm" style={{ display: "flex", flex: "0 0 150px", justifyContent: "flex-end", gap: "8px" }}>
                           {i.canResend ? (
                             <DS.Button variant="subtle" size="sm" onClick={i.onResend}>
                               Resend

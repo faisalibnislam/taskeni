@@ -16,10 +16,10 @@ import { standups, teamPeople } from './teamData';
 
 function Stat({ label, value, sub, tone }) {
   return (
-    <div style={{ flex: '1 1 140px', minWidth: 0, padding: '14px 16px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }}>
-      <div style={{ ...meta, marginBottom: 6 }}>{label}</div>
+    <div style={{ flex: '1 1 140px', minWidth: 0, padding: '16px 16px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)' }}>
+      <div style={{ ...meta, marginBottom: 8 }}>{label}</div>
       <div style={{ font: '300 30px/1 var(--font-core)', letterSpacing: '-.04em', color: tone || 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{value}</div>
-      {sub ? <div style={{ ...meta, marginTop: 6 }}>{sub}</div> : null}
+      {sub ? <div style={{ ...meta, marginTop: 8 }}>{sub}</div> : null}
     </div>
   );
 }
@@ -30,7 +30,7 @@ function TaskRow({ app, t, person, people }) {
   const others = people.filter((p) => p.value !== person.id);
   const reassign = (id) => app.setAssignees(t, (t.assigneeIds || []).filter((x) => x !== person.id && x !== id).concat([id]));
   return (
-    <div data-ctx={'task:' + t.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '9px 8px 9px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
+    <div data-ctx={'task:' + t.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 8px 8px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
       <button type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
         <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.title}</span>
         <span style={{ ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.key} · {(S.boards[t.boardId] || {}).name} · {(S.lists[t.listId] || {}).name}</span>
@@ -71,12 +71,12 @@ function Notes({ app, person }) {
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
         <DS.Button size="sm" variant="primary" disabled={!draft.trim() || busy} onClick={() => run(() => add({ wsId, subjectId: person.id, body: draft }), () => setDraft(''))}>Add note</DS.Button>
       </div>
-      <div className="tkscroll" data-cut-lines="top" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12, maxHeight: 460, overflowY: 'auto', margin: '12px -6px 0', padding: '0 6px 4px' }}>
+      <div className="tkscroll" data-cut-lines="top" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12, maxHeight: 460, overflowY: 'auto', margin: '12px -8px 0', padding: '0 8px 4px' }}>
         {rows === undefined ? <DS.Spinner size={16} /> : null}
         {rows && !rows.length ? <p style={{ ...meta, margin: 0 }}>No notes yet.</p> : null}
         {(rows || []).map((n) => (
-          <div key={n.id} style={{ flex: '0 0 auto', padding: '10px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+          <div key={n.id} style={{ flex: '0 0 auto', padding: '12px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
               <span style={{ ...meta, flex: 1 }}>{when(n.createdAt)}{n.updatedAt > n.createdAt + 60e3 ? ' · edited' : ''}</span>
               <DS.IconButton icon="pencil" label="Edit this note" variant="subtle" size="sm" onClick={() => setEditing({ id: n.id, body: n.body })} />
               <DS.IconButton icon="trash" label="Delete this note" variant="subtle" size="sm" onClick={() => app.openDialog({
@@ -87,7 +87,7 @@ function Notes({ app, person }) {
             {editing && editing.id === n.id ? (
               <>
                 <DS.Textarea value={editing.body} rows={3} maxLength={5000} onChange={(e) => setEditing({ id: n.id, body: e.target.value })} />
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginTop: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
                   <DS.Button size="sm" variant="subtle" onClick={() => setEditing(null)}>Cancel</DS.Button>
                   <DS.Button size="sm" variant="primary" disabled={!editing.body.trim() || busy} onClick={() => run(() => update({ id: n.id, body: editing.body }), () => setEditing(null))}>Save</DS.Button>
                 </div>
@@ -127,7 +127,7 @@ export function PersonPage({ v, userId }) {
   return wrap(
     <>
       {back}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 16 }}>
         <DS.Avatar name={person.name} src={person.avatar || null} color={person.color} size="xl" />
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -149,7 +149,7 @@ export function PersonPage({ v, userId }) {
           {r ? <span style={meta}>{BANDS[r.band].label}: {BANDS[r.band].rule.toLowerCase()}</span> : null}
         </div>
         {!r ? <DS.Spinner size={16} /> : (
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <Stat label="On time" value={r.rate === null ? '—' : Math.round(r.rate * 100) + '%'} sub={r.onTime + ' of ' + r.due + ' due'} />
             <Stat label="Finished late" value={r.late} sub="Counts against on time" />
             <Stat label="Overdue now" value={r.overdueNow} sub={r.missed + ' due in this period'} tone={r.overdueNow >= 3 ? 'var(--text-danger)' : undefined} />
@@ -167,7 +167,7 @@ export function PersonPage({ v, userId }) {
             <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
               {[[standups(app).sinceLabel, st ? st.done : [], 'Nothing finished'], ['Today', st ? st.dueToday : [], 'Nothing due today'], ['In the way', st ? [...new Set(st.blocked.concat(st.overdue))] : [], 'Nothing']].map(([label, tasks, none]) => (
                 <div key={label} style={{ minWidth: 0 }}>
-                  <div style={{ ...meta, marginBottom: 6 }}>{label}</div>
+                  <div style={{ ...meta, marginBottom: 8 }}>{label}</div>
                   {tasks.length ? tasks.slice(0, 5).map((t) => (
                     <button key={t.id} type="button" onClick={() => app.openTask(t)} style={{ display: 'block', maxWidth: '100%', border: 'none', background: 'none', padding: '2px 0', textAlign: 'left', cursor: 'pointer', font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</button>
                   )) : <span style={meta}>{none}</span>}
@@ -178,16 +178,16 @@ export function PersonPage({ v, userId }) {
           </section>
 
           <section style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
               <h2 style={{ ...h2, flex: 1 }}>Open work</h2>
               <DS.SegmentedControl size="sm" value={filter} onChange={setFilter} options={[
                 { value: 'open', label: 'All ' + lists.open.length }, { value: 'overdue', label: 'Overdue ' + lists.overdue.length },
                 { value: 'blocked', label: 'Blocked ' + lists.blocked.length }, { value: 'nodate', label: 'No date ' + lists.nodate.length },
               ]} />
             </div>
-            <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 560, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
+            <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 560, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
               {shown.map((t) => <TaskRow key={t.id} app={app} t={t} person={person} people={people} />)}
-              {!shown.length ? <p style={{ ...meta, margin: 0, padding: '10px 0' }}>Nothing here.</p> : null}
+              {!shown.length ? <p style={{ ...meta, margin: 0, padding: '12px 0' }}>Nothing here.</p> : null}
             </div>
           </section>
 
@@ -195,7 +195,7 @@ export function PersonPage({ v, userId }) {
             <h2 style={{ ...h2, marginBottom: 12 }}>By board</h2>
             {byBoard.length ? byBoard.map((x) => (
               <button key={x.b.id} type="button" onClick={() => app.go('/b/' + x.b.id)} className="tkhr"
-                style={{ display: 'grid', gridTemplateColumns: '20px minmax(0, 160px) minmax(0, 1fr) 32px', alignItems: 'center', gap: 10, width: '100%', padding: '6px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}>
+                style={{ display: 'grid', gridTemplateColumns: '20px minmax(0, 160px) minmax(0, 1fr) 32px', alignItems: 'center', gap: 12, width: '100%', padding: '8px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}>
                 <DS.BoardIcon board={x.b} size="xs" />
                 <span style={{ font: 'var(--type-body-sm)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.b.name}</span>
                 <span aria-hidden="true" style={{ height: 8, borderRadius: 4, background: 'var(--surface-page)' }}><span style={{ display: 'block', height: '100%', width: (x.n / maxB) * 100 + '%', borderRadius: 4, background: 'var(--data-2)' }} /></span>

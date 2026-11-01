@@ -88,7 +88,7 @@ private struct BoardColumn: View {
                 return true
             } isTargeted: { targeted = $0 }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
         .frame(width: width)
         .background(TK.sunken, in: RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
         // Dragging over a list: the web's hero wash with an ink hairline.
@@ -140,14 +140,14 @@ private struct BoardColumn: View {
                         Text(store.filtersActive || !store.search.isEmpty ? "No matching tasks" : "No tasks yet")
                             .font(TK.Font.bodySm)
                             .foregroundStyle(TK.ink3)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 14)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 16)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                     }
                     addRow
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 12)
                 .padding(.top, 1)
                 .padding(.bottom, 2)
     }
@@ -168,7 +168,7 @@ private struct BoardColumn: View {
             if list.id == store.completionListId {
                 TKIcon("circle-check", size: 12)
                     .foregroundStyle(TK.info)
-                    .padding(.horizontal, 5)
+                    .padding(.horizontal, 4)
                     .frame(height: 18)
                     .background(TK.infoSubtle, in: RoundedRectangle(cornerRadius: TK.R.sm, style: .continuous))
                     .accessibilityLabel("Completes tasks moved here")
@@ -182,7 +182,7 @@ private struct BoardColumn: View {
         .padding(.leading, 16)
         .padding(.trailing, 8)
         .padding(.top, 0)
-        .padding(.bottom, 6)
+        .padding(.bottom, 8)
     }
 
     @ViewBuilder
@@ -205,13 +205,13 @@ private struct BoardColumn: View {
                     TKButton("Cancel", variant: .subtle, size: .sm) { adding = false; newTitle = "" }
                 }
             }
-            .padding(10)
+            .padding(12)
             .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.ink))
             .tkShadow(.sm, fill: TK.surface, radius: TK.R.xl)
             .id(Self.composer)
         } else {
             Button(action: startAdding) {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     TKIcon("plus", size: 15)
                     Text("Add task").font(TK.Font.bodySm)
                 }
@@ -254,12 +254,12 @@ private struct AddListColumn: View {
             name = ""
             naming = true
         } label: {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 TKIcon("plus", size: 15)
                 Text("Add another list").font(TK.Font.bodySm)
             }
             .foregroundStyle(TK.ink2)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(width: min(260, width * 0.8), alignment: .leading)
             .background(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))

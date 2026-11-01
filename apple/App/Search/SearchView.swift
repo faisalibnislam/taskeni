@@ -19,7 +19,7 @@ struct SearchView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 Text("Search")
                     .tkPageTitle()
                     .foregroundStyle(TK.ink)
@@ -68,7 +68,7 @@ struct SearchView: View {
                         }
                     }
                 } else if searching {
-                    TKSpinner(size: 20).foregroundStyle(TK.ink3).frame(maxWidth: .infinity).padding(.top, 30)
+                    TKSpinner(size: 20).foregroundStyle(TK.ink3).frame(maxWidth: .infinity).padding(.top, 32)
                 }
             }
             .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
@@ -126,7 +126,7 @@ struct SearchView: View {
 
     /// A titled white panel of rows split by hairlines.
     private func panel<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(title).font(TK.Font.label).foregroundStyle(TK.ink2).padding(.top, 4)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
@@ -144,8 +144,8 @@ struct SearchView: View {
 
     private func row<L: View>(action: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
         Button(action: action) {
-            HStack(spacing: 10) { label(); Spacer(minLength: 0) }
-                .padding(.horizontal, 14)
+            HStack(spacing: 12) { label(); Spacer(minLength: 0) }
+                .padding(.horizontal, 16)
                 .frame(minHeight: 46)
                 .contentShape(Rectangle())
         }

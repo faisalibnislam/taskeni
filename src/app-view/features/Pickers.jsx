@@ -13,7 +13,7 @@ const PRIORITIES = [
 
 function Choice({ label, meta, selected, onClick, icon }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={selected} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', border: 'none', borderRadius: 'var(--radius-md)', background: selected ? 'var(--surface-accent-subtle)' : 'transparent', color: 'var(--text-primary)', font: 'var(--type-body-sm)', textAlign: 'left', cursor: 'pointer' }}>
+    <button type="button" onClick={onClick} aria-pressed={selected} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '8px 12px', border: 'none', borderRadius: 'var(--radius-md)', background: selected ? 'var(--surface-accent-subtle)' : 'transparent', color: 'var(--text-primary)', font: 'var(--type-body-sm)', textAlign: 'left', cursor: 'pointer' }}>
       <DS.Icon name={selected ? 'check' : icon || 'circle'} size={15} color={selected ? 'var(--text-primary)' : 'var(--text-tertiary)'} />
       <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
       {meta ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{meta}</span> : null}
@@ -52,7 +52,7 @@ export function Picker({ app, kind, ids, onClose }) {
       { label: 'In 3 days', v: app.T.addDays(today, 3) }, { label: 'Next week', v: app.T.addDays(today, 7) },
     ];
     body = (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {quick.map((q) => <DS.Button key={q.label} variant="secondary" size="sm" onClick={() => done(() => ops.setDue(app, ids, q.v))}>{q.label}</DS.Button>)}
         </div>
@@ -74,7 +74,7 @@ export function Picker({ app, kind, ids, onClose }) {
         {board.labels.map((l) => {
           const on = tasks.every((t) => (t.labelIds || []).includes(l.id));
           return (
-            <button key={l.id} type="button" aria-pressed={on} onClick={() => ops.toggleLabel(app, ids, l.id, !on)} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', border: 'none', borderRadius: 'var(--radius-md)', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
+            <button key={l.id} type="button" aria-pressed={on} onClick={() => ops.toggleLabel(app, ids, l.id, !on)} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', border: 'none', borderRadius: 'var(--radius-md)', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
               <DS.Icon name={on ? 'check' : 'tag'} size={15} color="var(--text-tertiary)" />
               <DS.Tag tone={l.tone} size="sm">{l.name}</DS.Tag>
             </button>
@@ -92,7 +92,7 @@ export function Picker({ app, kind, ids, onClose }) {
         {people.map((u) => {
           const on = tasks.every((t) => (t.assigneeIds || []).includes(u.id));
           return (
-            <button key={u.id} type="button" aria-pressed={on} onClick={() => ops.setAssignees(app, ids, [u.id], on ? 'remove' : 'add')} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', border: 'none', borderRadius: 'var(--radius-md)', background: on ? 'var(--surface-accent-subtle)' : 'transparent', cursor: 'pointer', textAlign: 'left', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
+            <button key={u.id} type="button" aria-pressed={on} onClick={() => ops.setAssignees(app, ids, [u.id], on ? 'remove' : 'add')} className="tkhr" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', border: 'none', borderRadius: 'var(--radius-md)', background: on ? 'var(--surface-accent-subtle)' : 'transparent', cursor: 'pointer', textAlign: 'left', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
               <DS.Avatar name={u.name} src={u.avatar} color={u.color} size="sm" />
               <span style={{ flex: 1 }}>{u.name}{u.id === me ? ' (you)' : ''}</span>
               {on ? <DS.Icon name="check" size={15} /> : null}

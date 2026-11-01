@@ -24,7 +24,7 @@ struct PersonScorecardView: View {
                     }
                     .accessibilityElement(children: .combine)
 
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                         ForEach(card.stats) { s in stat(s) }
                     }
 

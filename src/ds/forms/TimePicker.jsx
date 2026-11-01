@@ -26,11 +26,11 @@ export function TimePicker({ value, step = 30, from = '8:00 AM', to = '8:00 PM',
       width: 148, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
       borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)', overflow: 'hidden', ...style,
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 12px', borderBottom: '1px solid var(--border-subtle)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid var(--border-subtle)' }}>
         <Icon name="clock" size={14} color="var(--text-tertiary)" />
         <span style={{ font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{value || 'Select time'}</span>
       </div>
-      <div ref={ref} style={{ maxHeight: 208, overflowY: 'auto', padding: 5 }}>
+      <div ref={ref} style={{ maxHeight: 208, overflowY: 'auto', padding: 4 }}>
         {list.map((t) => {
           const on = t === value;
           return (
@@ -39,7 +39,7 @@ export function TimePicker({ value, step = 30, from = '8:00 AM', to = '8:00 PM',
               type="button"
               onClick={() => onSelect && onSelect(t)}
               style={{
-                display: 'block', width: '100%', padding: '6px 9px', border: 'none', textAlign: 'left',
+                display: 'block', width: '100%', padding: '8px 8px', border: 'none', textAlign: 'left',
                 borderRadius: 'var(--radius-md)', cursor: 'pointer',
                 background: on ? 'var(--surface-accent-subtle)' : 'transparent',
                 color: on ? 'var(--text-accent)' : 'var(--text-primary)',

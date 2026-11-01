@@ -10,7 +10,7 @@ struct IntegrationCopyRow: View {
     @State private var copied = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(label).font(TK.Font.secondaryMedium).foregroundStyle(Theme.ink2)
                 Spacer()

@@ -22,7 +22,8 @@ export function SearchField({
 
   return (
     <div
-      style={{ ...fieldShellStyle({ size, focused, disabled, hover }), maxWidth: 320, ...style }}
+      // The shortcut chip sits as far from the right edge as from the top and bottom.
+      style={{ ...fieldShellStyle({ size, focused, disabled, hover }), maxWidth: 320, ...(shortcut && !text ? { paddingRight: 8 } : null), ...style }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
@@ -49,7 +50,7 @@ export function SearchField({
         </button>
       ) : shortcut ? (
         <span style={{
-          padding: '2px 6px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-muted)',
+          padding: '2px 8px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-muted)',
           color: 'var(--text-tertiary)', font: 'var(--weight-medium) var(--text-2xs)/1.4 var(--font-core)',
         }}>{shortcut}</span>
       ) : null}

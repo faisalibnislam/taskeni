@@ -25,7 +25,7 @@ struct WebHomeView: View {
                     }
                 } else {
                     if !state.isOnline {
-                        HStack(spacing: 6) { TKIcon("cloud-off", size: 14); Text("Offline. Showing what was last loaded.") }
+                        HStack(spacing: 8) { TKIcon("cloud-off", size: 14); Text("Offline. Showing what was last loaded.") }
                             .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
                     }
                     if notifStatus == .notDetermined && !notifCardDismissed && h != nil {
@@ -121,12 +121,12 @@ private struct GlanceCard: View {
                     }
                     .font(TK.Font.secondary)
                     .padding(.horizontal, 4)
-                    .padding(.top, -6)
+                    .padding(.top, -8)
                 }
                 .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 12)
                 .padding(.top, 12)
-                .padding(.bottom, 10)
+                .padding(.bottom, 12)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -135,21 +135,21 @@ private struct GlanceCard: View {
             .redacted(reason: state.home == nil ? .placeholder : [])
             Spacer(minLength: 0)
 
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 stat("Overdue", icon: "triangle-alert", value: c?.overdue)
                 stat("Due in 7 days", icon: "calendar", value: c.map { $0.today + $0.upcoming })
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 12)
         .padding(.top, 12)
-        .padding(.bottom, 10)
+        .padding(.bottom, 12)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Web.hero, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private func stat(_ label: String, icon: String, value: Int?) -> some View {
         Button { router.openMyTasks() } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 HStack(spacing: 8) {
                     TKIcon(icon, size: 13)
                     WebChip(text: label)
@@ -159,7 +159,7 @@ private struct GlanceCard: View {
                     .font(TK.Font.body)
             }
             .foregroundStyle(Theme.ink)
-            .padding(10)
+            .padding(12)
             .background(Web.heroWell, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .contentShape(Rectangle())
         }
@@ -267,7 +267,7 @@ private struct YourTasksCard: View {
         VStack(alignment: .leading, spacing: 0) {
             // iPhone: title and See all, then Cards/List full width. Wider: one row when it fits.
             if hSize == .compact {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 4) {
                         WebSectionTitle(text: "Your tasks").lineLimit(1)
                         Spacer(minLength: 4)
@@ -275,7 +275,7 @@ private struct YourTasksCard: View {
                     }
                     viewSwitch
                 }
-                .padding(.bottom, 14)
+                .padding(.bottom, 16)
             } else {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
@@ -284,7 +284,7 @@ private struct YourTasksCard: View {
                     viewSwitch
                     seeAll
                 }
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 4) {
                         WebSectionTitle(text: "Your tasks").lineLimit(1)
                         Spacer(minLength: 4)
@@ -294,7 +294,7 @@ private struct YourTasksCard: View {
                 }
             }
             .frame(minHeight: 30)
-            .padding(.bottom, 14)
+            .padding(.bottom, 16)
             }
 
             WebSegmented(options: [("all", "All"), ("overdue", "Overdue"), ("soon", "Due soon"), ("none", "No date")], selection: $tab)
@@ -309,7 +309,7 @@ private struct YourTasksCard: View {
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, 16)
             } else if view == "list" {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     ForEach(tasks.prefix(20)) { t in Ticket(task: t, today: state.today, state: state) }
                 }
                 .padding(.bottom, 20)
@@ -318,7 +318,7 @@ private struct YourTasksCard: View {
                     .padding(.bottom, 16)
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .padding(.top, 16)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.borderSubtle))
@@ -389,7 +389,7 @@ private struct YourTasksCard: View {
         let at = { (k: Int) in tasks[((i + k) % n + n) % n] }
         let cur = tasks[i]
         let look = DueLook(cur, today: state.today)
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             ZStack(alignment: .top) {
                 if n > 2 {
                     RoundedRectangle(cornerRadius: 10, style: .continuous).fill(DueLook(at(2), today: state.today).fill).opacity(0.7)
@@ -397,10 +397,10 @@ private struct YourTasksCard: View {
                 }
                 if n > 1 {
                     RoundedRectangle(cornerRadius: 10, style: .continuous).fill(DueLook(at(1), today: state.today).fill)
-                        .frame(height: 200).padding(.horizontal, 14).padding(.top, 12)
+                        .frame(height: 200).padding(.horizontal, 16).padding(.top, 12)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         WebChip(text: look.chip, fill: Web.pastelWell, color: Web.onPastel)
                         Spacer()
                         WebChip(text: "\(i + 1) of \(tasks.count)", color: Web.onPastel).padding(.trailing, 4)
@@ -424,7 +424,7 @@ private struct YourTasksCard: View {
                         .font(TK.Font.secondary)
                         .foregroundStyle(Web.onPastel2)
                         .lineLimit(1)
-                        .padding(.top, 6)
+                        .padding(.top, 8)
                     HStack(spacing: 8) {
                         Button { state.toggleDone(cur) } label: {
                             HStack(spacing: 8) {
@@ -441,7 +441,7 @@ private struct YourTasksCard: View {
                             Text("Open")
                                 .font(TK.Font.label)
                                 .foregroundStyle(Web.onPastel)
-                                .padding(.horizontal, 14)
+                                .padding(.horizontal, 16)
                                 .frame(minHeight: 36)
                                 .background(Web.pastelWell, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         }
@@ -449,9 +449,9 @@ private struct YourTasksCard: View {
                     }
                     .padding(.top, 12)
                 }
-                .padding(.vertical, 14)
+                .padding(.vertical, 16)
                 .padding(.leading, 16)
-                .padding(.trailing, 14)
+                .padding(.trailing, 16)
                 .frame(height: 204)
                 // The shadow comes from the card's shape alone, so flipping doesn't re-render its content off-screen.
                 .background {
@@ -471,18 +471,18 @@ private struct YourTasksCard: View {
                 })
             }
             .frame(height: 228)
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 // The next two, round the deck.
                 ForEach(Array((0..<min(2, n - 1)).map { k in ((i + 1 + k) % n, at(k + 1)) }), id: \.1.id) { j, t in
                     Button { withAnimation(.snappy) { index = j } } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             Circle().fill(DueLook(t, today: state.today).ink).frame(width: 8, height: 8)
                             Text(t.title).font(TK.Font.secondary).foregroundStyle(Theme.ink).lineLimit(2)
                             Spacer(minLength: 4)
                             WebChip(text: t.dueDate.map(DueLook.short) ?? "No date", color: Theme.ink2)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 9)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
                         .background(Web.row, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         .contentShape(Rectangle())
                     }
@@ -548,7 +548,7 @@ private struct Ticket: View {
             }
             .buttonStyle(.plain)
             .tkZoomSource(task.key)
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Button { state.toggleDone(task) } label: {
                     TKIcon("check", size: 13)
                         .foregroundStyle(Theme.ink)
@@ -565,7 +565,7 @@ private struct Ticket: View {
                     .background(Theme.muted, in: Circle())
                     .accessibilityHidden(true)
             }
-            .padding(.trailing, 10)
+            .padding(.trailing, 12)
         }
         .frame(minHeight: 66)
         .background(Web.row)

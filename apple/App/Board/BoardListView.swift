@@ -14,10 +14,10 @@ struct BoardListView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 22) {
+            LazyVStack(alignment: .leading, spacing: 24) {
                 ForEach(store.lists) { list in
                     let tasks = store.tasks(in: list.id)
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 12) {
                         Button {
                             tkWithAnimation(TK.Motion.normal) { if folded.contains(list.id) { folded.remove(list.id) } else { folded.insert(list.id) } }
                         } label: {
@@ -43,7 +43,7 @@ struct BoardListView: View {
                                         .foregroundStyle(TK.ink3)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(.horizontal, 16)
-                                        .padding(.vertical, 14)
+                                        .padding(.vertical, 16)
                                     Rectangle().fill(TK.borderSubtle).frame(height: 1)
                                 }
                                 ForEach(tasks) { task in
@@ -92,13 +92,13 @@ struct BoardListView: View {
                 addingIn = list.id
                 addFocused = true
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     TKIcon("plus", size: 15)
                     Text("Add task").font(TK.Font.bodySm)
                 }
                 .foregroundStyle(TK.ink3)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
@@ -115,7 +115,7 @@ struct BoardListRow: View {
     var body: some View {
         let labels = store.labels(task.labelIds)
         let people = store.people(task.assigneeIds)
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Button {
                 Haptics.success()
                 store.setDone(task.id, !task.done)

@@ -107,7 +107,7 @@ export function AuditTab({ v }) {
       description={DESCRIPTION}
       actions={<DS.Button variant="secondary" size="sm" iconLeft="download" loading={exporting} disabled={!results.length} onClick={exportCsv}>Export CSV</DS.Button>}
     >
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '8px' }}>
+      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' }}>
         <div style={{ width: 230, maxWidth: '100%' }}>
           <DS.Select size="sm" value={area} aria-label="Area" options={[{ value: 'all', label: 'Everything' }].concat(AUDIT_AREAS.map((a) => ({ value: a, label: AUDIT_AREA_LABELS[a] })))} onChange={setArea} />
         </div>

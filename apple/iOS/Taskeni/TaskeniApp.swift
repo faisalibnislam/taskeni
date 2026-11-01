@@ -158,8 +158,8 @@ struct PhoneShell: View {
     }
 
     /// The bar sits as far from the bottom edge as from the sides.
-    private static let barMargin: CGFloat = 26
-    private static let barHeight: CGFloat = 58
+    private static let barMargin: CGFloat = 24
+    private static let barHeight: CGFloat = 56
 
     var body: some View {
         page
@@ -205,7 +205,7 @@ struct PhoneShell: View {
                     }
                     .buttonStyle(TKPressStyle())
                     .padding(.trailing, Self.barMargin)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 12)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     .accessibilityLabel("Hide keyboard")
                 }

@@ -28,7 +28,7 @@ import { TeamAnalytics } from './TeamAnalytics';
 import { PersonPage } from './PersonPage';
 import { boardsTable, briefingFacts, deadlines, missingDetails, peopleBoards, standups, stuckWork, teamPeople } from './teamData';
 
-export const card = { padding: '18px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)', minWidth: 0 };
+export const card = { padding: '20px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)', minWidth: 0 };
 export const h2 = { margin: 0, font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)' };
 export const meta = { font: 'var(--type-meta)', color: 'var(--text-tertiary)' };
 const pair = { display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', marginBottom: 16 };
@@ -77,19 +77,19 @@ export function PinButton({ on, name, onToggle }) {
 
 export function BandTag({ band }) {
   const l = BAND_LOOK[band];
-  return <span style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: l.bg, color: l.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{BANDS[band].label}</span>;
+  return <span style={{ flex: '0 0 auto', padding: '2px 8px', borderRadius: 'var(--radius-md)', background: l.bg, color: l.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{BANDS[band].label}</span>;
 }
 
 function Empty({ children }) {
-  return <p style={{ margin: 0, padding: '14px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{children}</p>;
+  return <p style={{ margin: 0, padding: '16px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{children}</p>;
 }
 
 /** A card's head. `wide`: its control (a segmented switch) gets its own full-width row. */
 function CardHead({ title, note, info, wide, children }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
       <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-        <h2 style={{ ...h2, display: 'flex', alignItems: 'center', gap: 6 }}>{title}{info ? <DS.InfoTip content={info} /> : null}</h2>
+        <h2 style={{ ...h2, display: 'flex', alignItems: 'center', gap: 8 }}>{title}{info ? <DS.InfoTip content={info} /> : null}</h2>
         {note ? <p style={{ ...meta, margin: '4px 0 0' }}>{note}</p> : null}
       </div>
       {wide ? <div style={{ flex: '1 1 100%' }}>{children}</div> : children}
@@ -106,7 +106,7 @@ function PersonRow({ app, r, watch }) {
   return (
     <div className="tkhb" role="button" tabIndex={0} title={'Open ' + u.name + '’s 1:1 page'}
       onClick={() => app.go('/team/' + u.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); app.go('/team/' + u.id); } }}
-      style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 8px 10px 12px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: 'pointer' }}>
+      style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 8px 12px 12px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: 'pointer' }}>
       <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="md" />
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
         <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.name}</span>
@@ -140,10 +140,10 @@ function Ranking({ app, rank, watch }) {
           <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>{BANDS[b].label}</span>
           <span style={meta}>{list.length}</span>
         </div>
-        <p style={{ ...meta, margin: '0 0 10px' }}>{BANDS[b].rule}</p>
+        <p style={{ ...meta, margin: '0 0 12px' }}>{BANDS[b].rule}</p>
         <div className="tkscroll" data-cut-lines="" style={wide
-          ? { display: 'grid', gap: 6, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', alignContent: 'start', maxHeight: 300, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }
-          : { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 452, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
+          ? { display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', alignContent: 'start', maxHeight: 300, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }
+          : { display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 452, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
           {list.map((r) => <PersonRow key={r.userId} app={app} r={r} watch={watch} />)}
           {!list.length ? <Empty>{words.length ? 'No one here matches.' : b === 'support' ? 'No one needs support right now.' : 'No one here.'}</Empty> : null}
         </div>
@@ -160,17 +160,17 @@ function Ranking({ app, rank, watch }) {
       ) : (
         <>
           {/* Doing great across the full width first, then On track beside Needs support. */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {band('great', true)}
-            <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))' }}>
+            <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))' }}>
               {band('track')}
               {band('support')}
             </div>
           </div>
           {fresh.length ? (
-            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
+            <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
               <button type="button" onClick={() => setShowNew((x) => !x)} aria-expanded={showNew} className="tkhr"
-                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '6px 4px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '8px 4px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left' }}>
                 <DS.Icon name={showNew ? 'chevron-up' : 'chevron-down'} size={14} color="var(--text-tertiary)" />
                 <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>{BANDS.new.label}</span>
                 <span style={meta}>{fresh.length} · {BANDS.new.rule.toLowerCase()}</span>
@@ -178,7 +178,7 @@ function Ranking({ app, rank, watch }) {
                 <DS.AvatarGroup members={fresh.map((r) => S.users[r.userId]).filter(Boolean).map((u) => ({ id: u.id, name: u.name, src: u.avatar || null, color: u.color }))} size="sm" max={6} />
               </button>
               {showNew ? (
-                <div style={{ display: 'grid', gap: 6, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', marginTop: 8 }}>
+                <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', marginTop: 8 }}>
                   {fresh.map((r) => <PersonRow key={r.userId} app={app} r={r} watch={watch} />)}
                 </div>
               ) : null}
@@ -198,7 +198,7 @@ function Watchlist({ app, rank, watch }) {
   if (!watch.people.length && !watch.boards.length) return null;
   const rec = new Map(((rank.data && rank.data.records) || []).map((r) => [r.userId, r]));
   const health = new Map(boardsTable(app).map((h) => [h.b.id, h]));
-  const chip = { display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, padding: '10px 8px 10px 12px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: 'pointer', border: 'none', textAlign: 'left', color: 'var(--text-primary)' };
+  const chip = { display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, padding: '12px 8px 12px 12px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: 'pointer', border: 'none', textAlign: 'left', color: 'var(--text-primary)' };
   return (
     <section style={{ ...card, marginBottom: 16 }}>
       <CardHead title="Watchlist" note="Only you see this." />
@@ -227,7 +227,7 @@ function Watchlist({ app, rank, watch }) {
                 <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
                 <span style={{ ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h ? h.why.join(' · ') : 'Not in the current board filter'}</span>
               </span>
-              {look ? <span style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: look.bg, color: look.ink, font: 'var(--type-label-sm)' }}>{look.label}</span> : null}
+              {look ? <span style={{ flex: '0 0 auto', padding: '2px 8px', borderRadius: 'var(--radius-md)', background: look.bg, color: look.ink, font: 'var(--type-label-sm)' }}>{look.label}</span> : null}
               <PinButton on name={b.name} onToggle={() => watch.toggleBoard(b.id)} />
             </div>
           );
@@ -275,15 +275,15 @@ function Briefing({ app, br }) {
         <DS.IconButton icon="x" label="Close the briefing" variant="subtle" size="sm" onClick={br.clear} />
       </div>
       {br.res.points.length ? (
-        <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8, font: 'var(--type-body-sm)' }}>
+        <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8, font: 'var(--type-body-sm)' }}>
           {br.res.points.map((p, i) => <li key={i}>{p.text} {p.refs.slice(0, 5).map(ref)}</li>)}
         </ul>
       ) : <p style={{ margin: 0, font: 'var(--type-body-sm)' }}>Nothing stands out right now.</p>}
-      <p style={{ ...meta, margin: '10px 0 0', color: 'var(--text-secondary)' }}>Written by Keni AI from the numbers on this page. Check before acting on it.</p>
+      <p style={{ ...meta, margin: '12px 0 0', color: 'var(--text-secondary)' }}>Written by Keni AI from the numbers on this page. Check before acting on it.</p>
     </section>
   );
 }
-const linkBtn = { border: 'none', background: 'none', padding: 0, margin: '0 6px 0 0', color: 'var(--text-secondary)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'var(--type-meta)' };
+const linkBtn = { border: 'none', background: 'none', padding: 0, margin: '0 8px 0 0', color: 'var(--text-secondary)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'var(--type-meta)' };
 
 /* ───────── Standup ───────── */
 
@@ -314,13 +314,13 @@ function Standup({ app }) {
       <CardHead title="Standup" info={sinceLabel + ' done, due today, and what’s in the way, for each person.'}>
         <DS.Button size="sm" variant="subtle" onClick={() => setAll((x) => !x)}>{all ? 'Only people with news' : 'Everyone'}</DS.Button>
       </CardHead>
-      <DS.SearchField value={q} placeholder={'Search ' + rows.length + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none', marginBottom: 10 }} />
-      <div style={{ display: 'flex', gap: 12, padding: '0 10px 6px 48px', ...meta }}>
+      <DS.SearchField value={q} placeholder={'Search ' + rows.length + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none', marginBottom: 12 }} />
+      <div style={{ display: 'flex', gap: 12, padding: '0 12px 8px 48px', ...meta }}>
         <span style={col}>{sinceLabel}</span><span style={col}>Today</span><span style={col}>In the way</span>
       </div>
-      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
+      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
         {list.map((r) => (
-          <div key={r.u.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'flex-start', gap: 12, padding: '10px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
+          <div key={r.u.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
             <button type="button" onClick={() => app.go('/team/' + r.u.id)} title={r.u.name} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', borderRadius: '50%' }}>
               <DS.Avatar name={r.u.name} src={r.u.avatar || null} color={r.u.color} size="sm" />
             </button>
@@ -359,7 +359,7 @@ function Deadlines({ app }) {
             onClick={() => setOpen({ title: 'Due ' + (i === 0 ? 'today' : T.fmtShort(d.iso)), tasks: d.tasks })}
             aria-label={(i === 0 ? 'Today' : d.dow + ' ' + T.fmtShort(d.iso)) + ': ' + d.tasks.length + ' due'}
             className={d.tasks.length ? 'tkhb' : undefined}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%', padding: '6px 0', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: d.tasks.length ? 'pointer' : 'default', color: 'var(--text-primary)' }}>
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8, height: '100%', padding: '8px 0', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: d.tasks.length ? 'pointer' : 'default', color: 'var(--text-primary)' }}>
             <span style={{ font: 'var(--type-label-sm)', fontVariantNumeric: 'tabular-nums', color: d.tasks.length ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{d.tasks.length || ''}</span>
             <span style={{ width: '70%', maxWidth: 26, height: Math.max(d.tasks.length ? 6 : 2, (d.tasks.length / max) * 150), borderRadius: 4, background: i === 0 ? 'var(--text-primary)' : d.weekend ? 'var(--sage-300)' : 'var(--data-2)' }} />
             <span style={{ font: 'var(--type-meta)', color: i === 0 ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{i === 0 ? 'Today' : d.dow.slice(0, 2)}</span>
@@ -379,7 +379,7 @@ function StuckRow({ app, t, detail, late }) {
   const people = (t.assigneeIds || []).map((id) => S.users[id]).filter(Boolean);
   const canNudge = people.some((u) => u.id !== S.session.userId);
   return (
-    <div data-ctx={'task:' + t.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 8px 9px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
+    <div data-ctx={'task:' + t.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 8px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
       <button type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
         <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.title}</span>
         <span style={{ font: 'var(--type-meta)', color: late ? 'var(--text-danger)' : 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{detail}</span>
@@ -400,7 +400,7 @@ function Stuck({ app }) {
       <CardHead title="Blocked and in review" wide info="Work waiting on other work or on a sign-off. Nudge notifies the assignee.">
         <DS.SegmentedControl size="sm" fullWidth value={tab} onChange={setTab} options={[{ value: 'blocked', label: 'Blocked ' + blocked.length }, { value: 'review', label: 'In review ' + review.length }]} />
       </CardHead>
-      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
+      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
         {tab === 'blocked'
           ? blocked.map((x) => <StuckRow key={x.t.id} app={app} t={x.t} detail={'Waiting on ' + x.on.map((o) => o.key || o.title).join(', ') + ' · ' + (S.boards[x.t.boardId] || {}).name + ' · since ' + ago(x.since)} />)
           : review.map((x) => <StuckRow key={x.t.id} app={app} t={x.t} late={x.days >= 5} detail={(S.lists[x.t.listId] || {}).name + ' for ' + (x.days === 0 ? 'under a day' : x.days === 1 ? '1 day' : x.days + ' days') + ' · ' + (S.boards[x.t.boardId] || {}).name} />)}
@@ -424,9 +424,9 @@ function Missing({ app }) {
       <CardHead title="Missing details" wide note="No owner or no due date">
         <DS.SegmentedControl size="sm" fullWidth value={tab} onChange={(x) => { setTab(x); setN(20); }} options={[{ value: 'unassigned', label: 'No one ' + unassigned.length }, { value: 'nodue', label: 'No date ' + noDue.length }]} />
       </CardHead>
-      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 420, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
+      <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
         {list.slice(0, n).map((t) => (
-          <div key={t.id} data-ctx={'task:' + t.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px 8px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
+          <div key={t.id} data-ctx={'task:' + t.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 8px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
             <button type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
               <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.title}</span>
               <span style={{ ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.key} · {(S.boards[t.boardId] || {}).name}{t.priority && t.priority !== 'none' ? ' · ' + t.priority + ' priority' : ''}</span>
@@ -469,11 +469,11 @@ function Grid({ app }) {
               <tr>
                 <th style={{ position: 'sticky', left: 0, top: 0, zIndex: 2, background: 'var(--surface-default)', minWidth: 190 }} />
                 {boards.map((b) => (
-                  <th key={b.id} scope="col" title={b.name} style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface-default)', width: cellW, minWidth: cellW, height: 112, verticalAlign: 'bottom', padding: '0 0 6px' }}>
+                  <th key={b.id} scope="col" title={b.name} style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface-default)', width: cellW, minWidth: cellW, height: 112, verticalAlign: 'bottom', padding: '0 0 8px' }}>
                     <button type="button" onClick={() => app.go('/b/' + b.id)} style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', border: 'none', background: 'none', padding: 0, cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)', maxHeight: 104, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</button>
                   </th>
                 ))}
-                <th scope="col" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface-default)', verticalAlign: 'bottom', padding: '0 6px 6px', ...meta, fontWeight: 'normal' }}>Open</th>
+                <th scope="col" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface-default)', verticalAlign: 'bottom', padding: '0 8px 8px', ...meta, fontWeight: 'normal' }}>Open</th>
               </tr>
             </thead>
             <tbody>
@@ -502,7 +502,7 @@ function Grid({ app }) {
                       </td>
                     );
                   })}
-                  <td style={{ padding: '0 6px', font: 'var(--type-label-sm)', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{r.open}</td>
+                  <td style={{ padding: '0 8px', font: 'var(--type-label-sm)', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{r.open}</td>
                 </tr>
               ))}
             </tbody>
@@ -538,7 +538,7 @@ function BoardsTable({ app, watch }) {
         <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.b.name}</span>
       </span>
     ) },
-    { key: 'health', label: 'Health', sortable: true, render: (r) => { const l = HEALTH[r.status]; return <span title={r.why.join(' · ')} style={{ padding: '2px 7px', borderRadius: 'var(--radius-md)', background: l.bg, color: l.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{l.label}</span>; } },
+    { key: 'health', label: 'Health', sortable: true, render: (r) => { const l = HEALTH[r.status]; return <span title={r.why.join(' · ')} style={{ padding: '2px 8px', borderRadius: 'var(--radius-md)', background: l.bg, color: l.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{l.label}</span>; } },
     { key: 'open', label: 'Open', sortable: true, align: 'right', render: (r) => num(r.open) },
     { key: 'overdue', label: 'Overdue', sortable: true, align: 'right', render: (r) => num(r.overdue.length, true) },
     { key: 'done', label: 'Done, 14 days', sortable: true, align: 'right', render: (r) => num(r.doneRecent.length) },
@@ -573,13 +573,13 @@ function TimeVsEstimate({ app, rank }) {
     <section style={{ ...card, marginBottom: 16 }}>
       <CardHead title="Logged time vs estimate" note={'Finished in the last ' + period} info="Tasks with an estimate and logged time. The line marks the estimate." />
       {!rows.length ? <Empty>{rank.data === undefined ? 'Loading…' : 'No finished tasks with both an estimate and logged time in this period.'}</Empty> : (
-        <div className="tkscroll" data-cut-lines="" style={{ display: 'grid', gap: '6px 24px', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))', maxHeight: 360, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' }}>
+        <div className="tkscroll" data-cut-lines="" style={{ display: 'grid', gap: '8px 24px', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))', maxHeight: 360, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
           {rows.map((r) => {
             const u = S.users[r.userId];
             const over = r.ratio > 1.25;
             return (
               <button key={r.userId} type="button" onClick={() => app.go('/team/' + u.id)} className="tkhr"
-                style={{ display: 'grid', gridTemplateColumns: '24px minmax(0, 130px) minmax(0, 1fr) 92px', alignItems: 'center', gap: 10, padding: '6px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}>
+                style={{ display: 'grid', gridTemplateColumns: '24px minmax(0, 130px) minmax(0, 1fr) 92px', alignItems: 'center', gap: 12, padding: '8px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}>
                 <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="xs" />
                 <span style={{ font: 'var(--type-body-sm)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.name}</span>
                 <span aria-hidden="true" style={{ position: 'relative', height: 8, borderRadius: 4, background: 'var(--surface-page)' }}>
@@ -636,8 +636,8 @@ function TeamOverview({ v, app }) {
   const wrap = (children) => <div style={{ paddingTop: '92px', paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">{children}</div>;
   const header = (
     // As on Activities: Keni AI's button right after the title, centred against it; the period below.
-    <div style={{ marginBottom: 14 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
         <h1 style={{ minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Team monitoring</h1>
         {manager && br.on ? <DS.Button size="sm" variant="keni" iconLeft="keni-ai" loading={br.busy} disabled={!rank.data} onClick={br.run}>Brief me</DS.Button> : null}
       </div>
@@ -663,7 +663,7 @@ function TeamOverview({ v, app }) {
   return wrap(
     <>
       {header}
-      <div style={{ marginBottom: 14 }}><ScopeBar app={app} /></div>
+      <div style={{ marginBottom: 16 }}><ScopeBar app={app} /></div>
       <Briefing app={app} br={br} />
       <DS.Tabs items={tabs} value={tab} onChange={(x) => app.go(x === 'people' ? '/team' : '/team/' + x)} style={{ marginBottom: 16 }} />
       {tab === 'people' ? (

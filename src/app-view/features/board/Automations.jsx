@@ -96,7 +96,7 @@ function Editor({ app, board, initial, onDone }) {
     }
   };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <DS.Input label="Rule name" value={rule.name || ''} placeholder="Review handoff" onChange={(e) => setRule({ ...rule, name: e.target.value })} />
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 220px' }}><DS.Select label="When" value={rule.trigger.type} options={TRIGGERS} onChange={(v) => setT({ type: v })} /></div>

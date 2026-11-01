@@ -36,7 +36,7 @@ const SUMMARY = [['done', 'finished'], ['moved', 'moved'], ['comment', 'comment'
 
 const ellipsis = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' };
 const meta = { font: 'var(--type-meta)', color: 'var(--text-tertiary)' };
-const chip = { display: 'inline-flex', alignItems: 'center', padding: '1px 6px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-muted)', color: 'var(--text-primary)', font: 'var(--type-label-sm)', whiteSpace: 'nowrap', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' };
+const chip = { display: 'inline-flex', alignItems: 'center', padding: '1px 8px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-muted)', color: 'var(--text-primary)', font: 'var(--type-label-sm)', whiteSpace: 'nowrap', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' };
 
 /** What an activity line means: its kind and the parts worth showing. */
 function parse(T, text) {
@@ -67,7 +67,7 @@ function Change({ e }) {
   if (e.kind === 'comment') return <span>commented</span>;
   if (e.kind === 'moved') {
     return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', verticalAlign: 'middle' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', verticalAlign: 'middle' }}>
         {e.label ? <span>{e.label}</span> : null}
         {e.from ? <><span style={chip}>{e.from}</span><DS.Icon name="arrow-right" size={12} color="var(--text-tertiary)" /></> : null}
         {e.to ? <span style={chip}>{e.to}</span> : null}
@@ -189,14 +189,14 @@ function Row({ app, row }) {
     <div data-ctx={'task:' + t.id} className="tkhcard" data-selected={app.state.ui.openTaskId === t.id ? '' : undefined}
       // The whole line opens the task at this update; its own buttons do their own thing.
       onClick={(ev) => { if (!ev.target.closest('button, a, input, textarea')) go(t, focusOf(e)); }}
-      style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', border: '1px solid ' + (app.state.ui.openTaskId === t.id ? 'var(--text-primary)' : 'var(--border-subtle)'), borderRadius: 'var(--radius-2xl)', background: 'var(--surface-default)', cursor: 'pointer' }}>
+      style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 16px', border: '1px solid ' + (app.state.ui.openTaskId === t.id ? 'var(--text-primary)' : 'var(--border-subtle)'), borderRadius: 'var(--radius-2xl)', background: 'var(--surface-default)', cursor: 'pointer' }}>
       <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="sm" />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', columnGap: 8, rowGap: 2, flexWrap: 'wrap', minWidth: 0 }}>
           <button type="button" onClick={() => go(t, focusOf(e))} style={{ flex: '0 1 auto', minWidth: 'min(100%, 200px)', border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', ...ellipsis }}>{t.title}</button>
           <span style={{ ...meta, flex: '0 1 auto', minWidth: 0, ...ellipsis }}>{t.key}{board ? ' · ' + board.name : ''}</span>
         </span>
-        <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <strong style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{u.name}</strong>
           {burst ? (
             <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', font: 'var(--type-body-sm)' }}>
@@ -205,7 +205,7 @@ function Row({ app, row }) {
           ) : <Change e={e} />}
         </span>
         {burst && open ? (
-          <ul style={{ listStyle: 'none', margin: '2px 0 0', padding: '0 0 0 10px', borderLeft: '2px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <ul style={{ listStyle: 'none', margin: '2px 0 0', padding: '0 0 0 12px', borderLeft: '2px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 4 }}>
             {row.items.map((x) => (
               <li key={x.id} onClick={(ev) => { ev.stopPropagation(); go(t, focusOf(x)); }} style={{ display: 'flex', alignItems: 'center', gap: 8, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
                 <span style={{ ...meta, width: 62, flex: '0 0 auto' }}>{time(x.at)}</span>
@@ -215,8 +215,8 @@ function Row({ app, row }) {
           </ul>
         ) : null}
         {e.kind === 'comment' ? (
-          <span style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
-            <span style={{ flex: 1, minWidth: 0, padding: '6px 10px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap' }}>{e.body}</span>
+          <span style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
+            <span style={{ flex: 1, minWidth: 0, padding: '8px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap' }}>{e.body}</span>
             <DS.Button size="sm" variant="subtle" iconLeft="message-square" onClick={reply}>Reply</DS.Button>
           </span>
         ) : null}
@@ -296,19 +296,19 @@ export function ActivityPage({ v }) {
     <div style={{ paddingTop: 92, paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">
       <div style={{ marginBottom: 16 }}>
         {/* Summarise sits right after the title, centred against it; the count goes underneath. */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
           <h1 style={{ minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Activities</h1>
           {recap.on ? <DS.Button size="sm" variant="keni" iconLeft="keni-ai" loading={recap.busy} disabled={!list.length} onClick={() => recap.run(list, scopeText)}>Summarise</DS.Button> : null}
         </div>
-        <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '6px 0 0' }}>
+        <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '8px 0 0' }}>
           {loading ? 'Loading older updates…' : list.length + ' ' + (list.length === 1 ? 'update' : 'updates') + ' ' + rangeLabel}
         </p>
       </div>
 
-      <div role="group" aria-label="Date range" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+      <div role="group" aria-label="Date range" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         <DS.SegmentedControl size="sm" value={range.kind} onChange={(x) => set({ actRange: x })} options={[{ value: 'month', label: 'This month' }, { value: 'year', label: 'This year' }, { value: 'custom', label: 'Custom' }]} />
         {range.kind === 'custom' ? (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
             <input type="date" aria-label="From" value={range.fromISO} max={T.todayISO()} onChange={(e) => e.target.value && set({ actFrom: e.target.value })} style={dateInput} />
             to
             <input type="date" aria-label="To" value={range.toISO} max={T.todayISO()} onChange={(e) => e.target.value && set({ actTo: e.target.value })} style={dateInput} />
@@ -317,7 +317,7 @@ export function ActivityPage({ v }) {
         {loading ? <DS.Spinner size={14} /> : null}
         {remote && remote.truncated ? <span style={meta}>Showing the newest {remote.activity.length} updates in this range.</span> : null}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <DS.SearchField value={q} placeholder="Search tasks, people, boards, comments" onChange={(e) => set({ actQ: e.target.value })} onClear={() => set({ actQ: '' })} style={{ maxWidth: 'none' }} />
         </div>
@@ -325,12 +325,12 @@ export function ActivityPage({ v }) {
         <div style={{ width: 170 }}><DS.Select value={person} options={people} size="sm" searchable searchPlaceholder="Search people" onChange={(x) => set({ actPerson: x })} /></div>
         <div style={{ width: 190 }}><DS.Select value={board} options={boards} size="sm" onChange={(x) => set({ actBoard: x })} /></div>
       </div>
-      <div role="group" aria-label="Kinds of update" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 20 }}>
+      <div role="group" aria-label="Kinds of update" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
         {KINDS.filter((k) => counts[k.id] || kinds.includes(k.id)).map((k) => {
           const on = kinds.includes(k.id);
           return (
             <button key={k.id} type="button" aria-pressed={on} onClick={() => toggleKind(k.id)} className="tkhb"
-              style={{ flex: '1 1 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 28, padding: '0 10px', borderRadius: 'var(--radius-pill, 999px)', border: '1px solid ' + (on ? 'var(--text-primary)' : 'var(--border-default)'), background: on ? 'var(--text-primary)' : 'var(--surface-default)', color: on ? 'var(--surface-default)' : 'var(--text-primary)', cursor: 'pointer', font: 'var(--type-label-sm)' }}>
+              style={{ flex: '1 1 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 28, padding: '0 12px', borderRadius: 'var(--radius-pill, 999px)', border: '1px solid ' + (on ? 'var(--text-primary)' : 'var(--border-default)'), background: on ? 'var(--text-primary)' : 'var(--surface-default)', color: on ? 'var(--surface-default)' : 'var(--text-primary)', cursor: 'pointer', font: 'var(--type-label-sm)' }}>
               <DS.Icon name={k.icon} size={13} color="currentColor" />
               {k.label}
               <span style={{ fontVariantNumeric: 'tabular-nums', opacity: 0.75 }}>{counts[k.id] || 0}</span>
@@ -341,22 +341,22 @@ export function ActivityPage({ v }) {
       </div>
 
       {recap.res ? (
-        <section aria-live="polite" style={{ padding: '16px 18px', borderRadius: 'var(--radius-3xl)', background: 'var(--tk-hero)', marginBottom: 20 }}>
+        <section aria-live="polite" style={{ padding: '16px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--tk-hero)', marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <DS.Icon name="keni-ai" size={15} />
             <h2 style={{ flex: 1, margin: 0, font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)' }}>Keni’s recap</h2>
             <DS.IconButton icon="x" label="Close the recap" variant="subtle" size="sm" onClick={recap.clear} />
           </div>
           {recap.res.points.length ? (
-            <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8, font: 'var(--type-body-sm)' }}>
+            <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8, font: 'var(--type-body-sm)' }}>
               {recap.res.points.map((p, i) => (
                 <li key={i}>{p.text} {p.refs.slice(0, 4).map((id) => S.tasks[id] ? (
-                  <button key={id} type="button" onClick={() => app.openTask(S.tasks[id])} style={{ border: 'none', background: 'none', padding: 0, margin: '0 6px 0 0', color: 'var(--text-secondary)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'var(--type-meta)' }}>{S.tasks[id].key}</button>
+                  <button key={id} type="button" onClick={() => app.openTask(S.tasks[id])} style={{ border: 'none', background: 'none', padding: 0, margin: '0 8px 0 0', color: 'var(--text-secondary)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'var(--type-meta)' }}>{S.tasks[id].key}</button>
                 ) : null)}</li>
               ))}
             </ul>
           ) : <p style={{ margin: 0, font: 'var(--type-body-sm)' }}>Nothing stands out in these updates.</p>}
-          <p style={{ ...meta, margin: '10px 0 0', color: 'var(--text-secondary)' }}>Written by Keni AI from the {Math.min(200, list.length)} most recent updates in view ({scopeText}). Check before acting on it.</p>
+          <p style={{ ...meta, margin: '12px 0 0', color: 'var(--text-secondary)' }}>Written by Keni AI from the {Math.min(200, list.length)} most recent updates in view ({scopeText}). Check before acting on it.</p>
         </section>
       ) : null}
 
@@ -366,12 +366,12 @@ export function ActivityPage({ v }) {
         </div>
       ) : null}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
         {shown.map((d) => {
           const total = SUMMARY.map(([k, one, many]) => (d.counts[k] ? d.counts[k] + ' ' + (d.counts[k] === 1 || !many ? one : many) : null)).filter(Boolean);
           return (
             <section key={d.iso}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
                 <h2 style={{ font: 'var(--type-label)', color: 'var(--text-primary)', margin: 0 }}>{dayLabel(T, d.iso)}</h2>
                 <span style={{ font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>{total.join(' · ') || Object.values(d.counts).reduce((n, x) => n + x, 0) + ' updates'}</span>
               </div>
@@ -383,7 +383,7 @@ export function ActivityPage({ v }) {
         })}
       </div>
       {rowsTotal > limit ? (
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 20 }}>
           <DS.Button variant="secondary" size="sm" onClick={() => app.setUI({ actLimit: limit + 60 })}>Show more</DS.Button>
         </div>
       ) : null}

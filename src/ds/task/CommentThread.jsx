@@ -16,7 +16,7 @@ export function Comment({ author, time, body, bodyNode, mentions = [], edited = 
   return (
     <div
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      style={{ display: 'flex', gap: 10, ...style }}
+      style={{ display: 'flex', gap: 12, ...style }}
     >
       <Avatar name={author.name} src={author.src} color={author.color} size="md" />
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -41,10 +41,10 @@ export function CommentThread({ comments = [], currentUser, value = '', onChange
   const [focused, setFocused] = React.useState(false);
   return (
     <div style={{ ...style }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
         {comments.map((c, i) => <Comment key={c.id || i} {...c} />)}
       </div>
-      <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
+      <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
         {currentUser ? <Avatar name={currentUser.name} src={currentUser.src} color={currentUser.color} size="md" /> : null}
         <div style={{ flex: 1 }}>
           <textarea
@@ -55,7 +55,7 @@ export function CommentThread({ comments = [], currentUser, value = '', onChange
             onBlur={() => setFocused(false)}
             rows={focused || value ? 3 : 1}
             style={{
-              display: 'block', width: '100%', padding: '9px 12px', resize: 'none',
+              display: 'block', width: '100%', padding: '8px 12px', resize: 'none',
               background: 'var(--surface-default)',
               border: '1px solid ' + (focused ? 'var(--border-accent)' : 'var(--border-default)'),
               boxShadow: focused ? 'var(--focus-ring)' : 'var(--shadow-xs)',

@@ -50,7 +50,7 @@ struct BoardsGlanceCard: View {
                     .accessibilityLabel("Sort boards")
             }
         } content: {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
                 CountTile(label: "Done", value: w.done.count, tone: Theme.success) { show("Done this week", w.done) }
                 CountTile(label: "Missed this week", value: w.slipped.count, tone: Theme.danger, hint: "Due this week and not done in time") { show("Missed this week", w.slipped) }
                 CountTile(label: "Started", value: w.started.count, tone: Theme.info) { show("Started this week", w.started) }
@@ -95,10 +95,10 @@ private struct BoardGlanceRow: View {
         Button(action: open) {
             let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
             layout {
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     BoardTile(id: row.board.id, icon: row.board.icon, colorHex: row.board.color, size: 30)
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             Text(row.board.name).font(TK.Font.bodyMedium).foregroundStyle(Theme.ink).lineLimit(1)
                             ToneChip(text: row.open == 0 && row.total > 0 ? "All done" : row.health.label, color: row.health.color)
                         }
@@ -115,7 +115,7 @@ private struct BoardGlanceRow: View {
                 Sparklines(points: row.spark, scale: scale)
                     .frame(width: 120, height: 36)
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, 12)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -152,7 +152,7 @@ struct Sparklines: View {
 
 private struct SparkLegend: View {
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 16) {
             item("Done", Theme.success)
             item("Open", Theme.info)
             item("Overdue", Theme.danger)
@@ -163,7 +163,7 @@ private struct SparkLegend: View {
     }
 
     private func item(_ s: String, _ c: Color) -> some View {
-        HStack(spacing: 5) { Capsule().fill(c).frame(width: 14, height: 3); Text(s) }
+        HStack(spacing: 4) { Capsule().fill(c).frame(width: 14, height: 3); Text(s) }
     }
 }
 
@@ -191,9 +191,9 @@ struct TeamOverviewCard: View {
     }
 
     private func tile(_ title: String, value: Int, caption: String, rows: [(String, [AData.Task], Color)], total: Int) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(title).font(TK.Font.bodyMedium).foregroundStyle(Theme.ink)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("\(value)").font(TK.Font.displaySm).foregroundStyle(Theme.ink).monospacedDigit()
                 Text(caption).font(TK.Font.secondary).foregroundStyle(Theme.ink2)
             }
@@ -203,7 +203,7 @@ struct TeamOverviewCard: View {
                 ShareRow(label: r.0, count: r.1.count, total: total, tone: r.2) { show(r.0, r.1) }
             }
         }
-        .padding(14)
+        .padding(16)
         .background(Theme.muted.opacity(0.45), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

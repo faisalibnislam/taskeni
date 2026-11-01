@@ -16,7 +16,7 @@ export function FilePreviewOverlay({ open = false, name, meta, index, total, chi
         : { position: 'fixed', inset: 0, zIndex: 'var(--z-dialog)' }),
       background: 'rgba(23,24,26,.88)', ...ON_SCRIM, ...style,
     }}>
-      <header style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px' }}>
+      <header style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--preview-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
           {meta ? <div style={{ font: 'var(--type-label-sm)', color: 'var(--preview-ink-soft)' }}>{meta}</div> : null}
@@ -24,7 +24,7 @@ export function FilePreviewOverlay({ open = false, name, meta, index, total, chi
         <IconButton icon="download" label="Download" variant="inverse" size="sm" />
         <IconButton icon="x" label="Close preview" variant="inverse" size="sm" onClick={onClose} />
       </header>
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, padding: '0 14px 14px' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, padding: '0 16px 16px' }}>
         <IconButton icon="chevron-left" label="Previous file" variant="inverse" size="lg" onClick={onPrev} />
         <div style={{
           flex: 1, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -35,7 +35,7 @@ export function FilePreviewOverlay({ open = false, name, meta, index, total, chi
         <IconButton icon="chevron-right" label="Next file" variant="inverse" size="lg" onClick={onNext} />
       </div>
       {total ? (
-        <div style={{ padding: '0 14px 12px', textAlign: 'center', font: 'var(--type-label-sm)', color: 'var(--preview-ink-soft)' }}>
+        <div style={{ padding: '0 16px 12px', textAlign: 'center', font: 'var(--type-label-sm)', color: 'var(--preview-ink-soft)' }}>
           {index} of {total}
         </div>
       ) : null}

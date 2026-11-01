@@ -58,9 +58,9 @@ export function Actions({ children, style }) {
 export function CodeBlock({ code, label, v }) {
   return (
     <div style={{ minWidth: 0 }}>
-      {label ? <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: '6px' }}>{label}</div> : null}
+      {label ? <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: '8px' }}>{label}</div> : null}
       <div style={{ position: 'relative' }}>
-        <pre style={{ margin: 0, padding: '10px 12px', paddingRight: '76px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken, var(--surface-muted))', border: '1px solid var(--border-subtle)', font: 'var(--type-mono)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{code}</pre>
+        <pre style={{ margin: 0, padding: '12px 12px', paddingRight: '76px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken, var(--surface-muted))', border: '1px solid var(--border-subtle)', font: 'var(--type-mono)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{code}</pre>
         <DS.Button
           variant="secondary"
           size="sm"
@@ -78,7 +78,7 @@ export function CodeBlock({ code, label, v }) {
 /** Numbered how-to steps. Items may be strings or elements. */
 export function Steps({ items }) {
   return (
-    <ol style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
+    <ol style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '8px', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
       {items.map((it, i) => <li key={i} style={{ overflowWrap: 'anywhere' }}>{it}</li>)}
     </ol>
   );
@@ -144,7 +144,7 @@ export class SectionBoundary extends Component {
 /** One setting: what it is and a plain explanation on the left, the control on the right (stacked on narrow screens). */
 export function SettingRow({ label, help, children, first }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '12px 20px', flexWrap: 'wrap', padding: '14px 0', borderTop: first ? 'none' : '1px solid var(--border-subtle)' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '12px 20px', flexWrap: 'wrap', padding: '16px 0', borderTop: first ? 'none' : '1px solid var(--border-subtle)' }}>
       <div style={{ flex: '1 1 240px', minWidth: 0 }}>
         <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>{label}</div>
         {help ? <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: '3px', textWrap: 'pretty' }}>{help}</div> : null}

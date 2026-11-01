@@ -16,7 +16,7 @@ export function Switch({
   const dims = size === 'sm' ? { w: 30, h: 18, knob: 14 } : { w: 38, h: 22, knob: 18 };
 
   return (
-    <label style={{ display: 'inline-flex', alignItems: description ? 'flex-start' : 'center', gap: 10, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, ...style }}>
+    <label style={{ display: 'inline-flex', alignItems: description ? 'flex-start' : 'center', gap: 12, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, ...style }}>
       <input
         type="checkbox"
         role="switch"

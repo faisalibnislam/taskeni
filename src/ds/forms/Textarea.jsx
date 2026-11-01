@@ -25,7 +25,7 @@ export function Textarea({
   return (
     <div style={{ width: '100%', ...style }}>
       {label ? (
-        <label htmlFor={fieldId} style={{ display: 'block', marginBottom: 6, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{label}</label>
+        <label htmlFor={fieldId} style={{ display: 'block', marginBottom: 8, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{label}</label>
       ) : null}
       <textarea
         id={fieldId}
@@ -42,7 +42,7 @@ export function Textarea({
         onMouseLeave={() => setHover(false)}
         aria-invalid={error ? true : undefined}
         style={{
-          display: 'block', width: '100%', padding: '10px 12px', resize: 'vertical',
+          display: 'block', width: '100%', padding: '12px 12px', resize: 'vertical',
           borderRadius: 'var(--radius-xl)',
           background: disabled ? 'var(--surface-muted)' : 'var(--surface-default)',
           border: '1px solid ' + (error ? 'var(--border-danger)' : focused ? 'var(--border-accent)' : hover && !disabled ? 'var(--border-strong)' : 'var(--border-default)'),

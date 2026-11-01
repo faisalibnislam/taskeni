@@ -106,7 +106,7 @@ export function CommentComposer({ v }) {
     app.pushToast({ title: files.length > 1 ? files.length + ' files attaching…' : 'Attaching ' + screenshotName(files[0]).name });
   };
   return (
-    <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
+    <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
       <DS.Avatar name={v.task.meName} src={v.task.meSrc} color={v.task.meColor} size="sm" />
       <div ref={ref} style={{ position: 'relative', flex: 1, minWidth: 0 }} onKeyDownCapture={onKeyDown} onPaste={onPaste}>
         <DS.Textarea
@@ -136,9 +136,9 @@ function PullRequests({ t }) {
   return (
     <div>
       <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 8 }}>Pull requests</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {prs.map((p) => (
-          <a key={p.repo + p.number} href={p.url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', textDecoration: 'none', font: 'var(--type-body-sm)' }}>
+          <a key={p.repo + p.number} href={p.url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', textDecoration: 'none', font: 'var(--type-body-sm)' }}>
             <DS.Icon name="git-pull-request" size={15} color="var(--text-tertiary)" />
             <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title}</span>
             <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{p.repo}#{p.number}</span>
@@ -184,19 +184,19 @@ function AiHelpers({ app, t }) {
     else app.setUI({ taskTab: 'activity' });
   };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <DS.Button variant="keni" size="sm" iconLeft="keni-ai" disabled={!!busy} {...thinkingWhile(busy === 'catchup')} onClick={catchUp}>{busy === 'catchup' ? 'Keni AI is reading…' : 'Catch me up'}</DS.Button>
         <DS.Button variant="keni" size="sm" iconLeft="keni-ai" disabled={!!busy} {...thinkingWhile(busy === 'steps')} onClick={suggest}>{busy === 'steps' ? 'Keni AI is thinking…' : 'Suggest steps'}</DS.Button>
       </div>
       {summary ? (
         <div role="region" aria-label="Summary" style={{ padding: 12, borderRadius: 'var(--radius-lg)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <span style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', flex: 1 }}>{summary.newCount ? 'Since you last looked (' + summary.newCount + ' updates)' : 'Where this stands'}</span>
             <DS.IconButton icon="x" label="Close summary" size="sm" variant="subtle" onClick={() => setSummary(null)} />
           </div>
           {summary.points.length ? (
-            <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4, font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
+            <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4, font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
               {summary.points.map((p, i) => (
                 <li key={i}>{p.text} {p.refs.slice(0, 3).map((r, j) => <button key={r} type="button" onClick={() => jump(r)} style={{ border: 'none', background: 'none', padding: 0, color: 'var(--text-tertiary)', textDecoration: 'underline', cursor: 'pointer', font: 'var(--type-meta)' }}>[{j + 1}]</button>)}</li>
               ))}
@@ -208,7 +208,7 @@ function AiHelpers({ app, t }) {
       {steps ? (
         <div role="region" aria-label="Suggested steps" style={{ padding: 12, borderRadius: 'var(--radius-lg)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>
           <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 8 }}>Suggested steps — edit, untick, then add</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {steps.map((s, i) => (
               <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <DS.Checkbox checked={s.on} label="" size="sm" onChange={() => setSteps(steps.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))} />
@@ -216,7 +216,7 @@ function AiHelpers({ app, t }) {
               </div>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             <DS.Button variant="primary" size="sm" onClick={() => add(false)}>Add to checklist</DS.Button>
             <DS.Button variant="secondary" size="sm" onClick={() => add(true)}>Add as subtasks</DS.Button>
             <DS.Button variant="subtle" size="sm" onClick={() => setSteps(null)}>Discard</DS.Button>
@@ -239,15 +239,15 @@ export function TaskExtras({ v }) {
   if (!t) return null;
   const note = v.ui && v.ui.remoteNote && v.ui.remoteNote.taskId === t.id ? v.ui.remoteNote : null;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {note ? (
-        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-info-subtle, var(--surface-subtle))', border: '1px solid var(--border-subtle)', font: 'var(--type-body-sm)' }}>
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-info-subtle, var(--surface-subtle))', border: '1px solid var(--border-subtle)', font: 'var(--type-body-sm)' }}>
           <DS.Icon name="info" size={15} color="var(--text-secondary)" />
           <span style={{ flex: 1 }}>{note.name} just updated this task. You’re seeing the latest version.</span>
           <DS.Button variant="subtle" size="sm" onClick={() => app.setUI({ remoteNote: null })}>OK</DS.Button>
         </div>
       ) : null}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <PresenceFaces app={app} room={'task:' + t.id} />
       </div>
       <PullRequests t={t} />

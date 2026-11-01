@@ -5,7 +5,7 @@ import { DS } from '@/ds';
 export default function ScrMy({ v }) {
   return (
     <div style={{ paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkpage"}>
-                <div style={{ display: "flex", alignItems: "flex-end", gap: "14px", flexWrap: "wrap", marginBottom: "20px" }}>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
                   <div style={{ flex: "1", minWidth: "220px" }}>
                     <div style={{ font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)", marginBottom: "8px" }}>
                       {v.my?.eyebrow}
@@ -16,7 +16,7 @@ export default function ScrMy({ v }) {
                   </div>
                   <DS.SegmentedControl value={v.my?.view} options={v.my?.views} onChange={v.my?.onView} />
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "16px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "16px" }}>
                   <div style={{ width: "220px" }}>
                     <DS.MultiSelect options={v.my?.boardOptions} value={v.my?.boardFilter} placeholder="All boards" onChange={v.my?.onBoardFilter} />
                   </div>
@@ -41,11 +41,11 @@ export default function ScrMy({ v }) {
                       <DS.EmptyState icon="circle-check" title={v.my?.emptyTitle} description={v.my?.emptyBody} size="lg" />
                     </div>
                   ) : null}
-                  <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
                     {(v.my?.groups || []).map((g, i0) => (
                       <Fragment key={g != null && typeof g === 'object' && (g.id ?? g.key) != null ? String(g.id ?? g.key) + ':' + i0 : i0}>
                         <section>
-                          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
                             <h2 style={{ font: "var(--type-label)", color: "var(--text-secondary)", margin: "0" }}>
                               {g.title}
                             </h2>
@@ -67,11 +67,11 @@ export default function ScrMy({ v }) {
                   </>
                 ) : null}
                 {v.my?.isCalendar ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
                     {(v.my?.agenda || []).map((day, i0) => (
                       <Fragment key={day != null && typeof day === 'object' && (day.id ?? day.key) != null ? String(day.id ?? day.key) + ':' + i0 : i0}>
                         <div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "9px", marginBottom: "8px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
                             <span style={{ font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)" }}>
                               {day.label}
                             </span>

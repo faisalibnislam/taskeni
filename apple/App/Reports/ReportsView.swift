@@ -135,7 +135,7 @@ struct ReportsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .center) {
                         Text("Reports")
                             .tkPageTitle()
@@ -150,7 +150,7 @@ struct ReportsView: View {
                 }
                 if store.notInPlan {
                     // As on the web: a dashed panel that says which plans include reports.
-                    VStack(spacing: 10) {
+                    VStack(spacing: 12) {
                         TKIcon("chart-column", size: 22, weight: 1.25).foregroundStyle(TK.sage500)
                             .frame(width: 48, height: 48)
                             .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
@@ -198,7 +198,7 @@ struct ReportsView: View {
             TKSegmented(options: [(4, "4 weeks"), (12, "12 weeks"), (26, "26 weeks")], selection: $store.weeks, size: .sm)
                 .accessibilityLabel("Period")
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { boardMenu; personMenu; labelMenu; Spacer(minLength: 0) }
+                HStack(spacing: 12) { boardMenu; personMenu; labelMenu; Spacer(minLength: 0) }
                 VStack(alignment: .leading, spacing: 8) { boardMenu; personMenu; labelMenu }
             }
         }
@@ -240,7 +240,7 @@ struct ReportsView: View {
             }
             .frame(maxWidth: .infinity).padding(.vertical, 20)
         } else if !store.loaded {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 TKSpinner().foregroundStyle(TK.ink3)
                 Text("Working out the numbers…").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
             }

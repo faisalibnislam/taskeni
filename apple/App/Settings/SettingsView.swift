@@ -148,7 +148,7 @@ struct SettingsView: View {
     private var profile: some View {
         Section {
             NavigationLink { ProfileSettingsView() } label: {
-                HStack(spacing: 14) {
+                HStack(spacing: 16) {
                     Avatar(name: account.me?.name ?? state.home?.me.name ?? state.linkInfo?.userName ?? "You",
                            color: account.me?.color ?? state.home?.me.color ?? "teal",
                            image: account.me?.avatar ?? state.home?.me.avatar, size: 56)
@@ -166,7 +166,7 @@ struct SettingsView: View {
                     Spacer()
                     TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3)
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, 8)
             }
         }
     }
@@ -255,7 +255,7 @@ struct WebSettingsTabs: View {
                 .foregroundStyle(Theme.ink2)
                 .padding(.horizontal, 32)
             TKTabs(items: tabs.map { .init(value: $0.id, label: $0.title, count: $0.badge) }, selection: $tab, inset: 22)
-                .padding(.top, 10)
+                .padding(.top, 12)
             page
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .padding(.top, 8)

@@ -53,7 +53,7 @@ struct QuickAddView: View {
                         .submitLabel(.send)
                         .onSubmit(add)
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 11)
+                        .padding(.vertical, 12)
                         .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
                         .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
@@ -62,7 +62,7 @@ struct QuickAddView: View {
                     if !parsed.tokens.isEmpty {
                         FlowLayout {
                             ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
-                                HStack(spacing: 5) {
+                                HStack(spacing: 4) {
                                     TKIcon(icon(token.kind), size: 12)
                                     Text(token.display)
                                 }
@@ -119,13 +119,13 @@ struct QuickAddView: View {
                                         boardID = b.id
                                         tkWithAnimation(TK.Motion.normal) { pickingBoard = false }
                                     } label: {
-                                        HStack(spacing: 10) {
+                                        HStack(spacing: 12) {
                                             BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
                                             Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
                                             Spacer()
                                             if on { TKIcon("check", size: 15).foregroundStyle(TK.ink) }
                                         }
-                                        .padding(.horizontal, 10)
+                                        .padding(.horizontal, 12)
                                         .frame(minHeight: 42)
                                         .contentShape(Rectangle())
                                     }
@@ -155,7 +155,7 @@ struct QuickAddView: View {
                     .toggleStyle(WebToggleStyle())
                     .padding(.vertical, 2)
 
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     TKButton("Cancel", variant: .secondary, fullWidth: true) { dismiss() }
                     TKButton(isSending ? "Creating…" : "Create task", variant: .primary, loading: isSending, fullWidth: true, action: add)
                         .disabled(!canAdd)
@@ -165,7 +165,7 @@ struct QuickAddView: View {
                 if !state.pending.isEmpty { pendingList }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 18)
+            .padding(.top, 20)
             .padding(.bottom, 16)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
@@ -197,7 +197,7 @@ struct QuickAddView: View {
                 Text("\(state.pending.count)").font(TK.Font.labelSm).monospacedDigit().foregroundStyle(TK.ink3)
             }
             ForEach(state.pending) { item in
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: 12) {
                     TKIcon(item.failure == nil ? "clock" : "circle-alert", size: 15)
                         .foregroundStyle(item.failure == nil ? TK.ink3 : TK.danger)
                         .padding(.top, 2)

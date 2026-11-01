@@ -14,7 +14,7 @@ export function Toast({ title, description, tone = 'default', action, onDismiss,
   const t = toastTones[tone] || toastTones.default;
   return (
     <div role="status" className="tk-anim-toast" style={{
-      display: 'flex', alignItems: 'flex-start', gap: 10, width: 340, padding: '12px 12px 12px 14px',
+      display: 'flex', alignItems: 'flex-start', gap: 12, width: 340, padding: '12px 12px 12px 16px',
       background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
       borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)', ...style,
     }}>
@@ -33,7 +33,7 @@ export function Toast({ title, description, tone = 'default', action, onDismiss,
 export function ToastStack({ children, inline = false, style = {} }) {
   return (
     <div style={{
-      display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-end',
+      display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-end',
       ...(inline ? {} : { position: 'fixed', right: 24, bottom: 24, zIndex: 'var(--z-toast)' }),
       ...style,
     }}>{children}</div>

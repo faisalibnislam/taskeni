@@ -21,7 +21,7 @@ struct DueTimePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     if shortcuts { quickPicks }
                     HStack(spacing: 2) {
                         Text("\(Self.months[month.m - 1]) \(String(month.y))")
@@ -47,7 +47,7 @@ struct DueTimePanel: View {
                     TKButton("Clear", variant: .subtle, size: .sm) { Haptics.tap(); onClear() }.disabled(value == nil)
                 }
             }
-            .padding(.top, 10)
+            .padding(.top, 12)
             .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
         }
         .padding(16)
@@ -64,7 +64,7 @@ struct DueTimePanel: View {
     private var quickPicks: some View {
         let wd = Self.weekday(today)
         let quick = [("Today", today), ("Tomorrow", DueText.add(1, to: today)), ("Next week", DueText.add((8 - wd) % 7 == 0 ? 7 : (8 - wd) % 7, to: today))]
-        return HStack(spacing: 6) {
+        return HStack(spacing: 8) {
             ForEach(quick, id: \.0) { q in
                 let on = value == q.1
                 Button { pick(q.1) } label: {
@@ -78,7 +78,7 @@ struct DueTimePanel: View {
                         .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
                     }
                     .padding(.horizontal, 8)
-                    .padding(.vertical, 7)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(on ? TK.ink : TK.borderSubtle))
@@ -94,7 +94,7 @@ struct DueTimePanel: View {
         let cells = Self.cells(month.y, month.m)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
             ForEach(Array(["M", "T", "W", "T", "F", "S", "S"].enumerated()), id: \.offset) { _, w in
-                Text(w).font(TK.Font.labelSm).foregroundStyle(TK.ink3).padding(.bottom, 6).accessibilityHidden(true)
+                Text(w).font(TK.Font.labelSm).foregroundStyle(TK.ink3).padding(.bottom, 8).accessibilityHidden(true)
             }
             ForEach(cells, id: \.iso) { c in
                 let on = value == c.iso
@@ -119,7 +119,7 @@ struct DueTimePanel: View {
     private var timeColumn: some View {
         let times = stride(from: 7 * 60, through: 21 * 60, by: 30).map { String(format: "%02d:%02d", $0 / 60, $0 % 60) }
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) { TKIcon("clock", size: 13); Text("Time") }
+            HStack(spacing: 8) { TKIcon("clock", size: 13); Text("Time") }
                 .font(TK.Font.labelSm).foregroundStyle(TK.ink3)
                 .padding(.horizontal, 4).padding(.top, 2).padding(.bottom, 8)
             ScrollViewReader { proxy in

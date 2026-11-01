@@ -125,10 +125,10 @@ function PickTime({ onPick, onClose }) {
   return (
     <DS.Dialog open title="Remind me" width={400} onClose={onClose}
       footer={<><DS.Button variant="subtle" onClick={onClose}>Cancel</DS.Button><DS.Button variant="primary" disabled={!ok} onClick={() => onPick(ms)}>Set reminder</DS.Button></>}>
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 6, font: 'var(--type-label)' }}>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 8, font: 'var(--type-label)' }}>
         Date and time
         <input type="datetime-local" value={val} min={toLocalInput(now)} onChange={(e) => setVal(e.target.value)}
-          style={{ height: 'var(--control-height-md)', padding: '0 10px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-body-sm)' }} />
+          style={{ height: 'var(--control-height-md)', padding: '0 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-body-sm)' }} />
       </label>
       {!ok && val ? <p style={{ ...meta, color: 'var(--text-danger)', margin: '8px 0 0' }}>Pick a time in the future.</p> : null}
     </DS.Dialog>
@@ -138,7 +138,7 @@ function PickTime({ onPick, onClose }) {
 function ActionButton({ icon, label, onClick, on, disabled, title, bubble }) {
   return (
     <button type="button" onClick={(e) => { if (bubble) return; e.stopPropagation(); onClick(e); }} disabled={disabled} aria-pressed={on === undefined ? undefined : on} title={title || label} className="tkhb"
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 9px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: on ? 'var(--tk-hero)' : 'var(--surface-default)', color: 'var(--text-primary)', cursor: disabled ? 'default' : 'pointer', font: 'var(--type-label-sm)', opacity: disabled ? 0.5 : 1, whiteSpace: 'nowrap' }}>
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 28, padding: '0 8px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: on ? 'var(--tk-hero)' : 'var(--surface-default)', color: 'var(--text-primary)', cursor: disabled ? 'default' : 'pointer', font: 'var(--type-label-sm)', opacity: disabled ? 0.5 : 1, whiteSpace: 'nowrap' }}>
       <DS.Icon name={icon} size={13} color="currentColor" />{label}
     </button>
   );
@@ -155,21 +155,21 @@ export function Update({ app, n, t, compact, onOpen }) {
     : n.kind === 'deadline' ? n.text.charAt(0).toUpperCase() + n.text.slice(1)
     : (who ? who.name : 'Someone') + ' ' + (verb || n.text);
   return (
-    <div onClick={onOpen ? (e) => { if (!e.target.closest('button')) { e.stopPropagation(); onOpen(n); } } : undefined} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+    <div onClick={onOpen ? (e) => { if (!e.target.closest('button')) { e.stopPropagation(); onOpen(n); } } : undefined} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
       {who ? <DS.Avatar name={who.name} src={who.avatar || null} color={who.color} size="sm" />
         : <span style={{ width: 28, height: 28, flex: '0 0 auto', borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-muted)' }}><DS.Icon name={(KIND_OF[n.kind] || {}).icon || 'bell'} size={14} /></span>}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
           <span style={{ flex: 1, minWidth: 0, font: (n.read ? 'var(--weight-regular)' : 'var(--weight-medium)') + ' var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>{line}</span>
           <span style={{ ...meta, whiteSpace: 'nowrap' }}>{app.T.relTime(n.at, app.nowMs())}</span>
           {!n.read ? <span aria-label="Unread" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--text-danger)', flex: '0 0 auto', alignSelf: 'center' }} /> : null}
         </span>
         {c && compact ? (
-          <span style={{ padding: '5px 8px', borderRadius: 'var(--radius-md)', background: 'var(--surface-page)', font: 'var(--type-meta)', color: 'var(--text-secondary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span>
+          <span style={{ padding: '4px 8px', borderRadius: 'var(--radius-md)', background: 'var(--surface-page)', font: 'var(--type-meta)', color: 'var(--text-secondary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span>
         ) : null}
         {c && !compact ? (
           <span style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
-            <span style={{ flex: 1, minWidth: 0, padding: '7px 10px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'pre-wrap', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span>
+            <span style={{ flex: 1, minWidth: 0, padding: '8px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'pre-wrap', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span>
             <ActionButton icon="thumbs-up" label={liked.length ? String(liked.length) : 'Like'} on={liked.includes(me)}
               title={liked.length ? 'Liked by ' + liked.map((id) => S.users[id].name.split(' ')[0]).join(', ') : 'Like this comment'}
               onClick={() => app.toggleReaction(c, 'like')} />
@@ -223,16 +223,16 @@ function Card({ app, g, tab, reminder, onRemind, onArchive, selected }) {
         if (e.key === 'u' || e.key === 'U') { e.preventDefault(); toggleRead(); }
       }}
       // Read cards: the same white at 75% opacity, so the page shows through a little (the text stays solid).
-      style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '14px 16px', borderRadius: 'var(--radius-2xl)', background: unread ? 'var(--surface-default)' : 'color-mix(in srgb, var(--surface-default) 75%, transparent)', border: '1px solid ' + (selected ? 'var(--text-primary)' : 'var(--border-subtle)'), boxShadow: 'var(--shadow-xs)', outlineOffset: 2, cursor: 'pointer' }}>
+      style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 16px', borderRadius: 'var(--radius-2xl)', background: unread ? 'var(--surface-default)' : 'color-mix(in srgb, var(--surface-default) 75%, transparent)', border: '1px solid ' + (selected ? 'var(--text-primary)' : 'var(--border-subtle)'), boxShadow: 'var(--shadow-xs)', outlineOffset: 2, cursor: 'pointer' }}>
       {t ? (
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           {board ? <DS.BoardIcon board={board} size="sm" /> : null}
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
             <span style={{ font: (unread ? 'var(--weight-semibold, 600)' : 'var(--weight-medium)') + ' var(--text-md)/1.3 var(--font-core)', color: t.done ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: t.done ? 'line-through' : 'none', ...ellipsis }}>{t.title}</span>
             <span style={{ ...meta, ...ellipsis }}>{t.key}{board ? ' · ' + board.name : ''}{list ? ' · ' + list.name : ''}</span>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto' }}>
-            {t.done ? <span style={{ padding: '2px 7px', borderRadius: 'var(--radius-md)', background: 'var(--surface-success-subtle)', color: 'var(--text-success)', font: 'var(--type-label-sm)' }}>Done</span>
+            {t.done ? <span style={{ padding: '2px 8px', borderRadius: 'var(--radius-md)', background: 'var(--surface-success-subtle)', color: 'var(--text-success)', font: 'var(--type-label-sm)' }}>Done</span>
               : due ? <DS.DueDateBadge size="sm" status={due.status} date={due.label} /> : null}
             {people.length ? <DS.AvatarGroup members={people.map((u) => ({ id: u.id, name: u.name, src: u.avatar || null, color: u.color }))} size="xs" max={3} /> : null}
           </span>
@@ -241,13 +241,13 @@ function Card({ app, g, tab, reminder, onRemind, onArchive, selected }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {shown.map((n) => <Update key={n.id} app={app} n={n} t={t} onOpen={open} />)}
         {g.items.length > 3 ? (
-          <button type="button" onClick={() => setMore((x) => !x)} style={{ alignSelf: 'flex-start', border: 'none', background: 'none', padding: '0 0 0 38px', cursor: 'pointer', color: 'var(--text-secondary)', font: 'var(--type-meta)' }}>
+          <button type="button" onClick={() => setMore((x) => !x)} style={{ alignSelf: 'flex-start', border: 'none', background: 'none', padding: '0 0 0 40px', cursor: 'pointer', color: 'var(--text-secondary)', font: 'var(--type-meta)' }}>
             {more ? 'Show fewer' : 'Show ' + (g.items.length - 3) + ' earlier ' + (g.items.length - 3 === 1 ? 'update' : 'updates')}
           </button>
         ) : null}
       </div>
       {reminder ? (
-        <span style={{ display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: 6, padding: '3px 4px 3px 8px', borderRadius: 'var(--radius-md)', background: 'var(--surface-warning-subtle)', color: 'var(--text-warning)', font: 'var(--type-label-sm)' }}>
+        <span style={{ display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: 8, padding: '3px 4px 3px 8px', borderRadius: 'var(--radius-md)', background: 'var(--surface-warning-subtle)', color: 'var(--text-warning)', font: 'var(--type-label-sm)' }}>
           <DS.Icon name="alarm-clock" size={13} color="currentColor" /> Reminder {fmtWhen(reminder.at)}
           <DS.IconButton icon="x" size="sm" variant="subtle" label="Cancel the reminder" onClick={() => onRemind(g, null, reminder)} style={{ width: 20, height: 20 }} />
         </span>
@@ -262,7 +262,7 @@ function Card({ app, g, tab, reminder, onRemind, onArchive, selected }) {
           </span>
         </div>
       ) : null}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         {t ? <ActionButton icon="message-square" label="Reply" onClick={() => setReplying((x) => !x)} on={replying} /> : null}
         {mine && !t.done ? <ActionButton icon="check" label="Mark done" onClick={() => app.toggleDone(t.id)} /> : null}
         <ActionButton icon="bookmark" label={bookmarked ? 'Bookmarked' : 'Bookmark'} on={bookmarked} onClick={toggleBookmark} />
@@ -364,7 +364,7 @@ export function InboxPage({ v }) {
 
   return (
     <div className="tkpage" style={{ paddingTop: 92, paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
         <h1 style={{ flex: '1 1 200px', minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Inbox</h1>
         <DS.Button variant="subtle" size="sm" iconLeft="check" disabled={!unreadCount} onClick={() => confirm({
           title: 'Mark ' + unreadCount + ' unread ' + (unreadCount === 1 ? 'update' : 'updates') + ' as read?',
@@ -379,8 +379,8 @@ export function InboxPage({ v }) {
           {tab === 'archive' ? 'Move all to inbox' : 'Archive all'}{groups.length ? ' (' + groups.length + ')' : ''}
         </DS.Button>
       </div>
-      <DS.Tabs items={TABS.map((x) => { const n = tabCount(x.value); return { ...x, count: n || null }; })} value={tab} onChange={(x) => set({ inboxTab: x })} style={{ marginBottom: 14 }} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+      <DS.Tabs items={TABS.map((x) => { const n = tabCount(x.value); return { ...x, count: n || null }; })} value={tab} onChange={(x) => set({ inboxTab: x })} style={{ marginBottom: 16 }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <DS.SearchField value={q} placeholder="Search tasks, people, comments" onChange={(e) => set({ inboxQ: e.target.value })} onClear={() => set({ inboxQ: '' })} style={{ maxWidth: 'none' }} />
         </div>
@@ -389,12 +389,12 @@ export function InboxPage({ v }) {
         <div style={{ width: 180 }}><DS.Select value={board} options={boards} size="sm" onChange={(x) => set({ inboxBoard: x })} /></div>
       </div>
       {/* The kinds share the row, each chip stretching evenly (wrapping on narrow screens). */}
-      <div role="group" aria-label="Kinds of update" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
+      <div role="group" aria-label="Kinds of update" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
         {KINDS.map((k) => {
           const on = kinds.includes(k.value);
           return (
             <button key={k.value} type="button" aria-pressed={on} className="tkhb" onClick={() => set({ inboxKinds: on ? kinds.filter((x) => x !== k.value) : kinds.concat([k.value]) })}
-              style={{ flex: '1 1 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 28, padding: '0 10px', borderRadius: 999, border: '1px solid ' + (on ? 'var(--text-primary)' : 'var(--border-default)'), background: on ? 'var(--text-primary)' : 'var(--surface-default)', color: on ? 'var(--surface-default)' : 'var(--text-primary)', cursor: 'pointer', font: 'var(--type-label-sm)' }}>
+              style={{ flex: '1 1 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 28, padding: '0 12px', borderRadius: 999, border: '1px solid ' + (on ? 'var(--text-primary)' : 'var(--border-default)'), background: on ? 'var(--text-primary)' : 'var(--surface-default)', color: on ? 'var(--surface-default)' : 'var(--text-primary)', cursor: 'pointer', font: 'var(--type-label-sm)' }}>
               <DS.Icon name={k.icon} size={13} color="currentColor" />{k.label}
             </button>
           );
@@ -407,7 +407,7 @@ export function InboxPage({ v }) {
           <DS.EmptyState icon="inbox" title={filtered ? 'Nothing matches' : EMPTY[tab][0]} description={filtered ? 'Try fewer filters or another search.' : EMPTY[tab][1]} size="lg" />
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {shown.map((g) => (
             <Card key={g.key} app={app} g={g} tab={tab} reminder={g.t ? remindOf.get(g.t.id) : null} onRemind={remind} onArchive={(x) => archive([x])}
               selected={!!(g.t && ui.openTaskId === g.t.id)} />

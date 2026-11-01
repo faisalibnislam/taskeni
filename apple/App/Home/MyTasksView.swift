@@ -57,9 +57,9 @@ struct MyTasksView: View {
                         Task { await state.refreshHome() }
                     }
                 } else if h == nil {
-                    VStack(spacing: 14) {
+                    VStack(spacing: 16) {
                         ForEach(0..<6, id: \.self) { _ in
-                            HStack(spacing: 10) { TKSkeleton(width: 16, height: 16, radius: 4); TKSkeleton(height: 10); TKSkeleton(width: 48, height: 10) }
+                            HStack(spacing: 12) { TKSkeleton(width: 16, height: 16, radius: 4); TKSkeleton(height: 10); TKSkeleton(width: 48, height: 10) }
                         }
                     }
                     .tkCard()
@@ -69,8 +69,8 @@ struct MyTasksView: View {
                         .frame(maxWidth: .infinity)
                 } else {
                     ForEach(groups, id: \.title) { g in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 6) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
                                 Circle().fill(g.dot).frame(width: 7, height: 7).accessibilityHidden(true)
                                 Text(g.title).font(TK.Font.label).foregroundStyle(TK.ink)
                                 Text("\(g.tasks.count)").font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3)
@@ -106,7 +106,7 @@ struct MyTasksView: View {
     /// The page title, "ASSIGNED TO YOU ACROSS 11 BOARDS", the filters, and the counts.
     private var header: some View {
         let boards = Set(all.map(\.boardId)).count
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 12) {
             if !router.usesSidebar {
                 Text("My tasks").tkPageTitle().foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
             }
@@ -131,13 +131,13 @@ struct MyTasksView: View {
 
     private func filterButton(_ text: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 TKIcon(icon, size: 13).foregroundStyle(TK.ink2)
                 Text(text).lineLimit(1).frame(maxWidth: 160, alignment: .leading).fixedSize(horizontal: true, vertical: false)
                 TKIcon("chevron-down", size: 12).foregroundStyle(TK.ink3)
             }
             .font(TK.Font.secondaryMedium)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 12)
             .tkControlHeight(32)
         }
         .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.lg))
@@ -181,7 +181,7 @@ private struct PickRow: View {
             pick()
             dismiss()
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
                 Text(title).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(2)
                 Spacer(minLength: 8)
@@ -207,7 +207,7 @@ struct MyTaskRow: View {
 
     var body: some View {
         let tags = task.labelTags ?? task.labels.map { LabelTag(id: $0, name: $0, tone: "gray") }
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Button(action: onToggle) {
                 TKCheckbox(on: task.done)
                     .frame(width: 32, height: 32)
@@ -229,7 +229,7 @@ struct MyTaskRow: View {
                         VStack(alignment: .leading, spacing: 8) {
                             title
                             // Wraps onto a second line rather than cutting a label short.
-                            FlowLayout(spacing: 6, lineSpacing: 6) {
+                            FlowLayout(spacing: 8, lineSpacing: 6) {
                                 ForEach(tags.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone).fixedSize() }
                                 trailing.fixedSize()
                             }

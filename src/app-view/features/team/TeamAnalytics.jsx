@@ -12,7 +12,7 @@ export function TeamAnalytics({ v }) {
         <HomeExtras v={v} />
       </div>
       <div style={{ padding: "var(--pad-card-roomy)", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)", marginBottom: "16px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "18px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "20px" }}>
           <span style={{ flex: "1", minWidth: "0" }}>
             <span style={{ display: "block", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)" }}>
               Team overview
@@ -39,8 +39,8 @@ export function TeamAnalytics({ v }) {
       <DeepDive v={v} />
       <TeamSignals v={v} />
       <div data-home-pair="" style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", marginBottom: "16px" }}>
-        <section data-by-person="" style={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: "18px 20px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-          <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", flexWrap: "wrap", marginBottom: "14px" }}>
+        <section data-by-person="" style={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: "20px 20px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", flexWrap: "wrap", marginBottom: "16px" }}>
             <div style={{ flex: "1", minWidth: "160px" }}>
               <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                 By person
@@ -54,8 +54,8 @@ export function TeamAnalytics({ v }) {
         </section>
         {(v.home?.sections || []).map((sec, i0) => (
           <Fragment key={sec != null && typeof sec === 'object' && (sec.id ?? sec.key) != null ? String(sec.id ?? sec.key) + ':' + i0 : i0}>
-            <section style={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: "18px 18px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px", minHeight: "30px" }}>
+            <section style={{ display: "flex", flexDirection: "column", overflow: "hidden", padding: "20px 20px 0", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px", minHeight: "30px" }}>
                 <h2 style={{ font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", margin: "0" }}>
                   {sec.title}
                 </h2>
@@ -74,10 +74,10 @@ export function TeamAnalytics({ v }) {
                   <DS.EmptyState icon={sec.emptyIcon} title={sec.emptyTitle} description={sec.emptyBody} />
                 </div>
               ) : null}
-              <div data-cut-lines="top" style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "490px", overflowY: "auto", margin: "0 -18px", padding: "0 18px 30px" }} className={"tkscroll"}>
+              <div data-cut-lines="top" style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "490px", overflowY: "auto", margin: "0 -20px", padding: "0 20px 32px" }} className={"tkscroll"}>
                 {(sec.boards || []).map((b, i1) => (
                   <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i1 : i1}>
-                    <button data-ctx={b.ctx} type="button" onClick={b.onOpen} style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flex: "0 0 auto", padding: "14px", border: "none", borderRadius: "7px", background: "var(--tk-row)", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkhd"}>
+                    <button data-ctx={b.ctx} type="button" onClick={b.onOpen} style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flex: "0 0 auto", padding: "16px", border: "none", borderRadius: "7px", background: "var(--tk-row)", color: "var(--text-primary)", cursor: "pointer", textAlign: "left" }} className={"tkhd"}>
                       <span style={{ position: "absolute", left: "0", top: "0", bottom: "0", width: b.pct, background: b.fill ? `light-dark(${b.fill}, color-mix(in srgb, ${b.fill} 28%, var(--surface-page)))` : undefined }} />
                       <span style={{ position: "relative", minWidth: "0", display: "flex", flexDirection: "column", gap: "4px" }}>
                         <span style={{ font: "500 14px/1.2 var(--font-core)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -107,7 +107,7 @@ export function TeamAnalytics({ v }) {
                         </span>
                         <span style={{ flex: "1", width: "2px", minHeight: "8px", background: "var(--surface-muted)", borderRadius: "1px" }} />
                       </span>
-                      <span style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column", gap: "4px", padding: "3px 0 10px" }}>
+                      <span style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column", gap: "4px", padding: "3px 0 12px" }}>
                         <span style={{ font: "400 13px/1.4 var(--font-core)", color: "var(--text-secondary)", textWrap: "pretty" }}>
                           <strong style={{ fontWeight: "500", color: "var(--text-primary)" }}>
                             {a.first}

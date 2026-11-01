@@ -106,14 +106,14 @@ struct InboxView: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 header(gs, unreadCount: unreadCount)
                 TKTabs(items: Self.tabs.map { .init(value: $0.value, label: $0.label, count: tabCount($0.value)) }, selection: $tab)
-                    .padding(.bottom, 14)
+                    .padding(.bottom, 16)
                 filters
                 if state.inbox == nil && state.inboxError == nil {
                     skeleton
                 } else if gs.isEmpty {
                     empty
                 } else {
-                    LazyVStack(spacing: 10) {
+                    LazyVStack(spacing: 12) {
                         ForEach(gs.prefix(limit)) { g in
                             InboxCard(state: state, group: g, tab: tab, replying: $replying, remind: { picking = $0 }, archive: { archive([$0]) })
                         }
@@ -169,8 +169,8 @@ struct InboxView: View {
         SwiftUI.Group {
             if router.usesSidebar {
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .lastTextBaseline, spacing: 10) { title; Spacer(minLength: 8); actions(gs, unreadCount: unreadCount) }
-                    VStack(alignment: .leading, spacing: 10) { title; HStack(spacing: 8) { actions(gs, unreadCount: unreadCount) } }
+                    HStack(alignment: .lastTextBaseline, spacing: 12) { title; Spacer(minLength: 8); actions(gs, unreadCount: unreadCount) }
+                    VStack(alignment: .leading, spacing: 12) { title; HStack(spacing: 8) { actions(gs, unreadCount: unreadCount) } }
                 }
             } else {
                 // iPhone: the title, then both actions sharing a row at full size.
@@ -180,7 +180,7 @@ struct InboxView: View {
                 }
             }
         }
-        .padding(.bottom, 14)
+        .padding(.bottom, 16)
     }
 
     private var title: some View {
@@ -201,7 +201,7 @@ struct InboxView: View {
     /// Search with a Filter button (From and Board in a sheet), then one row of chips: Unread and the kinds.
     private var filters: some View {
         let sheetCount = (person != "all" ? 1 : 0) + (board != "all" ? 1 : 0)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 TKSearchField(placeholder: "Search", text: $query)
                 TKButton(sheetCount > 0 ? "Filter · \(sheetCount)" : "Filter", icon: "funnel", variant: .secondary,
@@ -210,7 +210,7 @@ struct InboxView: View {
                     .accessibilityValue(sheetCount > 0 ? "\(sheetCount) on" : "Off")
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     TKChip(label: "Unread", icon: "eye", on: unreadOnly) { unreadOnly.toggle(); limit = 40 }
                     Rectangle().fill(TK.borderSubtle).frame(width: 1, height: 20).padding(.horizontal, 2)
                     ForEach(Self.kindsList, id: \.value) { k in
@@ -230,7 +230,7 @@ struct InboxView: View {
             .scrollClipDisabled()
             .tkEdgeFade()
         }
-        .padding(.bottom, 18)
+        .padding(.bottom, 20)
     }
 
     private var people: [Person] {
@@ -244,11 +244,11 @@ struct InboxView: View {
     }
 
     private var skeleton: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             ForEach(0..<4, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 10) { TKSkeleton(width: 24, height: 24, radius: 6); TKSkeleton(height: 12) }
-                    HStack(alignment: .top, spacing: 10) {
+                    HStack(spacing: 12) { TKSkeleton(width: 24, height: 24, radius: 6); TKSkeleton(height: 12) }
+                    HStack(alignment: .top, spacing: 12) {
                         TKSkeleton(width: 28, height: 28, radius: 14)
                         VStack(alignment: .leading, spacing: 8) { TKSkeleton(height: 11); TKSkeleton(width: 160, height: 10) }
                     }
@@ -326,7 +326,7 @@ struct InboxCard: View {
                     Button { tkWithAnimation(TK.Motion.normal) { more.toggle() } } label: {
                         Text(more ? "Show fewer" : "Show \(rest) earlier \(rest == 1 ? "update" : "updates")")
                             .font(TK.Font.meta).foregroundStyle(TK.ink2)
-                            .padding(.leading, 38)
+                            .padding(.leading, 40)
                             .frame(minHeight: 28)
                     }
                     .buttonStyle(.plain)
@@ -336,7 +336,7 @@ struct InboxCard: View {
             if replying == group.id, let t = group.task { replyBox(t) }
             actions(unread: unread)
         }
-        .padding(.vertical, 14)
+        .padding(.vertical, 16)
         .padding(.horizontal, 16)
         // Read cards: the same white at 75% opacity, so the page shows through a little (text stays solid).
         .overlay(shape.strokeBorder(TK.borderSubtle))
@@ -354,7 +354,7 @@ struct InboxCard: View {
     }
 
     private func head(_ t: NotificationItem.TaskRef, unread: Bool) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
             BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 24)
             VStack(alignment: .leading, spacing: 3) {
                 Text(t.title)
@@ -380,7 +380,7 @@ struct InboxCard: View {
     }
 
     private func reminderPill(_ r: InboxReminder) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             TKIcon("alarm-clock", size: 13)
             Text("Reminder \(r.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))")
             Button { state.setReminder(task: r.taskId, at: nil) } label: { TKIcon("x", size: 12).frame(width: 22, height: 22).tkHitArea(11) }
@@ -411,10 +411,10 @@ struct InboxCard: View {
     private func actions(unread: Bool) -> some View {
         let t = group.task
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { primary(t); Spacer(minLength: 4); secondary(unread: unread) }
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) { primary(t) }
-                HStack(spacing: 6) { Spacer(minLength: 0); secondary(unread: unread) }
+            HStack(spacing: 8) { primary(t); Spacer(minLength: 4); secondary(unread: unread) }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) { primary(t) }
+                HStack(spacing: 8) { Spacer(minLength: 0); secondary(unread: unread) }
             }
         }
     }
@@ -508,7 +508,7 @@ struct InboxUpdate: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
             if let a = n.actor {
                 Avatar(name: a.name, color: a.color, image: a.avatar, size: 28)
             } else {
@@ -517,7 +517,7 @@ struct InboxUpdate: View {
                     .frame(width: 28, height: 28)
                     .background(TK.muted, in: Circle())
             }
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(line)
                         .font((n.read ? TK.Font.secondary : TK.Font.secondaryMedium))
@@ -536,7 +536,7 @@ struct InboxUpdate: View {
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
+                        .padding(.vertical, 4)
                         .background(TK.page, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
                 } else if let c = n.comment {
                     HStack(alignment: .bottom, spacing: 8) {
@@ -545,8 +545,8 @@ struct InboxUpdate: View {
                             .foregroundStyle(TK.ink)
                             .lineLimit(4)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
                             .background(TK.page, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
                         InboxAction(icon: "thumbs-up", label: c.likes > 0 ? "\(c.likes)" : "Like", on: c.liked) {
                             state.likeComment(c.id, liked: !c.liked)
@@ -570,13 +570,13 @@ struct InboxAction: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 TKIcon(icon, size: 13)
                 Text(label).lineLimit(1)
             }
             .font(TK.Font.labelSm)
             .foregroundStyle(TK.ink)
-            .padding(.horizontal, 9)
+            .padding(.horizontal, 8)
             .tkControlHeight(30)
             .background(on ? TK.hero : TK.surface, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(TK.borderSubtle))
@@ -685,7 +685,7 @@ struct PeopleBoardFilterSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 20) {
                 if let unreadOnly {
                     group("Show") {
                         row("Unread only", icon: "eye", on: unreadOnly.wrappedValue) { unreadOnly.wrappedValue.toggle() }
@@ -729,7 +729,7 @@ struct PeopleBoardFilterSheet: View {
         Button {
             pick()
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 if let icon { TKIcon(icon, size: 16).foregroundStyle(TK.ink2).frame(width: 22) }
                 if let avatar { Avatar(name: avatar.name, color: avatar.color, image: avatar.avatar, size: 22) }
                 Text(title).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)

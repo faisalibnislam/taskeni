@@ -246,7 +246,7 @@ struct TKSegmented<Value: Hashable>: View {
                     t.disablesAnimations = true
                     withTransaction(t) { selection = o.value }
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         if i < icons.count { TKIcon(icons[i], size: 13) }
                         Text(o.label)
                             .font(sm ? TK.Font.label : TK.Font.secondaryMedium)
@@ -345,7 +345,7 @@ struct TKSearchField: View {
                     .accessibilityLabel("Clear search")
             }
         }
-        .padding(.leading, 10)
+        .padding(.leading, 12)
         .padding(.trailing, text.isEmpty ? 10 : 4)
         .modifier(TKFieldShell(focused: focused))
         .contentShape(Rectangle())
@@ -369,7 +369,7 @@ struct TKTextArea: View {
                 .foregroundStyle(TK.ink)
                 .focused($focused)
                 .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(.vertical, 12)
                 .modifier(TKFieldShell(focused: focused, height: nil, radius: TK.R.xl))
                 .onChange(of: text) { _, new in
                     if let maxLength, new.count > maxLength { text = String(new.prefix(maxLength)) }
@@ -428,7 +428,7 @@ struct TKComposerField: View {
     private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        HStack(alignment: .bottom, spacing: 12) {
             TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(TK.placeholder), axis: .vertical)
                 .lineLimit(1...6)
                 .font(TK.Font.body)
@@ -461,7 +461,7 @@ extension View {
     func tkComposerBar(wide: Bool = false) -> some View {
         self
             .padding(.horizontal, wide ? 32 : 16)
-            .padding(.vertical, 10)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity)
             .background(TK.surface.ignoresSafeArea())
             .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }

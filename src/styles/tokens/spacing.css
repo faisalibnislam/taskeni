@@ -1,8 +1,8 @@
 /* Taskeni spacing — 2px base. Boards and lists run compact; page headers and
    overview sections use the generous spacing from the references. */
 :root{
-  --space-0:0px;--space-1:2px;--space-2:4px;--space-3:6px;--space-4:8px;--space-5:10px;
-  --space-6:12px;--space-7:14px;--space-8:16px;--space-9:20px;--space-10:24px;
+  --space-0:0px;--space-1:2px;--space-2:4px;--space-3: 8px;--space-4:8px;--space-5: 12px;
+  --space-6:12px;--space-7: 16px;--space-8:16px;--space-9:20px;--space-10:24px;
   --space-11:28px;--space-12:32px;--space-13:40px;--space-14:48px;--space-15:56px;
   --space-16:64px;--space-17:80px;--space-18:96px;
 
@@ -13,11 +13,11 @@
   --pad-page-x:32px;
   --pad-page-y:28px;
   --pad-page-x-mobile:16px;
-  --pad-row:10px;            /* table / list row vertical */
+  --pad-row: 12px;            /* table / list row vertical */
 
   --gap-inline:8px;
   --gap-stack:12px;
   --gap-section:32px;
   --gap-board-column:16px;
-  --gap-board-card:10px;
+  --gap-board-card: 12px;
 }

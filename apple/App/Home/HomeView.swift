@@ -7,7 +7,7 @@ struct SectionLabel: View {
     let count: Int?
     let color: Color
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Circle().fill(color).frame(width: 7, height: 7)
             Text(title)
                 .font(TK.Font.label)
@@ -28,7 +28,7 @@ struct StatCard: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 TKIcon(TKIconLibrary.lucide(icon), size: 16)
                     .font(TK.Font.secondaryMedium)
                     .foregroundStyle(tone.fg)
@@ -46,7 +46,7 @@ struct StatCard: View {
                     .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
+            .padding(16)
             .background(tone.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -68,7 +68,7 @@ struct BoardGlanceCard: View {
                     Text("\(board.overdue) late")
                         .font(TK.Font.caption)
                         .foregroundStyle(Theme.danger)
-                        .padding(.horizontal, 7)
+                        .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(Capsule().fill(Theme.danger.opacity(0.12)))
                 } else if board.private {
@@ -94,7 +94,7 @@ struct BoardGlanceCard: View {
             .frame(height: 5)
             .accessibilityHidden(true)
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
         .accessibilityElement(children: .combine)
@@ -122,7 +122,7 @@ struct SkeletonRow: View {
                 RoundedRectangle(cornerRadius: 4).fill(Theme.muted).frame(width: 140, height: 10)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .redacted(reason: .placeholder)
         .accessibilityHidden(true)
     }
@@ -138,15 +138,15 @@ struct NotificationsCard: View {
                 .foregroundStyle(Tone.of("peach").fg)
                 .frame(width: 40, height: 40)
                 .background(Tone.of("peach").bg, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Know when someone needs you").font(TK.Font.cardTitle).foregroundStyle(TK.ink)
                 Text("Only mentions, assignments and reminders.")
                     .font(TK.Font.bodySm).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     TKButton("Turn on", variant: .primary, size: .sm, action: enable)
                     TKButton("Not now", variant: .subtle, size: .sm, action: dismiss)
                 }
-                .padding(.top, 6)
+                .padding(.top, 8)
             }
             Spacer(minLength: 0)
         }

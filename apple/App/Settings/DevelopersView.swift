@@ -208,7 +208,7 @@ struct DevelopersView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(h["url"].string ?? "").foregroundStyle(Theme.ink).lineLimit(1).truncationMode(.middle)
-                            HStack(spacing: 6) {
+                            HStack(spacing: 8) {
                                 IntegrationTag(text: h["active"].bool == true ? "Active" : "Paused", tone: h["active"].bool == true ? "green" : "gray")
                                 Text("\(h["events"].array.count) events").font(TK.Font.secondary).foregroundStyle(Theme.ink3)
                             }

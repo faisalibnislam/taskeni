@@ -190,7 +190,7 @@ struct LabelChip: View {
         Text(name)
             .font(TK.Font.caption)
             .lineLimit(1)
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 8)
             .frame(height: 18)
             .background(t.bg, in: RoundedRectangle(cornerRadius: TK.R.sm, style: .continuous))
             .foregroundStyle(t.fg)
@@ -222,7 +222,7 @@ struct DueChip: View {
         }
         .font(TK.Font.caption)
         .foregroundStyle(fg)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 8)
         .frame(minHeight: 18)
         .background(bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
         .lineLimit(1)
@@ -296,8 +296,8 @@ struct TaskRow: View {
         HStack(alignment: .top, spacing: 12) {
             CheckCircle(done: task.done, action: onToggle)
                 .padding(.top, 1)
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(task.title)
                         .font(TK.Font.body)
                         .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
@@ -386,7 +386,7 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(TK.Font.headline)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 20)
             .frame(minHeight: 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(configuration.isPressed ? TK.accentPressed : TK.accent, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
@@ -402,7 +402,7 @@ struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(TK.Font.headline)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 20)
             .frame(minHeight: 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(configuration.isPressed ? TK.subtle : TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
@@ -432,7 +432,7 @@ struct ToastView: View {
     let dismiss: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center, spacing: 12) {
             TKIcon(toast.isError ? "circle-alert" : TKIconLibrary.lucide(toast.icon, fallback: "circle-check"), size: 17)
                 .foregroundStyle(toast.isError ? TK.danger : TK.success)
             Text(toast.text)
@@ -449,8 +449,8 @@ struct ToastView: View {
             .buttonStyle(TKRowPressStyle(radius: TK.R.md))
             .accessibilityLabel("Dismiss")
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 6)
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
         .padding(.vertical, 8)
         .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
         .tkShadow(.popover, fill: TK.surface, radius: TK.R.xl)

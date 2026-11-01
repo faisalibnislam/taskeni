@@ -8,7 +8,7 @@ import { DS } from '@/ds';
 export function Section({ title, description, actions, children, id, icon, tone }) {
   const danger = tone === 'danger';
   return (
-    <section id={id} style={{ padding: '22px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid ' + (danger ? 'var(--border-danger, var(--text-danger))' : 'var(--border-subtle)'), boxShadow: 'var(--shadow-xs)', scrollMarginTop: '84px' }}>
+    <section id={id} style={{ padding: '24px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid ' + (danger ? 'var(--border-danger, var(--text-danger))' : 'var(--border-subtle)'), boxShadow: 'var(--shadow-xs)', scrollMarginTop: '84px' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
           {icon || null}
@@ -44,7 +44,7 @@ export function Row({ title, meta, children, first, ctx }) {
 export function Note({ children, tone }) {
   const warn = tone === 'warning';
   return (
-    <div role={warn ? 'status' : undefined} style={{ padding: '12px 14px', borderRadius: 'var(--radius-lg)', background: warn ? 'var(--surface-warning-subtle)' : 'var(--surface-subtle)', border: '1px solid ' + (warn ? 'var(--border-warning, var(--border-subtle))' : 'var(--border-subtle)'), font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
+    <div role={warn ? 'status' : undefined} style={{ padding: '12px 16px', borderRadius: 'var(--radius-lg)', background: warn ? 'var(--surface-warning-subtle)' : 'var(--surface-subtle)', border: '1px solid ' + (warn ? 'var(--border-warning, var(--border-subtle))' : 'var(--border-subtle)'), font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>
       {children}
     </div>
   );
@@ -54,9 +54,9 @@ export function Note({ children, tone }) {
 export function SecretBox({ label, value, onCopied }) {
   return (
     <div>
-      {label ? <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: '6px' }}>{label}</div> : null}
+      {label ? <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: '8px' }}>{label}</div> : null}
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <code style={{ flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken, var(--surface-muted))', border: '1px solid var(--border-subtle)', font: 'var(--type-mono, 13px ui-monospace, Menlo, monospace)', overflowWrap: 'anywhere', userSelect: 'all' }}>{value}</code>
+        <code style={{ flex: 1, minWidth: 0, padding: '8px 12px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken, var(--surface-muted))', border: '1px solid var(--border-subtle)', font: 'var(--type-mono, 13px ui-monospace, Menlo, monospace)', overflowWrap: 'anywhere', userSelect: 'all' }}>{value}</code>
         <DS.Button variant="secondary" size="sm" iconLeft="copy" onClick={() => { navigator.clipboard?.writeText(value); if (onCopied) onCopied(); }}>Copy</DS.Button>
       </div>
     </div>
@@ -64,7 +64,7 @@ export function SecretBox({ label, value, onCopied }) {
 }
 
 export function Eyebrow({ children }) {
-  return <div style={{ font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)', margin: '4px 0 6px' }}>{children}</div>;
+  return <div style={{ font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)', margin: '4px 0 8px' }}>{children}</div>;
 }
 
 /** The message a Convex function threw with ConvexError("…"), or a generic fallback. */

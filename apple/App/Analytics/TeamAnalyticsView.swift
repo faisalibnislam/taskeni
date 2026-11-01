@@ -70,12 +70,12 @@ struct TeamAnalyticsView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 20)
             } else if !store.loaded {
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     TKSpinner().foregroundStyle(TK.ink3)
                     Text("Working out the numbers…").font(TK.Font.body).foregroundStyle(Theme.ink2)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.vertical, 30)
+                .padding(.vertical, 32)
             } else {
                 let a = store.snapshot(scope: scope, today: AppState.shared.today)
                 let show: (String, [AData.Task]) -> Void = { title, tasks in taskSet = AnalyticsTaskSet(title: title, tasks: tasks) }
@@ -95,7 +95,7 @@ struct TeamAnalyticsView: View {
             WebSectionTitle(text: "Team analytics", color: Theme.ink2)
             Text("for").font(TK.Font.secondary).foregroundStyle(Theme.ink3)
             Button { pickingScope = true } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     TKIcon("layout-grid", size: 14)
                     Text(scopeLabel).lineLimit(1)
                     TKIcon("chevron-down", size: 13).foregroundStyle(TK.ink3)

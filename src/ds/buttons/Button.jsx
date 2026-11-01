@@ -3,9 +3,9 @@ import { Icon } from '../icon/Icon.jsx';
 import { Spinner } from '../feedback/Spinner.jsx';
 
 const buttonSizes = {
-  sm: { height: 'var(--control-height-sm)', padding: '0 10px', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', radius: 'var(--radius-md)', icon: 14, gap: 5 },
-  md: { height: 'var(--control-height-lg)', padding: '0 14px', font: 'var(--weight-medium) var(--text-md)/1 var(--font-core)', radius: 'var(--radius-lg)', icon: 16, gap: 6 },
-  lg: { height: 'var(--control-height-xl)', padding: '0 18px', font: 'var(--weight-medium) var(--text-base)/1 var(--font-core)', radius: 'var(--radius-xl)', icon: 18, gap: 8 },
+  sm: { height: 'var(--control-height-sm)', padding: '0 12px', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', radius: 'var(--radius-md)', icon: 14, gap: 4 },
+  md: { height: 'var(--control-height-lg)', padding: '0 16px', font: 'var(--weight-medium) var(--text-md)/1 var(--font-core)', radius: 'var(--radius-lg)', icon: 16, gap: 8 },
+  lg: { height: 'var(--control-height-xl)', padding: '0 20px', font: 'var(--weight-medium) var(--text-base)/1 var(--font-core)', radius: 'var(--radius-xl)', icon: 18, gap: 8 },
 };
 
 const buttonVariants = {

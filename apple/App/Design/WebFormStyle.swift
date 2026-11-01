@@ -232,7 +232,7 @@ private struct WebPickerOptions<Value: Hashable, Content: View, Label: View>: Vi
                 .font(TK.Font.headline)
                 .foregroundStyle(TK.ink)
                 .padding(.horizontal, 20)
-                .padding(.bottom, 6)
+                .padding(.bottom, 8)
             ScrollView {
                 VStack(spacing: 0) {
                     Group(subviews: content()) { options in
@@ -244,7 +244,7 @@ private struct WebPickerOptions<Value: Hashable, Content: View, Label: View>: Vi
                                 if let value { selection.wrappedValue = value }
                                 dismiss()
                             } label: {
-                                HStack(spacing: 10) {
+                                HStack(spacing: 12) {
                                     o.font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
                                     Spacer(minLength: 8)
                                     if on { TKIcon("check", size: 16).foregroundStyle(TK.ink) }

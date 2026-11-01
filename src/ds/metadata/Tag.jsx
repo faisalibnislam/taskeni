@@ -11,7 +11,7 @@ export function Tag({ children, tone = 'gray', size = 'md', dot = false, icon, o
     : { h: 22, pad: '0 8px', font: 'var(--weight-medium) var(--text-xs)/1 var(--font-core)', radius: 'var(--radius-md)' };
   return (
     <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5, height: dims.h, padding: dims.pad,
+      display: 'inline-flex', alignItems: 'center', gap: 4, height: dims.h, padding: dims.pad,
       borderRadius: dims.radius, background: bg, color: fg, font: dims.font, whiteSpace: 'nowrap', ...style,
     }}>
       {dot ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: dotColor }} /> : null}

@@ -8,7 +8,7 @@ struct BoardLookPicker: View {
 
     var body: some View {
         Section("Colour") {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 12)], spacing: 12) {
                 ForEach(BoardStyle.palette, id: \.key) { c in
                     Button { color = c.key } label: {
                         Circle()
@@ -26,7 +26,7 @@ struct BoardLookPicker: View {
                     .accessibilityAddTraits(color == c.key ? .isSelected : [])
                 }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
         }
         Section("Icon") {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
@@ -43,7 +43,7 @@ struct BoardLookPicker: View {
                     .accessibilityAddTraits(icon == name ? .isSelected : [])
                 }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
         }
     }
 }

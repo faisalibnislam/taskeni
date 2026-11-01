@@ -18,7 +18,7 @@ export function TaskListRow({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        display: 'flex', alignItems: 'center', gap: 10,
+        display: 'flex', alignItems: 'center', gap: 12,
         padding: '0 12px 0 ' + (12 + indent * 22) + 'px', height: 44,
         background: selected ? 'var(--surface-accent-subtle)' : hover ? 'var(--surface-hover)' : 'transparent',
         borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer',

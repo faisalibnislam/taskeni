@@ -177,7 +177,7 @@ struct TaskDetailView: View {
     }
 
     private var loading: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             TKSkeleton(width: 160, height: 11)
             TKSkeleton(width: 280, height: 22)
             TKSkeleton(width: 200, height: 22)
@@ -199,10 +199,10 @@ struct TaskDetailView: View {
 
     private func content(_ d: TaskDetail) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 0) {
                     breadcrumb(d)
-                    titleField(d).padding(.top, 6)
+                    titleField(d).padding(.top, 8)
                     if let by = d.createdBy, let at = d.createdAt {
                         HStack(spacing: 8) {
                             if let p = d.people.first(where: { $0.name == by }) {
@@ -212,7 +212,7 @@ struct TaskDetailView: View {
                         }
                         .font(TK.Font.meta)
                         .foregroundStyle(TK.ink3)
-                        .padding(.top, 10)
+                        .padding(.top, 12)
                     }
                 }
                 properties(d)
@@ -282,7 +282,7 @@ struct TaskDetailView: View {
     private func flashed(_ id: String) -> some View {
         RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous)
             .fill(TK.flash)
-            .padding(-6)
+            .padding(-8)
             .opacity(flashId == id && flashOn ? 1 : 0)
             .allowsHitTesting(false)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("taskPage")).midY } action: { y in
@@ -294,9 +294,9 @@ struct TaskDetailView: View {
 
     /// "Board › List": both open the board (the web's breadcrumb links); moving lives in the List row.
     private func breadcrumb(_ d: TaskDetail) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Button { router.openBoard(d.boardId) } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     if let b = state.home?.boards.first(where: { $0.id == d.boardId }) {
                         BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 16)
                     }
@@ -393,7 +393,7 @@ struct TaskDetailView: View {
                 // Three equal, outlined buttons of one height, so the row lines up.
                 HStack(spacing: 8) {
                     Button { toggleTimer(d, running: started != nil) } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             if timerBusy { TKSpinner(size: 14) } else { TKIcon("clock", size: 14) }
                             if let started {
                                 TimelineView(.periodic(from: started, by: 1)) { ctx in
@@ -409,7 +409,7 @@ struct TaskDetailView: View {
                     .disabled(timerBusy)
                     .accessibilityLabel(started == nil ? "Start timer" : "Stop timer and log the time")
                     Button { durationText = ""; duration = .log } label: {
-                        HStack(spacing: 6) { TKIcon("plus", size: 14); Text("Log") }.modifier(TimeButtonLabel())
+                        HStack(spacing: 8) { TKIcon("plus", size: 14); Text("Log") }.modifier(TimeButtonLabel())
                     }
                     .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.md))
                     .accessibilityLabel("Log time")
@@ -417,7 +417,7 @@ struct TaskDetailView: View {
                         durationText = estimate.map(TimerStore.format) ?? ""
                         duration = .estimate
                     } label: {
-                        HStack(spacing: 6) { TKIcon("flag", size: 14); Text(estimate.map { "Est. " + TimerStore.format($0) } ?? "Estimate") }.modifier(TimeButtonLabel())
+                        HStack(spacing: 8) { TKIcon("flag", size: 14); Text(estimate.map { "Est. " + TimerStore.format($0) } ?? "Estimate") }.modifier(TimeButtonLabel())
                     }
                     .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.md))
                 }
@@ -425,7 +425,7 @@ struct TaskDetailView: View {
             if !entries.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(entries.prefix(6)) { e in
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             Text(TimerStore.format(e.minutes)).font(TK.Font.secondaryMedium).monospacedDigit().foregroundStyle(TK.ink)
                                 .frame(minWidth: 52, alignment: .leading)
                             Text("\(e.userName) · \(e.at.formatted(.relative(presentation: .named)))")
@@ -512,7 +512,7 @@ struct TaskDetailView: View {
         VStack(spacing: 2) {
             propertyRow("Assignees", icon: "users", action: { sheet = .people }) {
                 if d.people.isEmpty { placeholder("Assign") } else {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         AvatarStack(names: d.people.map(\.name), people: d.people, size: 22)
                         Text(d.people.count == 1 ? d.people[0].name : "\(d.people.count) people").lineLimit(1)
                     }
@@ -522,7 +522,7 @@ struct TaskDetailView: View {
             .id("tf-assignees")
             propertyRow("Priority", icon: "flag", action: { sheet = .priority }) {
                 if d.priority == "none" { placeholder("No priority") } else {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         Circle().fill(TK.priority(d.priority).dot).frame(width: 7, height: 7)
                         Text(Theme.priorities.first { $0.value == d.priority }?.label ?? d.priority)
                     }
@@ -555,7 +555,7 @@ struct TaskDetailView: View {
     @ViewBuilder
     private func propertyRow<V: View>(_ label: String, icon: String, action: (() -> Void)? = nil, @ViewBuilder value: () -> V) -> some View {
         let row = HStack(alignment: .center, spacing: 12) {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 TKIcon(icon, size: 14)
                 Text(label)
             }
@@ -603,7 +603,7 @@ struct TaskDetailView: View {
                     e.priority = .set(p.value)
                     apply(e)
                 } label: {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         Circle().fill(TK.priority(p.value).dot).frame(width: 8, height: 8).frame(width: 20)
                         Text(p.label).font(TK.Font.body).foregroundStyle(TK.ink)
                         Spacer()
@@ -657,7 +657,7 @@ struct TaskDetailView: View {
     // MARK: sections
 
     private func descriptionCard(_ d: TaskDetail) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 sectionTitle("Description")
                 Spacer()
@@ -703,7 +703,7 @@ struct TaskDetailView: View {
                         if heldItem == item.id { heldItem = nil; return }
                         toggle(item, in: c, d)
                     } label: {
-                        HStack(alignment: .top, spacing: 10) {
+                        HStack(alignment: .top, spacing: 12) {
                             TKCheckbox(on: item.done).padding(.top, 1)
                             Text(item.text)
                                 .font(TK.Font.bodySm)
@@ -712,7 +712,7 @@ struct TaskDetailView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .padding(.horizontal, 8)
-                        .padding(.vertical, 9)
+                        .padding(.vertical, 8)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
@@ -737,7 +737,7 @@ struct TaskDetailView: View {
     @ViewBuilder
     private func addItemRow(checklist id: String, _ d: TaskDetail) -> some View {
         if addingItemTo == id {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 TKCheckbox(on: false)
                 TextField("", text: $newItem, prompt: Text("New item").foregroundStyle(TK.placeholder))
                     .font(TK.Font.bodySm)
@@ -753,15 +753,15 @@ struct TaskDetailView: View {
                     itemFocused = false
                 } label: {
                     Text("Done").font(TK.Font.bodyMedium).foregroundStyle(TK.ink)
-                        .padding(.horizontal, 10)
+                        .padding(.horizontal, 12)
                         .frame(minHeight: 32)
                         .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
                         .tkHitArea(6)
                 }
                 .buttonStyle(TKPressStyle())
             }
-            .padding(.leading, 10)
-            .padding(.trailing, 6)
+            .padding(.leading, 12)
+            .padding(.trailing, 8)
             .frame(minHeight: 44)
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.focus))
@@ -777,7 +777,7 @@ struct TaskDetailView: View {
 
     /// A task without checklists: start one.
     private func newChecklist(_ d: TaskDetail) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             sectionTitle("Checklist")
             addItemRow(checklist: "", d)
         }
@@ -786,14 +786,14 @@ struct TaskDetailView: View {
 
     private func refs(_ title: String, icon: String, _ items: [TaskDetail.Ref]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 TKIcon(icon, size: 14).foregroundStyle(TK.ink3)
                 sectionTitle(title, count: items.count > 1 ? items.count : nil)
             }
             VStack(spacing: 0) {
                 ForEach(items) { r in
                     NavigationLink(value: Route.task(r.key)) {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             TKCheckbox(on: r.done == true)
                             Text(r.title).font(TK.Font.bodySm).foregroundStyle(r.done == true ? TK.ink3 : TK.ink)
                                 .strikethrough(r.done == true, color: TK.ink3).lineLimit(2)
@@ -819,12 +819,12 @@ struct TaskDetailView: View {
     private func files(_ d: TaskDetail) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             sectionTitle("Files", count: d.files.count)
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 ForEach(d.files) { f in
                     Button {
                         if let s = f.url, let url = URL(string: s) { open(url, name: f.name, id: f.id) }
                     } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             TKIcon(icon(for: f.mime), size: 16)
                                 .foregroundStyle(TK.ink2)
                                 .frame(width: 34, height: 34)
@@ -859,10 +859,10 @@ struct TaskDetailView: View {
                 Text("No comments yet. Mention someone with @their name.").font(TK.Font.bodySm).foregroundStyle(TK.ink3)
             }
             ForEach(d.comments) { c in
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: 12) {
                     Avatar(name: c.author.name, color: c.author.color, image: c.author.avatar, size: 28)
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             Text(c.mine ? "You" : c.author.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink)
                             Text(c.date, format: .relative(presentation: .named)).font(TK.Font.meta).foregroundStyle(TK.ink3)
                             if c.edited { Text("· edited").font(TK.Font.meta).foregroundStyle(TK.ink3) }
@@ -879,7 +879,7 @@ struct TaskDetailView: View {
     }
 
     private func activity(_ d: TaskDetail) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Button {
                 Haptics.select()
                 tkWithAnimation(TK.Motion.normal) { showHistory.toggle() }
@@ -1170,7 +1170,7 @@ private struct ChecklistItemSheet: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             TextField("", text: $text, prompt: Text("Item").foregroundStyle(TK.placeholder), axis: .vertical)
                 .lineLimit(1...4)
                 .font(TK.Font.body)
@@ -1179,11 +1179,11 @@ private struct ChecklistItemSheet: View {
                 .submitLabel(.done)
                 .onSubmit(save)
                 .padding(.horizontal, 12)
-                .padding(.vertical, 11)
+                .padding(.vertical, 12)
                 .frame(minHeight: 44)
                 .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 TKButton("Delete", icon: "trash", variant: .destructiveSubtle) { delete() }
                 Spacer()
                 TKButton("Save", variant: .primary) { save() }

@@ -16,12 +16,12 @@ export default function TaskOpen({ v }) {
           : { position: "relative", width: "min(860px, 100%)", height: "min(88vh, 920px)", boxShadow: "var(--shadow-dialog)", borderRadius: "8px" }}>
           <DS.Drawer open={v.task?.open} subtitle={v.task?.crumb} width={v.task?.width} actions={v.task?.headerActions} onClose={v.task?.onClose} inline={true}>
             {v.task?.missing ? (
-              <div style={{ padding: "30px 0" }}>
+              <div style={{ padding: "32px 0" }}>
                 <DS.EmptyState icon="triangle-alert" title="This task was deleted" description="It is no longer on this board. Anything you had open here is gone." size="lg" action={v.task?.missingAction} />
               </div>
             ) : null}
             {v.task?.exists ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
                 <div>
                   {v.task?.editingTitle ? (
                     <>
@@ -41,7 +41,7 @@ export default function TaskOpen({ v }) {
                       {v.task?.title}
                     </button>
                   ) : null}
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginTop: "10px", font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginTop: "12px", font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
                     <DS.Avatar name={v.task?.creatorName} src={v.task?.creatorSrc} color={v.task?.creatorColor} size="xs" />
                     <span>
                       {v.task?.byline}
@@ -49,7 +49,7 @@ export default function TaskOpen({ v }) {
                   </div>
                 </div>
                 {v.task?.isOccurrence ? (
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", padding: "12px 14px", borderRadius: "var(--radius-lg)", background: "var(--surface-info-subtle)", border: "1px solid var(--border-subtle)" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", padding: "12px 16px", borderRadius: "var(--radius-lg)", background: "var(--surface-info-subtle)", border: "1px solid var(--border-subtle)" }}>
                     <DS.Icon name="repeat" size={15} color="var(--text-info)" />
                     <span style={{ flex: "1", minWidth: "200px", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
                       {v.task?.seriesNote}
@@ -65,7 +65,7 @@ export default function TaskOpen({ v }) {
                       <div data-cut-lines="" style={{ display: "flex", flexDirection: "column", gap: "1px", maxHeight: "232px", overflowY: "auto", margin: "-4px" }} className={"tkscroll"}>
                         {(v.task?.assigneeRows || []).map((p, i0) => (
                           <Fragment key={p != null && typeof p === 'object' && (p.id ?? p.key) != null ? String(p.id ?? p.key) + ':' + i0 : i0}>
-                            <button type="button" onClick={p.onToggle} style={{ display: "flex", alignItems: "center", gap: "9px", width: "100%", padding: "6px 8px", border: "none", borderRadius: "var(--radius-md)", background: p.bg, textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhl"}>
+                            <button type="button" onClick={p.onToggle} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "8px 8px", border: "none", borderRadius: "var(--radius-md)", background: p.bg, textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhl"}>
                               <DS.Avatar name={p.name} src={p.src} color={p.color} size="sm" />
                               <span style={{ flex: "1", minWidth: "0" }}>
                                 <span style={{ display: "block", font: "var(--type-body-sm)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -92,7 +92,7 @@ export default function TaskOpen({ v }) {
                       {(v.task?.labelRows || []).length ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: "1px", maxHeight: "232px", overflowY: "auto", margin: "-4px" }} className={"tkscroll"}>
                           {(v.task?.labelRows || []).map((l) => (
-                            <button key={l.id} type="button" role="menuitemcheckbox" aria-checked={l.selected} onClick={l.onToggle} style={{ display: "flex", alignItems: "center", gap: "9px", width: "100%", padding: "7px 8px", border: "none", borderRadius: "var(--radius-md)", background: l.bg, textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhl"}>
+                            <button key={l.id} type="button" role="menuitemcheckbox" aria-checked={l.selected} onClick={l.onToggle} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "8px 8px", border: "none", borderRadius: "var(--radius-md)", background: l.bg, textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhl"}>
                               <span style={{ flex: "1", minWidth: "0" }}>
                                 <DS.Tag tone={l.tone} size="sm" dot={true}>{l.name}</DS.Tag>
                               </span>
@@ -116,7 +116,7 @@ export default function TaskOpen({ v }) {
                     </DS.Popover>
                   </DS.PropertyRow>
                   <DS.PropertyRow icon="repeat" label="Repeats">
-                    <button type="button" onClick={v.task?.onOpenSeries} style={{ display: "inline-flex", alignItems: "center", gap: "7px", border: "none", background: "none", padding: "0", cursor: "pointer", color: "var(--text-primary)", font: "var(--type-body-sm)" }}>
+                    <button type="button" onClick={v.task?.onOpenSeries} style={{ display: "inline-flex", alignItems: "center", gap: "8px", border: "none", background: "none", padding: "0", cursor: "pointer", color: "var(--text-primary)", font: "var(--type-body-sm)" }}>
                       <DS.RecurrenceIndicator cadence={v.task?.cadence} showLabel={true} tone={v.task?.cadenceTone} />
                     </button>
                   </DS.PropertyRow>
@@ -149,7 +149,7 @@ export default function TaskOpen({ v }) {
                     </Fragment>
                   ))}
                 </div>
-                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
                   <DS.Button variant={v.task?.completeVariant} iconLeft="circle-check" onClick={v.task?.onToggleDone}>
                     {v.task?.completeLabel}
                   </DS.Button>
@@ -163,16 +163,16 @@ export default function TaskOpen({ v }) {
                 </div>
                 <DS.Tabs value={v.task?.tab} items={v.task?.tabs} onChange={v.task?.onTab} />
                 {v.task?.tabOverview ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "32px" }}>
                     <TaskExtras v={v} />
                     <div>
-                      <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "10px" }}>
+                      <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "12px" }}>
                         Description
                       </div>
                       <DS.EditableDescription value={v.task?.description} placeholder="Add a description. What does done look like? Markdown works." onSave={v.task?.onDescription} render={(text) => <TaskMarkdown v={v} text={text} editable />} />
                     </div>
                     <div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
                         <span style={{ font: "var(--type-label)", color: "var(--text-secondary)" }}>
                           Subtasks
                         </span>
@@ -183,7 +183,7 @@ export default function TaskOpen({ v }) {
                       <div style={{ display: "flex", flexDirection: "column", borderRadius: "var(--radius-lg)", border: "1px solid var(--border-subtle)", overflow: "hidden" }}>
                         {(v.task?.subtasks || []).map((st, i0) => (
                           <Fragment key={st != null && typeof st === 'object' && (st.id ?? st.key) != null ? String(st.id ?? st.key) + ':' + i0 : i0}>
-                            <div data-ctx={st.ctx} style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "40px", padding: "0 12px", borderBottom: "1px solid var(--border-subtle)" }} className={"tkho"}>
+                            <div data-ctx={st.ctx} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "40px", padding: "0 12px", borderBottom: "1px solid var(--border-subtle)" }} className={"tkho"}>
                               <input type="checkbox" checked={st.done} onChange={st.onToggle} aria-label="Mark subtask complete" style={{ width: "16px", height: "16px", accentColor: "var(--text-primary)", cursor: "pointer", flex: "0 0 auto" }} />
                               <button type="button" onClick={st.onOpen} style={{ flex: "1", minWidth: "0", border: "none", background: "none", padding: "0", cursor: "pointer", font: "var(--type-body-sm)", color: "var(--text-primary)", textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textDecoration: st.deco, color: st.color }}>
                                 {st.title}
@@ -194,7 +194,7 @@ export default function TaskOpen({ v }) {
                             </div>
                           </Fragment>
                         ))}
-                        <form onSubmit={v.task?.onAddSub} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 8px 6px 12px", margin: "0" }}>
+                        <form onSubmit={v.task?.onAddSub} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 8px 8px 12px", margin: "0" }}>
                           <DS.Icon name="plus" size={15} color="var(--text-tertiary)" />
                           <input value={v.task?.subDraft} onChange={v.task?.onSubDraft} placeholder="Add a subtask" aria-label="New subtask title" style={{ flex: "1", minWidth: "0", height: "30px", border: "none", outline: "none", background: "transparent", font: "var(--type-body-sm)", color: "var(--text-primary)" }} />
                           {v.task?.hasSubDraft ? (
@@ -211,7 +211,7 @@ export default function TaskOpen({ v }) {
                       ) : null}
                     </div>
                     <div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
                         <span style={{ font: "var(--type-label)", color: "var(--text-secondary)" }}>
                           Dependencies
                         </span>
@@ -219,13 +219,13 @@ export default function TaskOpen({ v }) {
                         <DS.DropdownMenu onSelect={v.menuSelect} align="right" width="300px" items={v.task?.blockerMenu} trigger={v.task?.blockerTrigger} />
                       </div>
                       {v.task?.noDeps ? (
-                        <div style={{ padding: "12px 14px", borderRadius: "var(--radius-lg)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
+                        <div style={{ padding: "12px 16px", borderRadius: "var(--radius-lg)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
                           Nothing blocks this task.
                         </div>
                       ) : null}
                       {(v.task?.deps || []).map((dp, i0) => (
                         <Fragment key={dp != null && typeof dp === 'object' && (dp.id ?? dp.key) != null ? String(dp.id ?? dp.key) + ':' + i0 : i0}>
-                          <div data-ctx={dp.ctx} style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "40px", padding: "0 4px 0 12px", borderRadius: "var(--radius-lg)", border: "1px solid var(--border-subtle)", marginBottom: "6px" }}>
+                          <div data-ctx={dp.ctx} style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "40px", padding: "0 4px 0 12px", borderRadius: "var(--radius-lg)", border: "1px solid var(--border-subtle)", marginBottom: "8px" }}>
                             <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", flex: "0 0 auto" }}>
                               {dp.rel}
                             </span>
@@ -243,7 +243,7 @@ export default function TaskOpen({ v }) {
                       ))}
                     </div>
                     <div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px", flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px", flexWrap: "wrap" }}>
                         <span style={{ font: "var(--type-label)", color: "var(--text-secondary)" }}>
                           Time
                         </span>
@@ -266,7 +266,7 @@ export default function TaskOpen({ v }) {
                       ) : null}
                       {(v.task?.timeLogs || []).map((lg, i0) => (
                         <Fragment key={lg != null && typeof lg === 'object' && (lg.id ?? lg.key) != null ? String(lg.id ?? lg.key) + ':' + i0 : i0}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "34px", font: "var(--type-body-sm)", color: "var(--text-secondary)" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "34px", font: "var(--type-body-sm)", color: "var(--text-secondary)" }}>
                             <span style={{ color: "var(--text-primary)", fontWeight: "var(--weight-medium)", minWidth: "64px" }}>
                               {lg.amount}
                             </span>
@@ -281,7 +281,7 @@ export default function TaskOpen({ v }) {
                       ))}
                     </div>
                     <div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
                         <span style={{ font: "var(--type-label)", color: "var(--text-secondary)" }}>
                           Checklists
                         </span>
@@ -291,15 +291,15 @@ export default function TaskOpen({ v }) {
                         </DS.Button>
                       </div>
                       {v.task?.noChecklists ? (
-                        <div style={{ padding: "14px 16px", borderRadius: "var(--radius-lg)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
+                        <div style={{ padding: "16px 16px", borderRadius: "var(--radius-lg)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
                           No checklists yet. Add one to break this task into steps.
                         </div>
                       ) : null}
                       <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
                         {(v.task?.checklists || []).map((cl, i0) => (
                           <Fragment key={cl != null && typeof cl === 'object' && (cl.id ?? cl.key) != null ? String(cl.id ?? cl.key) + ':' + i0 : i0}>
-                            <div style={{ padding: "14px", borderRadius: "var(--radius-2xl)", background: "var(--surface-subtle)", border: "1px solid var(--border-subtle)" }}>
-                              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+                            <div style={{ padding: "16px", borderRadius: "var(--radius-2xl)", background: "var(--surface-subtle)", border: "1px solid var(--border-subtle)" }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
                                 {cl.editingTitle ? (
                                   <>
                                   <div style={{ flex: "1" }}>
@@ -357,7 +357,7 @@ export default function TaskOpen({ v }) {
                                   </Fragment>
                                 ))}
                               </div>
-                              <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
+                              <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
                                 <div style={{ flex: "1" }}>
                                   <DS.Input value={cl.newItem} size="sm" placeholder="Add an item" onChange={cl.onNewItem} />
                                 </div>
@@ -371,7 +371,7 @@ export default function TaskOpen({ v }) {
                       </div>
                     </div>
                     <div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
                         <span style={{ font: "var(--type-label)", color: "var(--text-secondary)" }}>
                           Attachments
                         </span>
@@ -383,7 +383,7 @@ export default function TaskOpen({ v }) {
                           Choose files
                         </DS.Button>
                       </div>
-                      <div onDragOver={v.task?.onDragOverFiles} onDrop={v.task?.onDropFiles} style={{ padding: "14px", borderRadius: "var(--radius-lg)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)", textAlign: "center", marginBottom: "10px" }}>
+                      <div onDragOver={v.task?.onDragOverFiles} onDrop={v.task?.onDropFiles} style={{ padding: "16px", borderRadius: "var(--radius-lg)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)", textAlign: "center", marginBottom: "12px" }}>
                         {v.task?.dropHint}
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -391,7 +391,7 @@ export default function TaskOpen({ v }) {
                           <Fragment key={a != null && typeof a === 'object' && (a.id ?? a.key) != null ? String(a.id ?? a.key) + ':' + i0 : i0}>
                             <div data-ctx={a.ctx}>
                               <DS.AttachmentTile name={a.name} meta={a.meta} kind={a.kind} uploading={a.uploading} onOpen={a.onOpen} onRemove={a.onRemove} />
-                              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", margin: "6px 0 2px", paddingLeft: "2px" }}>
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", margin: "8px 0 2px", paddingLeft: "2px" }}>
                                 {a.canCover ? (
                                   <DS.Button variant="subtle" size="sm" iconLeft="eye" onClick={a.onCover}>
                                     {a.coverLabel}
@@ -423,11 +423,11 @@ export default function TaskOpen({ v }) {
                         ))}
                       </div>
                     </div>
-                    <div style={{ paddingTop: "22px", borderTop: "1px solid var(--border-subtle)" }}>
-                      <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "14px" }}>
+                    <div style={{ paddingTop: "24px", borderTop: "1px solid var(--border-subtle)" }}>
+                      <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "16px" }}>
                         Comments
                       </div>
-                      <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                         {(v.task?.comments || []).map((cm, i0) => (
                           <Fragment key={cm != null && typeof cm === 'object' && (cm.id ?? cm.key) != null ? String(cm.id ?? cm.key) + ':' + i0 : i0}>
                             <div data-ctx={cm.ctx} id={'c-' + cm.id}>
@@ -447,10 +447,10 @@ export default function TaskOpen({ v }) {
                               {cm.showBody ? (
                                 <>
                                 <DS.Comment author={cm.author} time={cm.time} body={cm.body} bodyNode={<><PinTag v={v} commentId={cm.id} /><TaskMarkdown v={v} text={cm.body} compact /></>} mentions={cm.mentions} edited={cm.edited} />
-                                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", padding: "6px 0 0 34px" }}>
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", padding: "8px 0 0 36px" }}>
                                   {(cm.reactions || []).map((rx, i1) => (
                                     <Fragment key={rx != null && typeof rx === 'object' && (rx.id ?? rx.key) != null ? String(rx.id ?? rx.key) + ':' + i1 : i1}>
-                                      <button type="button" onClick={rx.onToggle} title={rx.tip} aria-pressed={rx.on} style={{ display: "inline-flex", alignItems: "center", gap: "5px", height: "26px", padding: "0 9px", borderRadius: "8px", border: `1px solid ${rx.border ?? ''}`, background: rx.bg, cursor: "pointer", font: "var(--weight-medium) 12px/1 var(--font-core)", color: "var(--text-primary)" }} className={"tkhq"}>
+                                      <button type="button" onClick={rx.onToggle} title={rx.tip} aria-pressed={rx.on} style={{ display: "inline-flex", alignItems: "center", gap: "4px", height: "26px", padding: "0 8px", borderRadius: "8px", border: `1px solid ${rx.border ?? ''}`, background: rx.bg, cursor: "pointer", font: "var(--weight-medium) 12px/1 var(--font-core)", color: "var(--text-primary)" }} className={"tkhq"}>
                                         <DS.Icon name={rx.icon} size={13} color="var(--text-secondary)" />
                                         <span>
                                           {rx.label}
@@ -460,7 +460,7 @@ export default function TaskOpen({ v }) {
                                   ))}
                                 </div>
                                 {cm.mine ? (
-                                  <div style={{ display: "flex", gap: "6px", padding: "2px 0 0 34px" }}>
+                                  <div style={{ display: "flex", gap: "8px", padding: "2px 0 0 36px" }}>
                                     <DS.Button variant="subtle" size="sm" onClick={cm.onEdit}>
                                       Edit
                                     </DS.Button>
@@ -480,10 +480,10 @@ export default function TaskOpen({ v }) {
                   </div>
                 ) : null}
                 {v.task?.tabActivity ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                     {(v.task?.activity || []).map((a, i0) => (
                       <Fragment key={a != null && typeof a === 'object' && (a.id ?? a.key) != null ? String(a.id ?? a.key) + ':' + i0 : i0}>
-                        <div id={'a-' + a.id} style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
+                        <div id={'a-' + a.id} style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
                           <DS.Avatar name={a.name} src={a.src} color={a.color} size="sm" />
                           <span style={{ flex: "1", minWidth: "0", font: "var(--type-body-sm)", color: "var(--text-secondary)", textWrap: "pretty" }}>
                             <strong style={{ font: "var(--weight-medium) var(--text-sm)/1.5 var(--font-core)", color: "var(--text-primary)" }}>

@@ -96,7 +96,7 @@ struct TopBar: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             if showsSidebarButton {
                 TKIconButton(icon: "chevron-right", label: "Show sidebar", variant: .subtle, size: .lg, action: showSidebar)
             }
@@ -106,7 +106,7 @@ struct TopBar: View {
                     Text("Search boards and tasks").foregroundStyle(Theme.ink3).lineLimit(1)
                     Spacer(minLength: 4)
                     Text("⌘K").font(TK.Font.caption).foregroundStyle(Theme.ink2)
-                        .padding(.horizontal, 5).padding(.vertical, 2)
+                        .padding(.horizontal, 4).padding(.vertical, 2)
                         .background(Theme.muted, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 }
                 .font(TK.Font.body)
@@ -120,7 +120,7 @@ struct TopBar: View {
             .accessibilityLabel("Search boards and tasks")
             Spacer(minLength: 8)
             Button { router.showAssistant = true } label: {
-                HStack(spacing: 7) {
+                HStack(spacing: 8) {
                     KeniMark(size: 18)
                     Text("Ask Keni AI")
                 }
@@ -150,7 +150,7 @@ struct TopBar: View {
             AccountMenu(state: state)
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 7)
+        .padding(.vertical, 8)
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.borderSubtle))
         .tkShadow(.card, fill: Theme.card, radius: 8)
     }
@@ -187,7 +187,7 @@ struct AccountMenu: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
-                .padding(.bottom, 10)
+                .padding(.bottom, 12)
                 Rectangle().fill(TK.borderSubtle).frame(height: 1)
                 VStack(spacing: 0) {
                     TKMenuRow(icon: "settings", title: "Settings") { open = false; router.section = .settings }
@@ -246,7 +246,7 @@ struct WebSidebar: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     BrandMark(size: 30)
                     Text("Taskeni").font(TK.Font.heading)
                     Spacer()
@@ -255,7 +255,7 @@ struct WebSidebar: View {
                         .foregroundStyle(Web.sidebarInk2)
                         .accessibilityLabel("Hide sidebar")
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 12)
                 .padding(.top, 8)
                 Button { pickingWorkspace = true } label: {
                     HStack(spacing: 8) {
@@ -271,8 +271,8 @@ struct WebSidebar: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, 6)
-                .padding(.top, 14)
+                .padding(.horizontal, 8)
+                .padding(.top, 16)
                 .accessibilityLabel("Workspace: \(wsName)")
                 .accessibilityHint("Switch workspace")
                 .workspacePicker(isPresented: $pickingWorkspace)
@@ -290,7 +290,7 @@ struct WebSidebar: View {
                     if starred.isEmpty {
                         Text("Star boards to keep them here")
                             .font(TK.Font.meta).foregroundStyle(Web.sidebarInk3)
-                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
                     } else {
                         ForEach(starred) { boardRow($0) }
                     }
@@ -311,7 +311,7 @@ struct WebSidebar: View {
                     row("Settings", icon: "settings", section: .settings)
                 }
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 8)
             .padding(.bottom, 12)
         }
         .scrollIndicators(.hidden)
@@ -328,7 +328,7 @@ struct WebSidebar: View {
     private var divider: some View {
         Rectangle().fill(Color(platform: .dynamic(light: PlatformColor(hex: 0x1E2120, alpha: 0.14), dark: PlatformColor(white: 0.94, alpha: 0.08))))
             .frame(height: 1)
-            .padding(.horizontal, -6)
+            .padding(.horizontal, -8)
             .padding(.vertical, 8)
     }
 
@@ -351,9 +351,9 @@ struct WebSidebar: View {
                 }
                 Spacer()
             }
-            .padding(.horizontal, 10)
-            .padding(.top, 14)
-            .padding(.bottom, 6)
+            .padding(.horizontal, 12)
+            .padding(.top, 16)
+            .padding(.bottom, 8)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -366,14 +366,14 @@ struct WebSidebar: View {
     private func row(_ title: String, icon: String, section: AppSection, count: Int? = nil, alert: Bool = false) -> some View {
         let on = router.section == section
         return Button { router.go(section) } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 TKIcon(TKIconLibrary.lucide(icon), size: 16).frame(width: 18)
                 Text(title).font(TK.Font.secondaryMedium).lineLimit(1)
                 Spacer(minLength: 4)
                 if let count, count > 0 { countPill(count, on: on, alert: alert) }
             }
             .foregroundStyle(on ? Theme.onAction : Web.sidebarInk2)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 12)
             .frame(height: 36)
             .background(on ? Theme.action : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             .contentShape(Rectangle())
@@ -385,7 +385,7 @@ struct WebSidebar: View {
     private func boardRow(_ b: HomeData.BoardGlance) -> some View {
         let on = router.section == .board(b.id)
         return Button { if boardMenu == nil { router.go(.board(b.id)) } } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 18)
                 Text(b.name).font(TK.Font.secondaryMedium).lineLimit(1)
                 if b.private { TKIcon("lock", size: 12).accessibilityLabel("Private") }
@@ -393,7 +393,7 @@ struct WebSidebar: View {
                 countPill(b.open, on: on)
             }
             .foregroundStyle(on ? Theme.onAction : Web.sidebarInk2)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 12)
             .frame(height: 36)
             .background(on ? Theme.action : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             .contentShape(Rectangle())
@@ -409,7 +409,7 @@ struct WebSidebar: View {
         Text("\(n)")
             .font(TK.Font.caption.monospacedDigit())
             .foregroundStyle(alert ? .white : on ? Theme.onAction : Web.sidebarInk3)
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 8)
             .frame(minHeight: 20)
             .background(alert ? TK.unread : on ? Theme.onAction.opacity(0.16) : Theme.muted, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
@@ -445,7 +445,7 @@ struct ToastHost: View {
         ZStack {
             if let toast = state.toast {
                 ToastView(toast: toast) { tkWithAnimation(TK.Motion.fadeOut) { state.toast = nil } }
-                    .padding(.top, 6)
+                    .padding(.top, 8)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .id(toast.id)
                     .task(id: toast.id) {

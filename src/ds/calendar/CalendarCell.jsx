@@ -6,7 +6,7 @@ export function TaskEvent({ title, tone = 'melon', time, done = false, onClick, 
   const [bg, fg, dot] = tint(tone);
   return (
     <button type="button" onClick={onClick} style={{
-      display: 'flex', alignItems: 'center', gap: 5, width: '100%', padding: '3px 6px',
+      display: 'flex', alignItems: 'center', gap: 4, width: '100%', padding: '3px 8px',
       border: 'none', borderRadius: 'var(--radius-sm)', background: bg, color: fg,
       font: 'var(--weight-medium) var(--text-2xs)/1.3 var(--font-core)', textAlign: 'left',
       cursor: 'pointer', overflow: 'hidden', opacity: done ? 0.55 : 1, ...style,
@@ -22,7 +22,7 @@ export function TaskEvent({ title, tone = 'melon', time, done = false, onClick, 
 export function OverflowIndicator({ count, onClick, style = {} }) {
   return (
     <button type="button" onClick={onClick} style={{
-      display: 'block', width: '100%', padding: '2px 6px', border: 'none', background: 'transparent',
+      display: 'block', width: '100%', padding: '2px 8px', border: 'none', background: 'transparent',
       borderRadius: 'var(--radius-sm)', textAlign: 'left', cursor: 'pointer',
       font: 'var(--weight-medium) var(--text-2xs)/1.3 var(--font-core)', color: 'var(--text-tertiary)', ...style,
     }}>+{count} more</button>
@@ -38,18 +38,18 @@ export function CalendarCell({ day, weekday, today = false, outside = false, sel
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        display: 'flex', flexDirection: 'column', gap: 3, minHeight: 104, padding: 7,
+        display: 'flex', flexDirection: 'column', gap: 3, minHeight: 104, padding: 8,
         background: selected ? 'var(--surface-accent-subtle)' : outside ? 'var(--surface-subtle)' : 'var(--surface-default)',
         border: '1px solid ' + (selected ? 'var(--border-accent)' : 'var(--border-subtle)'),
         borderRadius: 'var(--radius-lg)', cursor: 'pointer',
         transition: 'var(--transition-control)', ...style,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {weekday ? <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{weekday}</span> : null}
         <span style={{
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          minWidth: 20, height: 20, padding: '0 5px', borderRadius: 'var(--radius-pill)',
+          minWidth: 20, height: 20, padding: '0 4px', borderRadius: 'var(--radius-pill)',
           background: today ? 'var(--surface-inverse)' : 'transparent',
           color: today ? 'var(--text-inverse)' : outside ? 'var(--text-disabled)' : 'var(--text-secondary)',
           font: 'var(--weight-medium) var(--text-xs)/1 var(--font-core)',

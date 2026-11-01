@@ -23,7 +23,7 @@ export function AiSection({ v }) {
 
   return (
     <Section id="keni-ai-settings" title="Keni AI" description={description}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <DS.Switch
           label="Turn on Keni AI for this workspace"
           checked={status.enabled}
@@ -33,7 +33,7 @@ export function AiSection({ v }) {
         {status.canManage && status.allowance !== null ? (
           <div style={{ maxWidth: '420px' }}>
             <DS.ProgressBar value={Math.min(status.used, status.allowance)} max={Math.max(1, status.allowance)} tone={status.used >= status.allowance ? 'warning' : 'accent'} size="sm" />
-            <Meta style={{ marginTop: '6px' }}>
+            <Meta style={{ marginTop: '8px' }}>
               {fmt(status.used)} of {fmt(status.allowance)} Keni AI credits used this month on the {status.planName} plan
               {status.topup > 0 ? ` · ${fmt(status.topup)} top-up credits left` : ''}
             </Meta>

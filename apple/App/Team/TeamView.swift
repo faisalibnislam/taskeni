@@ -53,7 +53,7 @@ struct TeamView: View {
             if store.screen?.manager != false {
                 let controls = HStack(spacing: 8) {
                     Button { pickingBoards = true } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             TKIcon("columns-3", size: 14)
                             Text(scopeLabel).lineLimit(1)
                             Spacer(minLength: 0)
@@ -137,9 +137,9 @@ private struct TeamSkeleton: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) { TKSpinner(size: 14); Text("Working out everyone's track record…").font(TK.Font.bodySm).foregroundStyle(TK.ink3) }
             ForEach(0..<5, id: \.self) { _ in
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     TKSkeleton(width: 28, height: 28, radius: 14)
-                    VStack(alignment: .leading, spacing: 6) { TKSkeleton(width: 140, height: 10); TKSkeleton(width: 90, height: 9) }
+                    VStack(alignment: .leading, spacing: 8) { TKSkeleton(width: 140, height: 10); TKSkeleton(width: 90, height: 9) }
                     Spacer()
                     TKSkeleton(width: 36, height: 18)
                 }
@@ -181,7 +181,7 @@ private struct BriefingCard: View {
     @Environment(Router.self) private var router
     var body: some View {
         let store = TeamStore.shared
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 TKIcon("keni-ai", size: 15)
                 TKSectionTitle(text: "Keni's briefing")
@@ -196,7 +196,7 @@ private struct BriefingCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(p.text).font(TK.Font.bodySm).foregroundStyle(TK.ink).fixedSize(horizontal: false, vertical: true)
                         if !p.refs.isEmpty {
-                            HStack(spacing: 10) {
+                            HStack(spacing: 12) {
                                 ForEach(p.refs.prefix(5), id: \.self) { id in
                                     if store.person(id) != nil {
                                         Button(store.profile(id).name.split(separator: " ").first.map(String.init) ?? "") { router.openPerson(id) }
@@ -240,13 +240,13 @@ private struct RankingCard: View {
         VStack(alignment: .leading, spacing: 0) {
             TKCardHead(title: "People", note: "Tasks due in the last \(store.periodLabel)", info: "Each person’s own tasks: how many were finished on time, and what is overdue now. Tasks with no due date don’t count.")
             if screen.records.count > 8 {
-                TKSearchField(placeholder: "Search \(screen.records.count) people", text: $query).padding(.bottom, 14)
+                TKSearchField(placeholder: "Search \(screen.records.count) people", text: $query).padding(.bottom, 16)
             }
             // Doing great across the full width first, then On track beside Needs support.
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 20) {
                 band("great", shown, wide: true, empty: !words.isEmpty)
                 if hSize == .regular {
-                    HStack(alignment: .top, spacing: 14) {
+                    HStack(alignment: .top, spacing: 16) {
                         band("track", shown, empty: !words.isEmpty).frame(maxWidth: .infinity, alignment: .topLeading)
                         band("support", shown, empty: !words.isEmpty).frame(maxWidth: .infinity, alignment: .topLeading)
                     }
@@ -256,9 +256,9 @@ private struct RankingCard: View {
                 }
             }
             if !fresh.isEmpty {
-                Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.top, 14)
+                Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.top, 16)
                 Button { tkWithAnimation { showNew.toggle() } } label: {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         TKIcon(showNew ? "chevron-up" : "chevron-down", size: 14).foregroundStyle(TK.ink3)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(Band.label("new")).font(TK.Font.label).foregroundStyle(TK.ink)
@@ -267,19 +267,19 @@ private struct RankingCard: View {
                         Spacer(minLength: 6)
                         PeopleStack(ids: fresh.map(\.userId), size: 24, max: 4)
                     }
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 12)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityValue(showNew ? "Expanded" : "Collapsed")
                 if showNew {
-                    LazyVStack(spacing: 6) { ForEach(fresh) { r in TeamPersonRow(record: r) { router.openPerson(r.userId) } } }
+                    LazyVStack(spacing: 8) { ForEach(fresh) { r in TeamPersonRow(record: r) { router.openPerson(r.userId) } } }
                 }
             }
             if screen.truncated {
                 Text("This workspace has more tasks than one read covers, so the oldest may be missing. Pick fewer boards or a shorter period for exact numbers.")
-                    .font(TK.Font.meta).foregroundStyle(TK.warning).padding(10)
+                    .font(TK.Font.meta).foregroundStyle(TK.warning).padding(12)
                     .background(TK.warningSubtle, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous)).padding(.top, 12)
             }
         }
@@ -291,7 +291,7 @@ private struct RankingCard: View {
     private func band(_ b: String, _ shown: [TeamScreen.Record], wide: Bool = false, empty: Bool) -> some View {
         let list = shown.filter { $0.band == b }
         let limit = limits[b] ?? (wide ? 6 : 8)
-        let cols = wide && hSize == .regular ? [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)] : [GridItem(.flexible())]
+        let cols = wide && hSize == .regular ? [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)] : [GridItem(.flexible())]
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 RoundedRectangle(cornerRadius: 2).fill(Band.look(b).bar).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
@@ -301,13 +301,13 @@ private struct RankingCard: View {
             .padding(.bottom, 4)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            Text(Band.rule(b)).font(TK.Font.meta).foregroundStyle(TK.ink3).padding(.bottom, 10)
-            LazyVGrid(columns: cols, alignment: .leading, spacing: 6) {
+            Text(Band.rule(b)).font(TK.Font.meta).foregroundStyle(TK.ink3).padding(.bottom, 12)
+            LazyVGrid(columns: cols, alignment: .leading, spacing: 8) {
                 ForEach(list.prefix(limit)) { r in TeamPersonRow(record: r) { router.openPerson(r.userId) } }
             }
             if list.isEmpty {
                 Text(empty ? "No one here matches." : b == "support" ? "No one needs support right now." : "No one here.")
-                    .font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14)
+                    .font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 16)
             }
             if list.count > limit {
                 TKButton("Show \(min(20, list.count - limit)) more of \(list.count - limit)", variant: .subtle, size: .sm) { limits[b] = limit + 20 }
@@ -340,11 +340,11 @@ private struct StandupCard: View {
             TKCardHead(title: "Standup", info: "\(screen.standup.sinceLabel) done, due today, and what’s in the way, for each person.") {
                 TKButton(everyone ? "Only people with news" : "Everyone", variant: .subtle, size: .sm) { everyone.toggle() }
             }
-            TKSearchField(placeholder: "Search \(screen.standup.rows.count) people", text: $query).padding(.bottom, 10)
-            LazyVStack(spacing: 6) {
+            TKSearchField(placeholder: "Search \(screen.standup.rows.count) people", text: $query).padding(.bottom, 12)
+            LazyVStack(spacing: 8) {
                 ForEach(rows.prefix(limit), id: \.userId) { r in row(r) }
                 if rows.isEmpty {
-                    Text(words.isEmpty ? "Quiet day: nothing finished, due or stuck yet." : "No one matches.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14)
+                    Text(words.isEmpty ? "Quiet day: nothing finished, due or stuck yet." : "No one matches.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 16)
                 }
                 if rows.count > limit {
                     TKButton("Show \(min(10, rows.count - limit)) more", variant: .subtle, size: .sm) { limit += 10 }.frame(maxWidth: .infinity)
@@ -372,7 +372,7 @@ private struct StandupCard: View {
             column("Today", store.tasks(r.dueToday + r.overdue), empty: "Nothing due")
             if !r.blocked.isEmpty { column("In the way", store.tasks(r.blocked), empty: "", tone: TK.warning) }
         }
-        .padding(10)
+        .padding(12)
         .tkRow()
     }
 
@@ -416,7 +416,7 @@ private struct DeadlinesCard: View {
                     Button {
                         open = TaskSet(title: i == 0 ? "Due today" : "Due \(AClock.short(d.iso))", tasks: store.tasks(d.tasks))
                     } label: {
-                        VStack(spacing: 5) {
+                        VStack(spacing: 4) {
                             Text(d.tasks.isEmpty ? " " : "\(d.tasks.count)").font(TK.Font.caption).monospacedDigit()
                                 .foregroundStyle(TK.ink)
                             RoundedRectangle(cornerRadius: 3, style: .continuous)
@@ -450,8 +450,8 @@ private struct StuckCard: View {
         VStack(alignment: .leading, spacing: 0) {
             TKCardHead(title: "Blocked and in review", info: "Work waiting on other work or on a sign-off. Nudge notifies the assignee.")
             TKSegmented(options: [("blocked", "Blocked \(screen.blocked.count)"), ("review", "In review \(screen.review.count)")], selection: $tab, size: .sm, fullWidth: true)
-                .padding(.bottom, 10)
-            LazyVStack(spacing: 6) {
+                .padding(.bottom, 12)
+            LazyVStack(spacing: 8) {
                 if tab == "blocked" {
                     ForEach(screen.blocked, id: \.task) { x in
                         if let t = store.task(x.task) {
@@ -479,7 +479,7 @@ private struct StuckCard: View {
         .tkCard()
     }
 
-    private func empty(_ s: String) -> some View { Text(s).font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14) }
+    private func empty(_ s: String) -> some View { Text(s).font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 16) }
 }
 
 // MARK: - Missing details
@@ -498,8 +498,8 @@ private struct MissingCard: View {
             TKCardHead(title: "Missing details", note: "No owner or no due date")
             TKSegmented(options: [("unassigned", "No one \(screen.missing.unassigned.count)"), ("nodue", "No date \(screen.missing.noDue.count)")],
                         selection: Binding(get: { tab }, set: { tab = $0; limit = 20 }), size: .sm, fullWidth: true)
-                .padding(.bottom, 10)
-            LazyVStack(spacing: 6) {
+                .padding(.bottom, 12)
+            LazyVStack(spacing: 8) {
                 ForEach(store.tasks(Array(ids.prefix(limit)))) { t in
                     TeamTaskLine(task: t, detail: [t.key, store.boardName(t.boardId), t.priority != "none" ? "\(t.priority) priority" : ""].filter { !$0.isEmpty }.joined(separator: " · ")) {
                         if tab == "unassigned" {
@@ -510,7 +510,7 @@ private struct MissingCard: View {
                     }
                 }
                 if ids.isEmpty {
-                    Text(tab == "unassigned" ? "Every open task has someone." : "Every assigned task has a due date.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14)
+                    Text(tab == "unassigned" ? "Every open task has someone." : "Every assigned task has a due date.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 16)
                 }
                 if ids.count > limit {
                     TKButton("Show \(min(20, ids.count - limit)) more of \(ids.count - limit)", variant: .subtle, size: .sm) { limit += 20 }.frame(maxWidth: .infinity)
@@ -552,16 +552,16 @@ private struct GridCard: View {
             TKCardHead(title: "People × boards", note: "Open tasks", info: "Red corners have overdue work.")
             TKSearchField(placeholder: "Search \(rows.count) people", text: $query).padding(.bottom, 12)
             if boards.isEmpty {
-                Text("No open work on these boards.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14)
+                Text("No open work on these boards.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 16)
             } else {
-                HStack(alignment: .top, spacing: 6) {
+                HStack(alignment: .top, spacing: 8) {
                     // Names stay put; the cells scroll sideways under the board names.
                     VStack(alignment: .leading, spacing: 3) {
                         Color.clear.frame(height: 96)
                         ForEach(rows.prefix(60), id: \.id) { r in
                             let p = store.profile(r.id)
                             Button { router.openPerson(r.id) } label: {
-                                HStack(spacing: 6) {
+                                HStack(spacing: 8) {
                                     Avatar(name: p.name, color: p.color, image: p.avatar, size: 20)
                                     Text(p.name.split(separator: " ").first.map(String.init) ?? p.name).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1)
                                 }
@@ -649,21 +649,21 @@ private struct BoardsTableCard: View {
         VStack(alignment: .leading, spacing: 0) {
             TKCardHead(title: "All boards") {
                 Button { sorting = true } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         TKIcon("sliders-horizontal", size: 13)
                         Text(Self.sorts.first { $0.0 == sort }?.1 ?? "Health")
                     }
                     .font(TK.Font.label)
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 12)
                     .frame(minHeight: 28)
                 }
                 .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.md))
                 .accessibilityLabel("Sort boards")
             }
-            LazyVStack(spacing: 6) {
+            LazyVStack(spacing: 8) {
                 ForEach(rows) { b in
                     Button { router.openBoard(b.id) } label: {
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 8) {
                                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 22)
                                 Text(b.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(1)
@@ -680,7 +680,7 @@ private struct BoardsTableCard: View {
                             }
                             Text(b.why.joined(separator: " · ")).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(2)
                         }
-                        .padding(10)
+                        .padding(12)
                         .tkRow()
                         .contentShape(Rectangle())
                     }
@@ -742,14 +742,14 @@ private struct TimeEstimateCard: View {
         VStack(alignment: .leading, spacing: 0) {
             TKCardHead(title: "Logged time vs estimate", note: "Finished in the last \(store.periodLabel)", info: "Tasks with an estimate and logged time. The line marks the estimate.")
             if rows.isEmpty {
-                Text("No finished tasks with both an estimate and logged time in this period.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 14)
+                Text("No finished tasks with both an estimate and logged time in this period.").font(TK.Font.bodySm).foregroundStyle(TK.ink3).padding(.vertical, 16)
             }
             LazyVStack(spacing: 2) {
                 ForEach(rows, id: \.0.userId) { r, ratio in
                     let p = store.profile(r.userId)
                     let over = ratio > 1.25
                     Button { router.openPerson(r.userId) } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             Avatar(name: p.name, color: p.color, image: p.avatar, size: 20)
                             Text(p.name).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1).frame(width: 96, alignment: .leading)
                             TKBar(fraction: ratio / top, color: over ? TK.stateWarning : TK.data[2], marker: 1 / top)
@@ -788,7 +788,7 @@ struct TeamBoardPicker: View {
                             Haptics.select()
                             if selection.contains(b.id) { selection.remove(b.id) } else { selection.insert(b.id) }
                         } label: {
-                            HStack(spacing: 10) {
+                            HStack(spacing: 12) {
                                 BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 24)
                                 Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
                                 Spacer()

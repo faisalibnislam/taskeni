@@ -27,7 +27,7 @@ struct WelcomeView: View {
                     .tracking(-1)
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 20) {
                     feature("sun.max", tone: "peach", "Your day at a glance", "What's overdue, due today, and coming up, across every board.")
                     feature("plus.circle", tone: "green", "Add tasks in a second", "Type “Write brief fri 3pm !high” and it's done. Works offline too.")
                     feature("square.grid.2x2", tone: "blue", "Every board, every view", "Board, List, Calendar, Timeline and Table, live with your team.")
@@ -49,7 +49,7 @@ struct WelcomeView: View {
         .background(Theme.background.ignoresSafeArea())
         // Signing in is always in reach, whatever the screen size.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 Button {
                     Haptics.tap()
                     Task {
@@ -70,7 +70,7 @@ struct WelcomeView: View {
                     Haptics.tap()
                     Task { await flow.oauth("google") }
                 } label: {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         Image("GoogleG").resizable().scaledToFit().frame(width: 18, height: 18).accessibilityHidden(true)
                         Text("Continue with Google")
                     }
@@ -92,7 +92,7 @@ struct WelcomeView: View {
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 24)
-            .padding(.top, 14)
+            .padding(.top, 16)
             .padding(.bottom, 12)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
@@ -122,7 +122,7 @@ struct WelcomeView: View {
 
     private func feature(_ icon: String, tone: String, _ title: String, _ body: String) -> some View {
         let t = Tone.of(tone)
-        return HStack(alignment: .top, spacing: 14) {
+        return HStack(alignment: .top, spacing: 16) {
             TKIcon(TKIconLibrary.lucide(icon), size: 16)
                 .font(TK.Font.headline)
                 .foregroundStyle(t.fg)
@@ -155,7 +155,7 @@ struct GoogleButtonStyle: ButtonStyle {
         let dark = scheme == .dark
         configuration.label
             .font(TK.Font.headline)
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 24)
             .frame(minHeight: 50)
             .frame(maxWidth: .infinity)
             .background(dark ? Color(red: 0.075, green: 0.075, blue: 0.078) : .white, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -176,7 +176,7 @@ struct AppleButtonStyle: ButtonStyle {
         let dark = scheme == .dark
         configuration.label
             .font(TK.Font.headline)
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 24)
             .frame(minHeight: 50)
             .frame(maxWidth: .infinity)
             .background(dark ? Color.white : Color.black, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -199,11 +199,11 @@ struct SigningInView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            VStack(spacing: 22) {
+            VStack(spacing: 24) {
                 BrandMark(size: 64)
                     .scaleEffect(pulse ? 1.04 : 0.96)
                     .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     Text(finishing ? "Signing you in" : provider == "apple" ? "Continuing with Apple" : "Continuing with Google")
                         .font(TK.Font.heading)
                         .foregroundStyle(Theme.ink)

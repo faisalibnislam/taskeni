@@ -38,7 +38,7 @@ export function McpSection({ v, site }) {
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
         <SecretBox label="MCP server URL" value={url} onCopied={() => v.ctrl.pushToast({ title: 'Copied' })} />
-        <Meta style={{ marginTop: '6px' }}>When an agent connects, Taskeni asks you to approve it and choose read or read & write access.</Meta>
+        <Meta style={{ marginTop: '8px' }}>When an agent connects, Taskeni asks you to approve it and choose read or read & write access.</Meta>
       </div>
       <div style={{ marginTop: '12px' }}>
         <Guide title="Claude" icon="claude">
@@ -114,7 +114,7 @@ function CreateKeyDialog({ v, open, onClose }) {
   if (made) {
     return (
       <DS.Dialog open={open} width={560} title="Agent API key created" description="Copy the key now. It isn’t shown again." onClose={close} footer={<DS.Button variant="primary" onClick={close}>Done</DS.Button>}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <SecretBox label="API key" value={made.apiKey} onCopied={() => v.ctrl.pushToast({ title: 'Copied' })} />
           <CodeBlock v={v} label="Claude Code" code={`claude mcp add --transport http taskeni ${made.url} --header "Authorization: Bearer ${made.apiKey}"`} />
           <Note>Anyone with this key can act as you within its access. Disconnect it below if it leaks.</Note>
@@ -135,7 +135,7 @@ function CreateKeyDialog({ v, open, onClose }) {
         </>
       )}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <DS.Input label="Name" placeholder="Claude Code on my laptop" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
         <DS.Select label="Access" value={scope} options={SCOPE_CHOICES} onChange={setScope} />
       </div>

@@ -40,7 +40,7 @@ function BrowserPermission({ v }) {
   if (permission === 'denied') return <Meta>Blocked in this browser. Allow notifications for Taskeni in the browser’s site settings, then reload.</Meta>;
   if (permission === 'granted') {
     return (
-      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
         <Meta>On in this browser.</Meta>
         <DS.Button variant="subtle" size="sm" loading={busy} onClick={() => act(() => push.disable(), 'Couldn’t turn off notifications here')}>Turn off here</DS.Button>
       </div>
@@ -51,7 +51,7 @@ function BrowserPermission({ v }) {
     if (!ok) v.ctrl.pushToast({ title: 'Notifications not allowed' });
   }, 'Couldn’t turn on notifications');
   return (
-    <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
       <DS.Button variant="secondary" size="sm" iconLeft="bell" loading={busy} onClick={enable}>Enable in this browser</DS.Button>
       <Meta>Your browser will ask for permission.</Meta>
     </div>

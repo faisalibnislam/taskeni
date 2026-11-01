@@ -103,9 +103,9 @@ function MenuList({ items, x, y, onChoose, onBack, depth, autoFocus }) {
         }}
       >
         {items.map((it, i) => it.separator ? (
-          <div key={'sep' + i} role="separator" style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 6px' }} />
+          <div key={'sep' + i} role="separator" style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 8px' }} />
         ) : it.section ? (
-          <div key={'sec' + i} style={{ padding: '6px 9px 3px', font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{it.section}</div>
+          <div key={'sec' + i} style={{ padding: '8px 8px 3px', font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{it.section}</div>
         ) : (
           <button
             key={(typeof it.label === 'string' ? it.label : 'item') + i}
@@ -124,7 +124,7 @@ function MenuList({ items, x, y, onChoose, onBack, depth, autoFocus }) {
             }}
             onClick={() => choose(it, i)}
             style={{
-              display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: '7px 9px',
+              display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 8px',
               border: 'none', borderRadius: 'var(--radius-md)', textAlign: 'left',
               background: active === i && !it.disabled ? (it.tone === 'danger' ? 'var(--surface-danger-subtle)' : 'var(--surface-hover)') : 'transparent',
               color: it.disabled ? 'var(--text-disabled)' : it.tone === 'danger' ? 'var(--text-danger)' : 'var(--text-primary)',

@@ -5,19 +5,19 @@ import { DS } from '@/ds';
 export default function Onboarding({ v }) {
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", gap: "28px", padding: "48px 20px 60px", background: "var(--surface-page)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <img src="/brand/taskeni-logo.svg" alt="Taskeni" style={{ display: "block", height: "32px", width: "auto" }} />
         </div>
-        <div style={{ width: "100%", maxWidth: "560px", display: "flex", flexDirection: "column", gap: "14px" }}>
+        <div style={{ width: "100%", maxWidth: "560px", display: "flex", flexDirection: "column", gap: "16px" }}>
           <div>
-            <div style={{ display: "flex", gap: "6px" }}>
+            <div style={{ display: "flex", gap: "8px" }}>
               {(v.ob?.steps || []).map((st, i0) => (
                 <Fragment key={st != null && typeof st === 'object' && (st.id ?? st.key) != null ? String(st.id ?? st.key) + ':' + i0 : i0}>
                   <span style={{ flex: "1", height: "4px", borderRadius: "2px", background: st.bg }} />
                 </Fragment>
               ))}
             </div>
-            <div style={{ marginTop: "10px", font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
+            <div style={{ marginTop: "12px", font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
               {v.ob?.stepLabel}
             </div>
           </div>
@@ -25,20 +25,20 @@ export default function Onboarding({ v }) {
             <h1 style={{ font: "var(--type-h2)", letterSpacing: "var(--tracking-display)", margin: "0" }}>
               {v.ob?.title}
             </h1>
-            <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "8px 0 22px", textWrap: "pretty" }}>
+            <p style={{ font: "var(--type-body-sm)", color: "var(--text-secondary)", margin: "8px 0 24px", textWrap: "pretty" }}>
               {v.ob?.subtitle}
             </p>
             {v.ob?.hasError ? (
-              <div role="alert" style={{ marginBottom: "16px", padding: "10px 12px", borderRadius: "5px", background: "var(--surface-danger-subtle)", color: "var(--text-danger)", font: "var(--type-body-sm)", textWrap: "pretty" }}>
+              <div role="alert" style={{ marginBottom: "16px", padding: "12px 12px", borderRadius: "5px", background: "var(--surface-danger-subtle)", color: "var(--text-danger)", font: "var(--type-body-sm)", textWrap: "pretty" }}>
                 {v.ob?.error}
               </div>
             ) : null}
-            <form onSubmit={v.ob?.onNext} style={{ display: "flex", flexDirection: "column", gap: "14px", margin: "0" }}>
+            <form onSubmit={v.ob?.onNext} style={{ display: "flex", flexDirection: "column", gap: "16px", margin: "0" }}>
               {v.ob?.isBoard ? (
                 <div style={{ display: "grid", gap: "8px", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
                   {(v.ob?.templates || []).map((tp, i0) => (
                     <Fragment key={tp != null && typeof tp === 'object' && (tp.id ?? tp.key) != null ? String(tp.id ?? tp.key) + ':' + i0 : i0}>
-                      <button type="button" onClick={tp.onSelect} aria-pressed={tp.selected} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "12px 14px", borderRadius: "6px", border: `1.5px solid ${tp.border ?? ''}`, background: tp.bg, cursor: "pointer", textAlign: "left", transition: "var(--transition-control)" }} className={"tkh1"}>
+                      <button type="button" onClick={tp.onSelect} aria-pressed={tp.selected} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "12px 16px", borderRadius: "6px", border: `1.5px solid ${tp.border ?? ''}`, background: tp.bg, cursor: "pointer", textAlign: "left", transition: "var(--transition-control)" }} className={"tkh1"}>
                         <span style={{ font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)", color: "var(--text-primary)" }}>
                           {tp.name}
                         </span>
@@ -48,7 +48,7 @@ export default function Onboarding({ v }) {
                       </button>
                     </Fragment>
                   ))}
-                  <button type="button" onClick={() => v.ctrl?.importTrello()} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "12px 14px", borderRadius: "6px", border: "1.5px dashed var(--border-default)", background: "transparent", textAlign: "left", cursor: "pointer" }}>
+                  <button type="button" onClick={() => v.ctrl?.importTrello()} style={{ display: "flex", flexDirection: "column", gap: "4px", padding: "12px 16px", borderRadius: "6px", border: "1.5px dashed var(--border-default)", background: "transparent", textAlign: "left", cursor: "pointer" }}>
                     <span style={{ font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)", color: "var(--text-primary)" }}>
                       Import from Trello
                     </span>
@@ -65,7 +65,7 @@ export default function Onboarding({ v }) {
               ))}
               {v.ob?.isInvite ? (
                 <div>
-                  <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "6px" }}>
+                  <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
                     Email addresses
                   </div>
                   <DS.Textarea value={v.ob?.invites} rows={4} placeholder="sam@company.com, lee@company.com" onChange={v.ob?.onInvites} />

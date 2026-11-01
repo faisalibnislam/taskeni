@@ -58,7 +58,7 @@ struct SettingsStats: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
     }
 }
 
@@ -377,7 +377,7 @@ struct TKDisclosure<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Button {
                 tkWithAnimation(TK.Motion.normal) { open.toggle() }
             } label: {
@@ -425,7 +425,7 @@ struct TKStepper: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Text(title).foregroundStyle(TK.ink)
             Spacer(minLength: 8)
             HStack(spacing: 0) {

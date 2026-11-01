@@ -8,15 +8,15 @@ export function Checklist({ title = 'Checklist', items = [], onToggle, onAdd, sh
   const done = items.filter((i) => i.done).length;
   return (
     <div style={{ ...style }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <span style={{ font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{title}</span>
         <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{done} of {items.length}</span>
       </div>
-      {showProgress ? <ProgressBar value={done} max={items.length || 1} size="sm" tone={done === items.length && items.length ? 'success' : 'accent'} style={{ marginBottom: 10 }} /> : null}
+      {showProgress ? <ProgressBar value={done} max={items.length || 1} size="sm" tone={done === items.length && items.length ? 'success' : 'accent'} style={{ marginBottom: 12 }} /> : null}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         {items.map((it) => (
           <label key={it.id} style={{
-            display: 'flex', alignItems: 'center', gap: 9, padding: '6px 8px', margin: '0 -8px',
+            display: 'flex', alignItems: 'center', gap: 8, padding: '8px 8px', margin: '0 -8px',
             borderRadius: 'var(--radius-md)', cursor: 'pointer',
           }}
             onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface-hover)'; }}
@@ -33,7 +33,7 @@ export function Checklist({ title = 'Checklist', items = [], onToggle, onAdd, sh
         ))}
       </div>
       <button type="button" onClick={onAdd} style={{
-        display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, padding: '6px 8px',
+        display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, padding: '8px 8px',
         marginLeft: -8, border: 'none', background: 'transparent', borderRadius: 'var(--radius-md)',
         color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer',
       }}>

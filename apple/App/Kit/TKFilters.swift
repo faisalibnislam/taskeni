@@ -29,13 +29,13 @@ struct TKTabs<Value: Hashable>: View {
                         t.disablesAnimations = true
                         withTransaction(t) { selection = it.value }
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             Text(it.label).font(TK.Font.bodyMedium).lineLimit(1)
                             if let n = it.count, n > 0 {
                                 Text("\(n)")
                                     .font(TK.Font.caption.monospacedDigit())
                                     .foregroundStyle(on ? TK.ink : TK.ink3)
-                                    .padding(.horizontal, 5)
+                                    .padding(.horizontal, 4)
                                     .frame(minWidth: 18, minHeight: 16)
                                     .background(on ? TK.accentSubtle : TK.muted, in: RoundedRectangle(cornerRadius: TK.R.sm, style: .continuous))
                             }
@@ -43,7 +43,7 @@ struct TKTabs<Value: Hashable>: View {
                         .foregroundStyle(on ? TK.ink : TK.ink3)
                         .padding(.horizontal, 12)
                         .padding(.top, 4)
-                        .padding(.bottom, 11)
+                        .padding(.bottom, 12)
                         .overlay(alignment: .bottom) {
                             if on {
                                 RoundedRectangle(cornerRadius: 1).fill(TK.accent).frame(height: 2).padding(.horizontal, 4)
@@ -82,7 +82,7 @@ struct TKChip: View {
         Button {
             action()
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 if let icon { TKIcon(icon, size: 13) }
                 Text(label).lineLimit(1)
                 if let count { Text("\(count)").monospacedDigit().opacity(0.75) }

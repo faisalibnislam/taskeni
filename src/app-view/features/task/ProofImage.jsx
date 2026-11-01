@@ -51,7 +51,7 @@ export function ProofImage({ v }) {
   const activeC = visible.find((c) => c.id === active);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, width: '100%' }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
         <DS.Button variant={mode ? 'primary' : 'secondary'} size="sm" iconLeft="map-pin" onClick={() => { setMode(!mode); setDraft(null); }}>{mode ? 'Click the image…' : 'Add pin'}</DS.Button>
         {pins.some((c) => c.pin.resolved) ? <DS.Checkbox size="sm" checked={showResolved} label={'Show resolved (' + pins.filter((c) => c.pin.resolved).length + ')'} onChange={() => setShowResolved(!showResolved)} /> : null}
@@ -77,7 +77,7 @@ export function ProofImage({ v }) {
         <div role="dialog" aria-label={'Pin ' + activeC.pin.n} style={{ width: 'min(440px, 100%)', padding: 12, borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-popover)', lineHeight: 'normal', textAlign: 'left' }}>
           <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginBottom: 4 }}>Pin {activeC.pin.n} · {author(activeC.authorId)}{activeC.pin.resolved ? ' · resolved' : ''}</div>
           <div style={{ font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>{activeC.body}</div>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 10 }}>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
             <DS.Button variant="subtle" size="sm" onClick={() => setActive(null)}>Close</DS.Button>
             <DS.Button variant="secondary" size="sm" iconLeft={activeC.pin.resolved ? 'arrow-left' : 'check'} onClick={() => resolve(activeC, !activeC.pin.resolved)}>{activeC.pin.resolved ? 'Reopen' : 'Resolve'}</DS.Button>
           </div>
@@ -97,7 +97,7 @@ export function PinTag({ v, commentId }) {
     if (!c.pin) return null;
     const a = (t.attachments || []).find((x) => x.id === c.pin.attachmentId);
     return (
-      <button type="button" onClick={() => app.openPreview(t, a)} disabled={!a} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, margin: '0 0 4px', padding: '2px 8px', borderRadius: 999, border: '1px solid var(--border-subtle)', background: c.pin.resolved ? 'var(--surface-muted)' : 'var(--surface-accent-subtle)', color: 'var(--text-secondary)', font: 'var(--type-label-sm)', cursor: a ? 'pointer' : 'default' }}>
+      <button type="button" onClick={() => app.openPreview(t, a)} disabled={!a} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, margin: '0 0 4px', padding: '2px 8px', borderRadius: 999, border: '1px solid var(--border-subtle)', background: c.pin.resolved ? 'var(--surface-muted)' : 'var(--surface-accent-subtle)', color: 'var(--text-secondary)', font: 'var(--type-label-sm)', cursor: a ? 'pointer' : 'default' }}>
         <DS.Icon name="map-pin" size={12} />Pin {c.pin.n}{a ? ' on ' + a.name : ''}{c.pin.resolved ? ' · resolved' : ''}
       </button>
     );

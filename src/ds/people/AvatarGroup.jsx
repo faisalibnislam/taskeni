@@ -16,7 +16,7 @@ export function AvatarGroup({ members = [], size = 'md', max = 4, overlap = 7, s
       {rest > 0 ? (
         <span style={{
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          height: px, minWidth: px, padding: '0 5px', marginLeft: -overlap,
+          height: px, minWidth: px, padding: '0 4px', marginLeft: -overlap,
           borderRadius: 'var(--radius-pill)', background: 'var(--surface-muted)',
           color: 'var(--text-secondary)', font: 'var(--weight-medium) var(--text-2xs)/1 var(--font-core)',
           boxShadow: '0 0 0 2px var(--surface-default)',

@@ -83,7 +83,7 @@ function SlackReadOnly({ v, wsId, slack }) {
   const boards = workspaceBoards(v, wsId);
   const names = (slack.boardIds || []).map((id) => boards.find((b) => b.id === id)?.name).filter(Boolean);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '8px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingTop: '8px' }}>
       <Eyebrow>Posts about</Eyebrow>
       <Actions>
         {(slack.events || []).length
@@ -123,13 +123,13 @@ function SlackConfigForm({ v, wsId, slack, events }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-subtle)' }}>
       <fieldset style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
         <legend style={{ padding: 0 }}><Eyebrow>Post these events</Eyebrow></legend>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 20px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 20px' }}>
           {(events || Object.keys(SLACK_EVENT_LABELS)).map((e) => (
             <DS.Checkbox key={e} label={SLACK_EVENT_LABELS[e] || e} checked={chosen.includes(e)} onChange={(ev) => toggleEvent(e, ev.target.checked)} />
           ))}
         </div>
       </fieldset>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <Eyebrow>From these boards</Eyebrow>
         <DS.Checkbox
           label="All boards everyone can see"
@@ -155,7 +155,7 @@ function SlackConfigForm({ v, wsId, slack, events }) {
           options={[{ value: '', label: 'Starred or first board' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))}
           onChange={setDefaultBoard}
         />
-        <Meta style={{ marginTop: '6px' }}>The task is created as the Taskeni member with the same email as the Slack user.</Meta>
+        <Meta style={{ marginTop: '8px' }}>The task is created as the Taskeni member with the same email as the Slack user.</Meta>
       </div>
       <Actions>
         <DS.Button variant="primary" size="sm" loading={saving} disabled={noBoards} onClick={save}>Save</DS.Button>

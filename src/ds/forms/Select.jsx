@@ -17,7 +17,7 @@ export const menuPanelStyle = {
 export function menuItemStyle(active, tone) {
   return {
     display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-    padding: '7px 9px', borderRadius: 'var(--radius-md)', border: 'none',
+    padding: '8px 8px', borderRadius: 'var(--radius-md)', border: 'none',
     background: active ? 'var(--surface-hover)' : 'transparent',
     color: tone === 'danger' ? 'var(--text-danger)' : 'var(--text-primary)',
     font: 'var(--type-body-sm)', textAlign: 'left', cursor: 'pointer',
@@ -100,7 +100,7 @@ export function Select({
 
   return (
     <div ref={ref} style={{ position: 'relative', width: '100%', maxWidth: 260, ...style }}>
-      {label ? <label style={{ display: 'block', marginBottom: 6, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{label}</label> : null}
+      {label ? <label style={{ display: 'block', marginBottom: 8, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{label}</label> : null}
       <button
         ref={trigger}
         type="button"
@@ -114,7 +114,7 @@ export function Select({
         onMouseLeave={() => setHover(false)}
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
-          width: '100%', height, padding: '0 10px 0 12px',
+          width: '100%', height, padding: '0 12px 0 12px',
           borderRadius: 'var(--radius-lg)',
           background: disabled ? 'var(--surface-muted)' : 'var(--surface-default)',
           border: '1px solid ' + (error ? 'var(--border-danger)' : open ? 'var(--border-accent)' : hover && !disabled ? 'var(--border-strong)' : 'var(--border-default)'),
@@ -141,7 +141,7 @@ export function Select({
         style={{ ...menuPanelStyle, padding: 0, display: 'flex', flexDirection: 'column', overflowY: 'hidden' }}
       >
         {canSearch ? (
-          <div style={{ padding: 6, borderBottom: '1px solid var(--border-subtle)' }}>
+          <div style={{ padding: 8, borderBottom: '1px solid var(--border-subtle)' }}>
             <input
               ref={search}
               value={q}
@@ -150,7 +150,7 @@ export function Select({
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
               aria-controls={listId}
-              style={{ width: '100%', height: 32, padding: '0 10px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', background: 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-body-sm)' }}
+              style={{ width: '100%', height: 32, padding: '0 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', background: 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-body-sm)' }}
             />
           </div>
         ) : null}
@@ -167,7 +167,7 @@ export function Select({
               style={{
                 ...menuItemStyle(activeIdx === i),
                 alignItems: o.description ? 'flex-start' : 'center',
-                gap: 10,
+                gap: 12,
                 padding: o.description ? '9px 10px' : '8px 10px',
                 background: activeIdx === i ? 'var(--surface-hover)' : o.value === current ? 'var(--surface-subtle)' : 'transparent',
               }}
@@ -183,7 +183,7 @@ export function Select({
               </span>
             </button>
           ))}
-          {!shown.length ? <div style={{ padding: '10px 9px', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No matches for “{q.trim()}”</div> : null}
+          {!shown.length ? <div style={{ padding: '12px 8px', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No matches for “{q.trim()}”</div> : null}
         </div>
       </Floating>
       {error ? <FieldMessage tone="error">{error}</FieldMessage> : hint ? <FieldMessage>{hint}</FieldMessage> : null}

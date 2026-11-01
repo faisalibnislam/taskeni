@@ -30,15 +30,15 @@ export function FormDialog({ app, boardId, onClose }) {
   return (
     <DS.Dialog open title={'Request form · ' + board.name} description="Anyone with the link can send a request; each becomes a task." width={560} onClose={onClose}>
       {!cur ? <DS.Spinner size={18} /> : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <DS.Switch checked={cur.enabled} label="Accept requests" description="Turning it off closes the link immediately." onChange={() => setDraft({ ...cur, enabled: !cur.enabled })} />
           <DS.Input label="Form title" value={cur.title} onChange={(e) => setDraft({ ...cur, title: e.target.value })} />
           <DS.Textarea label="Intro" rows={3} value={cur.intro} placeholder="Tell us what you need and when. We reply within two working days." onChange={(e) => setDraft({ ...cur, intro: e.target.value })} />
           <DS.Select label="New requests go to" value={cur.listId} options={lists.map((l) => ({ value: l.id, label: l.name }))} onChange={(v) => setDraft({ ...cur, listId: v })} />
           {fields.length ? (
             <div>
-              <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 6 }}>Also ask for</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 8 }}>Also ask for</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {fields.map((f) => <DS.Checkbox key={f.id} size="sm" label={f.name} checked={cur.fieldIds.includes(f.id)} onChange={() => setDraft({ ...cur, fieldIds: cur.fieldIds.includes(f.id) ? cur.fieldIds.filter((x) => x !== f.id) : cur.fieldIds.concat([f.id]) })} />)}
               </div>
             </div>
@@ -69,7 +69,7 @@ export function InboxDialog({ app, boardId, onClose }) {
       {info === undefined ? <DS.Spinner size={18} /> : !info.available ? (
         <Note>Email to task isn’t set up on this server yet (it needs the inbound email domain).</Note>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {info.address ? <SecretBox label="This board’s address" value={info.address} onCopied={() => app.pushToast({ title: 'Address copied' })} /> : <Note>This board has no address yet.</Note>}
           <Note>Only emails from people in this workspace who can see the board are accepted, and the sender’s domain has to pass email authentication — so forged senders can’t add tasks. Keep the address private.</Note>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

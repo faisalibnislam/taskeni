@@ -93,7 +93,7 @@ struct BoardScreen: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             if compact { TKBackButton(title: router.section == .boards ? "All boards" : router.section == .home ? "Home" : "Back") }
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: 12) {
                 BoardTile(id: boardId, icon: store.detail?.icon ?? glance?.icon, colorHex: store.detail?.colorHex ?? glance?.colorHex, size: compact ? 32 : 36)
                 Text(name)
                     .tkPageTitle()
@@ -158,7 +158,7 @@ struct BoardScreen: View {
                 filterButton
             }
             ScrollView(.horizontal) {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     quick("Mine", on: $store.mine)
                     quick("Due this week", on: $store.dueThisWeek)
                     quick("Hide done", on: $store.hideDone)
@@ -234,7 +234,7 @@ struct BoardScreen: View {
             Text(title)
                 .font(TK.Font.label)
                 .foregroundStyle(TK.ink)
-                .padding(.horizontal, 11)
+                .padding(.horizontal, 12)
                 .tkControlHeight(30, fixed: true)
                 .background(on.wrappedValue ? TK.accentSubtle : TK.surface, in: Capsule())
                 .overlay(Capsule().strokeBorder(on.wrappedValue ? TK.ink : TK.border))
@@ -254,7 +254,7 @@ struct BoardScreen: View {
     /// The filters that are on, each removable (DS.Tag orange with a remove x), then Clear all.
     private var activeFilters: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 if store.mine { chip("Assigned to me") { store.mine = false } }
                 if store.dueThisWeek { chip("Due this week") { store.dueThisWeek = false } }
                 if store.hideDone { chip("Hiding done") { store.hideDone = false } }
@@ -277,7 +277,7 @@ struct BoardScreen: View {
         return Button {
             remove()
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 Text(text).font(TK.Font.label)
                 TKIcon("x", size: 11).opacity(0.7)
             }
@@ -320,7 +320,7 @@ private struct BoardSkeleton: View {
                 VStack(spacing: 12) {
                     ForEach(0..<2, id: \.self) { section in
                         VStack(alignment: .leading, spacing: 0) {
-                            bar(width: 110, height: 12).padding(.bottom, 10).padding(.leading, 6)
+                            bar(width: 110, height: 12).padding(.bottom, 12).padding(.leading, 8)
                             VStack(spacing: 0) {
                                 ForEach(0..<(section == 0 ? 3 : 2), id: \.self) { i in
                                     row
@@ -348,10 +348,10 @@ private struct BoardSkeleton: View {
                 bar(width: 22, height: 12)
                 Spacer()
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 8)
             .padding(.vertical, 8)
             ForEach(0..<cards, id: \.self) { i in
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     bar(width: i == 1 ? 150 : 200, height: 12)
                     bar(width: 120, height: 12)
                     HStack {
@@ -365,7 +365,7 @@ private struct BoardSkeleton: View {
                 .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
             }
         }
-        .padding(10)
+        .padding(12)
         .frame(width: width, alignment: .top)
         .background(TK.sunken, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
     }
@@ -379,7 +379,7 @@ private struct BoardSkeleton: View {
             }
             Spacer()
         }
-        .padding(14)
+        .padding(16)
     }
 
     private func bar(width: CGFloat, height: CGFloat) -> some View {
@@ -422,7 +422,7 @@ struct TKNameForm: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(TK.placeholder))
                 .font(TK.Font.body)
                 .foregroundStyle(TK.ink)
@@ -459,7 +459,7 @@ struct BoardFilterSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 20) {
                 group("Quick") {
                     toggleRow("Assigned to me", icon: "user", on: store.mine) { store.mine.toggle() }
                     toggleRow("Due this week", icon: "calendar", on: store.dueThisWeek) { store.dueThisWeek.toggle() }
@@ -514,7 +514,7 @@ struct BoardFilterSheet: View {
         Button {
             flip()
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 if let icon { TKIcon(icon, size: 16).foregroundStyle(TK.ink2).frame(width: 22) }
                 if let avatar { Avatar(name: avatar.name, color: avatar.color, image: avatar.avatar, size: 22) }
                 if let dot { Circle().fill(dot).frame(width: 8, height: 8).frame(width: 22) }

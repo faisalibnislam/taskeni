@@ -45,7 +45,7 @@ export function MemberPicker({
         type="button"
         onClick={() => setOpen(!isOpen)}
         style={{
-          display: 'inline-flex', alignItems: 'center', gap: 7, height: 'var(--control-height-md)',
+          display: 'inline-flex', alignItems: 'center', gap: 8, height: 'var(--control-height-md)',
           padding: chosen.length ? '0 10px 0 4px' : '0 10px', borderRadius: 'var(--radius-pill)',
           background: 'var(--surface-default)', border: '1px dashed ' + (chosen.length ? 'transparent' : 'var(--border-default)'),
           boxShadow: chosen.length ? 'var(--shadow-xs)' : 'none',
@@ -86,7 +86,7 @@ export function MemberPicker({
                 type="button"
                 onClick={() => toggle(m.id)}
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: '6px 8px',
+                  display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 8px',
                   border: 'none', background: 'transparent', borderRadius: 'var(--radius-md)',
                   cursor: 'pointer', textAlign: 'left', font: 'var(--type-body-sm)', color: 'var(--text-primary)',
                 }}
@@ -99,7 +99,7 @@ export function MemberPicker({
                 {selected.includes(m.id) ? <Icon name="check" size={15} color="var(--accent-primary)" strokeWidth={2} /> : null}
               </button>
             ))}
-            {list.length === 0 ? <div style={{ padding: '18px 10px', textAlign: 'center', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No teammates found</div> : null}
+            {list.length === 0 ? <div style={{ padding: '20px 12px', textAlign: 'center', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No teammates found</div> : null}
           </div>
       </Floating>
     </div>

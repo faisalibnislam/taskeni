@@ -33,12 +33,12 @@ function ShortcutSheet({ onClose }) {
   }
   return (
     <DS.Dialog open title="Keyboard shortcuts" description="Not active while you type." width={720} onClose={onClose}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px 28px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px 28px' }}>
         {groups.map((g) => (
           <div key={g.title}>
-            <div style={{ font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)', marginBottom: 6 }}>{g.title}</div>
+            <div style={{ font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)', marginBottom: 8 }}>{g.title}</div>
             {g.items.map((s) => (
-              <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderTop: '1px solid var(--border-subtle)' }}>
+              <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderTop: '1px solid var(--border-subtle)' }}>
                 <span style={{ flex: 1, font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>{s.label}</span>
                 <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   {s.keys.map((k) => <span key={k} className="tk-kbd">{keyLabel(k)}</span>)}
@@ -48,7 +48,7 @@ function ShortcutSheet({ onClose }) {
           </div>
         ))}
       </div>
-      <p style={{ margin: '18px 0 0', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Tip: hold ⇧ or {keyLabel('mod')} and click cards or rows to select several, then use the bar at the bottom.</p>
+      <p style={{ margin: '20px 0 0', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Tip: hold ⇧ or {keyLabel('mod')} and click cards or rows to select several, then use the bar at the bottom.</p>
     </DS.Dialog>
   );
 }
@@ -56,7 +56,7 @@ function ShortcutSheet({ onClose }) {
 function BulkBar({ app, ids, onPick, onClear }) {
   const n = ids.length;
   const btn = (label, icon, onClick, tone) => (
-    <button type="button" onClick={onClick} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 10px', border: 'none', borderRadius: 'var(--radius-xl)', background: 'transparent', color: tone === 'danger' ? 'var(--text-inverse-danger, var(--text-inverse))' : 'var(--text-inverse)', font: 'var(--type-label)', cursor: 'pointer' }} className="tk-bulk-btn">
+    <button type="button" onClick={onClick} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 32, padding: '0 12px', border: 'none', borderRadius: 'var(--radius-xl)', background: 'transparent', color: tone === 'danger' ? 'var(--text-inverse-danger, var(--text-inverse))' : 'var(--text-inverse)', font: 'var(--type-label)', cursor: 'pointer' }} className="tk-bulk-btn">
       <DS.Icon name={icon} size={15} />{label}
     </button>
   );

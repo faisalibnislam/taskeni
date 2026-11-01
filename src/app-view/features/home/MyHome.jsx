@@ -29,8 +29,8 @@ const REVIEW_RE = /review|verif|approv|\bqa\b|testing/i;
 const pair = { display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', marginBottom: 16 };
 const startOf = (iso) => new Date(iso + 'T00:00:00').getTime();
 const ellipsis = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' };
-const rowBox = { flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px 9px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' };
-const scroller = { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 330, overflowY: 'auto', margin: '0 -6px', padding: '0 6px' };
+const rowBox = { flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px 8px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' };
+const scroller = { display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 330, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' };
 
 /** Everything the cards show, once per data change. */
 function mine(app) {
@@ -130,9 +130,9 @@ function mine(app) {
 /** A card's head. `wide`: its control (a segmented switch) gets its own full-width row. */
 function Head({ title, note, info, wide, children }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
       <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-        <h2 style={{ ...h2, display: 'flex', alignItems: 'center', gap: 6 }}>{title}{info ? <DS.InfoTip content={info} /> : null}</h2>
+        <h2 style={{ ...h2, display: 'flex', alignItems: 'center', gap: 8 }}>{title}{info ? <DS.InfoTip content={info} /> : null}</h2>
         {note ? <p style={{ ...meta, margin: '4px 0 0' }}>{note}</p> : null}
       </div>
       {wide ? <div style={{ flex: '1 1 100%' }}>{children}</div> : children}
@@ -141,7 +141,7 @@ function Head({ title, note, info, wide, children }) {
 }
 
 function Empty({ children }) {
-  return <p style={{ margin: 0, padding: '14px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{children}</p>;
+  return <p style={{ margin: 0, padding: '16px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>{children}</p>;
 }
 
 function TaskRow({ app, t, detail, tone, right }) {
@@ -168,13 +168,13 @@ function WeekAhead({ app, d }) {
       <Head title="My week ahead" note="Next 7 days">
         {d.overdue.length ? <DS.Button size="sm" variant="subtle" iconLeft="triangle-alert" onClick={() => setOpen({ title: 'Your overdue tasks', tasks: d.overdue })} style={{ color: 'var(--text-danger)' }}>{d.overdue.length} overdue</DS.Button> : null}
       </Head>
-      <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, alignItems: 'end', flex: '1 1 auto', minHeight: 180 }}>
+      <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 8, alignItems: 'end', flex: '1 1 auto', minHeight: 180 }}>
         {d.week.map((x, i) => (
           <button key={x.iso} type="button" role="listitem" disabled={!x.tasks.length}
             onClick={() => setOpen({ title: 'Due ' + (i === 0 ? 'today' : i === 1 ? 'tomorrow' : x.dow + ' ' + T.fmtShort(x.iso)), tasks: x.tasks })}
             aria-label={(i === 0 ? 'Today' : x.dow + ' ' + T.fmtShort(x.iso)) + ': ' + x.tasks.length + ' due'}
             className={x.tasks.length ? 'tkhb' : undefined}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%', padding: '6px 0', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: x.tasks.length ? 'pointer' : 'default', color: 'var(--text-primary)' }}>
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8, height: '100%', padding: '8px 0', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: x.tasks.length ? 'pointer' : 'default', color: 'var(--text-primary)' }}>
             <span style={{ font: 'var(--type-label-sm)', fontVariantNumeric: 'tabular-nums', color: x.tasks.length ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{x.tasks.length || ''}</span>
             <span style={{ width: '70%', maxWidth: 40, height: Math.max(x.tasks.length ? 6 : 2, (x.tasks.length / d.weekMax) * 110), borderRadius: 4, background: i === 0 ? 'var(--text-primary)' : x.weekend ? 'var(--sage-300)' : 'var(--data-2)' }} />
             <span style={{ font: 'var(--type-meta)', color: i === 0 ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{i === 0 ? 'Today' : x.dow}</span>
@@ -231,7 +231,7 @@ function DoneLately({ app, d }) {
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
       <Head title="Done lately" note={'Last 7 days' + (vs ? ' · ' + vs : '')} info="“Usual” is your middle week of the 7 before." />
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 18, marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20, marginBottom: 16 }}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ font: '300 44px/1 var(--font-core)', letterSpacing: '-.04em', fontVariantNumeric: 'tabular-nums' }}>{n}</span>
           <span style={meta}>{n === 1 ? 'task' : 'tasks'} this week</span>
@@ -270,7 +270,7 @@ function TrackRecord({ app }) {
       </Head>
       {!r ? <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '20px 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}><DS.Spinner size={16} /> Working out your record…</div> : (
         <>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 'var(--radius-2xl)', background: BAND_LOOK[r.band].bg, marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 16px', borderRadius: 'var(--radius-2xl)', background: BAND_LOOK[r.band].bg, marginBottom: 16 }}>
             <span style={{ font: '300 44px/1 var(--font-core)', letterSpacing: '-.04em', fontVariantNumeric: 'tabular-nums', color: BAND_LOOK[r.band].ink }}>{r.rate === null ? '—' : Math.round(r.rate * 100) + '%'}</span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)' }}>{BANDS[r.band].label}</span>
@@ -300,9 +300,9 @@ function MyTime({ app, d }) {
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
       <Head title="My time this week" note={tm.total ? fmtMin(tm.total) + ' since Monday' : 'None since Monday'} />
-      <div role="img" aria-label={'Time logged each day this week: ' + tm.days.map((x) => fmtMin(x.min)).join(', ')} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, alignItems: 'end', height: 120, marginBottom: 12 }}>
+      <div role="img" aria-label={'Time logged each day this week: ' + tm.days.map((x) => fmtMin(x.min)).join(', ')} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 8, alignItems: 'end', height: 120, marginBottom: 12 }}>
         {tm.days.map((x) => (
-          <span key={x.iso} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 5, height: '100%' }}>
+          <span key={x.iso} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 4, height: '100%' }}>
             <span style={{ font: 'var(--type-meta)', color: x.min ? 'var(--text-secondary)' : 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{x.min ? fmtMin(x.min) : ''}</span>
             <span style={{ width: '70%', maxWidth: 40, height: Math.max(2, (x.min / max) * 70), borderRadius: 4, background: x.iso === app.S.demoDate ? 'var(--text-primary)' : 'var(--data-3)' }} />
             <span style={{ font: 'var(--type-meta)', color: x.iso === app.S.demoDate ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{T.DOW[new Date(x.iso + 'T12:00:00').getDay()]}</span>
@@ -310,9 +310,9 @@ function MyTime({ app, d }) {
         ))}
       </div>
       {tm.boards.length ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
           {tm.boards.slice(0, 4).map((x) => (
-            <button key={x.b.id} type="button" onClick={() => app.go('/b/' + x.b.id)} className="tkhr" style={{ display: 'grid', gridTemplateColumns: '20px minmax(0, 1fr) minmax(0, 1.2fr) 48px', alignItems: 'center', gap: 10, padding: '4px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}>
+            <button key={x.b.id} type="button" onClick={() => app.go('/b/' + x.b.id)} className="tkhr" style={{ display: 'grid', gridTemplateColumns: '20px minmax(0, 1fr) minmax(0, 1.2fr) 48px', alignItems: 'center', gap: 12, padding: '4px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}>
               <DS.BoardIcon board={x.b} size="xs" />
               <span style={{ font: 'var(--type-body-sm)', ...ellipsis }}>{x.b.name}</span>
               <span aria-hidden="true" style={{ height: 6, borderRadius: 3, background: 'var(--surface-page)' }}><span style={{ display: 'block', height: '100%', width: (x.min / tm.total) * 100 + '%', borderRadius: 3, background: 'var(--data-3)' }} /></span>
@@ -321,7 +321,7 @@ function MyTime({ app, d }) {
           ))}
         </div>
       ) : null}
-      <p style={{ margin: 'auto 0 0', paddingTop: 10, borderTop: '1px solid var(--border-subtle)', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
+      <p style={{ margin: 'auto 0 0', paddingTop: 12, borderTop: '1px solid var(--border-subtle)', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
         {tm.estN ? <>On the {plural(tm.estN, 'task', 'tasks')} you finished in 30 days with an estimate, you logged <strong style={{ color: ratio > 1.25 ? 'var(--text-warning)' : 'var(--text-primary)', fontWeight: 500 }}>{fmtMin(tm.logged)}</strong> against <strong style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{fmtMin(tm.est)}</strong> estimated ({Math.round(ratio * 100)}%).</> : 'Estimate a task and log time on it to compare the two here.'}
       </p>
     </section>
@@ -347,7 +347,7 @@ function MyBoards({ app, d }) {
                   {h.mineOpen.length ? plural(h.mineOpen.length, 'of yours', 'of yours') + ' open' + (h.mineOverdue ? ', ' + h.mineOverdue + ' overdue' : '') : 'Nothing of yours open'} · {h.open} open in all
                 </span>
               </span>
-              <span style={{ flex: '0 0 auto', padding: '2px 7px', borderRadius: 'var(--radius-md)', background: look.bg, color: look.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{look.label}</span>
+              <span style={{ flex: '0 0 auto', padding: '2px 8px', borderRadius: 'var(--radius-md)', background: look.bg, color: look.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{look.label}</span>
             </button>
           );
         })}
@@ -425,17 +425,17 @@ export function HomeInbox({ v }) {
     openNotification(app, n);
   };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: '1.3 1 300px', minWidth: 0, height: 460, overflow: 'hidden', padding: '16px 18px 0', borderRadius: 8, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, minHeight: 30 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: '1.3 1 300px', minWidth: 0, height: 460, overflow: 'hidden', padding: '16px 20px 0', borderRadius: 8, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, minHeight: 30 }}>
         <span style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', whiteSpace: 'nowrap' }}>Inbox</span>
-        {unread ? <span style={{ minWidth: 20, padding: '1px 6px', borderRadius: 999, textAlign: 'center', background: '#A23F28', color: '#FFFFFF', font: 'var(--weight-medium) var(--text-2xs)/18px var(--font-core)' }}>{unread}</span> : null}
+        {unread ? <span style={{ minWidth: 20, padding: '1px 8px', borderRadius: 999, textAlign: 'center', background: '#A23F28', color: '#FFFFFF', font: 'var(--weight-medium) var(--text-2xs)/18px var(--font-core)' }}>{unread}</span> : null}
         <span style={{ flex: 1 }} />
         <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={() => app.go('/inbox')}>Open Inbox</DS.Button>
       </div>
-      <div className="tkscroll" data-cut-lines="top" style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minHeight: 0, overflowY: 'auto', margin: '0 -18px', padding: '0 18px 16px' }}>
+      <div className="tkscroll" data-cut-lines="top" style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1, minHeight: 0, overflowY: 'auto', margin: '0 -20px', padding: '0 20px 16px' }}>
         {groups.slice(0, 5).map((g) => (
           <div key={g.key} role="button" tabIndex={0} className="tkhb" onClick={(e) => { if (!e.target.closest('button')) open(g); }} onKeyDown={(e) => { if (e.key === 'Enter') open(g); }}
-            style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 7, background: 'var(--tk-row)', cursor: 'pointer' }}>
+            style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 12px', borderRadius: 7, background: 'var(--tk-row)', cursor: 'pointer' }}>
             {g.t ? <span style={{ font: (g.unread ? 'var(--weight-semibold, 600)' : 'var(--weight-medium)') + ' var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', ...ellipsis }}>{g.t.title}</span> : null}
             <Update app={app} n={g.items.find((x) => !x.read) || g.items[0]} t={g.t} compact />
           </div>

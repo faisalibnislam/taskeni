@@ -10,7 +10,7 @@ export default function ScrBoard({ v }) {
                 <div style={{ display: "flex", alignItems: "flex-start", gap: "12px 16px", flexWrap: "wrap" }}>
                   <div style={{ flex: "1 1 360px", minWidth: "0" }}>
                     {v.board?.editingName ? (
-                      <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "6px" }}>
+                      <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "8px" }}>
                         <div style={{ flex: "1", maxWidth: "420px" }}>
                           <DS.Input value={v.ui?.boardNameDraft} size="lg" onChange={v.board?.onNameDraft} />
                         </div>
@@ -23,7 +23,7 @@ export default function ScrBoard({ v }) {
                       </div>
                     ) : null}
                     {v.board?.showName ? (
-                      <div data-ctx={'boardcanvas:' + v.board?.id} style={{ display: "flex", alignItems: "center", gap: "10px 12px", flexWrap: "wrap" }}>
+                      <div data-ctx={'boardcanvas:' + v.board?.id} style={{ display: "flex", alignItems: "center", gap: "12px 12px", flexWrap: "wrap" }}>
                         <span style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: "0" }}>
                           <button type="button" onClick={v.board?.onIcon} title={"Change icon and colour (" + (v.board?.lookName || "") + ")"} aria-label="Change board icon and colour" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", width: "36px", height: "36px", padding: "0", border: "none", borderRadius: "8px", background: "none", cursor: "pointer", transition: "var(--transition-control)" }} className={"tk-tile-btn"}>
                             <DS.BoardIcon board={v.board?.look} size="xl" />
@@ -40,7 +40,7 @@ export default function ScrBoard({ v }) {
                       </div>
                     ) : null}
                     {v.board?.editingDesc ? (
-                      <div style={{ maxWidth: "640px", marginTop: "10px" }}>
+                      <div style={{ maxWidth: "640px", marginTop: "12px" }}>
                         <DS.Textarea value={v.ui?.boardDescDraft} rows={3} onChange={v.board?.onDescDraft} />
                         <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
                           <DS.Button variant="primary" size="sm" onClick={v.board?.onSaveDesc}>
@@ -53,7 +53,7 @@ export default function ScrBoard({ v }) {
                       </div>
                     ) : null}
                     {v.board?.showDesc ? (
-                      <button type="button" onClick={v.board?.onEditDesc} title="Edit description" style={{ display: "block", marginTop: "7px", maxWidth: "var(--content-measure)", border: "none", background: "none", padding: "0", textAlign: "left", cursor: "text", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
+                      <button type="button" onClick={v.board?.onEditDesc} title="Edit description" style={{ display: "block", marginTop: "8px", maxWidth: "var(--content-measure)", border: "none", background: "none", padding: "0", textAlign: "left", cursor: "text", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
                         {v.board?.description}
                       </button>
                     ) : null}
@@ -149,11 +149,11 @@ export default function ScrBoard({ v }) {
                 </div>
               </div>
     {v.board?.viewList ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "22px", padding: "4px var(--pad-page-x) 60px" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "24px", padding: "4px var(--pad-page-x) 60px" }}>
                   {(v.board?.groups || []).map((g, i0) => (
                     <Fragment key={g != null && typeof g === 'object' && (g.id ?? g.key) != null ? String(g.id ?? g.key) + ':' + i0 : i0}>
                       <section>
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
                           <h2 style={{ font: "var(--type-label)", color: "var(--text-secondary)", margin: "0" }}>
                             {g.title}
                           </h2>
@@ -163,7 +163,7 @@ export default function ScrBoard({ v }) {
                         </div>
                         <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
                           {g.empty ? (
-                            <div style={{ padding: "14px 16px", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
+                            <div style={{ padding: "16px 16px", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
                               {g.emptyText}
                             </div>
                           ) : null}
@@ -196,7 +196,7 @@ export default function ScrBoard({ v }) {
                       Today
                     </DS.Button>
                     <DS.IconButton icon="chevron-right" label="Later" variant="secondary" size="sm" onClick={v.board?.tl?.onNext} />
-                    <span style={{ font: "var(--type-label)", color: "var(--text-primary)", marginLeft: "6px" }}>
+                    <span style={{ font: "var(--type-label)", color: "var(--text-primary)", marginLeft: "8px" }}>
                       {v.board?.tl?.range}
                     </span>
                     <div style={{ flex: "1" }} />
@@ -207,13 +207,13 @@ export default function ScrBoard({ v }) {
                   <div style={{ overflowX: "auto", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }} className={"tkscroll"}>
                     <div style={{ minWidth: "980px" }}>
                       <div style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", borderBottom: "1px solid var(--border-subtle)", background: "var(--surface-subtle)" }}>
-                        <div style={{ padding: "10px 14px", font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
+                        <div style={{ padding: "12px 16px", font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
                           Task
                         </div>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(28, minmax(0, 1fr))" }}>
                           {(v.board?.tl?.days || []).map((d, i0) => (
                             <Fragment key={d != null && typeof d === 'object' && (d.id ?? d.key) != null ? String(d.id ?? d.key) + ':' + i0 : i0}>
-                              <div style={{ padding: "6px 0", textAlign: "center", borderLeft: "1px solid var(--border-subtle)", background: d.bg }}>
+                              <div style={{ padding: "8px 0", textAlign: "center", borderLeft: "1px solid var(--border-subtle)", background: d.bg }}>
                                 <div style={{ font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
                                   {d.wd}
                                 </div>
@@ -233,7 +233,7 @@ export default function ScrBoard({ v }) {
                       {(v.board?.tl?.rows || []).map((t, i0) => (
                         <Fragment key={t != null && typeof t === 'object' && (t.id ?? t.key) != null ? String(t.id ?? t.key) + ':' + i0 : i0}>
                           <div data-ctx={t.ctx} style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", borderBottom: "1px solid var(--border-subtle)", minHeight: "40px" }}>
-                            <button type="button" onClick={t.onOpen} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: "1px", padding: "6px 14px", border: "none", background: "transparent", textAlign: "left", cursor: "pointer", minWidth: "0" }} className={"tkhg"}>
+                            <button type="button" onClick={t.onOpen} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: "1px", padding: "8px 16px", border: "none", background: "transparent", textAlign: "left", cursor: "pointer", minWidth: "0" }} className={"tkhg"}>
                               <span style={{ font: "var(--type-body-sm)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                 {t.title}
                               </span>
@@ -261,14 +261,14 @@ export default function ScrBoard({ v }) {
                 <div data-ctx={'boardcanvas:' + v.board?.id} style={{ flex: "1 1 0", minHeight: "320px", display: "flex", gap: "var(--gap-board-column)", padding: "4px var(--pad-page-x) 0", overflowX: "auto", alignItems: "flex-start" }} className={"tkscroll tkboard"}>
                   {(v.board?.lists || []).map((col, i0) => (
                     <Fragment key={col != null && typeof col === 'object' && (col.id ?? col.key) != null ? String(col.id ?? col.key) + ':' + i0 : i0}>
-                      <section data-ctx={col.ctx} data-drop-list={col.id} style={{ position: "relative", display: "flex", flexDirection: "column", width: "var(--board-column-width)", flex: "0 0 auto", maxHeight: "100%", padding: "10px", borderRadius: "var(--radius-2xl)", background: "var(--tk-column)", transition: "var(--transition-control)" }}>
+                      <section data-ctx={col.ctx} data-drop-list={col.id} style={{ position: "relative", display: "flex", flexDirection: "column", width: "var(--board-column-width)", flex: "0 0 auto", maxHeight: "100%", padding: "12px", borderRadius: "var(--radius-2xl)", background: "var(--tk-column)", transition: "var(--transition-control)" }}>
                         {col.isOver ? (
                           <span style={{ position: "absolute", inset: "0", borderRadius: "var(--radius-2xl)", border: "1px solid var(--border-accent)", background: "var(--tk-hero)", opacity: ".55", pointerEvents: "none" }} />
                         ) : null}
                         {col.isListTarget ? (
                           <span style={{ position: "absolute", top: "6px", bottom: "6px", left: "-9px", width: "3px", borderRadius: "3px", background: "var(--accent-primary)" }} />
                         ) : null}
-                        <header style={{ position: "relative", display: "flex", alignItems: "center", gap: "8px", padding: "4px 6px 10px" }}>
+                        <header style={{ position: "relative", display: "flex", alignItems: "center", gap: "8px", padding: "4px 8px 12px" }}>
                           <span data-list-handle={col.id} onPointerDown={col.onHandleDown} title="Drag to reorder this list" style={{ display: "inline-flex", cursor: "grab", touchAction: "none" }}>
                             <DS.Icon name="grip-vertical" size={14} color="var(--sage-400)" />
                           </span>
@@ -299,9 +299,9 @@ export default function ScrBoard({ v }) {
                             </>
                           ) : null}
                         </header>
-                        <div data-cut-lines="" style={{ position: "relative", display: "flex", flexDirection: "column", gap: "var(--gap-board-card)", overflowY: "auto", minHeight: "0", flex: "0 1 auto", margin: "0 -10px", padding: "1px 11px 2px" }} className={"tkscroll"}>
+                        <div data-cut-lines="" style={{ position: "relative", display: "flex", flexDirection: "column", gap: "var(--gap-board-card)", overflowY: "auto", minHeight: "0", flex: "0 1 auto", margin: "0 -12px", padding: "1px 12px 2px" }} className={"tkscroll"}>
                           {col.emptyVisible ? (
-                            <div style={{ padding: "14px 10px", borderRadius: "var(--radius-lg)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)", textWrap: "pretty" }}>
+                            <div style={{ padding: "16px 12px", borderRadius: "var(--radius-lg)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)", textWrap: "pretty" }}>
                               {col.emptyText}
                             </div>
                           ) : null}
@@ -327,7 +327,7 @@ export default function ScrBoard({ v }) {
                             </Fragment>
                           ))}
                           {col.composing ? (
-                            <div style={{ padding: "10px", borderRadius: "var(--radius-xl)", background: "var(--surface-default)", border: "1px solid var(--border-accent)", boxShadow: "var(--shadow-sm)" }}>
+                            <div style={{ padding: "12px", borderRadius: "var(--radius-xl)", background: "var(--surface-default)", border: "1px solid var(--border-accent)", boxShadow: "var(--shadow-sm)" }}>
                               <DS.Textarea value={v.ui?.composerText} rows={2} placeholder="Task title, then press Enter" onChange={col.onComposerChange} />
                               <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
                                 <DS.Button variant="primary" size="sm" onClick={col.onComposerSave}>
@@ -340,7 +340,7 @@ export default function ScrBoard({ v }) {
                             </div>
                           ) : null}
                         </div>
-                        <button type="button" onClick={col.onAdd} style={{ display: "flex", alignItems: "center", gap: "6px", width: "100%", marginTop: "8px", padding: "8px", border: "none", borderRadius: "var(--radius-lg)", background: "transparent", color: "var(--text-tertiary)", font: "var(--type-body-sm)", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhh"}>
+                        <button type="button" onClick={col.onAdd} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", marginTop: "8px", padding: "8px", border: "none", borderRadius: "var(--radius-lg)", background: "transparent", color: "var(--text-tertiary)", font: "var(--type-body-sm)", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhh"}>
                           <DS.Icon name="plus" size={15} />
                           {" "}Add task{" "}
                         </button>
@@ -349,7 +349,7 @@ export default function ScrBoard({ v }) {
                   ))}
                   <div style={{ width: "260px", flex: "0 0 auto" }}>
                     {v.board?.addingList ? (
-                      <div style={{ padding: "10px", borderRadius: "var(--radius-2xl)", background: "var(--surface-sunken)" }}>
+                      <div style={{ padding: "12px", borderRadius: "var(--radius-2xl)", background: "var(--surface-sunken)" }}>
                         <DS.Input value={v.ui?.newListName} size="sm" placeholder="List name" onChange={v.board?.onNewListName} />
                         <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
                           <DS.Button variant="primary" size="sm" onClick={v.board?.onAddListSave}>
@@ -362,7 +362,7 @@ export default function ScrBoard({ v }) {
                       </div>
                     ) : null}
                     {v.board?.notAddingList ? (
-                      <button type="button" onClick={v.board?.onAddList} style={{ display: "flex", alignItems: "center", gap: "7px", width: "100%", padding: "12px 14px", border: "1px dashed var(--border-default)", borderRadius: "var(--radius-2xl)", background: "transparent", color: "var(--text-secondary)", font: "var(--type-body-sm)", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhi"}>
+                      <button type="button" onClick={v.board?.onAddList} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "12px 16px", border: "1px dashed var(--border-default)", borderRadius: "var(--radius-2xl)", background: "transparent", color: "var(--text-secondary)", font: "var(--type-body-sm)", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhi"}>
                         <DS.Icon name="plus" size={15} />
                         {" "}Add another list{" "}
                       </button>

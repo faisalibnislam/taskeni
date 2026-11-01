@@ -13,7 +13,7 @@ export function SyncStatus({ v }) {
   if (!label) return null;
   const icon = offline ? 'cloud-off' : saving ? null : 'check';
   return (
-    <span role="status" aria-live="polite" className="tk-hide-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 4, font: 'var(--type-meta)', color: offline ? 'var(--text-warning)' : 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
+    <span role="status" aria-live="polite" className="tk-hide-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginRight: 4, font: 'var(--type-meta)', color: offline ? 'var(--text-warning)' : 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>
       {saving && !offline ? <DS.Spinner size={12} /> : icon ? <DS.Icon name={icon} size={13} /> : null}
       {label}
     </span>

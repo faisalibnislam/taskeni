@@ -48,13 +48,13 @@ export function TaskCard({
           textDecoration: done ? 'line-through' : 'none', textWrap: 'pretty',
         }}>{title}</div>
         {priority || due || recurrence ? (
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 9 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 }}>
             {priority ? <PriorityBadge level={priority} variant="flag" size="sm" showLabel={false} /> : null}
             {due ? <DueDateBadge date={due} status={dueStatus} size="sm" /> : null}
             {recurrence ? <RecurrenceIndicator cadence={recurrence} size="sm" /> : null}
           </div>
         ) : null}
-        {meta.length || assignees.length ? <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+        {meta.length || assignees.length ? <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
           <div style={{ flex: 1 }} />
           {meta.map(([icon, n]) => (
             <span key={icon} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--text-tertiary)', font: 'var(--type-label-sm)' }}>

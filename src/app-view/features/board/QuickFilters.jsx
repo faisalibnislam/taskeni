@@ -9,12 +9,12 @@ export function QuickFilters({ v }) {
   const week = f.due === 'week';
   const open = f.done === 'open';
   const chip = (label, on, onClick) => (
-    <button type="button" aria-pressed={on} onClick={onClick} style={{ display: 'inline-flex', alignItems: 'center', height: 30, padding: '0 11px', borderRadius: 999, border: '1px solid ' + (on ? 'var(--border-accent)' : 'var(--border-default)'), background: on ? 'var(--surface-accent-subtle)' : 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-label)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+    <button type="button" aria-pressed={on} onClick={onClick} style={{ display: 'inline-flex', alignItems: 'center', height: 30, padding: '0 12px', borderRadius: 999, border: '1px solid ' + (on ? 'var(--border-accent)' : 'var(--border-default)'), background: on ? 'var(--surface-accent-subtle)' : 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-label)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
       {label}
     </button>
   );
   return (
-    <span role="group" aria-label="Quick filters" style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+    <span role="group" aria-label="Quick filters" style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
       {chip('Mine', mine, () => app.setFilter('assignees', mine ? [] : [me]))}
       {chip('Due this week', week, () => app.setFilter('due', week ? 'any' : 'week'))}
       {chip('Hide done', open, () => app.setFilter('done', open ? 'any' : 'open'))}

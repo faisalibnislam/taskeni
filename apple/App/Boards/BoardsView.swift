@@ -130,7 +130,7 @@ struct BoardsView: View {
                     .lineLimit(2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
                     .padding(.top, 4)
-                Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.top, 14).padding(.horizontal, -16)
+                Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.top, 16).padding(.horizontal, -16)
                 HStack(spacing: 4) {
                     Text("\(b.open + b.done) \(b.open + b.done == 1 ? "task" : "tasks") · \(b.done) done")
                     if b.overdue > 0 { Text("· \(b.overdue) overdue").foregroundStyle(TK.danger) }
@@ -165,7 +165,7 @@ struct BoardsView: View {
                         TKButton("Restore", variant: .secondary, size: .sm) { run { try await admin.setArchived(b.id, false) } }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 12)
                     if b.id != admin.archivedBoards.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                 }
             }

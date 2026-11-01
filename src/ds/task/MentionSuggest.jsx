@@ -6,12 +6,12 @@ export function MentionSuggest({ query = '', people = [], activeIndex = 0, onPic
   const list = people.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
   return (
     <div role="listbox" style={{
-      width: 260, padding: 5, background: 'var(--surface-default)',
+      width: 260, padding: 4, background: 'var(--surface-default)',
       border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xl)',
       boxShadow: 'var(--shadow-popover)', ...style,
     }}>
       {list.length === 0 ? (
-        <div style={{ padding: '14px 10px', textAlign: 'center', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
+        <div style={{ padding: '16px 12px', textAlign: 'center', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
           No teammate matches “{query}”
         </div>
       ) : list.map((p, i) => (
@@ -22,7 +22,7 @@ export function MentionSuggest({ query = '', people = [], activeIndex = 0, onPic
           aria-selected={i === activeIndex}
           onClick={() => onPick && onPick(p)}
           style={{
-            display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: '6px 8px',
+            display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 8px',
             border: 'none', borderRadius: 'var(--radius-md)', textAlign: 'left', cursor: 'pointer',
             background: i === activeIndex ? 'var(--surface-accent-subtle)' : 'transparent',
             transition: 'var(--transition-control)',

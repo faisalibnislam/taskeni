@@ -36,7 +36,7 @@ export function Popover({ trigger, children, open: controlled, onOpenChange, ali
       >
         {title ? (
           <div style={{
-            padding: '10px 14px', borderBottom: '1px solid var(--border-subtle)',
+            padding: '12px 16px', borderBottom: '1px solid var(--border-subtle)',
             font: 'var(--type-label)', color: 'var(--text-secondary)',
           }}>{title}</div>
         ) : null}

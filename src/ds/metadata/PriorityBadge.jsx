@@ -16,7 +16,7 @@ export function PriorityBadge({ level = 'medium', variant = 'flag', showLabel = 
 
   if (variant === 'dot') {
     return (
-      <span title={p.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, ...style }}>
+      <span title={p.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, ...style }}>
         <span style={{ width: 7, height: 7, borderRadius: '50%', background: p.color }} />
         {showLabel ? <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-secondary)' }}>{p.label}</span> : null}
       </span>

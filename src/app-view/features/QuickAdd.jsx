@@ -160,11 +160,11 @@ export function QuickAdd({ app, opts, onClose }) {
         <div data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '52vh', overflowY: 'auto' }}>
           <p style={{ margin: '0 0 8px', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>Nothing is created until you confirm. Untick anything you don’t want.</p>
           {drafts.map((d, i) => (
-            <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0', borderTop: '1px solid var(--border-subtle)' }}>
+            <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '8px 0', borderTop: '1px solid var(--border-subtle)' }}>
               <DS.Checkbox checked={d.on} label="" size="sm" onChange={() => setDrafts(drafts.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <input aria-label={'Task ' + (i + 1) + ' title'} value={d.title} onChange={(e) => setDrafts(drafts.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} style={{ width: '100%', border: 'none', background: 'transparent', font: 'var(--weight-medium) var(--text-sm)/1.4 var(--font-core)', color: 'var(--text-primary)', padding: 0 }} />
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
                   {d.assigneeIds.length ? <DS.Tag size="sm" tone="blue">{who(d.assigneeIds)}</DS.Tag> : null}
                   {d.dueDate ? <DS.Tag size="sm" tone="amber">{app.T.fmtShort(d.dueDate)}</DS.Tag> : null}
                   {d.priority && d.priority !== 'none' ? <DS.Tag size="sm" tone="orange">{d.priority}</DS.Tag> : null}
@@ -175,7 +175,7 @@ export function QuickAdd({ app, opts, onClose }) {
           ))}
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (multi) splitLines(); else create(); } }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (multi) splitLines(); else create(); } }}>
           <div>
             <DS.Textarea
               label="Task"
@@ -187,12 +187,12 @@ export function QuickAdd({ app, opts, onClose }) {
             />
           </div>
           {!multi && parsed && parsed.tokens.length ? (
-            <div aria-label="Recognised in the title" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: -6 }}>
+            <div aria-label="Recognised in the title" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: -8 }}>
               {parsed.tokens.map((t) => {
                 const key = t.start + ':' + t.kind;
                 const off = ignored.has(key);
                 return (
-                  <button key={key} type="button" aria-pressed={!off} title={off ? 'Use this as ' + t.kind : 'Keep “' + text.slice(t.start, t.end) + '” as text'} onClick={() => { const n = new Set(ignored); if (off) n.delete(key); else n.add(key); setIgnored(n); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 26, padding: '0 9px', borderRadius: 999, border: '1px solid ' + (off ? 'var(--border-default)' : 'var(--border-accent)'), background: off ? 'transparent' : 'var(--surface-accent-subtle)', color: off ? 'var(--text-tertiary)' : 'var(--text-primary)', font: 'var(--type-label-sm)', textDecoration: off ? 'line-through' : 'none', cursor: 'pointer' }}>
+                  <button key={key} type="button" aria-pressed={!off} title={off ? 'Use this as ' + t.kind : 'Keep “' + text.slice(t.start, t.end) + '” as text'} onClick={() => { const n = new Set(ignored); if (off) n.delete(key); else n.add(key); setIgnored(n); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 26, padding: '0 8px', borderRadius: 999, border: '1px solid ' + (off ? 'var(--border-default)' : 'var(--border-accent)'), background: off ? 'transparent' : 'var(--surface-accent-subtle)', color: off ? 'var(--text-tertiary)' : 'var(--text-primary)', font: 'var(--type-label-sm)', textDecoration: off ? 'line-through' : 'none', cursor: 'pointer' }}>
                     <DS.Icon name={KIND_ICON[t.kind] || 'tag'} size={12} />{t.display}{off ? null : <span aria-hidden="true" style={{ opacity: 0.6 }}>×</span>}
                   </button>
                 );

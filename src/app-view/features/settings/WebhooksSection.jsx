@@ -66,7 +66,7 @@ function WebhookCard({ v, hook }) {
         { separator: true },
         { label: 'Delete webhook', icon: 'trash', tone: 'danger', onSelect: confirmDelete },
       ])}
-      style={{ padding: '14px', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', minWidth: 0 }}
+      style={{ padding: '16px', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)', minWidth: 0 }}
     >
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
@@ -80,13 +80,13 @@ function WebhookCard({ v, hook }) {
           onChange={(e) => run(v, () => update({ id: hook.id, active: e.target.checked }), { fail: 'Couldn’t update the webhook' })}
         />
       </div>
-      <Actions style={{ marginTop: '10px', gap: '6px' }}>
+      <Actions style={{ marginTop: '12px', gap: '8px' }}>
         {hook.events.map((e) => <DS.Tag key={e} size="sm">{e}</DS.Tag>)}
       </Actions>
       <div style={{ marginTop: '12px' }}>
         <Eyebrow>Recent deliveries</Eyebrow>
         {deliveries.length === 0 ? <Meta>None yet. Send a test to check your endpoint.</Meta> : (
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {deliveries.map((d) => (
               <li key={d.id} style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
                 <DS.Tag size="sm" tone={STATUS_TONE[d.status] || 'gray'}>{d.status}</DS.Tag>
@@ -100,7 +100,7 @@ function WebhookCard({ v, hook }) {
           </ul>
         )}
         {hook.deliveries.length > 5 ? (
-          <DS.Button variant="subtle" size="sm" style={{ marginTop: '6px' }} onClick={() => setShowAll(!showAll)}>
+          <DS.Button variant="subtle" size="sm" style={{ marginTop: '8px' }} onClick={() => setShowAll(!showAll)}>
             {showAll ? 'Show fewer' : 'Show all ' + hook.deliveries.length}
           </DS.Button>
         ) : null}
@@ -141,7 +141,7 @@ function AddWebhookDialog({ v, wsId, open, events, onClose }) {
         onClose={close}
         footer={<DS.Button variant="primary" onClick={close}>Done</DS.Button>}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <SecretBox label="Signing secret" value={secret} onCopied={() => v.ctrl.pushToast({ title: 'Copied' })} />
           <div>
             <Eyebrow>Verifying deliveries</Eyebrow>

@@ -20,7 +20,7 @@ export function AnnouncementBar({ text, tone = 'info', link, onDismiss, preview 
   const warn = tone === 'warning';
   return (
     <div {...(preview ? {} : { role: 'status', 'aria-live': 'polite' })} style={{
-      display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, maxWidth: '100%',
+      display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, maxWidth: '100%',
       padding: onDismiss ? '4px 4px 4px 12px' : '7px 12px', borderRadius: 'var(--radius-lg)',
       background: warn ? 'var(--surface-warning-subtle)' : 'var(--surface-info-subtle)',
       border: '1px solid var(--border-subtle)', color: 'var(--text-primary)',

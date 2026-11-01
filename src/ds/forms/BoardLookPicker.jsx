@@ -6,7 +6,7 @@ import { BOARD_COLORS, BOARD_TILE_INK, boardColor } from '@/shared/boardColors';
    a group, Space picks, and screen readers announce "Coral, radio button, 5 of 20, selected".
    Focus and hover rings come from .tk-look-opt in src/styles/hover.css. */
 const hidden = { position: 'absolute', inset: 0, width: '100%', height: '100%', margin: 0, opacity: 0, cursor: 'pointer' };
-const legend = { padding: 0, marginBottom: 9, font: 'var(--type-label)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'baseline', gap: 6, width: '100%' };
+const legend = { padding: 0, marginBottom: 8, font: 'var(--type-label)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'baseline', gap: 8, width: '100%' };
 const ringOn = '0 0 0 2px var(--surface-default), 0 0 0 4px var(--text-primary)';
 
 /**

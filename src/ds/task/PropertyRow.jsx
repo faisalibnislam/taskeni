@@ -39,7 +39,7 @@ export function PropertyRow({ icon, label, children, onClick, interactive = true
       }}
     >
       <div style={{
-        display: 'flex', alignItems: 'center', gap: 7, width: 116, flex: '0 0 auto', paddingTop: 7,
+        display: 'flex', alignItems: 'center', gap: 8, width: 116, flex: '0 0 auto', paddingTop: 8,
         color: 'var(--text-tertiary)', font: 'var(--type-label)',
       }}>
         {icon ? <Icon name={icon} size={14} /> : null}
@@ -48,7 +48,7 @@ export function PropertyRow({ icon, label, children, onClick, interactive = true
       <div
         ref={value}
         style={{
-          flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6,
+          flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8,
           minHeight: 32, padding: '4px 0',
           font: 'var(--type-body-sm)', color: 'var(--text-primary)',
         }}

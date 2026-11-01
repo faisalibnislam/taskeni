@@ -12,7 +12,7 @@ export function ProgressBar({ value = 0, max = 100, tone = 'accent', size = 'md'
   return (
     <div style={{ width: '100%', ...style }}>
       {label || showValue ? (
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
           {label ? <span style={{ font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{label}</span> : null}
           <span style={{ flex: 1 }} />
           {showValue ? <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{Math.round(pct)}%</span> : null}

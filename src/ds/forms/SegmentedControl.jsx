@@ -38,7 +38,7 @@ export function SegmentedControl({
             disabled={disabled}
             onClick={() => { setInternal(o.value); if (onChange) onChange(o.value); }}
             style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               flex: fullWidth ? 1 : undefined, height: dims.h, padding: dims.pad, font: dims.font,
               borderRadius: dims.radius, border: 'none', cursor: disabled ? 'not-allowed' : 'pointer',
               background: active ? 'var(--surface-default)' : 'transparent',

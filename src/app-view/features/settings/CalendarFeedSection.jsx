@@ -11,7 +11,7 @@ const DESCRIPTION = 'Subscribe to the tasks assigned to you, by due date, in App
 
 function FeedLink({ v, url, onDone }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <Note tone="warning">Copy the link now. It isn’t shown again. Anyone with it can see your assigned tasks, so keep it private.</Note>
       <SecretBox label="Calendar link" value={url} onCopied={() => v.ctrl.pushToast({ title: 'Copied' })} />
       <Steps items={[

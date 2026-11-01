@@ -18,7 +18,7 @@ export function Skeleton({ variant = 'block', width = '100%', height, lines = 1,
   }
   if (variant === 'text') {
     return (
-      <span style={{ display: 'flex', flexDirection: 'column', gap: 7, width, ...style }}>
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 8, width, ...style }}>
         {Array.from({ length: lines }).map((_, i) => (
           <span key={i} style={{
             display: 'block', height: height || 10, width: i === lines - 1 && lines > 1 ? '62%' : '100%',
@@ -38,7 +38,7 @@ export function SkeletonCard({ style = {} }) {
       padding: 'var(--pad-card-compact)', background: 'var(--surface-default)',
       border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xl)', ...style,
     }}>
-      <Skeleton variant="block" width={64} height={16} radius="var(--radius-sm)" style={{ marginBottom: 10 }} />
+      <Skeleton variant="block" width={64} height={16} radius="var(--radius-sm)" style={{ marginBottom: 12 }} />
       <Skeleton variant="text" lines={2} height={9} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
         <Skeleton variant="block" width={54} height={14} radius="var(--radius-sm)" />

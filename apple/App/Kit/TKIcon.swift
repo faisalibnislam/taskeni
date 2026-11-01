@@ -114,7 +114,7 @@ enum TKIconLibrary {
     ScrollView {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 64))], spacing: 16) {
             ForEach(TKIconLibrary.names, id: \.self) { name in
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     TKIcon(name, size: 24)
                     Text(name).font(.caption2).lineLimit(1)
                 }
@@ -138,7 +138,7 @@ struct TKLabel: View {
     }
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             TKIcon(TKIconLibrary.lucide(icon, fallback: "circle"), size: size)
             Text(title)
         }

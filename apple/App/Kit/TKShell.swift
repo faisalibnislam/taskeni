@@ -98,9 +98,12 @@ struct TKMobileNav: View {
     /// The tabs in one white pill, Keni AI in its own yellow circle beside it, the same height.
     /// (Tasks are added from boards on iPhone.)
     private var capsule: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 2) {
-                ForEach(items) { it in
+        HStack(spacing: 12) {
+            // A 4pt inset on every side: the first and last tabs sit as close to the pill's ends as
+            // to its top and bottom; the rest share the space between evenly.
+            HStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, it in
+                    if index > 0 { Spacer(minLength: 0) }
                     let on = it.id == active
                     Button { select(it.id) } label: {
                         TKIcon(it.icon, size: 22)
@@ -116,24 +119,22 @@ struct TKMobileNav: View {
                                     LinearKeyframe(1, duration: 0.01)
                                 }
                             }
-                            .frame(width: 44, height: 44)
+                            .frame(width: 48, height: 48)
                             .background { if on { Circle().fill(TK.inverse).matchedGeometryEffect(id: "active", in: pill) } }
                             .overlay(alignment: .topTrailing) {
                                 if it.badge {
-                                    Circle().fill(on ? TK.onAccent : TK.highlight).frame(width: 7, height: 7).offset(x: -9, y: 9)
+                                    Circle().fill(on ? TK.onAccent : TK.highlight).frame(width: 8, height: 8).offset(x: -10, y: 10)
                                         .transition(.scale(scale: 0.2).combined(with: .opacity))
                                 }
                             }
-                            // The tabs share the pill's width; the active circle stays 44pt.
-                            .frame(maxWidth: .infinity)
-                            .contentShape(Rectangle())
+                            .contentShape(Circle())
                     }
                     .buttonStyle(TabPressStyle())
                     .accessibilityLabel(it.label + (it.badge ? ", unread" : ""))
                     .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
                 }
             }
-            .padding(6)
+            .padding(4)
             .frame(maxWidth: 440)
             .overlay(Capsule().strokeBorder(TK.border))
             .tkShadow(.navFloat, fill: TK.surface, radius: 28)
@@ -235,12 +236,12 @@ struct TKTopBar: View {
         let state = AppState.shared
         let ws = state.home?.workspace.name ?? state.linkInfo?.workspaceName ?? "Taskeni"
         let me = state.home?.me
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             // The web's workspace switcher: tap to move to another workspace.
             Button { picking = true } label: {
                 HStack(spacing: 8) {
                     // The workspace picture when there is one, else its first letter (as the web's switcher).
-                    WorkspaceTile(name: ws, avatar: state.home?.workspace.avatar ?? AccountStore.shared.workspace?.avatar, size: 28)
+                    WorkspaceTile(name: ws, avatar: state.home?.workspace.avatar ?? AccountStore.shared.workspace?.avatar, size: 36)
                     // The whole name; only a long one may shorten. (Inside this button SwiftUI offers the
                     // text less width than the bar has, so a one-line limit alone cut short names too.)
                     Group {
@@ -249,9 +250,8 @@ struct TKTopBar: View {
                     .font(TK.Font.secondaryMedium).foregroundStyle(TK.ink)
                     TKIcon("chevron-down", size: 13).foregroundStyle(TK.ink3)
                 }
-                .padding(.leading, 2)
-                .padding(.trailing, 6)
-                .frame(minHeight: 44)
+                .padding(.trailing, 4)
+                .frame(minHeight: 36)
                 .contentShape(Rectangle())
                 // Measured again when the name arrives: the bar can draw before Home has loaded it.
                 .id(ws)
@@ -265,14 +265,14 @@ struct TKTopBar: View {
                 // A rounded square, as in the web's top bar.
                 Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 36, square: true)
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.borderSubtle))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                    .tkHitArea(4)
             }
             .buttonStyle(TKPressStyle())
             .accessibilityLabel("Account and settings")
         }
-        .padding(.horizontal, 8)
-        .frame(minHeight: 52)
+        // 8pt on every side: the workspace tile and the avatar sit as far from the ends as from the
+        // top and bottom.
+        .padding(8)
         .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
         .tkShadow(.card, fill: TK.surface, radius: TK.R.card)
         .workspacePicker(isPresented: $picking)
@@ -323,9 +323,9 @@ struct WorkspacePicker: View {
                 .accessibilityAddTraits(current ? [.isButton, .isSelected] : .isButton)
             }
             if let failed {
-                Text(failed).font(TK.Font.bodySm).foregroundStyle(TK.danger).padding(.horizontal, 12).padding(.top, 6)
+                Text(failed).font(TK.Font.bodySm).foregroundStyle(TK.danger).padding(.horizontal, 12).padding(.top, 8)
             }
-            Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.vertical, 6).padding(.horizontal, 12)
+            Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.vertical, 8).padding(.horizontal, 12)
             TKMenuRow(icon: "settings", title: "Manage workspaces") {
                 done()
                 router.showSettings = true
@@ -367,7 +367,7 @@ extension View {
             TKTopBar()
                 .padding(.horizontal, TK.pagePad)
                 .padding(.top, 4)
-                .padding(.bottom, 10)
+                .padding(.bottom, 12)
                 .background(LinearGradient(colors: [TK.page, TK.page, TK.page.opacity(0)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         }
     }

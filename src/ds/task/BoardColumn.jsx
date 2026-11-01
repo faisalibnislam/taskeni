@@ -8,7 +8,7 @@ export function BoardColumn({ title, count, accent = 'var(--sage-400)', children
   if (collapsed) {
     return (
       <div style={{
-        width: 44, flex: '0 0 auto', padding: '14px 0', display: 'flex', flexDirection: 'column',
+        width: 44, flex: '0 0 auto', padding: '16px 0', display: 'flex', flexDirection: 'column',
         alignItems: 'center', gap: 12, background: 'var(--surface-sunken)', borderRadius: 'var(--radius-2xl)', ...style,
       }}>
         <span style={{ width: 7, height: 7, borderRadius: '50%', background: accent }} />
@@ -23,13 +23,13 @@ export function BoardColumn({ title, count, accent = 'var(--sage-400)', children
       onMouseLeave={() => setHover(false)}
       style={{
         display: 'flex', flexDirection: 'column', width: 'var(--board-column-width)', flex: '0 0 auto',
-        maxHeight: '100%', padding: 10, borderRadius: 'var(--radius-2xl)',
+        maxHeight: '100%', padding: 12, borderRadius: 'var(--radius-2xl)',
         background: isOver ? 'var(--sage-150)' : 'var(--surface-sunken)',
         border: '1px solid ' + (isOver ? 'var(--border-accent)' : 'transparent'),
         transition: 'var(--transition-control)', ...style,
       }}
     >
-      <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px 10px' }}>
+      <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 8px 12px' }}>
         <span style={{ width: 7, height: 7, borderRadius: '50%', background: accent, flex: '0 0 auto' }} />
         <h3 style={{ font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-primary)' }}>{title}</h3>
         <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>
@@ -48,7 +48,7 @@ export function BoardColumn({ title, count, accent = 'var(--sage-400)', children
         type="button"
         onClick={onAdd}
         style={{
-          display: 'flex', alignItems: 'center', gap: 6, width: '100%', marginTop: 8, padding: '8px 8px',
+          display: 'flex', alignItems: 'center', gap: 8, width: '100%', marginTop: 8, padding: '8px 8px',
           border: 'none', borderRadius: 'var(--radius-lg)', background: 'transparent',
           color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer',
           transition: 'var(--transition-control)',

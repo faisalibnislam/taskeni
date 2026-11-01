@@ -61,7 +61,7 @@ struct TKEmptyState: View {
                 Text(message).font(TK.Font.bodySm).foregroundStyle(TK.ink2).multilineTextAlignment(.center).frame(maxWidth: 320)
             }
             if let actionTitle, let action {
-                TKButton(actionTitle, variant: .primary, action: action).padding(.top, 14)
+                TKButton(actionTitle, variant: .primary, action: action).padding(.top, 16)
             }
         }
         .padding(.vertical, 36)
@@ -95,11 +95,11 @@ struct TKCardHead<Trailing: View>: View {
         Group {
             // iPhone: controls get their own full-width row under the title.
             if hSize == .compact {
-                VStack(alignment: .leading, spacing: 10) { text; trailing() }
+                VStack(alignment: .leading, spacing: 12) { text; trailing() }
             } else {
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 10) { text; Spacer(minLength: 8); trailing() }
-                    VStack(alignment: .leading, spacing: 10) { text; trailing() }
+                    HStack(alignment: .top, spacing: 12) { text; Spacer(minLength: 8); trailing() }
+                    VStack(alignment: .leading, spacing: 12) { text; trailing() }
                 }
             }
         }
@@ -108,7 +108,7 @@ struct TKCardHead<Trailing: View>: View {
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 TKSectionTitle(text: title)
                 if let info { TKInfoTip(text: info) }
             }
@@ -180,7 +180,7 @@ struct TKTipLayer: ViewModifier {
                             .foregroundStyle(TK.page)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(width: width - 28, alignment: .leading)
-                            .padding(.horizontal, 14)
+                            .padding(.horizontal, 16)
                             .padding(.vertical, 12)
                             .tkShadow(.popover, fill: TK.inverse, radius: TK.R.control)
                             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
@@ -208,13 +208,13 @@ struct TKTag: View {
     var icon: String? = nil
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             if let icon { TKIcon(icon, size: 12) }
             Text(text).lineLimit(1)
         }
         .font(TK.Font.labelSm)
         .foregroundStyle(ink)
-        .padding(.horizontal, 7)
+        .padding(.horizontal, 8)
         .frame(minHeight: 20)
         .background(fill, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
     }
@@ -246,7 +246,7 @@ struct TKDueBadge: View {
             default: return (.clear, TK.ink3)
             }
         }()
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             TKIcon(status == "done" ? "circle-check" : "calendar", size: small ? 12 : 13)
             Text(label).lineLimit(1)
         }

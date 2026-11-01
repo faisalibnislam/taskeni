@@ -16,7 +16,7 @@ export function ImportSection({ v }) {
           'Choose the downloaded file here.',
         ]} />
         <Meta style={{ marginTop: '8px' }}>Attachments, comments, and archived lists stay in Trello.</Meta>
-        <Actions style={{ marginTop: '14px' }}>
+        <Actions style={{ marginTop: '16px' }}>
           <DS.Button variant="secondary" size="sm" iconLeft="upload" disabled={!has(v, 'importTrello')} onClick={() => v.ctrl.importTrello()}>Import Trello JSON</DS.Button>
           {has(v, 'importTrello') ? null : <Meta>Not available yet.</Meta>}
         </Actions>

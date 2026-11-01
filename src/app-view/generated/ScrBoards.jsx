@@ -5,7 +5,7 @@ import { DS } from '@/ds';
 export default function ScrBoards({ v }) {
   return (
     <div style={{ flex: "0 0 auto", paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkpage"}>
-                <div style={{ display: "flex", alignItems: "flex-end", gap: "14px", flexWrap: "wrap", marginBottom: "20px" }}>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
                   <h1 style={{ flex: "1", minWidth: "200px", font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", margin: "0" }}>
                     All boards
                   </h1>
@@ -22,10 +22,10 @@ export default function ScrBoards({ v }) {
                     <DS.EmptyState icon="columns-3" title={v.dir?.emptyTitle} description={v.dir?.emptyBody} size="lg" action={v.dir?.emptyAction} />
                   </div>
                 ) : null}
-                <div style={{ display: "grid", gap: "14px", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
+                <div style={{ display: "grid", gap: "16px", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
                   {(v.dir?.boards || []).map((b, i0) => (
                     <Fragment key={b != null && typeof b === 'object' && (b.id ?? b.key) != null ? String(b.id ?? b.key) + ':' + i0 : i0}>
-                      <div data-ctx={b.ctx} style={{ position: "relative", padding: "18px", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)", transition: "var(--transition-surface)" }} className={"tkhe"}>
+                      <div data-ctx={b.ctx} style={{ position: "relative", padding: "20px", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)", transition: "var(--transition-surface)" }} className={"tkhe"}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px" }}>
                           <DS.BoardIcon board={b.look} size="lg" />
                           {b.isPrivate ? (
@@ -52,14 +52,14 @@ export default function ScrBoards({ v }) {
                           <DS.DropdownMenu onSelect={v.menuSelect} align="right" width="210px" items={b.menu} trigger={b.menuTrigger} />
                         </div>
                         <button type="button" onClick={b.onOpen} style={{ display: "block", width: "100%", textAlign: "left", border: "none", background: "none", padding: "0", cursor: "pointer" }}>
-                          <span style={{ display: "block", font: "var(--weight-medium) var(--text-md)/1.35 var(--font-core)", color: "var(--text-primary)", marginBottom: "6px" }}>
+                          <span style={{ display: "block", font: "var(--weight-medium) var(--text-md)/1.35 var(--font-core)", color: "var(--text-primary)", marginBottom: "8px" }}>
                             {b.name}
                           </span>
                           <span style={{ display: "block", font: "var(--type-body-sm)", color: "var(--text-secondary)", textWrap: "pretty", minHeight: "40px" }}>
                             {b.description}
                           </span>
                         </button>
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "14px", paddingTop: "12px", borderTop: "1px solid var(--border-subtle)" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "16px", paddingTop: "12px", borderTop: "1px solid var(--border-subtle)" }}>
                           <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
                             {b.meta}
                           </span>

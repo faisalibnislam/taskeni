@@ -74,7 +74,7 @@ export function ShareDialog({ app, boardId, onClose }) {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
-                <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 6 }}>Link expires after</div>
+                <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 8 }}>Link expires after</div>
                 <DS.SegmentedControl options={EXPIRY} value={expiry} onChange={setExpiry} />
               </div>
               <DS.Checkbox size="sm" label="Show assignee names" description="First names only." checked={showPeople} onChange={() => setShowPeople(!showPeople)} />
@@ -85,7 +85,7 @@ export function ShareDialog({ app, boardId, onClose }) {
           <div>
             <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)' }}>Active links</div>
             {!info.links.length ? (
-              <p style={{ margin: '6px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No active links. Links you create show here with their view count.</p>
+              <p style={{ margin: '8px 0 0', font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No active links. Links you create show here with their view count.</p>
             ) : info.links.map((l, i) => (
               <Row
                 key={l.id}

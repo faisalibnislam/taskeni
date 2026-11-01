@@ -25,7 +25,7 @@ export function Checkbox({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        display: 'inline-flex', alignItems: description ? 'flex-start' : 'center', gap: 9,
+        display: 'inline-flex', alignItems: description ? 'flex-start' : 'center', gap: 8,
         cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, ...style,
       }}
     >

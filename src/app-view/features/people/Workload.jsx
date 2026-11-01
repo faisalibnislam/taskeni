@@ -40,7 +40,7 @@ export function Workload({ v }) {
   const Cell = ({ c, label, userId }) => (
     <td style={{ padding: 4, verticalAlign: 'top' }}>
       <button type="button" disabled={!c.tasks.length} onClick={() => setOpen({ userId, label, tasks: c.tasks })} aria-label={c.tasks.length + ' tasks, ' + label}
-        style={{ width: '100%', minHeight: 46, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2, padding: '6px 8px', borderRadius: 'var(--radius-md)', border: '1px solid ' + (heavy(c) ? 'var(--border-warning, var(--border-accent))' : 'var(--border-subtle)'), background: c.tasks.length ? (heavy(c) ? 'var(--surface-warning-subtle)' : 'var(--surface-subtle)') : 'transparent', cursor: c.tasks.length ? 'pointer' : 'default', textAlign: 'left' }}>
+        style={{ width: '100%', minHeight: 46, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2, padding: '8px 8px', borderRadius: 'var(--radius-md)', border: '1px solid ' + (heavy(c) ? 'var(--border-warning, var(--border-accent))' : 'var(--border-subtle)'), background: c.tasks.length ? (heavy(c) ? 'var(--surface-warning-subtle)' : 'var(--surface-subtle)') : 'transparent', cursor: c.tasks.length ? 'pointer' : 'default', textAlign: 'left' }}>
         {c.tasks.length ? <span style={{ font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-primary)' }}>{c.tasks.length}</span> : <span style={{ color: 'var(--text-disabled)', font: 'var(--type-meta)' }}>—</span>}
         {c.minutes ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{hours(c.minutes)}</span> : null}
       </button>
@@ -48,9 +48,9 @@ export function Workload({ v }) {
   );
 
   return (
-    <section aria-label="Workload" style={{ marginTop: 28, padding: '18px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' }}>
+    <section aria-label="Workload" style={{ marginTop: 28, padding: '20px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' }}>
       <h2 style={{ margin: 0, font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)' }}>Workload</h2>
-      <p style={{ margin: '6px 0 14px', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>Open tasks by due week, with estimated hours. Open a cell, then drag a task onto someone else to reassign it.</p>
+      <p style={{ margin: '8px 0 16px', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>Open tasks by due week, with estimated hours. Open a cell, then drag a task onto someone else to reassign it.</p>
       <div style={{ overflowX: 'auto' }} className="tkscroll">
         <table style={{ width: '100%', minWidth: 760, borderCollapse: 'separate', borderSpacing: 0, font: 'var(--type-body-sm)' }}>
           <thead>
@@ -87,15 +87,15 @@ export function Workload({ v }) {
         </table>
       </div>
       {open ? (
-        <div style={{ marginTop: 14, padding: 12, borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)' }}>
+        <div style={{ marginTop: 16, padding: 12, borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <span style={{ flex: 1, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{S.users[open.userId].name} · {open.label}</span>
             <DS.IconButton icon="x" label="Close" size="sm" variant="subtle" onClick={() => setOpen(null)} />
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {open.tasks.map((t) => (
               <span key={t.id} draggable onDragStart={(e) => { e.dataTransfer.setData('text/tk-workload', JSON.stringify({ taskId: t.id, from: open.userId })); e.dataTransfer.effectAllowed = 'move'; }}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 999, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', cursor: 'grab', font: 'var(--type-label-sm)' }}>
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 12px', borderRadius: 999, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', cursor: 'grab', font: 'var(--type-label-sm)' }}>
                 <DS.Icon name="grip-vertical" size={12} color="var(--text-tertiary)" />
                 <button type="button" onClick={() => app.openTask(t)} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', font: 'inherit' }}>{t.key} {t.title}</button>
                 {t.estimate ? <span style={{ color: 'var(--text-tertiary)' }}>{hours(t.estimate)}</span> : null}

@@ -9,7 +9,7 @@ struct PlanView: View {
         Form {
             if let b = account.billing {
                 Section {
-                    HStack(spacing: 14) {
+                    HStack(spacing: 16) {
                         TKIcon(TKIconLibrary.lucide(icon(b["plan"].string), fallback: "sparkles"), size: 16)
                             .font(TK.Font.number)
                             .foregroundStyle(Theme.inkFixed)
@@ -21,7 +21,7 @@ struct PlanView: View {
                             Text(account.workspace?.name ?? "").font(TK.Font.body).foregroundStyle(Theme.ink3)
                         }
                     }
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 8)
                     if let line = statusLine(b) { LabeledContent("Status", value: line) }
                     LabeledContent("Members", value: "\(b["members"].int ?? account.members.count)")
                 }

@@ -16,7 +16,7 @@ struct ImportView: View {
     var body: some View {
         Form {
             Section {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Label("In Trello, open the board menu → Print, export and share → Export as JSON.", systemImage: "1.circle")
                     Label("Choose the downloaded file here.", systemImage: "2.circle")
                 }
@@ -39,7 +39,7 @@ struct ImportView: View {
             }
             if let progress {
                 Section {
-                    VStack(alignment: .leading, spacing: 6) { Text("Importing…").font(TK.Font.bodySm); TKBar(fraction: progress, color: TK.stateSuccess) }
+                    VStack(alignment: .leading, spacing: 8) { Text("Importing…").font(TK.Font.bodySm); TKBar(fraction: progress, color: TK.stateSuccess) }
                         .tint(Theme.success)
                         .accessibilityValue("\(Int(progress * 100)) percent")
                 }

@@ -146,7 +146,7 @@ struct WebChipLabel: View {
     let text: String
     let tone: Tone
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             TKIcon(TKIconLibrary.lucide(icon), size: 12)
             Text(text).font(TK.Font.label)
         }

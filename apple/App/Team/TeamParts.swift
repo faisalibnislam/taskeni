@@ -74,7 +74,7 @@ struct TeamPersonRow: View {
     var body: some View {
         let p = TeamStore.shared.profile(record.userId)
         Button(action: open) {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(p.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(1)
@@ -91,8 +91,8 @@ struct TeamPersonRow: View {
                 TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3)
             }
             .padding(.leading, 12)
-            .padding(.trailing, 10)
-            .padding(.vertical, 10)
+            .padding(.trailing, 12)
+            .padding(.vertical, 12)
             .tkRow()
             .contentShape(Rectangle())
         }
@@ -131,7 +131,7 @@ struct TeamTaskLine<Trailing: View>: View {
             Button { router.openTask(task.key) } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(task.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         Text(detail ?? [task.key, store.boardName(task.boardId), task.list].filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(TK.Font.meta).foregroundStyle(detailTone).lineLimit(1)
                         if showsDue, let due = task.dueDate, let today = store.screen?.today {
@@ -148,7 +148,7 @@ struct TeamTaskLine<Trailing: View>: View {
         }
         .padding(.leading, 12)
         .padding(.trailing, 4)
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .frame(minHeight: 52)
         .tkRow()
     }
@@ -183,7 +183,7 @@ struct TaskSetList: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 6) {
+            LazyVStack(spacing: 8) {
                 ForEach(set.tasks) { t in
                     Button {
                         dismiss()
@@ -200,7 +200,7 @@ struct TaskSetList: View {
                             PeopleStack(ids: t.assigneeIds)
                         }
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 12)
                         .tkRow()
                         .contentShape(Rectangle())
                     }
