@@ -44,7 +44,9 @@ struct WebSectionTitle: View {
     var color: Color = Theme.ink
     var body: some View {
         Text(text)
-            .font(TK.Font.headline)
+            .font(.geist(size: 12.5, weight: .medium, relativeTo: .footnote))
+            .textCase(.uppercase)
+            .tracking(0.25)
             .foregroundStyle(color)
             .accessibilityAddTraits(.isHeader)
     }
@@ -155,5 +157,45 @@ struct WebChipLabel: View {
         .padding(.horizontal, 8)
         .frame(height: 22)
         .background(tone.bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+    }
+}
+
+extension View {
+    /// A page in the iPad sidebar layout, titled as on the web: a light 30pt title at the top of the
+    /// page instead of the navigation bar's title. `keepsBar` keeps the bar for the page's own
+    /// buttons (Members › Invite); otherwise the bar goes, as the top bar has what's needed.
+    func webPageTitle(_ title: String, keepsBar: Bool = false) -> some View {
+        modifier(WebPageTitle(title: title, keepsBar: keepsBar))
+    }
+}
+
+private struct WebPageTitle: ViewModifier {
+    let title: String
+    let keepsBar: Bool
+    @Environment(Router.self) private var router
+
+    func body(content: Content) -> some View {
+        if router.usesSidebar {
+            content
+                .toolbarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+                .toolbar(keepsBar ? .automatic : .hidden, for: .navigationBar)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    HStack {
+                        Text(title)
+                            .font(.geist(size: 30, weight: .light, relativeTo: .title))
+                            .tracking(-1.1)
+                            .foregroundStyle(Theme.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 32)
+                    .padding(.top, keepsBar ? 4 : 20)
+                    .padding(.bottom, 8)
+                    .background(Theme.background)
+                }
+        } else {
+            content
+        }
     }
 }

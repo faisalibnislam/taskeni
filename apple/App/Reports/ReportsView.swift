@@ -137,6 +137,11 @@ struct ReportsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .center) {
+                        Text("Reports")
+                            .font(hSize == .regular ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
+                            .tracking(hSize == .regular ? -1.1 : -0.6)
+                            .foregroundStyle(TK.ink)
+                            .accessibilityAddTraits(.isHeader)
                         Spacer()
                         if !store.notInPlan {
                             TKIconButton(icon: "repeat", label: "Refresh", variant: .secondary, size: .md) { Task { await store.refresh() } }
@@ -177,7 +182,8 @@ struct ReportsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.hidden)
-        .tkRootPage("Reports")
+        .tkPage()
+        .tkTopBar(if: hSize != .regular)
         .refreshable { await store.refresh() }
         .task { await store.start() }
         #if os(iOS)

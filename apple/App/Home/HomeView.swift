@@ -135,31 +135,23 @@ struct NotificationsCard: View {
     let enable: () -> Void
     let dismiss: () -> Void
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: "bell.badge")
-                .font(.system(size: 17, weight: .medium))
+        HStack(alignment: .top, spacing: 12) {
+            TKIcon("bell", size: 20)
                 .foregroundStyle(Tone.of("peach").fg)
-                .frame(width: 36, height: 36)
-                .background(Tone.of("peach").bg, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .accessibilityHidden(true)
-            Text("Get notified when someone mentions or assigns you.")
-                .font(TK.Font.subheadline).foregroundStyle(TK.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
-            Button("Turn On", action: enable)
-                .font(TK.Font.subheadlineMedium)
-                .buttonStyle(.bordered)
-                .tint(TK.ink)
-            Button(action: dismiss) {
-                Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(TK.ink3)
-                    .frame(width: 32, height: 44).contentShape(Rectangle())
+                .frame(width: 40, height: 40)
+                .background(Tone.of("peach").bg, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Know when someone needs you").font(TK.Font.cardTitle).foregroundStyle(TK.ink)
+                Text("Only mentions, assignments and reminders.")
+                    .font(TK.Font.bodySm).foregroundStyle(TK.ink2).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    TKButton("Turn on", variant: .primary, size: .sm, action: enable)
+                    TKButton("Not now", variant: .subtle, size: .sm, action: dismiss)
+                }
+                .padding(.top, 6)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Not now")
+            Spacer(minLength: 0)
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 4)
-        .padding(.vertical, 6)
-        .background(TK.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .tkCard(padding: 14)
     }
 }

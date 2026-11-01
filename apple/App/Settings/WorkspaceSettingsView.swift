@@ -103,7 +103,7 @@ struct WorkspaceSettingsView: View {
                                 TKPickPerson(id: $0.id, name: $0.name, color: $0.color ?? "gray", avatar: $0.avatar, detail: $0.title)
                             }) { picked in
                                 if let p = account.members.first(where: { $0.id == picked.id }) {
-                                    TKPresentation.afterDismiss { transferTo = p }
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { transferTo = p }
                                 }
                             }
                         }

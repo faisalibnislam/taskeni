@@ -13,6 +13,7 @@ struct TeamPersonView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                TKBackButton(title: "Team monitoring")
                 if let s = store.screen {
                     if !s.manager || store.person(userId) == nil {
                         TKEmptyState(icon: "users", title: store.person(userId) == nil && s.manager ? "This person isn't on the workspace" : "Only owners and admins can open 1:1 pages",
@@ -43,9 +44,7 @@ struct TeamPersonView: View {
             .frame(maxWidth: 1360)
             .frame(maxWidth: .infinity)
         }
-        .background(TK.page.ignoresSafeArea())
-        .navigationTitle(store.profile(userId).name)
-        .navigationBarTitleDisplayMode(.inline)
+        .tkPage()
         .refreshable { await store.load() }
         .task { await store.load(force: false) }
     }

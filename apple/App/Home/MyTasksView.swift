@@ -11,6 +11,9 @@ struct MyTasksView: View {
     @AppStorage("myTasksBoard") private var boardFilter = ""
     @AppStorage("myTasksPriority") private var priorityFilter = ""
     @AppStorage("myTasksSort") private var sort = "due"
+    @State private var picking: Picking?
+
+    private enum Picking: String, Identifiable { case board, priority, sort; var id: String { rawValue } }
     private static let sorts = [("due", "Due date"), ("priority", "Priority"), ("board", "Board")]
 
     private var h: HomeData? { state.home }
@@ -46,225 +49,226 @@ struct MyTasksView: View {
     }
 
     var body: some View {
-        List {
-            if let error = state.homeError, h == nil {
-                TKEmptyState(icon: "cloud-off", title: "Couldn't load your work", message: error, actionTitle: "Try again") {
-                    Task { await state.refreshHome() }
-                }
-                .listRowBackground(Color.clear)
-            } else if h == nil {
-                Section {
-                    ForEach(0..<6, id: \.self) { _ in
-                        HStack(spacing: 12) { TKSkeleton(width: 22, height: 22, radius: 11); TKSkeleton(height: 12); TKSkeleton(width: 48, height: 10) }
-                            .padding(.vertical, 8)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                header
+                if let error = state.homeError, h == nil {
+                    TKEmptyState(icon: "cloud-off", title: "Couldn't load your work", message: error, actionTitle: "Try again") {
+                        Task { await state.refreshHome() }
                     }
-                }
-                .listRowBackground(TK.surface)
-            } else if groups.isEmpty {
-                TKEmptyState(icon: "circle-check", title: filtered ? "No tasks match" : "Nothing assigned to you",
-                             message: filtered ? "Try another board or priority." : "Tasks assigned to you show up here, overdue first.",
-                             actionTitle: filtered ? "Clear filters" : nil) { clearFilters() }
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
-            } else {
-                ForEach(groups, id: \.title) { g in
-                    Section {
-                        ForEach(g.tasks) { t in
-                            MyTaskRow(task: t, today: state.today) { state.toggleDone(t) }
-                                .taskActions(t, state: state, swipes: false)
-                                .listRowBackground(TK.surface)
-                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                                .listRowSeparatorTint(TK.borderSubtle)
-                                .alignmentGuide(.listRowSeparatorLeading) { _ in 34 }
+                } else if h == nil {
+                    VStack(spacing: 14) {
+                        ForEach(0..<6, id: \.self) { _ in
+                            HStack(spacing: 10) { TKSkeleton(width: 16, height: 16, radius: 4); TKSkeleton(height: 10); TKSkeleton(width: 48, height: 10) }
                         }
-                    } header: {
-                        GroupHeader(title: g.title, count: g.tasks.count, tone: g.dot)
+                    }
+                    .tkCard()
+                } else if groups.isEmpty {
+                    TKEmptyState(icon: "circle-check", title: boardFilter.isEmpty && priorityFilter.isEmpty ? "Nothing assigned to you" : "No tasks match",
+                               message: boardFilter.isEmpty && priorityFilter.isEmpty ? "Tasks assigned to you show up here, overdue first." : "Try another board or priority.")
+                        .frame(maxWidth: .infinity)
+                } else {
+                    ForEach(groups, id: \.title) { g in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
+                                Circle().fill(g.dot).frame(width: 7, height: 7).accessibilityHidden(true)
+                                Text(g.title).font(TK.Font.label).foregroundStyle(TK.ink)
+                                Text("\(g.tasks.count)").font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3)
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.top, 8)
+                            VStack(spacing: 0) {
+                                ForEach(g.tasks) { t in
+                                    MyTaskRow(task: t, today: state.today, dense: hSize == .regular) { state.toggleDone(t) }
+                                        .taskActions(t, state: state)
+                                    if t.id != g.tasks.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+                                }
+                            }
+                            .tkCard(padding: 0)
+                        }
                     }
                 }
             }
+            .padding(.horizontal, hSize == .regular ? 32 : 16)
+            .padding(.top, 4)
+            .padding(.bottom, 24)
         }
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(.compact)
+        .scrollIndicators(.hidden)
         .refreshable { await state.refreshHome() }
-        .tkSubtitle(subtitle)
-        .tkRootPage("My Tasks")
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { filterMenu }
-        }
+        .tkPage()
+        .tkTopBar(if: !router.usesSidebar)
+        .tkSheet(item: $picking, title: { p in p == .board ? "Board" : p == .priority ? "Priority" : "Sort by" }) { p in pickerList(p) }
         .task { if state.home == nil { await state.refreshHome() } }
     }
 
-    private var filtered: Bool { !boardFilter.isEmpty || !priorityFilter.isEmpty }
-
-    private func clearFilters() { boardFilter = ""; priorityFilter = "" }
-
-    /// "11 open · 2 completed", or what the list is narrowed to.
-    private var subtitle: String {
-        var parts: [String] = []
-        if let b = h?.boards.first(where: { $0.id == boardFilter }) { parts.append(b.name) }
-        if let p = Theme.priorities.first(where: { $0.value == priorityFilter && !priorityFilter.isEmpty }) { parts.append(p.label) }
-        if !parts.isEmpty { return parts.joined(separator: " · ") + " · \(all.count) open" }
-        guard let c = h?.counts else { return "" }
-        return "\(c.overdue + c.today + c.upcoming + c.later) open · \(c.assignedDone ?? c.doneToday) completed"
+    /// The page title, "ASSIGNED TO YOU ACROSS 11 BOARDS", the filters, and the counts.
+    private var header: some View {
+        let boards = Set(all.map(\.boardId)).count
+        return VStack(alignment: .leading, spacing: 10) {
+            if !router.usesSidebar {
+                Text("My tasks").font(TK.Font.titleLg).tracking(-1.3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
+            }
+            WebChip(text: "Assigned to you across \(boards) \(boards == 1 ? "board" : "boards")", color: TK.ink2)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    filterButton(h?.boards.first { $0.id == boardFilter }?.name ?? "All boards", icon: "columns-3") { picking = .board }
+                    filterButton(Theme.priorities.first { $0.value == priorityFilter }?.label ?? "Any priority", icon: "flag") { picking = .priority }
+                    filterButton("Sort: " + (Self.sorts.first { $0.0 == sort }?.1 ?? "Due date"), icon: "sliders-horizontal") { picking = .sort }
+                }
+                .padding(.vertical, 2)
+            }
+            .scrollIndicators(.hidden)
+            .tkEdgeFade()
+            if let c = h?.counts {
+                Text("\(c.overdue + c.today + c.upcoming + c.later) open · \(c.assignedDone ?? c.doneToday) completed")
+                    .font(TK.Font.meta)
+                    .foregroundStyle(TK.ink3)
+            }
+        }
     }
 
-    /// Board, priority and sort in one native menu; the icon fills while a filter is on.
-    private var filterMenu: some View {
-        Menu {
-            Picker("Board", selection: $boardFilter) {
-                Text("All Boards").tag("")
-                ForEach(h?.boards ?? []) { b in Text(b.name).tag(b.id) }
+    private func filterButton(_ text: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                TKIcon(icon, size: 13).foregroundStyle(TK.ink2)
+                Text(text).lineLimit(1).frame(maxWidth: 160, alignment: .leading).fixedSize(horizontal: true, vertical: false)
+                TKIcon("chevron-down", size: 12).foregroundStyle(TK.ink3)
             }
-            .pickerStyle(.menu)
-            Picker("Priority", selection: $priorityFilter) {
-                Text("Any Priority").tag("")
-                ForEach(Theme.priorities.filter { $0.value != "none" }, id: \.value) { p in Text(p.label).tag(p.value) }
-            }
-            .pickerStyle(.menu)
-            Picker("Sort By", selection: $sort) {
-                ForEach(Self.sorts, id: \.0) { o in Text(o.1).tag(o.0) }
-            }
-            .pickerStyle(.menu)
-            if filtered {
-                Divider()
-                Button("Clear Filters", systemImage: "xmark.circle", action: clearFilters)
-            }
-        } label: {
-            Label("Filter and Sort", systemImage: filtered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+            .font(TK.Font.of(13, .medium, .footnote))
+            .padding(.horizontal, 10)
+            .tkControlHeight(32)
         }
-        .accessibilityIdentifier("myTasks.filter")
+        .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.lg))
+    }
+
+    @ViewBuilder private func pickerList(_ p: Picking) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                switch p {
+                case .board:
+                    PickRow(title: "All boards", checked: boardFilter.isEmpty) { boardFilter = "" }
+                    ForEach(h?.boards ?? []) { b in PickRow(title: b.name, checked: boardFilter == b.id) { boardFilter = b.id } }
+                case .priority:
+                    PickRow(title: "Any priority", checked: priorityFilter.isEmpty) { priorityFilter = "" }
+                    ForEach(Theme.priorities.filter { $0.value != "none" }, id: \.value) { pr in
+                        PickRow(title: pr.label, dot: TK.priority(pr.value).dot, checked: priorityFilter == pr.value) { priorityFilter = pr.value }
+                    }
+                case .sort:
+                    ForEach(Self.sorts, id: \.0) { o in PickRow(title: o.1, checked: sort == o.0) { sort = o.0 } }
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 20)
+        }
+        .frame(maxHeight: 460)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// A group's heading in a task list: a small status dot, the name and the count.
-struct GroupHeader: View {
+/// A choice in a picker sheet; picking it closes the sheet.
+private struct PickRow: View {
     let title: String
-    let count: Int
-    var tone: Color = TK.stateNeutral
+    var dot: Color? = nil
+    let checked: Bool
+    let pick: () -> Void
+    @Environment(\.tkDismiss) private var dismiss
+
     var body: some View {
-        HStack(spacing: 7) {
-            Circle().fill(tone).frame(width: 8, height: 8).accessibilityHidden(true)
-            Text(title).font(TK.Font.footnoteMedium).foregroundStyle(TK.ink)
-            Text("\(count)").font(TK.Font.footnote.monospacedDigit()).foregroundStyle(TK.ink3)
+        Button {
+            Haptics.select()
+            pick()
+            dismiss()
+        } label: {
+            HStack(spacing: 10) {
+                if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
+                Text(title).font(TK.Font.of(14, .regular, .subheadline)).foregroundStyle(TK.ink).lineLimit(2)
+                Spacer(minLength: 8)
+                if checked { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 46)
+            .contentShape(Rectangle())
         }
-        .textCase(nil)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .buttonStyle(TKRowPressStyle())
+        .accessibilityAddTraits(checked ? .isSelected : [])
     }
 }
 
-/// One task in a list (My tasks, Home's Up next, Search): the completion circle, the title, then a
-/// quiet line with the due date (in words, coloured only when it needs attention), the board and a
-/// label; the priority as a small flag. The circle and the rest are separate buttons, side by side.
+/// One task in My tasks: a checkbox, the priority dot and title, then labels, due date, key and
+/// the assignee. One line on iPad (as on the web), two on iPhone.
 struct MyTaskRow: View {
     let task: TaskSummary
     let today: String
-    /// Kept for callers; rows read the same on iPhone and iPad.
-    var dense = false
-    var showsBoard = true
+    var dense = true
     var onToggle: () -> Void
     @Environment(Router.self) private var router
 
     var body: some View {
-        HStack(alignment: .top, spacing: 4) {
+        let tags = task.labelTags ?? task.labels.map { LabelTag(id: $0, name: $0, tone: "gray") }
+        HStack(spacing: 10) {
             Button(action: onToggle) {
-                CompletionCircle(done: task.done)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                TKCheckbox(on: task.done)
+                    .frame(width: 32, height: 32)
+                    .tkHitArea(6)
             }
             .buttonStyle(.plain)
-            .padding(.leading, -10)
-            .padding(.top, -10)
             .accessibilityLabel(task.done ? "Mark not done" : "Mark done")
-            .accessibilityIdentifier("task.complete.\(task.key)")
             Button { router.openTask(task.key) } label: {
-                HStack(alignment: .top, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(task.title)
-                            .font(TK.Font.body)
-                            .foregroundStyle(task.done ? TK.ink3 : TK.ink)
-                            .strikethrough(task.done, color: TK.ink3)
-                            .lineLimit(3)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        meta
+                Group {
+                    if dense {
+                        HStack(spacing: 8) {
+                            title
+                            Spacer(minLength: 8)
+                            ForEach(tags.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) }
+                            trailing
+                        }
+                    } else {
+                        // Details start under the title, on the left (labels, then date, key and person).
+                        VStack(alignment: .leading, spacing: 8) {
+                            title
+                            // Wraps onto a second line rather than cutting a label short.
+                            FlowLayout(spacing: 6, lineSpacing: 6) {
+                                ForEach(tags.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone).fixedSize() }
+                                trailing.fixedSize()
+                            }
+                            .padding(.leading, task.priority != "none" ? 15 : 0)
+                        }
                     }
-                    Spacer(minLength: 4)
-                    if let flag = PriorityGlyph(task.priority) { flag.padding(.top, 3) }
                 }
+                // The whole row beside the checkbox opens the task, padding and gaps included. The
+                // block sits in the middle of the card: equal space above and below, checkbox centred on it.
+                .padding(.vertical, dense ? 8 : 14)
+                .padding(.trailing, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("task.open.\(task.key)")
         }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .contain)
+        .padding(.leading, 12)
+        .contentShape(Rectangle())
     }
 
-    private var meta: some View {
-        let due = task.dueDate.map { DueWords($0, time: task.dueTime, today: today, done: task.done) }
-        let label = (task.labelTags?.first?.name) ?? task.labels.first
-        let dueText = due.map { Text($0.text).foregroundStyle($0.tint) } ?? Text("")
-        let gap = Text(due != nil && (showsBoard || label != nil) ? "  ·  " : "").foregroundStyle(TK.ink3)
-        let board = Text(showsBoard ? task.board : "").foregroundStyle(TK.ink2)
-        let tag = Text(label.map { (showsBoard ? "  ·  " : "") + $0 } ?? "").foregroundStyle(TK.ink3)
-        return Text("\(dueText)\(gap)\(board)\(tag)")
-        .font(TK.Font.subheadline)
-        .lineLimit(2)
-    }
-}
-
-/// The round completion control (22pt drawn, 44pt to touch where it's used).
-struct CompletionCircle: View {
-    let done: Bool
-    var body: some View {
-        ZStack {
-            Circle().strokeBorder(done ? Color.clear : TK.borderStrong, lineWidth: 1.5)
-            if done {
-                Circle().fill(TK.accent)
-                Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(TK.onAccent)
+    private var title: some View {
+        HStack(spacing: 8) {
+            if task.priority != "none" {
+                Circle().fill(TK.priority(task.priority).dot).frame(width: 7, height: 7)
+                    .accessibilityLabel("\(task.priority.capitalized) priority")
             }
-        }
-        .frame(width: 22, height: 22)
-        .tkAnimation(TK.Motion.fast, value: done)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A due date in words for lists: "2 days late", "Today, 3 PM", "Tomorrow", "Fri", "Nov 14".
-/// Colour only where it needs attention (late, today); the words carry the meaning on their own.
-struct DueWords {
-    let text: String
-    let tint: Color
-
-    init(_ due: String, time: String? = nil, today: String, done: Bool = false) {
-        let d = DueText.days(from: today, to: due) ?? 0
-        let t = DueText.time(time).map { ", " + $0 } ?? ""
-        if done { text = DueLook.short(due); tint = TK.ink3; return }
-        switch d {
-        case ..<(-1): text = "\(-d) days late"; tint = TK.danger
-        case -1: text = "1 day late"; tint = TK.danger
-        case 0: text = "Today" + t; tint = TK.warning
-        case 1: text = "Tomorrow" + t; tint = TK.ink2
-        case 2...6:
-            text = (DueText.date(due)?.formatted(.dateTime.weekday(.wide)) ?? DueLook.short(due)) + t; tint = TK.ink2
-        default: text = DueLook.short(due); tint = TK.ink2
+            Text(task.title)
+                .font(TK.Font.of(13.5, .regular, .subheadline))
+                .foregroundStyle(task.done ? TK.ink3 : TK.ink)
+                .strikethrough(task.done, color: TK.ink3)
+                .lineLimit(dense ? 1 : 2)
+                .multilineTextAlignment(.leading)
         }
     }
-}
 
-/// A small flag in the priority's colour, named for VoiceOver; nothing for "No priority".
-struct PriorityGlyph: View {
-    let priority: String
-    init?(_ p: String) {
-        guard ["urgent", "high", "medium", "low"].contains(p) else { return nil }
-        priority = p
-    }
-    var body: some View {
-        Image(systemName: priority == "urgent" ? "exclamationmark.2" : "flag.fill")
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(TK.priority(priority).dot)
-            .accessibilityLabel("\(priority.capitalized) priority")
+    private var trailing: some View {
+        HStack(spacing: 8) {
+            if let due = task.dueDate { TKDueBadge(due: due, today: today, done: task.done) }
+            Text(task.key).font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3).fixedSize()
+            if let first = task.assignees.first { Avatar(name: first, size: 22) }
+        }
     }
 }

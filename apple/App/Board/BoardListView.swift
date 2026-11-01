@@ -109,53 +109,48 @@ struct BoardListView: View {
 struct BoardListRow: View {
     let task: BoardTask
     let store: BoardStore
-    /// Kept for callers; the row reads the same everywhere.
     var dense = true
 
     var body: some View {
         let labels = store.labels(task.labelIds)
         let people = store.people(task.assigneeIds)
-        let due = task.dueDate.map { DueWords($0, time: task.dueTime, today: store.today, done: task.done) }
-        HStack(alignment: .top, spacing: 4) {
+        HStack(spacing: 10) {
             Button {
                 Haptics.success()
                 store.setDone(task.id, !task.done)
             } label: {
-                CompletionCircle(done: task.done).frame(width: 44, height: 44).contentShape(Rectangle())
+                TKCheckbox(on: task.done).frame(width: 28, height: 44).tkHitArea(8)
             }
             .buttonStyle(.plain)
-            .padding(.top, -10)
             .accessibilityLabel(task.done ? "Mark not done" : "Mark done")
-            VStack(alignment: .leading, spacing: 3) {
-                Text(task.title)
-                    .font(TK.Font.body)
-                    .foregroundStyle(task.done ? TK.ink3 : TK.ink)
-                    .strikethrough(task.done, color: TK.ink3)
-                    .lineLimit(3)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if due != nil || !labels.isEmpty || task.checklistTotal > 0 {
-                    HStack(spacing: 8) {
-                        if let due { Text(due.text).foregroundStyle(due.tint) }
-                        if task.checklistTotal > 0 {
-                            Label("\(task.checklistDone)/\(task.checklistTotal)", systemImage: "checklist")
-                                .labelStyle(.titleAndIcon)
-                                .foregroundStyle(TK.ink3)
-                                .accessibilityLabel("Checklist \(task.checklistDone) of \(task.checklistTotal)")
-                        }
-                        ForEach(labels.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) }
-                    }
-                    .font(TK.Font.subheadline)
-                    .lineLimit(1)
-                }
+            if task.priority != "none" {
+                Circle().fill(TK.priority(task.priority).dot).frame(width: 7, height: 7)
+                    .accessibilityLabel("\(task.priority.capitalized) priority")
             }
-            if let flag = PriorityGlyph(task.priority) { flag.padding(.top, 4) }
+            Text(task.title)
+                .font(TK.Font.bodySm)
+                .foregroundStyle(task.done ? TK.ink3 : TK.ink)
+                .strikethrough(task.done, color: TK.ink3)
+                .lineLimit(dense ? 1 : 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if task.checklistTotal > 0 && dense {
+                HStack(spacing: 3) {
+                    TKIcon("circle-check", size: 13)
+                    Text("\(task.checklistDone)/\(task.checklistTotal)").font(TK.Font.labelSm).monospacedDigit()
+                }
+                .foregroundStyle(TK.ink3)
+            }
+            if dense { ForEach(labels.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) } }
+            if let due = task.dueDate { DueChip(due: due, time: task.dueTime, today: store.today, done: task.done) }
             if let p = people.first {
-                Avatar(name: p.name, color: p.color, image: p.avatar, size: 24).padding(.leading, 4)
+                Avatar(name: p.name, color: p.color, image: p.avatar, size: 24)
+            } else {
+                Color.clear.frame(width: 24, height: 24)
             }
         }
-        .padding(.leading, 6)
+        .padding(.leading, 8)
         .padding(.trailing, 12)
-        .padding(.vertical, 8)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: task.done ? "Mark not done" : "Mark done") { store.setDone(task.id, !task.done) }

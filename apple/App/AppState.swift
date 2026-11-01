@@ -10,8 +10,6 @@ import WidgetKit
 enum AppSection: Hashable {
     case home, myTasks, boards, inbox, search, settings, reports, analytics, members, team, activity
     case board(String)
-    /// iPhone's More list itself (no page open in the More tab).
-    case more
 }
 
 enum Route: Hashable {
@@ -19,8 +17,6 @@ enum Route: Hashable {
     case board(String)
     case myTasks
     case person(String) // a Team 1:1 page
-    /// iPhone's More tab: a secondary section's page (Search, Team, Settings…).
-    case page(AppSection)
 }
 
 /// App-wide state for the iOS/iPadOS app: account link, cached data, edits, routing.
@@ -38,17 +34,8 @@ final class AppState {
     /// Where the front window is (iPhone/iPad have one; each Mac window has its own, and the one in
     /// front is set here). Links, notifications and shortcuts go to it.
     var router = Router()
-    @ObservationIgnored private var launchRouterClaimed = false
-
-    /// Each window has its own router (its place, stacks and sheets). The first window takes the
-    /// one made at launch (links and launch options already set it up); later windows start fresh.
-    func makeSceneRouter() -> Router {
-        if !launchRouterClaimed { launchRouterClaimed = true; return router }
-        return Router()
-    }
     var section: AppSection { get { router.section } set { router.section = newValue } }
     var homePath: [Route] { get { router.homePath } set { router.homePath = newValue } }
-    var myTasksPath: [Route] { get { router.myTasksPath } set { router.myTasksPath = newValue } }
     var boardsPath: [Route] { get { router.boardsPath } set { router.boardsPath = newValue } }
     var inboxPath: [Route] { get { router.inboxPath } set { router.inboxPath = newValue } }
     var searchPath: [Route] { get { router.searchPath } set { router.searchPath = newValue } }
@@ -83,8 +70,7 @@ final class AppState {
     private(set) var isOnline = true
 
     var today: String { home?.today ?? QuickAdd.today() }
-    /// Debug sample data (`--demo-data`): screens read local fixtures and edits stay on the device.
-    var isDemoMode: Bool {
+    private var isDemoMode: Bool {
         #if DEBUG
         return isDemo
         #else
@@ -218,7 +204,11 @@ final class AppState {
         inbox = nil
         boardDetails = [:]
         people = []
-        router.reset()
+        homePath = []
+        boardsPath = []
+        inboxPath = []
+        searchPath = []
+        router.activityPath = []
         MyHomeStore.shared.reset()
         ActivityStore.shared.reset()
     }
@@ -366,11 +356,6 @@ final class AppState {
     /// Runs an API change, shows a toast (with Undo when given), refreshes Home; rolls back on failure.
     func perform(failure: String, success: String?, undo: (@MainActor () -> Void)?, rollback: @escaping @MainActor () -> Void,
                  work: @escaping @Sendable (TaskeniAPI) async throws -> Void) {
-        // Debug sample data: the change stays on the device (and Undo still works).
-        if isDemoMode {
-            if let success { toast = ToastMessage(text: success, undoTitle: undo == nil ? nil : "Undo", undo: undo) }
-            return
-        }
         guard let api = session.api() else { rollback(); return }
         if let success { toast = ToastMessage(text: success, undoTitle: undo == nil ? nil : "Undo", undo: undo) }
         Task {
@@ -649,10 +634,9 @@ final class AppState {
         }
         if let i = args.firstIndex(of: "--section"), i + 1 < args.count {
             switch args[i + 1] {
-            case "inbox": router.show(.inbox)
-            case "search": router.show(.search)
-            case "boards": router.show(.boards)
-            case "mytasks": router.show(.myTasks)
+            case "inbox": section = .inbox
+            case "search": section = .search
+            case "boards": section = .boards
             case "quickadd": showQuickAdd = true
             default: break
             }
@@ -718,38 +702,16 @@ final class AppState {
         }
         if let i = args.firstIndex(of: "--section"), i + 1 < args.count {
             switch args[i + 1] {
-            case "inbox": router.show(.inbox)
-            case "search": router.show(.search)
-            case "boards": router.show(.boards)
-            case "mytasks": router.show(.myTasks)
-            case "more": router.select(.more)
-            case "settings": router.show(.settings)
+            case "inbox": section = .inbox
+            case "search": section = .search
+            case "boards": section = .boards
+            case "settings": section = .settings
             case "task": homePath = [.task("TSK-12")]
             case "quickadd": showQuickAdd = true; quickAddDraft = "Write brief tomorrow 3pm !high #design @priya"
             default: break
             }
         }
         return true
-    }
-
-    /// A demo board's tasks: Home's sample tasks on that board spread over its lists, plus a few
-    /// more (a long title, done work) so every board view has something to show.
-    func demoBoardTasks(_ boardId: String) -> [BoardTask] {
-        let all = home.map { $0.overdue + $0.dueToday + $0.upcoming + $0.later } ?? []
-        var out: [BoardTask] = []
-        for (n, t) in all.filter({ $0.boardId == boardId }).enumerated() {
-            out.append(BoardTask(id: t.id, key: t.key, title: t.title, listId: n % 3 == 0 ? "l2" : "l1", order: Double(n), priority: t.priority,
-                                 dueDate: t.dueDate, dueTime: t.dueTime, startDate: t.dueDate.map { DueText.add(-2, to: $0) },
-                                 assigneeIds: ["u_priya"], labelIds: n % 2 == 0 ? ["lb1"] : [], checklistDone: 1, checklistTotal: n % 3 == 0 ? 3 : 0))
-        }
-        let extra = [("Plan the October launch retrospective with every team that shipped something this month", "l1", 5),
-                     ("Draft the FAQ", "l2", 2), ("Ship the pricing page", "l3", -3), ("Brief the press", "l3", -5)]
-        for (n, e) in extra.enumerated() {
-            out.append(BoardTask(id: "\(boardId)-x\(n)", key: "TSK-\(40 + n)", title: e.0, listId: e.1, order: Double(20 + n), done: e.1 == "l3",
-                                 priority: n == 0 ? "medium" : "none", dueDate: DueText.add(e.2, to: today), startDate: DueText.add(e.2 - 3, to: today),
-                                 assigneeIds: n % 2 == 0 ? ["u_marco"] : ["u_priya"], labelIds: n == 0 ? ["lb2"] : []))
-        }
-        return out
     }
 
     private func demoDetail(_ key: String) -> TaskDetail? {

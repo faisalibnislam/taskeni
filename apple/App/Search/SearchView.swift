@@ -14,13 +14,18 @@ struct SearchView: View {
 
     private var recents: [String] { recentRaw.split(separator: "\n").map(String.init) }
 
-    /// The search field is active when the page opens (keyboard up, ready to type).
-    @State private var searchActive = false
+    @FocusState private var focused: Bool
     @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                Text("Search")
+                    .font(router.usesSidebar ? TK.Font.of(30, .light, .title) : TK.Font.titleLg)
+                    .tracking(router.usesSidebar ? -1.1 : -0.6)
+                    .foregroundStyle(TK.ink)
+                    .accessibilityAddTraits(.isHeader)
+                field
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
                     if !recents.isEmpty {
                         panel("Recent") {
@@ -73,16 +78,9 @@ struct SearchView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .always), prompt: "Tasks, comments, or TSK-12")
-        .searchSuggestions {
-            if query.isEmpty {
-                ForEach(recents.prefix(5), id: \.self) { r in Label(r, systemImage: "clock").searchCompletion(r) }
-            }
-        }
-        .onSubmit(of: .search) { remember(query) }
-        .autocorrectionDisabled()
-        .tkRootPage("Search", search: false)
-        .onAppear { if query.isEmpty { searchActive = true } }
+        .tkPage()
+        .tkTopBar(if: !router.usesSidebar)
+        .onAppear { if router.usesSidebar { focused = true } }
         .task(id: query) {
             let q = query.trimmingCharacters(in: .whitespaces)
             guard q.count >= 2 else { results = []; error = nil; searched = ""; return }
@@ -99,10 +97,37 @@ struct SearchView: View {
         }
     }
 
+    /// The web's search field: outlined, with the magnifier and a clear button.
+    private var field: some View {
+        HStack(spacing: 8) {
+            TKIcon("search", size: 16).foregroundStyle(TK.ink3)
+            TextField("", text: $query, prompt: Text("Tasks, comments, or TSK-12").foregroundStyle(TK.placeholder))
+                .font(TK.Font.of(15, .regular, .body))
+                .foregroundStyle(TK.ink)
+                .focused($focused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .noAutocapitalization()
+                .onSubmit { remember(query) }
+            if !query.isEmpty {
+                Button { query = "" } label: { TKIcon("x", size: 15).foregroundStyle(TK.ink3).frame(width: 32, height: 32).tkHitArea(6) }
+                    .buttonStyle(TKRowPressStyle(radius: TK.R.md))
+                    .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, query.isEmpty ? 12 : 4)
+        .frame(height: 44)
+        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+        .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
+        .tkAnimation(TK.Motion.fast, value: focused)
+    }
+
     /// A titled white panel of rows split by hairlines.
     private func panel<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(TK.Font.footnoteMedium).foregroundStyle(TK.ink2).padding(.top, 4).padding(.leading, 4)
+            Text(title).font(TK.Font.label).foregroundStyle(TK.ink2).padding(.top, 4)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 Group(subviews: content()) { rows in

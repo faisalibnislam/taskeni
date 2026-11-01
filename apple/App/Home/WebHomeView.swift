@@ -2,307 +2,168 @@ import SwiftUI
 import TaskeniKit
 import UserNotifications
 
-/// Home: what needs you first. A short summary (overdue, today, the next 7 days) with Catch me up,
-/// then the next tasks themselves, then quieter context: notification education, progress, the
-/// inbox and the rest of Home's cards. On iPad the tasks and the context sit side by side when
-/// the page is wide enough.
+/// Home, as in the web app (src/app-view/generated/ScrHome.jsx): "At a glance" (the gauge of my
+/// assigned tasks, overdue and due-soon counts) next to "Your tasks" (one task at a time as a
+/// card, or a list). Side by side when there's room, stacked on iPhone. Team analytics moved to the
+/// Team page (TeamView), as on the web.
 struct WebHomeView: View {
     @Bindable var state: AppState
     @Environment(Router.self) private var router
+    @Environment(\.horizontalSizeClass) private var hSize
     @State private var notifStatus: UNAuthorizationStatus?
     @AppStorage("notifCardDismissed") private var notifCardDismissed = false
     @State private var width: CGFloat = 0
 
     private var h: HomeData? { state.home }
-    /// Two columns once the page itself (not the window) is wide enough for both.
-    private var wide: Bool { width >= 700 }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 16) {
                 if let error = state.homeError, h == nil {
                     TKEmptyState(icon: "cloud-off", title: "Couldn't load your work", message: error, actionTitle: "Try again") {
                         Task { await state.refreshHome() }
                     }
                 } else {
                     if !state.isOnline {
-                        Label("Offline. Showing what was last loaded.", systemImage: "icloud.slash")
-                            .font(TK.Font.subheadline).foregroundStyle(TK.ink2)
+                        HStack(spacing: 6) { TKIcon("cloud-off", size: 14); Text("Offline. Showing what was last loaded.") }
+                            .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
                     }
-                    HomeSummary(state: state).clampWidth()
-                    if wide {
-                        HStack(alignment: .top, spacing: 20) {
-                            VStack(alignment: .leading, spacing: 20) {
-                                UpNext(state: state)
-                                notifications
+                    if notifStatus == .notDetermined && !notifCardDismissed && h != nil {
+                        NotificationsCard {
+                            Task {
+                                await PushRegistrar.shared.enable()
+                                notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
                             }
-                            .frame(maxWidth: .infinity)
-                            VStack(alignment: .leading, spacing: 20) {
-                                ProgressCard(state: state)
-                                HomeInboxCard(state: state)
-                            }
-                            .frame(width: min(400, max(300, width * 0.38)))
+                        } dismiss: { withAnimation { notifCardDismissed = true } }
+                    }
+                    // flex: 1 1 270px and 2 1 340px on the web: side by side when both fit.
+                    // The web's top row wraps: At a glance (1 1 270), Your tasks (2 1 340) and Inbox (1.3 1 300)
+                    // side by side when all fit, Inbox on its own row below the first two otherwise.
+                    if width >= 270 + 340 + 300 + 32 {
+                        let spare = width - 32 - 910
+                        HStack(alignment: .top, spacing: 16) {
+                            GlanceCard(state: state).frame(width: 270 + spare / 4.3).frame(maxHeight: .infinity)
+                            YourTasksCard(state: state).frame(width: 340 + spare * 2 / 4.3)
+                            HomeInboxCard(state: state).frame(maxWidth: .infinity, maxHeight: 460)
                         }
+                        .fixedSize(horizontal: false, vertical: true)
+                    } else if width >= 270 + 16 + 340 {
+                        // Both cards as tall as the taller; At a glance keeps its stats at the bottom.
+                        HStack(alignment: .top, spacing: 16) {
+                            GlanceCard(state: state).frame(width: 270 + (width - 16 - 610) / 3).frame(maxHeight: .infinity)
+                            YourTasksCard(state: state).frame(maxWidth: .infinity)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        HomeInboxCard(state: state)
                     } else {
-                        UpNext(state: state).clampWidth()
-                        notifications.clampWidth()
-                        ProgressCard(state: state).clampWidth()
-                        HomeInboxCard(state: state).clampWidth()
+                        GlanceCard(state: state)
+                        YourTasksCard(state: state)
+                        HomeInboxCard(state: state)
                     }
-                    if h != nil { MyHomeCards(state: state, width: width).clampWidth() }
+                    if h != nil { MyHomeCards(state: state, width: width) }
                 }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .padding(.horizontal, router.usesSidebar ? 24 : 16)
-            // Exactly the screen's width: a card that wants more (big text) can't widen the page.
-            .containerRelativeFrame(.horizontal)
-            .padding(.top, 4)
-            .padding(.bottom, 24)
+            .padding(.horizontal, hSize == .regular ? 32 : 16)
+            .padding(.top, hSize == .regular ? 20 : 8)
+            .padding(.bottom, 20)
         }
+        .scrollIndicators(.hidden)
         .refreshable { await state.refreshAll() }
-        .tkSubtitle(state.home?.workspace.name ?? state.linkInfo?.workspaceName ?? "")
-        .tkRootPage("Home")
+        .tkPage()
+        .tkTopBar(if: !router.usesSidebar)
         .task { if state.home == nil { await state.refreshHome() } }
         .task { notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
     }
-
-    /// Notification education, only while the choice is still open: one compact row, and the
-    /// system prompt only after Turn On.
-    @ViewBuilder private var notifications: some View {
-        if notifStatus == .notDetermined && !notifCardDismissed && h != nil {
-            NotificationsCard {
-                Task {
-                    await PushRegistrar.shared.enable()
-                    notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-                }
-            } dismiss: { tkWithAnimation { notifCardDismissed = true } }
-        }
-    }
 }
 
-// MARK: - Summary
+// MARK: - At a glance
 
-/// Today's date with Catch me up, then three counts that open My Tasks. Overdue is tinted only
-/// when there is something overdue; every count says what it is in words.
-private struct HomeSummary: View {
+/// The sage "At a glance" card: my assigned tasks as a gauge, then Overdue and Due in 7 days.
+private struct GlanceCard: View {
     @Bindable var state: AppState
     @Environment(Router.self) private var router
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let c = state.home?.counts
-        // At accessibility text sizes the row stacks, so nothing is squeezed or cut.
-        let stack = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
-        VStack(alignment: .leading, spacing: 10) {
-            stack {
-                Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                    .font(TK.Font.subheadlineMedium)
-                    .foregroundStyle(TK.ink2)
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
-                Button {
-                    router.assistantQuestion = "Catch me up: what changed on my boards since I last looked?"
-                    router.showAssistant = true
-                } label: {
-                    HStack(spacing: 6) {
-                        KeniMark(size: 18)
-                        Text("Catch me up")
-                    }
-                    .font(TK.Font.footnoteMedium)
-                    .foregroundStyle(TK.inkFixed)
-                    .padding(.leading, 6)
-                    .padding(.trailing, 12)
-                    .frame(minHeight: 32)
-                    .background(TK.keniYellow, in: Capsule())
-                    .overlay(Capsule().strokeBorder(TK.inkFixed.opacity(0.1)))
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableCardStyle())
-                .accessibilityIdentifier("home.catchMeUp")
-            }
-            let tiles = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-            tiles {
-                tile("Overdue", c?.overdue, alert: (c?.overdue ?? 0) > 0)
-                tile("Today", c?.today)
-                tile("Next 7 days", c?.upcoming)
-            }
-            .redacted(reason: c == nil ? .placeholder : [])
-        }
-    }
-
-    private func tile(_ label: String, _ n: Int?, alert: Bool = false) -> some View {
-        Button { router.openMyTasks() } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(n.map(String.init) ?? "0")
-                    .font(TK.Font.title2.monospacedDigit())
-                    .foregroundStyle(alert ? TK.danger : TK.ink)
-                    .contentTransition(.numericText())
-                Text(label)
-                    .font(TK.Font.footnote)
-                    .foregroundStyle(alert ? TK.danger : TK.ink2)
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                    .minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(alert ? TK.dangerSubtle : TK.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableCardStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label): \(n ?? 0) \((n ?? 0) == 1 ? "task" : "tasks")")
-        .accessibilityHint("Opens My Tasks")
-    }
-}
-
-// MARK: - Up next
-
-/// The next tasks assigned to me, as list rows (or the card deck), filtered by All, Overdue,
-/// Due soon or No date from the section's menu.
-private struct UpNext: View {
-    @Bindable var state: AppState
-    @Environment(Router.self) private var router
-    @AppStorage("homeDueTab") private var tab = "all"
-    @AppStorage("homeUpNextView") private var view = "list"
-
-    private static let tabs = [("all", "All"), ("overdue", "Overdue"), ("soon", "Due Soon"), ("none", "No Date")]
-
-    private var list: [TaskSummary] {
-        guard let h = state.home else { return [] }
-        let soon = h.dueToday + h.upcoming
-        let none = h.later.filter { $0.dueDate == nil }
-        switch tab {
-        case "overdue": return h.overdue
-        case "soon": return soon
-        case "none": return none
-        default: return h.overdue + soon + none
-        }
-    }
-
-    var body: some View {
-        if view == "cards" {
-            VStack(alignment: .leading, spacing: 10) {
-                header
-                YourTasksCard(state: state, tab: $tab)
-            }
-        } else {
-            let tasks = list
-            VStack(alignment: .leading, spacing: 8) {
-                header
-                VStack(spacing: 0) {
-                    if state.home == nil {
-                        ForEach(0..<3, id: \.self) { _ in
-                            HStack(spacing: 12) { TKSkeleton(width: 22, height: 22, radius: 11); TKSkeleton(height: 12) }
-                                .padding(.horizontal, 16).padding(.vertical, 18)
-                        }
-                    } else if tasks.isEmpty {
-                        Text(empty).font(TK.Font.subheadline).foregroundStyle(TK.ink2)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(16)
-                    } else {
-                        ForEach(Array(tasks.prefix(6).enumerated()), id: \.element.id) { i, t in
-                            if i > 0 { Divider().overlay(TK.borderSubtle).padding(.leading, 50) }
-                            MyTaskRow(task: t, today: state.today) { state.toggleDone(t) }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .background(TK.surface)
-                                .taskActions(t, state: state)
-                        }
-                        Divider().overlay(TK.borderSubtle)
-                        Button { router.openMyTasks() } label: {
-                            HStack {
-                                Text(tasks.count > 6 ? "All my tasks (\(tasks.count))" : "All my tasks")
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(TK.ink3)
-                            }
-                            .font(TK.Font.body)
-                            .foregroundStyle(TK.ink)
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 48)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(TKRowPressStyle(radius: 0))
-                        .accessibilityIdentifier("home.allMyTasks")
-                    }
-                }
-                .background(TK.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-        }
-    }
-
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("Up Next").font(TK.Font.title3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
-            if tab != "all" {
-                Text(Self.tabs.first { $0.0 == tab }?.1 ?? "").font(TK.Font.subheadline).foregroundStyle(TK.ink2)
-            }
-            Spacer()
-            Menu {
-                Picker("Show", selection: $tab) {
-                    ForEach(Self.tabs, id: \.0) { Text($0.1).tag($0.0) }
-                }
-                Picker("View", selection: $view) {
-                    Label("List", systemImage: "list.bullet").tag("list")
-                    Label("Cards", systemImage: "rectangle.stack").tag("cards")
-                }
-            } label: {
-                Image(systemName: tab == "all" ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(TK.ink2)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Filter Up Next")
-            .padding(.vertical, -10)
-        }
-    }
-
-    private var empty: String {
-        switch tab {
-        case "overdue": return "Nothing overdue."
-        case "soon": return "Nothing due this week."
-        case "none": return "Every open task has a date."
-        default: return "Nothing assigned to you."
-        }
-    }
-}
-
-// MARK: - Progress
-
-/// The assigned-work gauge, smaller and below the work itself.
-private struct ProgressCard: View {
-    @Bindable var state: AppState
-    @Environment(Router.self) private var router
+    @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
         let c = state.home?.counts
         let open = c.map { $0.overdue + $0.today + $0.upcoming + $0.later } ?? 0
         let total = c?.assigned ?? (open + (c?.doneToday ?? 0))
         let done = c?.assignedDone ?? (c?.doneToday ?? 0)
-        Button { router.openMyTasks() } label: {
-            HStack(spacing: 16) {
-                Gauge(done: done, total: total, compact: true)
-                    .frame(width: 120)
-                    .dynamicTypeSize(...DynamicTypeSize.large)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Progress").font(TK.Font.headline).foregroundStyle(TK.ink)
-                    Text("\(done) of \(total) assigned tasks done").font(TK.Font.subheadline).foregroundStyle(TK.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("\(max(0, total - done)) open").font(TK.Font.subheadline).foregroundStyle(TK.ink2)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                // Catch me up in Keni yellow: at the far right on iPhone, right after the title on iPad.
+                WebSectionTitle(text: "At a glance")
+                if hSize == .compact { Spacer(minLength: 8) }
+                TKButton("Catch me up", icon: "keni-ai", variant: .keni, size: .sm) {
+                    router.assistantQuestion = "Catch me up: what changed on my boards since I last looked?"
+                    router.showAssistant = true
                 }
-                Spacer(minLength: 0)
+                .fixedSize()
+                if hSize != .compact { Spacer(minLength: 0) }
             }
-            .padding(16)
-            .background(Web.hero, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .frame(minHeight: 28)
+            // The title lines up with the other cards' titles (18pt in from the card's edge, 16 down).
+            .padding(.leading, 8)
+            .padding(.trailing, 4)
+            .padding(.top, 4)
+
+            Button { router.openMyTasks() } label: {
+                VStack(spacing: 2) {
+                    WebChip(text: "Assigned to you", fill: Web.heroWell)
+                    Gauge(done: done, total: total)
+                        .frame(maxWidth: 320)
+                    HStack {
+                        Text("▾ \(done) done")
+                        Spacer()
+                        Text("▴ \(max(0, total - done)) open")
+                    }
+                    .font(.geist(size: 13, relativeTo: .footnote))
+                    .padding(.horizontal, 4)
+                    .padding(.top, -6)
+                }
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 10)
+                .padding(.top, 12)
+                .padding(.bottom, 10)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Assigned to you: \(done) of \(total) done")
+            .redacted(reason: state.home == nil ? .placeholder : [])
+            Spacer(minLength: 0)
+
+            VStack(spacing: 6) {
+                stat("Overdue", icon: "triangle-alert", value: c?.overdue)
+                stat("Due in 7 days", icon: "calendar", value: c.map { $0.today + $0.upcoming })
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Web.hero, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private func stat(_ label: String, icon: String, value: Int?) -> some View {
+        Button { router.openMyTasks() } label: {
+            HStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    TKIcon(icon, size: 13)
+                    WebChip(text: label)
+                }
+                Spacer(minLength: 4)
+                Text(value.map { "\($0) \($0 == 1 ? "task" : "tasks")" } ?? "– tasks")
+                    .font(.geist(size: 15, relativeTo: .subheadline))
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(10)
+            .background(Web.heroWell, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableCardStyle())
-        .redacted(reason: state.home == nil ? .placeholder : [])
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Progress: \(done) of \(total) assigned tasks done")
-        .accessibilityHint("Opens My Tasks")
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -311,8 +172,6 @@ private struct ProgressCard: View {
 private struct Gauge: View {
     let done: Int
     let total: Int
-    /// Small (the Progress card): the percentage only; the card says "x of y done" beside it.
-    var compact = false
 
     private var pct: Double { total > 0 ? Double(done) / Double(total) : 0 }
 
@@ -330,12 +189,10 @@ private struct Gauge: View {
                         .tracking(-3 * k)
                         .monospacedDigit()
                         .contentTransition(.numericText())
-                    if !compact {
-                        Text("\(done) of \(total) done")
-                            .font(.geist(size: 14, relativeTo: .subheadline))
-                    }
+                    Text("\(done) of \(total) done")
+                        .font(.geist(size: 14, relativeTo: .subheadline))
                 }
-                .position(x: geo.size.width / 2, y: geo.size.height * (compact ? 0.62 : 0.4) + (compact ? 0 : 34 * k))
+                .position(x: geo.size.width / 2, y: geo.size.height * 0.4 + 34 * k)
             }
         }
         .aspectRatio(240 / 164, contentMode: .fit)
@@ -366,8 +223,9 @@ private struct Gauge: View {
 private struct YourTasksCard: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @Bindable var state: AppState
-    @Binding var tab: String
     @Environment(Router.self) private var router
+    @AppStorage("homeDueTab") private var tab = "all"
+    @AppStorage("homeDueView") private var view = "focus"
     @State private var index = 0
     /// The deck's flip (the web's tk-deck-* keyframes): the front card's turn, lift, size and fade.
     @State private var flipping = false
@@ -390,19 +248,85 @@ private struct YourTasksCard: View {
         }
     }
 
+    private var viewSwitch: some View {
+        HStack(spacing: 2) {
+            viewButton("focus", "Cards", icon: "layout-grid")
+            viewButton("list", "List", icon: "list")
+        }
+        .padding(2)
+        .frame(maxWidth: hSize == .compact ? .infinity : nil)
+        .background(Theme.background, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .fixedSize(horizontal: hSize != .compact, vertical: true)
+    }
+
+    private var seeAll: some View {
+        Button { router.openMyTasks() } label: {
+            HStack(spacing: 4) { Text("See all"); TKIcon("arrow-right", size: 13) }
+        }
+        .buttonStyle(WebButtonStyle(kind: .subtle, height: 30))
+        .fixedSize()
+    }
+
     var body: some View {
         let tasks = list
         VStack(alignment: .leading, spacing: 0) {
+            // iPhone: title and See all, then Cards/List full width. Wider: one row when it fits.
+            if hSize == .compact {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 4) {
+                        WebSectionTitle(text: "Your tasks").lineLimit(1)
+                        Spacer(minLength: 4)
+                        seeAll
+                    }
+                    viewSwitch
+                }
+                .padding(.bottom, 14)
+            } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    WebSectionTitle(text: "Your tasks").lineLimit(1).fixedSize()
+                    Spacer(minLength: 4)
+                    viewSwitch
+                    seeAll
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 4) {
+                        WebSectionTitle(text: "Your tasks").lineLimit(1)
+                        Spacer(minLength: 4)
+                        seeAll
+                    }
+                    viewSwitch
+                }
+            }
+            .frame(minHeight: 30)
+            .padding(.bottom, 14)
+            }
+
+            WebSegmented(options: [("all", "All"), ("overdue", "Overdue"), ("soon", "Due soon"), ("none", "No date")], selection: $tab)
+                .padding(.bottom, 12)
+                .onChange(of: tab) { _, _ in index = 0 }
+
             if state.home == nil {
                 ForEach(0..<3, id: \.self) { _ in SkeletonRow() }
+                    .padding(.bottom, 16)
             } else if tasks.isEmpty {
                 TKEmptyState(icon: "calendar", title: emptyTitle, message: emptyBody)
                     .frame(maxWidth: .infinity)
+                    .padding(.bottom, 16)
+            } else if view == "list" {
+                VStack(spacing: 6) {
+                    ForEach(tasks.prefix(20)) { t in Ticket(task: t, today: state.today, state: state) }
+                }
+                .padding(.bottom, 20)
             } else {
                 focus(tasks)
+                    .padding(.bottom, 16)
             }
         }
-        .onChange(of: tab) { _, _ in index = 0 }
+        .padding(.horizontal, 18)
+        .padding(.top, 16)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.borderSubtle))
     }
 
     private var emptyTitle: String {
@@ -420,6 +344,26 @@ private struct YourTasksCard: View {
         case "none": return "Every open task assigned to you carries a due date."
         default: return "Tasks assigned to you show up here, overdue first."
         }
+    }
+
+    private func viewButton(_ key: String, _ label: String, icon: String) -> some View {
+        let on = view == key
+        return Button { view = key } label: {
+            HStack(spacing: 6) {
+                TKIcon(icon, size: 13)
+                WebChip(text: label, color: on ? Theme.ink : Theme.ink2)
+            }
+            .foregroundStyle(on ? Theme.ink : Theme.ink2)
+            .fixedSize()
+            .padding(.horizontal, 9)
+            .frame(maxWidth: hSize == .compact ? .infinity : nil)
+            .frame(height: hSize == .compact ? 40 : 26)
+            .background(on ? Theme.card : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
     /// The deck goes round: after the last card comes the first. Next flips the front card to the

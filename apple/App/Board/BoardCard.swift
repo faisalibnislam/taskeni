@@ -92,9 +92,47 @@ struct CardMeta: View {
     }
 }
 
-/// A task's actions anywhere on the board: a native context menu (press and hold, or right-click),
-/// with Move To as the accessible alternative to dragging between lists.
+/// A task's actions anywhere on the board, as the web's card menu (a custom sheet of rows).
+struct BoardTaskMenu: View {
+    let task: BoardTask
+    let store: BoardStore
+    @Environment(\.tkDismiss) private var dismiss
+    @State private var moving = false
+    @State private var sharing = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if moving {
+                ForEach(store.lists) { list in
+                    TKMenuRow(icon: list.id == store.completionListId ? "circle-check" : "columns-3", title: list.name, checked: list.id == task.listId) {
+                        dismiss()
+                        if list.id != task.listId { store.move(task.id, to: list.id, index: nil) }
+                    }
+                }
+            } else {
+                TKMenuRow(icon: task.done ? "repeat" : "circle-check", title: task.done ? "Mark not done" : "Mark done") {
+                    dismiss()
+                    store.setDone(task.id, !task.done)
+                }
+                TKMenuRow(icon: "arrow-right", title: "Move to", detail: store.listName(task.listId)) {
+                    tkWithAnimation(TK.Motion.normal) { moving = true }
+                }
+                TKMenuRow(icon: "link", title: "Copy link") {
+                    dismiss()
+                    Clipboard.copy(store.taskURL(task))
+                    AppState.shared.toast = ToastMessage(text: "Link copied", icon: "link")
+                }
+                TKMenuRow(icon: "share-2", title: "Share") { sharing = true }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 16)
+        .sheet(isPresented: $sharing) { ShareSheet(items: [store.taskURL(task)]).presentationDetents([.medium, .large]) }
+    }
+}
+
 extension View {
+    /// Press and hold for the task's actions (the web's card menu), in a custom sheet.
     func boardTaskMenu(_ task: BoardTask, store: BoardStore) -> some View {
         modifier(BoardTaskMenuHost(task: task, store: store))
     }
@@ -103,36 +141,12 @@ extension View {
 private struct BoardTaskMenuHost: ViewModifier {
     let task: BoardTask
     let store: BoardStore
-    @State private var sharing = false
+    @State private var open = false
 
     func body(content: Content) -> some View {
         content
-            .contextMenu {
-                Button(task.done ? "Mark Not Done" : "Mark Done", systemImage: task.done ? "arrow.uturn.backward.circle" : "checkmark.circle") {
-                    store.setDone(task.id, !task.done)
-                }
-                Menu("Move To", systemImage: "arrow.right.square") {
-                    ForEach(store.lists) { list in
-                        Button {
-                            if list.id != task.listId { store.move(task.id, to: list.id, index: nil) }
-                        } label: {
-                            if list.id == task.listId { Label(list.name, systemImage: "checkmark") } else { Text(list.name) }
-                        }
-                    }
-                }
-                Divider()
-                Button("Copy Link", systemImage: "link") {
-                    Clipboard.copy(store.taskURL(task))
-                    AppState.shared.toast = ToastMessage(text: "Link copied", icon: "link")
-                }
-                Button("Share…", systemImage: "square.and.arrow.up") { sharing = true }
-            }
-            .accessibilityAction(named: task.done ? "Mark not done" : "Mark done") { store.setDone(task.id, !task.done) }
-            .accessibilityActions {
-                ForEach(store.lists.filter { $0.id != task.listId }) { list in
-                    Button("Move to \(list.name)") { store.move(task.id, to: list.id, index: nil) }
-                }
-            }
-            .sheet(isPresented: $sharing) { ShareSheet(items: [store.taskURL(task)]).presentationDetents([.medium, .large]) }
+            .onMenuGesture { open = true }
+            .accessibilityAction(named: "Actions") { open = true }
+            .tkSheet(isPresented: $open, title: task.title) { BoardTaskMenu(task: task, store: store) }
     }
 }

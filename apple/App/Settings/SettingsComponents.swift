@@ -8,9 +8,8 @@ struct SettingsLabel: View {
     let icon: String
     var tone: String = "gray"
     var value: String? = nil
-    /// A trailing glyph when the row needs one (an arrow for links out). Navigation links get the
-    /// system's chevron, so none by default.
-    var accessory: String? = nil
+    /// The trailing glyph: a chevron for pages, an arrow for links out, none inside pickers.
+    var accessory: String? = "chevron-right"
 
     var body: some View {
         let t = Tone.of(tone)
@@ -28,18 +27,37 @@ struct SettingsLabel: View {
     }
 }
 
-/// A settings page: the native navigation bar with its title (and back when pushed), on the
-/// sage page.
+/// A settings page: no system navigation bar. Pushed pages get back and the title; on a phone, a
+/// section's own page (Members) gets the top bar and the title; sheets get the title. iPad's
+/// Settings tabs already name the page, so nothing is added there.
 struct SettingsPage: ViewModifier {
     let title: String
+    @Environment(\.isPresented) private var pushed
+    @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.tkSettingsSection) private var sectionRoot
 
     func body(content: Content) -> some View {
+        let showsHeader = pushed || hSize != .regular
         content
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.visible, for: .navigationBar)
-            .background(TK.page.ignoresSafeArea())
-            .scrollContentBackground(.hidden)
+            .tkPage()
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if showsHeader {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if pushed { TKBackButton(title: "Back") }
+                        Text(title)
+                            .font(TK.Font.titleLg)
+                            .tracking(-0.6)
+                            .foregroundStyle(TK.ink)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
+                    .padding(.top, pushed ? 4 : 12)
+                    .padding(.bottom, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(TK.page)
+                }
+            }
+            .tkTopBar(if: sectionRoot && !pushed && hSize != .regular)
     }
 }
 
@@ -311,21 +329,17 @@ struct TKDisclosure<Content: View>: View {
 }
 
 extension View {
-    /// A settings form (invite, create a token, change password, board settings) in a full-height
-    /// system sheet, in the web form style.
+    /// A settings form (invite, create a token, change password) as its own full page over this
+    /// one, in the web form style, instead of an iOS card sheet.
     func tkPageCover<C: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> C) -> some View {
-        sheet(isPresented: isPresented) {
-            content().formStyle(.grouped).scrollContentBackground(.hidden).background(TK.page.ignoresSafeArea())
-                .presentationDetents([.large])
-                .presentationSizing(.page)
+        fullScreenCover(isPresented: isPresented) {
+            content().formStyle(WebFormStyle()).background(TK.page.ignoresSafeArea())
         }
     }
 
     func tkPageCover<Item: Identifiable, C: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> C) -> some View {
-        sheet(item: item) { value in
-            content(value).formStyle(.grouped).scrollContentBackground(.hidden).background(TK.page.ignoresSafeArea())
-                .presentationDetents([.large])
-                .presentationSizing(.page)
+        fullScreenCover(item: item) { value in
+            content(value).formStyle(WebFormStyle()).background(TK.page.ignoresSafeArea())
         }
     }
 }

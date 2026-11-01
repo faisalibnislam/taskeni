@@ -42,7 +42,7 @@ struct SettingsView: View {
                     SettingsLabel(title: "Appearance", icon: "circle.lefthalf.filled", tone: "lavender", accessory: nil)
                 }
             } header: {
-                SettingsHeader(appOnly ? "Appearance" : "Account")
+                Text(appOnly ? "Appearance" : "Account")
             }
             if !appOnly {
             Section {
@@ -60,16 +60,16 @@ struct SettingsView: View {
                                   value: account.myInvitations.isEmpty ? nil : "\(account.myInvitations.count) new")
                 }
             } header: {
-                SettingsHeader(account.workspace?.name ?? state.linkInfo?.workspaceName ?? "Workspace")
+                Text(account.workspace?.name ?? state.linkInfo?.workspaceName ?? "Workspace")
             }
             Section {
                 NavigationLink { IntegrationsView() } label: { SettingsLabel(title: "Integrations", icon: "puzzlepiece.extension.fill", tone: "peach") }
                 NavigationLink { DevelopersView() } label: { SettingsLabel(title: "API and agents", icon: "chevron.left.forwardslash.chevron.right", tone: "lavender") }
             } header: {
-                SettingsHeader("Connected apps")
+                Text("Connected apps")
             }
             }
-            Section(header: SettingsHeader("Quick add")) {
+            Section("Quick add") {
                 WebPicker("Default board", selection: Binding(get: { state.defaultBoardID }, set: { state.defaultBoardID = $0 })) {
                     if state.boards.isEmpty { Text(state.prefs.defaultBoardName ?? "—").tag(state.defaultBoardID) }
                     ForEach(state.boards) { Text($0.name).tag(Optional($0.id)) }
@@ -81,7 +81,7 @@ struct SettingsView: View {
                     NavigationLink { DataSettingsView() } label: { SettingsLabel(title: "Your data", icon: "square.and.arrow.down.fill", tone: "blue") }
                 }
             }
-            Section(header: SettingsHeader("Help")) {
+            Section("Help") {
                 Link(destination: URL(string: "https://taskeni.app/help")!) { row("Help center", icon: "questionmark.circle.fill", tone: "blue", external: true) }
                 Link(destination: URL(string: "mailto:support@taskeni.app")!) { row("Contact support", icon: "envelope.fill", tone: "green", external: true) }
                 Link(destination: URL(string: "https://taskeni.app/legal/privacy")!) { row("Privacy", icon: "hand.raised.fill", tone: "gray", external: true) }
@@ -115,7 +115,7 @@ struct SettingsView: View {
                     .accessibilityAction(named: "Show advanced settings") { showAdvanced = true }
             }
         }
-        .modifier(SettingsRoot(native: !appOnly && !isSheet))
+        .tkPage()
         .safeAreaInset(edge: .top, spacing: 0) {
             if isSheet {
                 HStack(alignment: .center) {
@@ -165,6 +165,7 @@ struct SettingsView: View {
                         }
                     }
                     Spacer()
+                    TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3)
                 }
                 .padding(.vertical, 6)
             }
@@ -172,7 +173,7 @@ struct SettingsView: View {
     }
 
     private func row(_ title: String, icon: String, tone: String, external: Bool = false) -> some View {
-        SettingsLabel(title: title, icon: icon, tone: tone, accessory: external ? "arrow-up-right" : nil)
+        SettingsLabel(title: title, icon: icon, tone: tone, accessory: external ? "arrow-up-right" : "chevron-right")
             .contentShape(Rectangle())
     }
 
@@ -237,23 +238,82 @@ struct SettingsView: View {
 
 /// Settings on iPad, as on the web: one page with tabs (Account, This workspace, Plan & billing,
 /// All workspaces, Notifications, Data, Integrations, API and agents), each showing its page.
-extension Notification.Name {
-    /// Ask web views to send `requestLink` to the web app.
-    static let taskeniRequestLink = Notification.Name("app.taskeni.requestLink")
-}
+struct WebSettingsTabs: View {
+    @Bindable var state: AppState
+    @AppStorage("settingsTab") private var tab = "account"
+    private var account: AccountStore { AccountStore.shared }
 
-/// Settings as its own page (iPhone's More › Settings) gets the native bar and title; inside iPad's
-/// Settings tabs (the App tab) or a sheet, the page draws its own.
-private struct SettingsRoot: ViewModifier {
-    let native: Bool
-    func body(content: Content) -> some View {
-        if native { content.tkRootPage("Settings", search: false) } else { content.tkPage() }
+    private var tabs: [(id: String, title: String, badge: Int)] {
+        [("account", "Account", 0), ("security", "Sign-in and security", 0), ("notifications", "Notifications", 0),
+         ("workspace", "This workspace", 0), ("plan", "Plan & billing", 0), ("workspaces", "All workspaces", account.myInvitations.count),
+         ("integrations", "Integrations", 0), ("api", "API and agents", 0), ("data", "Data", 0), ("app", "App", 0)]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Your profile, workspaces, notifications, data, and connected apps.")
+                .font(.geist(size: 13, relativeTo: .footnote))
+                .foregroundStyle(Theme.ink2)
+                .padding(.horizontal, 32)
+            ScrollView(.horizontal) {
+                HStack(spacing: 2) {
+                    ForEach(tabs, id: \.id) { t in
+                        let on = t.id == tab
+                        Button { tab = t.id } label: {
+                            HStack(spacing: 6) {
+                                Text(t.title)
+                                if t.badge > 0 {
+                                    Text("\(t.badge)").font(.geist(size: 11, weight: .medium, relativeTo: .caption2))
+                                        .padding(.horizontal, 5).frame(minHeight: 18)
+                                        .background(Theme.muted, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                }
+                            }
+                            .font(.geist(size: 14, weight: on ? .medium : .regular, relativeTo: .subheadline))
+                            .foregroundStyle(on ? Theme.ink : Theme.ink2)
+                            .padding(.horizontal, 10)
+                            .frame(height: 40)
+                            .overlay(alignment: .bottom) {
+                                Rectangle().fill(on ? Theme.ink : .clear).frame(height: 2)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                    }
+                }
+                .padding(.horizontal, 22)
+            }
+            .scrollIndicators(.hidden)
+            .overlay(alignment: .bottom) { Rectangle().fill(Web.borderSubtle).frame(height: 1).padding(.horizontal, 32) }
+            .padding(.top, 10)
+            .tkEdgeFade()
+            page
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, 8)
+                .id(tab)
+        }
+        .background(Theme.background)
+        .task { await account.load() }
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        switch tab {
+        case "security": SecuritySettingsView()
+        case "notifications": NotificationSettingsView(state: state)
+        case "workspace": WorkspaceSettingsView()
+        case "plan": PlanView()
+        case "workspaces": WorkspacesView()
+        case "integrations": IntegrationsView()
+        case "api": DevelopersView()
+        case "data": DataSettingsView()
+        case "app": SettingsView(state: state, appOnly: true)
+        default: ProfileSettingsView()
+        }
     }
 }
 
-/// A Settings section heading, a step darker than the system's so it clears AA on the sage page.
-struct SettingsHeader: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View { Text(text).foregroundStyle(TK.ink2) }
+extension Notification.Name {
+    /// Ask web views to send `requestLink` to the web app.
+    static let taskeniRequestLink = Notification.Name("app.taskeni.requestLink")
 }

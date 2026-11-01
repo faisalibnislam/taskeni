@@ -75,9 +75,10 @@ struct TKEmptyState: View {
 struct TKSectionTitle: View {
     let text: String
     var body: some View {
-        // Native section heading: title case, the headline role (no web caps).
         Text(text)
-            .font(TK.Font.headline)
+            .font(TK.Font.section)
+            .textCase(.uppercase)
+            .tracking(0.25)
             .foregroundStyle(TK.ink)
             .accessibilityAddTraits(.isHeader)
     }

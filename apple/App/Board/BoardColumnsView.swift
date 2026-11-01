@@ -92,7 +92,7 @@ private struct BoardColumn: View {
                 TKMenuRow(icon: "pencil", title: "Rename list") {
                     listMenu = false
                     newName = list.name
-                    TKPresentation.afterDismiss { renaming = true }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { renaming = true }
                 }
             }
             .padding(.horizontal, 8)

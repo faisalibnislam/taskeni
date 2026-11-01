@@ -10,14 +10,15 @@ struct TaskeniApp: App {
     private let state = AppState.shared
 
     init() {
-        // Web-sized call sites land on the native type roles. Set before any view reads a font
-        // (TK.Font's shorthands are created on first use).
-        TypeScale.native = true
+        // iPhone text runs 20% larger than the web's sizes; iPad keeps them. Set before any view
+        // reads a font (TK.Font's shorthands are created on first use).
+        TypeScale.factor = UIDevice.current.userInterfaceIdiom == .phone ? 1.2 : 1
     }
 
     var body: some Scene {
         WindowGroup {
-            SceneRoot(state: state)
+            RootView(state: state)
+                .environment(state.router)
                 .onOpenURL { state.open($0) }
                 .onReceive(NotificationCenter.default.publisher(for: .taskeniOpenURL)) { note in
                     if let url = note.object as? URL { state.open(url) }
@@ -39,7 +40,11 @@ struct TaskeniApp: App {
         // iPad: a task in its own window ("Open in New Window").
         WindowGroup("Task", for: String.self) { $key in
             if let key {
-                TaskWindow(key: key, state: state)
+                NavigationStack {
+                    TaskDetailView(key: key, state: state)
+                        .environment(state.router)
+                        .navigationDestination(for: Route.self) { route in RouteView(route: route, state: state) }
+                }
                 .tint(Theme.ink)
                 .font(.geist(.body))
                 .overlay(alignment: .top) { ToastHost(state: state) }
@@ -59,52 +64,15 @@ struct TaskeniCommands: Commands {
                 .disabled(!state.isLinked)
         }
         CommandMenu("Go") {
-            Button("Home") { state.router.show(.home) }.keyboardShortcut("1", modifiers: .command)
-            Button("My Tasks") { state.router.show(.myTasks) }.keyboardShortcut("2", modifiers: .command)
-            Button("Boards") { state.router.show(.boards) }.keyboardShortcut("3", modifiers: .command)
-            Button("Inbox") { state.router.show(.inbox) }.keyboardShortcut("4", modifiers: .command)
-            Button("Search") {
-                if state.router.usesSidebar { state.router.show(.search) } else { state.router.push(.page(.search)) }
-            }.keyboardShortcut("k", modifiers: .command)
+            Button("Home") { state.section = .home }.keyboardShortcut("1", modifiers: .command)
+            Button("Inbox") { state.section = .inbox }.keyboardShortcut("2", modifiers: .command)
+            Button("Search") { state.section = .search }.keyboardShortcut("f", modifiers: .command)
+            Button("Boards") { state.section = .boards }.keyboardShortcut("3", modifiers: .command)
             Button { state.showAssistant = true } label: { KeniLabel(title: "Ask Keni AI") }.keyboardShortcut("k", modifiers: [.command, .shift])
                 .disabled(!state.isLinked)
             Divider()
             Button("Refresh") { Task { await state.refreshAll() } }.keyboardShortcut("r", modifiers: .command)
         }
-    }
-}
-
-/// One window: its own router, which becomes the app's front router while the window is active,
-/// so links, notifications and shortcuts go to the window in front.
-struct SceneRoot: View {
-    let state: AppState
-    @State private var router: Router
-    @Environment(\.scenePhase) private var phase
-
-    init(state: AppState) {
-        self.state = state
-        _router = State(initialValue: state.makeSceneRouter())
-    }
-
-    var body: some View {
-        RootView(state: state)
-            .environment(router)
-            .onChange(of: phase, initial: true) { _, p in if p == .active { state.router = router } }
-    }
-}
-
-/// "Open in New Window": one task, with its own stack (links inside it push here).
-struct TaskWindow: View {
-    let key: String
-    let state: AppState
-    @State private var router = Router()
-
-    var body: some View {
-        NavigationStack(path: Binding(get: { router.homePath }, set: { router.homePath = $0 })) {
-            TaskDetailView(key: key, state: state)
-                .navigationDestination(for: Route.self) { route in RouteView(route: route, state: state) }
-        }
-        .environment(router)
     }
 }
 
@@ -124,11 +92,7 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.3), value: state.isLinked)
         .tint(Theme.ink)
         .font(.geist(.body))
-        // Dragging a list or page puts the keyboard away (the system's own behaviour, everywhere).
-        .scrollDismissesKeyboard(.interactively)
-        // Native grouped forms on the sage page (Settings and every edit form).
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
+        .formStyle(WebFormStyle())
         .tkTipLayer()
         // Light, dark or automatic, as chosen in Settings (shared with the web app). Set on the
         // window, so sheets and alerts follow it too.
@@ -136,48 +100,193 @@ struct RootView: View {
     }
 }
 
-/// Picks the layout: the native sidebar on iPad (regular width), native tabs on iPhone and narrow
-/// iPad windows. Crossing between them keeps the place (Router.adopt).
+/// Picks the layout: a sidebar on iPad (regular width), tabs on iPhone and narrow iPad windows.
 struct MainShell: View {
     @Bindable var state: AppState
-    @Environment(Router.self) private var sceneRouter
     @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
-        @Bindable var router = sceneRouter
         Group {
-            if hSize == .regular { SplitShell(state: state) } else { PhoneTabs(state: state) }
+            if hSize == .regular { SplitShell(state: state) } else { PhoneShell(state: state) }
         }
-        .onChange(of: hSize, initial: true) { _, size in router.adopt(sidebar: size == .regular) }
-        // Settings asked for as a sheet by older callers: it's a page now.
-        .onChange(of: router.showSettings) { _, on in
-            guard on else { return }
-            router.showSettings = false
-            router.show(.settings)
+        .onAppear { state.usesSidebar = hSize == .regular }
+        .onChange(of: hSize) { _, size in
+            state.usesSidebar = size == .regular
+            // Board sections only exist in the sidebar; tabs show the board in Boards.
+            if size != .regular, case .board(let id) = state.section { state.section = .boards; state.boardsPath = [.board(id)] }
+            if size != .regular, state.section == .settings { state.section = .home }
         }
-        // Quick add: a system sheet; it sizes to its content and grows to full height when needed.
-        .sheet(isPresented: $router.showQuickAdd) {
+        // Quick add: a bottom sheet on iPhone, a centred dialog on iPad (the web's New task).
+        .tkPanel(isPresented: $state.showQuickAdd, centered: hSize == .regular) {
             QuickAddView(state: state)
-                .environment(router)
-                .environment(\.tkDismiss, TKDismissAction { router.showQuickAdd = false })
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(TK.surface)
         }
-        // iPhone: Keni AI in a sheet (iPad shows it as an inspector, in SplitShell).
-        .sheet(isPresented: Binding(get: { router.showAssistant && hSize != .regular }, set: { router.showAssistant = $0 }),
-               onDismiss: { router.assistantQuestion = nil }) {
-            NavigationStack { AssistantView(isSheet: true, question: router.assistantQuestion) }
-                .environment(router)
-                .presentationDragIndicator(.visible)
+        // iPhone: Keni AI in a sheet (iPad shows it as a side panel, in SplitShell).
+        .fullScreenCover(isPresented: Binding(get: { state.showAssistant && hSize != .regular }, set: { state.showAssistant = $0 }), onDismiss: { state.router.assistantQuestion = nil }) {
+            NavigationStack { AssistantView(isSheet: true, question: state.router.assistantQuestion) }
+                .overlay(alignment: .top) { ToastHost(state: state) }
+        }
+        // iPhone: Settings as its own full page over everything (iPad has a Settings section).
+        .fullScreenCover(isPresented: Binding(get: { state.showSettings && hSize != .regular }, set: { state.showSettings = $0 })) {
+            NavigationStack { SettingsView(state: state, isSheet: true) }
+                .formStyle(WebFormStyle())
                 .overlay(alignment: .top) { ToastHost(state: state) }
         }
         .overlay(alignment: .top) { ToastHost(state: state) }
         .dropDestination(for: String.self) { items, _ in
             guard let text = items.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return false }
-            router.quickAddDraft = String(text.prefix(300))
-            router.showQuickAdd = true
+            state.quickAddDraft = String(text.prefix(300))
+            state.showQuickAdd = true
             return true
+        }
+    }
+}
+
+// MARK: - iPhone
+
+struct PhoneShell: View {
+    @Bindable var state: AppState
+    @State private var showMore = false
+    @State private var keyboardUp = false
+
+    var body: some View {
+        page
+            // Room for the floating bar (54pt) plus a margin, so the last card clears it.
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: showsNav ? 92 : 0) }
+            .overlay(alignment: .bottom) {
+                // Only the bar animates; the page's inset changes at once, so a push isn't animated twice.
+                ZStack {
+                    if showsNav {
+                        TKMobileNav(items: items, active: navActive, select: select, keni: {
+                            state.showAssistant = true
+                        }) {
+                            state.showQuickAdd = true
+                        }
+                        .padding(.bottom, 4)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .tkAnimation(TK.Motion.normal, value: showsNav)
+            }
+            .background(TK.page.ignoresSafeArea())
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
+            .tkSheet(isPresented: $showMore, title: "More") {
+                TKMoreMenu { state.router.go($0) }
+            }
+    }
+
+    /// The web's mobile nav: Home, My tasks, Boards, Inbox, More.
+    private var items: [TKNavItem] {
+        [TKNavItem(id: .home, label: "Home", icon: "house"),
+         TKNavItem(id: .myTasks, label: "My tasks", icon: "circle-check"),
+         TKNavItem(id: .boards, label: "Boards", icon: "columns-3"),
+         TKNavItem(id: .inbox, label: "Inbox", icon: "inbox", badge: state.unread > 0),
+         TKNavItem(id: .settings, label: "More", icon: "ellipsis")]
+    }
+
+    /// Sections reached from More light up More.
+    private var navActive: AppSection {
+        switch state.section {
+        case .home, .myTasks, .boards, .inbox: return state.section
+        case .board: return .boards
+        default: return .settings
+        }
+    }
+
+    private func select(_ s: AppSection) {
+        if s == .settings { showMore = true; return }
+        // Tapping the current item again goes back to its first page, as on the web. Pages stay
+        // alive between tabs, so that reset happens without the pop animation.
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { state.router.go(s) }
+    }
+
+    /// The bar's four pages stay alive once visited, so switching between them is instant and each
+    /// keeps its scroll position, instead of the whole page being rebuilt on every tap.
+    private static let kept: [AppSection] = [.home, .myTasks, .boards, .inbox]
+    @State private var visited: Set<AppSection> = []
+
+    private var keptKey: AppSection? {
+        switch state.section {
+        case .home, .settings: return .home
+        case .myTasks: return .myTasks
+        case .boards, .board: return .boards
+        case .inbox: return .inbox
+        default: return nil
+        }
+    }
+
+    private var page: some View {
+        let key = keptKey
+        return ZStack {
+            ForEach(Self.kept, id: \.self) { s in
+                if visited.contains(s) || key == s {
+                    keptPage(s, active: key == s)
+                        .opacity(key == s ? 1 : 0)
+                        .allowsHitTesting(key == s)
+                        .accessibilityHidden(key != s)
+                }
+            }
+            if key == nil { otherPage }
+        }
+        // Measured in Instruments: a page's first build costs 60–100ms (a visible hitch on the
+        // first tap). Build the others quietly, one at a time, once launch has settled.
+        .task {
+            for s in [AppSection.inbox, .myTasks, .boards] {
+                try? await Task.sleep(for: .milliseconds(700))
+                visited.insert(s)
+            }
+        }
+        .onChange(of: key, initial: true) { _, k in
+            guard let k else { return }
+            // A kept page doesn't appear again, so the Inbox refreshes when it's opened again.
+            if !visited.insert(k).inserted, k == .inbox { Task { await state.refreshInbox() } }
+        }
+    }
+
+    /// Home and My tasks share one path; the hidden one gets an empty path so a push lands only once.
+    @ViewBuilder private func keptPage(_ s: AppSection, active: Bool) -> some View {
+        switch s {
+        case .home: stack(active ? $state.homePath : .constant([])) { WebHomeView(state: state) }
+        case .myTasks: stack(active ? $state.homePath : .constant([])) { MyTasksView(state: state) }
+        case .boards: stack($state.boardsPath) { BoardsView(state: state) }
+        default: stack($state.inboxPath) { InboxView(state: state) }
+        }
+    }
+
+    @ViewBuilder private var otherPage: some View {
+        switch state.section {
+        case .search: stack($state.searchPath) { SearchView(state: state) }
+        case .team: stack($state.teamPath) { TeamView() }
+        case .activity: stack($state.router.activityPath) { ActivityView(state: state) }
+        case .reports: NavigationStack { ReportsView() }
+        case .analytics: NavigationStack { TeamAnalyticsView() }
+        case .members: NavigationStack { MembersView().environment(\.tkSettingsSection, true) }
+        default: EmptyView()
+        }
+    }
+
+    /// The nav steps aside on task screens (their comment box owns the bottom edge) and while typing.
+    private var showsNav: Bool {
+        if keyboardUp { return false }
+        let path: [Route]
+        switch state.section {
+        case .home, .myTasks, .settings: path = state.homePath
+        case .boards, .board: path = state.boardsPath
+        case .inbox: path = state.inboxPath
+        case .search: path = state.searchPath
+        case .team: path = state.teamPath
+        case .activity: path = state.router.activityPath
+        default: path = []
+        }
+        if case .task = path.last { return false }
+        return true
+    }
+
+    private func stack<V: View>(_ path: Binding<[Route]>, @ViewBuilder root: () -> V) -> some View {
+        NavigationStack(path: path) {
+            root().navigationDestination(for: Route.self) { route in RouteView(route: route, state: state) }
         }
     }
 }
@@ -190,6 +299,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         Appearance.apply()
+        KeyboardDismiss.install()
         // Foundation sets up its Markdown and attributed-text support on first use (~40ms on the
         // main thread, measured opening the first task). Do it now, off the main thread.
         Task.detached(priority: .utility) {
@@ -284,5 +394,46 @@ final class PushRegistrar {
         } catch {
             // Try again next launch.
         }
+    }
+}
+
+
+/// Tapping anywhere outside a text field puts the keyboard away, everywhere in the app. The tap
+/// still reaches whatever was tapped (the recognizer doesn't cancel touches).
+enum KeyboardDismiss {
+    @MainActor static func install() {
+        // Dragging any list or page also puts the keyboard away.
+        UIScrollView.appearance().keyboardDismissMode = .interactive
+        NotificationCenter.default.addObserver(forName: UIWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
+            guard let window = note.object as? UIWindow else { return }
+            MainActor.assumeIsolated { attach(to: window) }
+        }
+    }
+
+    @MainActor private static func attach(to window: UIWindow) {
+        guard !(window.gestureRecognizers ?? []).contains(where: { $0.name == name }) else { return }
+        let tap = UITapGestureRecognizer(target: Target.shared, action: #selector(Target.tapped(_:)))
+        tap.name = name
+        tap.cancelsTouchesInView = false
+        tap.delegate = Target.shared
+        window.addGestureRecognizer(tap)
+    }
+
+    private static let name = "taskeni.keyboardDismiss"
+
+    private final class Target: NSObject, UIGestureRecognizerDelegate {
+        static let shared = Target()
+        @objc func tapped(_ g: UITapGestureRecognizer) { g.view?.endEditing(true) }
+        // Not when the tap is on a text field or text view itself (that would fight the cursor),
+        // and never blocking other gestures.
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            var v = touch.view
+            while let cur = v {
+                if cur is UITextField || cur is UITextView { return false }
+                v = cur.superview
+            }
+            return true
+        }
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 }

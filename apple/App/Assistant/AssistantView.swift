@@ -110,11 +110,11 @@ struct AssistantView: View {
                     TKMenuRow(icon: "pencil", title: "Rename this chat") {
                         chats = false
                         newTitle = current.title
-                        TKPresentation.afterDismiss { renaming = true }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { renaming = true }
                     }
                     TKMenuRow(icon: "trash", title: "Delete this chat", danger: true) {
                         chats = false
-                        TKPresentation.afterDismiss { confirmDelete = true }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { confirmDelete = true }
                     }
                 }
             }

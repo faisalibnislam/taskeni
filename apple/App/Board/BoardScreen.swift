@@ -11,8 +11,10 @@ struct BoardScreen: View {
     @State private var addingList = false
     @State private var listName = ""
     @State private var showSettings = false
+    @State private var showMore = false
     @State private var showFilters = false
     @State private var sharing = false
+    @FocusState private var searchFocused: Bool
 
     init(boardId: String, state: AppState) {
         self.boardId = boardId
@@ -27,23 +29,18 @@ struct BoardScreen: View {
         content
             // Every state (loading, error, the views) fills the screen from the top.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(TK.page.ignoresSafeArea())
+            .tkPage()
             .safeAreaInset(edge: .top, spacing: 0) {
-                if store.filtersActive { activeFilters.background(TK.page) }
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    if store.filtersActive { activeFilters }
+                }
+                .background(TK.page)
             }
-            // The board's identity in the bar: its name, and the view it's in; the title opens the
-            // view switcher. Search is the system's search field.
-            .navigationTitle(name)
-            .tkSubtitle(store.view.label)
-            .navigationBarTitleDisplayMode(.inline)
-            // iPad's detail column can keep a hidden bar from the page before; always show it here.
-            .toolbar(.visible, for: .navigationBar)
-            .toolbarTitleMenu { titleMenu }
-            .searchable(text: $store.search, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search this board")
-            .toolbar { boardToolbar }
             .tkSheet(isPresented: $addingList, title: "New list") {
                 TKNameForm(placeholder: "List name", action: "Add list", text: $listName) { store.addList(listName) }
             }
+            .tkSheet(isPresented: $showMore, title: name) { moreMenu }
             .tkSheet(isPresented: $showFilters, title: "Filters") { BoardFilterSheet(store: store) }
             .sheet(isPresented: $sharing) { ShareSheet(items: [store.webURL]).presentationDetents([.medium, .large]) }
             .task { await store.load() }
@@ -90,72 +87,169 @@ struct BoardScreen: View {
     }
 
     private var compact: Bool { !router.usesSidebar }
-    private var starred: Bool { glance?.starred == true }
 
-    /// The title's menu: the five views, then star.
-    @ViewBuilder private var titleMenu: some View {
-        Picker("View", selection: Binding(get: { store.view }, set: { switchView($0) })) {
-            ForEach(BoardViewKind.webOrder) { k in Label(k.label, systemImage: k.icon).tag(k) }
+    /// The web's board header: back, tile, title and star; more and New task; the visibility chip
+    /// and description; then the views, search, Filter and the quick filters.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: compact ? 8 : 10) {
+            if compact { TKBackButton(title: router.section == .boards ? "All boards" : router.section == .home ? "Home" : "Back") }
+            HStack(alignment: .center, spacing: 10) {
+                BoardTile(id: boardId, icon: store.detail?.icon ?? glance?.icon, colorHex: store.detail?.colorHex ?? glance?.colorHex, size: compact ? 32 : 36)
+                Text(name)
+                    .font(compact ? TK.Font.titleLg : TK.Font.of(30, .light, .title))
+                    .tracking(compact ? -0.6 : -1.1)
+                    .foregroundStyle(TK.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .accessibilityAddTraits(.isHeader)
+                starButton
+                Spacer(minLength: 4)
+                if !compact, let people = store.detail?.people, !people.isEmpty {
+                    AvatarStack(names: people.map(\.name), people: people, size: 28)
+                    TKButton("Invite", icon: "users", variant: .secondary, size: .sm) { showSettings = true }
+                }
+                // More and New task sit together as a pair (the kit sizes them: 44pt squares on iPhone).
+                HStack(spacing: 8) {
+                    TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
+                    if compact {
+                        TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
+                    }
+                }
+                if compact {
+                    EmptyView()
+                } else {
+                    TKButton("New task", icon: "plus", variant: .primary, size: .sm) { newTask() }
+                }
+            }
+            if let d = store.detail {
+                let chip = TKTag(text: d.private ? "Private" : "Workspace visible", fill: d.private ? TK.muted : TK.successSubtle,
+                                 ink: d.private ? TK.ink2 : TK.success, icon: d.private ? "lock" : "users")
+                if compact {
+                    // One line on a phone: the chip, then as much of the description as fits.
+                    HStack(spacing: 8) {
+                        chip.fixedSize()
+                        if !d.description.isEmpty { Text(d.description).font(TK.Font.meta).foregroundStyle(TK.ink2).lineLimit(1) }
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        chip
+                        if !d.description.isEmpty { Text(d.description).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1) }
+                    }
+                }
+            }
+            // iPhone: the switcher spans the row (it fits); wider screens keep it compact.
+            if compact {
+                TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
+                            selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
+                    .padding(.top, 2)
+            } else {
+                ScrollView(.horizontal) {
+                    TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
+                                selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
+                        .padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .padding(.top, 2)
+                .tkEdgeFade()
+            }
+            HStack(spacing: 8) {
+                TKSearchField(placeholder: "Search this board", text: $store.search)
+                    .frame(maxWidth: compact ? .infinity : 240)
+                filterButton
+            }
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    quick("Mine", on: $store.mine)
+                    quick("Due this week", on: $store.dueThisWeek)
+                    quick("Hide done", on: $store.hideDone)
+                }
+                .padding(.vertical, 1)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .tkEdgeFade()
         }
-        Divider()
-        Button(starred ? "Unstar Board" : "Star Board", systemImage: starred ? "star.slash" : "star") { toggleStar() }
+        .padding(.horizontal, compact ? TK.pagePad : 32)
+        .padding(.top, compact ? 0 : 20)
+        .padding(.bottom, 8)
     }
 
-    @ToolbarContentBuilder private var boardToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Toggle("Assigned to Me", systemImage: "person", isOn: $store.mine)
-                Toggle("Due This Week", systemImage: "calendar", isOn: $store.dueThisWeek)
-                Toggle("Hide Done", systemImage: "checkmark.circle", isOn: $store.hideDone)
-                Divider()
-                Button("More Filters…", systemImage: "slider.horizontal.3") { showFilters = true }
-                if store.filtersActive {
-                    Button("Clear Filters", systemImage: "xmark.circle", role: .destructive) { store.clearFilters() }
-                }
-            } label: {
-                Label("Filter", systemImage: store.filtersActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-            }
-            .accessibilityValue(store.filtersActive ? "\(store.activeFilterCount) on" : "Off")
-            .accessibilityIdentifier("board.filter")
+    private var starButton: some View {
+        let starred = glance?.starred == true
+        return Button {
+            Haptics.tap()
+            Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
+        } label: {
+            TKIcon("star", size: 19, weight: 1.75)
+                .foregroundStyle(starred ? TK.warning : TK.ink3)
+                .background { if starred { StarFill().foregroundStyle(TK.warning).scaleEffect(19 / 16) } }
+                .frame(width: 32, height: 32)
+                .tkHitArea(6)
         }
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Picker("View", selection: Binding(get: { store.view }, set: { switchView($0) })) {
-                    ForEach(BoardViewKind.webOrder) { k in Label(k.label, systemImage: k.icon).tag(k) }
-                }
-                Divider()
-                Button(starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star") { toggleStar() }
-                Button("New List", systemImage: "plus.rectangle.on.rectangle") { listName = ""; addingList = true }
-                Divider()
-                Button("Copy Link", systemImage: "link") {
-                    Clipboard.copy(store.webURL)
-                    state.toast = ToastMessage(text: "Link copied", icon: "link")
-                }
-                Button("Share…", systemImage: "square.and.arrow.up") { sharing = true }
-                Button("Invite People", systemImage: "person.badge.plus") { showSettings = true }
-                Button("Board Settings", systemImage: "slider.horizontal.3") { showSettings = true }
-            } label: {
-                Label("More", systemImage: "ellipsis")
-            }
-            .accessibilityIdentifier("board.more")
-        }
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        ToolbarItem(placement: .topBarTrailing) {
-            Button { newTask() } label: { Label("New Task", systemImage: "plus") }
-                .buttonStyle(.glassProminent)
-                .tint(TK.accent)
-                .accessibilityIdentifier("board.newTask")
-        }
-    }
-
-    private func toggleStar() {
-        Haptics.tap()
-        Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
+        .buttonStyle(TKRowPressStyle(radius: TK.R.md))
+        .accessibilityLabel(starred ? "Unstar board" : "Star board")
     }
 
     private func newTask() {
         router.quickAddBoardID = boardId
         router.showQuickAdd = true
+    }
+
+    /// The board's more menu, as custom rows.
+    private var moreMenu: some View {
+        VStack(spacing: 0) {
+            TKMenuRow(icon: "plus", title: "New list") {
+                showMore = false
+                listName = ""
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { addingList = true }
+            }
+            TKMenuRow(icon: "link", title: "Copy link") {
+                showMore = false
+                Clipboard.copy(store.webURL)
+                state.toast = ToastMessage(text: "Link copied", icon: "link")
+            }
+            TKMenuRow(icon: "share-2", title: "Share") {
+                showMore = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { sharing = true }
+            }
+            TKMenuRow(icon: "users", title: "Invite people") {
+                showMore = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showSettings = true }
+            }
+            TKMenuRow(icon: "sliders-horizontal", title: "Board settings") {
+                showMore = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showSettings = true }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 16)
+    }
+
+    /// The web's quick filter pills (Mine, Due this week, Hide done): white with a border; on, the
+    /// accent tint with an ink border.
+    private func quick(_ title: String, on: Binding<Bool>) -> some View {
+        Button {
+            on.wrappedValue.toggle()
+        } label: {
+            Text(title)
+                .font(TK.Font.label)
+                .foregroundStyle(TK.ink)
+                .padding(.horizontal, 11)
+                .tkControlHeight(30, fixed: true)
+                .background(on.wrappedValue ? TK.accentSubtle : TK.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(on.wrappedValue ? TK.ink : TK.border))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(TKPressStyle())
+        .accessibilityAddTraits(on.wrappedValue ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var filterButton: some View {
+        TKButton(store.filtersActive ? "Filter · \(store.activeFilterCount)" : "Filter", icon: "funnel", variant: .secondary, size: compact ? .lg : .md) {
+            showFilters = true
+        }
+        .accessibilityValue(store.filtersActive ? "\(store.activeFilterCount) on" : "Off")
     }
 
     /// The filters that are on, each removable (DS.Tag orange with a remove x), then Clear all.

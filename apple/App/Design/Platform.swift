@@ -317,6 +317,16 @@ extension SearchFieldPlacement {
     }
 }
 
+extension View {
+    /// Hides the iPhone tab bar on pushed screens (the Mac has none).
+    func hidesTabBar() -> some View {
+        #if os(iOS)
+        toolbar(.hidden, for: .tabBar)
+        #else
+        self
+        #endif
+    }
+}
 
 #if os(iOS)
 /// The system share sheet (Save to Files, AirDrop, Mail…).

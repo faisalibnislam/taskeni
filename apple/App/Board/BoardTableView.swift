@@ -14,20 +14,14 @@ struct BoardTableView: View {
         var id: String { rawValue }
     }
 
-    // Rows grow with the text size; at accessibility sizes the board shows its List view instead
-    // (the same tasks, readable at that size), see `body`.
-    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 60
-    @ScaledMetric(relativeTo: .footnote) private var headerHeight: CGFloat = 40
-    @ScaledMetric(relativeTo: .body) private var compactTitleWidth: CGFloat = 200
-    @Environment(\.dynamicTypeSize) private var typeSize
+    private let rowHeight: CGFloat = 48
+    private let headerHeight: CGFloat = 38
     private let columns: [(String, CGFloat)] = [("List", 120), ("Assignees", 110), ("Due", 104), ("Start", 96), ("Priority", 96), ("Labels", 150), ("Checklist", 88), ("Key", 84)]
 
     var body: some View {
         let rows = sorted(store.visibleTasks)
-        let titleWidth: CGFloat = hSize == .regular ? 320 : compactTitleWidth
-        if typeSize.isAccessibilitySize {
-            BoardListView(store: store)
-        } else if rows.isEmpty {
+        let titleWidth: CGFloat = hSize == .regular ? 300 : 170
+        if rows.isEmpty {
             EmptyState(icon: "table-2", title: store.filtersActive || !store.search.isEmpty ? "No matching tasks" : "No tasks yet",
                        message: store.filtersActive ? "Try clearing the filters." : "Add a task with the + button.", actionTitle: nil, action: nil)
         } else {
@@ -51,7 +45,7 @@ struct BoardTableView: View {
                                 HStack(spacing: 10) {
                                     CheckCircle(done: task.done, size: 24) { store.setDone(task.id, !task.done) }
                                     Text(task.title)
-                                        .font(TK.Font.subheadline)
+                                        .font(TK.Font.bodySm)
                                         .foregroundStyle(task.done ? TK.ink3 : TK.ink)
                                         .strikethrough(task.done, color: TK.ink3)
                                         .lineLimit(2)

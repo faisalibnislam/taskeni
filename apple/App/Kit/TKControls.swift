@@ -16,7 +16,6 @@ struct TKButton: View {
     var loading = false
     var fullWidth = false
     let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(_ title: String, icon: String? = nil, iconRight: String? = nil, variant: TKVariant = .secondary, size: TKSize = .md,
          loading: Bool = false, fullWidth: Bool = false, action: @escaping () -> Void) {
@@ -37,7 +36,7 @@ struct TKButton: View {
         Button(action: action) {
             HStack(spacing: dims.gap) {
                 if loading { TKSpinner(size: dims.icon) } else if let icon { TKIcon(icon, size: dims.icon) }
-                if !title.isEmpty { Text(title).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).multilineTextAlignment(.center).opacity(loading ? 0.7 : 1) }
+                if !title.isEmpty { Text(title).lineLimit(1).opacity(loading ? 0.7 : 1) }
                 if let iconRight, !loading { TKIcon(iconRight, size: dims.icon) }
             }
             .font(dims.font)
