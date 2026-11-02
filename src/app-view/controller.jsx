@@ -2960,7 +2960,7 @@ export default class TaskeniApp extends React.Component {
       wsHasAvatar: !!ws.avatar,
       wsCanEditPic: myRole !== 'member',
       wsAvatarLabel: ws.avatar ? 'Change picture' : 'Upload a picture',
-      wsPicNote: ws.avatar ? 'Shown in the sidebar and the workspace switcher.' : 'Without a picture, Taskeni uses the first letter of the name.',
+      wsPicNote: ws.avatar ? 'Shown in the sidebar and the workspace switcher.' : 'Without a picture, Taskeni shows the owner’s photo, or the first letter of the name.',
       onWsAvatar: () => this.openWsAvatarDialog(ws.id),
       onWsAvatarRemove: () => this.removeAvatar(ws.id, 'ws'),
       onLeaveWs: () => this.leaveWorkspace(ws.id),
@@ -3839,8 +3839,14 @@ export default class TaskeniApp extends React.Component {
   wsTile(w, size) {
     const px = size || 32;
     const style = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: px, height: px, flex: '0 0 auto', borderRadius: Math.min(5, Math.round(px / 4)), overflow: 'hidden', background: 'var(--accent-primary)', color: 'var(--text-inverse)', font: 'var(--weight-medium) ' + Math.round(px / 2.1) + 'px/1 var(--font-display)' };
-    if (w && w.avatar) return this.el('span', { style }, this.el('img', { src: w.avatar, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover' } }));
+    const pic = this.wsPicture(w);
+    if (pic) return this.el('span', { style }, this.el('img', { src: pic, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover' } }));
     return this.el('span', { style }, ((w && (w.icon || w.name)) || 'T').slice(0, 1).toUpperCase());
+  }
+  /* A workspace's picture: its own, else its owner's profile photo (a personal workspace shows you). */
+  wsPicture(w) {
+    if (!w) return null;
+    return w.avatar || ((this.S.users[w.ownerId] || {}).avatar) || null;
   }
   avatarEditorVM() {
     const ui = this.state.ui;

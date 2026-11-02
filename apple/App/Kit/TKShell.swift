@@ -212,7 +212,7 @@ struct TKTopBar: View {
             Button { picking = true } label: {
                 HStack(spacing: 8) {
                     // The workspace picture when there is one, else its first letter (as the web's switcher).
-                    WorkspaceTile(name: ws, avatar: state.home?.workspace.avatar ?? AccountStore.shared.workspace?.avatar, size: 36)
+                    WorkspaceTile(name: ws, avatar: state.home?.workspace.avatar ?? AccountStore.shared.workspacePicture, size: 36)
                     // The whole name; only a long one may shorten. (Inside this button SwiftUI offers the
                     // text less width than the bar has, so a one-line limit alone cut short names too.)
                     Group {
@@ -276,7 +276,7 @@ struct WorkspacePicker: View {
             } else if !list.contains(where: { $0.id == account.wsId }) {
                 // The one you're in is always listed, even when the list hasn't caught up with it.
                 let name = AppState.shared.home?.workspace.name ?? AppState.shared.linkInfo?.workspaceName ?? "This workspace"
-                row(name: name, avatar: AppState.shared.home?.workspace.avatar, people: nil, current: true, busy: false)
+                row(name: name, avatar: AppState.shared.home?.workspace.avatar ?? account.workspacePicture, people: nil, current: true, busy: false)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isSelected)
             }
@@ -298,7 +298,7 @@ struct WorkspacePicker: View {
                         }
                     }
                 } label: {
-                    row(name: ws.name, avatar: ws.avatar, people: ws.memberIds?.count ?? 0, current: current, busy: working == ws.id)
+                    row(name: ws.name, avatar: account.picture(of: ws), people: ws.memberIds?.count ?? 0, current: current, busy: working == ws.id)
                 }
                 .buttonStyle(TKRowPressStyle())
                 .accessibilityAddTraits(current ? [.isButton, .isSelected] : .isButton)

@@ -259,7 +259,7 @@ struct WebSidebar: View {
                 .padding(.top, 8)
                 Button { pickingWorkspace = true } label: {
                     HStack(spacing: 8) {
-                        WorkspaceTile(name: wsName, avatar: AppState.shared.home?.workspace.avatar ?? AccountStore.shared.workspace?.avatar, size: 24)
+                        WorkspaceTile(name: wsName, avatar: AppState.shared.home?.workspace.avatar ?? AccountStore.shared.workspacePicture, size: 24)
                         Text(wsName).font(TK.Font.body).foregroundStyle(Theme.ink).lineLimit(1)
                         Spacer()
                         TKIcon("chevron-down", size: 14).foregroundStyle(Web.sidebarInk2)

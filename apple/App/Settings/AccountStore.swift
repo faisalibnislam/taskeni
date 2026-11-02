@@ -136,6 +136,16 @@ final class AccountStore {
     /// The workspace this device's token belongs to (a pasted token has no saved link, but Home knows it).
     var wsId: String? { app.linkInfo?.workspaceId ?? app.home?.workspace.id }
     var workspace: Workspace? { workspaces.first { $0.id == wsId } }
+
+    /// A workspace's picture: its own, else its owner's profile photo (a personal workspace shows
+    /// you), as on the web.
+    func picture(of ws: Workspace?) -> String? {
+        guard let ws else { return nil }
+        return ws.avatar ?? ws.ownerId.flatMap { users[$0]?.avatar }
+    }
+
+    /// The current workspace's picture, with the same fallback.
+    var workspacePicture: String? { picture(of: workspace) }
     var myRole: String? { me.flatMap { workspace?.roles?[$0.id] } }
     var canManage: Bool { myRole == "owner" || myRole == "admin" }
     var isOwner: Bool { myRole == "owner" }

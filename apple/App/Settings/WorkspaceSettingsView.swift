@@ -34,7 +34,7 @@ struct WorkspaceSettingsView: View {
             if let ws {
                 Section {
                     HStack(spacing: 16) {
-                        WorkspaceTile(name: ws.name, avatar: ws.avatar, size: 48)
+                        WorkspaceTile(name: ws.name, avatar: account.picture(of: ws), size: 48)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(ws.name).font(TK.Font.headline).foregroundStyle(Theme.ink)
                             if !readOnly {
@@ -296,7 +296,7 @@ struct WorkspacesView: View {
                         }
                     } label: {
                         HStack(spacing: 12) {
-                            WorkspaceTile(name: ws.name, avatar: ws.avatar, size: 36)
+                            WorkspaceTile(name: ws.name, avatar: account.picture(of: ws), size: 36)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(ws.name).foregroundStyle(Theme.ink)
                                 Text("\(ws.memberIds?.count ?? 0) \((ws.memberIds?.count ?? 0) == 1 ? "person" : "people")")
