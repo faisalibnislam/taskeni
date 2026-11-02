@@ -5,6 +5,7 @@ import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { useSmartSearch } from '../smartSearch';
+import { keyOrParent } from '../subtasks';
 
 /* Search screen: "Keni AI search" results (by meaning) under the keyword results, while Keni AI is on. */
 export function SmartResults({ v }) {
@@ -28,7 +29,7 @@ export function SmartResults({ v }) {
             <DS.Icon name={h.commentId ? 'message-square' : 'keni-ai'} size={16} color="var(--text-tertiary)" />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>{h.title}</span>
-              <span style={{ display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: 3 }}>{h.key} · {h.board} · {h.list}{h.commentId ? ' · comment' : ''}</span>
+              <span style={{ display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: 3 }}>{keyOrParent(app.S, app.S.tasks[h.id])} · {h.board} · {h.list}{h.commentId ? ' · comment' : ''}</span>
               {h.snippet ? <span style={{ display: 'block', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', marginTop: 8 }}>{h.snippet}</span> : null}
             </span>
           </button>
@@ -63,7 +64,7 @@ export function ServerSearch({ v }) {
             <DS.Icon name={h.match === 'comment' ? 'message-square' : 'file-text'} size={16} color="var(--text-tertiary)" />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>{h.title}</span>
-              <span style={{ display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: 3 }}>{h.key} · {h.board} · {h.match === 'comment' ? 'comment' : 'description'}</span>
+              <span style={{ display: 'block', font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: 3 }}>{keyOrParent(app.S, app.S.tasks[h.id])} · {h.board} · {h.match === 'comment' ? 'comment' : 'description'}</span>
               <span style={{ display: 'block', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', marginTop: 8 }}>{h.snippet}</span>
             </span>
           </button>

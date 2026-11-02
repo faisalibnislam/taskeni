@@ -38,6 +38,7 @@
 		25609B647A9D2294DF7B2067 /* TKIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = E232B4E54A7AAC7DE2287318 /* TKIcon.swift */; };
 		291FCA74506F720816B32DCC /* SplitShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 858383A1F7DAC0891728A780 /* SplitShell.swift */; };
 		297598ACF0ABD144DB7F159B /* TKIcons.json in Resources */ = {isa = PBXBuildFile; fileRef = 6D0237D399CDFE109C0E1632 /* TKIcons.json */; };
+		2D626F767AC56150985A1F47 /* SearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18C1A5058DD260B64F4980C3 /* SearchSheet.swift */; };
 		2DF7BE473FCDD9DC1BE0740B /* Geist-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BA5AF3450184D94E1A665FCC /* Geist-Light.ttf */; };
 		2F406B6E6ACFB2A6816C4E75 /* HotKeyRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108A9E99334EAE9265AEF55A /* HotKeyRecorder.swift */; };
 		36B1581B50B49C7322346404 /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C318D9FE5C495319A8387E84 /* Appearance.swift */; };
@@ -227,6 +228,7 @@
 		131A633556A903246B9C7483 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		1601023FB1909F114EC2719B /* WebBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebBridge.swift; sourceTree = "<group>"; };
 		168C80AC176BAC9B686423B7 /* TaskeniShare-iOS.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = "TaskeniShare-iOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		18C1A5058DD260B64F4980C3 /* SearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchSheet.swift; sourceTree = "<group>"; };
 		1A817602F26C788DB3527972 /* BoardAutomationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardAutomationsView.swift; sourceTree = "<group>"; };
 		1B47310813C5D25A4D168DC1 /* AnalyticsBoardCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsBoardCards.swift; sourceTree = "<group>"; };
 		1C2E6BA3801E175CAD17419D /* Router.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Router.swift; sourceTree = "<group>"; };
@@ -636,6 +638,7 @@
 		7E28B1D5E2C1F59118EF80B8 /* Search */ = {
 			isa = PBXGroup;
 			children = (
+				18C1A5058DD260B64F4980C3 /* SearchSheet.swift */,
 				0C6EDBBA5426CF800ABC1D4F /* SearchView.swift */,
 			);
 			path = Search;
@@ -1253,6 +1256,7 @@
 				49A93E7494B7845C9FE7BCE7 /* ReportsView.swift in Sources */,
 				FF41A0DAF0D6475DB65DD513 /* Router.swift in Sources */,
 				10CDF33A247E59DF6FF030A5 /* SafariView.swift in Sources */,
+				2D626F767AC56150985A1F47 /* SearchSheet.swift in Sources */,
 				4F692D3C308C51D82E12CE72 /* SearchView.swift in Sources */,
 				D48EE7080CA49FBF825BA4B0 /* SecuritySettingsView.swift in Sources */,
 				B1F84B379E870EB5E0C039E6 /* SettingsComponents.swift in Sources */,

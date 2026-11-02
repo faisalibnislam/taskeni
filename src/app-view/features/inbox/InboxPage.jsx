@@ -20,6 +20,7 @@ import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { errorText } from '../ui';
 import { dueInfo } from '../home/HomeExtras';
+import { keyOrParent } from '../subtasks';
 
 const TABS = [
   { value: 'activity', label: 'Activity' },
@@ -229,7 +230,7 @@ function Card({ app, g, tab, reminder, onRemind, onArchive, selected }) {
           {board ? <DS.BoardIcon board={board} size="sm" /> : null}
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
             <span style={{ font: (unread ? 'var(--weight-semibold, 600)' : 'var(--weight-medium)') + ' var(--text-md)/1.3 var(--font-core)', color: t.done ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: t.done ? 'line-through' : 'none', ...ellipsis }}>{t.title}</span>
-            <span style={{ ...meta, ...ellipsis }}>{t.key}{board ? ' · ' + board.name : ''}{list ? ' · ' + list.name : ''}</span>
+            <span style={{ ...meta, ...ellipsis }}>{keyOrParent(S, t)}{board ? ' · ' + board.name : ''}{list ? ' · ' + list.name : ''}</span>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto' }}>
             {t.done ? <span style={{ padding: '2px 8px', borderRadius: 'var(--radius-md)', background: 'var(--surface-success-subtle)', color: 'var(--text-success)', font: 'var(--type-label-sm)' }}>Done</span>

@@ -275,7 +275,8 @@ function ProfilePage({ v }) {
     <Stack>
       <Section id="set-profile" title="Your profile" actions={tick}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '8px' }}>
-          <DS.Avatar name={s.meName} src={s.meAvatar} color={s.meColor} size="xl" />
+          {/* Your own picture is a rounded square, like the top bar's account button; other people stay round. */}
+          <DS.Avatar name={s.meName} src={s.meAvatar} color={s.meColor} size="xl" style={{ borderRadius: 'var(--radius-xl)' }} />
           <div style={{ flex: '1 1 160px', minWidth: 0 }}>
             <div style={{ font: 'var(--weight-medium) var(--text-md)/1.3 var(--font-core)' }}>{s.meName}</div>
             <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: '3px' }}>{s.roleLine}</div>

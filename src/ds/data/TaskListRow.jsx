@@ -9,7 +9,7 @@ import { DueDateBadge } from '../metadata/DueDateBadge.jsx';
 /** A single row in the list view. Denser than a board card; one line, right-aligned metadata. Task keys aren't shown. */
 export function TaskListRow({
   title, done = false, priority, labels = [], due, dueStatus = 'later',
-  assignee, subtasks, selected = false, indent = 0, onToggle, onClick, style = {},
+  assignee, subtasks, parent, selected = false, indent = 0, onToggle, onClick, style = {},
 }) {
   const [hover, setHover] = React.useState(false);
   return (
@@ -30,12 +30,18 @@ export function TaskListRow({
       </span>
       <Checkbox checked={done} onChange={onToggle} size="sm" />
       {priority ? <PriorityBadge level={priority} variant="dot" showLabel={false} /> : null}
-      <span style={{
-        flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        font: 'var(--type-body-sm)',
-        color: done ? 'var(--text-tertiary)' : 'var(--text-primary)',
-        textDecoration: done ? 'line-through' : 'none',
-      }}>{title}</span>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <span style={{
+          flex: '0 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          font: 'var(--type-body-sm)',
+          color: done ? 'var(--text-tertiary)' : 'var(--text-primary)',
+          textDecoration: done ? 'line-through' : 'none',
+        }}>{title}</span>
+        {/* A subtask names its parent ("in Launch plan"); it gives way to the title first. */}
+        {parent ? (
+          <span style={{ flex: '0 3 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{parent}</span>
+        ) : null}
+      </span>
       {subtasks ? (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>
           <Icon name="circle-check" size={13} />{subtasks}

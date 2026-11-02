@@ -9,7 +9,7 @@
  * changes until Apply, and the accepted changes are one batch with one Undo where Undo is
  * possible (./apply.js). What happened to each change is saved with the answer.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAction, usePaginatedQuery, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
@@ -18,6 +18,7 @@ import { keyLabel } from '../keys';
 import { applyChanges, coversUndo } from './apply';
 import { KeniLive, keniReact, keniRun, thinkingWhile } from './motion';
 import { DOCK_MIN_WINDOW, keniDock, MAX_WIDTH, MIN_WIDTH, useKeniDock } from './dock';
+import { chatStamp, dayDivider, msgTime, sameDay } from './chatTime';
 
 const EXAMPLES = ['What’s overdue for me this week?', 'Move everything tagged launch to next Monday', 'Set up a board for our product launch'];
 
@@ -219,7 +220,7 @@ function KeniPanel({ app, dock, wsId }) {
   const menuItems = [
     { label: 'New chat', icon: 'plus', run: newChat },
     ...(threads.results.length ? [{ separator: true }, { section: 'Recent chats' }] : []),
-    ...threads.results.map((t) => ({ label: t.title, icon: t.id === threadId ? 'check' : 'message-square', run: () => { setThreadId(t.id); setPending(null); setError(''); setConfirmDelete(false); } })),
+    ...threads.results.map((t) => ({ label: t.title, shortcut: chatStamp(t.updatedAt || t.createdAt), icon: t.id === threadId ? 'check' : 'message-square', run: () => { setThreadId(t.id); setPending(null); setError(''); setConfirmDelete(false); } })),
     ...(threads.status === 'CanLoadMore' ? [{ label: 'Show more chats', icon: 'chevron-down', run: () => threads.loadMore(20) }] : []),
     ...(current ? [{ separator: true }, { label: 'Rename this chat', icon: 'pencil', run: () => setRenaming(current.title) }, { label: 'Delete this chat', icon: 'trash', tone: 'danger', run: () => setConfirmDelete(true) }] : []),
   ];
@@ -287,14 +288,19 @@ function KeniPanel({ app, dock, wsId }) {
             ) : null}
           </div>
         ) : null}
-        {messages.map((m) => (m.role === 'user' ? <Bubble key={m.id} text={m.text} /> : (
-          <Answer
-            key={m.id} m={m} chosen={chosenOf(m)} applying={applying === m.id} links={linksFor.get(m.id) || []}
-            canUndo={undoIds.has(m.id) && !!app.isLatestUndo && app.isLatestUndo(undoIds.get(m.id)) && m.changes.some((c) => c.state === 'applied')}
-            onToggle={(i) => toggle(m, i)} onApply={() => apply(m)} onDiscard={() => discard(m)} onUndo={() => app.undoLast()}
-            onCopied={() => app.pushToast({ tone: 'success', title: 'Link copied' })}
-          />
-        )))}
+        {messages.map((m, i) => {
+          const prev = messages[i - 1];
+          const divider = m.createdAt && (!prev || !prev.createdAt || !sameDay(prev.createdAt, m.createdAt)) ? <DayDivider at={m.createdAt} /> : null;
+          const body = m.role === 'user' ? <Bubble text={m.text} /> : (
+            <Answer
+              m={m} chosen={chosenOf(m)} applying={applying === m.id} links={linksFor.get(m.id) || []}
+              canUndo={undoIds.has(m.id) && !!app.isLatestUndo && app.isLatestUndo(undoIds.get(m.id)) && m.changes.some((c) => c.state === 'applied')}
+              onToggle={(x) => toggle(m, x)} onApply={() => apply(m)} onDiscard={() => discard(m)} onUndo={() => app.undoLast()}
+              onCopied={() => app.pushToast({ tone: 'success', title: 'Link copied' })}
+            />
+          );
+          return <Fragment key={m.id}>{divider}<Timed at={m.createdAt} mine={m.role === 'user'}>{body}</Timed></Fragment>;
+        })}
         {showPending ? <Bubble text={pending.question} /> : null}
         {busy ? (
           <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}><DS.Spinner size={16} /> Looking through the work you can see…</div>
@@ -372,6 +378,29 @@ function KeniPanel({ app, dock, wsId }) {
     <div className={'tk-keni-dock tk-keni-' + mode} data-tk-drag="self" style={wrap}>
       {handle}
       {card}
+    </div>
+  );
+}
+
+/** "Today", "Yesterday", … between messages from different days. */
+function DayDivider({ at }) {
+  return (
+    <div role="separator" aria-label={dayDivider(at)} style={{ display: 'flex', alignItems: 'center', gap: 12, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
+      <span style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
+      <span aria-hidden="true">{dayDivider(at)}</span>
+      <span style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
+    </div>
+  );
+}
+
+/** A message with its time to its side, shown on hover or focus (.tk-msg in features.css); screen readers always get it. */
+function Timed({ at, mine, children }) {
+  const time = at ? <time className="tk-msg-time" dateTime={new Date(at).toISOString()} style={{ flex: '0 0 auto', paddingTop: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap' }}>{msgTime(at)}</time> : null;
+  return (
+    <div className="tk-msg" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: mine ? 'flex-end' : 'flex-start', gap: 8 }}>
+      {mine ? time : null}
+      {mine ? children : <div style={{ flex: 1, minWidth: 0 }}>{children}</div>}
+      {mine ? null : time}
     </div>
   );
 }

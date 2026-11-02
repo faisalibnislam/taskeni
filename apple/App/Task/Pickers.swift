@@ -95,19 +95,46 @@ struct PeoplePickerSheet: View {
     }
 }
 
-/// Labels from the task's board, toggled straight away.
+/// Labels from the task's board, toggled straight away. Type a name at the bottom to make a new
+/// label (ticked at once); Manage labels opens the board's list to rename, recolour or delete.
 struct LabelPickerSheet: View {
     let labels: [LabelTag]
+    var boardId: String? = nil
     @State var selected: Set<String>
+    var manage: (() -> Void)? = nil
     let onSave: (Set<String>) -> Void
+    @State private var made: [LabelTag] = []
+    @State private var newName = ""
+    @State private var creating = false
+    @State private var failed: String?
+    @AppStorage("labelTipSeen") private var tipSeenRaw = ""
+    @FocusState private var typing: Bool
+
+    private var all: [LabelTag] { labels + made.filter { m in !labels.contains { $0.name == m.name } } }
+    private var problem: String? { BoardAdmin.labelProblem(newName, others: all.map(\.name)) }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 1) {
-                if labels.isEmpty {
-                    TKEmptyState(icon: "tag", title: "No labels yet", message: "Add labels to this board from its settings.")
+                // Once per board: what labels are for.
+                if let boardId, !tipSeenRaw.split(separator: ",").contains(Substring(boardId)) {
+                    HStack(alignment: .top, spacing: 8) {
+                        TKIcon("info", size: 15).foregroundStyle(TK.ink2)
+                        Text("Labels group tasks by type or theme, like Bug or Client A. Filters, rules and reports use them.")
+                            .font(TK.Font.bodySm).foregroundStyle(TK.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Button { tipSeenRaw += (tipSeenRaw.isEmpty ? "" : ",") + boardId } label: {
+                            TKIcon("x", size: 13).foregroundStyle(TK.ink3).frame(width: 28, height: 28).tkHitArea(8)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Dismiss tip")
+                    }
+                    .padding(12)
+                    .background(TK.row, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                    .padding(.bottom, 8)
                 }
-                ForEach(labels) { l in
+                ForEach(all) { l in
                     let on = selected.contains(l.name)
                     Button {
                         Haptics.select()
@@ -127,12 +154,67 @@ struct LabelPickerSheet: View {
                     .accessibilityLabel(l.name)
                     .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
                 }
+                if boardId != nil { newRow }
+                if let manage {
+                    Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.vertical, 8).padding(.horizontal, 12)
+                    TKMenuRow(icon: "settings", title: "Manage labels", action: manage)
+                }
             }
             .padding(.horizontal, 8)
             .padding(.bottom, 16)
         }
         .scrollIndicators(.hidden)
-        .frame(maxHeight: 440)
+        .frame(maxHeight: 520)
+    }
+
+    /// A new label: type its name, Return or + makes it on the board and ticks it.
+    private var newRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                TKIcon("plus", size: 16).foregroundStyle(TK.ink2).frame(width: 22)
+                TextField("", text: $newName, prompt: Text("New label").foregroundStyle(TK.placeholder))
+                    .font(TK.Font.body).foregroundStyle(TK.ink)
+                    .focused($typing)
+                    .submitLabel(.done)
+                    .onSubmit(create)
+                if creating {
+                    TKSpinner().foregroundStyle(TK.ink3)
+                } else if !newName.trimmingCharacters(in: .whitespaces).isEmpty {
+                    TKButton("Add", variant: .primary, size: .sm, action: create)
+                        .fixedSize()
+                        .disabled(problem != nil)
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            if let message = problem ?? failed {
+                Text(message).font(TK.Font.meta).foregroundStyle(TK.danger).padding(.leading, 46)
+            }
+        }
+    }
+
+    private func create() {
+        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let boardId, !name.isEmpty, problem == nil, !creating else { return }
+        creating = true
+        failed = nil
+        Task {
+            defer { creating = false }
+            let admin = BoardAdmin.shared
+            if admin.board(boardId) == nil { await admin.load() }
+            guard let board = admin.board(boardId) else { failed = "Couldn’t add it. Try again."; return }
+            let label = BoardAdmin.Label(id: AccountStore.uid("lb"), name: name, tone: BoardAdmin.nextTone(after: board.labels.map(\.tone)))
+            do {
+                try await admin.setLabels(boardId, board.labels + [label])
+                made.append(LabelTag(id: label.id, name: label.name, tone: label.tone))
+                selected.insert(label.name)
+                onSave(selected)
+                newName = ""
+                Haptics.success()
+            } catch {
+                failed = "Couldn’t add it. Try again."
+            }
+        }
     }
 }
 

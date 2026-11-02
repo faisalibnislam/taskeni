@@ -61,7 +61,8 @@ struct TeamView: View {
                         }
                         .font(TK.Font.bodyMedium)
                         .padding(.horizontal, 12)
-                        .frame(minHeight: 36)
+                        // 44pt on iPhone, like every other control there; the web's 36 on iPad.
+                        .frame(minHeight: hSize == .regular ? 36 : TK.Phone.control)
                         .frame(maxWidth: hSize == .regular ? 220 : .infinity)
                     }
                     .buttonStyle(TKButtonStyle(variant: .secondary))

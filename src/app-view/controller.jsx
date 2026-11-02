@@ -22,6 +22,7 @@ import View from './generated/View';
 import { GlobalLayer } from './features';
 import * as FX from './features/ops';
 import { sidebarModel, categoriesOf, placeAt } from './features/sidebar';
+import { isSubtask, parentLabel, subProgress } from './features/subtasks';
 import { isTrelloExport, mapTrelloExport } from './importers/trello';
 import { tasksToCsv, csvToTaskDrafts } from '@/shared/csv';
 import { timeZoneOptions, guessTimeZone } from '@/shared/timezones';
@@ -165,7 +166,7 @@ export default class TaskeniApp extends React.Component {
     if (this._boardCounts && this._boardCounts.rev === this.state.rev) return this._boardCounts.map;
     const map = new Map();
     for (const t of Object.values(this.S.tasks)) {
-      if (t.archived) continue;
+      if (t.archived || isSubtask(this.S, t)) continue;
       const c = map.get(t.boardId) || { n: 0, d: 0 };
       c.n++; if (t.done) c.d++;
       map.set(t.boardId, c);
@@ -1196,6 +1197,7 @@ export default class TaskeniApp extends React.Component {
     const drag = this.state.drag;
     return {
       id: t.id, key: t.key, title: t.title, done: t.done,
+      parent: parentLabel(this.S, t) || null,
       labels: this.labelsOf(t),
       assignees: (t.assigneeIds || []).map((id) => this.member(id)).filter(Boolean),
       assignee: (t.assigneeIds || []).length ? this.member(t.assigneeIds[0]) : null,
@@ -1258,7 +1260,8 @@ export default class TaskeniApp extends React.Component {
     const b = S.boards[r.boardId]; if (!b) return null;
     const f = ui.filters || {};
     const q = (ui.boardQ || '').trim().toLowerCase();
-    const all = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived && !(t.parentId && S.tasks[t.parentId] && !S.tasks[t.parentId].archived));
+    // Subtasks live inside their parent, never as their own card or row (features/subtasks).
+    const all = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived && !isSubtask(S, t));
     const pass = (t) => {
       if (q && !(t.title.toLowerCase().indexOf(q) >= 0 || (t.description || '').toLowerCase().indexOf(q) >= 0 || t.key.toLowerCase().indexOf(q) >= 0)) return false;
       if (f.assignees && f.assignees.length && !f.assignees.some((a) => (t.assigneeIds || []).indexOf(a) >= 0)) return false;
@@ -1319,6 +1322,17 @@ export default class TaskeniApp extends React.Component {
           this.setUI({ composerText: '', composerList: lid });
         },
         onComposerCancel: () => this.setUI({ composerList: null, composerText: '' }),
+        // Enter adds the task and keeps the composer open for the next; Shift+Enter is a new line, Esc cancels.
+        onComposerKey: (e) => {
+          if (e.nativeEvent && e.nativeEvent.isComposing) return;
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            const title = (this.state.ui.composerText || '').trim();
+            if (!title) return;
+            this.addTask(b.id, lid, title);
+            this.setUI({ composerText: '', composerList: lid });
+          } else if (e.key === 'Escape') { e.preventDefault(); this.setUI({ composerList: null, composerText: '' }); }
+        },
         onEditName: () => this.setUI({ editingList: lid, listNameDraft: l.name }),
         onNameDraft: (e) => this.setUI({ listNameDraft: e.target.value }),
         onSaveName: () => { const v = (this.state.ui.listNameDraft || '').trim(); if (v) this.renameList(lid, v); this.setUI({ editingList: null }); },
@@ -1505,28 +1519,43 @@ export default class TaskeniApp extends React.Component {
     this.openDialog(build);
   }
   openLabelEditor(b) {
-    const build = () => ({
-      kind: 'labels', title: 'Board labels', width: 460,
-      description: 'Clear a name to delete that label.',
-      fields: b.labels.map((l, i) => ({
-        type: 'text', label: 'Label ' + (i + 1), value: l.name,
-        onChange: (e) => { l.name = e.target.value; this.touch(); this.openDialog(build); },
-      })).concat([{ type: 'text', label: 'Add a label', value: this.state.ui.newLabel || '', placeholder: 'Label name', onChange: (e) => { this.setUI({ newLabel: e.target.value }); this.openDialog(build); } }]),
-      confirmLabel: 'Save labels',
-      onConfirm: () => {
-        const v = (this.state.ui.newLabel || '').trim();
-        if (v) b.labels = b.labels.concat([{ id: this.T.uid('lb'), name: v, tone: this.T.LABEL_TONES[b.labels.length % this.T.LABEL_TONES.length] }]);
-        const gone = b.labels.filter((l) => !l.name.trim()).map((l) => l.id);
-        if (gone.length) {
-          b.labels = b.labels.filter((l) => l.name.trim());
-          Object.values(this.S.tasks).forEach((t) => { t.labelIds = (t.labelIds || []).filter((x) => gone.indexOf(x) < 0); });
-        }
-        this.setUI({ newLabel: '' });
-        this.closeDialog();
-        this.touch();
-        this.pushToast({ tone: 'success', title: 'Labels saved' });
-      },
-    });
+    const T = this.T;
+    // Renames are drafts until Save, so a name that can't be used (a task field, or one the board
+    // already has: T.labelNameProblem) never reaches the board.
+    const build = () => {
+      const ui = this.state.ui;
+      const drafts = ui.labelDrafts || {};
+      const nameOf = (l) => (drafts[l.id] != null ? drafts[l.id] : l.name);
+      const kept = b.labels.map((l) => ({ id: l.id, name: nameOf(l) })).filter((l) => l.name.trim());
+      const errOf = (l) => (nameOf(l).trim() === l.name.trim() ? '' : T.labelNameProblem(nameOf(l), kept, l.id));
+      const nv = (ui.newLabel || '').trim();
+      const newErr = T.labelNameProblem(nv, kept);
+      const bad = !!newErr || b.labels.some((l) => errOf(l));
+      return {
+        kind: 'labels', title: 'Board labels', width: 460,
+        description: 'Clear a name to delete that label.',
+        fields: b.labels.map((l, i) => ({
+          type: 'text', label: 'Label ' + (i + 1), value: nameOf(l), error: errOf(l),
+          onChange: (e) => { this.setUI({ labelDrafts: Object.assign({}, this.state.ui.labelDrafts, { [l.id]: e.target.value }) }); this.openDialog(build); },
+        })).concat([{ type: 'text', label: 'Add a label', value: ui.newLabel || '', placeholder: 'Label name', error: newErr, onChange: (e) => { this.setUI({ newLabel: e.target.value }); this.openDialog(build); } }]),
+        confirmLabel: 'Save labels', confirmDisabled: bad,
+        onConfirm: () => {
+          if (bad) return;
+          b.labels = b.labels.map((l) => ({ ...l, name: nameOf(l).trim() }));
+          if (nv) b.labels = b.labels.concat([{ id: T.uid('lb'), name: nv, tone: T.nextLabelTone(b.labels) }]);
+          const gone = b.labels.filter((l) => !l.name).map((l) => l.id);
+          if (gone.length) {
+            b.labels = b.labels.filter((l) => l.name);
+            Object.values(this.S.tasks).forEach((t) => { t.labelIds = (t.labelIds || []).filter((x) => gone.indexOf(x) < 0); });
+          }
+          this.setUI({ newLabel: '', labelDrafts: {} });
+          this.closeDialog();
+          this.touch();
+          this.pushToast({ tone: 'success', title: 'Labels saved' });
+        },
+      };
+    };
+    this.setUI({ newLabel: '', labelDrafts: {} });
     this.openDialog(build);
   }
   openCompletionPicker(b) {
@@ -1847,7 +1876,7 @@ export default class TaskeniApp extends React.Component {
     const todayD = T.fromISO(S.demoDate);
 
     return Object.assign(base, {
-      crumb: this.taskCrumb(t, [this.crumbLink('b', b.name, 'Open ' + b.name, () => this.showOnBoard(t), b), ' · ', list ? this.crumbLink('l', list.name, 'Open ' + b.name + ' at ' + list.name, () => this.showOnBoard(t, list.id)) : 'No list', ' · ', this.keyCopy(t)]),
+      crumb: this.taskCrumb(t, [this.crumbLink('b', b.name, 'Open ' + b.name, () => this.showOnBoard(t), b), ' · ', list ? this.crumbLink('l', list.name, 'Open ' + b.name + ' at ' + list.name, () => this.showOnBoard(t, list.id)) : 'No list'].concat(isSubtask(S, t) ? [] : [' · ', this.keyCopy(t)])),
       title: t.title,
       editingTitle: !!ui.editingTitle, showTitle: !ui.editingTitle,
       onEditTitle: () => this.setUI({ editingTitle: true, titleDraft: t.title }),
@@ -1913,6 +1942,7 @@ export default class TaskeniApp extends React.Component {
           },
         };
       }),
+      ...this.labelCreateVM(t, b),
       startTrigger: t.startDate
         ? this.el('span', { style: { font: 'var(--type-body-sm)', cursor: 'pointer' } }, T.fmtLong(t.startDate))
         : this.el('span', { style: { color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer' } }, 'No start date'),
@@ -2130,6 +2160,37 @@ export default class TaskeniApp extends React.Component {
     });
   }
 
+  /* The Labels picker's footer: a New label field (Enter or Add makes it on the board in the first
+     colour the board isn't using, and ticks it here), Manage labels, and a one-time tip per board. */
+  labelCreateVM(t, b) {
+    const T = this.T; const ui = this.state.ui;
+    const can = this.canOrganise() && !b.archived;
+    const name = (ui.labelNew || '').trim();
+    const problem = T.labelNameProblem(name, b.labels);
+    const tipKey = 'tk.labelTip.' + b.id;
+    let tipSeen = true;
+    try { tipSeen = !!localStorage.getItem(tipKey); } catch { /* no storage: skip the tip */ }
+    const create = (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      if (!can || !name || problem) return;
+      const id = T.uid('lb');
+      b.labels = b.labels.concat([{ id, name, tone: T.nextLabelTone(b.labels) }]);
+      this.setUI({ labelNew: '' });
+      this.touch();
+      const ids = (t.labelIds || []).concat([id]);
+      this.scopedEdit(t, { labelIds: ids }, { labelIds: ids }, 'added the label ' + name);
+    };
+    return {
+      labelCanCreate: can, labelNew: ui.labelNew || '', labelProblem: problem, labelCanAdd: !!name && !problem,
+      onLabelNew: (e) => this.setUI({ labelNew: e.target.value }),
+      onLabelCreate: create,
+      onLabelKey: (e) => { if (e.key === 'Enter') create(e); },
+      onManageLabels: () => this.openLabelEditor(b),
+      labelTip: !tipSeen,
+      onLabelTipClose: () => { try { localStorage.setItem(tipKey, '1'); } catch { /* no storage */ } this.forceUpdate(); },
+    };
+  }
+
   // The task's key (TSK-12), kept quiet in the header: GitHub, Keni AI and search use it. Click to copy.
   keyCopy(t) {
     return this.el('button', {
@@ -2340,7 +2401,7 @@ export default class TaskeniApp extends React.Component {
     const mode = this.calMode();
     const anchor = this.calAnchor();
     const aD = T.fromISO(anchor);
-    const tasks = Object.values(S.tasks).filter((t) => t.boardId === (b ? b.id : null) && !t.archived);
+    const tasks = Object.values(S.tasks).filter((t) => t.boardId === (b ? b.id : null) && !t.archived && !isSubtask(S, t));
     const dated = tasks.filter((t) => t.dueDate);
     const unscheduled = tasks.filter((t) => !t.dueDate && !t.done);
     const cells = mode === 'week' ? T.weekGrid(anchor) : T.monthGrid(aD.getFullYear(), aD.getMonth());
@@ -2693,7 +2754,7 @@ export default class TaskeniApp extends React.Component {
     const tasks = T.visibleTasks(S, me.id).filter((t) => S.boards[t.boardId] && (has(t.title) || has(t.description) || has(t.key)));
     const groups = [];
     if (boards.length) groups.push({ title: 'Boards', count: boards.length, items: boards.map((b) => ({ id: b.id, ctx: 'board:' + b.id, icon: b.icon || 'columns-3', board: this.boardLook(b), title: b.name || 'Untitled board', context: ws.name + (b.visibility === 'private' ? ' · private board' : ''), onOpen: () => this.go('/b/' + b.id) })) });
-    if (tasks.length) groups.push({ title: 'Tasks', count: tasks.length, items: tasks.map((t) => ({ id: t.id, ctx: 'task:' + t.id, icon: t.done ? 'circle-check' : 'list', title: t.title || 'Untitled task', context: [ws.name, S.boards[t.boardId].name, (S.lists[t.listId] || {}).name].filter(Boolean).join(' · ') + (t.dueDate ? ' · due ' + T.fmtLong(t.dueDate) : ''), onOpen: () => this.openTask(t) })) });
+    if (tasks.length) groups.push({ title: 'Tasks', count: tasks.length, items: tasks.map((t) => ({ id: t.id, ctx: 'task:' + t.id, icon: t.done ? 'circle-check' : 'list', title: t.title || 'Untitled task', context: [ws.name, S.boards[t.boardId].name, parentLabel(S, t) || (S.lists[t.listId] || {}).name].filter(Boolean).join(' · ') + (t.dueDate ? ' · due ' + T.fmtLong(t.dueDate) : ''), onOpen: () => this.openTask(t) })) });
     return {
       groups, empty: groups.length === 0,
       emptyTitle: 'No results for "' + this.state.searchQ + '"',
@@ -3081,7 +3142,7 @@ export default class TaskeniApp extends React.Component {
       transition: settling ? 'transform 190ms var(--ease-standard)' : 'none',
       card: t ? this.cardVM(t) : {},
       listName: list ? list.name : '',
-      listCount: list ? String(Object.values(this.S.tasks).filter((x) => x.listId === list.id && !x.archived).length) : '',
+      listCount: list ? String(Object.values(this.S.tasks).filter((x) => x.listId === list.id && !x.archived && !isSubtask(this.S, x)).length) : '',
       showHint: !settling && !!hint,
       hint: hint + '  ·  Esc to cancel',
     };
@@ -3184,7 +3245,7 @@ export default class TaskeniApp extends React.Component {
       const myRoleLabel = (myRole === 'owner' ? 'Owner' : myRole === 'admin' ? 'Admin' : myRole === 'guest' ? 'Guest' : 'Member') + (me.title ? ' · ' + me.title : '');
       /* Sidebar boards: Starred (mine), the workspace's categories, then Boards (features/sidebar). */
       const openCount = {};
-      for (const t of Object.values(S.tasks)) if (!t.archived && !t.done) openCount[t.boardId] = (openCount[t.boardId] || 0) + 1;
+      for (const t of Object.values(S.tasks)) if (!t.archived && !t.done && !isSubtask(S, t)) openCount[t.boardId] = (openCount[t.boardId] || 0) + 1;
       const side = sidebarModel(S, me.id);
       const canOrg = myRole !== 'guest';
       const navShut = S.prefs.navCollapsed || {};
@@ -3221,14 +3282,6 @@ export default class TaskeniApp extends React.Component {
         items: side.boards.map(navRow).concat([{ id: 'boards', ctx: 'nav:boards', label: 'All boards', icon: 'layout-grid' }]),
         accepts: canOrg, actions: newCatBtn ? [newCatBtn] : null,
       }]);
-      const q = (this.state.searchQ || '').trim().toLowerCase();
-      const hits = q ? {
-        boards: boards.filter((b) => b.name.toLowerCase().indexOf(q) >= 0).slice(0, 4),
-        tasks: T.visibleTasks(S, me.id).filter((t) => S.boards[t.boardId] && (String(t.title || '').toLowerCase().indexOf(q) >= 0 || String(t.key || '').toLowerCase().indexOf(q) >= 0)).slice(0, 8),
-      } : { boards: [], tasks: [] };
-      const searchGroups = [];
-      if (hits.boards.length) searchGroups.push({ title: 'Boards', items: hits.boards.map((b) => ({ ctx: 'board:' + b.id, icon: b.icon || 'columns-3', board: this.boardLook(b), title: b.name, context: ws.name, onOpen: () => { this.setState({ searchOpen: false }); this.go('/b/' + b.id); } })) });
-      if (hits.tasks.length) searchGroups.push({ title: 'Tasks', items: hits.tasks.map((t) => ({ ctx: 'task:' + t.id, icon: 'circle-check', title: t.title, context: ws.name + ' · ' + S.boards[t.boardId].name + ' · ' + S.lists[t.listId].name, onOpen: () => { this.setState({ searchOpen: false }); this.openTask(t); } })) });
 
       vals.app = {
         isMobile, showSidebar: !isMobile, collapsed: collapsed,
@@ -3324,14 +3377,18 @@ export default class TaskeniApp extends React.Component {
         }, this.el('Avatar', { name: me.name, src: me.avatar || null, color: me.color, size: 'md', style: { borderRadius: 'var(--radius-md)' } })),
         darkBtn: { style: { background: 'var(--surface-inverse)', borderColor: 'var(--surface-inverse)', color: 'var(--text-inverse)' } },
         showSearchField: !isMobile,
-        onSearch: (e) => { const v = e && e.target ? e.target.value : String(e || ''); this.setState({ searchQ: v, searchOpen: !!v && this.state.route.name !== 'search' }); },
-        onSearchClear: () => this.setState({ searchQ: '', searchOpen: false }),
-        onSearchAll: () => { this.setState({ searchOpen: false }); this.go('/search'); },
+        // The Search page's own field; the top bar's field opens the search palette (features/Palette).
+        onSearch: (e) => { const v = e && e.target ? e.target.value : String(e || ''); this.setState({ searchQ: v }); },
+        onSearchClear: () => this.setState({ searchQ: '' }),
+        onSearchOpen: (q) => this._fx && this._fx.open('palette', { q: typeof q === 'string' ? q : '' }),
+        onSearchKey: (e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Tab' || e.key === 'Escape') return;
+          const ch = e.key.length === 1 && e.key !== ' ' ? e.key : '';
+          if (ch || e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); if (this._fx) this._fx.open('palette', { q: ch }); }
+        },
         needsVerify: !!(S.accounts[0] && S.accounts[0].verified === false) && !this.state.verifySent,
         meEmail: me.email,
         onResendVerify: () => this.resendVerification(),
-        searchOpen: this.state.searchOpen && !!q,
-        searchGroups, searchEmpty: !!q && !searchGroups.length,
         unread: unread || null,
         onQuickAdd: () => this.openQuickAdd(),
         onAssistant: () => this._fx && this._fx.open('assistant'),
@@ -3688,7 +3745,7 @@ export default class TaskeniApp extends React.Component {
           })),
           focus: cur ? Object.assign({
             ctx: 'task:' + cur.id, title: cur.title,
-            meta: [boardName(cur), cur.dueDate ? 'due ' + T.fmtShort(cur.dueDate) : ''].filter(Boolean).join(' · '),
+            meta: [parentLabel(S, cur) || boardName(cur), cur.dueDate ? 'due ' + T.fmtShort(cur.dueDate) : ''].filter(Boolean).join(' · '),
             pos: (idx + 1) + ' of ' + n,
             atStart: n < 2, atEnd: n < 2, prevOp: n < 2 ? 0.4 : 1, nextOp: n < 2 ? 0.4 : 1,
             onPrev: () => flip('prev'), onNext: () => flip('next'),
@@ -3701,7 +3758,7 @@ export default class TaskeniApp extends React.Component {
           tickets: dueList.slice(0, 20).map((t) => {
             const parts = t.dueDate ? T.fmtShort(t.dueDate).split(' ') : ['—', 'No date'];
             const lk = look(t);
-            return { ctx: 'task:' + t.id, title: t.title, day: t.dueDate ? parts[1] || parts[0] : '', mon: t.dueDate ? parts[0] : 'No date', fill: lk.fill, meta: boardName(t) + ' · ' + lk.chip, initials: initials(t), onOpen: () => this.openTask(t), onToggle: () => this.toggleDone(t.id) };
+            return { ctx: 'task:' + t.id, title: t.title, day: t.dueDate ? parts[1] || parts[0] : '', mon: t.dueDate ? parts[0] : 'No date', fill: lk.fill, meta: (parentLabel(S, t) || boardName(t)) + ' · ' + lk.chip, initials: initials(t), assignee: (t.assigneeIds || []).length ? this.member(t.assigneeIds[0]) : null, onOpen: () => this.openTask(t), onToggle: () => this.toggleDone(t.id) };
           }),
         });
       }
@@ -3770,7 +3827,7 @@ export default class TaskeniApp extends React.Component {
         isText: f.type === 'text', isArea: f.type === 'area', isSelect: f.type === 'select',
         isMembers: f.type === 'members', isPeople: f.type === 'people', groups: f.groups || [], canInvite: !!f.canInvite, inviteValue: f.inviteValue || '', onInviteInput: f.onInviteInput, onInvite: f.onInvite, isSwitch: f.type === 'switch', isNote: f.type === 'note',
         isAvatar: f.type === 'avatar', isQr: f.type === 'qr', src: f.src || '', isIcons: f.type === 'icons', isBoardLook: f.type === 'boardlook', look: f.look || null, isArchive: f.type === 'archive', sections: f.sections || [], inputType: f.inputType || 'text',
-        label: f.label, value: f.value, placeholder: f.placeholder || '', hint: f.hint || '', autoComplete: f.autoComplete,
+        label: f.label, value: f.value, placeholder: f.placeholder || '', hint: f.hint || '', error: f.error || '', autoComplete: f.autoComplete,
         options: f.options || [], members: f.members || [], onChange: f.onChange,
       })) : [],
       av: this.avatarEditorVM(),
@@ -3821,7 +3878,7 @@ export default class TaskeniApp extends React.Component {
     }
     return [
       this.el('Button', { key: 'c', variant: 'subtle', onClick: () => this.closeDialog() }, d.cancelLabel || 'Cancel'),
-      this.el('Button', { key: 'o', variant: d.tone === 'danger' ? 'destructive' : 'primary', onClick: d.onConfirm || (() => this.closeDialog()) }, d.confirmLabel || 'Done'),
+      this.el('Button', { key: 'o', variant: d.tone === 'danger' ? 'destructive' : 'primary', disabled: !!d.confirmDisabled, onClick: d.onConfirm || (() => this.closeDialog()) }, d.confirmLabel || 'Done'),
     ];
   }
   pwHash(p) { let h = 2166136261; const s = 'tk:' + p; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return 'f' + h.toString(16); }
@@ -4024,6 +4081,7 @@ export default class TaskeniApp extends React.Component {
   taskExtrasVM(t, b) {
     const T = this.T; const S = this.S; const ui = this.state.ui; const me = this.me;
     const subs = Object.values(S.tasks).filter((x) => x.parentId === t.id && !x.archived).sort((x, y) => x.createdAt - y.createdAt);
+    const subProg = subProgress(subs);
     const parent = t.parentId && S.tasks[t.parentId];
     const blockers = (t.blockedBy || []).map((id) => S.tasks[id]).filter((x) => x && !x.archived);
     const blocking = Object.values(S.tasks).filter((x) => !x.archived && (x.blockedBy || []).indexOf(t.id) >= 0);
@@ -4054,7 +4112,7 @@ export default class TaskeniApp extends React.Component {
         };
       }),
       subtasks: subs.map((x) => ({ ctx: 'task:' + x.id, title: x.title, done: !!x.done, deco: x.done ? 'line-through' : 'none', color: x.done ? 'var(--text-tertiary)' : 'var(--text-primary)', meta: [(x.assigneeIds || []).map((id) => ((S.users[id] || {}).name || '').split(' ')[0]).join(', '), x.dueDate ? T.fmtShort(x.dueDate) : ''].filter(Boolean).join(' · '), onToggle: () => this.toggleDone(x.id), onOpen: () => this.openTask(x) })),
-      subCount: subs.length ? subs.filter((x) => x.done).length + ' of ' + subs.length : '',
+      subCount: subProg.label, hasSubs: subProg.total > 0, subDone: subProg.done, subTotal: subProg.total,
       subDraft: ui.subDraft || '', hasSubDraft: !!(ui.subDraft || '').trim(),
       onSubDraft: (e) => this.setUI({ subDraft: e.target.value }),
       onAddSub: (e) => { if (e && e.preventDefault) e.preventDefault(); const title = (this.state.ui.subDraft || '').trim(); if (!title) return; this.addTask(t.boardId, t.listId, title, true, { parentId: t.id }); this.logAct(t, 'added subtask "' + title + '"'); this.setUI({ subDraft: '' }); this.touch(); },
@@ -4063,10 +4121,10 @@ export default class TaskeniApp extends React.Component {
       deps: blockers.map((x) => ({ rel: 'Blocked by', x, rm: true })).concat(blocking.map((x) => ({ rel: 'Blocking', x, rm: false }))).map((d) => ({
         ctx: 'task:' + d.x.id, rel: d.rel, title: d.x.title, status: d.x.done ? 'Done' : 'Open', tone: d.x.done ? 'leaf' : d.rel === 'Blocked by' ? 'amber' : 'gray',
         canRemove: d.rm, onOpen: () => this.openTask(d.x),
-        onRemove: () => this.patchTask(t.id, { blockedBy: (t.blockedBy || []).filter((id) => id !== d.x.id) }, 'removed blocker ' + d.x.key),
+        onRemove: () => this.patchTask(t.id, { blockedBy: (t.blockedBy || []).filter((id) => id !== d.x.id) }, 'removed blocker ' + (isSubtask(S, d.x) ? '"' + d.x.title + '"' : d.x.key)),
       })),
       blockerTrigger: this.trig('Add blocker', 'plus'),
-      blockerMenu: cand.length ? cand.map((x) => ({ label: x.title, icon: x.done ? 'circle-check' : 'list', onSelect: () => this.patchTask(t.id, { blockedBy: (t.blockedBy || []).concat([x.id]) }, 'marked this blocked by ' + x.key) })) : [{ label: 'No other tasks on this board', disabled: true }],
+      blockerMenu: cand.length ? cand.map((x) => ({ label: x.title, icon: x.done ? 'circle-check' : 'list', onSelect: () => this.patchTask(t.id, { blockedBy: (t.blockedBy || []).concat([x.id]) }, 'marked this blocked by ' + (isSubtask(S, x) ? '"' + x.title + '"' : x.key)) })) : [{ label: 'No other tasks on this board', disabled: true }],
       timeSummary: this.fmtMins(tracked) + ' tracked' + (t.estimate ? ' of ' + this.fmtMins(t.estimate) + ' estimated' : ''),
       hasEstimate: !!t.estimate, timePct: t.estimate ? Math.min(100, Math.round(tracked / t.estimate * 100)) : 0,
       estimateLabel: t.estimate ? 'Estimate ' + this.fmtMins(t.estimate) : 'Add estimate',

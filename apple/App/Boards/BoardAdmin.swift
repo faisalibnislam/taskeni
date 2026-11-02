@@ -55,6 +55,24 @@ final class BoardAdmin {
         ("blue", "Blue"), ("teal", "Green"), ("lavender", "Lavender"), ("amber", "Yellow"), ("orange", "Orange"), ("danger", "Red"), ("gray", "Gray"),
     ]
 
+    /// Names a label can't take: they are fields of every task already (a "Priority" label next to
+    /// the Priority field only confuses). Same list as the web (RESERVED_LABEL_NAMES).
+    static let reservedLabelNames: Set<String> = ["priority", "due", "due date", "start", "start date", "assignee", "assignees", "list", "status", "done"]
+
+    /// Why a label name won't do (nil when it's fine): empty, a task field's name, or taken on this board.
+    static func labelProblem(_ name: String, others: [String]) -> String? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if n.isEmpty { return nil }
+        if reservedLabelNames.contains(n) { return "“\(name.trimmingCharacters(in: .whitespaces))” is already a task field" }
+        if others.contains(where: { $0.lowercased() == n }) { return "This board has that label" }
+        return nil
+    }
+
+    /// A colour for a new label: the first one the board isn't using yet.
+    static func nextTone(after used: [String]) -> String {
+        labelTones.map(\.key).first { !used.contains($0) } ?? "blue"
+    }
+
     /// Board templates (BOARD_TEMPLATES in src/shared/core.ts).
     struct Template: Identifiable {
         let id: String, name: String, detail: String, icon: String
@@ -65,7 +83,7 @@ final class BoardAdmin {
 
     static let templates: [Template] = [
         Template(id: "blank", name: "Blank board", detail: "Three empty lists.", icon: "columns-3",
-                 lists: ["To do", "In progress", "Done"], labels: [("Priority", "orange"), ("Follow-up", "gray")], tasks: []),
+                 lists: ["To do", "In progress", "Done"], labels: [("Follow-up", "gray")], tasks: []),
         Template(id: "sprint", name: "Development sprint", detail: "Backlog through release, with a review step.", icon: "columns-3",
                  lists: ["Backlog", "To do", "In progress", "In review", "Done"],
                  labels: [("Frontend", "blue"), ("Backend", "teal"), ("Bug", "danger"), ("Chore", "gray")],

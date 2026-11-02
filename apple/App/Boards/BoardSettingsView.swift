@@ -495,12 +495,12 @@ struct BoardLabelsView: View {
                 } label: { TKLabel("Add label", icon: "plus").foregroundStyle(TK.ink) }
                 .buttonStyle(.plain)
             } footer: {
-                Text("Swipe a label to delete it. Tasks lose it too.")
+                Text("Labels group tasks by type or theme, for filters, rules and reports. Swipe one to delete it; tasks lose it too.")
             }
         }
         .settingsPage("Labels")
         .tkPageCover(item: $editing) { label in
-            LabelEditSheet(label: label) { saved in
+            LabelEditSheet(label: label, others: labels.filter { $0.id != label.id }.map(\.name)) { saved in
                 var next = labels
                 if let i = next.firstIndex(where: { $0.id == saved.id }) { next[i] = saved } else { next.append(saved) }
                 try await admin.setLabels(boardId, next)
@@ -518,6 +518,8 @@ struct BoardLabelsView: View {
 
 private struct LabelEditSheet: View {
     let label: BoardAdmin.Label
+    /// The board's other label names, to keep names unique.
+    var others: [String] = []
     let save: (BoardAdmin.Label) async throws -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -530,6 +532,10 @@ private struct LabelEditSheet: View {
             Form {
                 Section {
                     TextField("Label name", text: $name)
+                } footer: {
+                    if let problem = BoardAdmin.labelProblem(name, others: others) {
+                        Text(problem).foregroundStyle(TK.danger)
+                    }
                 }
                 Section("Colour") {
                     ForEach(BoardAdmin.labelTones, id: \.key) { t in
@@ -561,7 +567,7 @@ private struct LabelEditSheet: View {
                                 } catch { self.error = errorText(error) }
                             }
                         }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || BoardAdmin.labelProblem(name, others: others) != nil)
                     }
                 }
             }

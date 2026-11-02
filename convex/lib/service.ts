@@ -9,7 +9,7 @@ import { insertNotification } from "./notify";
 import { runAutomations } from "./automations";
 import { dispatchEvents } from "./outbox";
 import { internal } from "../_generated/api";
-import { addDays } from "../../src/shared/core";
+import { addDays, labelNameProblem } from "../../src/shared/core";
 import { isBoardColor, pickBoardColor, pickBoardIcon } from "../../src/shared/boardColors";
 import { settledAtOf } from "./settled";
 import { assertGuestRoom, assertSeatFree } from "./plan";
@@ -375,12 +375,26 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
     if (role === "guest") throw new ConvexError("Guests can't organise the workspace's boards.");
     if (f.categoryId) await categoryIn(ctx, board.wsId, f.categoryId as string);
   }
+  if (Array.isArray(f.labels)) assertLabelNames(board.labels, f.labels as Doc<"boards">["labels"]);
   if (Array.isArray(f.memberIds) && f.memberIds.length > board.memberIds.length) {
     const ws = await workspaceByCid(ctx, board.wsId);
     if (ws) await assertGuestRoom(ctx, ws, f.memberIds as string[]);
   }
   if (Object.keys(f).length) await ctx.db.patch(board._id, f as Partial<Doc<"boards">>);
   await auditBoardChange(ctx, me, board, f, source);
+}
+
+/**
+ * New and renamed labels can't be named like a task field or like another label on the board
+ * (src/shared/core.ts). Labels that kept their name pass, so boards made before the rule still save.
+ */
+function assertLabelNames(before: Doc<"boards">["labels"], after: Doc<"boards">["labels"]) {
+  const was = new Map(before.map((l) => [l.id, l.name.trim().toLowerCase()]));
+  for (const l of after) {
+    if (was.get(l.id) === l.name.trim().toLowerCase()) continue;
+    const problem = labelNameProblem(l.name, after, l.id);
+    if (problem) throw new ConvexError(problem + ".");
+  }
 }
 
 /** The board changes worth a line in the audit log: name, archive, visibility, who's on a private board. */

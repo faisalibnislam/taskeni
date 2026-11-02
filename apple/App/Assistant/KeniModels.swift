@@ -110,3 +110,40 @@ enum KeniText {
         }
     }
 }
+
+/// When Keni AI chats and messages happened, as the chat shows it.
+enum KeniTime {
+    /// Server times are milliseconds; seconds are accepted too.
+    static func date(_ t: Double) -> Date? {
+        guard t > 0 else { return nil }
+        return Date(timeIntervalSince1970: t > 100_000_000_000 ? t / 1000 : t)
+    }
+
+    /// The day divider: Today, Yesterday, a weekday this week, else "Mon 28 Oct" (with the year
+    /// when it isn't this one).
+    static func day(_ d: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(d) { return "Today" }
+        if cal.isDateInYesterday(d) { return "Yesterday" }
+        if let days = cal.dateComponents([.day], from: cal.startOfDay(for: d), to: cal.startOfDay(for: .now)).day, days < 7 {
+            return d.formatted(.dateTime.weekday(.wide))
+        }
+        let sameYear = cal.component(.year, from: d) == cal.component(.year, from: .now)
+        return sameYear ? d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                        : d.formatted(.dateTime.day().month(.abbreviated).year())
+    }
+
+    static func time(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened) }
+
+    /// The chat list's right-hand time: "9:13 AM" today, then Yesterday, a weekday, "28 Oct".
+    static func short(_ d: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(d) { return time(d) }
+        if cal.isDateInYesterday(d) { return "Yesterday" }
+        if let days = cal.dateComponents([.day], from: cal.startOfDay(for: d), to: cal.startOfDay(for: .now)).day, days < 7 {
+            return d.formatted(.dateTime.weekday(.abbreviated))
+        }
+        let sameYear = cal.component(.year, from: d) == cal.component(.year, from: .now)
+        return sameYear ? d.formatted(.dateTime.day().month(.abbreviated)) : d.formatted(.dateTime.day().month(.abbreviated).year())
+    }
+}

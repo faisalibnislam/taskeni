@@ -76,11 +76,13 @@ extension View {
 }
 
 /// The web's buttons: ink (primary), outline (secondary) and subtle (no fill), with DS.Button's
-/// corners and pressed states.
+/// corners and pressed states. On iPhone the boxed kinds are 44pt tall, like every control there
+/// (subtle ones are text links and keep their size).
 struct WebButtonStyle: ButtonStyle {
     enum Kind { case ink, outline, subtle, yellow }
     var kind: Kind = .ink
     var height: CGFloat = 36
+    @Environment(\.horizontalSizeClass) private var hSize
 
     func makeBody(configuration: Configuration) -> some View {
         TKHover { hovered in body(configuration, hovered: hovered) }
@@ -89,7 +91,8 @@ struct WebButtonStyle: ButtonStyle {
     private func body(_ configuration: Configuration, hovered: Bool) -> some View {
         let pressed = configuration.isPressed
         let p = pressed || hovered
-        let radius = height <= 30 ? TK.R.md : height <= 36 ? TK.R.lg : TK.R.xl
+        let height = hSize == .compact && kind != .subtle ? max(self.height, TK.Phone.control) : self.height
+        let radius = hSize == .compact && kind != .subtle ? TK.R.control : height <= 30 ? TK.R.md : height <= 36 ? TK.R.lg : TK.R.xl
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return configuration.label
             .font(height <= 32 ? TK.Font.secondaryMedium : TK.Font.bodyMedium)

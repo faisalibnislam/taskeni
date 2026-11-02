@@ -303,6 +303,7 @@ struct InboxCard: View {
     let remind: (InboxView.Group) -> Void
     let archive: (InboxView.Group) -> Void
     @State private var more = false
+    @Environment(\.horizontalSizeClass) private var hSize
     @State private var draft = ""
     @State private var posting = false
     @FocusState private var replyFocused: Bool
@@ -408,7 +409,41 @@ struct InboxCard: View {
         .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { replyFocused = true } }
     }
 
-    private func actions(unread: Bool) -> some View {
+    @ViewBuilder private func actions(unread: Bool) -> some View {
+        if hSize == .compact { toolbar(unread: unread) } else { labelled(unread: unread) }
+    }
+
+    /// iPhone: one row of icon buttons sharing the card's width under a hairline, like a mail
+    /// toolbar. Each says what it does to VoiceOver; on ones (bookmarked, reminder set) are tinted.
+    private func toolbar(unread: Bool) -> some View {
+        let t = group.task
+        return VStack(spacing: 4) {
+            Rectangle().fill(TK.borderSubtle).frame(height: 1)
+            HStack(spacing: 0) {
+                if t != nil {
+                    InboxIcon(icon: "message-square", label: "Reply", on: replying == group.id) {
+                        tkWithAnimation(TK.Motion.normal) { replying = replying == group.id ? nil : group.id }
+                    }
+                }
+                if let t, t.mine == true, !t.done {
+                    InboxIcon(icon: "circle-check", label: "Mark done") { Haptics.success(); state.markDone(taskKey: t.key, taskId: t.id) }
+                }
+                InboxIcon(icon: "bookmark", label: group.bookmarked ? "Remove bookmark" : "Bookmark", on: group.bookmarked) {
+                    Haptics.tap()
+                    state.setInboxFlag(.bookmarked, ids: group.items.map(\.id), value: !group.bookmarked)
+                }
+                if t != nil {
+                    InboxIcon(icon: "alarm-clock", label: reminder != nil ? "Change reminder" : "Remind me", on: reminder != nil) { remind(group) }
+                }
+                InboxIcon(icon: unread ? "eye" : "circle", label: unread ? "Mark read" : "Mark unread") { toggleRead() }
+                InboxIcon(icon: tab == "archive" ? "archive-restore" : "archive", label: tab == "archive" ? "Move to inbox" : "Archive") { archive(group) }
+            }
+            .padding(.horizontal, -8)
+        }
+        .padding(.bottom, -8)
+    }
+
+    private func labelled(unread: Bool) -> some View {
         let t = group.task
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) { primary(t); Spacer(minLength: 4); secondary(unread: unread) }
@@ -583,6 +618,28 @@ struct InboxAction: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(TKPressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// An iPhone Inbox action: an icon in a 44pt slot that shares the row; on ones sit in a tinted chip.
+struct InboxIcon: View {
+    let icon: String
+    let label: String
+    var on = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            TKIcon(icon, size: 18)
+                .foregroundStyle(on ? TK.ink : TK.ink2)
+                .frame(width: 40, height: 32)
+                .background(on ? TK.hero : .clear, in: RoundedRectangle(cornerRadius: TK.R.control, style: .continuous))
+                .frame(maxWidth: .infinity, minHeight: TK.Phone.control)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(TKPressStyle())
+        .accessibilityLabel(label)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

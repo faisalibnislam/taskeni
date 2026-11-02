@@ -185,7 +185,7 @@ export default function View({ v }) {
                 </div>
               ) : null}
               {f.isText ? (
-                <DS.Input label={f.label} type={f.inputType} value={f.value} placeholder={f.placeholder} hint={f.hint} onChange={f.onChange} autoComplete={f.autoComplete} />
+                <DS.Input label={f.label} type={f.inputType} value={f.value} placeholder={f.placeholder} hint={f.hint} error={f.error} onChange={f.onChange} autoComplete={f.autoComplete} />
               ) : null}
               {f.isArea ? (
                 <DS.Textarea label={f.label} value={f.value} rows={3} placeholder={f.placeholder} hint={f.hint} onChange={f.onChange} />

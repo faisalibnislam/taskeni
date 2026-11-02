@@ -23,9 +23,10 @@ struct WorkspaceSettingsView: View {
 
     private var ws: AccountStore.Workspace? { account.workspace }
     private var readOnly: Bool { !account.canManage }
+    @FocusState private var typing: Bool
     private var dirty: Bool {
         guard let ws else { return false }
-        return name != ws.name || timezone != (ws.timezone ?? "") || visibility != (ws.defaultVisibility ?? "workspace")
+        return name != ws.name || timezone != (ws.timezone ?? TimeZone.current.identifier) || visibility != (ws.defaultVisibility ?? "workspace")
     }
 
     var body: some View {
@@ -58,6 +59,9 @@ struct WorkspaceSettingsView: View {
                 Section {
                     LabeledContent("Name") {
                         TextField("Workspace name", text: $name).multilineTextAlignment(.trailing).disabled(readOnly)
+                            .focused($typing)
+                            .submitLabel(.done)
+                            .onSubmit(save)
                     }
                     TimeZoneRow(title: "Time zone", selection: $timezone, disabled: readOnly)
                     WebPicker("New boards are visible to", selection: $visibility) {
@@ -133,25 +137,11 @@ struct WorkspaceSettingsView: View {
             }
         }
         .settingsPage("Workspace")
-        .settingsActions {
-            if !readOnly {
-                SettingsAction(.confirmationAction, hidesUntilEnabled: true) {
-                    if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
-                        Button("Save") {
-                            run {
-                                try await account.saveWorkspace(name: name, timezone: timezone, visibility: visibility)
-                                AppState.shared.toast = ToastMessage(text: "Workspace saved", icon: "checkmark.circle.fill")
-                            }
-                        }
-                        .disabled(!dirty)
-                    }
-                }
-            }
-        }
-        .tkUnsavedChanges(dirty) {
-            let account = AccountStore.shared
-            Task { try? await account.saveWorkspace(name: name, timezone: timezone, visibility: visibility) }
-        }
+        // Saves as you go, like the web: the name when you leave it, the pickers when they change.
+        .onChange(of: typing) { _, now in if !now { save() } }
+        .onChange(of: timezone) { _, _ in save() }
+        .onChange(of: visibility) { _, _ in save() }
+        .onDisappear { if dirty { save() } }
         .onAppear(perform: fill)
         .onChange(of: ws) { _, _ in fill() }
         .onChange(of: photo) { _, item in
@@ -200,6 +190,17 @@ struct WorkspaceSettingsView: View {
         name = ws.name
         timezone = ws.timezone ?? TimeZone.current.identifier
         visibility = ws.defaultVisibility ?? "workspace"
+    }
+
+    /// Saves what changed, for owners and admins (a blank name goes back to the saved one).
+    private func save() {
+        guard !readOnly, dirty, !saving else { return }
+        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { name = ws?.name ?? ""; return }
+        let (n, z, v) = (name, timezone, visibility)
+        run {
+            try await AccountStore.shared.saveWorkspace(name: n, timezone: z, visibility: v)
+            AppState.shared.toast = ToastMessage(text: "Saved", icon: "checkmark.circle.fill")
+        }
     }
 
     private func run(_ work: @escaping () async throws -> Void) {

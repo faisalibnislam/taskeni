@@ -7,6 +7,7 @@
  */
 import { DS } from '@/ds';
 import * as ops from './ops';
+import { isSubtask } from './subtasks';
 import { MENUS } from './contextMenuKinds';
 
 const mod = () => (typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+');
@@ -44,7 +45,7 @@ function taskMenu(app, id, ctx) {
       label: 'Due date', icon: 'calendar', submenu: [
         { label: 'Today', icon: 'calendar', onSelect: () => ops.setDue(app, ids, today) },
         { label: 'Tomorrow', icon: 'calendar', onSelect: () => ops.setDue(app, ids, T.addDays(today, 1)) },
-        { label: 'Next Monday', icon: 'calendar-days', onSelect: () => ops.setDue(app, ids, nextMonday(T)) },
+        { label: 'Next week', icon: 'calendar-days', onSelect: () => ops.setDue(app, ids, nextMonday(T)) }, // next Monday
         { separator: true },
         { label: 'Pick a date…', icon: 'calendar-days', shortcut: 'D', onSelect: () => ctx.open({ kind: 'due', ids }) },
         { label: 'Remove due date', icon: 'x', disabled: tasks.every((x) => !x.dueDate), onSelect: () => ops.setDue(app, ids, null) },
@@ -65,7 +66,8 @@ function taskMenu(app, id, ctx) {
     !many ? { label: 'Duplicate', icon: 'copy', onSelect: () => app.duplicateTask(t.id) } : null,
     !many ? { label: 'Save as template', icon: 'layout-grid', onSelect: () => app.saveTemplate(t) } : null,
     !many ? { label: 'Copy link', icon: 'link', onSelect: () => app.copyLink(t) } : null,
-    !many ? { label: 'Copy ' + t.key, icon: 'copy', onSelect: async () => { if (await DS.writeClipboard(t.key)) app.pushToast({ title: t.key + ' copied' }); } } : null,
+    // A subtask's key stays internal (features/subtasks).
+    !many && !isSubtask(app.S, t) ? { label: 'Copy ' + t.key, icon: 'copy', onSelect: async () => { if (await DS.writeClipboard(t.key)) app.pushToast({ title: t.key + ' copied' }); } } : null,
     !many ? { label: 'Copy as brief', icon: 'copy', onSelect: () => ops.copyForAI(app, t.id) } : null,
     !many
       ? { label: ctx.selected.includes(id) ? 'Remove from selection' : 'Add to selection', icon: 'check', shortcut: '⇧click', onSelect: () => ctx.toggleSelect(id) }

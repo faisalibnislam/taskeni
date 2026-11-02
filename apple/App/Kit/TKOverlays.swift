@@ -68,6 +68,10 @@ struct TKSheetPanel<Content: View>: View {
     let drag: CGFloat
     let setDrag: (CGFloat) -> Void
     @ViewBuilder let content: () -> Content
+    /// The content's height, and the most it may take: a scroll view inside offers to fill all the
+    /// room it's given, which left blank space under short lists. The cap closes that gap.
+    @State private var height: CGFloat = 0
+    @State private var cap: CGFloat?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -83,6 +87,16 @@ struct TKSheetPanel<Content: View>: View {
                 .padding(.top, 4)
             }
             content()
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                // How much taller the scrolling content is than its scroll view (negative: blank room).
+                // The cap settles where the two match; horizontal strips report 0 and are ignored.
+                .onScrollGeometryChange(for: CGFloat.self) { g in
+                    g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom - g.containerSize.height
+                } action: { _, extra in
+                    guard abs(extra) > 0.5, height > 0 else { return }
+                    cap = max(88, height + extra)
+                }
+                .frame(maxHeight: cap)
         }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
@@ -255,6 +269,8 @@ struct TKMenuRow: View {
     var icon: String? = nil
     let title: String
     var detail: String? = nil
+    /// Short text at the right (a chat's last update time).
+    var trailing: String? = nil
     var checked = false
     var danger = false
     let action: () -> Void
@@ -268,6 +284,7 @@ struct TKMenuRow: View {
                     if let detail { Text(detail).font(TK.Font.meta).foregroundStyle(TK.ink3) }
                 }
                 Spacer(minLength: 8)
+                if let trailing { Text(trailing).font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink3).fixedSize() }
                 if checked { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
             }
             // Room to breathe: 52pt rows with a little padding, so two-line rows don't touch.

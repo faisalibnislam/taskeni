@@ -110,11 +110,14 @@ export const trash = query({
     const me = await requireViewer(ctx);
     const s = await scopeFor(ctx, me.userId, wsId);
     const rows = await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(8000);
+    // A subtask names its parent (even one that's in Trash too) instead of its key, like the app does.
+    const titleOf = new Map(rows.map((t) => [t.cid, t.title]));
     const out = [];
     for (const t of rows) {
       if (!t.deletedAt || !s.boards.has(t.boardId)) continue;
       const by = t.deletedBy ? await ctx.db.get(t.deletedBy as Id<"users">) : null;
-      out.push({ id: t.cid, key: t.key, title: t.title, board: s.boards.get(t.boardId)!.name, deletedAt: t.deletedAt, deletedBy: by?.name ?? "", purgeAt: t.deletedAt + TRASH_DAYS * 86400e3, files: t.attachments.length });
+      const parentTitle = t.parentId ? titleOf.get(t.parentId) : undefined;
+      out.push({ id: t.cid, key: t.key, title: t.title, parentId: parentTitle !== undefined ? t.parentId! : null, parentTitle: parentTitle ?? null, board: s.boards.get(t.boardId)!.name, deletedAt: t.deletedAt, deletedBy: by?.name ?? "", purgeAt: t.deletedAt + TRASH_DAYS * 86400e3, files: t.attachments.length });
     }
     return out.sort((a, b) => b.deletedAt - a.deletedAt).slice(0, 300);
   },

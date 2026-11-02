@@ -20,6 +20,9 @@ struct AssistantView: View {
     @State private var confirmDelete = false
     @State private var chats = false
     @FocusState private var composerFocused: Bool
+    /// How far the chat is dragged left to show each message's time (as in Messages).
+    @State private var reveal: CGFloat = 0
+    private let timeRoom: CGFloat = 64
 
     var body: some View {
         content
@@ -96,7 +99,7 @@ struct AssistantView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 4)
                     ForEach(store.threads) { t in
-                        TKMenuRow(icon: "message-square", title: t.title, checked: t.id == store.threadId) {
+                        TKMenuRow(icon: "message-square", title: t.title, trailing: KeniTime.date(t.updatedAt).map(KeniTime.short), checked: t.id == store.threadId) {
                             chats = false
                             Task { await store.open(t.id) }
                         }
@@ -154,8 +157,28 @@ struct AssistantView: View {
                             .frame(maxWidth: .infinity)
                     }
                     if isEmpty { emptyState }
-                    ForEach(store.messages) { m in
-                        if m.isUser { UserBubble(text: m.text) } else { AnswerView(m: m, store: store) }
+                    ForEach(Array(store.messages.enumerated()), id: \.element.id) { i, m in
+                        let at = KeniTime.date(m.createdAt)
+                        // A divider when the day changes: Today, Yesterday, Mon 28 Oct.
+                        if let at, i == 0 || !Calendar.current.isDate(at, inSameDayAs: KeniTime.date(store.messages[i - 1].createdAt) ?? at) {
+                            dayDivider(at)
+                        }
+                        Group {
+                            if m.isUser { UserBubble(text: m.text) } else { AnswerView(m: m, store: store) }
+                        }
+                        .offset(x: -reveal)
+                        .overlay(alignment: m.isUser ? .trailing : .topTrailing) {
+                            if let at, reveal > 0 {
+                                Text(KeniTime.time(at))
+                                    .font(TK.Font.meta).monospacedDigit()
+                                    .foregroundStyle(TK.ink3)
+                                    .fixedSize()
+                                    .offset(x: timeRoom + 8 - reveal)
+                                    .opacity(Double(reveal / timeRoom))
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .accessibilityHint(at.map { "Sent \(KeniTime.day($0)), \(KeniTime.time($0))" } ?? "")
                     }
                     if let q = store.pending {
                         UserBubble(text: q)
@@ -177,12 +200,25 @@ struct AssistantView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            // Drag left to see when each message was sent; let go and the times slide away.
+            .gesture(TKSwipePan(changed: { dx in reveal = min(timeRoom, max(0, -dx) * 0.8) },
+                                ended: { _ in withAnimation(TK.Motion.spring) { reveal = 0 } }))
             .refreshable { await store.loadMessages() }
             .onChange(of: store.messages.last?.id) { _, _ in scrollDown(proxy) }
             .onChange(of: store.pending) { _, _ in scrollDown(proxy) }
             .onChange(of: store.threadId) { _, _ in scrollDown(proxy, animated: false) }
             .onAppear { scrollDown(proxy, animated: false) }
         }
+    }
+
+    private func dayDivider(_ d: Date) -> some View {
+        HStack(spacing: 8) {
+            Rectangle().fill(TK.borderSubtle).frame(height: 1)
+            Text(KeniTime.day(d)).font(TK.Font.label).foregroundStyle(TK.ink3).fixedSize()
+            Rectangle().fill(TK.borderSubtle).frame(height: 1)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var isEmpty: Bool {

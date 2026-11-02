@@ -26,6 +26,7 @@ import { keniRun } from '../assistant/motion';
 import { HEALTH, ScopeBar, TaskListDialog } from '../home/HomeExtras';
 import { TeamAnalytics } from './TeamAnalytics';
 import { PersonPage } from './PersonPage';
+import { isSubtask, keyOrParent } from '../subtasks';
 import { boardsTable, briefingFacts, deadlines, missingDetails, peopleBoards, standups, stuckWork, teamPeople } from './teamData';
 
 export const card = { padding: '20px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)', minWidth: 0 };
@@ -402,7 +403,7 @@ function Stuck({ app }) {
       </CardHead>
       <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
         {tab === 'blocked'
-          ? blocked.map((x) => <StuckRow key={x.t.id} app={app} t={x.t} detail={'Waiting on ' + x.on.map((o) => o.key || o.title).join(', ') + ' · ' + (S.boards[x.t.boardId] || {}).name + ' · since ' + ago(x.since)} />)
+          ? blocked.map((x) => <StuckRow key={x.t.id} app={app} t={x.t} detail={'Waiting on ' + x.on.map((o) => (isSubtask(app.S, o) ? o.title : o.key || o.title)).join(', ') + ' · ' + (S.boards[x.t.boardId] || {}).name + ' · since ' + ago(x.since)} />)
           : review.map((x) => <StuckRow key={x.t.id} app={app} t={x.t} late={x.days >= 5} detail={(S.lists[x.t.listId] || {}).name + ' for ' + (x.days === 0 ? 'under a day' : x.days === 1 ? '1 day' : x.days + ' days') + ' · ' + (S.boards[x.t.boardId] || {}).name} />)}
         {(tab === 'blocked' ? !blocked.length : !review.length) ? <Empty>{tab === 'blocked' ? 'Nothing is blocked.' : 'Nothing is waiting in a review list.'}</Empty> : null}
       </div>
@@ -429,7 +430,7 @@ function Missing({ app }) {
           <div key={t.id} data-ctx={'task:' + t.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 8px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
             <button type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
               <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.title}</span>
-              <span style={{ ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.key} · {(S.boards[t.boardId] || {}).name}{t.priority && t.priority !== 'none' ? ' · ' + t.priority + ' priority' : ''}</span>
+              <span style={{ ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{keyOrParent(app.S, t)} · {(S.boards[t.boardId] || {}).name}{t.priority && t.priority !== 'none' ? ' · ' + t.priority + ' priority' : ''}</span>
             </button>
             {tab === 'unassigned' ? (
               <div style={{ width: 170, flex: '0 0 auto' }}>

@@ -20,6 +20,7 @@ struct TaskDetailView: View {
     @State private var comment = ""
     @State private var sendingComment = false
     @State private var sheet: Sheet?
+    @State private var managingLabels = false
     /// A downloaded file shown in Quick Look.
     @State private var preview: URL?
     @State private var opening: String?
@@ -115,9 +116,17 @@ struct TaskDetailView: View {
                 }
             }
         }
+        // Manage labels (from the picker): the board's labels, then the task sees the changes.
+        .tkPageCover(isPresented: $managingLabels) {
+            if let d = detail {
+                NavigationStack { BoardLabelsView(boardId: d.boardId) }
+                    .onDisappear { Task { board = await state.boardDetail(d.boardId, refresh: true) } }
+            }
+        }
         .tkSheet(isPresented: sheetBinding(.labels), title: "Labels") {
             if let d = detail {
-                LabelPickerSheet(labels: board?.labels ?? [], selected: Set(d.labelTags.map(\.name))) { names in
+                LabelPickerSheet(labels: board?.labels ?? [], boardId: d.canEdit ? d.boardId : nil, selected: Set(d.labelTags.map(\.name)),
+                                 manage: d.canEdit ? { sheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { managingLabels = true } } : nil) { names in
                     var e = TaskEdit()
                     e.labels = .set(Array(names))
                     apply(e)
@@ -139,7 +148,7 @@ struct TaskDetailView: View {
         .tkSheet(isPresented: sheetBinding(.list), title: "Move to list") {
             if let d = detail { listMenu(d) }
         }
-        .tkSheet(isPresented: sheetBinding(.more), title: detail?.key) {
+        .tkSheet(isPresented: sheetBinding(.more), title: detail.map { $0.parent == nil ? $0.key : $0.title }) {
             if let d = detail { moreMenu(d) }
         }
         .tkSheet(isPresented: Binding(get: { duration != nil }, set: { if !$0 { duration = nil } }),
@@ -224,8 +233,8 @@ struct TaskDetailView: View {
                     if d.checklists.isEmpty && d.canEdit { newChecklist(d) }
                     if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d) }
                     if !d.blockedBy.isEmpty { refs("Blocked by", icon: "circle-alert", d.blockedBy) }
-                    if !d.subtasks.isEmpty { refs("Subtasks", icon: "list", d.subtasks) }
-                    if let p = d.parent { refs("Part of", icon: "arrow-up-right", [p]) }
+                    if !d.subtasks.isEmpty { refs("Subtasks", icon: "list", d.subtasks, keys: false, progress: true) }
+                    if let p = d.parent { refs("Part of", icon: "arrow-up-right", [p], keys: false) }
                     if !d.files.isEmpty { files(d) }
                     divider
                     comments(d)
@@ -310,7 +319,8 @@ struct TaskDetailView: View {
             }
             .accessibilityLabel("\(d.list), open \(d.board)")
             Spacer(minLength: 0)
-            Text(d.key).monospacedDigit()
+            // A subtask has no number of its own on screen; "Part of" links its parent.
+            if d.parent == nil { Text(d.key).monospacedDigit() }
         }
         .font(TK.Font.meta)
         .foregroundStyle(TK.ink3)
@@ -785,11 +795,25 @@ struct TaskDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func refs(_ title: String, icon: String, _ items: [TaskDetail.Ref]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    /// Linked tasks. Subtasks (and a subtask's parent) show no key, as in Asana; Subtasks has a
+    /// progress bar on top ("3 of 6 done").
+    private func refs(_ title: String, icon: String, _ items: [TaskDetail.Ref], keys: Bool = true, progress: Bool = false) -> some View {
+        let done = items.filter { $0.done == true }.count
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 TKIcon(icon, size: 14).foregroundStyle(TK.ink3)
-                sectionTitle(title, count: items.count > 1 ? items.count : nil)
+                sectionTitle(title, count: items.count > 1 && !progress ? items.count : nil)
+                if progress {
+                    Spacer(minLength: 8)
+                    Text("\(done) of \(items.count) done").font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink2)
+                }
+            }
+            if progress {
+                TKBar(fraction: Double(done) / Double(max(items.count, 1)), color: TK.stateSuccess)
+                    .tkAnimation(TK.Motion.normal, value: done)
+                    .accessibilityElement()
+                    .accessibilityLabel("Subtasks")
+                    .accessibilityValue("\(done) of \(items.count) done")
             }
             VStack(spacing: 0) {
                 ForEach(items) { r in
@@ -799,7 +823,7 @@ struct TaskDetailView: View {
                             Text(r.title).font(TK.Font.bodySm).foregroundStyle(r.done == true ? TK.ink3 : TK.ink)
                                 .strikethrough(r.done == true, color: TK.ink3).lineLimit(2)
                             Spacer()
-                            Text(r.key).font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink3)
+                            if keys { Text(r.key).font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink3) }
                             TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3)
                         }
                         .padding(.horizontal, 12)
@@ -977,6 +1001,7 @@ struct TaskDetailView: View {
         do {
             let d = try await state.taskDetail(key)
             state.taskDetailCache[key] = d
+            RecentTasks.add(key: d.key, title: d.title, detail: d.parent.map { "in \($0.title)" } ?? "\(d.key) · \(d.board)")
             detail = d
             if !titleFocused { title = d.title }
             error = nil

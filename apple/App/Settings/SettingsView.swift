@@ -152,7 +152,7 @@ struct SettingsView: View {
                 HStack(spacing: 16) {
                     Avatar(name: account.me?.name ?? state.home?.me.name ?? state.linkInfo?.userName ?? "You",
                            color: account.me?.color ?? state.home?.me.color ?? "teal",
-                           image: account.me?.avatar ?? state.home?.me.avatar, size: 56)
+                           image: account.me?.avatar ?? state.home?.me.avatar, size: 56, square: true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(account.me?.name ?? state.home?.me.name ?? state.linkInfo?.userName ?? "Not signed in").font(TK.Font.h4).foregroundStyle(TK.ink)
                         if let email = account.account?.email ?? state.home?.me.email, !email.isEmpty {

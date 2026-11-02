@@ -128,7 +128,8 @@ export function PersonPage({ v, userId }) {
     <>
       {back}
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 16 }}>
-        <DS.Avatar name={person.name} src={person.avatar || null} color={person.color} size="xl" />
+        {/* Your own page: your picture as a rounded square, like the top bar's account button. */}
+        <DS.Avatar name={person.name} src={person.avatar || null} color={person.color} size="xl" style={person.id === S.session.userId ? { borderRadius: 'var(--radius-xl)' } : undefined} />
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>{person.name}</h1>

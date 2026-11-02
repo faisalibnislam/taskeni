@@ -204,6 +204,7 @@ final class AppState {
         inbox = nil
         boardDetails = [:]
         people = []
+        RecentTasks.clear()
         homePath = []
         boardsPath = []
         inboxPath = []
@@ -240,6 +241,8 @@ final class AppState {
             let h = try await api.home()
             home = h
             homeError = nil
+            // Pictures for assignees, who arrive as names only.
+            if people.isEmpty { Task { await loadPeople() } }
             saveCache()
             publishWidgets()
             await AppBadge.set(h.unread)
@@ -279,8 +282,24 @@ final class AppState {
     func boardDetail(_ id: String, refresh: Bool = false) async -> BoardDetail? {
         if !refresh || isDemoMode, let d = boardDetails[id] { return d }
         guard let api = session.api() else { return boardDetails[id] }
-        if let d = try? await api.boardDetail(id) { boardDetails[id] = d }
+        if var d = try? await api.boardDetail(id) {
+            // Subtasks live inside their parent (as in Asana), never as cards of their own.
+            d.tasks = d.tasks?.filter { $0.parentId == nil }
+            boardDetails[id] = d
+        }
         return boardDetails[id]
+    }
+
+    /// A person's picture and colour from their name, for places that only know the name (task
+    /// assignees): you, then the workspace's people, then the people on boards already loaded.
+    func lookPerson(named name: String) -> (avatar: String?, color: String?)? {
+        guard !name.isEmpty else { return nil }
+        if let me = home?.me, me.name == name { return (me.avatar ?? AccountStore.shared.me?.avatar, me.color) }
+        if let p = people.first(where: { $0.name == name }) { return (p.avatar, p.color) }
+        for d in boardDetails.values {
+            if let p = d.people.first(where: { $0.name == name }) { return (p.avatar, p.color) }
+        }
+        return nil
     }
 
     func loadPeople() async {

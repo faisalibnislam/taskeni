@@ -2,7 +2,8 @@ import PhotosUI
 import SwiftUI
 import TaskeniKit
 
-/// How you appear to teammates: photo, name, job title, and your time zone.
+/// How you appear to teammates: photo, name, job title, and your time zone. Saves as you go, like
+/// the web: a field when you leave it (or press Return), a picker when it changes.
 struct ProfileSettingsView: View {
     private var account: AccountStore { AccountStore.shared }
     @State private var name = ""
@@ -12,7 +13,7 @@ struct ProfileSettingsView: View {
     @State private var photo: PhotosPickerItem?
     @State private var saving = false
     @State private var error: String?
-    @Environment(\.dismiss) private var dismiss
+    @FocusState private var typing: Bool
 
     private var dirty: Bool {
         guard let me = account.me else { return false }
@@ -23,7 +24,7 @@ struct ProfileSettingsView: View {
         Form {
             Section {
                 VStack(spacing: 12) {
-                    Avatar(name: name.isEmpty ? (account.me?.name ?? "You") : name, color: account.me?.color ?? "teal", image: account.me?.avatar, size: 96)
+                    Avatar(name: name.isEmpty ? (account.me?.name ?? "You") : name, color: account.me?.color ?? "teal", image: account.me?.avatar, size: 96, square: true)
                     HStack(spacing: 12) {
                         PhotosPicker(selection: $photo, matching: .images) {
                             Text(account.me?.avatar == nil ? "Add photo" : "Change photo")
@@ -45,11 +46,17 @@ struct ProfileSettingsView: View {
                     TextField("Your name", text: $name)
                         .multilineTextAlignment(.trailing)
                         .textContentType(.name)
+                        .focused($typing)
+                        .submitLabel(.done)
+                        .onSubmit(save)
                 }
                 LabeledContent("Job title") {
                     TextField("Design lead", text: $title)
                         .multilineTextAlignment(.trailing)
                         .textContentType(.jobTitle)
+                        .focused($typing)
+                        .submitLabel(.done)
+                        .onSubmit(save)
                 }
                 LabeledContent("Email", value: account.account?.email ?? "")
                 TimeZoneRow(title: "Time zone", selection: $timezone)
@@ -58,24 +65,9 @@ struct ProfileSettingsView: View {
             }
         }
         .settingsPage("Profile")
-        .settingsActions {
-            SettingsAction(.confirmationAction, hidesUntilEnabled: true) {
-                if saving { TKSpinner().foregroundStyle(TK.ink3) } else {
-                    Button("Save") {
-                        run {
-                            try await account.saveProfile(name: name, title: title, timezone: timezone)
-                            AppState.shared.toast = ToastMessage(text: "Profile saved", icon: "checkmark.circle.fill")
-                            dismiss()
-                        }
-                    }
-                    .disabled(!dirty)
-                }
-            }
-        }
-        .tkUnsavedChanges(dirty) {
-            let account = AccountStore.shared
-            Task { try? await account.saveProfile(name: name, title: title, timezone: timezone) }
-        }
+        .onChange(of: typing) { _, now in if !now { save() } }
+        .onChange(of: timezone) { _, _ in save() }
+        .onDisappear { if dirty { save() } }
         .onAppear(perform: fill)
         .onChange(of: account.me) { _, _ in fill() }
         .onChange(of: photo) { _, item in
@@ -89,6 +81,21 @@ struct ProfileSettingsView: View {
             }
         }
         .errorAlert($error)
+    }
+
+    /// Saves what changed (a blank name isn't saved; the field goes back to the saved one).
+    private func save() {
+        guard dirty, !saving else { return }
+        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { name = account.me?.name ?? ""; return }
+        let (n, t, z) = (name, title, timezone)
+        saving = true
+        Task {
+            defer { saving = false }
+            do {
+                try await account.saveProfile(name: n, title: t, timezone: z)
+                AppState.shared.toast = ToastMessage(text: "Saved", icon: "checkmark.circle.fill")
+            } catch { self.error = errorText(error) }
+        }
     }
 
     private func fill() {

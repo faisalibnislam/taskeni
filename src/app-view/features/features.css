@@ -67,3 +67,8 @@ html[data-native-embed] { -webkit-tap-highlight-color: transparent; }
 .tk-keni-resize:focus-visible { outline: none; }
 .tk-keni-switch:hover { background: var(--surface-hover) !important; }
 .tk-keni-switch:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Keni AI chat: each message's time shows on hover or focus (AssistantPanel.jsx). */
+.tk-msg .tk-msg-time { opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
+.tk-msg:hover .tk-msg-time, .tk-msg:focus-within .tk-msg-time { opacity: 1; }
+@media (hover: none) { .tk-msg .tk-msg-time { opacity: 1; } }

@@ -328,7 +328,7 @@ export default function ScrBoard({ v }) {
                           ))}
                           {col.composing ? (
                             <div style={{ padding: "12px", borderRadius: "var(--radius-xl)", background: "var(--surface-default)", border: "1px solid var(--border-accent)", boxShadow: "var(--shadow-sm)" }}>
-                              <DS.Textarea value={v.ui?.composerText} rows={2} placeholder="Task title, then press Enter" onChange={col.onComposerChange} />
+                              <DS.Textarea value={v.ui?.composerText} rows={2} placeholder="Task title, then press Enter" autoFocus onChange={col.onComposerChange} onKeyDown={col.onComposerKey} />
                               <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
                                 <DS.Button variant="primary" size="sm" onClick={col.onComposerSave}>
                                   Add task

@@ -14,6 +14,7 @@ import { weeklyReview } from '@/shared/weekly';
 import { boardStatus, loadOf } from '@/shared/team';
 import { errorText } from '../ui';
 import { keniRun, thinkingWhile } from '../assistant/motion';
+import { keyOrParent } from '../subtasks';
 
 const card = { padding: '20px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' };
 const h2 = { margin: 0, font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)' };
@@ -70,7 +71,7 @@ export function TaskLine({ app, t, onOpen }) {
         <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: t.done ? 'var(--text-tertiary)' : 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>
           {board ? <DS.BoardIcon board={board} size="xs" /> : null}
-          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[board && board.name, list && list.name, t.key].filter(Boolean).join(' · ')}</span>
+          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[board && board.name, list && list.name, keyOrParent(S, t)].filter(Boolean).join(' · ')}</span>
         </span>
       </span>
       <span style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -877,8 +878,8 @@ function TeamInsightsCard({ v }) {
           <Headline value={daysTxt(medAge)} caption="median age of open work" />
           <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>
             {agingRows.map((t) => (
-              <InsightRow key={t.id} onClick={() => app.openTask(t)} title={'Open ' + t.key}
-                left={t.title} sub={t.key + ' · ' + boardName(t.boardId)}
+              <InsightRow key={t.id} onClick={() => app.openTask(t)} title={'Open ' + t.title}
+                left={t.title} sub={keyOrParent(app.S, t) + ' · ' + boardName(t.boardId)}
                 right={<span style={{ flex: '0 0 auto', textAlign: 'right', font: 'var(--type-meta)', color: idleOf(t) >= 7 ? 'var(--text-warning)' : 'var(--text-tertiary)' }}>{idleOf(t) >= 7 ? 'idle ' + daysTxt(idleOf(t)) : daysTxt(ageOf(t)) + ' old'}</span>} />
             ))}
             {!agingRows.length ? <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-tertiary)' }}>No open work.</span> : null}

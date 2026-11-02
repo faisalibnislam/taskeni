@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { enumerateOccurrences, summarizeRule, dueStatus, dueLabel, addMonthsClamped, isClampedDate, canSeeBoardWith } from "./core";
+import { enumerateOccurrences, summarizeRule, dueStatus, dueLabel, addMonthsClamped, isClampedDate, canSeeBoardWith, labelNameProblem, nextLabelTone, LABEL_TONES, BOARD_TEMPLATES } from "./core";
 
 describe("recurrence", () => {
   test("weekly on Monday and Wednesday", () => {
@@ -45,5 +45,27 @@ describe("board access", () => {
     expect(canSeeBoardWith({ ...board, visibility: "workspace" }, "member", "u2")).toBe(true);
     expect(canSeeBoardWith({ ...board, visibility: "workspace" }, "guest", "u2")).toBe(false);
     expect(canSeeBoardWith({ ...board, visibility: "workspace" }, null, "u2")).toBe(false);
+  });
+});
+
+describe("labels", () => {
+  const labels = [{ id: "a", name: "Bug", tone: "blue" }, { id: "b", name: "Client A", tone: "lavender" }];
+  test("task field names are reserved, trimmed and case-insensitive", () => {
+    expect(labelNameProblem(" Due Date ", labels)).toBe("“Due Date” is already a task field");
+    for (const n of ["priority", "DUE", "start", "Start date", "assignee", "Assignees", "list", "Status", "done"]) expect(labelNameProblem(n, labels)).toMatch(/is already a task field/);
+    expect(labelNameProblem("Due soon", labels)).toBe("");
+  });
+  test("a name the board already has clashes, except with the label being renamed", () => {
+    expect(labelNameProblem("bug", labels)).toBe("This board has that label");
+    expect(labelNameProblem("BUG", labels, "a")).toBe("");
+    expect(labelNameProblem("", labels)).toBe("");
+  });
+  test("new labels take the first colour the board isn't using", () => {
+    expect(nextLabelTone([])).toBe("blue");
+    expect(nextLabelTone(labels)).toBe("teal");
+    expect(nextLabelTone(LABEL_TONES.map((tone) => ({ tone })))).toBe(LABEL_TONES[0]);
+  });
+  test("the blank board starts with Follow-up only", () => {
+    expect(BOARD_TEMPLATES.find((b) => b.id === "blank")?.labels).toEqual([["Follow-up", "gray"]]);
   });
 });

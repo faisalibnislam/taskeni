@@ -31,6 +31,8 @@ export function ImportSection({ v }) {
   );
 }
 
+// A subtask goes by its title and parent ("in Launch plan"); its key stays internal (features/subtasks).
+const nameOf = (t) => (t.parentId ? '“' + t.title + '”' : t.key);
 const fmtDay = (at) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
 export function TrashSection({ v }) {
@@ -42,10 +44,10 @@ export function TrashSection({ v }) {
   const myName = (S.users[meId] || {}).name;
 
   const confirmPurge = (t) => ask({
-    title: 'Delete ' + t.key + ' forever?',
+    title: 'Delete ' + nameOf(t) + ' forever?',
     description: 'Deleted for good, with its comments and files.',
     confirmLabel: 'Delete forever',
-    onConfirm: () => run(v, () => purge({ taskId: t.id }), { ok: t.key + ' deleted forever', fail: 'Couldn’t delete it' }),
+    onConfirm: () => run(v, () => purge({ taskId: t.id }), { ok: nameOf(t) + ' deleted forever', fail: 'Couldn’t delete it' }),
   });
 
   let body;
@@ -57,15 +59,15 @@ export function TrashSection({ v }) {
         key={t.id}
         first={i === 0}
         ctx={v.ctrl.ctxKey('row:trash:' + t.id, [
-          { label: 'Restore', icon: 'arrow-up-right', onSelect: () => run(v, () => restore({ taskId: t.id }), { ok: t.key + ' restored', fail: 'Couldn’t restore it' }) },
-          { label: 'Copy ' + t.key, icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(t.key).catch(() => {}); v.ctrl.pushToast({ title: t.key + ' copied' }); } },
+          { label: 'Restore', icon: 'arrow-up-right', onSelect: () => run(v, () => restore({ taskId: t.id }), { ok: nameOf(t) + ' restored', fail: 'Couldn’t restore it' }) },
+          t.parentId ? null : { label: 'Copy ' + t.key, icon: 'copy', onSelect: () => { if (navigator.clipboard) navigator.clipboard.writeText(t.key).catch(() => {}); v.ctrl.pushToast({ title: t.key + ' copied' }); } },
           canManage || (myName && t.deletedBy === myName) ? { separator: true } : null,
           canManage || (myName && t.deletedBy === myName) ? { label: 'Delete forever', icon: 'trash', tone: 'danger', onSelect: () => confirmPurge(t) } : null,
         ].filter(Boolean))}
-        title={t.key + ' ' + t.title}
-        meta={[t.board, 'Deleted by ' + (t.deletedBy || 'someone') + ' on ' + fmtDay(t.deletedAt), 'Deleted forever on ' + fmtDay(t.purgeAt)].join(' · ')}
+        title={t.parentId ? t.title : t.key + ' ' + t.title}
+        meta={[t.board, t.parentId ? 'in ' + (t.parentTitle || 'Untitled task') : null, 'Deleted by ' + (t.deletedBy || 'someone') + ' on ' + fmtDay(t.deletedAt), 'Deleted forever on ' + fmtDay(t.purgeAt)].filter(Boolean).join(' · ')}
       >
-        <DS.Button variant="secondary" size="sm" onClick={() => run(v, () => restore({ taskId: t.id }), { ok: t.key + ' restored', fail: 'Couldn’t restore it' })}>Restore</DS.Button>
+        <DS.Button variant="secondary" size="sm" onClick={() => run(v, () => restore({ taskId: t.id }), { ok: nameOf(t) + ' restored', fail: 'Couldn’t restore it' })}>Restore</DS.Button>
         {canManage || (myName && t.deletedBy === myName)
           ? <DS.Button variant="destructive-subtle" size="sm" onClick={() => confirmPurge(t)}>Delete forever</DS.Button>
           : null}

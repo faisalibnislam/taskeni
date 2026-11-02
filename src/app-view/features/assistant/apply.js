@@ -18,6 +18,7 @@
  */
 import { api } from '../../../../convex/_generated/api';
 import { mapLabelsByName } from '@/shared/brief';
+import { labelNameProblem, nextLabelTone } from '@/shared/core';
 
 const SETTINGS = new Set(['invite', 'set_role', 'workspace_settings', 'notification_setting']);
 const SERVER = new Set(['automation', 'share_link']);
@@ -318,15 +319,18 @@ function applyBoard(app, b, c, R, bind) {
       return true;
     }
     case 'create_label': {
-      const tones = T.LABEL_TONES || ['blue'];
+      const bad = labelNameProblem(c.name, b.labels || []);
+      if (bad) return bad + '.';
       const id = T.uid('lb');
-      b.labels = (b.labels || []).concat([{ id, name: c.name, tone: c.tone || tones[(b.labels || []).length % tones.length] }]);
+      b.labels = (b.labels || []).concat([{ id, name: c.name, tone: c.tone || nextLabelTone(b.labels || []) }]);
       bind(c.newId, id);
       return true;
     }
     case 'rename_label': {
       const l = (b.labels || []).find((x) => x.id === R(c.labelId));
       if (!l) return 'That label no longer exists.';
+      const bad = labelNameProblem(c.name, b.labels, l.id);
+      if (bad) return bad + '.';
       b.labels = b.labels.map((x) => (x === l ? { ...x, name: c.name } : x));
       return true;
     }

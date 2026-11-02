@@ -52,6 +52,8 @@ export async function userNames(ctx: QueryCtx, ids: string[]) {
 export async function taskSummary(ctx: QueryCtx, s: Scope, t: Doc<"tasks">) {
   const board = s.boards.get(t.boardId);
   const list = await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", t.listId)).unique();
+  // Subtasks are listed under their parent's name ("in Social Media Creation"), not their own key.
+  const parent = t.parentId ? await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", t.parentId!)).unique() : null;
   return {
     id: t.cid,
     key: t.key,
@@ -68,6 +70,7 @@ export async function taskSummary(ctx: QueryCtx, s: Scope, t: Doc<"tasks">) {
     due_time: t.dueTime ?? null,
     done: t.done,
     url: appUrl(`/b/${t.boardId}/t/${t.cid}`),
+    parent: parent && !parent.deletedAt ? { id: parent.cid, key: parent.key, title: parent.title } : null,
   };
 }
 

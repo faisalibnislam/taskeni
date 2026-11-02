@@ -182,9 +182,13 @@ export default function ScrHome({ v }) {
                                   <button type="button" onClick={t.onToggle} aria-label="Mark done" title="Mark done" style={{ width: "26px", height: "26px", display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px solid color-mix(in srgb, var(--text-primary) 20%, transparent)", borderRadius: "6px", background: "var(--surface-default)", color: "var(--text-primary)", cursor: "pointer" }} className={"tkha"}>
                                     <DS.Icon name="check" size={13} color="currentColor" />
                                   </button>
-                                  <span style={{ width: "26px", height: "26px", borderRadius: "50%", background: "var(--surface-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center", font: "500 10px/1 var(--font-core)" }}>
-                                    {t.initials}
-                                  </span>
+                                  {t.assignee ? (
+                                    <DS.Avatar name={t.assignee.name} src={t.assignee.src} color={t.assignee.color} size="sm" style={{ width: "26px", height: "26px" }} />
+                                  ) : (
+                                    <span title="No one assigned" style={{ width: "26px", height: "26px", borderRadius: "50%", background: "var(--surface-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center", font: "500 10px/1 var(--font-core)" }}>
+                                      {t.initials}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             </Fragment>

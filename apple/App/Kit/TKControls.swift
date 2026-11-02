@@ -417,6 +417,13 @@ struct TKCheckbox: View {
 /// The message box pinned at the bottom of a screen (task comments, Keni AI): a soft rounded field
 /// and a round send button of the same height, muted until there's something to send. Put it on a
 /// `TKComposerBar` (white, hairline above, running under the home indicator).
+/// Whether a bottom composer (comments, Keni AI) has the keyboard. It has its own hide button
+/// then, so the app's floating one stays away from its Send button.
+@MainActor @Observable final class TKComposerFocus {
+    static let shared = TKComposerFocus()
+    var on = false
+}
+
 struct TKComposerField: View {
     let placeholder: String
     @Binding var text: String
@@ -428,7 +435,19 @@ struct TKComposerField: View {
     private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 12) {
+        HStack(alignment: .bottom, spacing: 8) {
+            // While typing: put the keyboard away from the bar itself (left, clear of Send).
+            if focus.wrappedValue {
+                Button { focus.wrappedValue = false } label: {
+                    TKIcon("keyboard-hide", size: 22)
+                        .foregroundStyle(TK.ink2)
+                        .frame(width: 40, height: 46)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(TKPressStyle())
+                .accessibilityLabel("Hide keyboard")
+                .transition(.move(edge: .leading).combined(with: .opacity))
+            }
             TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(TK.placeholder), axis: .vertical)
                 .lineLimit(1...6)
                 .font(TK.Font.body)
@@ -452,7 +471,11 @@ struct TKComposerField: View {
             .buttonStyle(TKPressStyle())
             .disabled(empty || busy)
             .accessibilityLabel(busy ? "Working" : sendLabel)
+            .padding(.leading, 4)
         }
+        .tkAnimation(TK.Motion.normal, value: focus.wrappedValue)
+        .onChange(of: focus.wrappedValue, initial: true) { _, on in TKComposerFocus.shared.on = on }
+        .onDisappear { TKComposerFocus.shared.on = false }
     }
 }
 

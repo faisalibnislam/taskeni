@@ -110,7 +110,10 @@ struct Avatar: View {
     }
 
     var body: some View {
-        let tone = Tone.of(color)
+        // Callers that only know a name (task assignees) still get the person's picture and colour.
+        let known = image == nil ? AppState.shared.lookPerson(named: name) : nil
+        let image = image ?? known?.avatar
+        let tone = Tone.of(known?.color ?? color)
         let shape = square ? AnyShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)) : AnyShape(Circle())
         ZStack {
             shape.fill(tone.solid)

@@ -23,6 +23,7 @@ import { BANDS, PERIODS, bandReason } from '@/shared/team';
 import { HEALTH, TaskListDialog, healthOf } from './HomeExtras';
 import { Update, myNotifications, openNotification } from '../inbox/InboxPage';
 import { BAND_LOOK, card, fmtMin, h2, meta } from '../team/TeamPage';
+import { isSubtask, parentLabel } from '../subtasks';
 
 const DAY = 86400e3;
 const REVIEW_RE = /review|verif|approv|\bqa\b|testing/i;
@@ -149,7 +150,7 @@ function TaskRow({ app, t, detail, tone, right }) {
     <div data-ctx={'task:' + t.id} style={rowBox}>
       <button type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
         <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', ...ellipsis }}>{t.title}</span>
-        <span style={{ font: 'var(--type-meta)', color: tone || 'var(--text-tertiary)', ...ellipsis }}>{detail}</span>
+        <span style={{ font: 'var(--type-meta)', color: tone || 'var(--text-tertiary)', ...ellipsis }}>{[parentLabel(app.S, t), detail].filter(Boolean).join(' · ')}</span>
       </button>
       {right}
     </div>
@@ -203,7 +204,7 @@ function WaitingOnMe({ app, d }) {
           const people = names(x.waiting);
           return (
             <TaskRow key={x.t.id} app={app} t={x.t}
-              detail={'Holding up ' + x.waiting.map((w) => w.key || w.title).join(', ') + (people.length ? ' for ' + people.map((u) => u.name.split(' ')[0]).join(', ') : '')}
+              detail={'Holding up ' + x.waiting.map((w) => (isSubtask(S, w) ? w.title : w.key || w.title)).join(', ') + (people.length ? ' for ' + people.map((u) => u.name.split(' ')[0]).join(', ') : '')}
               tone={x.t.dueDate && x.t.dueDate < S.demoDate ? 'var(--text-danger)' : undefined}
               right={people.length ? <DS.AvatarGroup members={people.map((u) => ({ id: u.id, name: u.name, src: u.avatar || null, color: u.color }))} size="xs" max={3} /> : null} />
           );

@@ -47,46 +47,9 @@ export default function ShowApp({ v }) {
               </span>
             ) : null}
             {v.app?.showSearchField ? (
-              <div style={{ flex: "0 1 300px", minWidth: "120px", position: "relative", marginRight: "auto" }}>
-                <DS.SearchField value={v.searchQ} size="sm" placeholder="Search boards and tasks" shortcut="⌘K" onChange={v.app?.onSearch} onClear={v.app?.onSearchClear} />
-                {v.app?.searchOpen ? (
-                  <div data-tk-nodrag="" style={{ position: "absolute", zIndex: "60", top: "46px", left: "0", width: "420px", maxWidth: "calc(100vw - 32px)", maxHeight: "420px", overflowY: "auto", padding: "8px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", boxShadow: "var(--shadow-popover)", border: "1px solid var(--border-subtle)" }} className={"tkscroll"}>
-                    {v.app?.searchEmpty ? (
-                      <div style={{ padding: "20px 12px" }}>
-                        <DS.EmptyState icon="search" title="No results" description="Nothing in the boards you can access matches that." />
-                      </div>
-                    ) : null}
-                    {(v.app?.searchGroups || []).map((g, i0) => (
-                      <Fragment key={g != null && typeof g === 'object' && (g.id ?? g.key) != null ? String(g.id ?? g.key) + ':' + i0 : i0}>
-                        <div style={{ padding: "8px 12px 4px", font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
-                          {g.title}
-                        </div>
-                        {(g.items || []).map((r, i1) => (
-                          <Fragment key={r != null && typeof r === 'object' && (r.id ?? r.key) != null ? String(r.id ?? r.key) + ':' + i1 : i1}>
-                            <button data-ctx={r.ctx} type="button" onClick={r.onOpen} style={{ display: "flex", width: "100%", alignItems: "center", gap: "12px", padding: "8px 12px", border: "none", borderRadius: "var(--radius-lg)", background: "transparent", textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkh3"}>
-                              {r.board ? <DS.BoardIcon board={r.board} size="sm" /> : <DS.Icon name={r.icon} size={15} color="var(--text-tertiary)" />}
-                              <span style={{ flex: "1", minWidth: "0" }}>
-                                <span style={{ display: "block", font: "var(--type-body-sm)", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                  {r.title}
-                                </span>
-                                <span style={{ display: "block", font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
-                                  {r.context}
-                                </span>
-                              </span>
-                            </button>
-                          </Fragment>
-                        ))}
-                      </Fragment>
-                    ))}
-                    {!v.app?.searchEmpty ? (
-                  <div style={{ padding: "8px 12px 4px", borderTop: "1px solid var(--border-subtle)", marginTop: "8px" }}>
-                      <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={v.app?.onSearchAll}>
-                        See all results
-                      </DS.Button>
-                    </div>
-                ) : null}
-                  </div>
-                ) : null}
+              <div onClick={() => v.app?.onSearchOpen()} style={{ flex: "0 1 300px", minWidth: "120px", position: "relative", marginRight: "auto", cursor: "pointer" }}>
+                {/* One search: the field opens the search palette (features/Palette.jsx), with what you type. */}
+                <DS.SearchField value="" readOnly size="sm" placeholder="Search" shortcut="⌘K" aria-haspopup="dialog" aria-label="Search boards, people, tasks and commands" onKeyDown={v.app?.onSearchKey} style={{ cursor: "pointer" }} />
               </div>
             ) : null}
             <SyncStatus v={v} />

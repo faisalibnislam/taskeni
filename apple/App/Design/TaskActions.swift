@@ -2,7 +2,7 @@ import SwiftUI
 import TaskeniKit
 
 /// Swipe actions and the press-and-hold menu shared by every native task list, drawn by the kit:
-/// swipe right to finish, left for Tomorrow / Next week; hold for the full menu in a sheet.
+/// swipe right to finish, left to reveal Tomorrow / Next week (tap one); hold for the full menu.
 struct TaskActions: ViewModifier {
     @Environment(Router.self) private var router
     let task: TaskSummary
@@ -29,7 +29,9 @@ struct TaskActions: ViewModifier {
                     TKSwipeAction(title: "Next week", icon: "calendar-days", fill: TK.stateInfo, ink: TK.inkFixed) {
                         Haptics.tap(); state.reschedule(task, to: DueText.nextWeek(from: state.today))
                     },
-                ])
+                ],
+                // Moving a date is easy to do by accident: a long swipe left only opens the tiles.
+                fullTrailing: false)
             .onMenuGesture { page = .main; menu = true }
             .accessibilityAction(named: "More actions") { page = .main; menu = true }
             .tkSheet(isPresented: $menu, title: task.title) { sheet }

@@ -25,6 +25,8 @@ final class Router {
     var quickAddBoardID: String?
     /// Settings as a sheet (iPhone and narrow iPad windows; the sidebar shows it as a section).
     var showSettings = false
+    /// Search from the phone's top bar, as a sheet (the sidebar has a Search section instead).
+    var showSearch = false
     /// The Keni AI assistant, as a sheet.
     var showAssistant = false
     /// A question to open the assistant with ("Catch me up"), used once.
@@ -58,7 +60,7 @@ final class Router {
         switch parts.first {
         case "inbox": section = .inbox
         case "my": openMyTasks()
-        case "search": section = .search
+        case "search": if usesSidebar { section = .search } else { showSearch = true }
         case "reports": section = .reports
         case "activity": go(.activity)
         case "team":

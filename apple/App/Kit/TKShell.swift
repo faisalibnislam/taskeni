@@ -19,41 +19,12 @@ extension View {
 struct TKBackButton: View {
     let title: String
     @Environment(\.dismiss) private var dismiss
-    @State private var asking = false
-    private var unsaved: TKUnsavedGuard { TKUnsavedGuard.shared }
 
     var body: some View {
-        TKButton(title, icon: "arrow-left", variant: .subtle, size: .sm) {
-            if unsaved.dirty { asking = true } else { dismiss() }
-        }
-        .padding(.leading, -8)
-        .accessibilityIdentifier("nav.back")
-        .accessibilityLabel("Back to \(title)")
-        // Leaving with edits that aren't saved asks first.
-        .confirmationDialog("Save your changes?", isPresented: $asking, titleVisibility: .visible) {
-            Button("Save") { unsaved.save?(); unsaved.clear(); dismiss() }
-            Button("Discard changes", role: .destructive) { unsaved.clear(); dismiss() }
-            Button("Keep editing", role: .cancel) {}
-        }
-    }
-}
-
-/// The page on screen with edits that aren't saved yet: Back asks before leaving, and the swipe
-/// back is held off so the edits can't be lost by accident.
-@MainActor @Observable final class TKUnsavedGuard {
-    static let shared = TKUnsavedGuard()
-    private(set) var dirty = false
-    private(set) var save: (() -> Void)?
-    func set(_ dirty: Bool, save: (() -> Void)?) { self.dirty = dirty; self.save = dirty ? save : nil }
-    func clear() { dirty = false; save = nil }
-}
-
-extension View {
-    /// Marks this page as having unsaved edits while `dirty`; `save` is what Back's "Save" runs.
-    func tkUnsavedChanges(_ dirty: Bool, save: @escaping () -> Void) -> some View {
-        self
-            .onChange(of: dirty, initial: true) { _, d in TKUnsavedGuard.shared.set(d, save: save) }
-            .onDisappear { TKUnsavedGuard.shared.clear() }
+        TKButton(title, icon: "arrow-left", variant: .subtle, size: .sm) { dismiss() }
+            .padding(.leading, -8)
+            .accessibilityIdentifier("nav.back")
+            .accessibilityLabel("Back to \(title)")
     }
 }
 
@@ -65,8 +36,7 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     }
 
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        // Unsaved edits on the page: back goes through the Back button, which asks first.
-        viewControllers.count > 1 && !MainActor.assumeIsolated { TKUnsavedGuard.shared.dirty }
+        viewControllers.count > 1
     }
 
     public func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
@@ -179,6 +149,8 @@ extension View {
     func tkBarScroll() -> some View {
         onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { old, new in
             let bar = TKBarCompact.shared
+            // Scrolling closes a swiped-open row, as in iOS lists.
+            if abs(new - old) > 2 { TKSwipeState.shared.closeAll() }
             if new < 40 { if bar.on { bar.on = false } }
             else if new - old > 4 { if !bar.on { bar.on = true } }
             else if old - new > 4 { if bar.on { bar.on = false } }
@@ -186,7 +158,8 @@ extension View {
     }
 }
 
-/// "More" on a phone: what the web's More dialog holds, as a sheet of rows.
+/// "More" on a phone: what the web's More dialog holds, as a sheet of rows. Keni AI has its own
+/// circle beside the bar, so it isn't repeated here.
 struct TKMoreMenu: View {
     let open: (AppSection) -> Void
     @Environment(\.tkDismiss) private var dismiss
@@ -201,11 +174,6 @@ struct TKMoreMenu: View {
                     TKMenuRow(icon: "users", title: "Team monitoring") { go(.team) }
                 }
                 TKMenuRow(icon: "message-square", title: "Activities") { go(.activity) }
-                TKMenuRow(icon: "search", title: "Search") { go(.search) }
-                TKMenuRow(icon: "keni-ai", title: "Ask Keni AI") {
-                    dismiss()
-                    AppState.shared.router.showAssistant = true
-                }
                 TKMenuRow(icon: "chart-column", title: "Reports") { go(.reports) }
                 TKMenuRow(icon: "user", title: "Members") { go(.members) }
                 TKMenuRow(icon: "settings", title: "Settings") {
@@ -229,8 +197,8 @@ struct TKMoreMenu: View {
     }
 }
 
-/// The web's top bar on a phone: a floating white card with the workspace on the left, then Ask
-/// Keni AI and your account (the web's bell and Add a task live in the bottom nav here).
+/// The web's top bar on a phone: a floating white card with the workspace on the left, then
+/// Search and your account (the web's bell and Add a task live in the bottom nav here).
 struct TKTopBar: View {
     @Environment(Router.self) private var router
     @State private var picking = false
@@ -264,6 +232,16 @@ struct TKTopBar: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel("Workspace: \(ws)")
             .accessibilityHint("Switch workspace")
+            // Search, from any page: opens the search sheet.
+            Button { router.showSearch = true } label: {
+                TKIcon("search", size: 18).foregroundStyle(TK.ink)
+                    .frame(width: 36, height: 36)
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.border))
+                    .tkHitArea(4)
+            }
+            .buttonStyle(TKPressStyle())
+            .accessibilityLabel("Search")
+            .accessibilityIdentifier("topbar.search")
             Button { router.showSettings = true } label: {
                 // A rounded square, as in the web's top bar.
                 Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 36, square: true)

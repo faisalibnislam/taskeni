@@ -19,6 +19,7 @@ import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { errorText } from '../ui';
 import { keniRun } from '../assistant/motion';
+import { keyOrParent } from '../subtasks';
 
 const HOUR = 3600e3;
 const KINDS = [
@@ -194,7 +195,7 @@ function Row({ app, row }) {
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', columnGap: 8, rowGap: 2, flexWrap: 'wrap', minWidth: 0 }}>
           <button type="button" onClick={() => go(t, focusOf(e))} style={{ flex: '0 1 auto', minWidth: 'min(100%, 200px)', border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', ...ellipsis }}>{t.title}</button>
-          <span style={{ ...meta, flex: '0 1 auto', minWidth: 0, ...ellipsis }}>{t.key}{board ? ' · ' + board.name : ''}</span>
+          <span style={{ ...meta, flex: '0 1 auto', minWidth: 0, ...ellipsis }}>{keyOrParent(app.S, t)}{board ? ' · ' + board.name : ''}</span>
         </span>
         <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <strong style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{u.name}</strong>

@@ -271,7 +271,12 @@ struct MyTaskRow: View {
     private var trailing: some View {
         HStack(spacing: 8) {
             if let due = task.dueDate { TKDueBadge(due: due, today: today, done: task.done) }
-            Text(task.key).font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3).fixedSize()
+            // A subtask shows its parent instead of a number of its own.
+            if let parent = task.parent {
+                Text("in \(parent.title)").font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
+            } else {
+                Text(task.key).font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3).fixedSize()
+            }
             if let first = task.assignees.first { Avatar(name: first, size: 22) }
         }
     }

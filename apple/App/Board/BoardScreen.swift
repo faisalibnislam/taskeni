@@ -12,6 +12,7 @@ struct BoardScreen: View {
     @State private var listName = ""
     @State private var showSettings = false
     @State private var showMore = false
+    @State private var descOpen = false
     @State private var showFilters = false
     @State private var sharing = false
     @FocusState private var searchFocused: Bool
@@ -125,10 +126,25 @@ struct BoardScreen: View {
                 let chip = TKTag(text: d.private ? "Private" : "Workspace visible", fill: d.private ? TK.muted : TK.successSubtle,
                                  ink: d.private ? TK.ink2 : TK.success, icon: d.private ? "lock" : "users")
                 if compact {
-                    // One line on a phone: the chip, then as much of the description as fits.
-                    HStack(spacing: 8) {
+                    // A phone: the chip, then the description on its own lines below it — two lines,
+                    // and a tap shows all of it (links in it open).
+                    VStack(alignment: .leading, spacing: 8) {
                         chip.fixedSize()
-                        if !d.description.isEmpty { Text(d.description).font(TK.Font.meta).foregroundStyle(TK.ink2).lineLimit(1) }
+                        if !d.description.isEmpty {
+                            Button { tkWithAnimation(TK.Motion.normal) { descOpen.toggle() } } label: {
+                                Text(.init(d.description))
+                                    .font(TK.Font.bodySm)
+                                    .foregroundStyle(TK.ink2)
+                                    .tint(TK.ink)
+                                    .multilineTextAlignment(.leading)
+                                    .lineLimit(descOpen ? nil : 2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint(descOpen ? "Shows less" : "Shows the whole description")
+                        }
                     }
                 } else {
                     HStack(spacing: 8) {

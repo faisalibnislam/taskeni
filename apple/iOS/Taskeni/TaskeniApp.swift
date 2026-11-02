@@ -125,6 +125,13 @@ struct MainShell: View {
             NavigationStack { AssistantView(isSheet: true, question: state.router.assistantQuestion) }
                 .overlay(alignment: .top) { ToastHost(state: state) }
         }
+        // iPhone: search from the top bar, full height; swipe down or Close puts it away.
+        .sheet(isPresented: Binding(get: { state.router.showSearch && hSize != .regular }, set: { state.router.showSearch = $0 })) {
+            SearchSheet(state: state)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+                .environment(state.router)
+        }
         // iPhone: Settings as its own full page over everything (iPad has a Settings section).
         .fullScreenCover(isPresented: Binding(get: { state.showSettings && hSize != .regular }, set: { state.showSettings = $0 })) {
             NavigationStack { SettingsView(state: state, isSheet: true) }
@@ -161,6 +168,12 @@ struct PhoneShell: View {
     private static let barMargin: CGFloat = 24
     private static let barHeight: CGFloat = 56
 
+    /// How many pages deep each tab is; a change means a page opened or closed.
+    private var pageDepth: [Int] {
+        let r = state.router
+        return [r.homePath.count, r.boardsPath.count, r.inboxPath.count, r.teamPath.count, r.activityPath.count]
+    }
+
     var body: some View {
         page
             // Room for the floating bar (54pt) plus a margin, so the last card clears it. Each page
@@ -188,16 +201,14 @@ struct PhoneShell: View {
                 }
                 .tkAnimation(TK.Motion.normal, value: showsNav)
             }
-            // While typing: a round button just above the keyboard puts it away, on every page.
+            // While typing: a round button just above the keyboard puts it away, on every page
+            // (a bottom composer has its own, beside its field).
             .overlay(alignment: .bottomTrailing) {
-                if keyboardUp {
+                if keyboardUp && !TKComposerFocus.shared.on {
                     Button {
                         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                     } label: {
-                        VStack(spacing: 1) {
-                            TKIcon("keyboard", size: 20)
-                            TKIcon("chevron-down", size: 11)
-                        }
+                        TKIcon("keyboard-hide", size: 24)
                         .foregroundStyle(TK.ink)
                         .frame(width: 46, height: 46)
                         .overlay(Circle().strokeBorder(TK.border))
@@ -211,6 +222,9 @@ struct PhoneShell: View {
                 }
             }
             .tkAnimation(TK.Motion.normal, value: keyboardUp)
+            // A swiped-open row closes when you move to another tab or page.
+            .onChange(of: state.section) { TKSwipeState.shared.closeAll() }
+            .onChange(of: pageDepth) { TKSwipeState.shared.closeAll() }
             .background(TK.page.ignoresSafeArea())
             // The bar steps aside while the keyboard takes the bottom of the screen. Read from the
             // keyboard's real room in the layout, not from show/hide notifications: a hide that never

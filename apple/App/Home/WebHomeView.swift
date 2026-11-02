@@ -433,8 +433,8 @@ private struct YourTasksCard: View {
                             }
                             .font(TK.Font.label)
                             .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(Web.onPastel, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .frame(maxWidth: .infinity, minHeight: hSize == .compact ? TK.Phone.control : 36)
+                            .background(Web.onPastel, in: RoundedRectangle(cornerRadius: hSize == .compact ? TK.R.control : 6, style: .continuous))
                         }
                         .buttonStyle(PressableCardStyle())
                         Button { router.openTask(cur.key) } label: {
@@ -442,8 +442,8 @@ private struct YourTasksCard: View {
                                 .font(TK.Font.label)
                                 .foregroundStyle(Web.onPastel)
                                 .padding(.horizontal, 16)
-                                .frame(minHeight: 36)
-                                .background(Web.pastelWell, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                .frame(minHeight: hSize == .compact ? TK.Phone.control : 36)
+                                .background(Web.pastelWell, in: RoundedRectangle(cornerRadius: hSize == .compact ? TK.R.control : 6, style: .continuous))
                         }
                         .buttonStyle(PressableCardStyle())
                     }
@@ -558,12 +558,9 @@ private struct Ticket: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Mark done")
-                Text(Avatar.initialsOf(task.assignees.first ?? ""))
-                    .font(TK.Font.caption)
-                    .foregroundStyle(Theme.ink)
-                    .frame(width: 26, height: 26)
-                    .background(Theme.muted, in: Circle())
-                    .accessibilityHidden(true)
+                if let who = task.assignees.first {
+                    Avatar(name: who, color: "gray", size: 26).accessibilityHidden(true)
+                }
             }
             .padding(.trailing, 12)
         }

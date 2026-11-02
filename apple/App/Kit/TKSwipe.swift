@@ -1,6 +1,7 @@
 import SwiftUI
+import UIKit
 
-/// One action revealed by swiping a row: a tinted square with an icon and a short label.
+/// One action revealed by swiping a row: a tinted rounded tile with an icon and a short label.
 struct TKSwipeAction: Identifiable {
     var id: String { title }
     let title: String
@@ -12,21 +13,31 @@ struct TKSwipeAction: Identifiable {
 
 extension View {
     /// Swipe a row sideways to reveal actions (iOS's swipe actions, drawn in the kit's colours, and
-    /// working in any stack, not only in a List). A full swipe runs the first action on that side.
-    func tkSwipe(leading: [TKSwipeAction] = [], trailing: [TKSwipeAction] = [], radius: CGFloat = 0) -> some View {
-        modifier(TKSwipeModifier(leading: leading, trailing: trailing, radius: radius))
+    /// working in any stack, not only in a List). A full swipe runs the first action on that side,
+    /// unless `fullTrailing` is off: then a long swipe left only opens the actions, to be tapped.
+    func tkSwipe(leading: [TKSwipeAction] = [], trailing: [TKSwipeAction] = [], fullTrailing: Bool = true, radius: CGFloat = 0) -> some View {
+        modifier(TKSwipeModifier(leading: leading, trailing: trailing, fullTrailing: fullTrailing, radius: radius))
     }
+}
+
+/// Which swiped row is open. Only one is at a time, and leaving the page, switching tabs or
+/// scrolling closes it (`closeAll()`), so a row never stays open behind your back.
+@MainActor @Observable final class TKSwipeState {
+    static let shared = TKSwipeState()
+    var open: UUID?
+    func closeAll() { if open != nil { open = nil } }
 }
 
 private struct TKSwipeModifier: ViewModifier {
     let leading: [TKSwipeAction]
     let trailing: [TKSwipeAction]
+    let fullTrailing: Bool
     let radius: CGFloat
     @State private var offset: CGFloat = 0
     @State private var settled: CGFloat = 0
-    @State private var horizontal: Bool?
     @State private var armed = false
     @State private var width: CGFloat = 0
+    @State private var id = UUID()
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     private let slot: CGFloat = 76
@@ -49,9 +60,20 @@ private struct TKSwipeModifier: ViewModifier {
             .background(alignment: .trailing) { side(trailing, leading: false) }
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .simultaneousGesture(drag)
+            // A UIKit pan, so that once a sideways swipe starts it cancels the row's own tap: a
+            // swipe never opens the task, only a tap does.
+            .gesture(TKSwipePan(changed: changed, ended: ended))
             .accessibilityActions {
                 ForEach(leading + trailing) { a in Button(a.title, action: a.run) }
+            }
+            .onChange(of: TKSwipeState.shared.open) { _, open in
+                if open != id, offset != 0 { close() }
+            }
+            .onDisappear {
+                settled = 0
+                offset = 0
+                armed = false
+                if TKSwipeState.shared.open == id { TKSwipeState.shared.open = nil }
             }
     }
 
@@ -59,7 +81,8 @@ private struct TKSwipeModifier: ViewModifier {
     private func side(_ actions: [TKSwipeAction], leading: Bool) -> some View {
         let shown = leading ? max(0, offset) : max(0, -offset)
         if !actions.isEmpty && shown > 0 {
-            HStack(spacing: 0) {
+            // Rounded tiles with a 4pt gap around them, so they sit in any row or card.
+            HStack(spacing: 4) {
                 ForEach(leading ? actions : actions.reversed()) { a in
                     Button {
                         close()
@@ -67,61 +90,97 @@ private struct TKSwipeModifier: ViewModifier {
                     } label: {
                         VStack(spacing: 4) {
                             TKIcon(a.icon, size: 18, weight: 1.75)
-                            Text(a.title).font(TK.Font.labelSm).lineLimit(1)
+                            Text(a.title).font(TK.Font.labelSm).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         .foregroundStyle(a.ink)
+                        .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(a.fill)
+                        .background(a.fill, in: RoundedRectangle(cornerRadius: TK.R.control, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
             }
+            .padding(4)
             .frame(width: armed ? shown : min(shown, slot * CGFloat(actions.count)))
             .frame(maxWidth: shown, alignment: leading ? .leading : .trailing)
         }
     }
 
-    private var drag: some Gesture {
-        // Only a clearly sideways drag opens the row; anything steeper is left to the scroll view.
-        DragGesture(minimumDistance: 18)
-            .onChanged { v in
-                if horizontal == nil { horizontal = abs(v.translation.width) > abs(v.translation.height) * 2 }
-                guard horizontal == true else { return }
-                var x = settled + v.translation.width
-                if leading.isEmpty { x = min(x, 0) }
-                if trailing.isEmpty { x = max(x, 0) }
-                // Past the actions it drags with resistance.
-                let limit = slot * CGFloat(x > 0 ? leading.count : trailing.count)
-                if abs(x) > limit { x = (x > 0 ? 1 : -1) * (limit + (abs(x) - limit) * 0.55) }
-                offset = x
-                let full = width > 0 && abs(x) > width * 0.55
-                if full != armed {
-                    armed = full
-                    Haptics.select()
-                }
-            }
-            .onEnded { v in
-                defer { horizontal = nil }
-                guard horizontal == true else { return }
-                if armed {
-                    let action = offset > 0 ? leading.first : trailing.first
-                    armed = false
-                    close()
-                    action?.run()
-                    return
-                }
-                let x = offset + (v.predictedEndTranslation.width - v.translation.width) * 0.25
-                let open: CGFloat
-                if x > slot * 0.5, !leading.isEmpty { open = slot * CGFloat(leading.count) }
-                else if x < -slot * 0.5, !trailing.isEmpty { open = -slot * CGFloat(trailing.count) }
-                else { open = 0 }
-                settled = open
-                withAnimation(reduce ? nil : TK.Motion.spring) { offset = open }
-            }
+    private func changed(_ dx: CGFloat) {
+        if TKSwipeState.shared.open != id { TKSwipeState.shared.open = id }
+        var x = settled + dx
+        if leading.isEmpty { x = min(x, 0) }
+        if trailing.isEmpty { x = max(x, 0) }
+        // Past the actions it drags with resistance.
+        let limit = slot * CGFloat(x > 0 ? leading.count : trailing.count)
+        if abs(x) > limit { x = (x > 0 ? 1 : -1) * (limit + (abs(x) - limit) * 0.55) }
+        offset = x
+        let full = width > 0 && abs(x) > width * 0.55 && (x > 0 || fullTrailing)
+        if full != armed {
+            armed = full
+            Haptics.select()
+        }
+    }
+
+    private func ended(_ velocity: CGFloat) {
+        if armed {
+            let action = offset > 0 ? leading.first : trailing.first
+            armed = false
+            close()
+            action?.run()
+            return
+        }
+        let x = offset + velocity * 0.08
+        let open: CGFloat
+        if x > slot * 0.5, !leading.isEmpty { open = slot * CGFloat(leading.count) }
+        else if x < -slot * 0.5, !trailing.isEmpty { open = -slot * CGFloat(trailing.count) }
+        else { open = 0 }
+        settled = open
+        if open == 0, TKSwipeState.shared.open == id { TKSwipeState.shared.open = nil }
+        withAnimation(reduce ? nil : TK.Motion.spring) { offset = open }
     }
 
     private func close() {
+        if TKSwipeState.shared.open == id { TKSwipeState.shared.open = nil }
         settled = 0
         withAnimation(reduce ? nil : TK.Motion.spring) { offset = 0 }
+    }
+}
+
+/// The swipe's pan. It only begins on a clearly sideways drag (steeper ones stay with the scroll
+/// view), and when it begins it cancels the touches in the row, so the row's tap doesn't fire.
+struct TKSwipePan: UIGestureRecognizerRepresentable {
+    let changed: (CGFloat) -> Void
+    let ended: (CGFloat) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let pan = g as? UIPanGestureRecognizer else { return false }
+            let v = pan.velocity(in: pan.view)
+            return abs(v.x) > abs(v.y) * 2
+        }
+        // Keeps the row's long-press menu working; the scroll view's own pan is held back while
+        // a swipe is under way because this one began first.
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            other is UILongPressGestureRecognizer
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.cancelsTouchesInView = true
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        switch pan.state {
+        case .began, .changed: changed(pan.translation(in: pan.view).x)
+        case .ended: ended(pan.velocity(in: pan.view).x)
+        case .cancelled, .failed: ended(0)
+        default: break
+        }
     }
 }

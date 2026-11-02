@@ -89,6 +89,12 @@ export default function TaskOpen({ v }) {
                   </DS.PropertyRow>
                   <DS.PropertyRow icon="tag" label="Labels">
                     <DS.Popover width="264px" align="start" title="Labels" trigger={v.task?.labelTrigger}>
+                      {v.task?.labelTip ? (
+                        <div style={{ display: "flex", alignItems: "flex-start", gap: "8px", margin: "-4px -4px 8px -4px", padding: "8px 8px 8px 12px", borderRadius: "var(--radius-md)", background: "var(--surface-subtle)", font: "var(--type-meta)", color: "var(--text-secondary)" }}>
+                          <span style={{ flex: "1", minWidth: "0" }}>Labels group tasks by type or theme, like Bug or Client A. Filters, rules and reports use them.</span>
+                          <DS.IconButton icon="x" label="Dismiss tip" variant="subtle" size="sm" onClick={v.task?.onLabelTipClose} />
+                        </div>
+                      ) : null}
                       {(v.task?.labelRows || []).length ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: "1px", maxHeight: "232px", overflowY: "auto", margin: "-4px" }} className={"tkscroll"}>
                           {(v.task?.labelRows || []).map((l) => (
@@ -101,8 +107,28 @@ export default function TaskOpen({ v }) {
                           ))}
                         </div>
                       ) : (
-                        <div style={{ font: "var(--type-body-sm)", color: "var(--text-tertiary)", padding: "4px 2px" }}>This board has no labels yet. Add them in the board&apos;s settings.</div>
+                        <div style={{ font: "var(--type-body-sm)", color: "var(--text-tertiary)", padding: "4px 2px" }}>No labels yet</div>
                       )}
+                      {v.task?.labelCanCreate ? (
+                        <div style={{ marginTop: "8px", paddingTop: "8px", borderTop: "1px solid var(--border-subtle)" }}>
+                          <form onSubmit={v.task?.onLabelCreate} style={{ display: "flex", alignItems: "center", gap: "8px", margin: "0" }}>
+                            <DS.Icon name="plus" size={15} color="var(--text-tertiary)" />
+                            <input value={v.task?.labelNew} onChange={v.task?.onLabelNew} placeholder="New label" aria-label="New label name" aria-invalid={v.task?.labelProblem ? true : undefined} style={{ flex: "1", minWidth: "0", height: "30px", border: "none", outline: "none", background: "transparent", font: "var(--type-body-sm)", color: "var(--text-primary)" }} />
+                            {v.task?.labelNew ? (
+                              <DS.Button variant="primary" size="sm" disabled={!v.task?.labelCanAdd} onClick={v.task?.onLabelCreate}>
+                                Add
+                              </DS.Button>
+                            ) : null}
+                          </form>
+                          {v.task?.labelProblem ? (
+                            <div role="alert" style={{ padding: "0 2px 4px 23px", font: "var(--type-meta)", color: "var(--text-danger)" }}>{v.task?.labelProblem}</div>
+                          ) : null}
+                          <button type="button" onClick={v.task?.onManageLabels} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", marginTop: "4px", padding: "8px 2px", border: "none", borderRadius: "var(--radius-md)", background: "none", textAlign: "left", cursor: "pointer", font: "var(--type-body-sm)", color: "var(--text-secondary)" }} className={"tkhl"}>
+                            <DS.Icon name="sliders-horizontal" size={15} color="var(--text-tertiary)" />
+                            Manage labels
+                          </button>
+                        </div>
+                      ) : null}
                     </DS.Popover>
                   </DS.PropertyRow>
                   <DS.PropertyRow icon="calendar" label="Start date">
@@ -180,6 +206,9 @@ export default function TaskOpen({ v }) {
                           {v.task?.subCount}
                         </span>
                       </div>
+                      {v.task?.hasSubs ? (
+                        <DS.ProgressBar value={v.task?.subDone} max={v.task?.subTotal} size="sm" style={{ marginBottom: "12px" }} />
+                      ) : null}
                       <div style={{ display: "flex", flexDirection: "column", borderRadius: "var(--radius-lg)", border: "1px solid var(--border-subtle)", overflow: "hidden" }}>
                         {(v.task?.subtasks || []).map((st, i0) => (
                           <Fragment key={st != null && typeof st === 'object' && (st.id ?? st.key) != null ? String(st.id ?? st.key) + ':' + i0 : i0}>

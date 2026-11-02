@@ -64,7 +64,7 @@ enum TKIconLibrary {
             return [:]
         }
         var out: [String: SVGIcon] = [:]
-        for (name, svg) in markup {
+        for (name, svg) in markup.merging(nativeOnly, uniquingKeysWith: { web, _ in web }) {
             do { out[name] = try SVGIcon(markup: svg) } catch {
                 #if DEBUG
                 print("TKIcon: couldn't parse \"\(name)\": \(error)")
@@ -73,6 +73,12 @@ enum TKIconLibrary {
         }
         return out
     }()
+
+    /// Icons only the apps use, drawn in the same 24-unit, 1.5-stroke style as the web set.
+    private static let nativeOnly: [String: String] = [
+        // A keyboard with a chevron under it: put the keyboard away.
+        "keyboard-hide": #"<rect width="18" height="12" x="3" y="3" rx="2.5"></rect><path d="M7 7h.01"></path><path d="M10.33 7h.01"></path><path d="M13.67 7h.01"></path><path d="M17 7h.01"></path><path d="M8.5 11h7"></path><path d="m9 18.5 3 2.5 3-2.5"></path>"#,
+    ]
 
     static func icon(_ name: String) -> SVGIcon? {
         let icon = icons[name]

@@ -233,6 +233,29 @@ export const PRIORITIES = [
 ];
 export const LABEL_TONES = ["blue", "teal", "lavender", "amber", "orange", "danger", "gray"];
 
+/** The first label colour the board isn't using yet (LABEL_TONES order); round again once all are used. */
+export function nextLabelTone(labels: { tone?: string }[]): string {
+  const used = new Set(labels.map((l) => l.tone));
+  return LABEL_TONES.find((t) => !used.has(t)) ?? LABEL_TONES[labels.length % LABEL_TONES.length];
+}
+
+/** Names a label can't take, because they read as a task field (compared trimmed, case-insensitive). */
+export const RESERVED_LABEL_NAMES = ["priority", "due", "due date", "start", "start date", "assignee", "assignees", "list", "status", "done"];
+
+/**
+ * What's wrong with a label name on a board, or "" when it's fine (an empty name is "" too; callers
+ * treat empty as "nothing to save"). `selfId` is the label being renamed, so it doesn't clash with itself.
+ * Same rule on the web, the native apps and the server (convex/lib/service.ts).
+ */
+export function labelNameProblem(name: string, labels: { id: string; name: string }[], selfId?: string): string {
+  const n = String(name || "").trim();
+  if (!n) return "";
+  const key = n.toLowerCase();
+  if (RESERVED_LABEL_NAMES.includes(key)) return `“${n}” is already a task field`;
+  if (labels.some((l) => l.id !== selfId && String(l.name || "").trim().toLowerCase() === key)) return "This board has that label";
+  return "";
+}
+
 /* ───────────────────────── file kinds ───────────────────────── */
 export function fileKind(name: string, mime?: string): string {
   const ext = (name.split(".").pop() || "").toLowerCase();
@@ -292,7 +315,7 @@ export type BoardTemplate = {
 };
 export const BOARD_TEMPLATES: BoardTemplate[] = [
   { id: "blank", name: "Blank board", description: "Start with three empty lists.", icon: "columns-3",
-    lists: ["To do", "In progress", "Done"], labels: [["Priority", "orange"], ["Follow-up", "gray"]], tasks: [] },
+    lists: ["To do", "In progress", "Done"], labels: [["Follow-up", "gray"]], tasks: [] },
   { id: "sprint", name: "Development sprint", description: "Backlog through release, with a review step.", icon: "columns-3",
     lists: ["Backlog", "To do", "In progress", "In review", "Done"],
     labels: [["Frontend", "blue"], ["Backend", "teal"], ["Bug", "danger"], ["Chore", "gray"]],

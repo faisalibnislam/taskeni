@@ -186,6 +186,21 @@ describe("board colours", () => {
     expect(made?.icon).not.toBe("rocket");
   });
 
+  test("new and renamed labels can't be named like a task field or another label; old names still save", async () => {
+    const { t, owner } = await setup();
+    const get = () => t.run((ctx) => ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_a")).unique());
+    // A board from before the rule, with a "Priority" label.
+    const b = await get();
+    await t.run((ctx) => ctx.db.patch(b!._id, { labels: [{ id: "lb_p", name: "Priority", tone: "orange" }] }));
+    const keep = { id: "lb_p", name: "Priority", tone: "orange" };
+    await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { labels: [keep, { id: "lb_bug", name: "Bug", tone: "blue" }] } }]);
+    expect((await get())?.labels.map((l) => l.name)).toEqual(["Priority", "Bug"]);
+    await expect(apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { labels: [keep, { id: "lb_bug", name: "Bug", tone: "blue" }, { id: "lb_d", name: " due date ", tone: "teal" }] } }])).rejects.toThrow(/is already a task field/);
+    await expect(apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { labels: [keep, { id: "lb_bug", name: "Status", tone: "blue" }] } }])).rejects.toThrow(/is already a task field/);
+    await expect(apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { labels: [keep, { id: "lb_bug", name: "Bug", tone: "blue" }, { id: "lb_b2", name: "bug", tone: "teal" }] } }])).rejects.toThrow(/This board has that label/);
+    expect((await get())?.labels.map((l) => l.name)).toEqual(["Priority", "Bug"]);
+  });
+
   test("the client's colour and icon are kept, unknown colours are refused, and clearing works", async () => {
     const { t, owner } = await setup();
     await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { color: "sky", icon: "rocket" } }]);

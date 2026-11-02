@@ -68,6 +68,8 @@ public struct TaskSummary: Codable, Sendable, Equatable, Identifiable, Hashable 
     public var description: String?
     /// Labels with their colors (newer servers).
     public var labelTags: [LabelTag]?
+    /// For a subtask, its parent task (newer servers). Subtasks show the parent's name, not a key.
+    public var parent: TaskDetail.Ref?
 
     public init(id: String, key: String, title: String, board: String = "", boardId: String, list: String = "", listId: String = "",
                 assignees: [String] = [], priority: String = "none", labels: [String] = [], dueDate: String? = nil,
