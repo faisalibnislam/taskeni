@@ -21,10 +21,26 @@ final class AppModel {
     private(set) var boardsError: String?
     private(set) var isLoadingBoards = false
 
-    private(set) var dueToday: [TaskSummary] = []
+    /// My open tasks by due date, from GET /home: overdue, today, the next 7 days. Tasks ticked
+    /// off in the menu bar stay (struck through) until the next load.
+    private(set) var overdue: [TaskSummary] = []
+    private(set) var today: [TaskSummary] = []
+    private(set) var upcoming: [TaskSummary] = []
+    private(set) var doneToday = 0
+    /// The server's "today" (yyyy-MM-dd) for the lists above.
+    private(set) var todayISO = QuickAdd.today()
     private(set) var dueError: String?
     private(set) var isLoadingDue = false
     private(set) var dueLoadedAt: Date?
+
+    /// Overdue and due today (Dock menu, daily summary).
+    var dueToday: [TaskSummary] { overdue + today }
+
+    /// Recent notifications (not archived), newest first.
+    private(set) var inbox: [NotificationItem] = []
+    private(set) var inboxError: String?
+    private(set) var isLoadingInbox = false
+    private(set) var inboxLoadedAt: Date?
 
     /// The web app's running time-tracking timer, if any (shown in the menu bar).
     var timer: TimerInfo?
@@ -62,7 +78,7 @@ final class AppModel {
         server = next
         serverRevision += 1
         boards = []
-        dueToday = []
+        clearLists()
         refreshTokenState()
     }
 
@@ -96,7 +112,7 @@ final class AppModel {
         if revoke { await session.revokeAndUnlink() } else { session.unlinkLocally() }
         refreshTokenState()
         boards = []
-        dueToday = []
+        clearLists()
         timer = nil
         badgeCount = 0
         NotificationCenter.default.post(name: .taskeniLinkChanged, object: nil)
@@ -113,8 +129,19 @@ final class AppModel {
 
     func refreshAll() async {
         async let b: Void = refreshBoards()
-        async let d: Void = refreshDueToday()
-        _ = await (b, d)
+        async let t: Void = refreshTasks()
+        async let i: Void = refreshInbox()
+        _ = await (b, t, i)
+    }
+
+    private func clearLists() {
+        overdue = []
+        today = []
+        upcoming = []
+        doneToday = 0
+        dueLoadedAt = nil
+        inbox = []
+        inboxLoadedAt = nil
     }
 
     func refreshBoards() async {
@@ -136,34 +163,97 @@ final class AppModel {
         }
     }
 
-    func refreshDueToday() async {
-        guard let api = api() else { dueError = APIError.missingToken.localizedDescription; dueToday = []; return }
+    /// Overdue, today and the next 7 days.
+    func refreshTasks() async {
+        guard let api = api() else { dueError = APIError.missingToken.localizedDescription; clearLists(); return }
         isLoadingDue = true
         defer { isLoadingDue = false }
         do {
-            applyDueToday(try await api.myTasks(due: .today))
+            let h = try await api.home()
+            todayISO = h.today
+            overdue = h.overdue
+            today = h.dueToday
+            upcoming = h.upcoming
+            doneToday = h.counts.doneToday
+            workspaceName = h.workspace.name
+            dueError = nil
+            dueLoadedAt = Date()
         } catch {
             dueError = error.localizedDescription
         }
     }
 
+    /// GET /tasks?due=today (the daily summary): overdue and due today, without the next 7 days.
     func applyDueToday(_ r: TasksResponse) {
-        dueToday = r.tasks
+        let day = r.today ?? QuickAdd.today()
+        todayISO = day
+        overdue = r.tasks.filter { ($0.dueDate ?? day) < day }
+        today = r.tasks.filter { ($0.dueDate ?? day) >= day }
         dueError = nil
         dueLoadedAt = Date()
     }
 
+    func refreshInbox() async {
+        guard let api = api() else { inbox = []; return }
+        isLoadingInbox = true
+        defer { isLoadingInbox = false }
+        do {
+            let r = try await api.notifications(limit: 40)
+            inbox = r.items.filter { !$0.isArchived }
+            inboxError = nil
+            inboxLoadedAt = Date()
+        } catch {
+            inboxError = error.localizedDescription
+        }
+    }
+
+    // MARK: editing
+
+    /// Calls `change` on the task wherever it is listed.
+    private func update(_ id: String, _ change: (inout TaskSummary) -> Void) {
+        if let i = overdue.firstIndex(where: { $0.id == id }) { change(&overdue[i]) }
+        if let i = today.firstIndex(where: { $0.id == id }) { change(&today[i]) }
+        if let i = upcoming.firstIndex(where: { $0.id == id }) { change(&upcoming[i]) }
+    }
+
     func setDone(_ task: TaskSummary, _ done: Bool) async {
-        guard let i = dueToday.firstIndex(where: { $0.id == task.id }) else { return }
-        dueToday[i].done = done // optimistic
+        update(task.id) { $0.done = done } // optimistic
+        doneToday = max(0, doneToday + (done ? 1 : -1))
         do {
             let updated = try await requireAPI().setDone(task.key, done)
-            if let j = dueToday.firstIndex(where: { $0.id == task.id }) { dueToday[j] = updated }
+            update(task.id) { $0 = updated }
             dueError = nil
         } catch {
-            if let j = dueToday.firstIndex(where: { $0.id == task.id }) { dueToday[j].done = !done }
+            update(task.id) { $0.done = !done }
+            doneToday = max(0, doneToday + (done ? -1 : 1))
             dueError = error.localizedDescription
         }
+    }
+
+    /// Moves the due date (nil removes it), then reloads the lists so the task lands in its place.
+    func reschedule(_ task: TaskSummary, to day: String?) async {
+        var edit = TaskEdit()
+        edit.dueDate = day.map { .set($0) } ?? .clear
+        do {
+            _ = try await requireAPI().editTask(task.key, edit)
+            dueError = nil
+        } catch {
+            dueError = error.localizedDescription
+            return
+        }
+        await refreshTasks()
+    }
+
+    /// Marks a notification read (optimistically) and returns where it leads.
+    func openNotification(_ n: NotificationItem) -> URL {
+        if !n.read, let i = inbox.firstIndex(where: { $0.id == n.id }) {
+            inbox[i].read = true
+            Task {
+                do { try await requireAPI().markRead(ids: [n.id]) } catch { inbox.firstIndex(where: { $0.id == n.id }).map { inbox[$0].read = false } }
+            }
+        }
+        if let t = n.task { return server.taskURL(boardId: t.boardId, taskId: t.id) }
+        return server.appURL(path: "/inbox")
     }
 
     // MARK: creating

@@ -9,7 +9,7 @@ import TaskeniKit
 /// inside the web view (undo/cut/copy/paste/select-all).
 @MainActor
 enum MainMenu {
-    private static weak var quickAddItem: NSMenuItem?
+    private(set) static weak var quickAddItem: NSMenuItem?
     private static weak var goMenu: NSMenu?
     /// Go-menu items from here on are the boards.
     private static let boardsTag = 4242
