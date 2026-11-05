@@ -192,6 +192,16 @@ export default function TaskOpen({ v }) {
                   <DS.Button variant="secondary" iconLeft="link" onClick={v.task?.onCopyLink}>
                     Copy link
                   </DS.Button>
+                  {v.task?.hasVotes ? (
+                    <DS.Button variant={v.task?.voteMine ? "primary" : "secondary"} iconLeft="thumbs-up" onClick={v.task?.onVote} aria-pressed={v.task?.voteMine} aria-label={v.task?.voteLabel} title={"Voted: " + v.task?.voteWho}>
+                      {v.task?.voteButton}
+                    </DS.Button>
+                  ) : null}
+                  {v.task?.hasVotes && v.task?.voteCount ? (
+                    <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", alignSelf: "center", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "240px" }} title={v.task?.voteWho}>
+                      {v.task?.voteWho}
+                    </span>
+                  ) : null}
                   <div style={{ flex: "1" }} />
                   <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", alignSelf: "center" }}>
                     {v.task?.savedLabel}

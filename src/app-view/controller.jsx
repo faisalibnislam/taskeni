@@ -31,6 +31,7 @@ import { isSnoozed } from '@/shared/snooze';
 import { aggregate, fmtMinutes, fmtNumber, fmtSource, numberSources, rollup } from '@/shared/numbers';
 import { computeFormulas, formulaProblem } from '@/shared/formula';
 import { planOf } from '@/shared/plans';
+import { sortByVotes, voteCount, voterLine } from '@/shared/votes';
 
 /** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
 function errorText(err) {
@@ -439,6 +440,48 @@ export default class TaskeniApp extends React.Component {
      in Boards are shared (S.categories, boards.categoryId / sidebarOrder). Guests can star but
      can't organise. Orders are numbers with gaps (features/sidebar placeAt). */
   isStarred(b) { return !!(b && this.S.stars && this.S.stars[b.id]); }
+
+  /* ───────── votes (boards with Votes on) ───────── */
+  /* S.votes: { [taskId]: { ids: people who voted, pub: visitors on the request page } }. Only my
+     own vote is mine to change; it syncs as "votes" (one row per voter per task). */
+  votesOn(t) { const b = t && this.S.boards[t.boardId]; return !!(b && b.votes); }
+  voteVM(t) {
+    const e = (this.S.votes || {})[t.id] || null;
+    const me = this.S.session.userId;
+    const mine = !!(e && (e.ids || []).indexOf(me) >= 0);
+    const count = voteCount(e);
+    const names = e ? (e.ids || []).map((id) => (this.S.users[id] || {}).name).filter(Boolean).map((n) => n.split(' ')[0]) : [];
+    return {
+      count, mine, who: voterLine(names, e ? e.pub || 0 : 0),
+      label: (mine ? 'Remove your vote' : 'Vote for this') + (count ? ' (' + count + (count === 1 ? ' vote)' : ' votes)') : ''),
+      onToggle: () => this.toggleVote(t),
+    };
+  }
+  toggleVote(t) {
+    const S = this.S;
+    if (!this.votesOn(t)) return;
+    if (!S.votes) S.votes = {};
+    const me = S.session.userId;
+    const e = S.votes[t.id] || (S.votes[t.id] = { id: t.id, ids: [], pub: 0 });
+    e.ids = (e.ids || []).indexOf(me) >= 0 ? e.ids.filter((x) => x !== me) : (e.ids || []).concat([me]);
+    this.touch();
+  }
+  /** Board setting: Votes on or off. */
+  setBoardVotes(b, on) {
+    b.votes = !!on;
+    if (!on) b.publicVotes = false;
+    this.touch();
+    this.pushToast({ tone: 'success', title: on ? 'Votes are on' : 'Votes are off', description: on ? 'Everyone who can see this board can vote on its tasks. Sort any view by votes.' : undefined });
+  }
+
+  /** Board setting: visitors vote on the request page (Pro; the server checks the plan too). */
+  setPublicVotes(boardId, on) {
+    const b = this.S.boards[boardId];
+    if (!b) return;
+    b.publicVotes = !!on;
+    this.touch();
+    this.pushToast({ tone: 'success', title: on ? 'Visitors can vote on the request page' : 'Visitors can no longer vote' });
+  }
   canOrganise() { return this.T.roleOf(this.S, this.S.session.userId) !== 'guest'; }
   /** Stars (or re-orders) a board in Starred, before `beforeId` (null = at the end); on=false unstars. */
   setStar(b, on, beforeId = null) {
@@ -1209,6 +1252,7 @@ export default class TaskeniApp extends React.Component {
     return {
       id: t.id, key: t.key, title: t.title, done: t.done,
       chips, faded: isUntouched(t, list && list.staleDays, now),
+      vote: this.votesOn(t) ? this.voteVM(t) : null,
       parent: parentLabel(this.S, t) || null,
       labels: this.labelsOf(t),
       assignees: (t.assigneeIds || []).map((id) => this.member(id)).filter(Boolean),
@@ -1311,6 +1355,8 @@ export default class TaskeniApp extends React.Component {
           if (dt) inList.splice(Math.max(0, Math.min(drag.index == null ? inList.length : drag.index, inList.length)), 0, dt);
         }
       }
+      // Sorted by votes (boards with Votes on): most votes first, list order between equals.
+      if (b.votes && ui.boardSort === 'votes' && !(drag && drag.active)) inList = sortByVotes(inList, S.votes || {});
       const cards = inList.map((t) => this.cardVM(t));
       const totalIn = all.filter((t) => t.listId === lid).length;
       const sum = this.listTotal(b, shown.filter((t) => t.listId === lid));
@@ -1383,13 +1429,16 @@ export default class TaskeniApp extends React.Component {
       ],
       viewBoard: ['list', 'table', 'timeline', 'calendar', 'guide'].indexOf(r.view) < 0, viewList: r.view === 'list', viewTable: r.view === 'table', viewTimeline: r.view === 'timeline', viewCalendar: r.view === 'calendar', viewGuide: r.view === 'guide',
       cal: r.view === 'calendar' ? this.calVM() : null,
-      showSort: r.view === 'list' || r.view === 'table',
+      // Board columns sort only by votes (when the board has them); List and Table sort by anything.
+      showSort: r.view === 'list' || r.view === 'table' || (!!b.votes && ['timeline', 'calendar', 'guide'].indexOf(r.view) < 0),
       viewValue: ['list', 'table', 'timeline', 'calendar', 'guide'].indexOf(r.view) >= 0 ? r.view : 'board',
       // Guide (features/board/BoardGuide): the board's own Markdown page with its list and label legend.
       viewOptions: [{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'table', label: 'Table' }, { value: 'calendar', label: 'Calendar' }, { value: 'timeline', label: 'Timeline' }, { value: 'guide', label: 'Guide' }],
       table: r.view === 'table' ? this.tableVM(b, shown) : { columns: [], rows: [] },
       tl: r.view === 'timeline' ? this.timelineVM(b, shown) : { days: [], rows: [], months: [] },
-      sort: this.sortControl(ui.boardSort || 'manual', [['manual', 'List order'], ['due', 'Due date'], ['priority', 'Priority'], ['title', 'Title'], ['updated', 'Recently updated']], (k) => this.setUI({ boardSort: k })),
+      sort: this.sortControl(ui.boardSort || 'manual', ['list', 'table'].indexOf(r.view) < 0
+        ? [['manual', 'List order'], ['votes', 'Most votes']]
+        : [['manual', 'List order'], ['due', 'Due date'], ['priority', 'Priority'], ['title', 'Title'], ['updated', 'Recently updated']].concat(b.votes ? [['votes', 'Most votes']] : []), (k) => this.setUI({ boardSort: k })),
       lists,
       listEmpty: shown.length === 0,
       groups: lists.map((l) => ({
@@ -1462,6 +1511,7 @@ export default class TaskeniApp extends React.Component {
         { label: 'Labels', icon: 'tag', onSelect: () => this.openLabelEditor(b) },
         { label: 'Custom fields', icon: 'sliders-horizontal', onSelect: () => this.openCustomFields(b) },
         { label: 'List totals', icon: 'sigma', onSelect: () => this.openListTotals(b) },
+        ...(this.canOrganise() ? [{ label: b.votes ? 'Turn off votes' : 'Turn on votes', icon: 'thumbs-up', onSelect: () => this.setBoardVotes(b, !b.votes) }] : []),
         { label: 'Task templates' + ((b.templates || []).length ? ' (' + b.templates.length + ')' : ''), icon: 'layout-grid', onSelect: () => this.openTemplates(b) },
         { label: b.completionListId && S.lists[b.completionListId] ? 'Completion list: ' + S.lists[b.completionListId].name : 'Set a completion list', icon: 'circle-check', onSelect: () => this.openCompletionPicker(b) },
         ...(T.roleOf(S, S.session.userId) !== 'guest' ? [{ label: 'Share with clients', icon: 'share-2', onSelect: () => this._fx && this._fx.open('share', { boardId: b.id }) }] : []),
@@ -4126,7 +4176,12 @@ export default class TaskeniApp extends React.Component {
     const roll = subs.length ? rollup(subs, b.fields || []) : null;
     const subWord = (n) => n === 1 ? '1 subtask' : n + ' subtasks';
     const timeRoll = roll && (roll.estimate || roll.logged) ? '+ ' + [roll.logged ? fmtMinutes(roll.logged) + ' tracked' : '', roll.estimate ? fmtMinutes(roll.estimate) + ' estimated' : ''].filter(Boolean).join(', ') + ' in subtasks' : '';
+    const vote = b.votes ? this.voteVM(t) : null;
     return {
+      // Votes (boards with Votes on): my vote button and who voted.
+      hasVotes: !!vote, voteMine: !!(vote && vote.mine), voteCount: vote ? vote.count : 0, voteWho: vote ? vote.who : '',
+      voteButton: vote ? (vote.mine ? 'Voted' : 'Vote') + (vote.count ? ' · ' + vote.count : '') : '', voteLabel: vote ? vote.label : '',
+      onVote: () => this.toggleVote(t),
       timeRollup: timeRoll, timeRollupTip: timeRoll ? 'From ' + subWord(subs.length) + '. With them: ' + fmtMinutes(tracked + roll.logged) + ' tracked' + (t.estimate || roll.estimate ? ' of ' + fmtMinutes((t.estimate || 0) + roll.estimate) + ' estimated.' : '.') : '',
       reminderTrigger: this.trig(t.dueDate ? (remOpts.find((o) => o[0] === rem) || remOpts[0])[1] : 'Set a due date first'),
       reminderMenu: t.dueDate ? remOpts.map((o) => ({ label: o[1], icon: o[0] === rem ? 'check' : undefined, onSelect: () => { this.patchTask(t.id, { reminder: o[0], remindedFor: null }, o[0] === 'none' ? 'removed the reminder' : 'set a reminder ' + o[1].toLowerCase()); if (o[0] !== 'none' && typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } })) : [{ label: 'Add a due date to set a reminder', disabled: true }],
@@ -4341,7 +4396,7 @@ export default class TaskeniApp extends React.Component {
       { key: 'priorityLabel', label: 'Priority', width: 100, sortable: true },
       { key: 'dueLabel', label: 'Due', width: 110, sortable: true, render: (r) => h('span', { style: { color: r.overdue ? 'var(--text-danger)' : 'inherit' } }, r.dueLabel) },
       { key: 'tracked', label: 'Tracked', width: 100, align: 'right' },
-    ].concat(fields.map((fd) => ({ key: 'cf_' + fd.id, label: fd.name, width: 130, align: fd.type === 'number' || fd.type === 'formula' ? 'right' : undefined })));
+    ].concat(b.votes ? [{ key: 'votes', label: 'Votes', width: 84, align: 'right', sortable: true, render: (r) => h('button', { type: 'button', 'aria-pressed': r.voted, 'aria-label': r.voted ? 'Remove your vote' : 'Vote for this', title: r.voted ? 'Remove your vote' : 'Vote for this', onClick: (e) => { e.stopPropagation(); this.toggleVote(S.tasks[r.id]); }, style: { display: 'inline-flex', alignItems: 'center', gap: 4, border: 'none', background: 'none', padding: '2px 4px', borderRadius: 'var(--radius-md)', cursor: 'pointer', font: 'var(--type-label-sm)', color: r.voted ? 'var(--text-primary)' : 'var(--text-tertiary)' } }, h(DS.Icon, { name: 'thumbs-up', size: 13 }), String(r.votes)) }] : []).concat(fields.map((fd) => ({ key: 'cf_' + fd.id, label: fd.name, width: 130, align: fd.type === 'number' || fd.type === 'formula' ? 'right' : undefined })));
     return {
       columns: cols,
       sort: { key: key === 'due' ? 'dueLabel' : key === 'priority' ? 'priorityLabel' : key, dir: 'asc' },
@@ -4357,6 +4412,7 @@ export default class TaskeniApp extends React.Component {
           dueLabel: t.dueDate ? T.fmtShort(t.dueDate) : '—', overdue: !!(t.dueDate && t.dueDate < S.demoDate && !t.done),
           tracked: mins((t.timeLogs || []).reduce((s2, l) => s2 + (l.minutes || 0), 0)) + (t.estimate ? ' / ' + mins(t.estimate) : ''),
         };
+        if (b.votes) { const vv = this.voteVM(t); row.votes = vv.count; row.voted = vv.mine; }
         const formulas = computeFormulas(t.custom, fields);
         fields.forEach((fd) => {
           if (fd.type === 'formula') { row['cf_' + fd.id] = formulas[fd.id] == null ? '—' : fmtNumber(formulas[fd.id]); return; }
@@ -4421,6 +4477,7 @@ export default class TaskeniApp extends React.Component {
       title: (x, y) => x.title.localeCompare(y.title),
       updated: (x, y) => (y.updatedAt || 0) - (x.updatedAt || 0),
       created: (x, y) => (y.createdAt || 0) - (x.createdAt || 0),
+      votes: (x, y) => voteCount((this.S.votes || {})[y.id]) - voteCount((this.S.votes || {})[x.id]) || byDue(x, y),
     }[key];
     return fn ? arr.slice().sort(fn) : arr;
   }
@@ -4781,7 +4838,7 @@ export default class TaskeniApp extends React.Component {
     if (wsId && (!d.core || !d.tasks || !d.threads)) return; // the workspace is still loading
     if (!d.notes) return;
     if (this.S && this._flushT) this.flush(); // never drop an edit that hasn't been diffed yet
-    const fresh = buildState({ boot: d.boot, core: wsId ? d.core : null, tasks: wsId ? d.tasks : [], threads: wsId ? d.threads : null, notes: d.notes });
+    const fresh = buildState({ boot: d.boot, core: wsId ? d.core : null, tasks: wsId ? d.tasks : [], threads: wsId ? d.threads : null, notes: d.notes, votes: wsId ? d.votes : null });
     for (const batch of this._pendingOps) applyOps(fresh, batch.ops);
     for (const up of Object.values(this._uploads)) {
       const t = fresh.tasks[up.taskId];

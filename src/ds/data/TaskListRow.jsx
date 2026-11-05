@@ -9,7 +9,7 @@ import { DueDateBadge } from '../metadata/DueDateBadge.jsx';
 /** A single row in the list view. Denser than a board card; one line, right-aligned metadata. Task keys aren't shown. */
 export function TaskListRow({
   title, done = false, priority, labels = [], due, dueStatus = 'later',
-  assignee, subtasks, parent, selected = false, indent = 0, onToggle, onClick, style = {},
+  assignee, subtasks, parent, selected = false, indent = 0, vote = null, onToggle, onClick, style = {},
 }) {
   const [hover, setHover] = React.useState(false);
   return (
@@ -48,6 +48,21 @@ export function TaskListRow({
         </span>
       ) : null}
       {labels.slice(0, 2).map((l) => <Tag key={l.label} tone={l.tone} size="sm">{l.label}</Tag>)}
+      {/* Boards with Votes on: { count, mine, label, onToggle }. */}
+      {vote ? (
+        <button
+          type="button" aria-pressed={vote.mine} aria-label={vote.label} title={vote.label}
+          onClick={(e) => { e.stopPropagation(); if (vote.onToggle) vote.onToggle(); }}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 8px',
+            border: '1px solid ' + (vote.mine ? 'var(--border-strong)' : 'transparent'), borderRadius: 'var(--radius-md)',
+            background: vote.mine ? 'var(--surface-muted)' : 'transparent', cursor: 'pointer',
+            color: vote.mine ? 'var(--text-primary)' : 'var(--text-tertiary)', font: 'var(--type-label-sm)',
+          }}
+        >
+          <Icon name="thumbs-up" size={13} />{vote.count || ''}
+        </button>
+      ) : null}
       {due ? <DueDateBadge date={due} status={dueStatus} size="sm" /> : null}
       {assignee ? <Avatar name={assignee.name} src={assignee.src} color={assignee.color} size="sm" /> : <span style={{ width: 24 }} />}
     </div>

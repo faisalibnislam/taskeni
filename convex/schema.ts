@@ -289,6 +289,10 @@ export default defineSchema({
     // Board guide: one Markdown page on how the board works (src/shared/guide.ts), up to 20k chars.
     // Members and admins edit it; guests read it. Shown once per version (users.prefs.guideSeen).
     guide: v.optional(v.string()),
+    // Votes (src/shared/votes.ts): people who can see the board vote on its tasks (the votes table).
+    // publicVotes: visitors also vote on the board's request page (Pro, with share links); default off.
+    votes: v.optional(v.boolean()),
+    publicVotes: v.optional(v.boolean()),
     createdAt: v.optional(v.number()),
     inboundToken: v.optional(v.string()), // email-to-task address local part
   })
@@ -320,6 +324,23 @@ export default defineSchema({
   })
     .index("by_user_and_ws", ["userId", "wsId"])
     .index("by_user_and_board", ["userId", "boardId"])
+    .index("by_board", ["boardId"])
+    .index("by_ws", ["wsId"]),
+
+  /* Votes on tasks, one row per voter per task: people in the workspace (voterId = their user id)
+     and visitors on the request page (voterId = sha-256 of their email). A visitor's email is kept
+     only until the one "it's done" email goes out (notifiedAt), then dropped. */
+  votes: defineTable({
+    wsId: v.string(),
+    boardId: v.string(),
+    taskId: v.string(),
+    voterKind: v.union(v.literal("member"), v.literal("public")),
+    voterId: v.string(),
+    email: v.optional(v.string()),
+    notifiedAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_task_and_voter", ["taskId", "voterId"])
     .index("by_board", ["boardId"])
     .index("by_ws", ["wsId"]),
 

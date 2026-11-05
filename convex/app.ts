@@ -4,6 +4,7 @@ import type { Doc } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { getViewer, requireViewer, roleIn } from "./lib/viewer";
 import { canSeeBoardWith, type Role } from "../src/shared/core";
+import { boardVotes } from "./lib/votes";
 
 /*
  * Read side of the app. The client mirrors these results into one in-memory store with the
@@ -320,6 +321,25 @@ async function activityRows(ctx: QueryCtx, wsId: string, ids: Set<string>, since
       .take(MAX_ACTIVITY)
   ).filter((a) => ids.has(a.boardId));
 }
+
+/*
+ * Votes on boards with Votes on, one entry per task: who in the workspace voted (user ids) and how
+ * many visitors did (never who). Its own subscription, so a vote doesn't re-send every task; one
+ * index range per board, never a read per task.
+ */
+export const workspaceVotes = query({
+  args: { wsId: v.string() },
+  handler: async (ctx, { wsId }) => {
+    const scope = await visibleBoards(ctx, wsId);
+    if (!scope) return null;
+    const out = [];
+    for (const b of scope.boards) {
+      if (!b.votes || b.archived) continue;
+      out.push(...Object.values(await boardVotes(ctx, b.cid)));
+    }
+    return out;
+  },
+});
 
 export const workspaceComments = query({
   args: { wsId: v.string() },

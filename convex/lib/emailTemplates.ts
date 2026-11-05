@@ -340,13 +340,16 @@ export function formReceiptEmail(o: { boardName: string; title: string; key: str
   });
 }
 
-export function formDoneEmail(o: { title: string; key: string; formTitle: string }) {
+/** `voted`: sent to a visitor who voted for the request on the request page, not the person who sent it. */
+export function formDoneEmail(o: { title: string; key: string; formTitle: string; voted?: boolean }) {
   return render({
     subject: `Done: ${o.title}`,
     preheader: `${o.key} is complete.`,
-    heading: "Your request is done",
-    blocks: [p("Good news: this request was marked complete."), { card: { title: o.title, meta: o.key } }],
-    reason: formReason(o.formTitle),
+    heading: o.voted ? "A request you voted for is done" : "Your request is done",
+    blocks: [p(o.voted ? "Good news: a request you voted for was marked complete." : "Good news: this request was marked complete."), { card: { title: o.title, meta: o.key } }],
+    reason: o.voted
+      ? `You're getting this because this address voted on the “${esc(o.formTitle)}” request page. This is the only email about it. ${NO_REPLY}`
+      : formReason(o.formTitle),
     sender: "no-reply",
   });
 }

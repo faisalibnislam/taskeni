@@ -23,6 +23,7 @@ import type { Role } from "../../src/shared/core";
 import { cancelBillingForDeletedWorkspace, scheduleSeatSync } from "./billing";
 import { purgeAssistant } from "./assistantThreads";
 import { audit, dropAuditLog } from "./audit";
+import { dropVotes } from "./votes";
 
 /*
  * Task service: the one write path for the web app (sync.apply), the MCP server, the REST API,
@@ -68,7 +69,7 @@ const nullable = <T>(x: T | undefined) => (x === undefined ? null : x);
 /* Field whitelists. Anything else the client sends is ignored. */
 const WS_FIELDS = ["name", "icon", "avatar", "timezone", "defaultVisibility"] as const;
 // `starred` is gone: stars are per person now (boardStars, the "stars" collection below).
-const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "archived", "icon", "color", "labels", "completionListId", "listOrder", "savedFilters", "templates", "fields", "categoryId", "sidebarOrder", "listTotals", "guide"] as const;
+const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "archived", "icon", "color", "labels", "completionListId", "listOrder", "savedFilters", "templates", "fields", "categoryId", "sidebarOrder", "listTotals", "guide", "votes", "publicVotes"] as const;
 const CATEGORY_FIELDS = ["name", "order"] as const;
 const MAX_CATEGORIES = 100;
 const MAX_STARS = 500;
@@ -168,6 +169,8 @@ function normalizeBoard(f: Fields): Fields {
   if ("categoryId" in out) out.categoryId = typeof out.categoryId === "string" && out.categoryId ? str(out.categoryId, 200) : null;
   if ("sidebarOrder" in out) out.sidebarOrder = finite(out.sidebarOrder);
   if ("guide" in out) out.guide = cleanGuide(out.guide);
+  if ("votes" in out) out.votes = !!out.votes;
+  if ("publicVotes" in out) out.publicVotes = !!out.publicVotes;
   if ("listTotals" in out) {
     const t = cleanListTotals(out.listTotals);
     if (t && "error" in t) throw new ConvexError(t.error);
@@ -413,6 +416,8 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
       fields: f.fields ?? [],
       listTotals: (f.listTotals as Doc<"boards">["listTotals"]) ?? null,
       ...(f.guide ? { guide: f.guide as string } : {}),
+      ...(f.votes ? { votes: true } : {}),
+      ...(f.votes && f.publicVotes && planFor(await workspaceByCid(ctx, wsId)).features.shareLinks ? { publicVotes: true } : {}),
       createdAt: Date.now(),
     });
     await audit(ctx, { wsId, actorId: me.userId, action: "board.created", source, targetId: o.id, targetName: (f.name as string) || "Untitled board", meta: { visibility: (f.visibility as string) || "workspace" } });
@@ -426,6 +431,13 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
   if ("categoryId" in f || "sidebarOrder" in f) {
     if (role === "guest") throw new ConvexError("Guests can't organise the workspace's boards.");
     if (f.categoryId) await categoryIn(ctx, board.wsId, f.categoryId as string);
+  }
+  // Votes are a board setting: members and admins turn them on; visitor voting needs share links (Pro).
+  const flips = (k: "votes" | "publicVotes") => k in f && !!f[k] !== !!board[k];
+  if (role === "guest" && (flips("votes") || flips("publicVotes"))) throw new ConvexError("Guests can't change the board's settings.");
+  if (flips("publicVotes") && f.publicVotes) {
+    const plan = planFor(await workspaceByCid(ctx, board.wsId));
+    if (!plan.features.shareLinks) throw new ConvexError(`Voting on the request page is part of the Pro plan. This workspace is on ${plan.name}; an owner or admin can upgrade in Settings → Plan & billing.`);
   }
   if (Array.isArray(f.labels)) assertLabelNames(board.labels, f.labels as Doc<"boards">["labels"]);
   if ("fields" in f) checkFields(f, board.fields, await workspaceByCid(ctx, board.wsId));
@@ -634,6 +646,10 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
   const snoozer = changed.includes("snoozedUntil") ? { snoozedBy: f.snoozedUntil ? me.userId : null } : {};
   await ctx.db.patch(task._id, { ...f, updatedAt: now, settledAt: settledAtOf(next), ...started, ...stay, ...snoozer } as Partial<Doc<"tasks">>);
   if (changed.includes("snoozedUntil")) await scheduleWake(ctx, o.id);
+  if (changed.includes("boardId")) {
+    // Votes are read per board, so they follow the task to its new board.
+    for (const r of await ctx.db.query("votes").withIndex("by_task_and_voter", (q) => q.eq("taskId", task.cid)).take(4000)) await ctx.db.patch(r._id, { boardId: next.boardId });
+  }
   if (changed.includes("title") || changed.includes("description")) await markDirty(ctx, task.wsId, "task", task.cid, ai);
   if ("reminder" in f || "dueDate" in f || "dueTime" in f) await scheduleReminder(ctx, o.id);
   if ("attachments" in f) await collectRemovedFiles(ctx, task, f.attachments as Doc<"tasks">["attachments"]);
@@ -920,6 +936,23 @@ export async function dropStars(ctx: MutationCtx, userId: Id<"users">, wsId?: st
   for (const r of rows) await ctx.db.delete(r._id);
 }
 
+/* ───────── votes (boards with Votes on) ───────── */
+
+/** My vote on a task (id = the task's cid): put votes, del takes it back. Anyone who can see the board, guests too. */
+async function applyVote(ctx: MutationCtx, me: Viewer, o: Op) {
+  const row = await ctx.db.query("votes").withIndex("by_task_and_voter", (q) => q.eq("taskId", o.id).eq("voterId", me.userId)).unique();
+  if (o.op === "del") {
+    if (row) await ctx.db.delete(row._id);
+    return;
+  }
+  if (row) return;
+  const task = await byCid(ctx, "tasks", o.id);
+  if (!task || task.deletedAt) throw new ConvexError("That task no longer exists.");
+  const { board } = await requireBoard(ctx, task.boardId, me.userId);
+  if (!board.votes) throw new ConvexError("Votes are off on this board.");
+  await ctx.db.insert("votes", { wsId: task.wsId, boardId: task.boardId, taskId: task.cid, voterKind: "member", voterId: me.userId, createdAt: Date.now() });
+}
+
 /* ───────── cascades ───────── */
 
 async function deleteTaskRows(ctx: MutationCtx, taskCid: string) {
@@ -930,6 +963,7 @@ async function deleteTaskRows(ctx: MutationCtx, taskCid: string) {
   const notes = await ctx.db.query("notifications").withIndex("by_task", (q) => q.eq("taskId", taskCid)).take(4000);
   for (const n of notes) await ctx.db.delete(n._id);
   for (const r of await ctx.db.query("inboxReminders").withIndex("by_task", (q) => q.eq("taskId", taskCid)).take(500)) await ctx.db.delete(r._id);
+  await dropVotes(ctx, await ctx.db.query("votes").withIndex("by_task_and_voter", (q) => q.eq("taskId", taskCid)).take(4000));
 }
 
 async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
@@ -943,7 +977,7 @@ async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
   }
   const lists = await ctx.db.query("lists").withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(1000);
   for (const l of lists) await ctx.db.delete(l._id);
-  for (const table of ["automations", "forms", "shareLinks"] as const) {
+  for (const table of ["automations", "forms", "shareLinks", "votes"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(500);
     for (const r of rows) await ctx.db.delete(r._id);
   }
@@ -956,7 +990,7 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     await deleteBoardContents(ctx, b.cid);
     await ctx.db.delete(b._id);
   }
-  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue", "boardCategories", "boardStars"] as const) {
+  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue", "boardCategories", "boardStars", "votes"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000);
     for (const r of rows) await ctx.db.delete(r._id);
   }
@@ -1006,6 +1040,7 @@ export async function applyOps(ctx: MutationCtx, me: Viewer, ops: Op[], opts: { 
       case "invitations": await applyInvitation(ctx, me, o, source); break;
       case "categories": await applyCategory(ctx, me, o); break;
       case "stars": await applyStar(ctx, me, o); break;
+      case "votes": await applyVote(ctx, me, o); break;
     }
   }
   // A new or edited schedule produces its upcoming occurrences right away.

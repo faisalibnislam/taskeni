@@ -94,3 +94,22 @@ describe('sidebar: categories and stars', () => {
     expect(S.stars).toEqual({ b: { id: 'b', order: 3 } });
   });
 });
+
+describe('votes', () => {
+  test('only my own vote is sent: put to vote, delete to take it back', () => {
+    const prev = base(); prev.votes = { t: { id: 't', ids: ['u2'], pub: 3 } };
+    const next = clone(prev);
+    next.votes.t.ids.push('u1');
+    next.votes.t.pub = 4; // visitors' counts are read-only
+    expect(diffState(prev, next)).toEqual([{ c: 'votes', id: 't', op: 'put' }]);
+    expect(diffState(next, prev)).toEqual([{ c: 'votes', id: 't', op: 'del' }]);
+  });
+  test('replaying a vote adds me once; a delete removes only me', () => {
+    const S = base(); S.votes = { t: { id: 't', ids: ['u2'], pub: 1 } };
+    applyOps(S, [{ c: 'votes', id: 't', op: 'put' }, { c: 'votes', id: 't', op: 'put' }, { c: 'votes', id: 't2', op: 'put' }]);
+    expect(S.votes.t).toEqual({ id: 't', ids: ['u2', 'u1'], pub: 1 });
+    expect(S.votes.t2.ids).toEqual(['u1']);
+    applyOps(S, [{ c: 'votes', id: 't', op: 'del' }]);
+    expect(S.votes.t.ids).toEqual(['u2']);
+  });
+});

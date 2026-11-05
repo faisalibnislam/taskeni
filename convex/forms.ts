@@ -1,9 +1,12 @@
 import { ConvexError, v } from "convex/values";
 import { internalAction, internalQuery, mutation, query } from "./_generated/server";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireBoard, requireViewer } from "./lib/viewer";
+import { planFor } from "./lib/plan";
+import { boardVotes, visitorId } from "./lib/votes";
+import { isVoteEmail, sortByVotes, voteCount, voteEmail } from "../src/shared/votes";
 import { randomToken } from "./lib/random";
 import { limits } from "./lib/limits";
 import { actorFor, applyOps, type Op } from "./lib/service";
@@ -20,6 +23,9 @@ import { audit } from "./lib/audit";
  * requester gets a receipt (and an email when the task is done).
  * Abuse controls: a honeypot field, a minimum fill time, per-email and global rate limits, one
  * file of at most 10 MB.
+ * Voting (Pro): with the board's Votes and "Let visitors vote" on, the page also lists the open
+ * requests in the form's list (titles and counts only) and visitors vote with their email, rate
+ * limited like submissions; each voter gets one done email (lib/votes.ts notifyVoters).
  */
 
 const REQUESTER_FIELD = "Requester email";
@@ -112,7 +118,69 @@ export const publicForm = query({
       intro: live.f.intro,
       workspaceName: live.ws?.name ?? "",
       fields: fields.map((x) => ({ id: x.id, name: x.name, type: x.type, options: x.options ?? [] })),
+      voting: votingOpen(live),
     };
+  },
+});
+
+/* ───────── public voting (Pro: boards with Votes and "Let visitors vote" on) ───────── */
+
+type Live = NonNullable<Awaited<ReturnType<typeof liveForm>>>;
+const votingOpen = (live: Live) => !!live.board.votes && !!live.board.publicVotes && planFor(live.ws).features.shareLinks;
+const MAX_REQUESTS = 100;
+
+/** Open requests in the form's list, most votes first. Titles and counts only: no details, comments or people. */
+async function openRequests(ctx: QueryCtx, live: Live) {
+  const rows = await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", live.board.cid)).take(4000);
+  const open = rows.filter((t) => t.listId === live.f.listId && !t.done && !t.archived && !t.deletedAt && !t.parentId);
+  const votes = await boardVotes(ctx, live.board.cid);
+  return sortByVotes(open.map((t) => ({ id: t.cid, title: t.title, votes: voteCount(votes[t.cid]), order: t.order })).sort((a, b) => a.order - b.order), votes)
+    .slice(0, MAX_REQUESTS)
+    .map(({ id, title, votes: n }) => ({ id, title, votes: n }));
+}
+
+export const publicRequests = query({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const live = await liveForm(ctx as never, token);
+    if (!live || !votingOpen(live)) return null;
+    return await openRequests(ctx, live);
+  },
+});
+
+/** A visitor votes for an open request with their email, or takes their vote back. One vote per email per request. */
+export const vote = mutation({
+  args: { token: v.string(), taskId: v.string(), email: v.string(), website: v.optional(v.string()) },
+  handler: async (ctx, a) => {
+    const live = await liveForm(ctx, a.token);
+    if (!live || !votingOpen(live)) throw new ConvexError("Voting is closed on this page.");
+    const email = voteEmail(a.email);
+    if (!isVoteEmail(email)) throw new ConvexError("Enter a valid email address to vote.");
+    if (a.website) return { voted: true }; // bots: pretend it worked
+    const perEmail = await limits.limit(ctx, "formVote", { key: `${live.f.token}:${email}` });
+    const global = await limits.limit(ctx, "formVoteGlobal", { key: live.f.token });
+    if (!perEmail.ok || !global.ok) throw new ConvexError("Too many votes from here. Try again in a while.");
+    const t = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", a.taskId)).unique();
+    if (!t || t.boardId !== live.board.cid || t.listId !== live.f.listId || t.done || t.archived || t.deletedAt || t.parentId) {
+      throw new ConvexError("That request is closed.");
+    }
+    const voterId = await visitorId(email);
+    const row = await ctx.db.query("votes").withIndex("by_task_and_voter", (q) => q.eq("taskId", t.cid).eq("voterId", voterId)).unique();
+    if (row) {
+      await ctx.db.delete(row._id);
+      return { voted: false };
+    }
+    await ctx.db.insert("votes", { wsId: t.wsId, boardId: t.boardId, taskId: t.cid, voterKind: "public", voterId, email, createdAt: Date.now() });
+    return { voted: true };
+  },
+});
+
+export const sendVoteDone = internalAction({
+  args: { to: v.string(), title: v.string(), key: v.string(), formTitle: v.string() },
+  handler: async (ctx, a) => {
+    const res = await sendEmail({ to: a.to, ...formDoneEmail({ ...a, voted: true }), tags: { kind: "form_vote_done" } }, ctx);
+    if (!res.ok) console.warn("vote done email failed:", res.error);
+    return null;
   },
 });
 

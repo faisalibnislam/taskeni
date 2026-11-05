@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
+import { planOf } from '@/shared/plans';
 import { errorText, Note, SecretBox } from '../ui';
 
 export function FormDialog({ app, boardId, onClose }) {
@@ -43,6 +44,7 @@ export function FormDialog({ app, boardId, onClose }) {
               </div>
             </div>
           ) : <Note>Custom fields on this board can be added to the form. Add them from the board menu → Custom fields.</Note>}
+          <VisitorVotes app={app} board={board} />
           {url ? <SecretBox label="Public link" value={url} onCopied={() => app.pushToast({ title: 'Link copied' })} /> : null}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
             {url ? <DS.Button variant="subtle" onClick={async () => { try { await rotate({ boardId }); app.pushToast({ title: 'New link created', description: 'The old link stopped working.' }); } catch (err) { app.pushToast({ tone: 'error', title: "Couldn't change the link", description: errorText(err) }); } }}>New link</DS.Button> : null}
@@ -52,6 +54,29 @@ export function FormDialog({ app, boardId, onClose }) {
         </div>
       )}
     </DS.Dialog>
+  );
+}
+
+/**
+ * "Let visitors vote on the request page" (board.publicVotes, Pro with share links). Visitors see the
+ * open requests in the form's list, titles and vote counts only, and vote with their email; each
+ * gets one email when the request is done. Needs the board's Votes on.
+ */
+function VisitorVotes({ app, board }) {
+  const ws = app.S.workspaces[board.wsId] || {};
+  const allowed = planOf(ws.plan).features.shareLinks;
+  const on = !!board.publicVotes;
+  const description = !allowed
+    ? 'Part of the Pro plan. Visitors see open requests and vote with their email.'
+    : !board.votes
+      ? 'Turn on votes for this board first (board menu → Turn on votes).'
+      : 'Visitors see the open requests in this list, titles and vote counts only, and vote with their email. Each voter gets one email when the request is done.';
+  return (
+    <DS.Switch
+      checked={on && allowed && !!board.votes} disabled={!allowed || !board.votes}
+      label="Let visitors vote on the request page" description={description}
+      onChange={() => app.setPublicVotes(board.id, !on)}
+    />
   );
 }
 

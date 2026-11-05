@@ -3,6 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import type { AppEvent } from "./service";
 import { appUrl } from "./email";
+import { notifyVoters } from "./votes";
 import { uid } from "../../src/shared/core";
 
 /*
@@ -59,7 +60,16 @@ export async function dispatchEvents(ctx: MutationCtx, events: AppEvent[], sourc
   for (const e of events) {
     if (e.type !== "task.completed") continue;
     const form = await ctx.db.query("forms").withIndex("by_board", (q) => q.eq("boardId", e.boardId)).first();
-    if (form) await ctx.scheduler.runAfter(0, internal.forms.sendDone, { taskCid: e.taskId });
+    if (!form) continue;
+    await ctx.scheduler.runAfter(0, internal.forms.sendDone, { taskCid: e.taskId });
+    // Visitors who voted for it on the request page hear once too (lib/votes.ts).
+    const task = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", e.taskId)).unique();
+    const board = task && await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", task.boardId)).unique();
+    if (task && board?.votes) {
+      const field = ((board.fields ?? []) as { id: string; name: string }[]).find((f) => f.name === "Requester email");
+      const requester = field ? (task.custom as Record<string, unknown> | undefined)?.[field.id] : null;
+      await notifyVoters(ctx, task, form, typeof requester === "string" ? requester : null);
+    }
   }
   const wsIds = new Set(events.map((e) => e.wsId));
   for (const wsId of wsIds) {

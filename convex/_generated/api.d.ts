@@ -64,6 +64,7 @@ import type * as lib_site from "../lib/site.js";
 import type * as lib_time from "../lib/time.js";
 import type * as lib_totp from "../lib/totp.js";
 import type * as lib_viewer from "../lib/viewer.js";
+import type * as lib_votes from "../lib/votes.js";
 import type * as mcp from "../mcp.js";
 import type * as migrations from "../migrations.js";
 import type * as mobile from "../mobile.js";
@@ -146,6 +147,7 @@ declare const fullApi: ApiFromModules<{
   "lib/time": typeof lib_time;
   "lib/totp": typeof lib_totp;
   "lib/viewer": typeof lib_viewer;
+  "lib/votes": typeof lib_votes;
   mcp: typeof mcp;
   migrations: typeof migrations;
   mobile: typeof mobile;
