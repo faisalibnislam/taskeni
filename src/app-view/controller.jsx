@@ -27,6 +27,7 @@ import { isTrelloExport, mapTrelloExport } from './importers/trello';
 import { tasksToCsv, csvToTaskDrafts } from '@/shared/csv';
 import { timeZoneOptions, guessTimeZone } from '@/shared/timezones';
 import { daysInList, isUntouched, staleChip } from '@/shared/stale';
+import { isSnoozed } from '@/shared/snooze';
 
 /** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
 function errorText(err) {
@@ -1201,6 +1202,7 @@ export default class TaskeniApp extends React.Component {
     const now = this.nowMs();
     const idle = staleChip(t, list, now);
     const chips = idle ? [{ icon: 'clock', text: idle, title: 'In ' + list.name + ' for ' + daysInList(t, now) + ' days. This list flags tasks idle for more than ' + list.staleDays + (list.staleDays === 1 ? ' day.' : ' days.') }] : [];
+    if (isSnoozed(t, today)) chips.unshift({ icon: 'moon', text: 'Until ' + T.fmtShort(t.snoozedUntil), title: 'Snoozed until ' + T.fmtLong(t.snoozedUntil) + '. It comes back to the board then.' });
     return {
       id: t.id, key: t.key, title: t.title, done: t.done,
       chips, faded: isUntouched(t, list && list.staleDays, now),
@@ -1239,6 +1241,9 @@ export default class TaskeniApp extends React.Component {
       { label: 'Move or copy to another board…', icon: 'columns-3', onSelect: fx('move') },
       { separator: true },
       { label: t.done ? 'Mark incomplete' : 'Mark complete', icon: 'circle-check', onSelect: () => this.toggleDone(t.id) },
+      isSnoozed(t, this.S.demoDate)
+        ? { label: 'Unsnooze (until ' + this.T.fmtShort(t.snoozedUntil) + ')', icon: 'moon', onSelect: () => FX.setSnooze(this, [t.id], null) }
+        : { label: 'Snooze until…', icon: 'moon', onSelect: fx('snooze') },
       { label: 'Duplicate', icon: 'copy', onSelect: () => this.duplicateTask(t.id) },
       { label: 'Save as template', icon: 'layout-grid', onSelect: () => this.saveTemplate(t) },
       { label: 'Copy link', icon: 'link', onSelect: () => this.copyLink(t) },
@@ -1268,7 +1273,7 @@ export default class TaskeniApp extends React.Component {
     const f = ui.filters || {};
     const q = (ui.boardQ || '').trim().toLowerCase();
     // Subtasks live inside their parent, never as their own card or row (features/subtasks).
-    const all = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived && !isSubtask(S, t));
+    const all = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived && !isSubtask(S, t) && (ui.showSnoozed || !isSnoozed(t, S.demoDate)));
     const pass = (t) => {
       if (q && !(t.title.toLowerCase().indexOf(q) >= 0 || (t.description || '').toLowerCase().indexOf(q) >= 0 || t.key.toLowerCase().indexOf(q) >= 0)) return false;
       if (f.assignees && f.assignees.length && !f.assignees.some((a) => (t.assigneeIds || []).indexOf(a) >= 0)) return false;
@@ -2409,7 +2414,7 @@ export default class TaskeniApp extends React.Component {
     const mode = this.calMode();
     const anchor = this.calAnchor();
     const aD = T.fromISO(anchor);
-    const tasks = Object.values(S.tasks).filter((t) => t.boardId === (b ? b.id : null) && !t.archived && !isSubtask(S, t));
+    const tasks = Object.values(S.tasks).filter((t) => t.boardId === (b ? b.id : null) && !t.archived && !isSubtask(S, t) && (ui.showSnoozed || !isSnoozed(t, S.demoDate)));
     const dated = tasks.filter((t) => t.dueDate);
     const unscheduled = tasks.filter((t) => !t.dueDate && !t.done);
     const cells = mode === 'week' ? T.weekGrid(anchor) : T.monthGrid(aD.getFullYear(), aD.getMonth());
@@ -2691,7 +2696,7 @@ export default class TaskeniApp extends React.Component {
     const T = this.T; const S = this.S; const ui = this.state.ui; const me = this.me;
     const boards = T.visibleBoards(S, me.id).filter((b) => !b.archived);
     const bf = ui.myBoards || []; const pf = ui.myPriority || [];
-    let mine = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0);
+    let mine = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0 && !isSnoozed(t, S.demoDate));
     if (bf.length) mine = mine.filter((t) => bf.indexOf(t.boardId) >= 0);
     if (pf.length) mine = mine.filter((t) => pf.indexOf(t.priority) >= 0);
     const open = mine.filter((t) => !t.done);
@@ -3243,7 +3248,7 @@ export default class TaskeniApp extends React.Component {
     if (showApp) {
       const ws = S.workspaces[S.currentWorkspaceId];
       const boards = T.visibleBoards(S, me.id);
-      const myTasks = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0);
+      const myTasks = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0 && !isSnoozed(t, S.demoDate));
       const unread = this.inboxUnread();
       const board = r.name === 'board' ? S.boards[r.boardId] : null;
       const canSee = board ? T.canSeeBoard(S, board, me.id) : true;

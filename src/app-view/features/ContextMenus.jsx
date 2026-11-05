@@ -9,6 +9,7 @@ import { DS } from '@/ds';
 import * as ops from './ops';
 import { isSubtask } from './subtasks';
 import { MENUS } from './contextMenuKinds';
+import { isSnoozed, snoozePicks } from '@/shared/snooze';
 
 const mod = () => (typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+');
 const PRIORITIES = [['urgent', 'Urgent'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['none', 'No priority']];
@@ -55,6 +56,11 @@ function taskMenu(app, id, ctx) {
       label: 'Priority', icon: 'flag', submenu: PRIORITIES.map(([p, label]) => ({
         label, icon: !many && (t.priority || 'none') === p ? 'check' : 'flag', onSelect: () => ops.setPriority(app, ids, p),
       })),
+    },
+    {
+      label: 'Snooze', icon: 'moon', submenu: snoozePicks(today).map((p) => ({ label: p.label, icon: 'moon', onSelect: () => ops.setSnooze(app, ids, p.date) }))
+        .concat([{ label: 'Pick a date…', icon: 'calendar-days', onSelect: () => ctx.open({ kind: 'snooze', ids }) }])
+        .concat(tasks.some((x) => isSnoozed(x, today)) ? [{ separator: true }, { label: 'Unsnooze', icon: 'x', onSelect: () => ops.setSnooze(app, ids, null) }] : []),
     },
     { label: 'Labels…', icon: 'tag', shortcut: 'L', onSelect: () => ctx.open({ kind: 'labels', ids }) },
     {

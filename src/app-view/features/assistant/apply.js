@@ -109,6 +109,10 @@ function applyStore(app, c, R, bind) {
       t.remindedFor = null;
       app.logAct(t, c.reminder === 'none' ? 'removed the reminder' : 'set a reminder');
       return true;
+    case 'snooze':
+      t.snoozedUntil = c.date || null;
+      app.logAct(t, c.date ? 'snoozed this until ' + T.fmtLong(c.date) : 'unsnoozed this');
+      return true;
     case 'repeat': {
       const series = t.seriesId ? S.series[t.seriesId] : null;
       if (c.stop) {

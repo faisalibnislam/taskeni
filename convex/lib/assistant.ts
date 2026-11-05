@@ -1,4 +1,4 @@
-import { BOARD_ICONS, BOARD_TEMPLATES, fmtLong, fromISO, fmtTime, LABEL_TONES, PRIORITIES, summarizeRule, type RecurrenceRule } from "../../src/shared/core";
+import { BOARD_ICONS, BOARD_TEMPLATES, fmtLong, fromISO, fmtTime, LABEL_TONES, PRIORITIES, summarizeRule, todayInZone, type RecurrenceRule } from "../../src/shared/core";
 
 /*
  * Keni AI: checking what the model proposes. The model only ever names things (task keys and
@@ -19,7 +19,7 @@ import { BOARD_ICONS, BOARD_TEMPLATES, fmtLong, fromISO, fmtTime, LABEL_TONES, P
 
 export const CHANGE_TYPES = [
   // tasks
-  "create", "move", "rename", "describe", "due", "start", "reminder", "repeat", "assign", "unassign", "follow", "unfollow",
+  "create", "move", "rename", "describe", "due", "start", "reminder", "snooze", "repeat", "assign", "unassign", "follow", "unfollow",
   "label", "unlabel", "priority", "complete", "reopen", "comment", "checklist", "check", "uncheck", "block", "unblock",
   "estimate", "log_time", "field", "archive_task",
   // board structure
@@ -79,6 +79,8 @@ export type AssistantTask = {
   followers?: string[];
   reminder?: string | null;
   seriesId?: string | null;
+  /** Snoozed until (YYYY-MM-DD), src/shared/snooze.ts. */
+  snoozedUntil?: string | null;
 };
 export type AssistantPerson = { id: string; name: string; role?: Role; email?: string };
 export type AssistantData = {
@@ -217,6 +219,7 @@ export function validateChanges(data: AssistantData, raw: RawChange[]): { change
     checklists: (t.checklists ?? []).map((c) => ({ ...c, items: c.items.map((i) => ({ ...i })) })),
     parentId: t.parentId ?? null, blockedBy: [...(t.blockedBy ?? [])], estimate: t.estimate ?? null,
     custom: { ...(t.custom ?? {}) }, followers: [...(t.followers ?? [])], reminder: t.reminder ?? null, seriesId: t.seriesId ?? null,
+    snoozedUntil: t.snoozedUntil ?? null,
   }));
   const invites = [...(data.invites ?? [])];
   const settings = { ...(data.workspace ?? { name: "", timezone: "UTC", defaultVisibility: "workspace" }) };
@@ -668,6 +671,7 @@ export function validateChanges(data: AssistantData, raw: RawChange[]): { change
           id, key: "", title, boardId: board.id, listId: lst.id, assigneeIds: userIds, labelIds, dueDate: date || null, dueTime: time || null, startDate: start || null,
           priority: pr || "none", done: board.completionListId === lst.id, descShown: true, descLen: description.length, checklists: [], parentId: parent?.id ?? null,
           blockedBy: [], estimate: null, custom: {}, followers: [...new Set([me.id, ...userIds])], reminder: null, seriesId: null,
+          snoozedUntil: null,
         });
       }
       continue;
@@ -755,6 +759,22 @@ export function validateChanges(data: AssistantData, raw: RawChange[]): { change
         if (val !== "none" && !task.dueDate) { refuse(`${name}: a reminder needs a due date first.`); break; }
         if (val === (task.reminder ?? "none")) { refuse(`${name} already has ${REMINDERS[val]}.`); break; }
         if (push({ ...base, reminder: val, line: val === "none" ? `Remove the reminder from ${name}` : `Remind about ${name} ${REMINDERS[val]}` }, refs)) task.reminder = val;
+        break;
+      }
+      case "snooze": {
+        // Like a reminder: the task leaves the views until the date, then comes back with an Inbox note.
+        const date = s(first(r, "date", "until"));
+        const today = todayInZone(settings.timezone || "UTC");
+        const snoozed = !!task.snoozedUntil && task.snoozedUntil > today;
+        if (!date || /^(none|null|off|no)$/i.test(date)) {
+          if (!snoozed) { refuse(`${name} isn’t snoozed.`); break; }
+          if (push({ ...base, date: null, line: `Unsnooze ${name} (it’s back on its board now)` }, refs)) task.snoozedUntil = null;
+          break;
+        }
+        if (!validDate(date)) { refuse(`${name}: ${date} isn’t a date.`); break; }
+        if (date <= today) { refuse(`${name}: snooze it until a date after today.`); break; }
+        if (date === task.snoozedUntil) { refuse(`${name} is already snoozed until ${fmtLong(date)}.`); break; }
+        if (push({ ...base, date, line: `Snooze ${name} until ${fmtLong(date)}` }, refs)) task.snoozedUntil = date;
         break;
       }
       case "repeat": {

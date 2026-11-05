@@ -9,10 +9,11 @@ import { insertNotification } from "./notify";
 import { runAutomations } from "./automations";
 import { dispatchEvents } from "./outbox";
 import { internal } from "../_generated/api";
-import { addDays, labelNameProblem } from "../../src/shared/core";
+import { addDays, labelNameProblem, todayInZone } from "../../src/shared/core";
 import { isBoardColor, pickBoardColor, pickBoardIcon } from "../../src/shared/boardColors";
 import { settledAtOf } from "./settled";
 import { cleanStaleDays, leaveList } from "../../src/shared/stale";
+import { snoozeProblem } from "../../src/shared/snooze";
 import { assertGuestRoom, assertSeatFree } from "./plan";
 import { dropEmbedding, dropTaskEmbeddings, markDirty, requeueTask } from "./embed";
 import type { Role } from "../../src/shared/core";
@@ -74,6 +75,7 @@ const TASK_FIELDS = [
   "boardId", "listId", "order", "title", "description", "assigneeIds", "priority", "labelIds", "startDate", "dueDate", "dueTime",
   "done", "completedAt", "checklists", "attachments", "coverAttachmentId", "seriesId", "occurrenceDate", "followers", "archived",
   "archivedWithList", "estimate", "timeLogs", "timer", "parentId", "custom", "blockedBy", "reminder", "remindedFor",
+  "snoozedUntil",
 ] as const;
 const INVITE_FIELDS = ["role", "status", "boardId", "sentAt", "expiresAt"] as const;
 const PROFILE_FIELDS = ["name", "title", "color", "avatar", "timezone"] as const;
@@ -138,6 +140,12 @@ function normalizeTask(f: Fields): Fields {
   if ("description" in out) out.description = str(out.description, 100000);
   if ("done" in out) out.done = !!out.done;
   if ("order" in out) out.order = typeof out.order === "number" ? out.order : 0;
+  if ("snoozedUntil" in out) {
+    // The date check is generous by a day either way: the workspace's time zone isn't known here.
+    const problem = snoozeProblem(out.snoozedUntil, todayInZone("UTC"));
+    if (problem) throw new ConvexError(problem);
+    out.snoozedUntil = out.snoozedUntil || null;
+  }
   return out;
 }
 function normalizeBoard(f: Fields): Fields {
@@ -189,6 +197,19 @@ async function scheduleReminder(ctx: MutationCtx, taskCid: string) {
   const ws = await workspaceByCid(ctx, t.wsId);
   const at = zonedEpoch(addDays(t.dueDate, -days), t.dueTime, ws?.timezone);
   await ctx.scheduler.runAt(Math.max(Date.now(), at), internal.jobs.fireReminder, { taskCid, tag });
+}
+
+/**
+ * Schedules the wake-up for a snoozed task: midnight at the start of its date in the workspace's
+ * time zone. The job checks the date it was scheduled for, so a changed or cleared snooze makes
+ * older jobs no-ops.
+ */
+async function scheduleWake(ctx: MutationCtx, taskCid: string) {
+  const t = await byCid(ctx, "tasks", taskCid);
+  if (!t || !t.snoozedUntil) return;
+  const ws = await workspaceByCid(ctx, t.wsId);
+  const at = zonedEpoch(t.snoozedUntil, "00:00", ws?.timezone);
+  await ctx.scheduler.runAt(Math.max(Date.now(), at), internal.jobs.wakeSnoozed, { taskCid, tag: t.snoozedUntil });
 }
 
 /* ───────── per-collection handlers ───────── */
@@ -555,9 +576,12 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
       startedAt: startsWork(board, str(f.listId, 200)) ? now : null,
       listEnteredAt: now,
       listTime: {},
+      snoozedUntil: (f.snoozedUntil as string | null | undefined) ?? null,
+      snoozedBy: f.snoozedUntil ? me.userId : null,
     });
     await markDirty(ctx, board.wsId, "task", o.id, ai);
     if (f.reminder != null) await scheduleReminder(ctx, o.id);
+    if (f.snoozedUntil) await scheduleWake(ctx, o.id);
     ev.push({ type: "task.created", wsId: board.wsId, boardId, taskId: o.id, actorId: me.userId, at: now, data: { listId: str(f.listId, 200) } });
     if (f.done) ev.push({ type: "task.completed", wsId: board.wsId, boardId, taskId: o.id, actorId: me.userId, at: now });
     return;
@@ -575,7 +599,10 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
   const started = !task.startedAt && moved && startsWork(board, next.listId) ? { startedAt: now } : {};
   // Time in each column: the stay in the old list ends, a new one starts (src/shared/stale.ts).
   const stay = moved ? leaveList(task, now) : {};
-  await ctx.db.patch(task._id, { ...f, updatedAt: now, settledAt: settledAtOf(next), ...started, ...stay } as Partial<Doc<"tasks">>);
+  // Who snoozed it gets the Inbox note when it wakes (with its assignees).
+  const snoozer = changed.includes("snoozedUntil") ? { snoozedBy: f.snoozedUntil ? me.userId : null } : {};
+  await ctx.db.patch(task._id, { ...f, updatedAt: now, settledAt: settledAtOf(next), ...started, ...stay, ...snoozer } as Partial<Doc<"tasks">>);
+  if (changed.includes("snoozedUntil")) await scheduleWake(ctx, o.id);
   if (changed.includes("title") || changed.includes("description")) await markDirty(ctx, task.wsId, "task", task.cid, ai);
   if ("reminder" in f || "dueDate" in f || "dueTime" in f) await scheduleReminder(ctx, o.id);
   if ("attachments" in f) await collectRemovedFiles(ctx, task, f.attachments as Doc<"tasks">["attachments"]);

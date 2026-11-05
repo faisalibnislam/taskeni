@@ -1,5 +1,8 @@
+import { isSnoozed } from '@/shared/snooze';
+
 /* One-click filters next to Filter: Mine, Due this week, Hide done. They set the same filters as
-   the Filter popover, so chips, saved filters, and "Clear all" keep working. */
+   the Filter popover, so chips, saved filters, and "Clear all" keep working. Snoozed (N) shows the
+   board's snoozed tasks, which are otherwise hidden. */
 export function QuickFilters({ v }) {
   const app = v.ctrl;
   if (!app || !v.board) return null;
@@ -18,6 +21,7 @@ export function QuickFilters({ v }) {
       {chip('Mine', mine, () => app.setFilter('assignees', mine ? [] : [me]))}
       {chip('Due this week', week, () => app.setFilter('due', week ? 'any' : 'week'))}
       {chip('Hide done', open, () => app.setFilter('done', open ? 'any' : 'open'))}
+      <SnoozedChip app={app} boardId={v.board.id} chip={chip} />
       <OlderChip app={app} boardId={v.board.id} chip={chip} />
     </span>
   );
@@ -30,4 +34,14 @@ function OlderChip({ app, boardId, chip }) {
   const on = cold.loaded.includes(boardId);
   if (!n || !app.props.onColdBoard) return null;
   return chip(on ? (cold.loading ? 'Loading older…' : 'Hide older (' + n + ')') : 'Show older (' + n + ')', on, () => app.props.onColdBoard(boardId, !on));
+}
+
+/* Snoozed tasks leave the board until their date (src/shared/snooze); this brings them back into view. */
+function SnoozedChip({ app, boardId, chip }) {
+  const S = app.S;
+  const on = !!(app.state.ui && app.state.ui.showSnoozed);
+  let n = 0;
+  for (const t of Object.values(S.tasks)) if (t.boardId === boardId && !t.archived && isSnoozed(t, S.demoDate)) n += 1;
+  if (!n && !on) return null;
+  return chip('Snoozed (' + n + ')', on, () => app.setUI({ showSnoozed: !on }));
 }

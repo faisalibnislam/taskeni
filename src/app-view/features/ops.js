@@ -78,6 +78,19 @@ export function setDue(app, ids, iso) {
   finish(app, iso ? 'Due ' + app.T.fmtShort(iso) : 'Due date removed');
 }
 
+/** Snoozes tasks until a date (YYYY-MM-DD), or wakes them with null (src/shared/snooze). */
+export function setSnooze(app, ids, iso) {
+  const ts = tasksOf(app, ids);
+  if (!ts.length) return;
+  for (const t of ts) {
+    t.snoozedUntil = iso || null;
+    t.snoozedBy = iso ? app.S.session.userId : null; // provisional; the server sets it
+    stamp(app, t, iso ? 'snoozed this until ' + app.T.fmtLong(iso) : 'unsnoozed this');
+  }
+  const what = ts.length > 1 ? ts.length + ' tasks' : 'Task';
+  finish(app, iso ? what + ' snoozed until ' + app.T.fmtShort(iso) : what + ' unsnoozed');
+}
+
 export function setPriority(app, ids, priority) {
   for (const t of tasksOf(app, ids)) { t.priority = priority; stamp(app, t, 'set priority to ' + priority); }
   finish(app, 'Priority set to ' + (priority === 'none' ? 'none' : priority));
