@@ -2,6 +2,8 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
+import { columnEnd } from "./lib/placements";
 import { requireBoard, requireViewer, roleIn, workspaceByCid } from "./lib/viewer";
 import { ACTION_TYPES, TRIGGER_TYPES, runRuleSafely, type Action, type Trigger } from "./lib/automations";
 import { insertNotification } from "./lib/notify";
@@ -228,9 +230,7 @@ export const execute = internalMutation({
             if (placement.listId === a.listId) break;
             const list = await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", a.listId)).unique();
             if (!list || list.boardId !== board.cid) throw new ConvexError("The rule's list no longer exists.");
-            const inList = (await ctx.db.query("placements").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((p) => p.listId === a.listId).length
-              + (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((t) => t.listId === a.listId).length;
-            await ctx.db.patch(placement._id, { listId: a.listId, order: inList, listEnteredAt: now });
+            await ctx.db.patch(placement._id, { listId: a.listId, order: await columnEnd(ctx, board.cid, a.listId), listEnteredAt: now });
             if (board.completionListId === a.listId && !cur.done) {
               patch.done = cur.done = true;
               patch.completedAt = now;
@@ -239,10 +239,10 @@ export const execute = internalMutation({
           } else if (cur.listId !== a.listId) {
             const list = await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", a.listId)).unique();
             if (!list || list.boardId !== board.cid) throw new ConvexError("The rule's list no longer exists.");
-            const inList = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((t) => t.listId === a.listId);
+            const order = await columnEnd(ctx, board.cid, a.listId);
             Object.assign(patch, leaveList(cur, now));
             patch.listId = cur.listId = a.listId;
-            patch.order = inList.length;
+            patch.order = order;
             if (!task.startedAt && board.listOrder[0] !== a.listId) patch.startedAt = now;
             if (board.completionListId === a.listId && !cur.done) {
               patch.done = cur.done = true;
@@ -295,50 +295,74 @@ export const execute = internalMutation({
   },
 });
 
-/**
- * Hourly sweep for the time-based triggers (all of a board's such rules together):
+/*
+ * Hourly sweep for the time-based triggers:
  *  - "due date passed" fires once per task per due date (overdueFiredFor);
  *  - "idle in column for N days" fires once per stay in that list (idleFiredFor: rule → the
  *    listEnteredAt it fired for; a move starts a new stay).
+ *
+ * Nothing here reads a whole workspace or board in one transaction. dueSweep walks the rules a
+ * page at a time and schedules one sweepBoard job per board that has an enabled time-based rule;
+ * sweepBoard reads that board's tasks a page at a time and schedules itself for the next page.
+ * Rules run inside each page's transaction (runRuleSafely), so a page is kept small.
  */
+const isTimed = (r: Doc<"automations">) => r.enabled && ["due_passed", "idle_in_list"].includes((r.trigger as Trigger).type);
+const RULE_PAGE = 500;
+export const SWEEP_PAGE = 100;
+
 export const dueSweep = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const timed = (r: Doc<"automations">) => r.enabled && ["due_passed", "idle_in_list"].includes((r.trigger as Trigger).type);
-    const rules = (await ctx.db.query("automations").take(2000)).filter(timed);
-    const byBoard = new Map<string, typeof rules>();
-    for (const r of rules) byBoard.set(r.boardId, [...(byBoard.get(r.boardId) ?? []), r]);
-    const now = Date.now();
-    for (const [boardId, boardRules] of byBoard) {
-      const ws = await workspaceByCid(ctx, boardRules[0].wsId);
-      if (!planFor(ws).features.automations) continue;
-      const today = todayInZone(ws?.timezone);
-      const due = boardRules.filter((r) => (r.trigger as Trigger).type === "due_passed");
-      const idle = boardRules.filter((r) => (r.trigger as Trigger).type === "idle_in_list");
-      const tasks = await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(4000);
-      for (const t of tasks) {
-        if (t.done || t.archived || t.deletedAt) continue;
-        if (due.length && t.dueDate && t.dueDate < today && t.overdueFiredFor !== t.dueDate) {
-          await ctx.db.patch(t._id, { overdueFiredFor: t.dueDate });
-          for (const r of due) await runRuleSafely(ctx, r.cid, t.cid);
-        }
-        if (!idle.length) continue;
-        // Re-read: a due-date rule may have just moved or completed it.
-        const cur = due.length ? await ctx.db.get(t._id) : t;
-        if (!cur || cur.done || cur.deletedAt) continue;
-        const entered = enteredListAt(cur);
-        const fired = { ...(cur.idleFiredFor ?? {}) };
-        const ready = idle.filter((r) => {
-          const tr = r.trigger as Extract<Trigger, { type: "idle_in_list" }>;
-          return cur.listId === tr.listId && now - entered >= tr.days * DAY && fired[r.cid] !== entered;
-        });
-        if (!ready.length) continue;
-        for (const r of ready) fired[r.cid] = entered;
-        // A row from before listEnteredAt keeps the stay it was judged by, so it fires once.
-        await ctx.db.patch(t._id, { idleFiredFor: fired, ...(cur.listEnteredAt ? {} : { listEnteredAt: entered }) });
-        for (const r of ready) await runRuleSafely(ctx, r.cid, t.cid);
-      }
+  args: { cursor: v.optional(v.union(v.string(), v.null())), last: v.optional(v.string()) },
+  handler: async (ctx, { cursor, last }) => {
+    // by_board keeps a board's rules together, so each board is scheduled once (`last` carries over a page break).
+    const page = await ctx.db.query("automations").withIndex("by_board").paginate({ numItems: RULE_PAGE, cursor: cursor ?? null });
+    let prev = last ?? "";
+    for (const r of page.page) {
+      if (!isTimed(r) || r.boardId === prev) continue;
+      prev = r.boardId;
+      await ctx.scheduler.runAfter(0, internal.automations.sweepBoard, { boardId: r.boardId, cursor: null });
     }
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.automations.dueSweep, { cursor: page.continueCursor, last: prev });
+    return null;
+  },
+});
+
+/** One board's time-based rules against one page of its tasks; the next page is its own job. */
+export const sweepBoard = internalMutation({
+  args: { boardId: v.string(), cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, { boardId, cursor }) => {
+    const rules = (await ctx.db.query("automations").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(100)).filter(isTimed);
+    if (!rules.length) return null;
+    const ws = await workspaceByCid(ctx, rules[0].wsId);
+    if (!planFor(ws).features.automations) return null;
+    const now = Date.now();
+    const today = todayInZone(ws?.timezone);
+    const due = rules.filter((r) => (r.trigger as Trigger).type === "due_passed");
+    const idle = rules.filter((r) => (r.trigger as Trigger).type === "idle_in_list");
+    const page = await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", boardId)).paginate({ numItems: SWEEP_PAGE, cursor });
+    for (const t of page.page) {
+      if (t.done || t.archived || t.deletedAt) continue;
+      if (due.length && t.dueDate && t.dueDate < today && t.overdueFiredFor !== t.dueDate) {
+        await ctx.db.patch(t._id, { overdueFiredFor: t.dueDate });
+        for (const r of due) await runRuleSafely(ctx, r.cid, t.cid);
+      }
+      if (!idle.length) continue;
+      // Re-read: a due-date rule may have just moved or completed it.
+      const cur = due.length ? await ctx.db.get(t._id) : t;
+      if (!cur || cur.done || cur.deletedAt || cur.boardId !== boardId) continue;
+      const entered = enteredListAt(cur);
+      const fired = { ...(cur.idleFiredFor ?? {}) };
+      const ready = idle.filter((r) => {
+        const tr = r.trigger as Extract<Trigger, { type: "idle_in_list" }>;
+        return cur.listId === tr.listId && now - entered >= tr.days * DAY && fired[r.cid] !== entered;
+      });
+      if (!ready.length) continue;
+      for (const r of ready) fired[r.cid] = entered;
+      // Marked before the rules run, so a rule that fails (or a page that's retried) never fires twice for one stay.
+      // A row from before listEnteredAt keeps the stay it was judged by, so it fires once.
+      await ctx.db.patch(t._id, { idleFiredFor: fired, ...(cur.listEnteredAt ? {} : { listEnteredAt: entered }) });
+      for (const r of ready) await runRuleSafely(ctx, r.cid, t.cid);
+    }
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.automations.sweepBoard, { boardId, cursor: page.continueCursor });
     return null;
   },
 });

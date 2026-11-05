@@ -11,6 +11,7 @@ import mcpTest from "@convex-dev/mcp/test";
 import presenceTest from "@convex-dev/presence/test";
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
+import { addVote } from "./lib/votes";
 
 const modules = import.meta.glob("./**/*.ts");
 
@@ -71,13 +72,23 @@ async function setup(plan: "free" | "pro" | "business" = "business") {
     await ctx.db.patch(b!._id, { inboundToken: "inbound-secret-123" });
     await ctx.db.insert("forms", { wsId: "ws_a", boardId: "b_a", token: "form-token-xyz", enabled: true, title: "Ideas", intro: "", listId: "l_in", fieldIds: [], createdBy: owner.userId });
     await ctx.db.insert("shareLinks", { wsId: "ws_a", boardId: "b_a", tokenHash: "share-hash-abc", prefix: "abc", createdBy: owner.userId, createdAt: 1, expiresAt: null, showPeople: false, views: 0, revokedAt: null });
-    await ctx.db.insert("votes", { wsId: "ws_a", boardId: "b_a", taskId: "t3", voterKind: "public", voterId: "h", email: "visitor@else.test", createdAt: 1 });
-    await ctx.db.insert("votes", { wsId: "ws_a", boardId: "b_a", taskId: "t3", voterKind: "member", voterId: member.userId, createdAt: 1 });
+    await addVote(ctx, { wsId: "ws_a", boardId: "b_a", taskId: "t3", voterKind: "public", voterId: "h", email: "visitor@else.test", createdAt: 1 });
+    await addVote(ctx, { wsId: "ws_a", boardId: "b_a", taskId: "t3", voterKind: "member", voterId: member.userId, createdAt: 1 });
   });
   return { t, owner, member, guest };
 }
 
 const parse = (r: { json: string | null }) => JSON.parse(r.json!);
+
+/** The file behind a storage link (convex-test's links end in the file's sha256). */
+async function fetchStored(t: T, url: string) {
+  const sha = url.slice(url.indexOf("/api/storage/") + "/api/storage/".length);
+  const text = await t.run(async (ctx) => {
+    const meta = (await ctx.db.system.query("_storage").collect()).find((m) => m.sha256 === sha);
+    return await (await ctx.storage.get(meta!._id))!.text();
+  });
+  return { text: async () => text };
+}
 
 describe("export", () => {
   test("owners export the workspace: every field, the boards they can see, no secrets", async () => {
@@ -156,9 +167,50 @@ describe("nightly backups", () => {
     const list = await owner.as.query(api.dataExport.backups, { wsId: "ws_a" });
     expect(list).toMatchObject({ business: true, canManage: true });
     expect(list!.rows).toHaveLength(1);
-    expect(list!.rows[0].url).toEqual(expect.any(String));
+    expect(list!.rows[0]).toMatchObject({ counts: { boards: 2, tasks: 4, comments: 2 }, size: expect.any(Number) });
+    expect(list!.rows[0]).not.toHaveProperty("url"); // the stored file is never handed out
+    // The owner sees every board, so their copy is the whole backup.
+    const link = await owner.as.action(api.dataExport.backupFile, { backupId: list!.rows[0].id as never });
+    const whole = JSON.parse(await (await fetchStored(t, link.url)).text());
+    expect(whole.boards.map((b: { id: string }) => b.id).sort()).toEqual(["b_a", "b_priv"]);
     // Members see that backups exist but not the files (they hold private boards too).
     expect(await member.as.query(api.dataExport.backups, { wsId: "ws_a" })).toEqual({ business: true, canManage: false, rows: [] });
+    await expect(member.as.action(api.dataExport.backupFile, { backupId: list!.rows[0].id as never })).rejects.toThrow(/owner or an admin/);
+  });
+
+  test("an admin who isn't on a private board never gets it from a backup: not in the list, not in the file", async () => {
+    const { t, owner, member } = await setup("business");
+    await t.run(async (ctx) => {
+      const m = await ctx.db.query("members").withIndex("by_ws_and_user", (q) => q.eq("wsId", "ws_a").eq("userId", member.userId)).unique();
+      await ctx.db.patch(m!._id, { role: "admin" });
+    });
+    // A task of the private board also shows on Roadmap: the admin sees it there, masked, as a reference.
+    await t.run(async (ctx) => {
+      await ctx.db.insert("placements", { cid: "p1", wsId: "ws_a", taskId: "tp", boardId: "b_a", listId: "l_in", order: 9, createdBy: owner.userId, createdAt: 1 });
+    });
+    await t.action(internal.dataExport.backupWorkspace, { wsId: "ws_a" });
+    const list = await member.as.query(api.dataExport.backups, { wsId: "ws_a" });
+    const row = list!.rows[0];
+    expect(row.boards.map((b) => b.name)).toEqual(["Roadmap"]);
+    expect(row.counts).toEqual({ boards: 1, tasks: 3, comments: 1 });
+    expect(row.size).toBeNull();
+    const link = await member.as.action(api.dataExport.backupFile, { backupId: row.id as never });
+    const text = await (await fetchStored(t, link.url)).text();
+    const doc = JSON.parse(text);
+    expect(doc.boards.map((b: { id: string }) => b.id)).toEqual(["b_a"]);
+    expect(doc.lists.map((l: { id: string }) => l.id).sort()).toEqual(["l_done", "l_in"]);
+    expect(doc.tasks.map((x: { id: string }) => x.id).sort()).toEqual(["t1", "t2", "t3"]);
+    expect(doc.comments.map((c: { body: string }) => c.body)).toEqual(["First!"]);
+    expect(doc.placements).toEqual([expect.objectContaining({ id: "p1", taskId: "tp", task: { key: expect.any(String), title: "Secret plan" } })]);
+    expect(doc.counts).toMatchObject({ boards: 1, tasks: 3, comments: 1 });
+    for (const secret of ["Owner only", "Private note", "l_p", "storageId"]) expect(text).not.toContain(secret);
+    // Deleted since: the backup still knows it was private, so it stays hidden.
+    await apply(owner, [{ c: "boards", id: "b_priv", op: "del" }]);
+    expect((await member.as.query(api.dataExport.backups, { wsId: "ws_a" }))!.rows[0].boards.map((b) => b.name)).toEqual(["Roadmap"]);
+    expect(JSON.parse(await (await fetchStored(t, (await member.as.action(api.dataExport.backupFile, { backupId: row.id as never })).url)).text()).boards).toHaveLength(1);
+    // A board made private since goes by how it is now.
+    await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { visibility: "private", memberIds: [owner.userId] } }]);
+    expect((await member.as.query(api.dataExport.backups, { wsId: "ws_a" }))!.rows[0].boards).toEqual([]);
   });
 
   test("backups older than 30 days are removed with their files", async () => {

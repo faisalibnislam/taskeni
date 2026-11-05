@@ -63,6 +63,17 @@ async function setup() {
 
 const getTask = (t: T, cid: string) => t.run((ctx) => ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", cid)).unique());
 
+/** The hourly sweep and the per-board jobs it schedules, run to the end. */
+async function sweep(t: T) {
+  vi.useFakeTimers();
+  try {
+    await t.mutation(internal.automations.dueSweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 describe("trash", () => {
   test("deleting a task moves it to Trash; comments and history stay until purge", async () => {
     const { t, owner } = await setup();
@@ -184,9 +195,9 @@ describe("automations", () => {
     const { t, owner } = await proSetup();
     await rule(owner, { type: "due_passed" }, [{ type: "set_priority", priority: "urgent" }]);
     await apply(owner, [task("t_1", { dueDate: "2020-01-01" })]);
-    await t.mutation(internal.automations.dueSweep, {});
+    await sweep(t);
     await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { priority: "low" } }]);
-    await t.mutation(internal.automations.dueSweep, {});
+    await sweep(t);
     expect((await getTask(t, "t_1"))?.priority).toBe("low");
   });
 
@@ -247,24 +258,45 @@ describe("automations", () => {
       await ctx.db.patch(row!._id, { listEnteredAt: Date.now() - days * 86400e3 });
     });
     await backdate("t_1", 2);
-    await t.mutation(internal.automations.dueSweep, {});
+    await sweep(t);
     expect((await getTask(t, "t_1"))?.priority).not.toBe("urgent"); // not idle long enough yet
     await backdate("t_1", 4);
     await backdate("t_2", 10); // idle, but in another list
-    await t.mutation(internal.automations.dueSweep, {});
+    await sweep(t);
     expect((await getTask(t, "t_1"))?.priority).toBe("urgent");
     expect((await getTask(t, "t_2"))?.priority).not.toBe("urgent");
     // Same stay: it doesn't fire again.
     await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { priority: "low" } }]);
-    await t.mutation(internal.automations.dueSweep, {});
+    await sweep(t);
     expect((await getTask(t, "t_1"))?.priority).toBe("low");
     // A new stay in the list can fire again.
     await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { listId: "l_todo" } }]);
     await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { listId: "l_review" } }]);
     await backdate("t_1", 5);
-    await t.mutation(internal.automations.dueSweep, {});
+    await sweep(t);
     expect((await getTask(t, "t_1"))?.priority).toBe("urgent");
   });
+
+  test("a board with many idle tasks is swept a page at a time, each task once", async () => {
+    const { t, owner } = await proSetup();
+    await rule(owner, { type: "idle_in_list", listId: "l_review", days: 3 }, [{ type: "move_to_list", listId: "l_done" }]);
+    const n = 250; // more than two sweep pages
+    const ids = Array.from({ length: n }, (_, i) => "t_" + i);
+    for (let i = 0; i < n; i += 50) await apply(owner, ids.slice(i, i + 50).map((id, j) => task(id, { listId: "l_review", order: i + j })));
+    await t.run(async (ctx) => {
+      for (const r of await ctx.db.query("tasks").collect()) await ctx.db.patch(r._id, { listEnteredAt: Date.now() - 5 * 86400e3 });
+    });
+    await sweep(t);
+    const rows = await t.run((ctx) => ctx.db.query("tasks").collect());
+    expect(rows.filter((r) => r.listId === "l_done")).toHaveLength(n);
+    // Each went to the end of Done, one after another.
+    expect(new Set(rows.map((r) => r.order)).size).toBe(n);
+    const runs = (await owner.as.query(api.automations.list, { boardId: "b_a" }))[0].runs;
+    expect(runs).toBe(n);
+    // Nothing fires twice for the same stay.
+    await sweep(t);
+    expect((await owner.as.query(api.automations.list, { boardId: "b_a" }))[0].runs).toBe(n);
+  }, 60000);
 
   test("guests can't create rules", async () => {
     const { t } = await proSetup();

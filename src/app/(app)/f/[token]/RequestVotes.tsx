@@ -46,8 +46,9 @@ export default function RequestVotes({ token, emailHint }: { token: string; emai
   if (!requests || !requests.length) return null;
   const using = saved || email.trim() || emailHint.trim();
 
-  const toggle = async (id: string) => {
-    if (busy) return;
+  // Votes are add-only: the page can't take one back, so it never has to say whether an address voted.
+  const cast = async (id: string) => {
+    if (busy || voted.includes(id)) return;
     const addr = using.toLowerCase();
     if (!EMAIL_RE.test(addr)) {
       setError("Enter your email to vote. You'll get one email when the request is done.");
@@ -56,8 +57,8 @@ export default function RequestVotes({ token, emailHint }: { token: string; emai
     setError("");
     setBusy(id);
     try {
-      const res = await vote({ token, taskId: id, email: addr });
-      const next = res.voted ? Array.from(new Set(voted.concat([id]))) : voted.filter((x) => x !== id);
+      await vote({ token, taskId: id, email: addr });
+      const next = Array.from(new Set(voted.concat([id])));
       setVoted(next);
       setSaved(addr);
       try {
@@ -103,8 +104,9 @@ export default function RequestVotes({ token, emailHint }: { token: string; emai
               <span style={{ flex: 1, minWidth: 0, font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>{r.title}</span>
               <DS.Button
                 variant={mine ? "primary" : "secondary"} size="sm" iconLeft="thumbs-up" loading={busy === r.id}
-                aria-pressed={mine} aria-label={(mine ? "Remove your vote for " : "Vote for ") + r.title + ", " + r.votes + (r.votes === 1 ? " vote" : " votes")}
-                onClick={() => toggle(r.id)}
+                aria-pressed={mine} aria-label={(mine ? "You voted for " : "Vote for ") + r.title + ", " + r.votes + (r.votes === 1 ? " vote" : " votes")}
+                title={mine ? "You voted for this" : undefined}
+                onClick={() => cast(r.id)}
               >
                 {String(r.votes)}
               </DS.Button>

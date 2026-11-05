@@ -44,7 +44,7 @@ function cannedQuery(name) {
   if (name === 'ai:status') return { configured: true, enabled: true, plan: 'business', planName: 'Business', exhausted: false, allowance: 8000, used: 124, topup: 0, canManage: true };
   if (name === 'smartSearch:enabled') return false;
   // One pretend nightly backup; Download and Restore build it from the sample (features/dataTransfer).
-  if (name === 'dataExport:backups') return { business: true, canManage: true, rows: [{ id: 'demo', createdAt: Date.now() - 6 * 3600e3, size: 182000, counts: { boards: 6, lists: 24, tasks: 87, comments: 30, attachments: 0 }, url: 'demo:backup' }] };
+  if (name === 'dataExport:backups') return { business: true, canManage: true, rows: [{ id: 'demo', createdAt: Date.now() - 6 * 3600e3, size: 182000, counts: { boards: 6, tasks: 87, comments: 30 }, boards: [] }] };
   return null;
 }
 

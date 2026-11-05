@@ -65,6 +65,7 @@ import type * as lib_settled from "../lib/settled.js";
 import type * as lib_site from "../lib/site.js";
 import type * as lib_time from "../lib/time.js";
 import type * as lib_totp from "../lib/totp.js";
+import type * as lib_uploads from "../lib/uploads.js";
 import type * as lib_viewer from "../lib/viewer.js";
 import type * as lib_votes from "../lib/votes.js";
 import type * as mcp from "../mcp.js";
@@ -84,6 +85,7 @@ import type * as smartSearch from "../smartSearch.js";
 import type * as support from "../support.js";
 import type * as sync from "../sync.js";
 import type * as team from "../team.js";
+import type * as votes from "../votes.js";
 import type * as webhooks from "../webhooks.js";
 
 import type {
@@ -150,6 +152,7 @@ declare const fullApi: ApiFromModules<{
   "lib/site": typeof lib_site;
   "lib/time": typeof lib_time;
   "lib/totp": typeof lib_totp;
+  "lib/uploads": typeof lib_uploads;
   "lib/viewer": typeof lib_viewer;
   "lib/votes": typeof lib_votes;
   mcp: typeof mcp;
@@ -169,6 +172,7 @@ declare const fullApi: ApiFromModules<{
   support: typeof support;
   sync: typeof sync;
   team: typeof team;
+  votes: typeof votes;
   webhooks: typeof webhooks;
 }>;
 

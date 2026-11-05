@@ -75,7 +75,20 @@ const COMMENT_KEEP = ["id", "taskId", "boardId", "authorId", "body", "createdAt"
 const AUTOMATION_KEEP = ["id", "boardId", "name", "enabled", "trigger", "actions", "createdAt", "runs", "lastRunAt"];
 const FORM_KEEP = ["boardId", "enabled", "title", "intro", "listId", "fieldIds"];
 const PLACEMENT_KEEP = ["id", "taskId", "boardId", "listId", "order", "createdAt"];
-const ATTACHMENT_KEEP = ["id", "name", "mime", "size", "storageId", "uploaderId", "uploadedAt", "url"];
+// No storage ids: a file is named by its task and attachment id, and the server finds it again
+// (convex/lib/uploads.ts) when the file is imported back into the same workspace.
+const ATTACHMENT_KEEP = ["id", "name", "mime", "size", "uploaderId", "uploadedAt", "url"];
+
+/** A copy of `x` without any `storageId` keys (board templates and schedules hold attachments as plain JSON). */
+export function withoutStorageIds<T>(x: T): T {
+  if (Array.isArray(x)) return x.map(withoutStorageIds) as T;
+  if (x && typeof x === "object") {
+    const out: Row = {};
+    for (const [k, y] of Object.entries(x as Row)) if (k !== "storageId") out[k] = withoutStorageIds(y);
+    return out as T;
+  }
+  return x;
+}
 
 function omit(o: Row, keys: string[]): Row {
   const out: Row = {};
@@ -125,7 +138,7 @@ export function buildExport(p: ExportParts): TaskeniExport {
   const inBoards = (r: Row) => boardIds.has(r.boardId as string);
   const tasks = p.tasks.filter((t) => inBoards(t) && !t.deletedAt).map((t) => exportTask(t, boardById.get(t.boardId as string), p.votes));
   const taskIds = new Set(tasks.map((t) => t.id as string));
-  const boards = p.boards.map((b) => omit(b, BOARD_DROP));
+  const boards = p.boards.map((b) => withoutStorageIds(omit(b, BOARD_DROP)));
   const lists = p.lists.filter(inBoards).map((l) => omit(l, LIST_DROP));
   const comments = (p.comments || []).filter((c) => taskIds.has(c.taskId as string)).map((c) => pick(c, COMMENT_KEEP));
   const doc: TaskeniExport = {
@@ -139,7 +152,7 @@ export function buildExport(p: ExportParts): TaskeniExport {
     lists,
     tasks,
     comments,
-    series: (p.series || []).filter(inBoards).map((s) => omit(s, SERIES_DROP)),
+    series: (p.series || []).filter(inBoards).map((s) => withoutStorageIds(omit(s, SERIES_DROP))),
     automations: (p.automations || []).filter(inBoards).map((a) => pick(a, AUTOMATION_KEEP)),
     forms: (p.forms || []).filter(inBoards).map((f) => pick(f, FORM_KEEP)),
     placements: (p.placements || []).filter(inBoards).map((r) => {
@@ -159,6 +172,42 @@ export function buildExport(p: ExportParts): TaskeniExport {
     ],
   };
   return doc;
+}
+
+/**
+ * An export cut down to some of its boards, by the same rules as exporting those boards: their
+ * lists, tasks, comments (of those tasks), schedules, rules, forms and placements stay, everything
+ * of the other boards goes. A placement whose task lived on a removed board becomes a reference
+ * (key and title), as in a board export. Used for nightly backups (convex/dataExport.ts), which
+ * hold every board: each person gets only the boards they can see. Storage ids never stay. Pure.
+ */
+export function filterExport(doc: TaskeniExport, keep: Set<string>): TaskeniExport {
+  const inBoards = (r: Row) => keep.has(r.boardId as string);
+  const rows = (x: unknown) => (Array.isArray(x) ? (x as Row[]) : []);
+  const allTasks = new Map(rows(doc.tasks).map((t) => [t.id as string, t]));
+  const boards = rows(doc.boards).filter((b) => keep.has(b.id as string)).map(withoutStorageIds);
+  const lists = rows(doc.lists).filter(inBoards);
+  const tasks = rows(doc.tasks).filter(inBoards).map(withoutStorageIds);
+  const taskIds = new Set(tasks.map((t) => t.id as string));
+  const comments = rows(doc.comments).filter((c) => taskIds.has(c.taskId as string));
+  return {
+    ...doc,
+    boards,
+    lists,
+    tasks,
+    comments,
+    series: rows(doc.series).filter(inBoards).map(withoutStorageIds),
+    automations: rows(doc.automations).filter(inBoards),
+    forms: rows(doc.forms).filter(inBoards),
+    placements: rows(doc.placements).filter(inBoards).map((r) => {
+      const x = pick(r, PLACEMENT_KEEP);
+      if (taskIds.has(r.taskId as string)) return x;
+      const ref = (r.task && typeof r.task === "object" ? r.task : allTasks.get(r.taskId as string) || {}) as Row;
+      x.task = pick(ref, ["key", "title"]);
+      return x;
+    }),
+    counts: exportCounts({ boards, lists, tasks, comments }),
+  };
 }
 
 /** True for a document in the Taskeni export format (any version). */

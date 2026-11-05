@@ -10,6 +10,7 @@ import { appUrl, sendEmail } from "./lib/email";
 import { inboundReplyEmail } from "./lib/emailTemplates";
 import { uid } from "../src/shared/core";
 import { getFlags } from "./lib/settings";
+import { recordUpload } from "./lib/uploads";
 
 /*
  * Resend webhook: email-to-task and delivery problems.
@@ -124,6 +125,8 @@ export const attachFile = internalMutation({
   handler: async (ctx, a) => {
     const t = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", a.taskId)).unique();
     if (!t) { await ctx.storage.delete(a.storageId); return null; }
+    // Stored by this server for this task: the file is this workspace's (lib/uploads.ts).
+    if (!(await recordUpload(ctx, a.storageId, t.wsId, a.userId))) return null;
     await ctx.db.patch(t._id, {
       attachments: [...t.attachments, { id: uid("f"), name: a.name.slice(0, 200) || "attachment", mime: a.mime, size: a.size, storageId: a.storageId, uploaderId: a.userId, uploadedAt: Date.now() }],
     });

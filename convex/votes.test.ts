@@ -5,12 +5,13 @@
  * board settings' rules, and visitors voting on the public request page (Pro) with one done email.
  */
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import mcpTest from "@convex-dev/mcp/test";
 import presenceTest from "@convex-dev/presence/test";
 import { api } from "./_generated/api";
 import schema from "./schema";
+import { addVote } from "./lib/votes";
 
 const modules = import.meta.glob("./**/*.ts");
 
@@ -101,6 +102,26 @@ describe("team votes", () => {
     expect(await voteRows(t)).toHaveLength(0);
   });
 
+  test("a board's thousands of votes all go with it, and the read side reads one tally per task", async () => {
+    const { t, owner, member } = await setup();
+    await votesOn(owner);
+    await apply(member, [{ c: "votes", id: "t2", op: "put" }]);
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 1200; i++) await addVote(ctx, { wsId: "ws_a", boardId: "b_a", taskId: "t1", voterKind: "public", voterId: "v" + i, createdAt: 1 });
+    });
+    expect(await owner.as.query(api.app.workspaceVotes, { wsId: "ws_a" })).toEqual(expect.arrayContaining([{ id: "t1", ids: [], pub: 1200 }, { id: "t2", ids: [member.userId], pub: 0 }]));
+    expect(await t.run((ctx) => ctx.db.query("voteTallies").collect())).toHaveLength(2);
+    vi.useFakeTimers();
+    try {
+      await apply(owner, [{ c: "boards", id: "b_a", op: "del" }]);
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await voteRows(t)).toHaveLength(0);
+    expect(await t.run((ctx) => ctx.db.query("voteTallies").collect())).toHaveLength(0);
+  }, 60000);
+
   test("visitor voting needs share links (Pro)", async () => {
     const free = await setup("free");
     await votesOn(free.owner);
@@ -131,19 +152,52 @@ describe("the public request page", () => {
     expect(list).toEqual([{ id: "t2", title: "Task t2", votes: 1 }, { id: "t1", title: "Task t1", votes: 0 }]); // t3 is in Doing
   });
 
-  test("a visitor votes once per email, can take it back, and can't vote on closed requests", async () => {
+  test("a visitor votes once per email; votes can't be taken back or probed; closed requests refuse", async () => {
     const { t, owner, token } = await withForm();
     await expect(t.mutation(api.forms.vote, { token, taskId: "t1", email: "nope" })).rejects.toThrow(/valid email/);
-    expect(await t.mutation(api.forms.vote, { token, taskId: "t1", email: "Ana@Example.com " })).toEqual({ voted: true });
-    expect(await t.mutation(api.forms.vote, { token, taskId: "t1", email: "ben@example.com" })).toEqual({ voted: true });
+    expect(await t.mutation(api.forms.vote, { token, taskId: "t1", email: "Ana@Example.com " })).toEqual({ ok: true });
+    expect(await t.mutation(api.forms.vote, { token, taskId: "t1", email: "ben@example.com" })).toEqual({ ok: true });
     expect((await t.query(api.forms.publicRequests, { token }))?.[0]).toEqual({ id: "t1", title: "Task t1", votes: 2 });
-    expect(await t.mutation(api.forms.vote, { token, taskId: "t1", email: "ana@example.com" })).toEqual({ voted: false });
+    // Someone typing Ana's address again gets the same answer, and her vote stays.
+    expect(await t.mutation(api.forms.vote, { token, taskId: "t1", email: "ana@example.com" })).toEqual({ ok: true });
     const rows = await voteRows(t);
-    expect(rows).toHaveLength(1);
+    expect(rows).toHaveLength(2);
     expect(rows[0].voterId).not.toContain("@"); // hashed
+    expect((await t.query(api.forms.publicRequests, { token }))?.[0].votes).toBe(2);
     await expect(t.mutation(api.forms.vote, { token, taskId: "t3", email: "ana@example.com" })).rejects.toThrow(/closed/);
     // Team members see visitor votes as a count, never who.
-    expect(await owner.as.query(api.app.workspaceVotes, { wsId: "ws_a" })).toEqual([{ id: "t1", ids: [], pub: 1 }]);
+    expect(await owner.as.query(api.app.workspaceVotes, { wsId: "ws_a" })).toEqual([{ id: "t1", ids: [], pub: 2 }]);
+  });
+
+  test("one request can't be flooded with made-up addresses", async () => {
+    const { t, token } = await withForm();
+    let refused = 0;
+    for (let i = 0; i < 30; i++) {
+      try { await t.mutation(api.forms.vote, { token, taskId: "t1", email: `v${i}@example.com` }); } catch { refused++; }
+    }
+    expect(refused).toBeGreaterThan(0);
+    expect((await t.query(api.forms.publicRequests, { token }))?.find((r) => r.id === "t1")?.votes).toBe(30 - refused);
+  });
+
+  test("private boards never open the request page to voting", async () => {
+    const { t, owner, token } = await withForm();
+    // Turning visitor voting on for a private board is refused…
+    await apply(owner, [{ c: "boards", id: "b_b", op: "put", f: { votes: true, visibility: "private" } }]);
+    await expect(apply(owner, [{ c: "boards", id: "b_b", op: "put", f: { publicVotes: true } }])).rejects.toThrow(/private board/);
+    await apply(owner, [{ c: "boards", id: "b_c", op: "put", f: { wsId: "ws_a", name: "New", visibility: "private", memberIds: [owner.userId], labels: [], listOrder: [], votes: true, publicVotes: true } }]);
+    const c = await t.run((ctx) => ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_c")).unique());
+    expect(c?.publicVotes).toBeUndefined();
+    // …making a board private turns it off…
+    expect((await t.query(api.forms.publicForm, { token }))?.voting).toBe(true);
+    await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { visibility: "private" } }]);
+    const b = await t.run((ctx) => ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_a")).unique());
+    expect(b?.publicVotes).toBe(false);
+    expect((await t.query(api.forms.publicForm, { token }))?.voting).toBe(false);
+    expect(await t.query(api.forms.publicRequests, { token })).toBeNull();
+    await expect(t.mutation(api.forms.vote, { token, taskId: "t1", email: "ana@example.com" })).rejects.toThrow(/closed/);
+    // …and a private board with the setting left on from before stays closed at read time.
+    await t.run(async (ctx) => { await ctx.db.patch(b!._id, { publicVotes: true }); });
+    expect(await t.query(api.forms.publicRequests, { token })).toBeNull();
   });
 
   test("closed when the board's setting is off or the plan lapses", async () => {

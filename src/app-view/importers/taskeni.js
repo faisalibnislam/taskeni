@@ -205,9 +205,11 @@ export function mapTaskeniExport(json, opts) {
     }));
     let attachments = [];
     if (o.keepFiles) {
-      attachments = arr(t.attachments).filter((a) => a && a.id && a.storageId).map((a) => {
+      // The file names no storage id: the copy points at the original task's attachment and the
+      // server looks the file up there (convex/lib/uploads.ts), if it's still stored and the person can see it.
+      attachments = arr(t.attachments).filter((a) => a && a.id && t.id).map((a) => {
         const nid = uid('at'); idMap.set(a.id, nid);
-        return { id: nid, name: str(a.name, 'file'), mime: a.mime, size: a.size, storageId: a.storageId, uploaderId: person(a.uploaderId) || meId, uploadedAt: a.uploadedAt, url: a.url || null };
+        return { id: nid, name: str(a.name, 'file'), mime: a.mime, size: a.size, from: { taskId: t.id, attachmentId: a.id }, uploaderId: person(a.uploaderId) || meId, uploadedAt: a.uploadedAt, url: a.url || null };
       });
       stats.files += attachments.length;
     }

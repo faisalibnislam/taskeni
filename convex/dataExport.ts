@@ -1,13 +1,13 @@
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, query } from "./_generated/server";
-import type { ActionCtx, MutationCtx } from "./_generated/server";
+import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { requireBoard, requireRole, requireViewer, workspaceByCid } from "./lib/viewer";
 import { planFor } from "./lib/plan";
-import { canSeeBoardWith } from "../src/shared/core";
-import { buildExport, exportFileName, type ExportParts, type ExportScope } from "../src/shared/exportFormat";
+import { canSeeBoardWith, type Role } from "../src/shared/core";
+import { buildExport, exportFileName, filterExport, type ExportParts, type ExportScope, type TaskeniExport } from "../src/shared/exportFormat";
 import { boardVotes } from "./lib/votes";
 
 /*
@@ -235,7 +235,11 @@ export const allBoardIds = internalQuery({
   handler: async (ctx, { wsId }) => (await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_BOARDS)).map((b) => b.cid),
 });
 
-/** One workspace's backup: every board (private ones too), into file storage, then old ones go. */
+/**
+ * One workspace's backup: every board (private ones too), into file storage, then old ones go.
+ * The file is never handed out as it is: people get a copy with only the boards they can see
+ * (backupFile below), and the list names only those boards.
+ */
 export const backupWorkspace = internalAction({
   args: { wsId: v.string() },
   handler: async (ctx, { wsId }) => {
@@ -244,15 +248,22 @@ export const backupWorkspace = internalAction({
     if (!got || !got.business) return null; // gone, or no longer on Business
     const json = JSON.stringify(got.doc);
     const storageId = await ctx.storage.store(new Blob([json], { type: "application/json" }));
-    await ctx.runMutation(internal.dataExport.recordBackup, { wsId, storageId, size: json.length, counts: got.doc.counts, boards: got.doc.boards.map((b) => ({ id: b.id as string, name: String(b.name || "Untitled board") })) });
+    const per = (rows: Record<string, unknown>[], id: string) => rows.filter((r) => r.boardId === id).length;
+    const boards = got.doc.boards.map((b) => {
+      const id = b.id as string;
+      const priv = b.visibility === "private";
+      return { id, name: String(b.name || "Untitled board"), private: priv, ...(priv ? { memberIds: (b.memberIds as string[] | undefined) ?? [] } : {}), tasks: per(got.doc.tasks, id), comments: per(got.doc.comments, id) };
+    });
+    await ctx.runMutation(internal.dataExport.recordBackup, { wsId, storageId, size: json.length, counts: got.doc.counts, boards });
     return null;
   },
 });
 
 const countsV = v.object({ boards: v.number(), lists: v.number(), tasks: v.number(), comments: v.number(), attachments: v.number() });
+const backupBoardV = v.object({ id: v.string(), name: v.string(), private: v.optional(v.boolean()), memberIds: v.optional(v.array(v.string())), tasks: v.optional(v.number()), comments: v.optional(v.number()) });
 
 export const recordBackup = internalMutation({
-  args: { wsId: v.string(), storageId: v.id("_storage"), size: v.number(), counts: countsV, boards: v.array(v.object({ id: v.string(), name: v.string() })) },
+  args: { wsId: v.string(), storageId: v.id("_storage"), size: v.number(), counts: countsV, boards: v.array(backupBoardV) },
   handler: async (ctx, a) => {
     const now = Date.now();
     await ctx.db.insert("backups", { wsId: a.wsId, storageId: a.storageId, createdAt: now, size: a.size, counts: a.counts, boards: a.boards.slice(0, 500) });
@@ -266,7 +277,24 @@ export async function dropBackup(ctx: MutationCtx, r: Doc<"backups">) {
   await ctx.db.delete(r._id);
 }
 
-/** Settings → Data: this workspace's backups, newest first, with download links (owners and admins, Business). */
+type BoardAccess = { visibility: string; memberIds: string[] };
+
+/** The workspace's boards as they are now, for deciding which backed-up boards someone may see. */
+async function currentBoards(ctx: QueryCtx, wsId: string) {
+  const out = new Map<string, BoardAccess>();
+  for (const b of await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_BOARDS)) out.set(b.cid, { visibility: b.visibility, memberIds: b.memberIds });
+  return out;
+}
+
+/**
+ * May this person see a board from a backup? By the board as it is now, the same rule as a manual
+ * export; a board deleted since goes by who could see it when the backup was made.
+ */
+function seesBackedUp(id: string, then: BoardAccess, now: Map<string, BoardAccess>, role: Role, userId: string) {
+  return canSeeBoardWith({ wsId: "", ...(now.get(id) ?? then) }, role, userId);
+}
+
+/** Settings → Data: this workspace's backups, newest first (owners and admins, Business). Each lists only the boards the viewer can see. */
 export const backups = query({
   args: { wsId: v.string() },
   handler: async (ctx, { wsId }) => {
@@ -278,8 +306,63 @@ export const backups = query({
     const canManage = role === "owner" || role === "admin";
     if (!business || !canManage) return { business, canManage, rows: [] };
     const rows = await ctx.db.query("backups").withIndex("by_ws_and_createdAt", (q) => q.eq("wsId", wsId)).order("desc").take(KEEP_DAYS + 5);
+    const now = await currentBoards(ctx, wsId);
     const out = [];
-    for (const r of rows) out.push({ id: r._id as string, createdAt: r.createdAt, size: r.size, counts: r.counts, boards: r.boards ?? [], url: await ctx.storage.getUrl(r.storageId) });
+    for (const r of rows) {
+      const all = r.boards ?? [];
+      const boards = all.filter((b) => seesBackedUp(b.id, { visibility: b.private ? "private" : "workspace", memberIds: b.memberIds ?? [] }, now, role, viewer.userId));
+      const sum = (k: "tasks" | "comments") => boards.reduce((n, b) => n + (b[k] ?? 0), 0);
+      out.push({
+        id: r._id as string,
+        createdAt: r.createdAt,
+        boards: boards.map((b) => ({ id: b.id, name: b.name })),
+        counts: { boards: boards.length, tasks: sum("tasks"), comments: sum("comments") },
+        // The file's size only when the viewer gets all of it.
+        size: boards.length === all.length ? r.size : null,
+      });
+    }
     return { business, canManage, rows: out };
+  },
+});
+
+/** Who's asking for a backup's file, and the workspace's boards now (backupFile). */
+export const backupAccess = internalQuery({
+  args: { backupId: v.id("backups") },
+  handler: async (ctx, { backupId }) => {
+    const viewer = await requireViewer(ctx);
+    const r = await ctx.db.get(backupId);
+    if (!r) throw new ConvexError("That backup is gone.");
+    const role = await requireRole(ctx, r.wsId, viewer.userId, ["owner", "admin"]);
+    const ws = await workspaceByCid(ctx, r.wsId);
+    if (planFor(ws).id !== "business") throw new ConvexError("Nightly backups are part of the Business plan.");
+    return { storageId: r.storageId, createdAt: r.createdAt, role, userId: viewer.userId as string, boards: [...(await currentBoards(ctx, r.wsId)).entries()] };
+  },
+});
+
+/**
+ * Settings → Data → a backup → Download or "Restore a board…": the backup with only the boards the
+ * viewer can see (src/shared/exportFormat.ts filterExport: their tasks, comments, files and
+ * placements; nothing of the others), stored as a link that's deleted after an hour.
+ */
+export const backupFile = action({
+  args: { backupId: v.id("backups") },
+  returns: v.object({ name: v.string(), url: v.string() }),
+  handler: async (ctx, { backupId }): Promise<{ name: string; url: string }> => {
+    const a: { storageId: Id<"_storage">; createdAt: number; role: Role; userId: string; boards: [string, BoardAccess][] } = await ctx.runQuery(internal.dataExport.backupAccess, { backupId });
+    const blob = await ctx.storage.get(a.storageId);
+    if (!blob) throw new ConvexError("This backup's file is gone.");
+    const doc = JSON.parse(await blob.text()) as TaskeniExport;
+    const now = new Map(a.boards);
+    const keep = new Set<string>();
+    for (const b of Array.isArray(doc.boards) ? doc.boards : []) {
+      const then = { visibility: b.visibility === "private" ? "private" : "workspace", memberIds: Array.isArray(b.memberIds) ? (b.memberIds as string[]) : [] };
+      if (seesBackedUp(b.id as string, then, now, a.role, a.userId)) keep.add(b.id as string);
+    }
+    const json = JSON.stringify(filterExport(doc, keep));
+    const storageId = await ctx.storage.store(new Blob([json], { type: "application/json" }));
+    await ctx.scheduler.runAfter(3600e3, internal.dataExport.dropFile, { storageId });
+    const url = await ctx.storage.getUrl(storageId);
+    if (!url) throw new ConvexError("Couldn't prepare the backup. Try again.");
+    return { name: "Taskeni backup " + new Date(a.createdAt).toISOString().slice(0, 10) + ".json", url };
   },
 });

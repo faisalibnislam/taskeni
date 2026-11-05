@@ -4,7 +4,7 @@ import type { Doc } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { getViewer, requireViewer, roleIn } from "./lib/viewer";
 import { canSeeBoardWith, type Role } from "../src/shared/core";
-import { boardVotes } from "./lib/votes";
+import { boardsVotes } from "./lib/votes";
 import { maskTask, visiblePlacements } from "./lib/placements";
 
 /*
@@ -346,12 +346,8 @@ export const workspaceVotes = query({
   handler: async (ctx, { wsId }) => {
     const scope = await visibleBoards(ctx, wsId);
     if (!scope) return null;
-    const out = [];
-    for (const b of scope.boards) {
-      if (!b.votes || b.archived) continue;
-      out.push(...Object.values(await boardVotes(ctx, b.cid)));
-    }
-    return out;
+    // One tally row per voted task (lib/votes.ts), within one read budget for the whole workspace.
+    return Object.values(await boardsVotes(ctx, scope.boards.filter((b) => b.votes && !b.archived).map((b) => b.cid)));
   },
 });
 

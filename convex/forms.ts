@@ -5,7 +5,9 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireBoard, requireViewer } from "./lib/viewer";
 import { planFor } from "./lib/plan";
-import { boardVotes, visitorId } from "./lib/votes";
+import { addVote, boardVotes, visitorId } from "./lib/votes";
+import { claimUpload } from "./lib/uploads";
+import { columnEnd } from "./lib/placements";
 import { isVoteEmail, sortByVotes, voteCount, voteEmail } from "../src/shared/votes";
 import { randomToken } from "./lib/random";
 import { limits } from "./lib/limits";
@@ -126,13 +128,14 @@ export const publicForm = query({
 /* ───────── public voting (Pro: boards with Votes and "Let visitors vote" on) ───────── */
 
 type Live = NonNullable<Awaited<ReturnType<typeof liveForm>>>;
-const votingOpen = (live: Live) => !!live.board.votes && !!live.board.publicVotes && planFor(live.ws).features.shareLinks;
+// A private board's requests are never listed to visitors, whatever its settings say.
+const votingOpen = (live: Live) => !!live.board.votes && !!live.board.publicVotes && live.board.visibility !== "private" && planFor(live.ws).features.shareLinks;
 const MAX_REQUESTS = 100;
 
 /** Open requests in the form's list, most votes first. Titles and counts only: no details, comments or people. */
 async function openRequests(ctx: QueryCtx, live: Live) {
-  const rows = await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", live.board.cid)).take(4000);
-  const open = rows.filter((t) => t.listId === live.f.listId && !t.done && !t.archived && !t.deletedAt && !t.parentId);
+  const rows = await ctx.db.query("tasks").withIndex("by_board_and_listId_and_order", (q) => q.eq("boardId", live.board.cid).eq("listId", live.f.listId)).take(2000);
+  const open = rows.filter((t) => !t.done && !t.archived && !t.deletedAt && !t.parentId);
   const votes = await boardVotes(ctx, live.board.cid);
   return sortByVotes(open.map((t) => ({ id: t.cid, title: t.title, votes: voteCount(votes[t.cid]), order: t.order })).sort((a, b) => a.order - b.order), votes)
     .slice(0, MAX_REQUESTS)
@@ -148,7 +151,11 @@ export const publicRequests = query({
   },
 });
 
-/** A visitor votes for an open request with their email, or takes their vote back. One vote per email per request. */
+/**
+ * A visitor votes for an open request with their email, once per email per request. Add-only and
+ * the same answer every time: a visitor can't take back (or find out about) someone else's vote by
+ * typing their address. Taking a vote back isn't offered on the public page.
+ */
 export const vote = mutation({
   args: { token: v.string(), taskId: v.string(), email: v.string(), website: v.optional(v.string()) },
   handler: async (ctx, a) => {
@@ -156,22 +163,17 @@ export const vote = mutation({
     if (!live || !votingOpen(live)) throw new ConvexError("Voting is closed on this page.");
     const email = voteEmail(a.email);
     if (!isVoteEmail(email)) throw new ConvexError("Enter a valid email address to vote.");
-    if (a.website) return { voted: true }; // bots: pretend it worked
+    if (a.website) return { ok: true }; // bots: pretend it worked
     const perEmail = await limits.limit(ctx, "formVote", { key: `${live.f.token}:${email}` });
     const global = await limits.limit(ctx, "formVoteGlobal", { key: live.f.token });
-    if (!perEmail.ok || !global.ok) throw new ConvexError("Too many votes from here. Try again in a while.");
+    const perTask = await limits.limit(ctx, "formVoteTask", { key: `${live.f.token}:${a.taskId.slice(0, 200)}` });
+    if (!perEmail.ok || !global.ok || !perTask.ok) throw new ConvexError("Too many votes from here. Try again in a while.");
     const t = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", a.taskId)).unique();
     if (!t || t.boardId !== live.board.cid || t.listId !== live.f.listId || t.done || t.archived || t.deletedAt || t.parentId) {
       throw new ConvexError("That request is closed.");
     }
-    const voterId = await visitorId(email);
-    const row = await ctx.db.query("votes").withIndex("by_task_and_voter", (q) => q.eq("taskId", t.cid).eq("voterId", voterId)).unique();
-    if (row) {
-      await ctx.db.delete(row._id);
-      return { voted: false };
-    }
-    await ctx.db.insert("votes", { wsId: t.wsId, boardId: t.boardId, taskId: t.cid, voterKind: "public", voterId, email, createdAt: Date.now() });
-    return { voted: true };
+    await addVote(ctx, { wsId: t.wsId, boardId: t.boardId, taskId: t.cid, voterKind: "public", voterId: await visitorId(email), email, createdAt: Date.now() });
+    return { ok: true };
   },
 });
 
@@ -237,12 +239,14 @@ export const submit = mutation({
         if (meta) await ctx.storage.delete(a.file.storageId);
         throw new ConvexError("Files can be up to 10 MB.");
       }
+      // Only a file uploaded just now through this page, never one that belongs to a workspace (lib/uploads.ts).
+      if (!(await claimUpload(ctx, a.file.storageId, board.wsId))) throw new ConvexError("Couldn't attach that file. Pick it again and resend.");
       attachments.push({ id: uid("f"), name: a.file.name.slice(0, 200) || "file", mime: meta.contentType, size: meta.size, storageId: a.file.storageId, uploadedAt: Date.now() });
     }
     const actor = await actorFor(ctx, f.createdBy as Id<"users">);
     const taskId = uid("t");
     const listId = board.listOrder.includes(f.listId) ? f.listId : board.listOrder[0];
-    const order = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((t) => t.listId === listId).length;
+    const order = await columnEnd(ctx, board.cid, listId);
     const ops: Op[] = [
       {
         c: "tasks", id: taskId, op: "put",
