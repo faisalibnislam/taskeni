@@ -5,10 +5,10 @@ import { requireViewer } from "./lib/viewer";
 import { scopeFor } from "./lib/reads";
 import { requireFeature } from "./lib/plan";
 import { OPEN } from "./lib/settled";
-import { computeReport, type ReportTask } from "../src/shared/reports";
+import { computeReport, timeInColumns, type ReportTask } from "../src/shared/reports";
 
 /*
- * Reports (Pro and Business): cycle time, throughput, and the overdue trend for the boards the
+ * Reports (Pro and Business): cycle time, throughput, the overdue trend, and time in each column for the boards the
  * viewer can see, over the last 4, 12, or 26 weeks. The math is in src/shared/reports.ts.
  *
  * Only tasks that can matter are read: everything that settled (was completed or archived) on or
@@ -18,6 +18,7 @@ import { computeReport, type ReportTask } from "../src/shared/reports";
  */
 
 const MAX_ROWS = 8000;
+const MAX_LISTS = 400;
 const DAY = 86400e3;
 
 export const data = query({
@@ -59,8 +60,22 @@ export const data = query({
       archived: !!t.archived,
       archivedAt: t.archived ? (t.settledAt !== undefined && t.settledAt !== OPEN ? t.settledAt : t.updatedAt) : null,
       deletedAt: t.deletedAt ?? null,
+      listId: t.listId,
+      listEnteredAt: t.listEnteredAt ?? null,
+      listTime: t.listTime ?? null,
     }));
-    const report = computeReport(rows, { now: a.now, tz: s.ws.timezone, weeks: a.weeks });
-    return { ...report, tasks: rows.length, truncated: recent.length >= MAX_ROWS || legacy.length >= MAX_ROWS };
+    const opts = { now: a.now, tz: s.ws.timezone, weeks: a.weeks };
+    const report = computeReport(rows, opts);
+    // Names and board positions of the lists completed tasks passed through (read by id, capped).
+    const ids = new Set<string>();
+    for (const r of rows) if (r.done && r.completedAt && r.completedAt >= from) { if (r.listId) ids.add(r.listId); for (const id of Object.keys(r.listTime ?? {})) ids.add(id); }
+    const lists = new Map<string, { name: string; rank: number }>();
+    for (const id of [...ids].slice(0, MAX_LISTS)) {
+      const l = await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", id)).unique();
+      const board = l && s.boards.get(l.boardId);
+      if (l && board) lists.set(id, { name: l.name, rank: Math.max(0, board.listOrder.indexOf(id)) });
+    }
+    const columns = timeInColumns(rows, lists, opts);
+    return { ...report, columns, tasks: rows.length, truncated: recent.length >= MAX_ROWS || legacy.length >= MAX_ROWS };
   },
 });

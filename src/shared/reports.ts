@@ -11,6 +11,9 @@
  *  - Throughput: tasks completed in the week.
  *  - Overdue trend: open tasks that were overdue at the end of the week's last day D: created on
  *    or before D, due before D, not completed (or archived) by D, and not deleted.
+ *  - Time in each column: for tasks completed in the period, the average days spent in each list
+ *    before completion (listTime, plus the stay in the list they were completed in). Lists are
+ *    grouped by name, so "Review" on two boards is one row; rows follow board order.
  */
 import { addDays, todayInZone } from "./core";
 
@@ -27,6 +30,10 @@ export type ReportTask = {
   archived?: boolean;
   archivedAt?: number | null; // when it left open work by archiving (settledAt for archived tasks)
   deletedAt?: number | null;
+  // Time in each column (server-owned, src/shared/stale.ts).
+  listId?: string | null;
+  listEnteredAt?: number | null;
+  listTime?: Record<string, number> | null;
 };
 
 export type ReportWeek = { start: string; end: string };
@@ -122,4 +129,49 @@ export function reportCsvRows(r: ReportResult, chart: "cycle" | "throughput" | "
   if (chart === "cycle") return [["Week start", "Week end", "Tasks completed", "Median days", "85th percentile days"], ...r.weeks.map((w, i) => [w.start, w.end, r.cycle[i].count, r.cycle[i].median, r.cycle[i].p85])];
   if (chart === "throughput") return [["Week start", "Week end", "Tasks completed"], ...r.weeks.map((w, i) => [w.start, w.end, r.throughput[i]])];
   return [["Week start", "Week end", "Open overdue tasks at week end"], ...r.weeks.map((w, i) => [w.start, w.end, r.overdue[i]])];
+}
+
+export type ColumnTime = { name: string; avgDays: number; tasks: number };
+
+/**
+ * Average days in each list for tasks completed in the period. `lists` names the lists (id → name
+ * and rank, its position on its board); lists it doesn't know are left out. Only stays that are
+ * known count: listTime, plus the time from listEnteredAt to completion in the final list.
+ */
+export function timeInColumns(
+  tasks: ReportTask[],
+  lists: Map<string, { name: string; rank: number }>,
+  opts: { now: number; tz?: string; weeks: number },
+): ColumnTime[] {
+  const weeks = reportWeeks(opts.now, opts.tz, opts.weeks);
+  const first = weeks[0].start, last = weeks[weeks.length - 1].end;
+  const rows = new Map<string, { name: string; rank: number; ms: number; tasks: number }>();
+  for (const t of tasks) {
+    if (t.deletedAt || !t.done || !t.completedAt) continue;
+    const d = todayInZone(opts.tz, t.completedAt);
+    if (d < first || d > last) continue;
+    const spent: Record<string, number> = { ...(t.listTime ?? {}) };
+    if (t.listId && t.listEnteredAt && t.completedAt > t.listEnteredAt) spent[t.listId] = (spent[t.listId] ?? 0) + (t.completedAt - t.listEnteredAt);
+    // Per task, per column name: one task in two "Review" lists still counts once.
+    const mine = new Map<string, { name: string; rank: number; ms: number }>();
+    for (const [id, ms] of Object.entries(spent)) {
+      const l = lists.get(id);
+      if (!l || !(ms > 0)) continue;
+      const key = l.name.trim().toLowerCase();
+      const m = mine.get(key);
+      if (m) { m.ms += ms; m.rank = Math.min(m.rank, l.rank); } else mine.set(key, { name: l.name.trim(), rank: l.rank, ms });
+    }
+    for (const [key, m] of mine) {
+      const r = rows.get(key);
+      if (r) { r.ms += m.ms; r.tasks += 1; r.rank = Math.min(r.rank, m.rank); } else rows.set(key, { ...m, tasks: 1 });
+    }
+  }
+  return [...rows.values()]
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name))
+    .map((r) => ({ name: r.name, avgDays: Math.round((r.ms / r.tasks / DAY) * 10) / 10, tasks: r.tasks }));
+}
+
+/** CSV rows for the time-in-each-column table (header first). */
+export function columnCsvRows(cols: ColumnTime[]): (string | number)[][] {
+  return [["Column", "Average days", "Tasks"], ...cols.map((c) => [c.name, c.avgDays, c.tasks])];
 }

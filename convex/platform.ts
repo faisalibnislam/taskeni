@@ -134,7 +134,7 @@ export const restore = mutation({
     // If its list was deleted meanwhile, it comes back to the board's first list.
     const list = await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", t.listId)).unique();
     const board = s.boards.get(t.boardId)!;
-    await ctx.db.patch(t._id, { deletedAt: null, deletedBy: null, ...(list ? {} : { listId: board.listOrder[0] ?? t.listId }) });
+    await ctx.db.patch(t._id, { deletedAt: null, deletedBy: null, ...(list ? {} : { listId: board.listOrder[0] ?? t.listId, listEnteredAt: Date.now() }) });
     await ctx.db.insert("activity", { cid: "a_" + randomToken().slice(0, 12), wsId: t.wsId, boardId: t.boardId, taskId: t.cid, userId: me.userId, text: "restored this from Trash", at: Date.now() });
     await audit(ctx, { wsId: t.wsId, actorId: me.userId, action: "task.restored", targetId: t.cid, targetName: t.title, meta: { key: t.key, board: board.name } });
     await requeueTask(ctx, t.wsId, t.cid);

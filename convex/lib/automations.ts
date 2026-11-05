@@ -18,7 +18,8 @@ export type Trigger =
   | { type: "label_added"; labelId: string }
   | { type: "completed" }
   | { type: "checklist_completed" }
-  | { type: "due_passed" };
+  | { type: "due_passed" }
+  | { type: "idle_in_list"; listId: string; days: number };
 
 export type Action =
   | { type: "assign"; userId: string }
@@ -32,7 +33,7 @@ export type Action =
   | { type: "comment"; text: string }
   | { type: "notify"; who: "assignees" | "followers" | "creator" | string; text?: string };
 
-export const TRIGGER_TYPES = ["moved_to_list", "created_in_list", "label_added", "completed", "checklist_completed", "due_passed"] as const;
+export const TRIGGER_TYPES = ["moved_to_list", "created_in_list", "label_added", "completed", "checklist_completed", "due_passed", "idle_in_list"] as const;
 export const ACTION_TYPES = ["assign", "unassign", "add_label", "remove_label", "set_priority", "set_due", "move_to_list", "mark_done", "comment", "notify"] as const;
 
 export function matches(trigger: Trigger, e: AppEvent): boolean {
@@ -42,7 +43,7 @@ export function matches(trigger: Trigger, e: AppEvent): boolean {
     case "label_added": return e.type === "task.labeled" && Array.isArray(e.data?.added) && (e.data!.added as string[]).includes(trigger.labelId);
     case "completed": return e.type === "task.completed";
     case "checklist_completed": return e.type === "checklist.completed";
-    default: return false; // due_passed runs from the hourly sweep
+    default: return false; // due_passed and idle_in_list run from the hourly sweep
   }
 }
 

@@ -190,6 +190,57 @@ describe("automations", () => {
     expect((await getTask(t, "t_1"))?.priority).toBe("low");
   });
 
+  test("time in each column: the service owns listEnteredAt and listTime", async () => {
+    const { t, owner } = await setup();
+    await apply(owner, [task("t_1", { listEnteredAt: 1, listTime: { l_x: 5 } })]); // clients can't write them
+    const made = await getTask(t, "t_1");
+    expect(made?.listEnteredAt).toBeGreaterThan(1000);
+    expect(made?.listTime).toEqual({});
+    await t.run(async (ctx) => { await ctx.db.patch(made!._id, { listEnteredAt: Date.now() - 2 * 86400e3 }); });
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { listId: "l_review" } }]);
+    const moved = await getTask(t, "t_1");
+    expect(moved?.listTime?.l_todo).toBeGreaterThanOrEqual(2 * 86400e3);
+    expect(moved!.listEnteredAt!).toBeGreaterThan(Date.now() - 60e3);
+    // Editing without moving keeps the stay.
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { title: "Renamed" } }]);
+    expect((await getTask(t, "t_1"))?.listEnteredAt).toBe(moved?.listEnteredAt);
+    // The list threshold is whole days 1–365, or off.
+    await apply(owner, [{ c: "lists", id: "l_review", op: "put", f: { staleDays: 4.4 } }]);
+    const list = () => t.run((ctx) => ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", "l_review")).unique());
+    expect((await list())?.staleDays).toBe(4);
+    await apply(owner, [{ c: "lists", id: "l_review", op: "put", f: { staleDays: "nope" } }]);
+    expect((await list())?.staleDays).toBeNull();
+  });
+
+  test("idle in a column fires once per stay", async () => {
+    const { t, owner } = await proSetup();
+    await expect(rule(owner, { type: "idle_in_list", listId: "l_review", days: 0 }, [{ type: "set_priority", priority: "urgent" }])).rejects.toThrow(/1–365/);
+    await rule(owner, { type: "idle_in_list", listId: "l_review", days: 3 }, [{ type: "set_priority", priority: "urgent" }]);
+    await apply(owner, [task("t_1", { listId: "l_review" }), task("t_2", { listId: "l_todo" })]);
+    const backdate = (cid: string, days: number) => t.run(async (ctx) => {
+      const row = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", cid)).unique();
+      await ctx.db.patch(row!._id, { listEnteredAt: Date.now() - days * 86400e3 });
+    });
+    await backdate("t_1", 2);
+    await t.mutation(internal.automations.dueSweep, {});
+    expect((await getTask(t, "t_1"))?.priority).not.toBe("urgent"); // not idle long enough yet
+    await backdate("t_1", 4);
+    await backdate("t_2", 10); // idle, but in another list
+    await t.mutation(internal.automations.dueSweep, {});
+    expect((await getTask(t, "t_1"))?.priority).toBe("urgent");
+    expect((await getTask(t, "t_2"))?.priority).not.toBe("urgent");
+    // Same stay: it doesn't fire again.
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { priority: "low" } }]);
+    await t.mutation(internal.automations.dueSweep, {});
+    expect((await getTask(t, "t_1"))?.priority).toBe("low");
+    // A new stay in the list can fire again.
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { listId: "l_todo" } }]);
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { listId: "l_review" } }]);
+    await backdate("t_1", 5);
+    await t.mutation(internal.automations.dueSweep, {});
+    expect((await getTask(t, "t_1"))?.priority).toBe("urgent");
+  });
+
   test("guests can't create rules", async () => {
     const { t } = await proSetup();
     const guest = await person(t, "Gus");

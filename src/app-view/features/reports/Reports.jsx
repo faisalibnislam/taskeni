@@ -1,5 +1,5 @@
 /*
- * Reports (Pro and Business): cycle time, throughput, and the overdue trend for the boards you can
+ * Reports (Pro and Business): cycle time, throughput, the overdue trend, and time in each column for the boards you can
  * see, over the last 4, 12, or 26 weeks, filtered by board, assignee, and label. The numbers come
  * from one Convex query (convex/reports.ts) that's subscribed only while this page is open.
  * Charts are plain SVG in the design system's colors; each downloads as CSV.
@@ -10,7 +10,7 @@ import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { planOf } from '@/shared/plans';
 import { toCsv } from '@/shared/csv';
-import { reportCsvRows } from '@/shared/reports';
+import { columnCsvRows, reportCsvRows } from '@/shared/reports';
 import { Note } from '../ui';
 
 const PERIODS = [{ value: '4', label: '4 weeks' }, { value: '12', label: '12 weeks' }, { value: '26', label: '26 weeks' }];
@@ -84,6 +84,24 @@ function Chart({ weeks, series, fmtShort, ariaLabel, unit }) {
         );
       })}
     </svg>
+    </div>
+  );
+}
+
+/** Time in each column: one horizontal bar per list, in board order. */
+function ColumnBars({ columns, color }) {
+  const max = Math.max(...columns.map((c) => c.avgDays), 0.1);
+  return (
+    <div role="list" aria-label="Average days in each column" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {columns.map((c) => (
+        <div role="listitem" key={c.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(80px, 140px) 1fr auto', alignItems: 'center', gap: 12 }}>
+          <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={c.name}>{c.name}</span>
+          <span aria-hidden="true" style={{ height: 12, borderRadius: 4, background: 'var(--surface-muted)', overflow: 'hidden' }}>
+            <span style={{ display: 'block', height: '100%', width: Math.max(2, (c.avgDays / max) * 100) + '%', borderRadius: 4, background: color }} />
+          </span>
+          <span style={{ font: 'var(--type-meta)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{c.avgDays} {c.avgDays === 1 ? 'day' : 'days'} · {c.tasks} {c.tasks === 1 ? 'task' : 'tasks'}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -230,8 +248,16 @@ export function Reports({ v }) {
             series={[{ name: 'Completed', kind: 'bar', color: C.done, values: data.throughput }]} />
         </ChartCard>
         <ChartCard
+          title="Time in each column"
+          description="Average days completed tasks spent in each list"
+          onCsv={() => download(csvName('Time in each column'), columnCsvRows(data.columns || []))}
+          summary={(data.columns || []).length ? <Stat label="Longest wait" value={[...data.columns].sort((a, b) => b.avgDays - a.avgDays)[0].name} /> : null}
+          empty={(data.columns || []).length ? null : completed ? 'Time in each column is recorded as tasks move between lists. Tasks completed from now on will show here.' : 'No tasks were completed in this period.'}
+        >
+          <ColumnBars columns={data.columns || []} color={C.median} />
+        </ChartCard>
+        <ChartCard
           title="Overdue trend"
-          wide
           onCsv={() => download(csvName('Overdue trend'), reportCsvRows(data, 'overdue'))}
           summary={<><Stat label="Overdue now" value={data.overdue[data.overdue.length - 1]} /><Stat label={'At the start of the period'} value={data.overdue[0]} /></>}
           empty={data.overdue.some((n) => n) ? null : 'Nothing was overdue at the end of any week.'}

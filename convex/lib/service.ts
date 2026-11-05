@@ -12,6 +12,7 @@ import { internal } from "../_generated/api";
 import { addDays, labelNameProblem } from "../../src/shared/core";
 import { isBoardColor, pickBoardColor, pickBoardIcon } from "../../src/shared/boardColors";
 import { settledAtOf } from "./settled";
+import { cleanStaleDays, leaveList } from "../../src/shared/stale";
 import { assertGuestRoom, assertSeatFree } from "./plan";
 import { dropEmbedding, dropTaskEmbeddings, markDirty, requeueTask } from "./embed";
 import type { Role } from "../../src/shared/core";
@@ -67,7 +68,7 @@ const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "archive
 const CATEGORY_FIELDS = ["name", "order"] as const;
 const MAX_CATEGORIES = 100;
 const MAX_STARS = 500;
-const LIST_FIELDS = ["name", "order", "archived", "wipLimit"] as const;
+const LIST_FIELDS = ["name", "order", "archived", "wipLimit", "staleDays"] as const;
 const SERIES_FIELDS = ["listId", "rule", "template", "paused", "ended", "skipped", "generated"] as const;
 const TASK_FIELDS = [
   "boardId", "listId", "order", "title", "description", "assigneeIds", "priority", "labelIds", "startDate", "dueDate", "dueTime",
@@ -423,6 +424,7 @@ async function applyList(ctx: MutationCtx, me: Viewer, o: Op) {
   }
   const f = pick(o.f, LIST_FIELDS);
   if ("name" in f) f.name = str(f.name, 300) || "Untitled list";
+  if ("staleDays" in f) f.staleDays = cleanStaleDays(f.staleDays);
   if (!list) {
     const boardId = str(o.f?.boardId, 200);
     const { board } = await requireBoard(ctx, boardId, me.userId);
@@ -434,6 +436,7 @@ async function applyList(ctx: MutationCtx, me: Viewer, o: Op) {
       order: typeof f.order === "number" ? f.order : 0,
       archived: !!f.archived,
       wipLimit: nullable(f.wipLimit as number | null),
+      staleDays: (f.staleDays as number | null | undefined) ?? null,
     });
     return;
   }
@@ -550,6 +553,8 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
       remindedFor: nullable(f.remindedFor as string | null),
       settledAt: settledAtOf({ done: !!f.done, completedAt: nullable(f.completedAt as number | null), archived: !!f.archived, updatedAt: now }),
       startedAt: startsWork(board, str(f.listId, 200)) ? now : null,
+      listEnteredAt: now,
+      listTime: {},
     });
     await markDirty(ctx, board.wsId, "task", o.id, ai);
     if (f.reminder != null) await scheduleReminder(ctx, o.id);
@@ -566,8 +571,11 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
   const changed = Object.keys(f).filter((k) => JSON.stringify(f[k]) !== JSON.stringify((task as Fields)[k] ?? null));
   if (!changed.length) return;
   const next = { ...task, ...f, updatedAt: now } as Doc<"tasks">;
-  const started = !task.startedAt && (changed.includes("listId") || changed.includes("boardId")) && startsWork(board, next.listId) ? { startedAt: now } : {};
-  await ctx.db.patch(task._id, { ...f, updatedAt: now, settledAt: settledAtOf(next), ...started } as Partial<Doc<"tasks">>);
+  const moved = changed.includes("listId") || changed.includes("boardId");
+  const started = !task.startedAt && moved && startsWork(board, next.listId) ? { startedAt: now } : {};
+  // Time in each column: the stay in the old list ends, a new one starts (src/shared/stale.ts).
+  const stay = moved ? leaveList(task, now) : {};
+  await ctx.db.patch(task._id, { ...f, updatedAt: now, settledAt: settledAtOf(next), ...started, ...stay } as Partial<Doc<"tasks">>);
   if (changed.includes("title") || changed.includes("description")) await markDirty(ctx, task.wsId, "task", task.cid, ai);
   if ("reminder" in f || "dueDate" in f || "dueTime" in f) await scheduleReminder(ctx, o.id);
   if ("attachments" in f) await collectRemovedFiles(ctx, task, f.attachments as Doc<"tasks">["attachments"]);
