@@ -24,6 +24,8 @@ import * as FX from './features/ops';
 import { sidebarModel, categoriesOf, placeAt } from './features/sidebar';
 import { isSubtask, parentLabel, subProgress } from './features/subtasks';
 import { isTrelloExport, mapTrelloExport } from './importers/trello';
+import { isTaskeniFile } from './importers/taskeni';
+import * as DT from './features/dataTransfer';
 import { tasksToCsv, csvToTaskDrafts } from '@/shared/csv';
 import { timeZoneOptions, guessTimeZone } from '@/shared/timezones';
 import { daysInList, isUntouched, staleChip } from '@/shared/stale';
@@ -1028,22 +1030,8 @@ export default class TaskeniApp extends React.Component {
       this.pushToast({ tone: 'success', title: 'You joined ' + (ws ? ws.name : 'the workspace') });
     }).catch((err) => this.pushToast({ tone: 'error', title: "Couldn't join", description: errorText(err) }));
   }
-  exportData() {
-    try {
-      const blob = new Blob([JSON.stringify(this.S, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'taskeni-' + (this.S.workspaces[this.S.currentWorkspaceId] || {}).name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.json';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      this.pushToast({ tone: 'success', title: 'Export downloaded' });
-    } catch (e) {
-      this.pushToast({ tone: 'error', title: "Couldn't build the export", description: 'The workspace is too large to export in one file.' });
-    }
-  }
+  /* Settings → Data: the whole workspace as a Taskeni export (features/dataTransfer, convex/dataExport). */
+  exportData() { DT.exportWorkspace(this); }
 
   /* ───────── drag and drop ─────────
      Pointer-driven rather than HTML5 native: native drag gives a pale ghost image,
@@ -1519,7 +1507,9 @@ export default class TaskeniApp extends React.Component {
         { label: 'Request form', icon: 'file-text', onSelect: () => this._fx && this._fx.open('form', { boardId: b.id }) },
         { label: 'Email to this board', icon: 'mail', onSelect: () => this._fx && this._fx.open('inbox', { boardId: b.id }) },
         { label: 'Export CSV', icon: 'download', onSelect: () => this.exportCsv() },
+        { label: 'Export board (JSON)', icon: 'download', onSelect: () => DT.exportBoard(this, b) },
         { label: 'Import CSV', icon: 'upload', onSelect: () => this.importCsv(b.id) },
+        { label: 'Print board', icon: 'printer', onSelect: () => this.printBoard(b) },
         { separator: true },
         { label: 'Add list', icon: 'plus', onSelect: () => this.setUI({ addingList: true, newListName: '' }) },
         { label: 'Duplicate board', icon: 'copy', onSelect: () => this.openDuplicateBoard(b) },
@@ -3012,7 +3002,7 @@ export default class TaskeniApp extends React.Component {
         { value: Object.values(S.tasks).reduce((n, t) => n + (t.attachments || []).length, 0), label: 'Attachments' },
         { value: Object.values(S.series).length, label: 'Recurring schedules' },
       ],
-      onExport: () => this.exportData(),
+      onExport: () => this.exportData(), canExportWs: myRole === 'owner' || myRole === 'admin',
       onImport: () => this.importData(),
       onReset: () => {},
       meName: ui.setName != null ? ui.setName : me.name, meColor: me.color,
@@ -3044,7 +3034,7 @@ export default class TaskeniApp extends React.Component {
           const cur = w.id === S.currentWorkspaceId;
           return {
             id: w.id, name: w.name, tile: this.wsTile(w, 32),
-            meta: w.memberIds.length + (w.memberIds.length === 1 ? ' person' : ' people') + ' · ' + bs + (bs === 1 ? ' board' : ' boards') + ' · ' + w.timezone.replace(/_/g, ' '),
+            meta: w.memberIds.length + (w.memberIds.length === 1 ? ' person' : ' people') + ' · ' + bs + (bs === 1 ? ' board' : ' boards') + ' · ' + (w.timezone || 'UTC').replace(/_/g, ' '),
             roleLabel: role === 'owner' ? 'Owner' : role === 'admin' ? 'Admin' : 'Member',
             roleTone: role === 'owner' ? 'orange' : role === 'admin' ? 'teal' : 'gray',
             isCurrent: cur, canOpen: !cur, canLeave: role !== 'owner',
@@ -4539,65 +4529,16 @@ export default class TaskeniApp extends React.Component {
     this.props.api.signOut().finally(() => { location.href = '/signin'; });
   }
   signIn() { this.go('/home'); }
-  /* Import copies the boards in a Taskeni JSON export into this workspace, with new ids.
-     People, comments, history, and files stay behind. */
-  importData() {
-    const input = document.createElement('input');
-    input.type = 'file'; input.accept = '.json,application/json';
-    input.onchange = () => {
-      const file = input.files && input.files[0]; if (!file) return;
-      const rd = new FileReader();
-      rd.onload = () => {
-        let s;
-        try { s = JSON.parse(rd.result); } catch (e) { s = null; }
-        const ok = s && s.boards && s.tasks && s.lists;
-        if (!ok) { this.pushToast({ tone: 'error', title: "Couldn't import " + file.name, description: "It isn't a Taskeni export. Use a file made with Export JSON." }); return; }
-        const boards = Object.values(s.boards).filter((b) => !b.archived);
-        const nt = Object.values(s.tasks).filter((t) => !t.archived && boards.some((b) => b.id === t.boardId)).length;
-        this.openDialog({
-          kind: 'confirm', title: 'Import ' + boards.length + (boards.length === 1 ? ' board?' : ' boards?'),
-          description: file.name + ' has ' + boards.length + (boards.length === 1 ? ' board' : ' boards') + ' and ' + nt + (nt === 1 ? ' task' : ' tasks') + '. They are added to this workspace as new boards. Comments, history, and files are not part of an export.',
-          confirmLabel: 'Import boards',
-          onConfirm: () => {
-            const T = this.T; const S = this.S; const meId = S.session.userId;
-            let made = 0;
-            boards.forEach((src) => {
-              const nid = T.uid('b'); const listMap = {}; const labelMap = {};
-              const listIds = (src.listOrder || []).filter((lid) => s.lists[lid]).map((lid, i) => {
-                const nl = T.uid('l'); listMap[lid] = nl;
-                S.lists[nl] = { id: nl, boardId: nid, name: s.lists[lid].name, order: i, archived: false, wipLimit: s.lists[lid].wipLimit || null, staleDays: s.lists[lid].staleDays || null };
-                return nl;
-              });
-              if (!listIds.length) return;
-              const labels = (src.labels || []).map((l) => { const id = T.uid('lb'); labelMap[l.id] = id; return { id, name: l.name, tone: l.tone }; });
-              const auto = this.autoBoardLook(S.currentWorkspaceId);
-              S.boards[nid] = {
-                id: nid, wsId: S.currentWorkspaceId, name: src.name, description: src.description || '', visibility: 'workspace',
-                creatorId: meId, memberIds: [meId], archived: false, icon: src.icon || auto.icon, color: T.isBoardColor(src.color) ? src.color : auto.color, labels,
-                completionListId: listMap[src.completionListId] || listIds[listIds.length - 1], listOrder: listIds,
-                savedFilters: [], templates: [], fields: [], createdAt: Date.now(),
-              };
-              Object.values(s.tasks).filter((t) => t.boardId === src.id && !t.archived && listMap[t.listId]).forEach((t) => {
-                this.addTask(nid, listMap[t.listId], t.title, true, {
-                  description: t.description || '', priority: t.priority || 'none',
-                  labelIds: (t.labelIds || []).map((x) => labelMap[x]).filter(Boolean),
-                  startDate: t.startDate || null, dueDate: t.dueDate || null, dueTime: t.dueTime || null, done: !!t.done, completedAt: t.done ? (t.completedAt || Date.now()) : null,
-                  checklists: (t.checklists || []).map((c) => ({ id: T.uid('cl'), title: c.title, items: (c.items || []).map((i) => ({ id: T.uid('ci'), text: i.text, done: !!i.done })) })),
-                  estimate: t.estimate || null,
-                });
-                made += 1;
-              });
-            });
-            this.closeDialog();
-            this.touch();
-            this.go('/boards');
-            this.pushToast({ tone: 'success', title: 'Imported ' + boards.length + ' boards, ' + made + ' tasks' });
-          },
-        });
-      };
-      rd.readAsText(file);
-    };
-    input.click();
+  /* Import adds the boards in a Taskeni export as new boards (importers/taskeni, features/dataTransfer). */
+  importData() { DT.importFile(this); }
+  /* Settings → Data → Backups (Business): download one, or copy one board back in as a new board. */
+  downloadBackup(row) { DT.downloadBackup(this, row); }
+  restoreFromBackup(row) { DT.restoreFromBackup(this, row); }
+  /* Board menu → Print board: the List view prints as a list, every other view as columns (features/board/PrintBoard). */
+  printBoard(b) {
+    const r = this.state.route || {};
+    if (r.name !== 'board' || r.boardId !== b.id) { this.go('/b/' + b.id); }
+    if (this._fx) this._fx.open('print', { boardId: b.id, mode: r.view === 'list' ? 'list' : 'board' });
   }
   /* The board icons, all from the design system's Lucide set (shared with Keni AI's checks). */
   boardIcons() {
@@ -4797,6 +4738,7 @@ export default class TaskeniApp extends React.Component {
     if (!file) return;
     let json;
     try { json = JSON.parse(await file.text()); } catch (e) { json = null; }
+    if (json && isTaskeniFile(json) && !this.S.session.onboarding) { DT.importTaskeni(this, json, file.name); return; }
     const S = this.S; const T = this.T; const meId = S.session.userId;
     const ws = S.workspaces[S.currentWorkspaceId];
     const members = ws.memberIds.map((id) => S.users[id]).filter(Boolean).map((u) => ({ id: u.id, email: u.email, name: u.name }));

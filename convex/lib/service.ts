@@ -1001,6 +1001,11 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
   for (const r of await ctx.db.query("teamNotes").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);
   for (const r of await ctx.db.query("teamAlerts").withIndex("by_ws_and_key", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);
   for (const r of await ctx.db.query("inboxReminders").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);
+  // Nightly backups (Business) and their files.
+  for (const r of await ctx.db.query("backups").withIndex("by_ws_and_createdAt", (q) => q.eq("wsId", wsId)).take(200)) {
+    if (await ctx.db.system.get("_storage", r.storageId)) await ctx.storage.delete(r.storageId);
+    await ctx.db.delete(r._id);
+  }
   // Everyone's Keni AI chats in this workspace, and its audit log.
   await purgeAssistant(ctx, { wsId });
   await dropAuditLog(ctx, wsId);
