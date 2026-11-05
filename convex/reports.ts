@@ -1,11 +1,13 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { requireViewer } from "./lib/viewer";
 import { scopeFor } from "./lib/reads";
 import { requireFeature } from "./lib/plan";
 import { OPEN } from "./lib/settled";
+import { zonedEpoch } from "./lib/time";
 import { computeReport, timeInColumns, type ReportTask } from "../src/shared/reports";
+import { computeTimesheet, weekStart } from "../src/shared/timesheet";
 
 /*
  * Reports (Pro and Business): cycle time, throughput, the overdue trend, and time in each column for the boards the
@@ -77,5 +79,38 @@ export const data = query({
     }
     const columns = timeInColumns(rows, lists, opts);
     return { ...report, columns, tasks: rows.length, truncated: recent.length >= MAX_ROWS || legacy.length >= MAX_ROWS };
+  },
+});
+
+/*
+ * Timesheet (Pro and Business, with Reports): hours logged per person per day for one week, Monday
+ * to Sunday in the workspace's time zone, on the boards the viewer can see. The math is in
+ * src/shared/timesheet.ts. Logs live on tasks, so the same ranges are read as above: open work,
+ * anything settled since the week began, and rows from before settledAt. Time logged on a task that
+ * was finished before the week began isn't read (rare: logging after the fact).
+ */
+export const timesheet = query({
+  args: {
+    wsId: v.string(),
+    start: v.string(), // the week's Monday, YYYY-MM-DD in the workspace's time zone
+    boardId: v.union(v.string(), v.null()),
+  },
+  handler: async (ctx, a) => {
+    const me = await requireViewer(ctx);
+    const s = await scopeFor(ctx, me.userId, a.wsId);
+    requireFeature(s.ws, "reports");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.start) || weekStart(a.start) !== a.start) throw new ConvexError("Pick a week that starts on a Monday.");
+    // A day of slack covers time zones: the math drops anything outside the week.
+    const from = zonedEpoch(a.start, "00:00", s.ws.timezone) - DAY;
+    const legacy = await ctx.db.query("tasks").withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", a.wsId).eq("settledAt", undefined)).take(MAX_ROWS);
+    const recent = await ctx.db.query("tasks").withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", a.wsId).gte("settledAt", from)).take(MAX_ROWS);
+    const rows = legacy.concat(recent).filter((t) => !t.deletedAt && s.boards.has(t.boardId) && (!a.boardId || t.boardId === a.boardId) && Array.isArray(t.timeLogs) && t.timeLogs.length > 0);
+    // Everyone in the workspace but guests gets a row, even with nothing logged (guests see only people with time).
+    const members = s.role === "guest" ? [] : await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", a.wsId)).take(2000);
+    const sheet = computeTimesheet(
+      rows.map((t) => ({ id: t.cid, key: t.key, title: t.title, boardId: t.boardId, estimate: t.estimate ?? null, timeLogs: t.timeLogs })),
+      { start: a.start, tz: s.ws.timezone, people: members.filter((m) => m.role !== "guest").map((m) => m.userId as string) },
+    );
+    return { ...sheet, truncated: recent.length >= MAX_ROWS || legacy.length >= MAX_ROWS };
   },
 });

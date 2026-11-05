@@ -12,6 +12,7 @@ import { OPEN } from "./lib/settled";
 import { unsubTokenFor } from "./emails";
 import { canSeeBoardWith, todayInZone, uid } from "../src/shared/core";
 import { BANDS, boardStatus, byUrgency, loadOf, rankPeople, type TeamTask } from "../src/shared/team";
+import { hours, loggedBetween } from "../src/shared/timesheet";
 
 /*
  * The Team page (owners and admins): each person's track record (src/shared/team.ts), private 1:1
@@ -254,16 +255,27 @@ async function digestWorkspace(ctx: MutationCtx, ws: Doc<"workspaces">, now: num
     `${c.risk.length} ${c.risk.length === 1 ? "board" : "boards"} at risk`,
   ].join(", ");
   const dateLabel = new Intl.DateTimeFormat("en-US", { timeZone: ws.timezone || "America/Los_Angeles", weekday: "long", month: "long", day: "numeric" }).format(now);
+  // Time logged in the last 7 days on the boards each manager can see (src/shared/timesheet.ts).
+  const logged = rows.filter((t) => Array.isArray(t.timeLogs) && t.timeLogs.length > 0);
+  const boards = logged.length ? new Map((await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", ws.cid)).take(500)).map((b) => [b.cid, b])) : new Map<string, Doc<"boards">>();
   for (const m of managers) {
     const risk = c.risk.filter((r) => canSeeBoardWith(r.board, m.role, m.user._id)).map((r) => ({ name: r.board.name, why: `${r.overdue} of ${r.open} open overdue, ${r.doneRecent} done in 14 days` }));
+    const mine = logged.filter((t) => { const b = boards.get(t.boardId); return !!b && canSeeBoardWith(b, m.role, m.user._id); });
+    const time = timeLine(loggedBetween(mine, now - 7 * DAY, now));
     await insertNotification(ctx, { cid: uid("n"), userId: m.user._id, wsId: ws.cid, kind: "team", taskId: null, boardId: null, actorId: null, text: `Your weekly team digest: ${summary}`, at: now, read: false });
     if (m.user.email && prefsOf(m.user).email !== "off") {
       await ctx.scheduler.runAfter(0, internal.team.sendMail, {
         kind: "team-digest", to: m.user.email, unsub: await unsubTokenFor(ctx, m.user._id),
-        msg: { name: (m.user.name || "").split(" ")[0], workspace: ws.name, dateLabel, summary, support, risk },
+        msg: { name: (m.user.name || "").split(" ")[0], workspace: ws.name, dateLabel, summary, support, risk, ...(time ? { time } : {}) },
       });
     }
   }
+}
+
+/** "12.5 h logged last week (8 h billable)", or nothing when no time was logged. */
+export function timeLine(t: { total: number; billable: number }) {
+  if (!t.total) return "";
+  return `${hours(t.total)} h logged last week (${hours(t.billable)} h billable)`;
 }
 
 /** Hourly: alerts for every workspace, and the digest where it's Monday 8:00. */
@@ -292,7 +304,7 @@ export const sendMail = internalAction({
     unsub: v.string(),
     msg: v.union(
       v.object({ workspace: v.string(), alerts: v.array(v.string()) }),
-      v.object({ name: v.string(), workspace: v.string(), dateLabel: v.string(), summary: v.string(), support: v.array(said), risk: v.array(said) }),
+      v.object({ name: v.string(), workspace: v.string(), dateLabel: v.string(), summary: v.string(), support: v.array(said), risk: v.array(said), time: v.optional(v.string()) }),
     ),
   },
   handler: async (ctx, a) => {

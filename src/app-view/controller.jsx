@@ -4232,7 +4232,15 @@ export default class TaskeniApp extends React.Component {
       },
       onLogTime: () => this.openDurationDialog('Log time', 'How long did you spend? For example 45m, 1h 30m, or 2h.', '', 'Log time', (m) => { t.timeLogs = (t.timeLogs || []).concat([{ id: T.uid('tl'), userId: me.id, minutes: m, at: Date.now() }]); this.patchTask(t.id, {}, 'logged ' + this.fmtMins(m)); }),
       onEstimate: () => this.openDurationDialog('Estimate', 'How long should this take? Leave empty to clear it.', t.estimate ? this.fmtMins(t.estimate) : '', 'Save estimate', (m) => this.patchTask(t.id, { estimate: m || null }, m ? 'estimated ' + this.fmtMins(m) : 'cleared the estimate'), true),
-      timeLogs: logs.slice(0, 6).map((l) => ({ amount: this.fmtMins(l.minutes), who: ((S.users[l.userId] || {}).name || 'Someone') + ' · ' + T.relTime(l.at, Date.now()), canRemove: l.userId === me.id, onRemove: () => { t.timeLogs = (t.timeLogs || []).filter((x) => x.id !== l.id); this.patchTask(t.id, {}, 'removed a time entry'); } })),
+      timeLogs: logs.slice(0, 6).map((l) => ({
+        amount: this.fmtMins(l.minutes), who: ((S.users[l.userId] || {}).name || 'Someone') + ' · ' + T.relTime(l.at, Date.now()), canRemove: l.userId === me.id,
+        onRemove: () => { t.timeLogs = (t.timeLogs || []).filter((x) => x.id !== l.id); this.patchTask(t.id, {}, 'removed a time entry'); },
+        // Billable (Reports → Timesheet): your own entries; old entries aren't billable. Unset rather than false, as the server stores it.
+        billable: l.billable === true, billLabel: l.billable === true ? 'Billable' : 'Not billable',
+        billTip: l.userId === me.id ? (l.billable === true ? 'Billable. Click to mark not billable.' : 'Not billable. Click to mark billable.') : (l.billable === true ? 'Billable' : 'Not billable'),
+        canBill: l.userId === me.id,
+        onBillable: () => { t.timeLogs = (t.timeLogs || []).map((x) => { if (x.id !== l.id) return x; const n = Object.assign({}, x); if (x.billable === true) delete n.billable; else n.billable = true; return n; }); this.patchTask(t.id, {}, l.billable === true ? 'marked ' + this.fmtMins(l.minutes) + ' not billable' : 'marked ' + this.fmtMins(l.minutes) + ' billable'); },
+      })),
     };
   }
   openDurationDialog(title, description, initial, confirmLabel, done, allowEmpty) {
