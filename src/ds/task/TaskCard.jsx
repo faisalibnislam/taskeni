@@ -7,11 +7,15 @@ import { PriorityBadge } from '../metadata/PriorityBadge.jsx';
 import { DueDateBadge } from '../metadata/DueDateBadge.jsx';
 import { RecurrenceIndicator } from '../metadata/RecurrenceIndicator.jsx';
 
-/** Compact board card. Density matters — padding stays at --pad-card-compact. Task keys (TSK-12) aren't shown on cards. */
+/**
+ * Compact board card. Density matters — padding stays at --pad-card-compact. Task keys (TSK-12) aren't shown on cards.
+ * `chips`: quiet status notes ({ icon, text, title }), such as "9d in Review". `faded`: nobody has
+ * touched the task for a while, so the card steps back (a muted surface and secondary text, still AA).
+ */
 export function TaskCard({
   title, labels = [], priority, due, dueStatus = 'later', assignees = [],
   comments, attachments, checklist, recurrence, cover, dragging = false,
-  selected = false, done = false, onClick, style = {},
+  selected = false, done = false, chips = [], faded = false, onClick, style = {},
 }) {
   const [hover, setHover] = React.useState(false);
   const meta = [];
@@ -24,8 +28,9 @@ export function TaskCard({
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
+      data-faded={faded ? '' : undefined}
       style={{
-        background: 'var(--surface-default)',
+        background: faded ? 'var(--surface-subtle)' : 'var(--surface-default)',
         border: '1px solid ' + (selected ? 'var(--border-accent)' : 'var(--border-subtle)'),
         borderRadius: 'var(--radius-xl)',
         boxShadow: dragging ? 'var(--shadow-drag)' : hover ? 'var(--shadow-card)' : 'var(--shadow-xs)',
@@ -44,14 +49,23 @@ export function TaskCard({
         ) : null}
         <div style={{
           font: 'var(--weight-regular) var(--text-sm)/1.42 var(--font-core)',
-          color: done ? 'var(--text-tertiary)' : 'var(--text-primary)',
+          color: done ? 'var(--text-tertiary)' : faded ? 'var(--text-secondary)' : 'var(--text-primary)',
           textDecoration: done ? 'line-through' : 'none', textWrap: 'pretty',
         }}>{title}</div>
-        {priority || due || recurrence ? (
+        {priority || due || recurrence || chips.length ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 }}>
             {priority ? <PriorityBadge level={priority} variant="flag" size="sm" showLabel={false} /> : null}
             {due ? <DueDateBadge date={due} status={dueStatus} size="sm" /> : null}
             {recurrence ? <RecurrenceIndicator cadence={recurrence} size="sm" /> : null}
+            {chips.map((c) => (
+              <span key={c.text} title={c.title || c.text} style={{
+                display: 'inline-flex', alignItems: 'center', gap: 4, height: 18, padding: '0 6px',
+                borderRadius: 'var(--radius-md)', background: 'var(--surface-muted)', color: 'var(--text-secondary)',
+                font: 'var(--weight-medium) var(--text-xs)/1 var(--font-core)', whiteSpace: 'nowrap',
+              }}>
+                {c.icon ? <Icon name={c.icon} size={12} /> : null}{c.text}
+              </span>
+            ))}
           </div>
         ) : null}
         {meta.length || assignees.length ? <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>

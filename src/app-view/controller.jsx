@@ -26,6 +26,7 @@ import { isSubtask, parentLabel, subProgress } from './features/subtasks';
 import { isTrelloExport, mapTrelloExport } from './importers/trello';
 import { tasksToCsv, csvToTaskDrafts } from '@/shared/csv';
 import { timeZoneOptions, guessTimeZone } from '@/shared/timezones';
+import { daysInList, isUntouched, staleChip } from '@/shared/stale';
 
 /** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
 function errorText(err) {
@@ -1195,8 +1196,14 @@ export default class TaskeniApp extends React.Component {
     const cover = t.coverAttachmentId ? (t.attachments || []).find((a) => a.id === t.coverAttachmentId) : null;
     const coverSrc = cover ? this.attSrc(cover) : null;
     const drag = this.state.drag;
+    // Stale-work signals, only on lists with "Flag tasks idle for more than N days" (src/shared/stale).
+    const list = this.S.lists[t.listId];
+    const now = this.nowMs();
+    const idle = staleChip(t, list, now);
+    const chips = idle ? [{ icon: 'clock', text: idle, title: 'In ' + list.name + ' for ' + daysInList(t, now) + ' days. This list flags tasks idle for more than ' + list.staleDays + (list.staleDays === 1 ? ' day.' : ' days.') }] : [];
     return {
       id: t.id, key: t.key, title: t.title, done: t.done,
+      chips, faded: isUntouched(t, list && list.staleDays, now),
       parent: parentLabel(this.S, t) || null,
       labels: this.labelsOf(t),
       assignees: (t.assigneeIds || []).map((id) => this.member(id)).filter(Boolean),
@@ -1343,6 +1350,7 @@ export default class TaskeniApp extends React.Component {
           { label: 'Rename list', icon: 'pencil', onSelect: () => this.setUI({ editingList: lid, listNameDraft: l.name }) },
           { label: 'Add task', icon: 'plus', onSelect: () => this.setUI({ composerList: lid, composerText: '' }) },
           { label: l.wipLimit ? 'Task limit: ' + l.wipLimit : 'Set a task limit', icon: 'sliders-horizontal', onSelect: () => this.openWipLimit(l) },
+          { label: l.staleDays ? 'Flag idle tasks: ' + l.staleDays + (l.staleDays === 1 ? ' day' : ' days') : 'Flag idle tasks', icon: 'clock', onSelect: () => this.openStaleDays(l) },
           { separator: true },
           { label: 'Move list left', icon: 'chevron-left', disabled: b.listOrder.indexOf(lid) === 0, onSelect: () => this.moveList(b.id, lid, -1) },
           { label: 'Move list right', icon: 'chevron-right', disabled: b.listOrder.indexOf(lid) === b.listOrder.length - 1, onSelect: () => this.moveList(b.id, lid, 1) },
@@ -4189,6 +4197,23 @@ export default class TaskeniApp extends React.Component {
     const n = Object.values(this.S.tasks).filter((x) => x.listId === listId && !x.archived && !x.parentId).length;
     if (n >= l.wipLimit) this.pushToast({ tone: 'error', title: l.name + ' is over its limit', description: 'It now has ' + (n + 1) + ' tasks. The limit is ' + l.wipLimit + '.' });
   }
+  /* "Flag tasks idle for more than N days": cards in the list show "9d in Review" past it, and fade when untouched. */
+  openStaleDays(l) {
+    this.setUI({ staleDraft: l.staleDays ? String(l.staleDays) : '' });
+    const build = () => ({
+      kind: 'stale', title: 'Flag idle tasks in ' + l.name, width: 400,
+      description: 'Tasks that sit in this list longer than this show how long they have waited, and cards nobody has touched for a while fade a little. Leave empty to turn it off.',
+      fields: [{ type: 'text', inputType: 'number', label: 'Flag tasks idle for more than (days)', placeholder: '5', value: this.state.ui.staleDraft || '', onChange: (e) => { this.setUI({ staleDraft: e.target.value }); this.openDialog(build); } }],
+      confirmLabel: 'Save',
+      onConfirm: () => {
+        const n = parseInt(this.state.ui.staleDraft, 10);
+        l.staleDays = n > 0 ? Math.min(365, n) : null;
+        this.closeDialog(); this.touch();
+        this.pushToast({ tone: 'success', title: l.staleDays ? 'Flagging tasks idle for more than ' + l.staleDays + (l.staleDays === 1 ? ' day' : ' days') : 'Idle flag turned off' });
+      },
+    });
+    this.openDialog(build);
+  }
   openWipLimit(l) {
     this.setUI({ wipDraft: l.wipLimit ? String(l.wipLimit) : '' });
     const build = () => ({ kind: 'wip', title: 'Task limit for ' + l.name, width: 400, description: 'The count turns red when the list holds more tasks than this. Leave empty for no limit.', fields: [{ type: 'text', inputType: 'number', label: 'Maximum tasks', placeholder: '5', value: this.state.ui.wipDraft || '', onChange: (e) => { this.setUI({ wipDraft: e.target.value }); this.openDialog(build); } }], confirmLabel: 'Save limit', onConfirm: () => { const n = parseInt(this.state.ui.wipDraft, 10); l.wipLimit = n > 0 ? n : null; this.closeDialog(); this.touch(); this.pushToast({ tone: 'success', title: l.wipLimit ? 'Limit set to ' + l.wipLimit : 'Limit removed' }); } });
@@ -4380,7 +4405,7 @@ export default class TaskeniApp extends React.Component {
               const nid = T.uid('b'); const listMap = {}; const labelMap = {};
               const listIds = (src.listOrder || []).filter((lid) => s.lists[lid]).map((lid, i) => {
                 const nl = T.uid('l'); listMap[lid] = nl;
-                S.lists[nl] = { id: nl, boardId: nid, name: s.lists[lid].name, order: i, archived: false, wipLimit: s.lists[lid].wipLimit || null };
+                S.lists[nl] = { id: nl, boardId: nid, name: s.lists[lid].name, order: i, archived: false, wipLimit: s.lists[lid].wipLimit || null, staleDays: s.lists[lid].staleDays || null };
                 return nl;
               });
               if (!listIds.length) return;

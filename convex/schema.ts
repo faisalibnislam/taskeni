@@ -325,6 +325,8 @@ export default defineSchema({
     order: v.optional(v.number()),
     archived: v.optional(v.boolean()),
     wipLimit: v.optional(v.union(v.number(), v.null())),
+    // "Flag tasks idle for more than N days" (src/shared/stale.ts); null or missing is off.
+    staleDays: v.optional(v.union(v.number(), v.null())),
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])
@@ -374,6 +376,12 @@ export default defineSchema({
     // When work started: the first time the task left its board's first list (or was created
     // outside it). Set by the service layer; Reports measure cycle time from here.
     startedAt: v.optional(v.union(v.number(), v.null())),
+    // Time in each column (src/shared/stale.ts), set by the service layer, never by clients:
+    // when the task entered its current list, and total ms spent in each list it has left.
+    listEnteredAt: v.optional(v.union(v.number(), v.null())),
+    listTime: v.optional(v.record(v.string(), v.number())),
+    // Automation "idle in column" bookkeeping: rule cid → the listEnteredAt it last fired for.
+    idleFiredFor: v.optional(v.record(v.string(), v.number())),
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])

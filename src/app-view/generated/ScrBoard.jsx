@@ -317,7 +317,7 @@ export default function ScrBoard({ v }) {
                                 ) : null}
                                 {c.showCard ? (
                                   <>
-                                  <DS.TaskCard title={c.title} labels={c.labels} priority={c.priority} due={c.due} dueStatus={c.dueStatus} assignees={c.assignees} comments={c.comments} attachments={c.attachments} checklist={c.checklist} recurrence={c.recurrence} cover={c.cover} done={c.done} onClick={c.onOpen} />
+                                  <DS.TaskCard title={c.title} labels={c.labels} priority={c.priority} due={c.due} dueStatus={c.dueStatus} assignees={c.assignees} comments={c.comments} attachments={c.attachments} checklist={c.checklist} recurrence={c.recurrence} cover={c.cover} done={c.done} chips={c.chips} faded={c.faded} onClick={c.onOpen} />
                                   <span style={{ position: "absolute", top: "6px", right: "6px" }}>
                                     <DS.DropdownMenu onSelect={v.menuSelect} align="right" width="232px" items={c.menu} trigger={c.menuTrigger} />
                                   </span>

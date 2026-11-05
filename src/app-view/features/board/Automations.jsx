@@ -16,6 +16,7 @@ const TRIGGERS = [
   { value: 'completed', label: 'A task is completed' },
   { value: 'checklist_completed', label: 'Its checklist is finished' },
   { value: 'due_passed', label: 'The due date passes' },
+  { value: 'idle_in_list', label: 'A task sits in a list for a while' },
 ];
 const ACTIONS = [
   { value: 'assign', label: 'Assign' }, { value: 'unassign', label: 'Unassign' },
@@ -34,6 +35,7 @@ function describe(rule, board, S) {
   const when = {
     moved_to_list: 'moves to ' + list(t.listId), created_in_list: 'is created in ' + list(t.listId), label_added: 'gets ' + label(t.labelId),
     completed: 'is completed', checklist_completed: 'finishes its checklist', due_passed: 'passes its due date',
+    idle_in_list: 'sits in ' + list(t.listId) + ' for ' + (t.days || 0) + (t.days === 1 ? ' day' : ' days'),
   }[t.type] || '…';
   const what = (rule.actions || []).map((a) => ({
     assign: 'assign ' + person(a.userId), unassign: 'unassign ' + person(a.userId), add_label: 'add ' + label(a.labelId), remove_label: 'remove ' + label(a.labelId),
@@ -54,6 +56,7 @@ function recipes(board, S, me) {
   return [
     { name: 'Review handoff', trigger: { type: 'moved_to_list', listId: review && review.id }, actions: [{ type: 'assign', userId: me }, { type: 'set_due', days: 2 }] },
     anyLabel ? { name: 'Triage new tasks', trigger: { type: 'created_in_list', listId: first && first.id }, actions: [{ type: 'add_label', labelId: anyLabel.id }, { type: 'notify', who: me }] } : null,
+    { name: 'Nudge stalled reviews', trigger: { type: 'idle_in_list', listId: review && review.id, days: 3 }, actions: [{ type: 'notify', who: 'assignees', text: 'has waited in review for 3 days' }] },
     { name: 'Escalate overdue work', trigger: { type: 'due_passed' }, actions: [{ type: 'set_priority', priority: 'urgent' }, { type: 'notify', who: 'assignees', text: 'is overdue' }] },
     { name: 'Checklist done → review', trigger: { type: 'checklist_completed' }, actions: [{ type: 'move_to_list', listId: review && review.id }] },
     bug ? { name: 'Bugs are high priority', trigger: { type: 'label_added', labelId: bug.id }, actions: [{ type: 'set_priority', priority: 'high' }] } : null,
@@ -99,8 +102,9 @@ function Editor({ app, board, initial, onDone }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <DS.Input label="Rule name" value={rule.name || ''} placeholder="Review handoff" onChange={(e) => setRule({ ...rule, name: e.target.value })} />
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 220px' }}><DS.Select label="When" value={rule.trigger.type} options={TRIGGERS} onChange={(v) => setT({ type: v })} /></div>
-        {['moved_to_list', 'created_in_list'].includes(rule.trigger.type) ? <div style={{ flex: '1 1 180px' }}><DS.Select label="List" value={rule.trigger.listId || ''} options={lists} onChange={(v) => setT({ listId: v })} /></div> : null}
+        <div style={{ flex: '1 1 220px' }}><DS.Select label="When" value={rule.trigger.type} options={TRIGGERS} onChange={(v) => setT(v === 'idle_in_list' ? { type: v, listId: rule.trigger.listId || board.listOrder[0], days: rule.trigger.days || 3 } : { type: v })} /></div>
+        {['moved_to_list', 'created_in_list', 'idle_in_list'].includes(rule.trigger.type) ? <div style={{ flex: '1 1 180px' }}><DS.Select label="List" value={rule.trigger.listId || ''} options={lists} onChange={(v) => setT({ listId: v })} /></div> : null}
+        {rule.trigger.type === 'idle_in_list' ? <div style={{ flex: '0 1 120px' }}><DS.Input label="Days" type="number" min={1} max={365} value={String(rule.trigger.days ?? 3)} onChange={(e) => setT({ days: Number(e.target.value) })} /></div> : null}
         {rule.trigger.type === 'label_added' ? <div style={{ flex: '1 1 180px' }}><DS.Select label="Label" value={rule.trigger.labelId || ''} options={labels} onChange={(v) => setT({ labelId: v })} /></div> : null}
       </div>
       {rule.actions.map((a, i) => (

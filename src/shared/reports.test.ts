@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { computeReport, quantile, reportCsvRows, reportWeeks, type ReportTask } from "./reports";
+import { columnCsvRows, computeReport, quantile, reportCsvRows, reportWeeks, timeInColumns, type ReportTask } from "./reports";
 
 const at = (iso: string) => Date.parse(iso + "Z");
 const NOW = at("2026-10-15T12:00:00");
@@ -54,5 +54,33 @@ describe("reports math", () => {
     expect(reportCsvRows(r, "cycle")[4]).toEqual(["2026-10-09", "2026-10-15", 3, 4, 6.1]);
     expect(reportCsvRows(r, "throughput")[0]).toEqual(["Week start", "Week end", "Tasks completed"]);
     expect(reportCsvRows(r, "overdue").slice(1).map((x) => x[2])).toEqual([2, 3, 1, 2]);
+  });
+
+  test("time in each column: average days per list for tasks completed in the period", () => {
+    const D = 86400e3;
+    const lists = new Map([
+      ["todo", { name: "To do", rank: 0 }], ["doing", { name: "Doing", rank: 1 }], ["review", { name: "Review", rank: 2 }],
+      ["review2", { name: "review ", rank: 2 }], ["done", { name: "Done", rank: 3 }],
+    ]);
+    const done = (listTime: Record<string, number>, extra: Partial<ReportTask> = {}): ReportTask => ({
+      createdAt: at("2026-09-01T00:00:00"), done: true, completedAt: at("2026-10-12T00:00:00"), listTime, ...extra,
+    });
+    const rows = timeInColumns([
+      done({ todo: 1 * D, doing: 2 * D, review: 1 * D }, { listId: "done", listEnteredAt: at("2026-10-12T00:00:00") }),
+      // Completed in Review without moving: the final stay counts until completion.
+      done({ doing: 4 * D }, { listId: "review", listEnteredAt: at("2026-10-09T00:00:00") }),
+      // Two lists named Review on different boards are one row; the task counts once.
+      done({ review2: 1 * D, review: 1 * D }),
+      done({ doing: 100 * D }, { completedAt: at("2026-08-01T00:00:00") }), // outside the period
+      done({ doing: 100 * D }, { deletedAt: at("2026-10-13T00:00:00") }), // deleted
+      { createdAt: at("2026-09-01T00:00:00"), done: false, listTime: { doing: 50 * D } }, // still open
+      done({ gone: 5 * D }), // a list that no longer exists
+    ], lists, { now: NOW, tz: "UTC", weeks: 4 });
+    expect(rows).toEqual([
+      { name: "To do", avgDays: 1, tasks: 1 },
+      { name: "Doing", avgDays: 3, tasks: 2 },
+      { name: "Review", avgDays: 2, tasks: 3 },
+    ]);
+    expect(columnCsvRows(rows)[2]).toEqual(["Doing", 3, 2]);
   });
 });
