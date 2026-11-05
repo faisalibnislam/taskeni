@@ -21,6 +21,7 @@ import { FileDrop } from './FileDrop';
 import { AutomationsDialog } from './board/Automations';
 import { FormDialog, InboxDialog } from './board/FormAndInbox';
 import { ShareDialog } from './board/ShareDialog';
+import { PrintBoard } from './board/PrintBoard';
 import { keniDock } from './assistant/dock';
 import { AppContextMenus } from './ContextMenus';
 
@@ -313,6 +314,7 @@ export function GlobalLayer({ app }) {
       {overlay && overlay.kind === 'form' ? <FormDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
       {overlay && overlay.kind === 'inbox' ? <InboxDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
       {overlay && overlay.kind === 'share' ? <ShareDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
+      {overlay && overlay.kind === 'print' ? <PrintBoard app={app} boardId={overlay.boardId} mode={overlay.mode} onDone={close} /> : null}
     </>
   );
 }

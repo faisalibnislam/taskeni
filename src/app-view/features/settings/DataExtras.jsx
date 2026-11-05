@@ -1,4 +1,4 @@
-/* Settings → Data & Trash: imports from Trello and CSV, CSV export, and Trash (used by SettingsPage.jsx). */
+/* Settings → Data & Trash: nightly backups (Business), imports from Trello and CSV, CSV export, and Trash (used by SettingsPage.jsx). */
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
@@ -31,6 +31,41 @@ export function ImportSection({ v }) {
   );
 }
 
+const fmtSize = (n) => (n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+const fmtWhen = (at) => new Date(at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/* Nightly backups (Business): the last 30 nights, each a Taskeni export (convex/dataExport.ts). */
+export function BackupsSection({ v }) {
+  const { wsId } = useWs(v);
+  const data = useQuery(api.dataExport.backups, wsId ? { wsId } : 'skip');
+  const description = 'Every night Taskeni saves a copy of the whole workspace and keeps it for 30 days.';
+  let body;
+  if (data === undefined) body = <Loading />;
+  else if (!data || !data.business) {
+    body = (
+      <Actions>
+        <Meta>Nightly backups are part of the Business plan.</Meta>
+        <DS.Button variant="subtle" size="sm" onClick={() => v.ctrl.go('/settings/billing')}>See plans</DS.Button>
+      </Actions>
+    );
+  } else if (!data.canManage) body = <Meta>Owners and admins can download backups and restore boards from them.</Meta>;
+  else if (!data.rows.length) body = <DS.EmptyState icon="clock" title="No backups yet" description="The first one is made tonight." />;
+  else {
+    body = data.rows.map((r, i) => (
+      <Row
+        key={r.id}
+        first={i === 0}
+        title={fmtWhen(r.createdAt)}
+        meta={[r.counts.boards + (r.counts.boards === 1 ? ' board' : ' boards'), r.counts.tasks + (r.counts.tasks === 1 ? ' task' : ' tasks'), r.counts.comments + (r.counts.comments === 1 ? ' comment' : ' comments'), fmtSize(r.size)].join(' · ')}
+      >
+        <DS.Button variant="secondary" size="sm" iconLeft="download" disabled={!r.url} onClick={() => v.ctrl.downloadBackup(r)}>Download</DS.Button>
+        <DS.Button variant="secondary" size="sm" iconLeft="archive-restore" disabled={!r.url} onClick={() => v.ctrl.restoreFromBackup(r)}>Restore a board…</DS.Button>
+      </Row>
+    ));
+  }
+  return <Section title="Backups" description={description}>{body}</Section>;
+}
+
 // A subtask goes by its title and parent ("in Launch plan"); its key stays internal (features/subtasks).
 const nameOf = (t) => (t.parentId ? '“' + t.title + '”' : t.key);
 const fmtDay = (at) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -52,7 +87,7 @@ export function TrashSection({ v }) {
 
   let body;
   if (rows === undefined) body = <Loading />;
-  else if (!rows.length) body = <DS.EmptyState icon="trash" title="Nothing in Trash" description="Deleted tasks stay here for 30 days." />;
+  else if (!rows || !rows.length) body = <DS.EmptyState icon="trash" title="Nothing in Trash" description="Deleted tasks stay here for 30 days." />;
   else {
     body = rows.map((t, i) => (
       <Row

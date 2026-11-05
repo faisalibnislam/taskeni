@@ -29,6 +29,7 @@ import type * as devSeed from "../devSeed.js";
 import type * as devTeam from "../devTeam.js";
 import type * as devices from "../devices.js";
 import type * as emails from "../emails.js";
+import type * as dataExport from "../dataExport.js";
 import type * as forms from "../forms.js";
 import type * as github from "../github.js";
 import type * as http from "../http.js";
@@ -112,6 +113,7 @@ declare const fullApi: ApiFromModules<{
   devTeam: typeof devTeam;
   devices: typeof devices;
   emails: typeof emails;
+  dataExport: typeof dataExport;
   forms: typeof forms;
   github: typeof github;
   http: typeof http;

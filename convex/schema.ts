@@ -737,6 +737,17 @@ export default defineSchema({
     .index("by_ws", ["wsId"])
     .vectorIndex("by_embedding", { vectorField: "embedding", dimensions: 768, filterFields: ["wsId"] }),
 
+  /* Nightly workspace backups (Business, convex/dataExport.ts): a Taskeni export in file storage,
+     kept 30 days. `boards` lists what's inside, so one board can be restored without opening it. */
+  backups: defineTable({
+    wsId: v.string(),
+    storageId: v.id("_storage"),
+    createdAt: v.number(),
+    size: v.number(),
+    counts: v.object({ boards: v.number(), lists: v.number(), tasks: v.number(), comments: v.number(), attachments: v.number() }),
+    boards: v.optional(v.array(v.object({ id: v.string(), name: v.string() }))),
+  }).index("by_ws_and_createdAt", ["wsId", "createdAt"]),
+
   /* Files removed from tasks wait here until no task references them, then leave storage. */
   storageGc: defineTable({
     storageId: v.id("_storage"),

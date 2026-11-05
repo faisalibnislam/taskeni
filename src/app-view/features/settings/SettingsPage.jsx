@@ -18,7 +18,7 @@ import { FULL, Meta, SectionBoundary, SettingRow as Row, siteOrigin, useWs } fro
 import { AccountExtras } from './AccountExtras';
 import { EmailSection, DesktopSection } from './NotificationsExtras';
 import { AiSection, EmailToTaskSection } from './WorkspaceExtras';
-import { ImportSection, TrashSection } from './DataExtras';
+import { BackupsSection, ImportSection, TrashSection } from './DataExtras';
 import { BillingTab } from './BillingTab';
 import { AuditTab } from './AuditTab';
 import { SlackSection } from './SlackSection';
@@ -496,11 +496,16 @@ function DataPage({ v }) {
           ))}
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '16px' }}>
-          <DS.Button variant="secondary" size="sm" iconLeft="download" onClick={s.onExport}>Download a copy (JSON)</DS.Button>
-          <DS.Button variant="secondary" size="sm" iconLeft="upload" onClick={s.onImport}>Import a copy</DS.Button>
-          <Meta>Uploaded files aren’t included.</Meta>
+          {s.canExportWs ? <DS.Button variant="secondary" size="sm" iconLeft="download" onClick={s.onExport}>Export workspace (JSON)</DS.Button> : null}
+          <DS.Button variant="secondary" size="sm" iconLeft="upload" onClick={s.onImport}>Import a Taskeni export</DS.Button>
         </div>
+        <Meta style={{ marginTop: '8px' }}>
+          {s.canExportWs
+            ? 'Every board you can see, with comments, custom fields and history in each column. Files are listed with download links. Importing adds boards as new; nothing already here changes.'
+            : 'Owners and admins can export the whole workspace. You can export any board you can see from its board menu.'}
+        </Meta>
       </Section>
+      <BackupsSection v={v} />
       <ImportSection v={v} />
       <TrashSection v={v} />
     </Stack>
