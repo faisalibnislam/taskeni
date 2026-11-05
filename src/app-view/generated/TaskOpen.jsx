@@ -327,6 +327,15 @@ export default function TaskOpen({ v }) {
                             <span style={{ flex: "1", minWidth: "0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                               {lg.who}
                             </span>
+                            {lg.canBill ? (
+                              <button type="button" onClick={lg.onBillable} aria-pressed={lg.billable} title={lg.billTip} style={{ flex: "0 0 auto", height: "24px", padding: "0 8px", borderRadius: "var(--radius-md)", border: "1px solid " + (lg.billable ? "var(--border-strong)" : "var(--border-subtle)"), background: lg.billable ? "var(--surface-muted)" : "transparent", color: lg.billable ? "var(--text-primary)" : "var(--text-tertiary)", font: "var(--type-label-sm)", cursor: "pointer" }}>
+                                {lg.billLabel}
+                              </button>
+                            ) : lg.billable ? (
+                              <span title={lg.billTip} style={{ flex: "0 0 auto", font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
+                                Billable
+                              </span>
+                            ) : null}
                             {lg.canRemove ? (
                               <DS.IconButton icon="trash" label="Remove entry" variant="subtle" size="sm" onClick={lg.onRemove} />
                             ) : null}

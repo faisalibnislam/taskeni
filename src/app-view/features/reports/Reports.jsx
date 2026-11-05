@@ -3,6 +3,7 @@
  * see, over the last 4, 12, or 26 weeks, filtered by board, assignee, and label. The numbers come
  * from one Convex query (convex/reports.ts) that's subscribed only while this page is open.
  * Charts are plain SVG in the design system's colors; each downloads as CSV.
+ * The Timesheet tab (./Timesheet.jsx) is hours per person per day for one week.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from 'convex/react';
@@ -12,7 +13,9 @@ import { planOf } from '@/shared/plans';
 import { toCsv } from '@/shared/csv';
 import { columnCsvRows, reportCsvRows } from '@/shared/reports';
 import { Note } from '../ui';
+import { Timesheet } from './Timesheet';
 
+const TABS = [{ value: 'overview', label: 'Overview' }, { value: 'timesheet', label: 'Timesheet' }];
 const PERIODS = [{ value: '4', label: '4 weeks' }, { value: '12', label: '12 weeks' }, { value: '26', label: '26 weeks' }];
 const H = 210;
 const PAD = { l: 36, r: 12, t: 12, b: 28 };
@@ -161,6 +164,7 @@ export function Reports({ v }) {
   const [boardId, setBoardId] = useState('all');
   const [assigneeId, setAssigneeId] = useState('any');
   const [label, setLabel] = useState('any');
+  const [tab, setTab] = useState('overview');
   // Queries don't read the clock: the page passes "now" (refreshed on demand).
   const [now, setNow] = useState(() => Date.now());
   const S = app && app.S;
@@ -168,7 +172,7 @@ export function Reports({ v }) {
   const ws = S && S.workspaces[wsId];
   const plan = planOf(ws && ws.plan);
   const allowed = plan.features.reports;
-  const data = useQuery(api.reports.data, app && wsId && allowed ? {
+  const data = useQuery(api.reports.data, app && wsId && allowed && tab === 'overview' ? {
     wsId, weeks: Number(weeks), now, boardId: boardId === 'all' ? null : boardId, assigneeId: assigneeId === 'any' ? null : assigneeId, label: label === 'any' ? null : label,
   } : 'skip');
   if (!app) return null;
@@ -185,8 +189,18 @@ export function Reports({ v }) {
       <div style={{ flex: '1 1 260px', minWidth: 0 }}>
         <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Reports</h1>
       </div>
+      {allowed ? <div style={{ flex: '0 1 280px' }}><DS.SegmentedControl options={TABS} value={tab} onChange={setTab} size="sm" fullWidth /></div> : null}
     </div>
   );
+
+  if (allowed && tab === 'timesheet') {
+    return (
+      <div style={{ paddingTop: '92px', paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">
+        {header}
+        <Timesheet app={app} boards={boards} />
+      </div>
+    );
+  }
 
   if (!allowed) {
     return (

@@ -389,9 +389,12 @@ export function teamDigestEmail(o: {
   name: string; workspace: string; dateLabel: string; summary: string;
   support: { name: string; why: string }[]; risk: { name: string; why: string }[];
   teamUrl: string; settingsUrl: string; unsubscribeUrl: string;
+  /** "12 h logged last week (8 h billable)", when any time was logged. */
+  time?: string;
 }) {
   const said = (items: { name: string; why: string }[]): Item[] => items.map((i) => ({ title: i.name, meta: i.why }));
   const blocks: Block[] = [p(`${o.summary.charAt(0).toUpperCase()}${o.summary.slice(1)}.`)];
+  if (o.time) blocks.push(muted(`${o.time.charAt(0).toUpperCase()}${o.time.slice(1)}.`));
   if (o.support.length) blocks.push({ title: "Needs support", list: said(o.support) });
   if (o.risk.length) blocks.push({ title: "Boards at risk", list: said(o.risk) });
   if (!o.support.length && !o.risk.length) blocks.push(muted("No one needs support and no board is at risk. Nice."));

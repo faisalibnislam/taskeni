@@ -24,6 +24,7 @@ import { cancelBillingForDeletedWorkspace, scheduleSeatSync } from "./billing";
 import { purgeAssistant } from "./assistantThreads";
 import { audit, dropAuditLog } from "./audit";
 import { dropVotes } from "./votes";
+import { cleanTimeLogs } from "../../src/shared/timesheet";
 
 /*
  * Task service: the one write path for the web app (sync.apply), the MCP server, the REST API,
@@ -144,6 +145,8 @@ function normalizeTask(f: Fields): Fields {
   if ("description" in out) out.description = str(out.description, 100000);
   if ("done" in out) out.done = !!out.done;
   if ("order" in out) out.order = typeof out.order === "number" ? out.order : 0;
+  // Time logs keep their fields; minutes are whole and non-negative, billable is kept only when true (src/shared/timesheet.ts).
+  if ("timeLogs" in out) out.timeLogs = cleanTimeLogs(out.timeLogs);
   if ("snoozedUntil" in out) {
     // The date check is generous by a day either way: the workspace's time zone isn't known here.
     const problem = snoozeProblem(out.snoozedUntil, todayInZone("UTC"));
