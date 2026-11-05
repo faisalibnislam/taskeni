@@ -7,7 +7,8 @@ export * from '@/shared/boardColors';
 
 /** Can this person see the board, given the workspace roles in the local store? */
 export function canSeeBoard(state, board, userId) {
-  if (!board) return false;
+  // A stand-in for a private home board (sync.js stubBoard) is never "seen".
+  if (!board || board.stub) return false;
   const ws = state.workspaces[board.wsId];
   const role = ws && ws.roles ? ws.roles[userId] : null;
   return canSeeBoardWith(board, role, userId);
@@ -17,9 +18,11 @@ export function visibleBoards(state, userId) {
     .filter((b) => b.wsId === state.currentWorkspaceId && canSeeBoard(state, b, userId))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
+/** Tasks on boards I can see, plus those placed on them ("Also show on…"); each task once. */
 export function visibleTasks(state, userId) {
   const ok = new Set(visibleBoards(state, userId).filter((b) => !b.archived).map((b) => b.id));
-  return Object.values(state.tasks).filter((t) => !t.archived && ok.has(t.boardId));
+  const placed = new Set(Object.values(state.placements || {}).filter((p) => ok.has(p.boardId)).map((p) => p.taskId));
+  return Object.values(state.tasks).filter((t) => !t.archived && (ok.has(t.boardId) || placed.has(t.id)));
 }
 export const roleOf = (state, userId) => (state.workspaces[state.currentWorkspaceId] || {}).roles?.[userId] || 'member';
 

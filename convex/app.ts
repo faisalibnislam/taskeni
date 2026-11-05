@@ -5,6 +5,7 @@ import type { QueryCtx } from "./_generated/server";
 import { getViewer, requireViewer, roleIn } from "./lib/viewer";
 import { canSeeBoardWith, type Role } from "../src/shared/core";
 import { boardVotes } from "./lib/votes";
+import { maskTask, visiblePlacements } from "./lib/placements";
 
 /*
  * Read side of the app. The client mirrors these results into one in-memory store with the
@@ -155,7 +156,17 @@ async function visibleBoards(ctx: QueryCtx, wsId: string) {
     .withIndex("by_ws", (q) => q.eq("wsId", wsId))
     .take(MAX_BOARDS);
   const mine = boards.filter((b) => canSeeBoardWith(b, role, viewer.userId));
-  return { viewer, role, boards: mine, ids: new Set(mine.map((b) => b.cid)) };
+  return { viewer, role, boards: mine, ids: new Set(mine.map((b) => b.cid)), byId: new Map(mine.map((b) => [b.cid, b])) };
+}
+
+/*
+ * One task on several boards (lib/placements.ts): the placements on boards the viewer can see
+ * (archived boards' don't count), and the ids of the tasks they show. A placed task whose home
+ * board the viewer can't see is sent masked: no home column or column history.
+ */
+async function placedScope(ctx: QueryCtx, wsId: string, scope: NonNullable<Awaited<ReturnType<typeof visibleBoards>>>) {
+  const rows = await visiblePlacements(ctx, wsId, scope.byId);
+  return { rows, taskIds: new Set(rows.map((p) => p.taskId)) };
 }
 
 /** Boards, lists, recurring series, and invitations for one workspace. */
@@ -255,10 +266,12 @@ export const workspaceTasks = query({
   handler: async (ctx, { wsId, cutoff }) => {
     const scope = await visibleBoards(ctx, wsId);
     if (!scope) return null;
+    const placed = await placedScope(ctx, wsId, scope);
     const out = [];
     for (const t of await hotTaskRows(ctx, wsId, cutoff)) {
-      if (!scope.ids.has(t.boardId) || t.deletedAt || isCold(t, cutoff)) continue;
-      out.push(await withUrls(ctx, t));
+      if (t.deletedAt || isCold(t, cutoff)) continue;
+      if (scope.ids.has(t.boardId)) out.push(await withUrls(ctx, t));
+      else if (placed.taskIds.has(t.cid)) out.push(maskTask(await withUrls(ctx, t)));
     }
     return out;
   },
@@ -308,8 +321,9 @@ export const coldTasks = query({
  */
 const MAX_ACTIVITY = 6000;
 
-async function commentRows(ctx: QueryCtx, wsId: string, ids: Set<string>) {
-  return (await ctx.db.query("comments").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_THREAD_ROWS)).filter((c) => ids.has(c.boardId));
+// `placed`: tasks shown on a board the viewer sees through a placement; their comments come too (one thread).
+async function commentRows(ctx: QueryCtx, wsId: string, ids: Set<string>, placed?: Set<string>) {
+  return (await ctx.db.query("comments").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(MAX_THREAD_ROWS)).filter((c) => ids.has(c.boardId) || !!placed?.has(c.taskId));
 }
 
 async function activityRows(ctx: QueryCtx, wsId: string, ids: Set<string>, since?: number) {
@@ -341,12 +355,30 @@ export const workspaceVotes = query({
   },
 });
 
+/*
+ * Where tasks also show ("Also show on…"): placements on boards the viewer can see, not archived.
+ * Its own subscription, so dragging a placed card doesn't re-send every task. History (activity)
+ * stays with the home board: its lines name the home board's columns.
+ */
+export const workspacePlacements = query({
+  args: { wsId: v.string() },
+  handler: async (ctx, { wsId }) => {
+    const scope = await visibleBoards(ctx, wsId);
+    if (!scope) return null;
+    return (await placedScope(ctx, wsId, scope)).rows.map((p) => ({
+      id: p.cid, taskId: p.taskId, boardId: p.boardId, listId: p.listId, order: p.order,
+      createdBy: p.createdBy, createdAt: p.createdAt, listEnteredAt: p.listEnteredAt ?? p.createdAt,
+    }));
+  },
+});
+
 export const workspaceComments = query({
   args: { wsId: v.string() },
   handler: async (ctx, { wsId }) => {
     const scope = await visibleBoards(ctx, wsId);
     if (!scope) return null;
-    return (await commentRows(ctx, wsId, scope.ids)).map(strip);
+    const placed = await placedScope(ctx, wsId, scope);
+    return (await commentRows(ctx, wsId, scope.ids, placed.taskIds)).map(strip);
   },
 });
 

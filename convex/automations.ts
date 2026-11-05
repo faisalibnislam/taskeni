@@ -163,7 +163,11 @@ export const execute = internalMutation({
   handler: async (ctx, { ruleCid, taskCid }) => {
     const rule = await ctx.db.query("automations").withIndex("by_cid", (q) => q.eq("cid", ruleCid)).unique();
     const task = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", taskCid)).unique();
-    if (!rule || !rule.enabled || !task || task.deletedAt || task.boardId !== rule.boardId) return null;
+    if (!rule || !rule.enabled || !task || task.deletedAt) return null;
+    // A rule on a board the task is placed on (not its home) acts on that board's card: moves go to
+    // the placement, and the board's own labels don't apply (labels belong to the home board).
+    const placement = task.boardId === rule.boardId ? null : await ctx.db.query("placements").withIndex("by_task", (q) => q.eq("taskId", taskCid)).take(40).then((rows) => rows.find((p) => p.boardId === rule.boardId) ?? null);
+    if (task.boardId !== rule.boardId && !placement) return null;
     const board = await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", rule.boardId)).unique();
     if (!board) return null;
     const ws = await workspaceByCid(ctx, board.wsId);
@@ -194,13 +198,13 @@ export const execute = internalMutation({
           }
           break;
         case "add_label":
-          if (!cur.labelIds.includes(a.labelId)) {
+          if (!placement && !cur.labelIds.includes(a.labelId)) {
             patch.labelIds = cur.labelIds = [...cur.labelIds, a.labelId];
             did.push(`added label ${board.labels.find((l) => l.id === a.labelId)?.name ?? ""}`.trim());
           }
           break;
         case "remove_label":
-          if (cur.labelIds.includes(a.labelId)) {
+          if (!placement && cur.labelIds.includes(a.labelId)) {
             patch.labelIds = cur.labelIds = cur.labelIds.filter((x) => x !== a.labelId);
             did.push(`removed label ${board.labels.find((l) => l.id === a.labelId)?.name ?? ""}`.trim());
           }
@@ -220,7 +224,19 @@ export const execute = internalMutation({
           break;
         }
         case "move_to_list":
-          if (cur.listId !== a.listId) {
+          if (placement) {
+            if (placement.listId === a.listId) break;
+            const list = await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", a.listId)).unique();
+            if (!list || list.boardId !== board.cid) throw new ConvexError("The rule's list no longer exists.");
+            const inList = (await ctx.db.query("placements").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((p) => p.listId === a.listId).length
+              + (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((t) => t.listId === a.listId).length;
+            await ctx.db.patch(placement._id, { listId: a.listId, order: inList, listEnteredAt: now });
+            if (board.completionListId === a.listId && !cur.done) {
+              patch.done = cur.done = true;
+              patch.completedAt = now;
+            }
+            did.push(`moved it to ${list.name} on ${board.name}`);
+          } else if (cur.listId !== a.listId) {
             const list = await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", a.listId)).unique();
             if (!list || list.boardId !== board.cid) throw new ConvexError("The rule's list no longer exists.");
             const inList = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((t) => t.listId === a.listId);

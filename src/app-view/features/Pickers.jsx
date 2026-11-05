@@ -6,6 +6,9 @@ import { useMemo, useState } from 'react';
 import { DS } from '@/ds';
 import * as ops from './ops';
 import { parseSnoozeDate, snoozePicks } from '@/shared/snooze';
+import { planOf } from '@/shared/plans';
+import { MAX_PLACEMENTS } from '@/shared/placements';
+import { isSubtask } from './subtasks';
 
 const PRIORITIES = [
   { value: 'urgent', label: 'Urgent' }, { value: 'high', label: 'High' }, { value: 'medium', label: 'Medium' },
@@ -153,10 +156,37 @@ export function Picker({ app, kind, ids, onClose }) {
         {copy ? <p style={{ margin: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Copies get new keys and keep the description, checklists, files, dates, and matching labels — not comments.</p> : null}
       </div>
     );
+  } else if (kind === 'place') {
+    // "Also show on…" (src/shared/placements): the same task in a column of another board, not a copy.
+    title = 'Also show ' + subject + ' on…';
+    const ws = S.workspaces[S.currentWorkspaceId] || {};
+    const pro = planOf(ws.plan).features.reports;
+    const able = tasks.filter((t) => !t.homeHidden && !isSubtask(S, t));
+    // A board is offered when at least one task can go there: not its home, not there already, room left.
+    const fits = (b, t) => t.boardId !== b.id && !app.placementOf(t.id, b.id) && app.placementsOf(t.id).length < MAX_PLACEMENTS;
+    const boards = app.T.visibleBoards(S, me).filter((b) => !b.archived && able.some((t) => fits(b, t)));
+    const target = S.boards[toBoard] && boards.includes(S.boards[toBoard]) ? S.boards[toBoard] : boards[0];
+    const lists = target ? target.listOrder.map((id) => S.lists[id]).filter((l) => l && !l.archived) : [];
+    const place = (l) => done(() => ops.place(app, able.filter((t) => fits(target, t)).map((t) => t.id), target.id, l.id));
+    body = !pro ? (
+      <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>Showing one task on several boards is part of the Pro plan. An owner or admin can upgrade in Settings → Plan & billing. Tasks already on other boards stay there.</p>
+    ) : !able.length ? (
+      <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>Subtasks show inside their parent, and a task whose home board is private to you can only be shown elsewhere by someone on that board.</p>
+    ) : !boards.length ? (
+      <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>There’s no other board to show {many ? 'them' : 'it'} on. {many ? 'They' : 'It'} already show{many ? '' : 's'} on every board you can see.</p>
+    ) : (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <DS.Select label="Board" value={target ? target.id : ''} options={boards.map((b) => ({ value: b.id, label: b.name, board: b }))} onChange={(v) => setToBoard(v)} />
+        <div role="group" aria-label="Columns" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {lists.map((l) => <Choice key={l.id} label={l.name} icon="arrow-right" meta={target.completionListId === l.id ? 'Completes tasks' : null} selected={false} onClick={() => place(l)} />)}
+        </div>
+        <p style={{ margin: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)', textWrap: 'pretty' }}>It’s the same task, not a copy: one title, one set of comments and one done state. It keeps its home board, and moving it on {target ? target.name : 'that board'} doesn’t move it there.</p>
+      </div>
+    );
   }
 
   return (
-    <DS.Dialog open title={title} width={kind === 'move' ? 520 : 420} onClose={onClose}>
+    <DS.Dialog open title={title} width={kind === 'move' || kind === 'place' ? 520 : 420} onClose={onClose}>
       {body}
     </DS.Dialog>
   );

@@ -39,7 +39,7 @@ export function normalizeTaskeniFile(json) {
     return {
       workspace: json.workspace || {}, people: arr(json.people), boards: arr(json.boards), lists: arr(json.lists),
       tasks: arr(json.tasks), comments: arr(json.comments), series: arr(json.series),
-      automations: arr(json.automations), forms: arr(json.forms),
+      automations: arr(json.automations), forms: arr(json.forms), placements: arr(json.placements),
     };
   }
   if (!isStoreDump(json)) throw new Error("This file isn't a Taskeni export. Use a file made with Export workspace (JSON) or Export board (JSON).");
@@ -51,6 +51,7 @@ export function normalizeTaskeniFile(json) {
     workspace: { id: ws.id, name: ws.name }, people: Object.values(json.users || {}).map((u) => ({ id: u.id, name: u.name, email: u.email })),
     boards: Object.values(json.boards).filter(Boolean), lists: Object.values(json.lists).filter(Boolean), tasks, comments,
     series: Object.values(json.series || {}).filter(Boolean), automations: [], forms: [],
+    placements: Object.values(json.placements || {}).filter(Boolean),
   };
 }
 
@@ -96,8 +97,8 @@ const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
  *
  * @param {object} json  Parsed export (either format).
  * @param {object} opts  { wsId, meId, uid(prefix), nextKey(), members: [{id,email,name}], boardIds?: [old board id],
- *                         keepFiles?: bool, allowFormulas?: bool, nameSuffix?: string, now?: ms, today?: 'YYYY-MM-DD' }
- * @returns {{ boards, lists, tasks, series, skipped, stats, summary }}
+ *                         keepFiles?: bool, allowFormulas?: bool, allowPlacements?: bool, nameSuffix?: string, now?: ms, today?: 'YYYY-MM-DD' }
+ * @returns {{ boards, lists, tasks, series, placements, skipped, stats, summary }}
  */
 export function mapTaskeniExport(json, opts) {
   const o = opts || {};
@@ -117,7 +118,7 @@ export function mapTaskeniExport(json, opts) {
   const person = (id) => people.get(id) || null;
   const mapPeople = (ids) => [...new Set(arr(ids).map(person).filter(Boolean))];
 
-  const skipped = { votes: 0, automations: 0, forms: 0, files: 0, formulaFields: 0, unmatchedPeople: 0, orphanTasks: 0 };
+  const skipped = { votes: 0, automations: 0, forms: 0, files: 0, formulaFields: 0, unmatchedPeople: 0, orphanTasks: 0, placements: 0 };
   const stats = { boards: 0, lists: 0, tasks: 0, comments: 0, files: 0, schedules: 0 };
   const idMap = new Map(); // every old id -> new id (lists, labels, fields, tasks, checklists, series, attachments)
   const boardIds = new Set(srcBoards.map((b) => b.id));
@@ -262,10 +263,25 @@ export function mapTaskeniExport(json, opts) {
     stats.schedules += 1;
   });
 
+  /* Tasks that also show on another board: copied when both the task and that board's column come
+     in (and the plan has it, Pro); a reference to a task that isn't in the file is left out. */
+  const placements = [];
+  const placedOn = new Set();
+  arr(src.placements).forEach((p) => {
+    if (!p || !boardIds.has(p.boardId)) return;
+    const taskId = idMap.get(p.taskId); const boardId = idMap.get(p.boardId); const listId = idMap.get(p.listId);
+    const home = taskId && tasks.find((t) => t.id === taskId);
+    const pair = taskId + '|' + boardId;
+    if (!o.allowPlacements || !home || !listId || home.boardId === boardId || home.parentId || placedOn.has(pair)) { skipped.placements += 1; return; }
+    placedOn.add(pair);
+    placements.push({ id: uid('pl'), taskId, boardId, listId, order: Number(p.order) || 0, createdBy: meId, createdAt: now });
+  });
+  stats.placements = placements.length;
+
   skipped.automations = src.automations.filter((a) => a && boardIds.has(a.boardId)).length;
   skipped.forms = src.forms.filter((f) => f && boardIds.has(f.boardId)).length;
   skipped.unmatchedPeople = unmatched.size;
-  return { boards, lists, tasks, series, skipped, stats, summary: buildSummary(boards, stats, skipped, !!o.keepFiles) };
+  return { boards, lists, tasks, series, placements, skipped, stats, summary: buildSummary(boards, stats, skipped, !!o.keepFiles) };
 }
 
 function buildSummary(boards, stats, skipped, keepFiles) {
@@ -279,6 +295,7 @@ function buildSummary(boards, stats, skipped, keepFiles) {
   if (skipped.votes) left.push('votes on ' + plural(skipped.votes, 'task'));
   if (skipped.automations) left.push(plural(skipped.automations, 'automation'));
   if (skipped.forms) left.push(plural(skipped.forms, 'request form'));
+  if (skipped.placements) left.push(plural(skipped.placements, 'task') + ' shown on another board');
   if (skipped.formulaFields) left.push(plural(skipped.formulaFields, 'formula field') + ' (Pro)');
   if (skipped.unmatchedPeople) left.push(plural(skipped.unmatchedPeople, 'person', 'people') + ' who aren’t in this workspace');
   if (left.length) s += ' Not copied: ' + left.join(', ') + '.';
@@ -295,7 +312,8 @@ function buildSummary(boards, stats, skipped, keepFiles) {
 export function exportFromStore(S, { wsId, boardIds, scope, now } = {}) {
   const ws = S.workspaces[wsId] || {};
   const only = boardIds ? new Set(boardIds) : null;
-  const boards = Object.values(S.boards).filter((b) => b.wsId === wsId && (!only || only.has(b.id)));
+  // A stand-in for a private home board (sync.js, `stub`) is never exported.
+  const boards = Object.values(S.boards).filter((b) => b.wsId === wsId && !b.stub && (!only || only.has(b.id)));
   const ids = new Set(boards.map((b) => b.id));
   const tasks = Object.values(S.tasks).filter((t) => ids.has(t.boardId));
   const comments = [];
@@ -311,5 +329,7 @@ export function exportFromStore(S, { wsId, boardIds, scope, now } = {}) {
     comments,
     series: Object.values(S.series || {}).filter((s) => ids.has(s.boardId)),
     votes: S.votes || {},
+    // Tasks of other boards shown here; one that isn't exported carries its key and title.
+    placements: Object.values(S.placements || {}).filter((p) => ids.has(p.boardId) && S.tasks[p.taskId]).map((p) => ({ ...p, task: { key: S.tasks[p.taskId].key, title: S.tasks[p.taskId].title } })),
   });
 }

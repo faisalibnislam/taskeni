@@ -9,6 +9,7 @@ import { scopeFor, searchTasks, taskSummary } from "./lib/reads";
 import { appUrl } from "./lib/email";
 import { dropTaskEmbeddings, requeueTask } from "./lib/embed";
 import { audit } from "./lib/audit";
+import { deletePlacements, placementsOfTask } from "./lib/placements";
 import { publicSiteUrl } from "./lib/site";
 import { buildCalendar, type CalendarEvent } from "../src/shared/ical";
 import { addDays, canSeeBoardWith, todayInZone, type Role } from "../src/shared/core";
@@ -151,6 +152,8 @@ async function purgeTask(ctx: MutationCtx, t: Doc<"tasks">) {
   for (const n of notes) await ctx.db.delete(n._id);
   for (const a of t.attachments) if (a.storageId) await ctx.db.insert("storageGc", { storageId: a.storageId, wsId: t.wsId, at: Date.now() - TRASH_DAYS * 86400e3 });
   await dropTaskEmbeddings(ctx, t.cid);
+  // The other boards it showed on (placements) let go of it with it.
+  await deletePlacements(ctx, await placementsOfTask(ctx, t.cid));
   await ctx.db.delete(t._id);
 }
 

@@ -109,9 +109,19 @@ export function moveToList(app, ids, listId) {
   const to = app.S.lists[listId];
   if (!to) return;
   const board = app.S.boards[to.boardId];
-  let order = Object.values(app.S.tasks).filter((x) => x.listId === listId && !x.archived).length;
-  for (const t of tasksOf(app, ids)) {
-    if (t.boardId !== to.boardId || t.listId === listId) continue;
+  let order = app.columnCards ? app.columnCards(listId).length : Object.values(app.S.tasks).filter((x) => x.listId === listId && !x.archived).length;
+  for (const raw of tasksOf(app, ids)) {
+    // On a board a task is placed on, its card there moves (src/shared/placements); its home stays.
+    const p = raw.boardId !== to.boardId && app.placementOf ? app.placementOf(raw.id, to.boardId) : null;
+    const t = p ? app.placedView(raw, p) : raw;
+    if ((raw.boardId !== to.boardId && !p) || t.listId === listId) continue;
+    if (p) {
+      const from = app.S.lists[p.listId];
+      p.listId = listId; p.order = order++; p.listEnteredAt = Date.now();
+      if (board.completionListId === listId && !raw.done) { raw.done = true; raw.completedAt = Date.now(); stamp(app, raw, 'completed this task on another board'); }
+      else if (from && board.completionListId === from.id && raw.done) { raw.done = false; raw.completedAt = null; stamp(app, raw, 'reopened this task on another board'); }
+      continue;
+    }
     const from = app.S.lists[t.listId];
     t.listId = listId;
     t.order = order++;
@@ -130,6 +140,7 @@ export function setDone(app, ids, done) {
     const board = app.S.boards[t.boardId];
     t.done = target;
     t.completedAt = target ? Date.now() : null;
+    if (target && app.settlePlacements) app.settlePlacements(t);
     if (target && board && board.completionListId && app.S.lists[board.completionListId] && t.listId !== board.completionListId) {
       t.listId = board.completionListId;
       t.order = Object.values(app.S.tasks).filter((x) => x.listId === board.completionListId).length;
@@ -175,11 +186,28 @@ export function moveToBoard(app, ids, boardId, listId) {
     t.listId = listId;
     t.order = order++;
     t.labelIds = labelIds;
+    // Moving home onto a board it also showed on: it shows there once, as its own (the server does the same).
+    for (const p of Object.values(app.S.placements || {})) if (p.taskId === t.id && p.boardId === boardId) delete app.S.placements[p.id];
     t.parentId = null; // subtasks stay with their parent's board
     if (to.visibility === 'private') t.assigneeIds = (t.assigneeIds || []).filter((u) => to.memberIds.includes(u));
     stamp(app, t, 'moved this from ' + (from ? from.name : 'another board') + ' to ' + to.name);
   }
   finish(app, 'Moved to ' + to.name);
+}
+
+/** "Also show on…": the same tasks in a column of another board (Pro, src/shared/placements). */
+export function place(app, ids, boardId, listId) {
+  const b = app.S.boards[boardId]; const l = app.S.lists[listId];
+  if (!b || !l) return;
+  let n = 0;
+  for (const t of tasksOf(app, ids)) if (app.placeTask(t.id, boardId, listId)) n += 1;
+  if (!n) return;
+  app.markUndo(n > 1 ? 'Show ' + n + ' tasks on ' + b.name : 'Show on ' + b.name);
+  app.touch();
+  app.pushToast({
+    tone: 'success', title: (n > 1 ? n + ' tasks also show' : 'Also shows') + ' on ' + b.name, description: 'In ' + l.name + '. It’s the same task, so changes show on both boards.',
+    actionLabel: 'Undo', onAction: () => app.undoLast(),
+  });
 }
 
 /** Copies tasks to another board's list as new tasks (new keys); comments and history don't come along. */

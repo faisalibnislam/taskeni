@@ -35,6 +35,7 @@ import { computeFormulas, formulaProblem } from '@/shared/formula';
 import { planOf } from '@/shared/plans';
 import { sortByVotes, voteCount, voterLine } from '@/shared/votes';
 import { cleanLaneBy, groupByLane, LANE_NONE, laneChange, laneChoices, laneKeyOf, lanesFor } from '@/shared/lanes';
+import { homeChip, placementOn, placementsOfTask, PRIVATE_HOME } from '@/shared/placements';
 
 /** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
 function errorText(err) {
@@ -180,6 +181,14 @@ export default class TaskeniApp extends React.Component {
       c.n++; if (t.done) c.d++;
       map.set(t.boardId, c);
     }
+    // A task placed on another board counts there too (src/shared/placements).
+    for (const p of this.livePlacements(() => true)) {
+      const t = this.S.tasks[p.taskId];
+      if (t.archived || isSubtask(this.S, t)) continue;
+      const c = map.get(p.boardId) || { n: 0, d: 0 };
+      c.n++; if (t.done) c.d++;
+      map.set(p.boardId, c);
+    }
     this._boardCounts = { rev: this.state.rev, map };
     return map;
   }
@@ -300,28 +309,35 @@ export default class TaskeniApp extends React.Component {
     t.updatedAt = Date.now();
     this.touch();
   }
+  /* Moves a card to a column (and a spot in it). On a board the task is placed on (not its home),
+     the placement moves and the task's home column stays (src/shared/placements). History names
+     only home columns: someone on the home board may not see the other board. */
   moveTask(id, listId, index) {
-    const t = this.S.tasks[id]; if (!t) return;
-    this.wipWarn(listId, id);
-    const board = this.S.boards[t.boardId];
-    const from = this.S.lists[t.listId];
+    const raw = this.S.tasks[id]; if (!raw) return;
     const to = this.S.lists[listId];
     if (!to) return;
-    const siblings = Object.values(this.S.tasks).filter((x) => x.listId === listId && x.id !== id && !x.archived).sort((a, b) => a.order - b.order);
+    const p = to.boardId !== raw.boardId ? this.placementOf(id, to.boardId) : null;
+    if (to.boardId !== raw.boardId && !p) return;
+    const t = p ? this.placedView(raw, p) : raw;
+    this.wipWarn(listId, id);
+    const board = this.S.boards[to.boardId];
+    const from = this.S.lists[t.listId] || to;
+    const siblings = this.columnCards(listId).filter((x) => x.id !== id);
     const at = index == null ? siblings.length : Math.max(0, Math.min(index, siblings.length));
     siblings.splice(at, 0, t);
+    if (p && p.listId !== listId) p.listEnteredAt = Date.now();
     t.listId = listId;
     siblings.forEach((x, i) => { x.order = i; });
     let why = null;
     if (board.completionListId === listId && !t.done) {
       t.done = true; t.completedAt = Date.now();
-      this.logAct(t, 'completed this task by moving it to ' + to.name);
+      this.logAct(raw, p ? 'completed this task on another board' : 'completed this task by moving it to ' + to.name);
       why = 'completed';
     } else if (board.completionListId === from.id && board.completionListId !== listId && t.done) {
       t.done = false; t.completedAt = null;
-      this.logAct(t, 'reopened this task by moving it to ' + to.name);
+      this.logAct(raw, p ? 'reopened this task on another board' : 'reopened this task by moving it to ' + to.name);
       why = 'reopened';
-    } else if (from.id !== listId) {
+    } else if (from.id !== listId && !p) {
       this.logAct(t, 'moved this from ' + from.name + ' to ' + to.name);
     }
     this.touch();
@@ -345,10 +361,11 @@ export default class TaskeniApp extends React.Component {
     if (!t.done) {
       t.done = true; t.completedAt = Date.now();
       this.logAct(t, 'marked this complete');
+      this.settlePlacements(t);
       if (board.completionListId && this.S.lists[board.completionListId] && t.listId !== board.completionListId) {
         const to = this.S.lists[board.completionListId];
         t.listId = board.completionListId;
-        t.order = Object.values(this.S.tasks).filter((x) => x.listId === to.id).length;
+        t.order = this.columnCards(to.id).length;
         this.logAct(t, 'moved this to ' + to.name);
         this.pushToast({
           tone: 'success', title: 'Completed and moved to ' + to.name,
@@ -717,15 +734,99 @@ export default class TaskeniApp extends React.Component {
     if (!quiet) this.touch();
   }
   copyLink(t) {
-    const url = location.origin + '/b/' + t.boardId + '/t/' + t.id;
+    const url = location.origin + '/b/' + this.linkBoardOf(t) + '/t/' + t.id;
     if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
     this.pushToast({ title: 'Link copied' });
   }
+  /* ───────── one task on several boards (src/shared/placements) ───────── */
+  /* A task's placements; the server only sends the ones on boards I can see. */
+  placementsOf(taskId) { return placementsOfTask(Object.values(this.S.placements || {}), taskId); }
+  placementOf(taskId, boardId) { return placementOn(Object.values(this.S.placements || {}), taskId, boardId); }
+  /* The task as it shows on a board it's placed on: the same object, except its column, order and
+     time in column, which are the placement's (and writes to them go to the placement). */
+  placedView(t, p) {
+    const own = { listId: 1, order: 1, listEnteredAt: 1 };
+    return new Proxy(t, {
+      get: (target, k) => (k === '_placement' ? p : own[k] ? p[k] : target[k]),
+      set: (target, k, v) => { if (own[k]) p[k] = v; else target[k] = v; return true; },
+    });
+  }
+  /* A task as it shows on a board: itself on its home board, its placement's view elsewhere. */
+  taskOnBoard(id, boardId) {
+    const t = this.S.tasks[id]; if (!t) return null;
+    if (t.boardId === boardId) return t;
+    const p = this.placementOf(id, boardId);
+    return p ? this.placedView(t, p) : t;
+  }
+  /* Placements whose task is here and whose column still exists. */
+  livePlacements(filter) {
+    const S = this.S;
+    return Object.values(S.placements || {}).filter((p) => filter(p) && S.tasks[p.taskId] && S.tasks[p.taskId].boardId !== p.boardId && S.lists[p.listId]);
+  }
+  /* Every task that shows on a board: its own, plus those placed on it. Each appears once. */
+  boardTasks(b) {
+    const S = this.S;
+    const own = Object.values(S.tasks).filter((t) => t.boardId === b.id);
+    return own.concat(this.livePlacements((p) => p.boardId === b.id).map((p) => this.placedView(S.tasks[p.taskId], p)));
+  }
+  /* The cards in one column, in order: the board's own tasks and tasks placed there share one order. */
+  columnCards(listId) {
+    const S = this.S;
+    const own = Object.values(S.tasks).filter((x) => x.listId === listId && !x.archived);
+    const placed = this.livePlacements((p) => p.listId === listId).filter((p) => !S.tasks[p.taskId].archived).map((p) => this.placedView(S.tasks[p.taskId], p));
+    return own.concat(placed).sort((a, b) => a.order - b.order);
+  }
+  /* Completing a task moves its cards on other boards into those boards' completion lists too. */
+  settlePlacements(t) {
+    const S = this.S;
+    for (const p of this.placementsOf(t.id)) {
+      const b = S.boards[p.boardId];
+      if (!b || !b.completionListId || !S.lists[b.completionListId] || p.listId === b.completionListId) continue;
+      p.order = this.columnCards(b.completionListId).length;
+      p.listId = b.completionListId;
+      p.listEnteredAt = Date.now();
+    }
+  }
+  /* The board a link to the task opens on: its home, or (home private to me) a board it's placed on. */
+  linkBoardOf(t) {
+    const home = this.S.boards[t.boardId];
+    if (home && !home.stub) return t.boardId;
+    const p = this.placementsOf(t.id)[0];
+    return p ? p.boardId : t.boardId;
+  }
+  /* The name of a task's home board for this viewer, or null when it's private to them. */
+  homeNameOf(t) {
+    const home = this.S.boards[t.boardId];
+    return home && !home.stub ? home.name : null;
+  }
+  /* "Also show on…": puts the task in a column of another board (Pro). */
+  canPlace() { return planOf((this.S.workspaces[this.S.currentWorkspaceId] || {}).plan).features.reports && this.T.roleOf(this.S, this.S.session.userId) !== 'guest'; }
+  placeTask(id, boardId, listId) {
+    const S = this.S; const t = S.tasks[id]; const b = S.boards[boardId]; const l = S.lists[listId];
+    if (!t || !b || !l || t.boardId === boardId || this.placementOf(id, boardId)) return false;
+    if (!S.placements) S.placements = {};
+    const pid = this.T.uid('pl');
+    S.placements[pid] = { id: pid, taskId: id, boardId, listId, order: this.columnCards(listId).length, createdBy: S.session.userId, createdAt: Date.now(), listEnteredAt: Date.now() };
+    return true;
+  }
+  unplaceTask(pid) {
+    const p = (this.S.placements || {})[pid]; if (!p) return;
+    const b = this.S.boards[p.boardId];
+    delete this.S.placements[pid];
+    this._undoLabel = 'Remove from ' + (b ? b.name : 'board');
+    this.touch();
+    const r = this.state.route;
+    if (r.name === 'board' && r.boardId === p.boardId && r.taskId === p.taskId) this.go('/b/' + p.boardId);
+    this.pushToast({ title: 'No longer shows on ' + (b ? b.name : 'that board'), actionLabel: 'Undo', onAction: () => this.undoLast() });
+  }
+
   /* Opens a task. `focus` scrolls it to what you came for and flashes it (AppEffects): a comment
      ('c-<id>'), an activity entry ('a-<id>', on the Activity tab), or a field ('tf-assignees', 'tf-due'). */
   openTask(t, focus) {
     if (focus) this.setUI({ taskFocus: focus, taskTab: /^a-/.test(focus) ? 'activity' : 'overview' });
-    if (this.state.route.name === 'board' && this.state.route.boardId === t.boardId) { this.go('/b/' + t.boardId + '/t/' + t.id); return; }
+    const r = this.state.route;
+    // On a board the task shows on (its home, or a placement there), it opens over that board.
+    if (r.name === 'board' && (r.boardId === t.boardId || this.placementOf(t.id, r.boardId))) { this.go('/b/' + r.boardId + '/t/' + t.id); return; }
     this.setUI({ openTaskId: t.id });
   }
 
@@ -1158,7 +1259,8 @@ export default class TaskeniApp extends React.Component {
       const t = this.S.tasks[d.id];
       if (!t) return;
       if (d.dateISO) { this.rescheduleTask(t, d.dateISO); return; }
-      if (d.listId && d.lane != null && this.laneBy(this.S.boards[t.boardId]) !== 'none') { this.moveTaskToLane(d.id, d.listId, d.lane, d.index); return; }
+      const dropList = d.listId ? this.S.lists[d.listId] : null;
+      if (d.listId && d.lane != null && this.laneBy(this.S.boards[dropList ? dropList.boardId : t.boardId]) !== 'none') { this.moveTaskToLane(d.id, d.listId, d.lane, d.index); return; }
       if (d.listId) this.moveTask(d.id, d.listId, d.index);
     };
     /* Settle: fly the lifted card into the gap it reserved, then commit. */
@@ -1242,6 +1344,12 @@ export default class TaskeniApp extends React.Component {
     const idle = staleChip(t, list, now);
     const chips = idle ? [{ icon: 'clock', text: idle, title: 'In ' + list.name + ' for ' + daysInList(t, now) + ' days. This list flags tasks idle for more than ' + list.staleDays + (list.staleDays === 1 ? ' day.' : ' days.') }] : [];
     if (isSnoozed(t, today)) chips.unshift({ icon: 'moon', text: 'Until ' + T.fmtShort(t.snoozedUntil), title: 'Snoozed until ' + T.fmtLong(t.snoozedUntil) + '. It comes back to the board then.' });
+    // One task on several boards: a placed card names its home board; the home card says where else it shows.
+    if (t._placement) chips.push(homeChip(this.homeNameOf(t)));
+    else {
+      const also = this.placementsOf(t.id).map((p) => this.S.boards[p.boardId]).filter((x) => x && !x.archived);
+      if (also.length) chips.push({ icon: 'columns-3', text: also.length === 1 ? 'Also on ' + also[0].name : 'Also on ' + also.length + ' boards', title: 'The same task also shows on ' + also.map((x) => x.name).join(', ') + '.' });
+    }
     return {
       id: t.id, key: t.key, title: t.title, done: t.done,
       chips, faded: isUntouched(t, list && list.staleDays, now),
@@ -1269,7 +1377,9 @@ export default class TaskeniApp extends React.Component {
     };
   }
   taskMenu(t) {
-    const b = this.S.boards[t.boardId];
+    // A card placed on this board moves among this board's columns; the task's home stays.
+    const p = t._placement || null;
+    const b = this.S.boards[p ? p.boardId : t.boardId];
     const lists = b.listOrder.map((id) => this.S.lists[id]).filter(Boolean);
     const fx = (kind) => () => { if (this._fx) this._fx.open(kind, { ids: [t.id] }); };
     return [
@@ -1278,7 +1388,9 @@ export default class TaskeniApp extends React.Component {
       label: l.name, icon: l.id === t.listId ? 'check' : 'arrow-right', disabled: l.id === t.listId,
       onSelect: () => this.moveTask(t.id, l.id),
     }))).concat([
-      { label: 'Move or copy to another board…', icon: 'columns-3', onSelect: fx('move') },
+      ...(t.homeHidden ? [] : [{ label: 'Move or copy to another board…', icon: 'columns-3', onSelect: fx('move') }]),
+      ...(this.canPlace() && !isSubtask(this.S, t) && !t.homeHidden ? [{ label: 'Also show on…', icon: 'copy-plus', onSelect: fx('place') }] : []),
+      ...(p ? [{ label: 'Remove from ' + b.name, icon: 'x', onSelect: () => this.unplaceTask(p.id) }] : []),
       { separator: true },
       { label: t.done ? 'Mark incomplete' : 'Mark complete', icon: 'circle-check', onSelect: () => this.toggleDone(t.id) },
       isSnoozed(t, this.S.demoDate)
@@ -1288,9 +1400,12 @@ export default class TaskeniApp extends React.Component {
       { label: 'Save as template', icon: 'layout-grid', onSelect: () => this.saveTemplate(t) },
       { label: 'Copy link', icon: 'link', onSelect: () => this.copyLink(t) },
       { label: 'Copy as brief', icon: 'copy', onSelect: () => FX.copyForAI(this, t.id) },
-      { separator: true },
-      { label: 'Archive', icon: 'folder', onSelect: () => this.archiveTask(t.id) },
-      { label: 'Delete', icon: 'trash', tone: 'danger', onSelect: () => this.confirmDeleteTask(t) },
+      // Archive and Trash belong to the home board; someone who sees it only here removes it from this board instead.
+      ...(t.homeHidden ? [] : [
+        { separator: true },
+        { label: 'Archive', icon: 'folder', onSelect: () => this.archiveTask(t.id) },
+        { label: 'Delete', icon: 'trash', tone: 'danger', onSelect: () => this.confirmDeleteTask(t) },
+      ]),
     ]);
   }
   confirmDeleteTask(t) {
@@ -1353,7 +1468,7 @@ export default class TaskeniApp extends React.Component {
         if (dragging) inCell = inCell.filter((t) => t.id !== dragging.id);
         this._laneCells[lid + '|' + ln.key] = inCell.map((t) => t.id);
         if (dragging && dragging.listId === lid && dragging.lane === ln.key) {
-          const dt = S.tasks[dragging.id];
+          const dt = this.taskOnBoard(dragging.id, b.id);
           if (dt) inCell.splice(Math.max(0, Math.min(dragging.index == null ? inCell.length : dragging.index, inCell.length)), 0, dt);
         }
         if (sortVotes) inCell = sortByVotes(inCell, S.votes || {});
@@ -1403,15 +1518,19 @@ export default class TaskeniApp extends React.Component {
      spot among the cell's cards (a cell's index is turned into the column's order). */
   moveTaskToLane(id, listId, laneKey, cellIndex) {
     const t = this.S.tasks[id]; if (!t) return;
-    const b = this.S.boards[t.boardId]; const by = this.laneBy(b);
+    // The lanes are the board being looked at, which may be one the task is only placed on.
+    const l = this.S.lists[listId];
+    const b = this.S.boards[l ? l.boardId : t.boardId]; const by = this.laneBy(b);
     const cell = (this._laneCells || {})[listId + '|' + laneKey] || [];
-    const siblings = Object.values(this.S.tasks).filter((x) => x.listId === listId && x.id !== id && !x.archived).sort((a, c) => a.order - c.order).map((x) => x.id);
+    const siblings = this.columnCards(listId).filter((x) => x.id !== id).map((x) => x.id);
     const at = cellIndex == null ? cell.length : Math.max(0, Math.min(cellIndex, cell.length));
     let index;
     if (cell[at]) index = siblings.indexOf(cell[at]);
     else if (cell.length) index = siblings.indexOf(cell[cell.length - 1]) + 1;
     else index = siblings.length;
-    const patch = laneChange(t, by, laneKey, b);
+    // Labels and fields belong to the task's home board, so a placed card keeps them when it changes lane here.
+    const homeOwned = t.boardId !== b.id && (by === 'label' || String(by).indexOf('field:') === 0);
+    const patch = homeOwned ? null : laneChange(t, by, laneKey, b);
     if (patch) {
       Object.assign(t, patch);
       const lane = lanesFor(by, b, [t], Object.values(this.S.users).map((u) => ({ id: u.id, name: u.name }))).find((l) => l.key === laneKey);
@@ -1426,7 +1545,8 @@ export default class TaskeniApp extends React.Component {
     const f = ui.filters || {};
     const q = (ui.boardQ || '').trim().toLowerCase();
     // Subtasks live inside their parent, never as their own card or row (features/subtasks).
-    const all = Object.values(S.tasks).filter((t) => t.boardId === b.id && !t.archived && !isSubtask(S, t) && (ui.showSnoozed || !isSnoozed(t, S.demoDate)));
+    // Tasks of other boards placed here count here, in the placement's column (src/shared/placements).
+    const all = this.boardTasks(b).filter((t) => !t.archived && !isSubtask(S, t) && (ui.showSnoozed || !isSnoozed(t, S.demoDate)));
     const pass = (t) => {
       if (q && !(t.title.toLowerCase().indexOf(q) >= 0 || (t.description || '').toLowerCase().indexOf(q) >= 0 || t.key.toLowerCase().indexOf(q) >= 0)) return false;
       if (f.assignees && f.assignees.length && !f.assignees.some((a) => (t.assigneeIds || []).indexOf(a) >= 0)) return false;
@@ -1457,7 +1577,7 @@ export default class TaskeniApp extends React.Component {
       if (drag && drag.kind === 'task' && drag.active && !drag.dateISO) {
         inList = inList.filter((t) => t.id !== drag.id);
         if (drag.listId === lid) {
-          const dt = S.tasks[drag.id];
+          const dt = this.taskOnBoard(drag.id, b.id);
           if (dt) inList.splice(Math.max(0, Math.min(drag.index == null ? inList.length : drag.index, inList.length)), 0, dt);
         }
       }
@@ -2058,8 +2178,15 @@ export default class TaskeniApp extends React.Component {
     const inMonth = (iso, y, m) => iso && T.fromISO(iso).getFullYear() === y && T.fromISO(iso).getMonth() === m;
     const todayD = T.fromISO(S.demoDate);
 
+    // Opened on a board it's placed on, or with a home board private to me: the crumb names where I see it.
+    const here = r.name === 'board' && r.boardId !== t.boardId ? this.placementOf(t.id, r.boardId) : null;
+    const cb = here ? S.boards[here.boardId] : b;
+    const cl = here ? S.lists[here.listId] : list;
+    const where = cb && !cb.stub
+      ? [this.crumbLink('b', cb.name, 'Open ' + cb.name, () => this.showOnBoard(t, null, cb.id), cb), ' · ', cl ? this.crumbLink('l', cl.name, 'Open ' + cb.name + ' at ' + cl.name, () => this.showOnBoard(t, cl.id, cb.id)) : 'No list']
+      : [PRIVATE_HOME];
     return Object.assign(base, {
-      crumb: this.taskCrumb(t, [this.crumbLink('b', b.name, 'Open ' + b.name, () => this.showOnBoard(t), b), ' · ', list ? this.crumbLink('l', list.name, 'Open ' + b.name + ' at ' + list.name, () => this.showOnBoard(t, list.id)) : 'No list'].concat(isSubtask(S, t) ? [] : [' · ', this.keyCopy(t)])),
+      crumb: this.taskCrumb(t, where.concat(isSubtask(S, t) ? [] : [' · ', this.keyCopy(t)])),
       title: t.title,
       editingTitle: !!ui.editingTitle, showTitle: !ui.editingTitle,
       onEditTitle: () => this.setUI({ editingTitle: true, titleDraft: t.title }),
@@ -2075,7 +2202,7 @@ export default class TaskeniApp extends React.Component {
       isOccurrence: !!series,
       seriesNote: series ? (series.paused ? 'Paused series · ' : '') + T.summarizeRule(series.rule) + (t.occurrenceDate ? ' · this occurrence is ' + T.fmtLong(t.occurrenceDate) : '') + '. Completing, rescheduling, or deleting this one does not change the rest.' : '',
       onOpenSeries: () => this.openSeriesEditor(t),
-      memberOptions: ws.memberIds.filter((id) => b.visibility === 'workspace' || b.memberIds.indexOf(id) >= 0).map((id) => this.member(id)).filter(Boolean),
+      memberOptions: ws.memberIds.filter((id) => b.visibility === 'workspace' || b.stub || b.memberIds.indexOf(id) >= 0).map((id) => this.member(id)).filter(Boolean),
       assigneeIds: (t.assigneeIds || []).slice(),
       assigneeKey: t.id,
       assigneeRows: ws.memberIds
@@ -2395,9 +2522,9 @@ export default class TaskeniApp extends React.Component {
     ]);
   }
   /** Opens the task's board with the task still open over it, its card (or its list) scrolled into view and outlined. */
-  showOnBoard(t, listId) {
+  showOnBoard(t, listId, boardId) {
     this.setUI({ openTaskId: null });
-    this.go('/b/' + t.boardId + '/t/' + t.id);
+    this.go('/b/' + (boardId || this.linkBoardOf(t)) + '/t/' + t.id);
     setTimeout(() => {
       const card = document.querySelector('[data-task-id="' + t.id + '"]');
       const col = listId ? document.querySelector('[data-ctx="list:' + listId + '"]') : null;
@@ -2584,7 +2711,7 @@ export default class TaskeniApp extends React.Component {
     const mode = this.calMode();
     const anchor = this.calAnchor();
     const aD = T.fromISO(anchor);
-    const tasks = Object.values(S.tasks).filter((t) => t.boardId === (b ? b.id : null) && !t.archived && !isSubtask(S, t) && (ui.showSnoozed || !isSnoozed(t, S.demoDate)));
+    const tasks = (b ? this.boardTasks(b) : []).filter((t) => !t.archived && !isSubtask(S, t) && (ui.showSnoozed || !isSnoozed(t, S.demoDate)));
     const dated = tasks.filter((t) => t.dueDate);
     const unscheduled = tasks.filter((t) => !t.dueDate && !t.done);
     const cells = mode === 'week' ? T.weekGrid(anchor) : T.monthGrid(aD.getFullYear(), aD.getMonth());
@@ -3109,8 +3236,8 @@ export default class TaskeniApp extends React.Component {
       wsStats: [
         { value: ws.memberIds.length, label: 'Members' },
         { value: S.invitations.filter((i) => i.wsId === ws.id && i.status === 'pending').length, label: 'Pending invitations' },
-        { value: Object.values(S.boards).filter((b) => b.wsId === ws.id && !b.archived).length, label: 'Boards' },
-        { value: Object.values(S.boards).filter((b) => b.wsId === ws.id && b.visibility === 'private').length, label: 'Restricted boards' },
+        { value: Object.values(S.boards).filter((b) => b.wsId === ws.id && !b.archived && !b.stub).length, label: 'Boards' },
+        { value: Object.values(S.boards).filter((b) => b.wsId === ws.id && b.visibility === 'private' && !b.stub).length, label: 'Restricted boards' },
       ],
       onOpenMembers: () => this.go('/members'),
       noUnread: unreadN === 0,
@@ -3118,7 +3245,7 @@ export default class TaskeniApp extends React.Component {
       onMarkAll: () => { S.notifications.filter((n) => n.userId === me.id).forEach((n) => { n.read = true; }); this.touch(); this.pushToast({ title: 'All notifications marked read' }); },
       onOpenInbox: () => this.go('/inbox'),
       dataStats: [
-        { value: Object.values(S.boards).length, label: 'Boards' },
+        { value: Object.values(S.boards).filter((b) => !b.stub).length, label: 'Boards' },
         { value: Object.values(S.tasks).length, label: 'Tasks' },
         { value: Object.values(S.tasks).reduce((n, t) => n + (t.attachments || []).length, 0), label: 'Attachments' },
         { value: Object.values(S.series).length, label: 'Recurring schedules' },
@@ -3151,7 +3278,7 @@ export default class TaskeniApp extends React.Component {
         .filter((w) => w.memberIds.indexOf(me.id) >= 0)
         .map((w) => {
           const role = (w.roles || {})[me.id] || 'member';
-          const bs = Object.values(S.boards).filter((b) => b.wsId === w.id && !b.archived).length;
+          const bs = Object.values(S.boards).filter((b) => b.wsId === w.id && !b.archived && !b.stub).length;
           const cur = w.id === S.currentWorkspaceId;
           return {
             id: w.id, name: w.name, tile: this.wsTile(w, 32),
@@ -4761,7 +4888,7 @@ export default class TaskeniApp extends React.Component {
     let tasks;
     let name;
     if (scope && scope.taskIds) { tasks = scope.taskIds.map((id) => S.tasks[id]).filter(Boolean); name = scope.name || 'tasks'; }
-    else if (r.name === 'board' && S.boards[r.boardId]) { tasks = this.T.visibleTasks(S, me).filter((t) => t.boardId === r.boardId && !t.archived); name = S.boards[r.boardId].name; }
+    else if (r.name === 'board' && S.boards[r.boardId]) { tasks = this.boardTasks(S.boards[r.boardId]).filter((t) => !t.archived); name = S.boards[r.boardId].name; }
     else if (r.name === 'my') { tasks = this.T.visibleTasks(S, me).filter((t) => (t.assigneeIds || []).indexOf(me) >= 0 && !t.archived); name = 'My tasks'; }
     else { tasks = this.T.visibleTasks(S, me).filter((t) => !t.archived); name = S.workspaces[S.currentWorkspaceId].name; }
     const csv = tasksToCsv({ tasks, boards: S.boards, lists: S.lists, users: S.users });
@@ -4782,7 +4909,7 @@ export default class TaskeniApp extends React.Component {
     if (!this.S || !this._shadow) return;
     const ops = diffState(this._shadow, this.S);
     // Undo covers what people edit (tasks, lists, boards, schedules, comments) — not inbox reads or preferences.
-    const inverse = this._undoing ? [] : diffState(this.S, this._shadow).filter((o) => ['tasks', 'lists', 'boards', 'series', 'comments', 'categories', 'stars'].indexOf(o.c) >= 0);
+    const inverse = this._undoing ? [] : diffState(this.S, this._shadow).filter((o) => ['tasks', 'lists', 'boards', 'series', 'comments', 'categories', 'stars', 'placements'].indexOf(o.c) >= 0);
     this._undoing = false;
     const label = this._undoLabel || null;
     this._undoLabel = null;
@@ -4909,7 +5036,7 @@ export default class TaskeniApp extends React.Component {
     if (wsId && (!d.core || !d.tasks || !d.threads)) return; // the workspace is still loading
     if (!d.notes) return;
     if (this.S && this._flushT) this.flush(); // never drop an edit that hasn't been diffed yet
-    const fresh = buildState({ boot: d.boot, core: wsId ? d.core : null, tasks: wsId ? d.tasks : [], threads: wsId ? d.threads : null, notes: d.notes, votes: wsId ? d.votes : null });
+    const fresh = buildState({ boot: d.boot, core: wsId ? d.core : null, tasks: wsId ? d.tasks : [], threads: wsId ? d.threads : null, notes: d.notes, votes: wsId ? d.votes : null, placements: wsId ? d.placements : null });
     for (const batch of this._pendingOps) applyOps(fresh, batch.ops);
     for (const up of Object.values(this._uploads)) {
       const t = fresh.tasks[up.taskId];

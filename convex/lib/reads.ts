@@ -5,6 +5,7 @@ import { roleIn } from "./viewer";
 import { appUrl } from "./email";
 import { addDays, canSeeBoardWith, todayInZone, type Role } from "../../src/shared/core";
 import { computeFormulas, type FieldDef } from "../../src/shared/formula";
+import { alsoOn } from "./placements";
 
 /*
  * Read helpers shared by the REST API, the MCP tools, and in-app search. Every function takes the
@@ -88,6 +89,8 @@ export async function taskSummary(ctx: QueryCtx, s: Scope, t: Doc<"tasks">) {
     list_entered_at: t.listEnteredAt ?? t.updatedAt,
     snoozed_until: t.snoozedUntil ?? null,
     custom_fields: customFields(board, t),
+    // Other boards it also shows on ("Also show on…"), only boards this person can see.
+    also_on: await alsoOn(ctx, t.cid, s.boards),
     url: appUrl(`/b/${t.boardId}/t/${t.cid}`),
     parent: parent && !parent.deletedAt ? { id: parent.cid, key: parent.key, title: parent.title } : null,
   };

@@ -8,6 +8,22 @@ import { OPEN } from "./lib/settled";
 import { zonedEpoch } from "./lib/time";
 import { computeReport, timeInColumns, type ReportTask } from "../src/shared/reports";
 import { computeTimesheet, weekStart } from "../src/shared/timesheet";
+import { visiblePlacements } from "./lib/placements";
+import type { QueryCtx } from "./_generated/server";
+import type { Scope } from "./lib/reads";
+
+/*
+ * One task on several boards (lib/placements.ts): a report for one board counts the tasks placed on
+ * it too, in the placement's column; a workspace-wide report counts each task once, including
+ * tasks I see only through a placement (then without their home column, which is private to me).
+ */
+async function placedFor(ctx: QueryCtx, s: Scope, boardId: string | null) {
+  const rows = await visiblePlacements(ctx, s.wsId, s.boards);
+  return {
+    any: new Set(rows.map((p) => p.taskId)),
+    here: new Map(boardId ? rows.filter((p) => p.boardId === boardId).map((p) => [p.taskId, p] as const) : []),
+  };
+}
 
 /*
  * Reports (Pro and Business): cycle time, throughput, the overdue trend, and time in each column for the boards the
@@ -41,9 +57,12 @@ export const data = query({
     const legacy = await ctx.db.query("tasks").withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", a.wsId).eq("settledAt", undefined)).take(MAX_ROWS);
     const recent = await ctx.db.query("tasks").withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", a.wsId).gte("settledAt", from)).take(MAX_ROWS);
     const label = a.label?.trim().toLowerCase() || null;
+    const placed = await placedFor(ctx, s, a.boardId);
     const keep = (t: Doc<"tasks">) => {
-      if (t.deletedAt || !s.boards.has(t.boardId)) return false;
-      if (a.boardId && t.boardId !== a.boardId) return false;
+      if (t.deletedAt) return false;
+      const home = s.boards.has(t.boardId);
+      if (a.boardId ? !((home && t.boardId === a.boardId) || placed.here.has(t.cid)) : !home && !placed.any.has(t.cid)) return false;
+      if (label && !home) return false; // label names are the home board's
       if (a.assigneeId && !t.assigneeIds.includes(a.assigneeId)) return false;
       if (label) {
         const board = s.boards.get(t.boardId)!;
@@ -52,20 +71,25 @@ export const data = query({
       }
       return true;
     };
-    const rows: ReportTask[] = legacy.concat(recent).filter(keep).map((t) => ({
-      createdAt: t.createdAt,
-      startedAt: t.startedAt ?? null,
-      startDate: t.startDate ?? null,
-      dueDate: t.dueDate ?? null,
-      done: t.done,
-      completedAt: t.completedAt ?? null,
-      archived: !!t.archived,
-      archivedAt: t.archived ? (t.settledAt !== undefined && t.settledAt !== OPEN ? t.settledAt : t.updatedAt) : null,
-      deletedAt: t.deletedAt ?? null,
-      listId: t.listId,
-      listEnteredAt: t.listEnteredAt ?? null,
-      listTime: t.listTime ?? null,
-    }));
+    const rows: ReportTask[] = legacy.concat(recent).filter(keep).map((t) => {
+      // Time in columns: a placed card's column on this board; a private home's columns stay out.
+      const p = a.boardId && t.boardId !== a.boardId ? placed.here.get(t.cid) : null;
+      const where = p ? { listId: p.listId, listEnteredAt: p.listEnteredAt ?? p.createdAt, listTime: null } : !s.boards.has(t.boardId) ? { listId: "", listEnteredAt: null, listTime: null } : null;
+      return {
+        createdAt: t.createdAt,
+        startedAt: t.startedAt ?? null,
+        startDate: t.startDate ?? null,
+        dueDate: t.dueDate ?? null,
+        done: t.done,
+        completedAt: t.completedAt ?? null,
+        archived: !!t.archived,
+        archivedAt: t.archived ? (t.settledAt !== undefined && t.settledAt !== OPEN ? t.settledAt : t.updatedAt) : null,
+        deletedAt: t.deletedAt ?? null,
+        listId: where ? where.listId : t.listId,
+        listEnteredAt: where ? where.listEnteredAt : t.listEnteredAt ?? null,
+        listTime: where ? where.listTime : t.listTime ?? null,
+      };
+    });
     const opts = { now: a.now, tz: s.ws.timezone, weeks: a.weeks };
     const report = computeReport(rows, opts);
     // Names and board positions of the lists completed tasks passed through (read by id, capped).
@@ -104,11 +128,13 @@ export const timesheet = query({
     const from = zonedEpoch(a.start, "00:00", s.ws.timezone) - DAY;
     const legacy = await ctx.db.query("tasks").withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", a.wsId).eq("settledAt", undefined)).take(MAX_ROWS);
     const recent = await ctx.db.query("tasks").withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", a.wsId).gte("settledAt", from)).take(MAX_ROWS);
-    const rows = legacy.concat(recent).filter((t) => !t.deletedAt && s.boards.has(t.boardId) && (!a.boardId || t.boardId === a.boardId) && Array.isArray(t.timeLogs) && t.timeLogs.length > 0);
+    const placed = await placedFor(ctx, s, a.boardId);
+    const seen = (t: Doc<"tasks">) => (a.boardId ? (s.boards.has(t.boardId) && t.boardId === a.boardId) || placed.here.has(t.cid) : s.boards.has(t.boardId) || placed.any.has(t.cid));
+    const rows = legacy.concat(recent).filter((t) => !t.deletedAt && seen(t) && Array.isArray(t.timeLogs) && t.timeLogs.length > 0);
     // Everyone in the workspace but guests gets a row, even with nothing logged (guests see only people with time).
     const members = s.role === "guest" ? [] : await ctx.db.query("members").withIndex("by_ws", (q) => q.eq("wsId", a.wsId)).take(2000);
     const sheet = computeTimesheet(
-      rows.map((t) => ({ id: t.cid, key: t.key, title: t.title, boardId: t.boardId, estimate: t.estimate ?? null, timeLogs: t.timeLogs })),
+      rows.map((t) => ({ id: t.cid, key: t.key, title: t.title, boardId: a.boardId ?? t.boardId, estimate: t.estimate ?? null, timeLogs: t.timeLogs })),
       { start: a.start, tz: s.ws.timezone, people: members.filter((m) => m.role !== "guest").map((m) => m.userId as string) },
     );
     return { ...sheet, truncated: recent.length >= MAX_ROWS || legacy.length >= MAX_ROWS };

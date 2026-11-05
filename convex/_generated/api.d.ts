@@ -53,6 +53,7 @@ import type * as lib_inbox from "../lib/inbox.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_notify from "../lib/notify.js";
 import type * as lib_outbox from "../lib/outbox.js";
+import type * as lib_placements from "../lib/placements.js";
 import type * as lib_plan from "../lib/plan.js";
 import type * as lib_polar from "../lib/polar.js";
 import type * as lib_random from "../lib/random.js";
@@ -137,6 +138,7 @@ declare const fullApi: ApiFromModules<{
   "lib/limits": typeof lib_limits;
   "lib/notify": typeof lib_notify;
   "lib/outbox": typeof lib_outbox;
+  "lib/placements": typeof lib_placements;
   "lib/plan": typeof lib_plan;
   "lib/polar": typeof lib_polar;
   "lib/random": typeof lib_random;

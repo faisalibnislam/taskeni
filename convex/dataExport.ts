@@ -86,7 +86,15 @@ export const boardPart = internalQuery({
     const series = (await ctx.db.query("series").withIndex("by_ws", (q) => q.eq("wsId", b.wsId)).take(3000)).filter((s) => s.boardId === boardId);
     const automations = await ctx.db.query("automations").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(200);
     const forms = await ctx.db.query("forms").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(5);
+    // Tasks of other boards shown here, with their key and title (the file may not hold the task).
+    const placements = [];
+    for (const p of await ctx.db.query("placements").withIndex("by_board", (q) => q.eq("boardId", boardId)).take(4000)) {
+      const t = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", p.taskId)).unique();
+      if (!t || t.deletedAt) continue;
+      placements.push({ ...strip(p), task: { key: t.key, title: t.title } });
+    }
     return {
+      placements,
       board: strip(b),
       lists: lists.map(strip),
       series: series.map(strip),
@@ -128,7 +136,7 @@ type Collected = { doc: ReturnType<typeof buildExport>; business: boolean };
 async function collect(ctx: ActionCtx, wsId: string, boardIds: string[], scope: ExportScope): Promise<Collected | null> {
   const ws = await ctx.runQuery(internal.dataExport.workspacePart, { wsId });
   if (!ws) return null;
-  const parts: ExportParts = { scope, exportedAt: Date.now(), workspace: ws.workspace, people: ws.people, boards: [], lists: [], tasks: [], comments: [], series: [], automations: [], forms: [], votes: {} };
+  const parts: ExportParts = { scope, exportedAt: Date.now(), workspace: ws.workspace, people: ws.people, boards: [], lists: [], tasks: [], comments: [], series: [], automations: [], forms: [], votes: {}, placements: [] };
   const ids = new Set<string>();
   for (const boardId of boardIds) {
     const b = await ctx.runQuery(internal.dataExport.boardPart, { boardId });
@@ -140,6 +148,7 @@ async function collect(ctx: ActionCtx, wsId: string, boardIds: string[], scope: 
     parts.automations!.push(...b.automations);
     parts.forms!.push(...b.forms);
     Object.assign(parts.votes!, b.votes);
+    parts.placements!.push(...b.placements);
     let cursor: string | null = null;
     for (;;) {
       const page: { tasks: Record<string, unknown>[]; cursor: string; done: boolean } = await ctx.runQuery(internal.dataExport.taskPage, { boardId, cursor });
