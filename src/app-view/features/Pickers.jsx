@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react';
 import { DS } from '@/ds';
 import * as ops from './ops';
+import { parseSnoozeDate, snoozePicks } from '@/shared/snooze';
 
 const PRIORITIES = [
   { value: 'urgent', label: 'Urgent' }, { value: 'high', label: 'High' }, { value: 'medium', label: 'Medium' },
@@ -31,6 +32,7 @@ export function Picker({ app, kind, ids, onClose }) {
   const [due, setDue] = useState(!many && tasks[0] ? tasks[0].dueDate || '' : '');
   const [toBoard, setToBoard] = useState(board ? board.id : '');
   const [copy, setCopy] = useState(false);
+  const [snoozeText, setSnoozeText] = useState('');
   const me = S.session.userId;
 
   const people = useMemo(() => {
@@ -60,6 +62,27 @@ export function Picker({ app, kind, ids, onClose }) {
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <DS.Button variant="subtle" size="sm" onClick={() => done(() => ops.setDue(app, ids, null))}>Remove date</DS.Button>
           <DS.Button variant="primary" size="sm" disabled={!/^\d{4}-\d{2}-\d{2}$/.test(due)} onClick={() => done(() => ops.setDue(app, ids, due))}>Set date</DS.Button>
+        </div>
+      </div>
+    );
+  } else if (kind === 'snooze') {
+    title = 'Snooze ' + subject;
+    const today = app.T.todayISO();
+    const typed = parseSnoozeDate(snoozeText, today);
+    const snoozed = tasks.some((t) => t.snoozedUntil && t.snoozedUntil > today);
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{many ? 'They leave' : 'It leaves'} your boards and My tasks until then, and you get an Inbox note when {many ? 'they come' : 'it comes'} back.</p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {snoozePicks(today).map((q) => <DS.Button key={q.label} variant="secondary" size="sm" title={app.T.fmtLong(q.date)} onClick={() => done(() => ops.setSnooze(app, ids, q.date))}>{q.label}</DS.Button>)}
+        </div>
+        <DS.Input label="Pick a date" placeholder="Friday, in 2 weeks, Dec 3" value={snoozeText} onChange={(e) => setSnoozeText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && typed) { e.preventDefault(); done(() => ops.setSnooze(app, ids, typed)); } }}
+          hint={snoozeText.trim() ? (typed ? 'Until ' + app.T.fmtLong(typed) : 'Type a date after today') : undefined} />
+        <DS.Input label="Or choose on the calendar" type="date" min={app.T.addDays(today, 1)} value={typed && /^\d{4}-\d{2}-\d{2}$/.test(snoozeText.trim()) ? typed : ''} onChange={(e) => setSnoozeText(e.target.value)} />
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          {snoozed ? <DS.Button variant="subtle" size="sm" onClick={() => done(() => ops.setSnooze(app, ids, null))}>Unsnooze</DS.Button> : null}
+          <DS.Button variant="primary" size="sm" disabled={!typed} onClick={() => done(() => ops.setSnooze(app, ids, typed))}>{typed ? 'Snooze until ' + app.T.fmtShort(typed) : 'Snooze'}</DS.Button>
         </div>
       </div>
     );

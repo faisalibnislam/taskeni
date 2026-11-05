@@ -42,12 +42,12 @@ const KINDS = [
   { value: 'assigned', label: 'Assigned', icon: 'user-plus', match: ['assigned'] },
   { value: 'deadline', label: 'Due dates', icon: 'clock', match: ['deadline'] },
   { value: 'nudge', label: 'Nudges', icon: 'bell', match: ['nudge'] },
-  { value: 'reminder', label: 'Reminders', icon: 'alarm-clock', match: ['reminder'] },
+  { value: 'reminder', label: 'Reminders', icon: 'alarm-clock', match: ['reminder', 'snooze'] },
   { value: 'alert', label: 'Alerts', icon: 'triangle-alert', match: ['team', 'system', 'automation', 'form'] },
 ];
 const KIND_OF = Object.fromEntries(KINDS.flatMap((k) => k.match.map((m) => [m, k])));
 // "commented on" reads as "commented" when the task is the card's title.
-const VERB = { comment: 'commented', mention: 'mentioned you', assigned: 'assigned you', nudge: 'nudged you about this', deadline: null, reminder: null };
+const VERB = { comment: 'commented', mention: 'mentioned you', assigned: 'assigned you', nudge: 'nudged you about this', deadline: null, reminder: null, snooze: null };
 
 const ellipsis = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' };
 const meta = { font: 'var(--type-meta)', color: 'var(--text-tertiary)' };
@@ -153,6 +153,7 @@ export function Update({ app, n, t, compact, onOpen }) {
   const verb = t ? VERB[n.kind] : null;
   const line = !t ? (who ? who.name + ' ' : '') + n.text
     : n.kind === 'reminder' ? 'Reminder for you'
+    : n.kind === 'snooze' ? 'Back from snooze'
     : n.kind === 'deadline' ? n.text.charAt(0).toUpperCase() + n.text.slice(1)
     : (who ? who.name : 'Someone') + ' ' + (verb || n.text);
   return (

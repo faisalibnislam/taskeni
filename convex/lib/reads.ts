@@ -71,6 +71,7 @@ export async function taskSummary(ctx: QueryCtx, s: Scope, t: Doc<"tasks">) {
     done: t.done,
     // When it entered its current list (ms); older tasks fall back to their last update.
     list_entered_at: t.listEnteredAt ?? t.updatedAt,
+    snoozed_until: t.snoozedUntil ?? null,
     url: appUrl(`/b/${t.boardId}/t/${t.cid}`),
     parent: parent && !parent.deletedAt ? { id: parent.cid, key: parent.key, title: parent.title } : null,
   };

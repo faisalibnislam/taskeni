@@ -382,6 +382,10 @@ export default defineSchema({
     listTime: v.optional(v.record(v.string(), v.number())),
     // Automation "idle in column" bookkeeping: rule cid → the listEnteredAt it last fired for.
     idleFiredFor: v.optional(v.record(v.string(), v.number())),
+    // Snoozed until this date (YYYY-MM-DD, src/shared/snooze.ts): hidden from the views until then.
+    // snoozedBy is set by the service layer; the wake-up job (jobs.wakeSnoozed) clears both.
+    snoozedUntil: v.optional(v.union(v.string(), v.null())),
+    snoozedBy: v.optional(v.union(v.string(), v.null())),
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])

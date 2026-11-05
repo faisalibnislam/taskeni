@@ -4,6 +4,8 @@ import { internal } from "./_generated/api";
 import { materializeSeries } from "./lib/scheduler";
 import { uid } from "../src/shared/core";
 import { insertNotification } from "./lib/notify";
+import { requireBoard } from "./lib/viewer";
+import type { Id } from "./_generated/dataModel";
 
 /** Daily: top up every active recurring series to the look-ahead window. */
 export const runSchedules = internalMutation({
@@ -39,6 +41,32 @@ export const fireReminder = internalMutation({
       await insertNotification(ctx, {
         cid: uid("n"), userId, wsId: t.wsId, kind: "deadline", taskId: t.cid, boardId: t.boardId,
         actorId: null, text, at: now, read: false,
+      });
+    }
+    return null;
+  },
+});
+
+/**
+ * A snoozed task's date has come (src/shared/snooze.ts): the snooze is cleared, so the task is
+ * back in every view, and its assignees and whoever snoozed it get an Inbox note. `tag` is the
+ * date the job was scheduled for; a snooze changed or cleared since makes it a no-op.
+ */
+export const wakeSnoozed = internalMutation({
+  args: { taskCid: v.string(), tag: v.string() },
+  handler: async (ctx, { taskCid, tag }) => {
+    const t = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", taskCid)).unique();
+    if (!t || t.snoozedUntil !== tag) return null;
+    await ctx.db.patch(t._id, { snoozedUntil: null, snoozedBy: null });
+    if (t.done || t.archived || t.deletedAt) return null;
+    const who = new Set([...t.assigneeIds, ...(t.snoozedBy ? [t.snoozedBy] : [])]);
+    const now = Date.now();
+    for (const userId of who) {
+      // Only people who can still see the board.
+      try { await requireBoard(ctx, t.boardId, userId as Id<"users">); } catch { continue; }
+      await insertNotification(ctx, {
+        cid: uid("n"), userId, wsId: t.wsId, kind: "snooze", taskId: t.cid, boardId: t.boardId,
+        actorId: null, text: "is back from snooze", at: now, read: false,
       });
     }
     return null;

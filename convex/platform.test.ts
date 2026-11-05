@@ -212,6 +212,31 @@ describe("automations", () => {
     expect((await list())?.staleDays).toBeNull();
   });
 
+  test("snooze: validated, the snoozer recorded, and the wake-up clears it and tells people", async () => {
+    const { t, owner, member } = await setup();
+    const iso = (days: number) => new Date(Date.now() + days * 86400e3).toISOString().slice(0, 10);
+    await apply(owner, [task("t_1", { assigneeIds: [member.userId] })]);
+    await expect(apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { snoozedUntil: "soon" } }])).rejects.toThrow(/Pick a date/);
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { snoozedUntil: iso(30), snoozedBy: member.userId } }]);
+    const snoozed = await getTask(t, "t_1");
+    expect(snoozed?.snoozedUntil).toBe(iso(30));
+    expect(snoozed?.snoozedBy).toBe(owner.userId); // set by the server, not the client
+    // A wake-up for an older date does nothing.
+    await t.mutation(internal.jobs.wakeSnoozed, { taskCid: "t_1", tag: iso(29) });
+    expect((await getTask(t, "t_1"))?.snoozedUntil).toBe(iso(30));
+    await t.mutation(internal.jobs.wakeSnoozed, { taskCid: "t_1", tag: iso(30) });
+    const woke = await getTask(t, "t_1");
+    expect(woke?.snoozedUntil).toBeNull();
+    expect(woke?.snoozedBy).toBeNull();
+    const notes = await t.run((ctx) => ctx.db.query("notifications").collect());
+    const snooze = notes.filter((n) => n.kind === "snooze" && n.taskId === "t_1");
+    expect(snooze.map((n) => n.userId).sort()).toEqual([owner.userId, member.userId].sort());
+    // Unsnoozing clears who snoozed it.
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { snoozedUntil: iso(40) } }]);
+    await apply(member, [{ c: "tasks", id: "t_1", op: "put", f: { snoozedUntil: null } }]);
+    expect((await getTask(t, "t_1"))?.snoozedBy).toBeNull();
+  });
+
   test("idle in a column fires once per stay", async () => {
     const { t, owner } = await proSetup();
     await expect(rule(owner, { type: "idle_in_list", listId: "l_review", days: 0 }, [{ type: "set_priority", priority: "urgent" }])).rejects.toThrow(/1–365/);

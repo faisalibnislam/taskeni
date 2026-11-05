@@ -225,6 +225,8 @@ const KINDS: [string, RawChange, string, RawChange, RegExp][] = [
   ["due", { type: "due", task: "TSK-1", date: "2026-10-30", time: "14:00" }, "Set the due date of TSK-1 ‘Write brief’ to Oct 30, 2026 at 2:00 PM", { type: "due", task: "TSK-2", time: "09:00" }, /needs a due date/],
   ["start", { type: "start", task: "TSK-1", date: "2026-10-20" }, "Set the start date of TSK-1 ‘Write brief’ to Oct 20, 2026", { type: "start", task: "TSK-1", date: "2026-11-30" }, /start after it’s due/],
   ["reminder", { type: "reminder", task: "TSK-1", reminder: "1" }, "Remind about TSK-1 ‘Write brief’ 1 day before", { type: "reminder", task: "TSK-2", reminder: "1" }, /needs a due date/],
+  ["snooze", { type: "snooze", task: "TSK-1", date: "2099-01-05" }, "Snooze TSK-1 ‘Write brief’ until Jan 5, 2099", { type: "snooze", task: "TSK-1", date: "2020-01-01" }, /after today/],
+  ["snooze (unsnooze)", { type: "snooze", task: "TSK-1", date: "2099-01-05" }, "Snooze TSK-1 ‘Write brief’ until Jan 5, 2099", { type: "snooze", task: "TSK-2", date: null }, /isn’t snoozed/],
   ["repeat", { type: "repeat", task: "TSK-1", repeat: { freq: "weekly", weekdays: ["Mon", "Wed"] } }, "Make TSK-1 ‘Write brief’ repeat: Weekly on Mon, Wed, starting Oct 23, 2026", { type: "repeat", task: "TSK-1", repeat: { freq: "none" } }, /doesn’t repeat/],
   ["repeat (stop)", { type: "repeat", task: "TSK-2", repeat: { freq: "none" } }, "Stop TSK-2 ‘Review’ repeating (no new occurrences; existing ones stay)", { type: "repeat", task: "TSK-2", repeat: { freq: "hourly" } }, /repeat daily/],
   ["follow", { type: "follow", task: "TSK-2" }, "Follow TSK-2 ‘Review’", { type: "follow", task: "TSK-1" }, /already follow/],
