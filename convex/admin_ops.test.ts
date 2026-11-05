@@ -92,7 +92,7 @@ describe("support inbox", () => {
     expect((await audits(t)).map((a) => a.action).sort()).toEqual(["support.close", "support.note"]);
   });
 
-  test("a reply is sent from support@ as plain text, marks the message replied and is audited", async () => {
+  test("a reply is sent from support@ with the exact text and a branded HTML part, marks the message replied and is audited", async () => {
     const t = makeT();
     const boss = await person(t, "Boss", { twoFactor: true });
     await contact(t, { email: "jane@example.com", topic: "support", message: "Help with my board." });
@@ -111,7 +111,8 @@ describe("support inbox", () => {
     await boss.as.action(api.admin.ops.supportReply, { id, text: "Hi Jane,\nfixed it.", close: true });
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ from: "Taskeni Support <support@taskeni.test>", to: ["jane@example.com"], reply_to: "support@taskeni.test", subject: "Re: Your message to Taskeni (Support)", text: "Hi Jane,\nfixed it." });
-    expect(sent[0].html).toBeUndefined();
+    expect(sent[0].html).toContain("Hi Jane,<br>fixed it.");
+    expect(sent[0].html).toContain("brand/email/taskeni-logo.png");
     const m = await boss.as.query(api.admin.ops.supportGet, { id });
     expect(m?.repliedAt).toBeTypeOf("number");
     expect(m?.status).toBe("closed");

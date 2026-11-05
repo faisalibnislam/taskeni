@@ -1,5 +1,6 @@
 import { makeFunctionReference } from "convex/server";
 import { env } from "../_generated/server";
+import type { Sender } from "./emailTemplates";
 
 /*
  * All email goes through Resend: transactional sends here (plain fetch, so it runs in the
@@ -23,8 +24,10 @@ export type EmailMessage = {
   /** Optional: without it the message is plain text only. */
   html?: string;
   text: string;
-  /** Overrides EMAIL_FROM (must be on a verified domain), e.g. support replies. */
+  /** Overrides EMAIL_FROM and `sender` (must be on a verified domain), e.g. support replies. */
   from?: string;
+  /** Which Taskeni address it comes from (templates set this); see senderAddress. */
+  sender?: Sender;
   /** Adds List-Unsubscribe headers (digest and notification emails). */
   unsubscribeUrl?: string;
   replyTo?: string;
@@ -41,6 +44,20 @@ export function emailConfigured() {
 export function appUrl(path = "") {
   const base = (env.APP_URL || "http://localhost:3100").replace(/\/$/, "");
   return base + path;
+}
+
+/**
+ * The From line for a kind of email. EMAIL_FROM (e.g. "Taskeni <hello@taskeni.app>") is the hello
+ * sender; notifications and no-reply mail use notifications@ and no-reply@ on the same verified
+ * domain. Without a real domain (unset, or Resend's onboarding sandbox) everything uses EMAIL_FROM.
+ */
+export function senderAddress(sender?: Sender) {
+  const base = env.EMAIL_FROM || "Taskeni <onboarding@resend.dev>";
+  if (!sender || sender === "hello") return base;
+  const addr = /<([^>]+)>/.exec(base)?.[1] || base;
+  const domain = addr.includes("@") ? addr.split("@")[1].trim().toLowerCase() : "";
+  if (!domain || domain === "resend.dev") return base;
+  return `Taskeni <${sender}@${domain}>`;
 }
 
 const NOT_SET_UP = "Email isn't set up on this server yet.";
@@ -92,7 +109,7 @@ async function deliver(msg: EmailMessage, devTo: string | undefined, redirected:
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: msg.from || env.EMAIL_FROM || "Taskeni <onboarding@resend.dev>",
+        from: msg.from || senderAddress(msg.sender),
         to: [to],
         subject,
         ...(msg.html ? { html: msg.html } : {}),

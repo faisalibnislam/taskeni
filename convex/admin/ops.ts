@@ -4,6 +4,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { audit, requireAdmin } from "../lib/admin";
 import { sendEmail } from "../lib/email";
+import { supportReplyEmail } from "../lib/emailTemplates";
 import { FLAG_DEFAULTS, FLAG_INFO, getFlags, type FlagKey } from "../lib/settings";
 
 /*
@@ -148,7 +149,7 @@ export function supportSender() {
   return { from, replyTo: support || env.SUPPORT_EMAIL_TO || undefined };
 }
 
-/** Sends a plain-text reply from support@ and marks the message replied. Throws if it couldn't be sent. */
+/** Sends a reply (branded HTML plus the exact text) from support@ and marks the message replied. Throws if it couldn't be sent. */
 export const supportReply = action({
   args: { id: v.id("supportMessages"), text: v.string(), close: v.boolean() },
   handler: async (ctx, { id, text, close }): Promise<null> => {
@@ -160,7 +161,7 @@ export const supportReply = action({
     if (!isEmail(m.fromEmail)) throw new ConvexError("This message has no address to reply to.");
     const { from, replyTo } = supportSender();
     const subject = /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`;
-    const r = await sendEmail({ to: m.fromEmail, subject, text: body, from, replyTo, tags: { kind: "support-reply" } }, ctx);
+    const r = await sendEmail({ to: m.fromEmail, ...supportReplyEmail({ subject, body }), from, replyTo, tags: { kind: "support-reply" } }, ctx);
     if (!r.ok) throw new ConvexError(r.error);
     await ctx.runMutation(internal.admin.ops.supportMarkReplied, { id, text: body, close });
     return null;

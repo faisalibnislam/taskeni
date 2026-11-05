@@ -3,6 +3,7 @@ import { env, httpAction, internalAction, internalMutation } from "./_generated/
 import { internal } from "./_generated/api";
 import { limits } from "./lib/limits";
 import { sendEmail } from "./lib/email";
+import { supportForwardEmail } from "./lib/emailTemplates";
 import { htmlToText, parseAddress, type Received } from "./inbound";
 
 /*
@@ -65,14 +66,13 @@ export const contact = httpAction(async (ctx, req) => {
   return reply(req, 200, { ok: true });
 });
 
-const escapeHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export const deliver = internalAction({
   args: { subject: v.string(), text: v.string(), replyTo: v.string() },
   handler: async (ctx, a) => {
     const to = env.SUPPORT_EMAIL_TO;
     if (!to) { console.warn("support message dropped: SUPPORT_EMAIL_TO isn't set"); return null; }
-    const r = await sendEmail({ to, subject: a.subject, text: a.text, html: `<pre style="font: 14px/1.5 ui-monospace, monospace; white-space: pre-wrap">${escapeHtml(a.text)}</pre>`, replyTo: a.replyTo, tags: { kind: "support" } }, ctx);
+    const r = await sendEmail({ to, ...supportForwardEmail(a), replyTo: a.replyTo, tags: { kind: "support" } }, ctx);
     if (!r.ok) console.warn("support message not sent:", r.error);
     return null;
   },

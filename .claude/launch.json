@@ -51,6 +51,20 @@
         "design-reference"
       ],
       "port": 4400
+    },
+    {
+      "name": "email-previews",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4410",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        ".email-previews"
+      ],
+      "port": 4410
     }
   ]
 }
