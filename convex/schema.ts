@@ -344,6 +344,27 @@ export default defineSchema({
     .index("by_board", ["boardId"])
     .index("by_ws", ["wsId"]),
 
+  /* One task on several boards (src/shared/placements.ts, Pro): the task keeps its home board and
+     column (tasks.boardId / listId); each row shows the SAME task in a column of another board in
+     the workspace. Never on the home board, one per (task, board), at most 10 per task. Moving the
+     card on that board moves the row (listId, order, listEnteredAt), never the task's home column. */
+  placements: defineTable({
+    cid: v.string(),
+    wsId: v.string(),
+    taskId: v.string(), // the task's cid
+    boardId: v.string(),
+    listId: v.string(),
+    order: v.number(),
+    createdBy: v.string(),
+    createdAt: v.number(),
+    // When the card entered its current column on this board (idle chips there); set by the server.
+    listEnteredAt: v.optional(v.number()),
+  })
+    .index("by_cid", ["cid"])
+    .index("by_task", ["taskId"])
+    .index("by_board", ["boardId"])
+    .index("by_ws", ["wsId"]),
+
   lists: defineTable({
     cid: v.string(),
     wsId: v.string(),

@@ -65,6 +65,7 @@ function BulkBar({ app, ids, onPick, onClear }) {
     <div className="tk-bulkbar tk-anim-pop" role="toolbar" aria-label={n + ' tasks selected'}>
       <span aria-live="polite" style={{ padding: '0 8px 0 4px', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', whiteSpace: 'nowrap' }}>{n} selected</span>
       {btn('Move', 'arrow-right', () => onPick('move'))}
+      {app.canPlace() ? btn('Also show on…', 'copy-plus', () => onPick('place')) : null}
       {btn('Assign', 'users', () => onPick('assign'))}
       {btn('Labels', 'tag', () => onPick('labels'))}
       {btn('Priority', 'flag', () => onPick('priority'))}
@@ -283,6 +284,7 @@ export function GlobalLayer({ app }) {
         { id: 'a:me', label: 'Assign to me' + what, icon: 'user', keys: ['a'], run: () => ops.assignToMe(app, T) },
         { id: 'a:due', label: 'Set due date' + what, icon: 'calendar', keys: ['d'], run: () => setOverlay({ kind: 'due', ids: T }) },
         { id: 'a:move', label: 'Move or copy to…' + what, icon: 'arrow-right', keys: ['m'], run: () => setOverlay({ kind: 'move', ids: T }) },
+        ...(app.canPlace() ? [{ id: 'a:place', label: 'Also show on another board…' + what, icon: 'copy-plus', keywords: 'place mirror link board', run: () => setOverlay({ kind: 'place', ids: T }) }] : []),
         { id: 'a:labels', label: 'Labels' + what, icon: 'tag', keys: ['l'], run: () => setOverlay({ kind: 'labels', ids: T }) },
         { id: 'a:prio', label: 'Set priority' + what, icon: 'flag', run: () => setOverlay({ kind: 'priority', ids: T }) },
       );
@@ -308,7 +310,7 @@ export function GlobalLayer({ app }) {
       {live.length ? <BulkBar app={app} ids={live} onPick={(kind) => setOverlay({ kind, ids: live })} onClear={() => setSelected([])} /> : null}
       {overlay && overlay.kind === 'palette' ? <Palette app={app} actions={paletteActions} onClose={close} onAsk={(text) => setOverlay({ kind: 'assistant', q: text })} initialQuery={overlay.q || ''} /> : null}
       {overlay && overlay.kind === 'help' ? <ShortcutSheet onClose={close} /> : null}
-      {overlay && ['due', 'labels', 'move', 'assign', 'priority', 'snooze'].includes(overlay.kind) ? <Picker app={app} kind={overlay.kind} ids={overlay.ids || []} onClose={close} /> : null}
+      {overlay && ['due', 'labels', 'move', 'assign', 'priority', 'snooze', 'place'].includes(overlay.kind) ? <Picker app={app} kind={overlay.kind} ids={overlay.ids || []} onClose={close} /> : null}
       {overlay && overlay.kind === 'quickadd' ? <QuickAdd app={app} opts={overlay} onClose={close} /> : null}
       {overlay && overlay.kind === 'automations' ? <AutomationsDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
       {overlay && overlay.kind === 'form' ? <FormDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}

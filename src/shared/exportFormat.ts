@@ -35,6 +35,8 @@ export type ExportParts = {
   forms?: Row[];
   /** Votes per task id (boards with votes on): member ids and the visitor count. Only counts are written. */
   votes?: ExportVotes;
+  /** Where tasks also show ("Also show on…"): { id, taskId, boardId, listId, order, createdAt, task?: { key, title } }. */
+  placements?: Row[];
 };
 
 export type TaskeniExport = {
@@ -51,6 +53,12 @@ export type TaskeniExport = {
   series: Row[];
   automations: Row[];
   forms: Row[];
+  /**
+   * Tasks shown on an exported board besides their home board. A row whose task is in the file is
+   * a placement to copy; one whose task isn't (a board export, the task lives elsewhere) is a
+   * reference only and carries the task's key and title.
+   */
+  placements: Row[];
   counts: ExportCounts;
   notes: string[];
 };
@@ -66,6 +74,7 @@ const SERIES_DROP = [...SYSTEM];
 const COMMENT_KEEP = ["id", "taskId", "boardId", "authorId", "body", "createdAt", "editedAt", "reactions", "pin"];
 const AUTOMATION_KEEP = ["id", "boardId", "name", "enabled", "trigger", "actions", "createdAt", "runs", "lastRunAt"];
 const FORM_KEEP = ["boardId", "enabled", "title", "intro", "listId", "fieldIds"];
+const PLACEMENT_KEEP = ["id", "taskId", "boardId", "listId", "order", "createdAt"];
 const ATTACHMENT_KEEP = ["id", "name", "mime", "size", "storageId", "uploaderId", "uploadedAt", "url"];
 
 function omit(o: Row, keys: string[]): Row {
@@ -133,11 +142,20 @@ export function buildExport(p: ExportParts): TaskeniExport {
     series: (p.series || []).filter(inBoards).map((s) => omit(s, SERIES_DROP)),
     automations: (p.automations || []).filter(inBoards).map((a) => pick(a, AUTOMATION_KEEP)),
     forms: (p.forms || []).filter(inBoards).map((f) => pick(f, FORM_KEEP)),
+    placements: (p.placements || []).filter(inBoards).map((r) => {
+      const x = pick(r, PLACEMENT_KEEP);
+      if (!taskIds.has(r.taskId as string)) {
+        const ref = (r.task && typeof r.task === "object" ? r.task : {}) as Row;
+        x.task = pick(ref, ["key", "title"]);
+      }
+      return x;
+    }),
     counts: exportCounts({ boards, lists, tasks, comments }),
     notes: [
       "Ids are Taskeni's own and stay the same between exports. Import gives boards new ids.",
       "Attachments are listed with a download link (url) that works while the file is still in Taskeni.",
       "Formula values (formulas) and vote counts (votes) are worked out at export time.",
+      "placements lists tasks that also show on another board; a row with a task key and title points at a task that isn't in this file.",
     ],
   };
   return doc;

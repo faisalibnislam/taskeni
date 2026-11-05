@@ -25,6 +25,9 @@ import { purgeAssistant } from "./assistantThreads";
 import { audit, dropAuditLog } from "./audit";
 import { dropVotes } from "./votes";
 import { cleanTimeLogs } from "../../src/shared/timesheet";
+import { canSeeBoardWith } from "../../src/shared/core";
+import { placementProblem } from "../../src/shared/placements";
+import { deletePlacements, placementsOfTask, placementsOnBoard, taskAccess } from "./placements";
 
 /*
  * Task service: the one write path for the web app (sync.apply), the MCP server, the REST API,
@@ -51,6 +54,8 @@ export type AppEvent = {
   actorId: string;
   at: number;
   data?: Record<string, unknown>;
+  /** For board automations only: never sent to webhooks or Slack (e.g. a task placed on another board). */
+  quiet?: boolean;
 };
 
 type Run = { me: Viewer; events: AppEvent[]; touchedSeries: Set<string>; ai: Map<string, boolean> };
@@ -487,6 +492,8 @@ async function applyList(ctx: MutationCtx, me: Viewer, o: Op) {
     if (!list) return;
     await requireBoard(ctx, list.boardId, me.userId);
     await ctx.db.delete(list._id);
+    // Tasks of other boards placed in this column stop showing on this board.
+    await deletePlacements(ctx, (await placementsOnBoard(ctx, list.boardId)).filter((p) => p.listId === list.cid));
     return;
   }
   const f = pick(o.f, LIST_FIELDS);
@@ -544,6 +551,9 @@ async function applySeries(ctx: MutationCtx, me: Viewer, o: Op, touched: Set<str
   }
   touched.add(o.id);
 }
+
+// Task fields that belong to its home board: only people who can see that board change them.
+const HOME_ONLY = ["boardId", "listId", "order", "archived", "archivedWithList", "labelIds", "custom", "seriesId", "occurrenceDate", "parentId"] as const;
 
 /** Work starts when a task is outside its board's first list (Reports → cycle time). */
 const startsWork = (board: Doc<"boards">, listId: string) => !!listId && board.listOrder.length > 0 && board.listOrder[0] !== listId;
@@ -632,7 +642,19 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
     if (f.done) ev.push({ type: "task.completed", wsId: board.wsId, boardId, taskId: o.id, actorId: me.userId, at: now });
     return;
   }
-  let { board } = await requireBoard(ctx, task.boardId, me.userId);
+  const access = await taskAccess(ctx, task, me.userId);
+  let board = access.home;
+  if (!access.viaHome) {
+    // Someone who sees this task only on another board (its home is private to them) edits the
+    // shared task, but its home column, board, labels and fields belong to the home board. The app
+    // gets these masked (listId ""), so an unchanged or blank value is just dropped.
+    for (const k of HOME_ONLY) {
+      if (!(k in f)) continue;
+      const same = JSON.stringify(f[k] ?? null) === JSON.stringify((task as Fields)[k] ?? null);
+      if (!same && !(k === "listId" && f[k] === "")) throw new ConvexError("This task's home board is private to you. Move it on " + access.via!.name + " instead.");
+      delete f[k];
+    }
+  }
   if ("boardId" in f && f.boardId !== task.boardId) {
     // Moving a task to another board: the viewer needs that board too, and it must be in the same workspace.
     ({ board } = await requireBoard(ctx, String(f.boardId), me.userId));
@@ -652,6 +674,8 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
   if (changed.includes("boardId")) {
     // Votes are read per board, so they follow the task to its new board.
     for (const r of await ctx.db.query("votes").withIndex("by_task_and_voter", (q) => q.eq("taskId", task.cid)).take(4000)) await ctx.db.patch(r._id, { boardId: next.boardId });
+    // A task never shows twice on its own board: moving it home onto a board it was placed on drops that placement.
+    await deletePlacements(ctx, (await placementsOfTask(ctx, task.cid)).filter((p) => p.boardId === next.boardId));
   }
   if (changed.includes("title") || changed.includes("description")) await markDirty(ctx, task.wsId, "task", task.cid, ai);
   if ("reminder" in f || "dueDate" in f || "dueTime" in f) await scheduleReminder(ctx, o.id);
@@ -693,10 +717,11 @@ async function collectRemovedFiles(ctx: MutationCtx, task: Doc<"tasks">, next: D
   }
 }
 
+/** The task a comment, history line or notification is about: anyone who sees it, on its home board or a board it's placed on. */
 async function taskScope(ctx: MutationCtx, me: Viewer, taskCid: string) {
   const task = await byCid(ctx, "tasks", taskCid);
   if (!task) throw new ConvexError("That task no longer exists.");
-  const { role } = await requireBoard(ctx, task.boardId, me.userId);
+  const { role } = await taskAccess(ctx, task, me.userId);
   return { task, role };
 }
 
@@ -956,6 +981,72 @@ async function applyVote(ctx: MutationCtx, me: Viewer, o: Op) {
   await ctx.db.insert("votes", { wsId: task.wsId, boardId: task.boardId, taskId: task.cid, voterKind: "member", voterId: me.userId, createdAt: Date.now() });
 }
 
+/* ───────── placements: one task on several boards (Pro) ───────── */
+
+/**
+ * "Also show on…": the same task in a column of another board (src/shared/placements.ts).
+ *  - put, new: anyone but guests who can see BOTH the task's home board and the target board, on
+ *    Pro or Business. Free workspaces keep (and can move or remove) the ones they already have.
+ *  - put, existing: moving the card on that board (listId, order), by anyone who can see that
+ *    board. A move into that board's completion list completes the task, as on its home board.
+ *  - del: anyone but guests who can see the placement's board or the task's home board.
+ */
+async function applyPlacement(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[]) {
+  const row = await ctx.db.query("placements").withIndex("by_cid", (q) => q.eq("cid", o.id)).unique();
+  const now = Date.now();
+  if (o.op === "del") {
+    if (!row) return;
+    const role = await roleIn(ctx, row.wsId, me.userId);
+    if (role === "guest") throw new ConvexError("Guests can't change where a task shows.");
+    const sees = (b: Doc<"boards"> | null) => !!b && canSeeBoardWith(b, role, me.userId);
+    const task = await byCid(ctx, "tasks", row.taskId);
+    if (!sees(await boardByCid(ctx, row.boardId)) && !sees(task ? await boardByCid(ctx, task.boardId) : null)) throw new ConvexError("You don't have access to this board.");
+    await ctx.db.delete(row._id);
+    return;
+  }
+  const f = o.f || {};
+  if (!row) {
+    const task = await byCid(ctx, "tasks", str(f.taskId, 200));
+    if (!task || task.deletedAt) throw new ConvexError("That task no longer exists.");
+    const { board: home, role } = await requireBoard(ctx, task.boardId, me.userId);
+    if (role === "guest") throw new ConvexError("Guests can't show a task on another board.");
+    const { board } = await requireBoard(ctx, str(f.boardId, 200), me.userId);
+    const plan = planFor(await workspaceByCid(ctx, home.wsId));
+    if (!plan.features.reports) throw new ConvexError(`Showing a task on more than one board is part of the Pro plan. This workspace is on ${plan.name}; an owner or admin can upgrade in Settings → Plan & billing.`);
+    const list = await byCid(ctx, "lists", str(f.listId, 200));
+    const problem = placementProblem({ ...task, id: task.cid }, { ...board, id: board.cid }, list ? { ...list, id: list.cid } : null, await placementsOfTask(ctx, task.cid));
+    if (problem) throw new ConvexError(problem);
+    await ctx.db.insert("placements", {
+      cid: o.id, wsId: task.wsId, taskId: task.cid, boardId: board.cid, listId: list!.cid,
+      order: finite(f.order) ?? 0, createdBy: me.userId, createdAt: now, listEnteredAt: now,
+    });
+    // Rules on that board hear it arrive ("created in list"); webhooks don't, since the task isn't new.
+    ev.push({ type: "task.created", wsId: task.wsId, boardId: board.cid, taskId: task.cid, actorId: me.userId, at: now, quiet: true, data: { listId: list!.cid, placement: o.id } });
+    return;
+  }
+  const { board } = await requireBoard(ctx, row.boardId, me.userId);
+  const patch: Partial<Doc<"placements">> = {};
+  if ("order" in f) patch.order = finite(f.order) ?? row.order;
+  if ("listId" in f && f.listId !== row.listId) {
+    const list = await byCid(ctx, "lists", str(f.listId, 200));
+    if (!list || list.boardId !== row.boardId || list.archived) throw new ConvexError("Pick a column on " + board.name + ".");
+    patch.listId = list.cid;
+    patch.listEnteredAt = now;
+  }
+  if (!Object.keys(patch).length) return;
+  await ctx.db.patch(row._id, patch);
+  if (!patch.listId) return;
+  const task = await byCid(ctx, "tasks", row.taskId);
+  if (!task || task.deletedAt) return;
+  ev.push({ type: "task.moved", wsId: row.wsId, boardId: row.boardId, taskId: task.cid, actorId: me.userId, at: now, data: { from: row.listId, to: patch.listId, fromBoard: row.boardId, placement: row.cid, homeBoard: task.boardId } });
+  // That board's completion list completes the task, as moving it there on its home board does.
+  if (board.completionListId === patch.listId && !task.done) {
+    const next = { ...task, done: true, completedAt: now, updatedAt: now };
+    await ctx.db.patch(task._id, { done: true, completedAt: now, updatedAt: now, settledAt: settledAtOf(next) });
+    ev.push({ type: "task.completed", wsId: task.wsId, boardId: task.boardId, taskId: task.cid, actorId: me.userId, at: now });
+  }
+}
+
 /* ───────── cascades ───────── */
 
 async function deleteTaskRows(ctx: MutationCtx, taskCid: string) {
@@ -967,6 +1058,7 @@ async function deleteTaskRows(ctx: MutationCtx, taskCid: string) {
   for (const n of notes) await ctx.db.delete(n._id);
   for (const r of await ctx.db.query("inboxReminders").withIndex("by_task", (q) => q.eq("taskId", taskCid)).take(500)) await ctx.db.delete(r._id);
   await dropVotes(ctx, await ctx.db.query("votes").withIndex("by_task_and_voter", (q) => q.eq("taskId", taskCid)).take(4000));
+  await deletePlacements(ctx, await placementsOfTask(ctx, taskCid));
 }
 
 async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
@@ -980,6 +1072,8 @@ async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
   }
   const lists = await ctx.db.query("lists").withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(1000);
   for (const l of lists) await ctx.db.delete(l._id);
+  // Tasks of other boards placed here stop showing here (they stay on their home board).
+  await deletePlacements(ctx, await placementsOnBoard(ctx, boardCid));
   for (const table of ["automations", "forms", "shareLinks", "votes"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(500);
     for (const r of rows) await ctx.db.delete(r._id);
@@ -993,7 +1087,7 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     await deleteBoardContents(ctx, b.cid);
     await ctx.db.delete(b._id);
   }
-  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue", "boardCategories", "boardStars", "votes"] as const) {
+  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue", "boardCategories", "boardStars", "votes", "placements"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000);
     for (const r of rows) await ctx.db.delete(r._id);
   }
@@ -1049,6 +1143,14 @@ export async function applyOps(ctx: MutationCtx, me: Viewer, ops: Op[], opts: { 
       case "categories": await applyCategory(ctx, me, o); break;
       case "stars": await applyStar(ctx, me, o); break;
       case "votes": await applyVote(ctx, me, o); break;
+      case "placements": await applyPlacement(ctx, me, o, run.events); break;
+    }
+  }
+  // Rules on the other boards a task shows on hear when it's completed there too.
+  for (const e of [...run.events]) {
+    if (e.quiet || (e.type !== "task.completed" && e.type !== "checklist.completed")) continue;
+    for (const p of await placementsOfTask(ctx, e.taskId)) {
+      if (p.boardId !== e.boardId) run.events.push({ ...e, boardId: p.boardId, quiet: true, data: { ...(e.data ?? {}), placement: p.cid } });
     }
   }
   // A new or edited schedule produces its upcoming occurrences right away.
@@ -1056,7 +1158,8 @@ export async function applyOps(ctx: MutationCtx, me: Viewer, ops: Op[], opts: { 
   for (const cid of run.touchedSeries) generated += await materializeSeries(ctx, cid);
   if (run.events.length) {
     await runAutomations(ctx, run.events);
-    await dispatchEvents(ctx, run.events, opts.source);
+    const loud = run.events.filter((e) => !e.quiet);
+    if (loud.length) await dispatchEvents(ctx, loud, opts.source);
   }
   return { generated, events: run.events };
 }

@@ -100,10 +100,14 @@ export async function dispatchEvents(ctx: MutationCtx, events: AppEvent[], sourc
         await ctx.scheduler.runAfter(0, internal.webhooks.deliver, { deliveryId: id });
       }
       // Slack: only boards the workspace chose (default: all non-private boards), only announced kinds.
-      if (slack && board && (slackCfg.events ?? (SLACK_EVENTS as readonly string[])).includes(e.type)) {
-        const chosen = slackCfg.boardIds && slackCfg.boardIds.length ? slackCfg.boardIds.includes(board.cid) : board.visibility !== "private";
+      // A move on another board the task shows on (a placement) is told as that board's move.
+      const placed = typeof e.data?.placement === "string" && e.boardId !== task.boardId;
+      const where = placed ? await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", e.boardId)).unique() : board;
+      const column = placed ? await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", String(e.data?.to ?? ""))).unique() : list;
+      if (slack && where && (slackCfg.events ?? (SLACK_EVENTS as readonly string[])).includes(e.type)) {
+        const chosen = slackCfg.boardIds && slackCfg.boardIds.length ? slackCfg.boardIds.includes(where.cid) : where.visibility !== "private";
         if (!chosen) continue;
-        const text = await slackText(ctx, e, task, board, list, actorName);
+        const text = await slackText(ctx, e, task, where, column, actorName);
         if (text) await ctx.scheduler.runAfter(0, internal.slack.post, { integrationId: slack._id, text });
       }
     }

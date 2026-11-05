@@ -16,6 +16,7 @@ import { addSteps, openTaskId } from '../ops';
 import { PresenceFaces } from '../Presence';
 import { errorText } from '../ui';
 import { keniRun, thinkingWhile } from '../assistant/motion';
+import { AlsoOn } from './AlsoOn';
 
 function boardPeople(app, t) {
   const S = app.S;
@@ -250,6 +251,7 @@ export function TaskExtras({ v }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <PresenceFaces app={app} room={'task:' + t.id} />
       </div>
+      <AlsoOn app={app} t={t} />
       <PullRequests t={t} />
       <AiHelpers key={t.id} app={app} t={t} />
     </div>

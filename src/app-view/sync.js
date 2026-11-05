@@ -18,7 +18,7 @@ const WS_FIELDS = ['name', 'icon', 'avatar', 'timezone', 'defaultVisibility', 'o
 const PROFILE_FIELDS = ['name', 'title', 'color', 'avatar', 'timezone'];
 // Fields the server owns. Local values are provisional and never sent.
 const SERVER_OWNED = {
-  tasks: new Set(['id', 'key', 'comments', 'activity', 'wsId', 'createdAt', 'createdBy', 'updatedAt', 'startedAt', 'settledAt', 'listEnteredAt', 'listTime', 'idleFiredFor', 'snoozedBy']),
+  tasks: new Set(['id', 'key', 'comments', 'activity', 'wsId', 'createdAt', 'createdBy', 'updatedAt', 'startedAt', 'settledAt', 'listEnteredAt', 'listTime', 'idleFiredFor', 'snoozedBy', 'homeHidden']),
   boards: new Set(['id', 'creatorId', 'createdAt', 'starred']),
   categories: new Set(['id', 'wsId', 'createdBy', 'createdAt']),
   lists: new Set(['id', 'wsId']),
@@ -52,7 +52,7 @@ export function deepEqual(a, b) {
 /* ───────── 1. server snapshot → store ───────── */
 
 export function buildState(parts) {
-  const { boot, core, tasks, threads, notes, votes } = parts;
+  const { boot, core, tasks, threads, notes, votes, placements } = parts;
   const S = {
     version: 4,
     demoDate: todayISO(),
@@ -70,6 +70,8 @@ export function buildState(parts) {
     stars: byId(clone(core ? core.stars : [])),
     // Votes on boards with Votes on: { [taskId]: { id, ids: [userId…], pub: visitor count } }. Mine sync as "votes".
     votes: byId(clone(votes || [])),
+    // One task on several boards: { [placementId]: { id, taskId, boardId, listId, order, … } }. Syncs as "placements".
+    placements: byId(clone(placements || [])),
     lists: byId(clone(core ? core.lists : [])),
     series: byId(clone(core ? core.series : [])),
     tasks: {},
@@ -86,6 +88,9 @@ export function buildState(parts) {
     t.comments = [];
     t.activity = [];
     S.tasks[t.id] = t;
+    // A task placed on a board I can see, whose home board I can't: a local stand-in board (never
+    // synced, never listed) so every screen can name it without learning anything about it.
+    if (!S.boards[t.boardId]) S.boards[t.boardId] = stubBoard(t.boardId, t.wsId || boot.currentWorkspaceId);
   }
   if (threads) {
     for (const c of threads.comments) {
@@ -102,6 +107,14 @@ export function buildState(parts) {
     }
   }
   return S;
+}
+
+/** The stand-in for a home board the viewer can't see (see buildState). */
+export function stubBoard(id, wsId) {
+  return {
+    id, wsId, stub: true, name: 'A private board', description: '', visibility: 'private', memberIds: [], labels: [], listOrder: [],
+    fields: [], savedFilters: [], templates: [], archived: false, completionListId: null, icon: 'lock',
+  };
 }
 
 /* ───────── 2. store diff → ops ───────── */
@@ -129,8 +142,8 @@ function diffDoc(prev, next) {
 }
 
 export function diffState(prev, next) {
-  const puts = { workspaces: [], members: [], users: [], categories: [], boards: [], lists: [], series: [], tasks: [], comments: [], activity: [], notifications: [], invitations: [], stars: [], votes: [] };
-  const dels = { workspaces: [], members: [], categories: [], boards: [], lists: [], series: [], tasks: [], comments: [], notifications: [], invitations: [], stars: [], votes: [] };
+  const puts = { workspaces: [], members: [], users: [], categories: [], boards: [], lists: [], series: [], tasks: [], comments: [], activity: [], notifications: [], invitations: [], stars: [], votes: [], placements: [] };
+  const dels = { workspaces: [], members: [], categories: [], boards: [], lists: [], series: [], tasks: [], comments: [], notifications: [], invitations: [], stars: [], votes: [], placements: [] };
   const me = next.session.userId;
 
   // Workspaces and their membership.
@@ -173,6 +186,7 @@ export function diffState(prev, next) {
     const pm = prev[coll] || {};
     const nm = next[coll] || {};
     for (const id of Object.keys(nm)) {
+      if ((nm[id] && nm[id].stub) || (pm[id] && pm[id].stub)) continue; // a stand-in for a private home board, local only
       const n = syncFields(coll, nm[id]);
       if (!pm[id]) { puts[coll].push({ c: coll, id, op: 'put', f: n }); continue; }
       const f = diffDoc(syncFields(coll, pm[id]), n);
@@ -181,7 +195,7 @@ export function diffState(prev, next) {
         puts[coll].push({ c: coll, id, op: 'put', f });
       }
     }
-    for (const id of Object.keys(pm)) if (!nm[id]) dels[coll].push({ c: coll, id, op: 'del' });
+    for (const id of Object.keys(pm)) if (!nm[id] && !(pm[id] && pm[id].stub)) dels[coll].push({ c: coll, id, op: 'del' });
   }
   // Boards and categories created locally carry their workspace.
   for (const o of puts.boards) if (!(prev.boards || {})[o.id]) o.f.wsId = next.boards[o.id].wsId;
@@ -203,6 +217,19 @@ export function diffState(prev, next) {
     if (is && !was) puts.votes.push({ c: 'votes', id, op: 'put' });
     else if (was && !is) dels.votes.push({ c: 'votes', id, op: 'del' });
   }
+
+  // Where tasks also show: a new row carries its task, board and column; a move sends listId/order.
+  const pp = prev.placements || {};
+  const np = next.placements || {};
+  for (const p of Object.values(np)) {
+    const was = pp[p.id];
+    if (!was) { puts.placements.push({ c: 'placements', id: p.id, op: 'put', f: { taskId: p.taskId, boardId: p.boardId, listId: p.listId, order: p.order || 0 } }); continue; }
+    const f = {};
+    if (was.listId !== p.listId) f.listId = p.listId;
+    if ((was.order || 0) !== (p.order || 0)) f.order = p.order || 0;
+    if (Object.keys(f).length) puts.placements.push({ c: 'placements', id: p.id, op: 'put', f });
+  }
+  for (const id of Object.keys(pp)) if (!np[id]) dels.placements.push({ c: 'placements', id, op: 'del' });
 
   // Comments and activity live on tasks locally but are their own rows on the server.
   const tasksPrev = prev.tasks || {};
@@ -259,8 +286,9 @@ export function diffState(prev, next) {
   // A new category goes before the boards moved into it; a new board before its star.
   return [
     ...puts.workspaces, ...puts.users, ...puts.categories, ...puts.boards, ...puts.lists, ...puts.series, ...puts.tasks,
+    ...puts.placements,
     ...puts.comments, ...puts.activity, ...puts.notifications, ...puts.invitations, ...puts.members, ...puts.stars, ...puts.votes,
-    ...dels.votes, ...dels.stars, ...dels.notifications, ...dels.comments, ...dels.tasks, ...dels.series, ...dels.lists, ...dels.boards,
+    ...dels.placements, ...dels.votes, ...dels.stars, ...dels.notifications, ...dels.comments, ...dels.tasks, ...dels.series, ...dels.lists, ...dels.boards,
     ...dels.categories, ...dels.invitations, ...dels.members, ...dels.workspaces,
   ];
 }
@@ -281,6 +309,13 @@ export function applyOps(S, ops) {
         if (!S.stars) S.stars = {};
         if (o.op === 'del') delete S.stars[o.id];
         else S.stars[o.id] = { id: o.id, order: f.order };
+        break;
+      }
+      case 'placements': {
+        if (!S.placements) S.placements = {};
+        if (o.op === 'del') { delete S.placements[o.id]; break; }
+        if (!S.placements[o.id]) S.placements[o.id] = { id: o.id, createdBy: S.session.userId, createdAt: Date.now(), listEnteredAt: Date.now() };
+        Object.assign(S.placements[o.id], clone(f));
         break;
       }
       case 'votes': {

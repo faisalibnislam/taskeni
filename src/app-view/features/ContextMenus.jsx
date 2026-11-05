@@ -29,11 +29,16 @@ function taskMenu(app, id, ctx) {
   const tasks = ops.tasksOf(app, ids);
   const allDone = tasks.every((x) => x.done);
   const n = many ? ' ' + ids.length + ' tasks' : '';
-  const b = S.boards[t.boardId];
-  const sameBoard = tasks.every((x) => x.boardId === t.boardId);
-  const lists = sameBoard && b ? b.listOrder.map((l) => S.lists[l]).filter((l) => l && !l.archived) : [];
+  // On a board the task is placed on (src/shared/placements), "Move to" means that board's columns.
+  const route = app.state.route || {};
+  const placed = route.name === 'board' && route.boardId !== t.boardId ? app.placementOf(t.id, route.boardId) : null;
+  const here = placed ? placed.boardId : t.boardId;
+  const b = S.boards[here];
+  const sameBoard = tasks.every((x) => x.boardId === here || !!app.placementOf(x.id, here));
+  const lists = sameBoard && b && !b.stub ? b.listOrder.map((l) => S.lists[l]).filter((l) => l && !l.archived) : [];
+  const curList = placed ? placed.listId : t.listId;
   const today = T.todayISO();
-  const url = location.origin + '/b/' + t.boardId + '/t/' + t.id;
+  const url = location.origin + '/b/' + (placed ? here : app.linkBoardOf(t)) + '/t/' + t.id;
   return [
     many ? { section: ids.length + ' selected tasks' } : null,
     !many ? { label: 'Open task', icon: 'maximize-2', shortcut: '↵', onSelect: () => app.openTask(t) } : null,
@@ -65,9 +70,11 @@ function taskMenu(app, id, ctx) {
     { label: 'Labels…', icon: 'tag', shortcut: 'L', onSelect: () => ctx.open({ kind: 'labels', ids }) },
     {
       label: 'Move to', icon: 'arrow-right', submenu: lists.map((l) => ({
-        label: l.name, icon: !many && l.id === t.listId ? 'check' : 'arrow-right', disabled: !many && l.id === t.listId, onSelect: () => ops.moveToList(app, ids, l.id),
-      })).concat([lists.length ? { separator: true } : null, { label: 'Another board…', icon: 'columns-3', shortcut: 'M', onSelect: () => ctx.open({ kind: 'move', ids }) }].filter(Boolean)),
+        label: l.name, icon: !many && l.id === curList ? 'check' : 'arrow-right', disabled: !many && l.id === curList, onSelect: () => ops.moveToList(app, ids, l.id),
+      })).concat([lists.length ? { separator: true } : null, tasks.some((x) => x.homeHidden) ? null : { label: 'Another board…', icon: 'columns-3', shortcut: 'M', onSelect: () => ctx.open({ kind: 'move', ids }) }].filter(Boolean)),
     },
+    app.canPlace() ? { label: 'Also show on…', icon: 'copy-plus', onSelect: () => ctx.open({ kind: 'place', ids }) } : null,
+    !many && placed && app.T.roleOf(S, S.session.userId) !== 'guest' ? { label: 'Remove from ' + b.name, icon: 'x', onSelect: () => app.unplaceTask(placed.id) } : null,
     { separator: true },
     !many ? { label: 'Duplicate', icon: 'copy', onSelect: () => app.duplicateTask(t.id) } : null,
     !many ? { label: 'Save as template', icon: 'layout-grid', onSelect: () => app.saveTemplate(t) } : null,
@@ -78,9 +85,10 @@ function taskMenu(app, id, ctx) {
     !many
       ? { label: ctx.selected.includes(id) ? 'Remove from selection' : 'Add to selection', icon: 'check', shortcut: '⇧click', onSelect: () => ctx.toggleSelect(id) }
       : { label: 'Clear selection', icon: 'x', shortcut: 'Esc', onSelect: () => ctx.clearSelection() },
-    { separator: true },
-    { label: 'Archive' + n, icon: 'folder', onSelect: () => ops.archive(app, ids) },
-    many
+    // Archive and Trash belong to a task's home board (not offered when it's private to me).
+    tasks.some((x) => x.homeHidden) ? null : { separator: true },
+    tasks.some((x) => x.homeHidden) ? null : { label: 'Archive' + n, icon: 'folder', onSelect: () => ops.archive(app, ids) },
+    tasks.some((x) => x.homeHidden) ? null : many
       ? { label: 'Move' + n + ' to Trash', icon: 'trash', tone: 'danger', onSelect: () => app.openDialog({ kind: 'confirm', tone: 'danger', title: 'Move ' + ids.length + ' tasks to Trash?', description: 'You can restore them for 30 days.', confirmLabel: 'Move to Trash', onConfirm: () => { app.closeDialog(); ops.trash(app, ids); ctx.clearSelection(); } }) }
       : { label: 'Delete', icon: 'trash', tone: 'danger', onSelect: () => app.confirmDeleteTask(t) },
   ].filter(Boolean);

@@ -257,3 +257,42 @@ describe('import', () => {
     expect(remapDeep({ a: ['x', 'y'], x: 1 }, new Map([['x', 'z']]))).toEqual({ a: ['z', 'y'], z: 1 });
   });
 });
+
+describe('placements (one task on several boards)', () => {
+  // Build checkout (home: Launch) also shows on Other's Inbox; the stand-in for a private home board never exports.
+  const placedStore = () => {
+    const S = store();
+    S.placements = { p1: { id: 'p1', taskId: 't_parent', boardId: 'b2', listId: 'l_x', order: 3, createdBy: 'u_me', createdAt: NOW } };
+    S.boards.b_hidden = { id: 'b_hidden', wsId: 'ws1', stub: true, name: 'A private board', labels: [], listOrder: [], memberIds: [] };
+    return S;
+  };
+
+  test('a workspace export carries them; import copies them with new ids, pointing inside the import', () => {
+    const doc = JSON.parse(JSON.stringify(exportFromStore(placedStore(), { wsId: 'ws1', now: NOW })));
+    expect(doc.boards.map((b) => b.id)).not.toContain('b_hidden');
+    expect(doc.placements).toEqual([{ id: 'p1', taskId: 't_parent', boardId: 'b2', listId: 'l_x', order: 3, createdAt: NOW }]);
+    const res = mapTaskeniExport(doc, opts({ allowPlacements: true }));
+    expect(res.placements).toHaveLength(1);
+    const [p] = res.placements;
+    const task = res.tasks.find((t) => t.id === p.taskId);
+    const board = res.boards.find((b) => b.id === p.boardId);
+    expect(task.title).toBe('Build checkout');
+    expect(board.name).toBe('Other');
+    expect(res.lists.find((l) => l.id === p.listId).name).toBe('Inbox');
+    expect(task.boardId).not.toBe(p.boardId);
+    expect(p).toMatchObject({ order: 3, createdBy: 'u_me' });
+    expect(p.id).not.toBe('p1');
+  });
+
+  test('a board export keeps a reference with the key and title; import leaves it out, as without Pro', () => {
+    const doc = JSON.parse(JSON.stringify(exportFromStore(placedStore(), { wsId: 'ws1', boardIds: ['b2'], now: NOW })));
+    expect(doc.tasks.map((t) => t.title)).toEqual(['Private thing']);
+    expect(doc.placements).toEqual([expect.objectContaining({ id: 'p1', task: { key: 'TSK-1', title: 'Build checkout' } })]);
+    const res = mapTaskeniExport(doc, opts({ allowPlacements: true }));
+    expect(res.placements).toEqual([]);
+    expect(res.skipped.placements).toBe(1);
+    expect(res.summary).toMatch(/1 task shown on another board/);
+    const full = JSON.parse(JSON.stringify(exportFromStore(placedStore(), { wsId: 'ws1', now: NOW })));
+    expect(mapTaskeniExport(full, opts()).placements).toEqual([]); // no allowPlacements: Free
+  });
+});

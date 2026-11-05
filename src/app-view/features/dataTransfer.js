@@ -60,14 +60,14 @@ export function importTaskeni(app, json, fileName, extra) {
     res = mapTaskeniExport(json, {
       wsId: ws.id, meId, uid: T.uid, members, nextKey: () => app.nextKey(), today: S.demoDate,
       // Files stay in Taskeni's storage, so only a copy from this workspace can point at them.
-      keepFiles: sameWs, allowFormulas: planOf(ws.plan).features.reports,
+      keepFiles: sameWs, allowFormulas: planOf(ws.plan).features.reports, allowPlacements: planOf(ws.plan).features.reports,
       ...(extra || {}),
     });
   } catch (err) {
     app.pushToast({ tone: 'error', title: 'Couldn’t import ' + fileName, description: err && err.message ? err.message : String(err) });
     return;
   }
-  const { boards, lists, tasks, series, summary } = res;
+  const { boards, lists, tasks, series, placements, summary } = res;
   boards.forEach((b) => { const auto = app.autoBoardLook(ws.id); if (!b.icon) b.icon = auto.icon; if (!T.isBoardColor(b.color)) b.color = auto.color; });
   const one = boards.length === 1;
   app.openDialog({
@@ -79,6 +79,8 @@ export function importTaskeni(app, json, fileName, extra) {
       lists.forEach((l) => { S.lists[l.id] = l; });
       tasks.forEach((t) => { S.tasks[t.id] = t; });
       series.forEach((s) => { if (S.series) S.series[s.id] = s; });
+      if (!S.placements) S.placements = {};
+      (placements || []).forEach((p) => { S.placements[p.id] = p; });
       app.closeDialog();
       app._undoLabel = one ? 'Import ' + boards[0].name : 'Import ' + boards.length + ' boards';
       app.touch();

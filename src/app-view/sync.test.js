@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { diffState, applyOps, reconcile, clone } from './sync';
+import { diffState, applyOps, reconcile, clone, buildState } from './sync';
 
 function base() {
   return {
@@ -111,5 +111,41 @@ describe('votes', () => {
     expect(S.votes.t2.ids).toEqual(['u1']);
     applyOps(S, [{ c: 'votes', id: 't', op: 'del' }]);
     expect(S.votes.t.ids).toEqual(['u2']);
+  });
+});
+
+describe('placements', () => {
+  test('a new one sends its task, board and column after the tasks; a move sends what changed; removing is a delete', () => {
+    const prev = base(); prev.placements = {};
+    prev.boards.b2 = { id: 'b2', wsId: 'ws', name: 'Other', listOrder: ['l2'], labels: [], memberIds: ['u1'] };
+    prev.lists.l2 = { id: 'l2', boardId: 'b2', name: 'Backlog' }; prev.lists.l3 = { id: 'l3', boardId: 'b2', name: 'Doing' };
+    const next = clone(prev);
+    next.tasks.t.title = 'New';
+    next.placements.p1 = { id: 'p1', taskId: 't', boardId: 'b2', listId: 'l2', order: 2, createdBy: 'u1', createdAt: 1 };
+    const ops = diffState(prev, next);
+    expect(ops.map((o) => o.c)).toEqual(['tasks', 'placements']);
+    expect(ops[1]).toEqual({ c: 'placements', id: 'p1', op: 'put', f: { taskId: 't', boardId: 'b2', listId: 'l2', order: 2 } });
+    const moved = clone(next); moved.placements.p1.listId = 'l3';
+    expect(diffState(next, moved)).toEqual([{ c: 'placements', id: 'p1', op: 'put', f: { listId: 'l3' } }]);
+    const gone = clone(next); delete gone.placements.p1;
+    expect(diffState(next, gone)).toEqual([{ c: 'placements', id: 'p1', op: 'del' }]);
+    // Undo replays the inverse.
+    applyOps(gone, diffState(next, prev).filter((o) => o.c === 'placements'));
+    expect(gone.placements.p1).toBeUndefined();
+    applyOps(gone, [{ c: 'placements', id: 'p1', op: 'put', f: { taskId: 't', boardId: 'b2', listId: 'l2', order: 0 } }]);
+    expect(gone.placements.p1).toMatchObject({ taskId: 't', boardId: 'b2', listId: 'l2' });
+  });
+
+  test('a task whose home board is private to me gets a local stand-in board that never syncs', () => {
+    const boot = { userId: 'u1', users: {}, workspaces: {}, currentWorkspaceId: 'ws', account: { email: '' }, prefs: {} };
+    const core = { boards: [], lists: [], series: [], invitations: [], categories: [], stars: [] };
+    const S = buildState({ boot, core, tasks: [{ id: 't', wsId: 'ws', boardId: 'b_secret', listId: '', homeHidden: true, title: 'Shared' }], placements: [{ id: 'p1', taskId: 't', boardId: 'b2', listId: 'l2', order: 0 }] });
+    expect(S.boards.b_secret).toMatchObject({ stub: true, name: 'A private board', listOrder: [] });
+    expect(S.placements.p1.taskId).toBe('t');
+    const next = clone(S); next.tasks.t.title = 'Edited';
+    expect(diffState(S, next)).toEqual([{ c: 'tasks', id: 't', op: 'put', f: { title: 'Edited' } }]);
+    const real = clone(S); real.boards.b_secret = { id: 'b_secret', wsId: 'ws', name: 'Secret', listOrder: [], labels: [], memberIds: [] };
+    expect(diffState(S, real)).toEqual([]);
+    expect(diffState(S, { ...clone(S), boards: {} })).toEqual([]);
   });
 });
