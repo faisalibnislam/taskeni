@@ -283,6 +283,9 @@ export default defineSchema({
     savedFilters: v.optional(v.any()),
     templates: v.optional(v.any()),
     fields: v.optional(v.any()),
+    // The number each list header (and the Table footer) adds up: estimate, logged time, or a
+    // number/formula field ("field:<id>"), as a sum or an average. null/missing = no totals.
+    listTotals: v.optional(v.union(v.null(), v.object({ source: v.string(), op: v.union(v.literal("sum"), v.literal("avg")) }))),
     createdAt: v.optional(v.number()),
     inboundToken: v.optional(v.string()), // email-to-task address local part
   })
