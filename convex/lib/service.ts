@@ -23,11 +23,12 @@ import type { Role } from "../../src/shared/core";
 import { cancelBillingForDeletedWorkspace, scheduleSeatSync } from "./billing";
 import { purgeAssistant } from "./assistantThreads";
 import { audit, dropAuditLog } from "./audit";
-import { dropVotes } from "./votes";
+import { addVote, dropVotes, moveVotes, removeVote } from "./votes";
+import { vetAttachments, type CleanAttachment } from "./uploads";
 import { cleanTimeLogs } from "../../src/shared/timesheet";
 import { canSeeBoardWith } from "../../src/shared/core";
 import { placementProblem } from "../../src/shared/placements";
-import { deletePlacements, placementsOfTask, placementsOnBoard, taskAccess } from "./placements";
+import { deletePlacements, MASKED, placementsOfTask, placementsOnBoard, taskAccess } from "./placements";
 
 /*
  * Task service: the one write path for the web app (sync.apply), the MCP server, the REST API,
@@ -109,19 +110,22 @@ function cleanChecklists(x: unknown) {
         .map((i: Fields) => ({ id: str(i.id, 100), text: str(i.text, 2000), done: !!i.done })),
     }));
 }
-function cleanAttachments(x: unknown) {
+/** Shape only; which files a task may point at is checked against the workspace by vetAttachments (lib/uploads.ts). */
+function cleanAttachments(x: unknown): CleanAttachment[] {
   if (!Array.isArray(x)) return [];
-  const out = [];
+  const out: CleanAttachment[] = [];
   for (const a of x as Fields[]) {
     if (!a || typeof a !== "object" || !a.id) continue;
+    // An imported attachment names the original (task + attachment) instead of a storage id.
+    const from = !a.storageId && a.from && typeof a.from === "object" ? { taskId: str((a.from as Fields).taskId, 200), attachmentId: str((a.from as Fields).attachmentId, 100) } : null;
     // Uploads still in flight (no storage id yet) stay local until they finish.
-    if (!a.storageId) continue;
+    if (!a.storageId && !(from && from.taskId && from.attachmentId)) continue;
     out.push({
       id: str(a.id, 100),
       name: str(a.name, 500) || "file",
       mime: typeof a.mime === "string" ? a.mime : undefined,
       size: typeof a.size === "number" ? a.size : undefined,
-      storageId: a.storageId as Id<"_storage">,
+      ...(a.storageId ? { storageId: a.storageId as Id<"_storage"> } : { from: from! }),
       uploaderId: typeof a.uploaderId === "string" ? a.uploaderId : undefined,
       uploadedAt: typeof a.uploadedAt === "number" ? a.uploadedAt : undefined,
     });
@@ -425,7 +429,8 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
       listTotals: (f.listTotals as Doc<"boards">["listTotals"]) ?? null,
       ...(f.guide ? { guide: f.guide as string } : {}),
       ...(f.votes ? { votes: true } : {}),
-      ...(f.votes && f.publicVotes && planFor(await workspaceByCid(ctx, wsId)).features.shareLinks ? { publicVotes: true } : {}),
+      // The request page lists a board's open requests, so a private board never gets visitor voting.
+      ...(f.votes && f.publicVotes && f.visibility !== "private" && planFor(await workspaceByCid(ctx, wsId)).features.shareLinks ? { publicVotes: true } : {}),
       createdAt: Date.now(),
     });
     await audit(ctx, { wsId, actorId: me.userId, action: "board.created", source, targetId: o.id, targetName: (f.name as string) || "Untitled board", meta: { visibility: (f.visibility as string) || "workspace" } });
@@ -443,10 +448,15 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
   // Votes are a board setting: members and admins turn them on; visitor voting needs share links (Pro).
   const flips = (k: "votes" | "publicVotes") => k in f && !!f[k] !== !!board[k];
   if (role === "guest" && (flips("votes") || flips("publicVotes"))) throw new ConvexError("Guests can't change the board's settings.");
+  const willBePrivate = ("visibility" in f ? f.visibility : board.visibility) === "private";
   if (flips("publicVotes") && f.publicVotes) {
+    // Visitors would see the open requests' titles, so a private board's stay private.
+    if (willBePrivate) throw new ConvexError("Visitors can't vote on a private board's requests. Make the board visible to the workspace first.");
     const plan = planFor(await workspaceByCid(ctx, board.wsId));
     if (!plan.features.shareLinks) throw new ConvexError(`Voting on the request page is part of the Pro plan. This workspace is on ${plan.name}; an owner or admin can upgrade in Settings → Plan & billing.`);
   }
+  // Making a board private turns visitor voting off with it (forms.votingOpen checks too).
+  if (willBePrivate && board.publicVotes) f.publicVotes = false;
   if (Array.isArray(f.labels)) assertLabelNames(board.labels, f.labels as Doc<"boards">["labels"]);
   if ("fields" in f) checkFields(f, board.fields, await workspaceByCid(ctx, board.wsId));
   if (Array.isArray(f.memberIds) && f.memberIds.length > board.memberIds.length) {
@@ -553,7 +563,7 @@ async function applySeries(ctx: MutationCtx, me: Viewer, o: Op, touched: Set<str
 }
 
 // Task fields that belong to its home board: only people who can see that board change them.
-const HOME_ONLY = ["boardId", "listId", "order", "archived", "archivedWithList", "labelIds", "custom", "seriesId", "occurrenceDate", "parentId"] as const;
+const HOME_ONLY = ["boardId", "listId", "order", "archived", "archivedWithList", "labelIds", "custom", "seriesId", "occurrenceDate", "parentId", "blockedBy"] as const;
 
 /** Work starts when a task is outside its board's first list (Reports → cycle time). */
 const startsWork = (board: Doc<"boards">, listId: string) => !!listId && board.listOrder.length > 0 && board.listOrder[0] !== listId;
@@ -590,6 +600,7 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
     const { board } = await requireBoard(ctx, boardId, me.userId);
     const ws = await workspaceByCid(ctx, board.wsId);
     if (!ws) throw new ConvexError("That workspace no longer exists.");
+    if ("attachments" in f) f.attachments = await vetAttachments(ctx, board.wsId, me.userId, [], f.attachments as CleanAttachment[]);
     const seq = ws.taskSeq + 1;
     await ctx.db.patch(ws._id, { taskSeq: seq });
     await ctx.db.insert("tasks", {
@@ -650,8 +661,10 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
     // gets these masked (listId ""), so an unchanged or blank value is just dropped.
     for (const k of HOME_ONLY) {
       if (!(k in f)) continue;
-      const same = JSON.stringify(f[k] ?? null) === JSON.stringify((task as Fields)[k] ?? null);
-      if (!same && !(k === "listId" && f[k] === "")) throw new ConvexError("This task's home board is private to you. Move it on " + access.via!.name + " instead.");
+      const json = JSON.stringify(f[k] ?? null);
+      const same = json === JSON.stringify((task as Fields)[k] ?? null);
+      const masked = k in MASKED && json === JSON.stringify(MASKED[k as keyof typeof MASKED]);
+      if (!same && !masked) throw new ConvexError("This task's home board is private to you. Move it on " + access.via!.name + " instead.");
       delete f[k];
     }
   }
@@ -660,6 +673,7 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
     ({ board } = await requireBoard(ctx, String(f.boardId), me.userId));
     if (board.wsId !== task.wsId) throw new ConvexError("Tasks can only move between boards in the same workspace.");
   }
+  if ("attachments" in f) f.attachments = await vetAttachments(ctx, task.wsId, me.userId, task.attachments, f.attachments as CleanAttachment[]);
   const changed = Object.keys(f).filter((k) => JSON.stringify(f[k]) !== JSON.stringify((task as Fields)[k] ?? null));
   if (!changed.length) return;
   const next = { ...task, ...f, updatedAt: now } as Doc<"tasks">;
@@ -673,7 +687,7 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
   if (changed.includes("snoozedUntil")) await scheduleWake(ctx, o.id);
   if (changed.includes("boardId")) {
     // Votes are read per board, so they follow the task to its new board.
-    for (const r of await ctx.db.query("votes").withIndex("by_task_and_voter", (q) => q.eq("taskId", task.cid)).take(4000)) await ctx.db.patch(r._id, { boardId: next.boardId });
+    await moveVotes(ctx, task.cid, next.boardId);
     // A task never shows twice on its own board: moving it home onto a board it was placed on drops that placement.
     await deletePlacements(ctx, (await placementsOfTask(ctx, task.cid)).filter((p) => p.boardId === next.boardId));
   }
@@ -970,7 +984,7 @@ export async function dropStars(ctx: MutationCtx, userId: Id<"users">, wsId?: st
 async function applyVote(ctx: MutationCtx, me: Viewer, o: Op) {
   const row = await ctx.db.query("votes").withIndex("by_task_and_voter", (q) => q.eq("taskId", o.id).eq("voterId", me.userId)).unique();
   if (o.op === "del") {
-    if (row) await ctx.db.delete(row._id);
+    if (row) await removeVote(ctx, row);
     return;
   }
   if (row) return;
@@ -978,7 +992,7 @@ async function applyVote(ctx: MutationCtx, me: Viewer, o: Op) {
   if (!task || task.deletedAt) throw new ConvexError("That task no longer exists.");
   const { board } = await requireBoard(ctx, task.boardId, me.userId);
   if (!board.votes) throw new ConvexError("Votes are off on this board.");
-  await ctx.db.insert("votes", { wsId: task.wsId, boardId: task.boardId, taskId: task.cid, voterKind: "member", voterId: me.userId, createdAt: Date.now() });
+  await addVote(ctx, { wsId: task.wsId, boardId: task.boardId, taskId: task.cid, voterKind: "member", voterId: me.userId, createdAt: Date.now() });
 }
 
 /* ───────── placements: one task on several boards (Pro) ───────── */
@@ -1057,7 +1071,7 @@ async function deleteTaskRows(ctx: MutationCtx, taskCid: string) {
   const notes = await ctx.db.query("notifications").withIndex("by_task", (q) => q.eq("taskId", taskCid)).take(4000);
   for (const n of notes) await ctx.db.delete(n._id);
   for (const r of await ctx.db.query("inboxReminders").withIndex("by_task", (q) => q.eq("taskId", taskCid)).take(500)) await ctx.db.delete(r._id);
-  await dropVotes(ctx, await ctx.db.query("votes").withIndex("by_task_and_voter", (q) => q.eq("taskId", taskCid)).take(4000));
+  await dropVotes(ctx, { by: "task", id: taskCid });
   await deletePlacements(ctx, await placementsOfTask(ctx, taskCid));
 }
 
@@ -1074,10 +1088,12 @@ async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
   for (const l of lists) await ctx.db.delete(l._id);
   // Tasks of other boards placed here stop showing here (they stay on their home board).
   await deletePlacements(ctx, await placementsOnBoard(ctx, boardCid));
-  for (const table of ["automations", "forms", "shareLinks", "votes"] as const) {
+  for (const table of ["automations", "forms", "shareLinks"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(500);
     for (const r of rows) await ctx.db.delete(r._id);
   }
+  // All of them: what doesn't fit this transaction is deleted by a follow-up job (lib/votes.ts).
+  await dropVotes(ctx, { by: "board", id: boardCid });
 }
 
 export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
@@ -1087,10 +1103,11 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     await deleteBoardContents(ctx, b.cid);
     await ctx.db.delete(b._id);
   }
-  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue", "boardCategories", "boardStars", "votes", "placements"] as const) {
+  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue", "boardCategories", "boardStars", "placements", "uploads"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000);
     for (const r of rows) await ctx.db.delete(r._id);
   }
+  await dropVotes(ctx, { by: "ws", id: wsId });
   // Team page 1:1 notes and alert state.
   for (const r of await ctx.db.query("teamNotes").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);
   for (const r of await ctx.db.query("teamAlerts").withIndex("by_ws_and_key", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);

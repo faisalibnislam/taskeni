@@ -66,14 +66,18 @@ function VisitorVotes({ app, board }) {
   const ws = app.S.workspaces[board.wsId] || {};
   const allowed = planOf(ws.plan).features.shareLinks;
   const on = !!board.publicVotes;
+  // Visitors would see the open requests' titles, so private boards never offer it (the server refuses too).
+  const isPrivate = board.visibility === 'private';
   const description = !allowed
     ? 'Part of the Pro plan. Visitors see open requests and vote with their email.'
-    : !board.votes
-      ? 'Turn on votes for this board first (board menu → Turn on votes).'
-      : 'Visitors see the open requests in this list, titles and vote counts only, and vote with their email. Each voter gets one email when the request is done.';
+    : isPrivate
+      ? 'Not on private boards: visitors would see the titles of open requests.'
+      : !board.votes
+        ? 'Turn on votes for this board first (board menu → Turn on votes).'
+        : 'Visitors see the open requests in this list, titles and vote counts only, and vote with their email. Each voter gets one email when the request is done.';
   return (
     <DS.Switch
-      checked={on && allowed && !!board.votes} disabled={!allowed || !board.votes}
+      checked={on && allowed && !!board.votes && !isPrivate} disabled={!allowed || !board.votes || isPrivate}
       label="Let visitors vote on the request page" description={description}
       onChange={() => app.setPublicVotes(board.id, !on)}
     />

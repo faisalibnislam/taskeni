@@ -36,11 +36,30 @@ export async function visiblePlacements(ctx: Ctx, wsId: string, visible: Map<str
 }
 
 /**
- * A task as sent to someone who sees it only through a placement: its home column and column
- * history are left out (they belong to a board the viewer can't see). `homeHidden` tells the app.
+ * The home board's fields as a masked task carries them: blank, never the real values. The write
+ * path (lib/service.ts) drops these blanks when such a viewer saves the task back.
  */
-export function maskTask<T extends { listId: string; listTime?: unknown; listEnteredAt?: unknown; idleFiredFor?: unknown }>(t: T): T & { homeHidden: true } {
-  return { ...t, listId: "", listTime: {}, listEnteredAt: null, idleFiredFor: undefined, homeHidden: true as const };
+export const MASKED = { listId: "", labelIds: [] as string[], custom: {}, blockedBy: [] as string[], seriesId: null, occurrenceDate: null, archivedWithList: null } as const;
+
+/**
+ * A task as sent to someone who sees it only through a placement: everything that belongs to its
+ * home board (column and column history, labels, custom fields, blockers, schedule, when work
+ * started there) is left out. `homeHidden` tells the app.
+ */
+export function maskTask<T extends { listId: string }>(t: T): T & { homeHidden: true } {
+  return {
+    ...t,
+    ...MASKED,
+    labelIds: [],
+    blockedBy: [],
+    custom: {},
+    listTime: {},
+    listEnteredAt: null,
+    startedAt: null,
+    idleFiredFor: undefined,
+    overdueFiredFor: undefined,
+    homeHidden: true as const,
+  };
 }
 
 export type TaskAccess = {
@@ -79,6 +98,17 @@ export async function alsoOn(ctx: Ctx, taskCid: string, visible: Map<string, Pic
     if (b && !b.archived) out.push({ board_id: p.boardId, list_id: p.listId });
   }
   return out;
+}
+
+/**
+ * The order that puts a card at the end of a column. Home cards and placed cards share a column's
+ * order space, so it's past the last of either: two index reads, however full the column is.
+ */
+export async function columnEnd(ctx: Ctx, boardId: string, listId: string) {
+  const task = await ctx.db.query("tasks").withIndex("by_board_and_listId_and_order", (q) => q.eq("boardId", boardId).eq("listId", listId)).order("desc").first();
+  const placed = await ctx.db.query("placements").withIndex("by_board_and_listId_and_order", (q) => q.eq("boardId", boardId).eq("listId", listId)).order("desc").first();
+  const last = Math.max(task?.order ?? -1, placed?.order ?? -1);
+  return Math.floor(last) + 1;
 }
 
 export async function deletePlacements(ctx: MutationCtx, rows: Doc<"placements">[]) {

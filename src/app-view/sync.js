@@ -121,9 +121,10 @@ export function stubBoard(id, wsId) {
 
 function syncableAttachments(list) {
   // Uploads still in flight have no storage id; they join the synced state once they finish.
-  return (list || []).filter((a) => a && a.storageId).map((a) => ({
-    id: a.id, name: a.name, mime: a.mime, size: a.size, storageId: a.storageId, uploaderId: a.uploaderId, uploadedAt: a.uploadedAt,
-  }));
+  // An imported file names its original instead (`from`); the server finds the file and sends it back with its storage id.
+  return (list || []).filter((a) => a && (a.storageId || a.from)).map((a) => (a.storageId
+    ? { id: a.id, name: a.name, mime: a.mime, size: a.size, storageId: a.storageId, uploaderId: a.uploaderId, uploadedAt: a.uploadedAt }
+    : { id: a.id, name: a.name, mime: a.mime, size: a.size, from: a.from, uploaderId: a.uploaderId, uploadedAt: a.uploadedAt }));
 }
 function syncFields(coll, doc) {
   const skip = SERVER_OWNED[coll];

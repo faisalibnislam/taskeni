@@ -110,28 +110,42 @@ export async function importFile(app) {
  * as a new board ("Roadmap (restored)"). The backup and the board it came from are left as they are.
  */
 // The demo has one pretend backup: the sample workspace as it is now.
-export const DEMO_BACKUP_URL = 'demo:backup';
 const demoBackup = (app) => exportFromStore(app.S, { wsId: app.S.currentWorkspaceId, scope: 'backup' });
 
+/**
+ * The backup's file, cut down on the server to the boards this person can see (dataExport.backupFile),
+ * as a link that works for an hour. Backups hold every board, so the stored file itself is never handed out.
+ */
+async function backupLink(app, row) {
+  return await app.props.api.convex.action(api.dataExport.backupFile, { backupId: row.id });
+}
+
 /** Settings → Data → a backup → Download. */
-export function downloadBackup(app, row) {
-  const name = 'Taskeni backup ' + new Date(row.createdAt).toISOString().slice(0, 10) + '.json';
-  if (row.url === DEMO_BACKUP_URL) saveFile(name, JSON.stringify(demoBackup(app), null, 2));
-  else if (row.url) saveFile(name, { url: row.url });
+export async function downloadBackup(app, row) {
+  if (app.props.demo) {
+    saveFile('Taskeni backup ' + new Date(row.createdAt).toISOString().slice(0, 10) + '.json', JSON.stringify(demoBackup(app), null, 2));
+    return;
+  }
+  try {
+    const r = await backupLink(app, row);
+    saveFile(r.name, { url: r.url });
+  } catch (err) {
+    app.pushToast({ tone: 'error', title: 'Couldn’t download the backup', description: errorText(err) });
+  }
 }
 
 export async function restoreFromBackup(app, row) {
-  if (!row.url) { app.pushToast({ tone: 'error', title: 'This backup’s file is gone' }); return; }
   let json;
   try {
-    if (row.url === DEMO_BACKUP_URL) json = demoBackup(app);
+    if (app.props.demo) json = demoBackup(app);
     else {
-      const res = await fetch(row.url);
+      const r = await backupLink(app, row);
+      const res = await fetch(r.url);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       json = await res.json();
     }
-  } catch {
-    app.pushToast({ tone: 'error', title: 'Couldn’t open the backup', description: 'Check your connection and try again.' });
+  } catch (err) {
+    app.pushToast({ tone: 'error', title: 'Couldn’t open the backup', description: errorText(err) });
     return;
   }
   const boards = (json.boards || []).filter((b) => b && b.id);

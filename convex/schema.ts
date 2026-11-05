@@ -344,6 +344,20 @@ export default defineSchema({
     .index("by_board", ["boardId"])
     .index("by_ws", ["wsId"]),
 
+  /* One row per task with votes, kept by lib/votes.ts with every vote added or removed: who in the
+     workspace voted (user ids) and how many visitors did. The read side loads one row per voted
+     task instead of every vote. */
+  voteTallies: defineTable({
+    wsId: v.string(),
+    boardId: v.string(),
+    taskId: v.string(),
+    ids: v.array(v.string()),
+    pub: v.number(),
+  })
+    .index("by_task", ["taskId"])
+    .index("by_board", ["boardId"])
+    .index("by_ws", ["wsId"]),
+
   /* One task on several boards (src/shared/placements.ts, Pro): the task keeps its home board and
      column (tasks.boardId / listId); each row shows the SAME task in a column of another board in
      the workspace. Never on the home board, one per (task, board), at most 10 per task. Moving the
@@ -363,6 +377,7 @@ export default defineSchema({
     .index("by_cid", ["cid"])
     .index("by_task", ["taskId"])
     .index("by_board", ["boardId"])
+    .index("by_board_and_listId_and_order", ["boardId", "listId", "order"])
     .index("by_ws", ["wsId"]),
 
   lists: defineTable({
@@ -439,6 +454,8 @@ export default defineSchema({
     .index("by_ws", ["wsId"])
     .index("by_ws_and_settledAt", ["wsId", "settledAt"])
     .index("by_board", ["boardId"])
+    // A column's cards in order: the end of a column (automation moves) is one read.
+    .index("by_board_and_listId_and_order", ["boardId", "listId", "order"])
     .index("by_series", ["seriesId"])
     .index("by_ws_and_key", ["wsId", "key"])
     .index("by_deleted", ["deletedAt"])
@@ -766,7 +783,16 @@ export default defineSchema({
     createdAt: v.number(),
     size: v.number(),
     counts: v.object({ boards: v.number(), lists: v.number(), tasks: v.number(), comments: v.number(), attachments: v.number() }),
-    boards: v.optional(v.array(v.object({ id: v.string(), name: v.string() }))),
+    // Who may see each board (private ones: their members) and its counts, so the list shows each
+    // person only the boards they can see, boards deleted since included.
+    boards: v.optional(v.array(v.object({
+      id: v.string(),
+      name: v.string(),
+      private: v.optional(v.boolean()),
+      memberIds: v.optional(v.array(v.string())),
+      tasks: v.optional(v.number()),
+      comments: v.optional(v.number()),
+    }))),
   }).index("by_ws_and_createdAt", ["wsId", "createdAt"]),
 
   /* Files removed from tasks wait here until no task references them, then leave storage. */
@@ -775,6 +801,18 @@ export default defineSchema({
     wsId: v.string(),
     at: v.number(),
   }).index("by_at", ["at"]),
+
+  /* Which workspace an uploaded file belongs to (convex/lib/uploads.ts). A task may only point at a
+     file of its own workspace: a fresh upload is claimed by the first workspace that attaches it,
+     server-side files (request forms, email) record theirs, migrations.backfillUploads older ones. */
+  uploads: defineTable({
+    storageId: v.id("_storage"),
+    wsId: v.string(),
+    uploaderId: v.optional(v.string()),
+    at: v.number(),
+  })
+    .index("by_storageId", ["storageId"])
+    .index("by_ws", ["wsId"]),
 
   /* Team page: private 1:1 notes about a teammate. Only the person who wrote a note can read it. */
   teamNotes: defineTable({

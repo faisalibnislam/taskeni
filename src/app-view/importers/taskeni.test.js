@@ -216,7 +216,10 @@ describe('import', () => {
     const kept = mapTaskeniExport(doc, opts({ keepFiles: true }));
     const t2 = kept.tasks.find((x) => x.title === 'Build checkout');
     expect(t2.attachments).toHaveLength(1);
-    expect(t2.attachments[0]).toMatchObject({ name: 'spec.pdf', storageId: 'kg_storage1' });
+    // A storage id in the file (older exports had them) is never trusted: the copy names the original
+    // task and attachment, and the server finds the file there (convex/lib/uploads.ts).
+    expect(t2.attachments[0]).toMatchObject({ name: 'spec.pdf', from: { taskId: 't_parent', attachmentId: 'at1' }, url: 'https://files.test/spec.pdf' });
+    expect(t2.attachments[0]).not.toHaveProperty('storageId');
     expect(t2.coverAttachmentId).toBe(t2.attachments[0].id);
     expect(t2.comments[0].pin.attachmentId).toBe(t2.attachments[0].id);
   });

@@ -51,15 +51,16 @@ export function BackupsSection({ v }) {
   } else if (!data.canManage) body = <Meta>Owners and admins can download backups and restore boards from them.</Meta>;
   else if (!data.rows.length) body = <DS.EmptyState icon="clock" title="No backups yet" description="The first one is made tonight." />;
   else {
+    // Counts cover only the boards this person can see; the size shows only when that's all of it.
     body = data.rows.map((r, i) => (
       <Row
         key={r.id}
         first={i === 0}
         title={fmtWhen(r.createdAt)}
-        meta={[r.counts.boards + (r.counts.boards === 1 ? ' board' : ' boards'), r.counts.tasks + (r.counts.tasks === 1 ? ' task' : ' tasks'), r.counts.comments + (r.counts.comments === 1 ? ' comment' : ' comments'), fmtSize(r.size)].join(' · ')}
+        meta={[r.counts.boards + (r.counts.boards === 1 ? ' board' : ' boards'), r.counts.tasks + (r.counts.tasks === 1 ? ' task' : ' tasks'), r.counts.comments + (r.counts.comments === 1 ? ' comment' : ' comments'), r.size != null ? fmtSize(r.size) : null].filter(Boolean).join(' · ')}
       >
-        <DS.Button variant="secondary" size="sm" iconLeft="download" disabled={!r.url} onClick={() => v.ctrl.downloadBackup(r)}>Download</DS.Button>
-        <DS.Button variant="secondary" size="sm" iconLeft="archive-restore" disabled={!r.url} onClick={() => v.ctrl.restoreFromBackup(r)}>Restore a board…</DS.Button>
+        <DS.Button variant="secondary" size="sm" iconLeft="download" disabled={!r.counts.boards} onClick={() => v.ctrl.downloadBackup(r)}>Download</DS.Button>
+        <DS.Button variant="secondary" size="sm" iconLeft="archive-restore" disabled={!r.counts.boards} onClick={() => v.ctrl.restoreFromBackup(r)}>Restore a board…</DS.Button>
       </Row>
     ));
   }

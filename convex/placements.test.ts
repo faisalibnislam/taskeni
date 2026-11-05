@@ -109,6 +109,7 @@ describe("placing a task on another board", () => {
 describe("what each person sees", () => {
   test("someone who sees the other board but not the home board gets the task masked, with its comments", async () => {
     const { owner, pat } = await setup();
+    await apply(owner, [{ c: "tasks", id: "t1", op: "put", f: { custom: { cf_secret: "budget 40k" }, blockedBy: ["t2"], listId: "l_h2" } }]);
     await apply(owner, [place("p1", "t1")]);
     const core = await pat.as.query(api.app.workspaceCore, { wsId: "ws_a" });
     expect(core!.boards.map((b) => b.id)).not.toContain("b_home");
@@ -117,6 +118,9 @@ describe("what each person sees", () => {
     expect(tasks!.map((x) => x.id)).toEqual(["t1"]); // t2 isn't placed, so it stays private
     expect(tasks![0]).toMatchObject({ title: "Task t1", listId: "", homeHidden: true, listTime: {} });
     expect(JSON.stringify(tasks)).not.toMatch(/Design|Sketching|Polish/);
+    // Nothing else of the home board either: its labels, fields, blockers, schedule, when work started.
+    expect(tasks![0]).toMatchObject({ labelIds: [], custom: {}, blockedBy: [], seriesId: null, occurrenceDate: null, archivedWithList: null, startedAt: null, listEnteredAt: null });
+    expect(JSON.stringify(tasks)).not.toMatch(/lb1|cf_secret|t2/);
     const placements = await pat.as.query(api.app.workspacePlacements, { wsId: "ws_a" });
     expect(placements).toEqual([expect.objectContaining({ id: "p1", taskId: "t1", boardId: "b_b", listId: "l_b1" })]);
     const comments = await pat.as.query(api.app.workspaceComments, { wsId: "ws_a" });
@@ -161,7 +165,11 @@ describe("working on a placed task", () => {
   test("someone who sees it only on the other board edits and comments, but can't move its home", async () => {
     const { t, owner, pat } = await setup();
     await apply(owner, [place("p1", "t1")]);
-    await apply(pat, [{ c: "tasks", id: "t1", op: "put", f: { title: "Task t1 (API ready)", listId: "" } }]);
+    await apply(owner, [{ c: "tasks", id: "t1", op: "put", f: { blockedBy: ["t2"] } }]);
+    // Saving back the masked blanks (no column, labels, fields or blockers) changes nothing at home.
+    await apply(pat, [{ c: "tasks", id: "t1", op: "put", f: { title: "Task t1 (API ready)", listId: "", labelIds: [], custom: {}, blockedBy: [], seriesId: null } }]);
+    expect((await taskRow(t, "t1"))!).toMatchObject({ labelIds: ["lb1"], blockedBy: ["t2"], listId: "l_h1" });
+    await expect(apply(pat, [{ c: "tasks", id: "t1", op: "put", f: { blockedBy: ["t_sub"] } }])).rejects.toThrow(/private to you/);
     await apply(pat, [{ c: "comments", id: "c2", op: "put", f: { taskId: "t1", body: "Endpoint is live" } }]);
     expect((await taskRow(t, "t1"))!.title).toBe("Task t1 (API ready)");
     await expect(apply(pat, [{ c: "tasks", id: "t1", op: "put", f: { listId: "l_h2" } }])).rejects.toThrow(/private to you/);

@@ -10,6 +10,8 @@ import { appUrl } from "./lib/email";
 import { dropTaskEmbeddings, requeueTask } from "./lib/embed";
 import { audit } from "./lib/audit";
 import { deletePlacements, placementsOfTask } from "./lib/placements";
+import { dropVotes } from "./lib/votes";
+import { storageIdsIn, uploadOf } from "./lib/uploads";
 import { publicSiteUrl } from "./lib/site";
 import { buildCalendar, type CalendarEvent } from "../src/shared/ical";
 import { addDays, canSeeBoardWith, todayInZone, type Role } from "../src/shared/core";
@@ -151,6 +153,7 @@ async function purgeTask(ctx: MutationCtx, t: Doc<"tasks">) {
   const notes = await ctx.db.query("notifications").withIndex("by_task", (q) => q.eq("taskId", t.cid)).take(4000);
   for (const n of notes) await ctx.db.delete(n._id);
   for (const a of t.attachments) if (a.storageId) await ctx.db.insert("storageGc", { storageId: a.storageId, wsId: t.wsId, at: Date.now() - TRASH_DAYS * 86400e3 });
+  await dropVotes(ctx, { by: "task", id: t.cid });
   await dropTaskEmbeddings(ctx, t.cid);
   // The other boards it showed on (placements) let go of it with it.
   await deletePlacements(ctx, await placementsOfTask(ctx, t.cid));
@@ -171,6 +174,23 @@ export const deleteForever = mutation({
   },
 });
 
+const GC_SCAN = 8000;
+
+/**
+ * Every file a workspace still points at: task attachments (Trash included), plus board templates
+ * and recurring schedules, which keep attachments of their own. Null when the workspace has more
+ * tasks than one scan can read: then nothing is deleted (a file kept too long beats a lost one).
+ */
+async function filesInUse(ctx: MutationCtx, wsId: string): Promise<Set<string> | null> {
+  const tasks = await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(GC_SCAN + 1);
+  if (tasks.length > GC_SCAN) return null;
+  const ids = new Set<string>();
+  for (const t of tasks) for (const a of t.attachments) if (a.storageId) ids.add(a.storageId);
+  for (const b of await ctx.db.query("boards").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(1000)) storageIdsIn(b.templates, ids);
+  for (const s of await ctx.db.query("series").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000)) storageIdsIn(s.template, ids);
+  return ids;
+}
+
 /** Daily: tasks in Trash for 30 days are purged; then files no task references leave storage. */
 export const purge = internalMutation({
   args: {},
@@ -180,14 +200,16 @@ export const purge = internalMutation({
     for (const t of old) await purgeTask(ctx, t);
     // Files dropped from tasks: deleted once they've waited out the Trash window and nothing points at them.
     const candidates = await ctx.db.query("storageGc").withIndex("by_at", (q) => q.lt("at", cutoff)).take(200);
-    const referenced = new Map<string, Set<string>>();
+    const referenced = new Map<string, Set<string> | null>();
     for (const c of candidates) {
-      if (!referenced.has(c.wsId)) {
-        const ids = new Set<string>();
-        for (const t of await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", c.wsId)).take(8000)) for (const a of t.attachments) if (a.storageId) ids.add(a.storageId);
-        referenced.set(c.wsId, ids);
+      if (!referenced.has(c.wsId)) referenced.set(c.wsId, await filesInUse(ctx, c.wsId));
+      // A file is only ever attached within its own workspace (lib/uploads.ts), so that's where to look.
+      const inUse = referenced.get(c.wsId)!;
+      if (inUse && !inUse.has(c.storageId)) {
+        if (await ctx.db.system.get("_storage", c.storageId)) await ctx.storage.delete(c.storageId);
+        const up = await uploadOf(ctx, c.storageId);
+        if (up) await ctx.db.delete(up._id);
       }
-      if (!referenced.get(c.wsId)!.has(c.storageId) && (await ctx.db.system.get("_storage", c.storageId))) await ctx.storage.delete(c.storageId);
       await ctx.db.delete(c._id);
     }
     if (old.length === 200 || candidates.length === 200) await ctx.scheduler.runAfter(0, internal.platform.purge, {});

@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import { settledAtOf } from "./lib/settled";
 import { pickBoardColor } from "../src/shared/boardColors";
 import { canSeeBoardWith } from "../src/shared/core";
+import { recordUpload, uploadOf } from "./lib/uploads";
 
 /*
  * One-off data backfills. Run with `npx convex run migrations:<name>` after deploying; each
@@ -110,5 +111,27 @@ export const migrateBoardStars = internalMutation({
     }
     if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.migrateBoardStars, { cursor: page.continueCursor });
     return { starred, cleared, done: page.isDone };
+  },
+});
+
+/**
+ * Records which workspace owns each file already attached to a task (convex/lib/uploads.ts), so
+ * copies of older files (duplicate, templates, copy to a board) keep working. Run once after the
+ * deploy that adds `uploads`. A file found in two workspaces stays with the first one seen.
+ */
+export const backfillUploads = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db.query("tasks").paginate({ cursor: cursor ?? null, numItems: 200 });
+    let recorded = 0;
+    for (const t of page.page) {
+      for (const a of t.attachments) {
+        if (!a.storageId || (await uploadOf(ctx, a.storageId))) continue;
+        await recordUpload(ctx, a.storageId, t.wsId, a.uploaderId);
+        recorded += 1;
+      }
+    }
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.backfillUploads, { cursor: page.continueCursor });
+    return { recorded, done: page.isDone };
   },
 });

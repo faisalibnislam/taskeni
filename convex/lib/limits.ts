@@ -10,6 +10,8 @@ export const limits = new RateLimiter(components.rateLimiter, {
   // Votes on a request page: per email per form, and a ceiling per form.
   formVote: { kind: "token bucket", rate: 30, period: HOUR, capacity: 10 },
   formVoteGlobal: { kind: "token bucket", rate: 600, period: HOUR, capacity: 100 },
+  // …and per request, so made-up addresses can't pile votes onto one request (no IP reaches a mutation).
+  formVoteTask: { kind: "token bucket", rate: 60, period: HOUR, capacity: 20 },
   inboundEmail: { kind: "token bucket", rate: 60, period: HOUR, capacity: 20 },
   aiCall: { kind: "token bucket", rate: 30, period: MINUTE, capacity: 10 },
   // Smart search queries (embedding the query costs no credits, so it's capped per person instead).
