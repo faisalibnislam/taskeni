@@ -34,6 +34,7 @@ import { aggregate, fmtMinutes, fmtNumber, fmtSource, numberSources, rollup } fr
 import { computeFormulas, formulaProblem } from '@/shared/formula';
 import { planOf } from '@/shared/plans';
 import { sortByVotes, voteCount, voterLine } from '@/shared/votes';
+import { cleanLaneBy, groupByLane, LANE_NONE, laneChange, laneChoices, laneKeyOf, lanesFor } from '@/shared/lanes';
 
 /** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
 function errorText(err) {
@@ -1069,7 +1070,7 @@ export default class TaskeniApp extends React.Component {
     document.body.classList.add('tk-dragging');
     this.setState({
       drag: {
-        kind: p.kind, id: p.id, active: true, listId: p.listId, index: null, dateISO: null,
+        kind: p.kind, id: p.id, active: true, listId: p.listId, index: null, dateISO: null, lane: p.kind === 'task' ? this.laneOfTask(p.id) : null,
         x: this._ptr.x - p.grabDX, y: this._ptr.y - p.grabDY,
         w: p.w, h: p.h, phase: 'drag',
       },
@@ -1090,7 +1091,7 @@ export default class TaskeniApp extends React.Component {
     const d = this.state.drag; if (!d) return;
     const next = { x: e.clientX - p.grabDX, y: e.clientY - p.grabDY };
     const hit = this.hitTest(e.clientX, e.clientY, p);
-    const changed = hit.listId !== d.listId || hit.index !== d.index || hit.dateISO !== d.dateISO;
+    const changed = hit.listId !== d.listId || hit.index !== d.index || hit.dateISO !== d.dateISO || (hit.lane !== undefined && hit.lane !== d.lane);
     if (changed) this.snapshotCards();
     this.setState({ drag: Object.assign({}, d, next, hit) });
   }
@@ -1103,6 +1104,9 @@ export default class TaskeniApp extends React.Component {
     if (!listEl) return { listId: this.state.drag.listId, index: this.state.drag.index, dateISO: null };
     const listId = listEl.getAttribute('data-drop-list');
     if (p.kind === 'list') return { listId, index: null, dateISO: null };
+    // Swimlanes: each cell is a drop target for its column and lane (features/board/Swimlanes).
+    const laneAttr = listEl.getAttribute('data-drop-lane');
+    const lane = laneAttr == null ? undefined : laneAttr;
     const cards = Array.prototype.slice.call(listEl.querySelectorAll('[data-card]'))
       .filter((c) => c.getAttribute('data-card') !== p.id);
     let index = cards.length;
@@ -1110,7 +1114,7 @@ export default class TaskeniApp extends React.Component {
       const r = cards[i].getBoundingClientRect();
       if (y < r.top + r.height / 2) { index = i; break; }
     }
-    return { listId, index, dateISO: null };
+    return lane === undefined ? { listId, index, dateISO: null } : { listId, index, dateISO: null, lane };
   }
   /* Edge auto-scroll: the board sideways, the page vertically. */
   dragFrame() {
@@ -1127,7 +1131,7 @@ export default class TaskeniApp extends React.Component {
       else if (this._ptr.x < r.left + EDGE) board.scrollLeft -= RATE;
     }
     const col = document.elementFromPoint(this._ptr.x, this._ptr.y);
-    const scroller = col && col.closest ? col.closest('[data-drop-list] .tkscroll') : null;
+    const scroller = col && col.closest ? (col.closest('[data-drop-list] .tkscroll') || col.closest('[data-lanes]')) : null;
     const vert = scroller || page;
     if (vert) {
       const r = vert.getBoundingClientRect();
@@ -1154,6 +1158,7 @@ export default class TaskeniApp extends React.Component {
       const t = this.S.tasks[d.id];
       if (!t) return;
       if (d.dateISO) { this.rescheduleTask(t, d.dateISO); return; }
+      if (d.listId && d.lane != null && this.laneBy(this.S.boards[t.boardId]) !== 'none') { this.moveTaskToLane(d.id, d.listId, d.lane, d.index); return; }
       if (d.listId) this.moveTask(d.id, d.listId, d.index);
     };
     /* Settle: fly the lifted card into the gap it reserved, then commit. */
@@ -1302,6 +1307,119 @@ export default class TaskeniApp extends React.Component {
     return React.createElement(C, props, children);
   }
 
+  /* ───────── swimlanes (src/shared/lanes, features/board/Swimlanes) ───────── */
+  lanePref(b) { return (b && (this.S.prefs.lanes || {})[b.id]) || {}; }
+  laneBy(b) { return b ? cleanLaneBy(this.lanePref(b).by, b) : 'none'; }
+  setLanePref(b, patch) {
+    const all = Object.assign({}, this.S.prefs.lanes || {});
+    all[b.id] = Object.assign({}, this.lanePref(b), patch);
+    this.S.prefs.lanes = all;
+    this.touch();
+  }
+  laneOfTask(id) {
+    const t = this.S.tasks[id]; if (!t) return null;
+    const b = this.S.boards[t.boardId]; const by = this.laneBy(b);
+    return by === 'none' ? null : laneKeyOf(t, by, b);
+  }
+  laneControl(b) {
+    const by = this.laneBy(b);
+    const choices = laneChoices(b);
+    const cur = choices.find((c) => c[0] === by) || choices[0];
+    return {
+      trigger: this.el('Button', { variant: by === 'none' ? 'secondary' : 'primary', size: 'sm', iconLeft: 'rows-3' }, by === 'none' ? 'Rows' : 'Rows: ' + cur[1]),
+      menu: [{ section: 'Group rows by' }].concat(choices.map(([k, l]) => ({ label: l, icon: k === by ? 'check' : undefined, onSelect: () => this.setLanePref(b, { by: k, collapsed: [] }) }))),
+    };
+  }
+  /* The lanes for the board view: one row per value, a cell per column. Cards come from cardVM, so
+     idle chips, votes and snoozed hiding work as in columns; `shown` already has the filters applied. */
+  lanesVM(b, shown, lists) {
+    const S = this.S; const ui = this.state.ui; const drag = this.state.drag;
+    const by = this.laneBy(b);
+    if (by === 'none') return null;
+    const collapsed = new Set(this.lanePref(b).collapsed || []);
+    const people = Object.values(S.users).map((u) => ({ id: u.id, name: u.name }));
+    const lanes = lanesFor(by, b, shown, people);
+    const dragging = drag && drag.kind === 'task' && drag.active && !drag.dateISO ? drag : null;
+    const byLane = groupByLane(shown, by, b);
+    const sortVotes = !!b.votes && ui.boardSort === 'votes' && !dragging;
+    const listIds = lists.map((l) => l.id);
+    const several = by === 'assignee' ? 'A task with several assignees shows in the row of its first assignee.' : by === 'label' ? 'A task with several labels shows in the row of its first label.' : '';
+    this._laneCells = {};
+    const rows = lanes.map((ln) => {
+      const laneTasks = byLane.get(ln.key) || [];
+      const isCollapsed = collapsed.has(ln.key);
+      const cells = isCollapsed ? [] : listIds.map((lid) => {
+        let inCell = laneTasks.filter((t) => t.listId === lid).sort((a, c) => a.order - c.order);
+        if (dragging) inCell = inCell.filter((t) => t.id !== dragging.id);
+        this._laneCells[lid + '|' + ln.key] = inCell.map((t) => t.id);
+        if (dragging && dragging.listId === lid && dragging.lane === ln.key) {
+          const dt = S.tasks[dragging.id];
+          if (dt) inCell.splice(Math.max(0, Math.min(dragging.index == null ? inCell.length : dragging.index, inCell.length)), 0, dt);
+        }
+        if (sortVotes) inCell = sortByVotes(inCell, S.votes || {});
+        const composing = ui.composerList === lid && ui.composerLane === ln.key;
+        const save = (keepOpen) => {
+          const title = (this.state.ui.composerText || '').trim();
+          if (!title) { if (!keepOpen) this.setUI({ composerList: null, composerLane: null }); return; }
+          const id = this.addTask(b.id, lid, title, true);
+          const t = S.tasks[id];
+          const patch = laneChange(t, by, ln.key, b);
+          if (patch) Object.assign(t, patch);
+          this.touch();
+          this.setUI({ composerText: '', composerList: lid, composerLane: ln.key });
+        };
+        return {
+          id: lid, lane: ln.key, cards: inCell.map((t) => this.cardVM(t)),
+          isOver: !!(dragging && dragging.listId === lid && dragging.lane === ln.key),
+          composing,
+          addLabel: 'Add task to ' + ((S.lists[lid] || {}).name || 'list') + ' in ' + ln.name,
+          onAdd: () => this.setUI({ composerList: lid, composerLane: ln.key, composerText: '' }),
+          onComposerChange: (e) => this.setUI({ composerText: e.target.value }),
+          onComposerSave: () => save(false),
+          onComposerCancel: () => this.setUI({ composerList: null, composerLane: null, composerText: '' }),
+          onComposerKey: (e) => {
+            if (e.nativeEvent && e.nativeEvent.isComposing) return;
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(true); }
+            else if (e.key === 'Escape') { e.preventDefault(); this.setUI({ composerList: null, composerLane: null, composerText: '' }); }
+          },
+        };
+      });
+      const sum = this.listTotal(b, laneTasks);
+      return {
+        key: ln.key, name: ln.name, tone: ln.tone || null, person: ln.userId ? this.member(ln.userId) : null, empty: ln.key === LANE_NONE,
+        count: laneTasks.length, total: sum ? sum.text : '', totalTip: sum ? sum.tip : '',
+        collapsed: isCollapsed, tip: several,
+        onToggle: () => {
+          const next = new Set(collapsed);
+          if (next.has(ln.key)) next.delete(ln.key); else next.add(ln.key);
+          this.setLanePref(b, { collapsed: [...next] });
+        },
+        cells,
+      };
+    });
+    return { by, rows, columns: lists };
+  }
+  /* A card dropped in a lane cell: it takes that lane's value, then moves to the column and the
+     spot among the cell's cards (a cell's index is turned into the column's order). */
+  moveTaskToLane(id, listId, laneKey, cellIndex) {
+    const t = this.S.tasks[id]; if (!t) return;
+    const b = this.S.boards[t.boardId]; const by = this.laneBy(b);
+    const cell = (this._laneCells || {})[listId + '|' + laneKey] || [];
+    const siblings = Object.values(this.S.tasks).filter((x) => x.listId === listId && x.id !== id && !x.archived).sort((a, c) => a.order - c.order).map((x) => x.id);
+    const at = cellIndex == null ? cell.length : Math.max(0, Math.min(cellIndex, cell.length));
+    let index;
+    if (cell[at]) index = siblings.indexOf(cell[at]);
+    else if (cell.length) index = siblings.indexOf(cell[cell.length - 1]) + 1;
+    else index = siblings.length;
+    const patch = laneChange(t, by, laneKey, b);
+    if (patch) {
+      Object.assign(t, patch);
+      const lane = lanesFor(by, b, [t], Object.values(this.S.users).map((u) => ({ id: u.id, name: u.name }))).find((l) => l.key === laneKey);
+      this.logAct(t, 'moved this to the ' + (lane ? lane.name : 'other') + ' row');
+    }
+    this.moveTask(id, listId, index < 0 ? siblings.length : index);
+  }
+
   boardVM() {
     const T = this.T; const S = this.S; const r = this.state.route; const ui = this.state.ui;
     const b = S.boards[r.boardId]; if (!b) return null;
@@ -1428,6 +1546,9 @@ export default class TaskeniApp extends React.Component {
         ? [['manual', 'List order'], ['votes', 'Most votes']]
         : [['manual', 'List order'], ['due', 'Due date'], ['priority', 'Priority'], ['title', 'Title'], ['updated', 'Recently updated']].concat(b.votes ? [['votes', 'Most votes']] : []), (k) => this.setUI({ boardSort: k })),
       lists,
+      // Swimlanes (src/shared/lanes): rows across the columns, by assignee, priority, label or a dropdown field.
+      lanes: ['list', 'table', 'timeline', 'calendar', 'guide'].indexOf(r.view) < 0 ? this.lanesVM(b, shown, lists) : null,
+      laneControl: ['list', 'table', 'timeline', 'calendar', 'guide'].indexOf(r.view) < 0 ? this.laneControl(b) : null,
       listEmpty: shown.length === 0,
       groups: lists.map((l) => ({
         title: l.name, count: l.cards.length, total: l.total, totalTip: l.totalTip,
