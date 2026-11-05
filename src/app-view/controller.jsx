@@ -28,6 +28,9 @@ import { tasksToCsv, csvToTaskDrafts } from '@/shared/csv';
 import { timeZoneOptions, guessTimeZone } from '@/shared/timezones';
 import { daysInList, isUntouched, staleChip } from '@/shared/stale';
 import { isSnoozed } from '@/shared/snooze';
+import { aggregate, fmtMinutes, fmtNumber, fmtSource, numberSources, rollup } from '@/shared/numbers';
+import { computeFormulas, formulaProblem } from '@/shared/formula';
+import { planOf } from '@/shared/plans';
 
 /** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
 function errorText(err) {
@@ -1310,8 +1313,10 @@ export default class TaskeniApp extends React.Component {
       }
       const cards = inList.map((t) => this.cardVM(t));
       const totalIn = all.filter((t) => t.listId === lid).length;
+      const sum = this.listTotal(b, shown.filter((t) => t.listId === lid));
       return {
         id: lid, name: l.name, cards,
+        total: sum ? sum.text : '', totalTip: sum ? sum.tip : '',
         count: l.wipLimit ? totalIn + ' / ' + l.wipLimit : totalIn,
         countColor: l.wipLimit && totalIn > l.wipLimit ? 'var(--text-danger)' : 'var(--text-tertiary)',
         countTip: l.wipLimit ? (totalIn > l.wipLimit ? 'Over the limit of ' + l.wipLimit : 'Limit ' + l.wipLimit + ' tasks') : '',
@@ -1356,6 +1361,7 @@ export default class TaskeniApp extends React.Component {
           { label: 'Add task', icon: 'plus', onSelect: () => this.setUI({ composerList: lid, composerText: '' }) },
           { label: l.wipLimit ? 'Task limit: ' + l.wipLimit : 'Set a task limit', icon: 'sliders-horizontal', onSelect: () => this.openWipLimit(l) },
           { label: l.staleDays ? 'Flag idle tasks: ' + l.staleDays + (l.staleDays === 1 ? ' day' : ' days') : 'Flag idle tasks', icon: 'clock', onSelect: () => this.openStaleDays(l) },
+          { label: sum ? 'List totals: ' + sum.label : 'Show list totals', icon: 'sigma', onSelect: () => this.openListTotals(b) },
           { separator: true },
           { label: 'Move list left', icon: 'chevron-left', disabled: b.listOrder.indexOf(lid) === 0, onSelect: () => this.moveList(b.id, lid, -1) },
           { label: 'Move list right', icon: 'chevron-right', disabled: b.listOrder.indexOf(lid) === b.listOrder.length - 1, onSelect: () => this.moveList(b.id, lid, 1) },
@@ -1386,7 +1392,7 @@ export default class TaskeniApp extends React.Component {
       lists,
       listEmpty: shown.length === 0,
       groups: lists.map((l) => ({
-        title: l.name, count: l.cards.length,
+        title: l.name, count: l.cards.length, total: l.total, totalTip: l.totalTip,
         rows: (ui.boardSort || 'manual') === 'manual' ? l.cards : this.sortTasks(shown.filter((t) => t.listId === l.id), ui.boardSort).map((t) => this.cardVM(t)),
         empty: l.cards.length === 0, emptyText: l.emptyText, onAdd: l.onAdd,
       })),
@@ -1453,6 +1459,7 @@ export default class TaskeniApp extends React.Component {
         { label: 'Archived items', icon: 'folder', onSelect: () => this.openArchived(b) },
         { label: 'Labels', icon: 'tag', onSelect: () => this.openLabelEditor(b) },
         { label: 'Custom fields', icon: 'sliders-horizontal', onSelect: () => this.openCustomFields(b) },
+        { label: 'List totals', icon: 'sigma', onSelect: () => this.openListTotals(b) },
         { label: 'Task templates' + ((b.templates || []).length ? ' (' + b.templates.length + ')' : ''), icon: 'layout-grid', onSelect: () => this.openTemplates(b) },
         { label: b.completionListId && S.lists[b.completionListId] ? 'Completion list: ' + S.lists[b.completionListId].name : 'Set a completion list', icon: 'circle-check', onSelect: () => this.openCompletionPicker(b) },
         ...(T.roleOf(S, S.session.userId) !== 'guest' ? [{ label: 'Share with clients', icon: 'share-2', onSelect: () => this._fx && this._fx.open('share', { boardId: b.id }) }] : []),
@@ -4111,18 +4118,31 @@ export default class TaskeniApp extends React.Component {
     const runMin = run ? Math.max(0, Math.round((Date.now() - run.startedAt) / 60000)) : 0;
     const remOpts = [['none', 'No reminder'], ['0', 'On the due date'], ['1', '1 day before'], ['2', '2 days before'], ['7', '1 week before']];
     const rem = t.reminder || 'none';
-    const cfIcon = { text: 'pencil', number: 'sliders-horizontal', select: 'list', date: 'calendar', checkbox: 'circle-check', url: 'link' };
+    const cfIcon = { text: 'pencil', number: 'sliders-horizontal', select: 'list', date: 'calendar', checkbox: 'circle-check', url: 'link', formula: 'calculator' };
+    // Formula values are worked out here (src/shared/formula); subtasks add up beside the parent's own (src/shared/numbers).
+    const formulas = computeFormulas(t.custom, b.fields || []);
+    const roll = subs.length ? rollup(subs, b.fields || []) : null;
+    const subWord = (n) => n === 1 ? '1 subtask' : n + ' subtasks';
+    const timeRoll = roll && (roll.estimate || roll.logged) ? '+ ' + [roll.logged ? fmtMinutes(roll.logged) + ' tracked' : '', roll.estimate ? fmtMinutes(roll.estimate) + ' estimated' : ''].filter(Boolean).join(', ') + ' in subtasks' : '';
     return {
+      timeRollup: timeRoll, timeRollupTip: timeRoll ? 'From ' + subWord(subs.length) + '. With them: ' + fmtMinutes(tracked + roll.logged) + ' tracked' + (t.estimate || roll.estimate ? ' of ' + fmtMinutes((t.estimate || 0) + roll.estimate) + ' estimated.' : '.') : '',
       reminderTrigger: this.trig(t.dueDate ? (remOpts.find((o) => o[0] === rem) || remOpts[0])[1] : 'Set a due date first'),
       reminderMenu: t.dueDate ? remOpts.map((o) => ({ label: o[1], icon: o[0] === rem ? 'check' : undefined, onSelect: () => { this.patchTask(t.id, { reminder: o[0], remindedFor: null }, o[0] === 'none' ? 'removed the reminder' : 'set a reminder ' + o[1].toLowerCase()); if (o[0] !== 'none' && typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } })) : [{ label: 'Add a due date to set a reminder', disabled: true }],
       customFields: (b.fields || []).map((fd) => {
         const v = (t.custom || {})[fd.id];
         const set = (val) => { t.custom = Object.assign({}, t.custom || {}, { [fd.id]: val }); this.patchTask(t.id, {}, 'set ' + fd.name + (val === '' || val == null ? ' to empty' : '')); };
+        const isFormula = fd.type === 'formula';
+        const fv = isFormula ? formulas[fd.id] : null;
+        const rolled = roll && (fd.type === 'number' || isFormula) && roll.counted[fd.id] ? roll.fields[fd.id] : null;
         return {
+          isFormula, empty: isFormula && fv == null,
+          formulaTip: isFormula ? 'Worked out from ' + (fd.expr || '') + '. Empty when a field it uses is empty.' : '',
+          rollup: rolled != null ? '+ ' + fmtNumber(rolled) + ' in subtasks' : '',
+          rollupTip: rolled != null ? 'From ' + subWord(roll.counted[fd.id]) + '.' : '',
           key: t.id + ':' + fd.id, name: fd.name, icon: cfIcon[fd.type] || 'tag',
           isSelect: fd.type === 'select', isCheck: fd.type === 'checkbox', isInput: ['text', 'number', 'date', 'url'].indexOf(fd.type) >= 0,
           inputType: fd.type === 'number' ? 'number' : fd.type === 'date' ? 'date' : fd.type === 'url' ? 'url' : 'text',
-          value: v == null ? '' : String(v), placeholder: 'Empty', display: v ? 'Yes' : 'No',
+          value: v == null ? '' : String(v), placeholder: 'Empty', display: isFormula ? (fv == null ? 'Empty' : fmtNumber(fv)) : v ? 'Yes' : 'No',
           onToggle: () => set(!v),
           onCommit: (e) => { const nv = e.target.value; if (nv !== (v == null ? '' : String(v))) set(fd.type === 'number' && nv !== '' ? Number(nv) : nv); },
           onKey: (e) => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = v == null ? '' : String(v); e.target.blur(); } },
@@ -4170,26 +4190,43 @@ export default class TaskeniApp extends React.Component {
   }
   openCustomFields(b) {
     const T = this.T;
-    this.setUI({ cfName: '', cfType: 'text', cfOpts: '' });
-    const types = [{ value: 'text', label: 'Text' }, { value: 'number', label: 'Number' }, { value: 'select', label: 'Dropdown' }, { value: 'date', label: 'Date' }, { value: 'checkbox', label: 'Checkbox' }, { value: 'url', label: 'Link' }];
+    this.setUI({ cfName: '', cfType: 'text', cfOpts: '', cfExpr: '' });
+    // Formula fields come with Reports (Pro and Business); the server refuses new ones on other plans too.
+    const canFormula = planOf((this.S.workspaces[b.wsId] || {}).plan).features.reports;
+    const types = [{ value: 'text', label: 'Text' }, { value: 'number', label: 'Number' }, { value: 'select', label: 'Dropdown' }, { value: 'date', label: 'Date' }, { value: 'checkbox', label: 'Checkbox' }, { value: 'url', label: 'Link' }, { value: 'formula', label: canFormula ? 'Formula' : 'Formula (Pro)' }];
+    const usedBy = (fd, fields) => fields.filter((x) => x.type === 'formula' && x.id !== fd.id && new RegExp('\\{\\s*' + fd.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\}', 'i').test(x.expr || ''));
     const build = () => {
       const ui = this.state.ui; const fields = b.fields || [];
+      const nums = fields.filter((x) => x.type === 'number' || x.type === 'formula');
       return {
         kind: 'fields', title: 'Custom fields', width: 480,
         description: 'Shown on every task and as Table columns.',
         fields: [
-          { type: 'people', groups: [{ title: 'Fields', count: String(fields.length), isEmpty: !fields.length, empty: 'No custom fields yet.', rows: fields.map((fd) => ({ name: fd.name, src: null, color: 'gray', meta: (types.find((x) => x.value === fd.type) || {}).label + (fd.options && fd.options.length ? ' · ' + fd.options.join(', ') : ''), hasBadge: false, hasAction2: false, hasAction: true, action: 'Remove', actionVariant: 'subtle', onAction: () => { b.fields = fields.filter((x) => x.id !== fd.id); this.touch(); this.openDialog(build); } })) }] },
-          { type: 'text', label: 'New field name', placeholder: 'Story points', value: ui.cfName || '', onChange: (e) => { this.setUI({ cfName: e.target.value }); this.openDialog(build); } },
+          { type: 'people', groups: [{ title: 'Fields', count: String(fields.length), isEmpty: !fields.length, empty: 'No custom fields yet.', rows: fields.map((fd) => ({ name: fd.name, src: null, color: 'gray', meta: (types.find((x) => x.value === fd.type) || {}).label.replace(' (Pro)', '') + (fd.type === 'formula' ? ' · ' + (fd.expr || '') : '') + (fd.options && fd.options.length ? ' · ' + fd.options.join(', ') : ''), hasBadge: false, hasAction2: false, hasAction: true, action: 'Remove', actionVariant: 'subtle', onAction: () => {
+            const users = usedBy(fd, fields);
+            if (users.length) { this.pushToast({ tone: 'error', title: users.map((x) => x.name).join(', ') + ' uses ' + fd.name, description: 'Change or remove ' + (users.length === 1 ? 'that formula' : 'those formulas') + ' first.' }); return; }
+            b.fields = fields.filter((x) => x.id !== fd.id); this.touch(); this.openDialog(build);
+          } })) }] },
+          { type: 'text', label: 'New field name', placeholder: ui.cfType === 'formula' ? 'Cost' : 'Story points', value: ui.cfName || '', onChange: (e) => { this.setUI({ cfName: e.target.value }); this.openDialog(build); } },
           { type: 'select', label: 'Type', value: ui.cfType || 'text', options: types, onChange: (v) => { this.setUI({ cfType: v }); this.openDialog(build); } },
-        ].concat((ui.cfType === 'select') ? [{ type: 'text', label: 'Options', placeholder: 'Small, Medium, Large', hint: 'Separate options with commas.', value: ui.cfOpts || '', onChange: (e) => { this.setUI({ cfOpts: e.target.value }); this.openDialog(build); } }] : []),
+        ].concat((ui.cfType === 'select') ? [{ type: 'text', label: 'Options', placeholder: 'Small, Medium, Large', hint: 'Separate options with commas.', value: ui.cfOpts || '', onChange: (e) => { this.setUI({ cfOpts: e.target.value }); this.openDialog(build); } }] : [])
+          .concat(ui.cfType === 'formula' ? (canFormula ? [{ type: 'text', label: 'Formula', placeholder: nums.length >= 2 ? '{' + nums[0].name + '} * {' + nums[1].name + '}' : '{Hours} * {Rate}', hint: nums.length ? 'Use + − × ÷ and brackets with numbers and these fields: ' + nums.map((x) => '{' + x.name + '}').join(', ') + '.' : 'Add a Number field first, then use it here in braces, like {Hours} * 40.', value: ui.cfExpr || '', onChange: (e) => { this.setUI({ cfExpr: e.target.value }); this.openDialog(build); } }] : [{ type: 'note', label: 'Formula fields work out a number from other fields, such as {Hours} × {Rate}. They are part of the Pro and Business plans.' }]) : []),
         confirmLabel: 'Add field',
         onConfirm: () => {
           const name = (this.state.ui.cfName || '').trim(); if (!name) { this.pushToast({ tone: 'error', title: 'Name the field first' }); return; }
           const type = this.state.ui.cfType || 'text';
+          if (fields.some((x) => x.name.trim().toLowerCase() === name.toLowerCase())) { this.pushToast({ tone: 'error', title: 'This board already has a field called ' + name }); return; }
           const options = type === 'select' ? (this.state.ui.cfOpts || '').split(',').map((x) => x.trim()).filter(Boolean) : [];
           if (type === 'select' && !options.length) { this.pushToast({ tone: 'error', title: 'Add at least one option' }); return; }
-          b.fields = (b.fields || []).concat([{ id: T.uid('cf'), name, type, options }]);
-          this.setUI({ cfName: '', cfOpts: '' }); this.touch(); this.openDialog(build);
+          const field = { id: T.uid('cf'), name, type, options };
+          if (type === 'formula') {
+            if (!canFormula) { this.pushToast({ tone: 'error', title: 'Formula fields are part of Pro', description: 'An owner or admin can upgrade in Settings → Plan & billing.' }); return; }
+            field.expr = (this.state.ui.cfExpr || '').trim();
+            const problem = formulaProblem(field, fields);
+            if (problem) { this.pushToast({ tone: 'error', title: "That formula doesn't work yet", description: problem }); return; }
+          }
+          b.fields = (b.fields || []).concat([field]);
+          this.setUI({ cfName: '', cfOpts: '', cfExpr: '' }); this.touch(); this.openDialog(build);
           this.pushToast({ tone: 'success', title: name + ' added' });
         },
       };
@@ -4201,6 +4238,43 @@ export default class TaskeniApp extends React.Component {
     const t = this.S.tasks[taskId]; if (t && t.listId === listId) return;
     const n = Object.values(this.S.tasks).filter((x) => x.listId === listId && !x.archived && !x.parentId).length;
     if (n >= l.wipLimit) this.pushToast({ tone: 'error', title: l.name + ' is over its limit', description: 'It now has ' + (n + 1) + ' tasks. The limit is ' + l.wipLimit + '.' });
+  }
+  /* List totals (boards.listTotals, src/shared/numbers): the sum or average of one number for the tasks a list shows. */
+  listTotal(b, tasks) {
+    const lt = b.listTotals; if (!lt) return null;
+    const src = numberSources(b.fields).find((s) => s.value === lt.source); if (!src) return null;
+    const r = aggregate(tasks, lt.source, lt.op, b.fields || []);
+    const what = (lt.op === 'avg' ? 'Average ' : 'Total ') + src.label.toLowerCase();
+    const text = fmtSource(r.value, lt.source);
+    return {
+      text, label: (lt.op === 'avg' ? 'average ' : '') + src.label.toLowerCase(),
+      tip: what + ': ' + text + (r.count ? ' across ' + r.count + (r.count === 1 ? ' task' : ' tasks') + ' with a value' : '. No task here has one yet') + '.',
+    };
+  }
+  openListTotals(b) {
+    const lt = b.listTotals || null;
+    this.setUI({ ltSource: lt ? lt.source : 'none', ltOp: lt ? lt.op : 'sum' });
+    const build = () => {
+      const ui = this.state.ui;
+      const sources = numberSources(b.fields);
+      return {
+        kind: 'listtotals', title: 'List totals', width: 420,
+        description: 'Each list header adds up one number for the tasks it shows, and the Table view gets a totals row.' + (sources.length > 2 ? '' : ' Add a Number field in Custom fields to total it too.'),
+        fields: [
+          { type: 'select', label: 'Add up', value: ui.ltSource || 'none', options: [{ value: 'none', label: 'Nothing (no totals)' }].concat(sources.map((s) => ({ value: s.value, label: s.label }))), onChange: (v) => { this.setUI({ ltSource: v }); this.openDialog(build); } },
+          { type: 'select', label: 'Show', value: ui.ltOp || 'sum', options: [{ value: 'sum', label: 'Sum' }, { value: 'avg', label: 'Average' }], onChange: (v) => { this.setUI({ ltOp: v }); this.openDialog(build); } },
+        ],
+        confirmLabel: 'Save',
+        onConfirm: () => {
+          const src = this.state.ui.ltSource || 'none';
+          b.listTotals = src === 'none' ? null : { source: src, op: this.state.ui.ltOp === 'avg' ? 'avg' : 'sum' };
+          this.closeDialog(); this.touch();
+          const s = sources.find((x) => x.value === src);
+          this.pushToast({ tone: 'success', title: s ? 'Lists now show ' + (b.listTotals.op === 'avg' ? 'the average ' : 'the total ') + s.label.toLowerCase() : 'List totals turned off' });
+        },
+      };
+    };
+    this.openDialog(build);
   }
   /* "Flag tasks idle for more than N days": cards in the list show "9d in Review" past it, and fade when untouched. */
   openStaleDays(l) {
@@ -4265,7 +4339,7 @@ export default class TaskeniApp extends React.Component {
       { key: 'priorityLabel', label: 'Priority', width: 100, sortable: true },
       { key: 'dueLabel', label: 'Due', width: 110, sortable: true, render: (r) => h('span', { style: { color: r.overdue ? 'var(--text-danger)' : 'inherit' } }, r.dueLabel) },
       { key: 'tracked', label: 'Tracked', width: 100, align: 'right' },
-    ].concat(fields.map((fd) => ({ key: 'cf_' + fd.id, label: fd.name, width: 130 })));
+    ].concat(fields.map((fd) => ({ key: 'cf_' + fd.id, label: fd.name, width: 130, align: fd.type === 'number' || fd.type === 'formula' ? 'right' : undefined })));
     return {
       columns: cols,
       sort: { key: key === 'due' ? 'dueLabel' : key === 'priority' ? 'priorityLabel' : key, dir: 'asc' },
@@ -4281,10 +4355,24 @@ export default class TaskeniApp extends React.Component {
           dueLabel: t.dueDate ? T.fmtShort(t.dueDate) : '—', overdue: !!(t.dueDate && t.dueDate < S.demoDate && !t.done),
           tracked: mins((t.timeLogs || []).reduce((s2, l) => s2 + (l.minutes || 0), 0)) + (t.estimate ? ' / ' + mins(t.estimate) : ''),
         };
-        fields.forEach((fd) => { const v = (t.custom || {})[fd.id]; row['cf_' + fd.id] = v == null || v === '' ? '—' : fd.type === 'checkbox' ? (v ? 'Yes' : 'No') : String(v); });
+        const formulas = computeFormulas(t.custom, fields);
+        fields.forEach((fd) => {
+          if (fd.type === 'formula') { row['cf_' + fd.id] = formulas[fd.id] == null ? '—' : fmtNumber(formulas[fd.id]); return; }
+          const v = (t.custom || {})[fd.id]; row['cf_' + fd.id] = v == null || v === '' ? '—' : fd.type === 'checkbox' ? (v ? 'Yes' : 'No') : fd.type === 'number' && typeof v === 'number' ? fmtNumber(v) : String(v);
+        });
         return row;
       }),
+      footer: this.tableFooter(b, rows, fields),
     };
+  }
+  /* The Table's last row: totals of the rows shown for time and every number or formula column, as the board's list totals say (sum unless set to average). */
+  tableFooter(b, rows, fields) {
+    if (!rows.length) return null;
+    const op = (b.listTotals && b.listTotals.op) || 'sum';
+    const val = (source) => fmtSource(aggregate(rows, source, op, fields).value, source);
+    const out = { title: op === 'avg' ? 'Average' : 'Total', tracked: val('logged') + (rows.some((t) => t.estimate) ? ' / ' + val('estimate') : '') };
+    fields.forEach((fd) => { if (fd.type === 'number' || fd.type === 'formula') out['cf_' + fd.id] = val('field:' + fd.id); });
+    return out;
   }
   timelineVM(b, shown) {
     const T = this.T; const S = this.S; const ui = this.state.ui;

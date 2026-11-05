@@ -15,6 +15,7 @@ import {
   type AssistantData, type AssistantRule, type Change, type RawChange, type Role,
 } from "./lib/assistant";
 import { creditsFor } from "../src/shared/plans";
+import { computeFormulas, type FieldDef } from "../src/shared/formula";
 import { BOARD_ICONS, BOARD_TEMPLATES, LABEL_TONES, PRIORITIES, summarizeRule, todayInZone } from "../src/shared/core";
 
 /*
@@ -149,6 +150,7 @@ export const context = internalQuery({
     }
 
     const descShown = (t: Doc<"tasks">) => (t.description ?? "").length <= (focusIds.has(t.cid) ? DESC_FULL : DESC_SNIPPET);
+    const rawFields = (b: Doc<"boards">) => (Array.isArray(b.fields) ? (b.fields as FieldDef[]) : []);
     const fieldsOf = (b: Doc<"boards">) => (Array.isArray(b.fields) ? (b.fields as { id: string; name: string; type: string; options?: string[] }[]) : []).map((f) => ({ id: f.id, name: f.name, type: f.type, options: f.options ?? [] }));
     const data: AssistantData = {
       boards: boards.map((b) => ({
@@ -223,7 +225,7 @@ export const context = internalQuery({
       return [
         `${b.name} (${b.visibility === "private" ? `private, ${b.memberIds.length} members` : "visible to the workspace"}, icon ${b.icon ?? "columns-3"}): lists ${ls}`,
         b.labels.length ? `labels ${b.labels.map((l) => l.name).join(", ")}` : "",
-        bl.fields?.length ? `fields ${bl.fields.map((f) => `${f.name} (${f.type}${f.options.length ? ": " + f.options.join("/") : ""})`).join(", ")}` : "",
+        bl.fields?.length ? `fields ${rawFields(b).map((f) => f.type === "formula" ? `${f.name} (formula ${f.expr ?? ""}; worked out, can't be set)` : `${f.name} (${f.type}${f.options?.length ? ": " + f.options.join("/") : ""})`).join(", ")}` : "",
         rules.length ? `rules ${rules.map((r) => ruleText(r, b)).join("; ")}` : "",
         b.description ? `about: ${one(b.description, 160)}` : "",
       ].filter(Boolean).join("; ");
@@ -235,7 +237,9 @@ export const context = internalQuery({
       const subs = [...fetched.values()].filter((x) => x.parentId === t.cid);
       const blocking = [...fetched.values()].filter((x) => (x.blockedBy ?? []).includes(t.cid));
       const custom = (t.custom ?? {}) as Record<string, unknown>;
-      const fields = fieldsOf(b).filter((f) => custom[f.id] !== undefined && custom[f.id] !== "" && custom[f.id] !== null).map((f) => `${f.name} = ${String(custom[f.id])}`);
+      const formulas = computeFormulas(custom, rawFields(b));
+      const shownValue = (f: { id: string; type: string }) => (f.type === "formula" ? formulas[f.id] ?? null : custom[f.id]);
+      const fields = fieldsOf(b).filter((f) => { const x = shownValue(f); return x !== undefined && x !== "" && x !== null; }).map((f) => `${f.name} = ${String(shownValue(f))}`);
       const sr = t.seriesId ? series.get(t.seriesId) : null;
       const desc = t.description ?? "";
       return [

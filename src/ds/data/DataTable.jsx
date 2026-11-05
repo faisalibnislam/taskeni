@@ -1,8 +1,8 @@
 import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
 
-/** Quiet data table. Hairline row rules, no zebra striping, sticky-capable header. */
-export function DataTable({ columns = [], rows = [], sort, onSort, onRowClick, selectable = false, selected = [], empty, style = {} }) {
+/** Quiet data table. Hairline row rules, no zebra striping, sticky-capable header. `footer` (values by column key) adds a totals row. */
+export function DataTable({ columns = [], rows = [], sort, onSort, onRowClick, selectable = false, selected = [], empty, footer, style = {} }) {
   const [hoverRow, setHoverRow] = React.useState(null);
   return (
     <div style={{
@@ -64,6 +64,21 @@ export function DataTable({ columns = [], rows = [], sort, onSort, onRowClick, s
             );
           })}
         </tbody>
+        {footer && rows.length ? (
+          <tfoot>
+            <tr>
+              {columns.map((c) => (
+                <td key={c.key} style={{
+                  padding: '12px 16px', textAlign: c.align || 'left', whiteSpace: 'nowrap',
+                  borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)',
+                  font: 'var(--type-label)', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums',
+                }}>
+                  {footer[c.key] ?? ''}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        ) : null}
       </table>
     </div>
   );

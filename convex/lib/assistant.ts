@@ -948,6 +948,8 @@ export function validateChanges(data: AssistantData, raw: RawChange[]): { change
       case "field": {
         const fd = board.fields.find((f) => same(f.name, s(r.field)));
         if (!fd) { refuse(`${name}: no field ${quote(s(r.field))} on ${board.name}.`); break; }
+        // Formula values are worked out from other fields (src/shared/formula.ts), never set.
+        if (fd.type === "formula") { refuse(`${name}: ${fd.name} is a formula, so it works itself out from other fields. Change the fields it uses instead.`); break; }
         const rawVal = first(r, "field_value", "value");
         const empty = rawVal === null || rawVal === undefined || s(rawVal) === "";
         let value: unknown = "";

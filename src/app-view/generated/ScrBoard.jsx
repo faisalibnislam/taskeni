@@ -160,6 +160,12 @@ export default function ScrBoard({ v }) {
                           <span style={{ font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
                             {g.count}
                           </span>
+                          {g.total ? (
+                            <span title={g.totalTip} style={{ display: "inline-flex", alignItems: "center", gap: "2px", font: "var(--type-label-sm)", color: "var(--text-secondary)", fontVariantNumeric: "tabular-nums" }}>
+                              <DS.Icon name="sigma" size={12} color="var(--text-tertiary)" />
+                              {g.total}
+                            </span>
+                          ) : null}
                         </div>
                         <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
                           {g.empty ? (
@@ -182,7 +188,7 @@ export default function ScrBoard({ v }) {
                 <div style={{ padding: "4px var(--pad-page-x) 60px" }}>
                   <div style={{ overflowX: "auto", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }} className={"tkscroll"}>
                     <div style={{ minWidth: "900px" }}>
-                      <DS.DataTable columns={v.board?.table?.columns} rows={v.board?.table?.rows} sort={v.board?.table?.sort} onSort={v.board?.table?.onSort} onRowClick={v.board?.table?.onRow} empty={v.board?.table?.empty} />
+                      <DS.DataTable columns={v.board?.table?.columns} rows={v.board?.table?.rows} sort={v.board?.table?.sort} onSort={v.board?.table?.onSort} onRowClick={v.board?.table?.onRow} empty={v.board?.table?.empty} footer={v.board?.table?.footer} />
                     </div>
                   </div>
                 </div>
@@ -290,6 +296,12 @@ export default function ScrBoard({ v }) {
                             <span title={col.countTip} style={{ font: "var(--type-label-sm)", color: col.countColor }}>
                               {col.count}
                             </span>
+                            {col.total ? (
+                              <span title={col.totalTip} style={{ display: "inline-flex", alignItems: "center", gap: "2px", flex: "0 0 auto", font: "var(--type-label-sm)", color: "var(--text-secondary)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+                                <DS.Icon name="sigma" size={12} color="var(--text-tertiary)" />
+                                {col.total}
+                              </span>
+                            ) : null}
                             {col.isCompletion ? (
                               <DS.Tag tone="teal" size="sm" icon="circle-check" title="Completes tasks moved here" />
                             ) : null}

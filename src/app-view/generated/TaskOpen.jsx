@@ -171,6 +171,16 @@ export default function TaskOpen({ v }) {
                         {cf.isInput ? (
                           <input key={cf.key} type={cf.inputType} defaultValue={cf.value} placeholder={cf.placeholder} onBlur={cf.onCommit} onKeyDown={cf.onKey} style={{ width: "100%", maxWidth: "220px", height: "28px", padding: "0 8px", borderRadius: "4px", border: "1px solid transparent", background: "transparent", font: "var(--type-body-sm)", color: "var(--text-primary)", outline: "none" }} className={["tkhm", "tkfn"].filter(Boolean).join(" ")} />
                         ) : null}
+                        {cf.isFormula ? (
+                          <span title={cf.formulaTip} style={{ boxSizing: "border-box", width: "100%", maxWidth: "220px", padding: "0 8px", font: "var(--type-body-sm)", color: cf.empty ? "var(--text-tertiary)" : "var(--text-primary)" }}>
+                            {cf.display}
+                          </span>
+                        ) : null}
+                        {cf.rollup ? (
+                          <span title={cf.rollupTip} style={{ flex: "0 0 auto", padding: "0 8px", font: "var(--type-meta)", color: "var(--text-tertiary)", whiteSpace: "nowrap" }}>
+                            {cf.rollup}
+                          </span>
+                        ) : null}
                       </DS.PropertyRow>
                     </Fragment>
                   ))}
@@ -279,6 +289,11 @@ export default function TaskOpen({ v }) {
                         <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
                           {v.task?.timeSummary}
                         </span>
+                        {v.task?.timeRollup ? (
+                          <span title={v.task?.timeRollupTip} style={{ font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
+                            {v.task?.timeRollup}
+                          </span>
+                        ) : null}
                         <div style={{ flex: "1" }} />
                         <DS.Button variant="subtle" size="sm" onClick={v.task?.onEstimate}>
                           {v.task?.estimateLabel}

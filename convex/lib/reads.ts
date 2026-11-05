@@ -4,6 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { roleIn } from "./viewer";
 import { appUrl } from "./email";
 import { addDays, canSeeBoardWith, todayInZone, type Role } from "../../src/shared/core";
+import { computeFormulas, type FieldDef } from "../../src/shared/formula";
 
 /*
  * Read helpers shared by the REST API, the MCP tools, and in-app search. Every function takes the
@@ -40,6 +41,20 @@ export async function resolveWorkspace(ctx: QueryCtx, userId: Id<"users">, wante
   return memberships[0].wsId;
 }
 
+/** A task's custom fields by name, only those with a value; formula fields are worked out here. */
+export function customFields(board: Doc<"boards"> | undefined, t: Doc<"tasks">) {
+  const fields = (Array.isArray(board?.fields) ? board.fields : []) as FieldDef[];
+  const custom = (t.custom ?? {}) as Record<string, unknown>;
+  const formulas = computeFormulas(custom, fields);
+  const out: Record<string, string | number | boolean> = {};
+  for (const f of fields) {
+    const v = f.type === "formula" ? formulas[f.id] : custom[f.id];
+    if (v === null || v === undefined || v === "") continue;
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") out[f.name] = v;
+  }
+  return out;
+}
+
 export async function userNames(ctx: QueryCtx, ids: string[]) {
   const out: { id: string; name: string }[] = [];
   for (const id of ids.slice(0, 20)) {
@@ -72,6 +87,7 @@ export async function taskSummary(ctx: QueryCtx, s: Scope, t: Doc<"tasks">) {
     // When it entered its current list (ms); older tasks fall back to their last update.
     list_entered_at: t.listEnteredAt ?? t.updatedAt,
     snoozed_until: t.snoozedUntil ?? null,
+    custom_fields: customFields(board, t),
     url: appUrl(`/b/${t.boardId}/t/${t.cid}`),
     parent: parent && !parent.deletedAt ? { id: parent.cid, key: parent.key, title: parent.title } : null,
   };

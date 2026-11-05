@@ -14,7 +14,9 @@ import { isBoardColor, pickBoardColor, pickBoardIcon } from "../../src/shared/bo
 import { settledAtOf } from "./settled";
 import { cleanStaleDays, leaveList } from "../../src/shared/stale";
 import { snoozeProblem } from "../../src/shared/snooze";
-import { assertGuestRoom, assertSeatFree } from "./plan";
+import { cleanFields, cleanListTotals } from "../../src/shared/numbers";
+import type { FieldDef } from "../../src/shared/formula";
+import { assertGuestRoom, assertSeatFree, planFor } from "./plan";
 import { dropEmbedding, dropTaskEmbeddings, markDirty, requeueTask } from "./embed";
 import type { Role } from "../../src/shared/core";
 import { cancelBillingForDeletedWorkspace, scheduleSeatSync } from "./billing";
@@ -65,7 +67,7 @@ const nullable = <T>(x: T | undefined) => (x === undefined ? null : x);
 /* Field whitelists. Anything else the client sends is ignored. */
 const WS_FIELDS = ["name", "icon", "avatar", "timezone", "defaultVisibility"] as const;
 // `starred` is gone: stars are per person now (boardStars, the "stars" collection below).
-const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "archived", "icon", "color", "labels", "completionListId", "listOrder", "savedFilters", "templates", "fields", "categoryId", "sidebarOrder"] as const;
+const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "archived", "icon", "color", "labels", "completionListId", "listOrder", "savedFilters", "templates", "fields", "categoryId", "sidebarOrder", "listTotals"] as const;
 const CATEGORY_FIELDS = ["name", "order"] as const;
 const MAX_CATEGORIES = 100;
 const MAX_STARS = 500;
@@ -164,7 +166,28 @@ function normalizeBoard(f: Fields): Fields {
   }
   if ("categoryId" in out) out.categoryId = typeof out.categoryId === "string" && out.categoryId ? str(out.categoryId, 200) : null;
   if ("sidebarOrder" in out) out.sidebarOrder = finite(out.sidebarOrder);
+  if ("listTotals" in out) {
+    const t = cleanListTotals(out.listTotals);
+    if (t && "error" in t) throw new ConvexError(t.error);
+    out.listTotals = t;
+  }
   return out;
+}
+
+/**
+ * Custom fields (src/shared/numbers.ts cleanFields): bounded shapes, and formula fields that parse,
+ * use only number fields and don't loop. A new formula needs a plan with Reports (Pro, Business).
+ */
+function checkFields(f: Fields, before: unknown, ws: Pick<Doc<"workspaces">, "plan"> | null) {
+  if (!("fields" in f)) return;
+  const prev = (Array.isArray(before) ? before : []) as FieldDef[];
+  const { fields, problem } = cleanFields(f.fields, prev);
+  if (problem) throw new ConvexError(problem);
+  const hadFormula = new Set(prev.filter((x) => x && x.type === "formula").map((x) => x.id));
+  if (fields.some((x) => x.type === "formula" && !hadFormula.has(x.id)) && !planFor(ws).features.reports) {
+    throw new ConvexError(`Formula fields are part of the Pro plan. This workspace is on ${planFor(ws).name}; an owner or admin can upgrade in Settings → Plan & billing.`);
+  }
+  f.fields = fields;
 }
 
 const finite = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
@@ -356,6 +379,7 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
     const role = await roleIn(ctx, wsId, me.userId);
     if (!role || role === "guest") throw new ConvexError("You can't create boards in this workspace.");
     if (f.categoryId) await categoryIn(ctx, wsId, f.categoryId as string);
+    checkFields(f, [], await workspaceByCid(ctx, wsId));
     // Every way a board gets made (the app, templates, imports, Keni AI, duplicates) lands here, so
     // a board that arrives without a colour or icon gets one: random, avoiding the ones the
     // workspace's other boards already show until every one is used.
@@ -385,6 +409,7 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
       savedFilters: f.savedFilters ?? [],
       templates: f.templates ?? [],
       fields: f.fields ?? [],
+      listTotals: (f.listTotals as Doc<"boards">["listTotals"]) ?? null,
       createdAt: Date.now(),
     });
     await audit(ctx, { wsId, actorId: me.userId, action: "board.created", source, targetId: o.id, targetName: (f.name as string) || "Untitled board", meta: { visibility: (f.visibility as string) || "workspace" } });
@@ -398,6 +423,7 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
     if (f.categoryId) await categoryIn(ctx, board.wsId, f.categoryId as string);
   }
   if (Array.isArray(f.labels)) assertLabelNames(board.labels, f.labels as Doc<"boards">["labels"]);
+  if ("fields" in f) checkFields(f, board.fields, await workspaceByCid(ctx, board.wsId));
   if (Array.isArray(f.memberIds) && f.memberIds.length > board.memberIds.length) {
     const ws = await workspaceByCid(ctx, board.wsId);
     if (ws) await assertGuestRoom(ctx, ws, f.memberIds as string[]);

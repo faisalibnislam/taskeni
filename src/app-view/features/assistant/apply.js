@@ -245,6 +245,7 @@ function applyStore(app, c, R, bind) {
     case 'field': {
       const fd = ((board && board.fields) || []).find((f) => f.id === c.fieldId);
       if (!fd) return 'That field no longer exists.';
+      if (fd.type === 'formula') return fd.name + ' is a formula: it works itself out from other fields.';
       t.custom = Object.assign({}, t.custom || {}, { [fd.id]: c.value });
       app.logAct(t, 'set ' + fd.name + (c.value === '' || c.value == null ? ' to empty' : ''));
       return true;

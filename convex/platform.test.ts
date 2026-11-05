@@ -568,6 +568,31 @@ describe("plans", () => {
     const ws = await t.run((ctx) => ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", "ws_a")).unique());
     expect(ws!.aiTopupCredits).toBe(40);
   });
+
+  test("number totals and formula fields: validated on the board, formulas on Pro, worked out for agents", async () => {
+    const { t, owner } = await setup();
+    const board = () => t.run((ctx) => ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_a")).unique());
+    const putBoard = (f: Record<string, unknown>) => apply(owner, [{ c: "boards", id: "b_a", op: "put", f }]);
+    await putBoard({ listTotals: { source: "estimate", op: "avg", junk: 1 } });
+    expect((await board())?.listTotals).toEqual({ source: "estimate", op: "avg" });
+    await expect(putBoard({ listTotals: { source: "title", op: "sum" } })).rejects.toThrow(/estimate, logged time/);
+    await putBoard({ listTotals: null });
+    expect((await board())?.listTotals).toBeNull();
+    const nums = [{ id: "h", name: "Hours", type: "number", options: [] }, { id: "r", name: "Rate", type: "number", options: [] }];
+    const cost = { id: "c", name: "Cost", type: "formula", options: [], expr: "{Hours} * {Rate}" };
+    await expect(putBoard({ fields: [...nums, cost] })).rejects.toThrow(/Formula fields are part of the Pro plan/);
+    await t.run(async (ctx) => {
+      const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", "ws_a")).unique();
+      await ctx.db.patch(ws!._id, { plan: "pro" });
+    });
+    await expect(putBoard({ fields: [...nums, { ...cost, expr: "{Hours} * {Nope}" }] })).rejects.toThrow(/no field called Nope/);
+    await expect(putBoard({ fields: [...nums, { ...cost, expr: "{Cost} + 1" }] })).rejects.toThrow(/itself/);
+    await putBoard({ fields: [...nums, cost] });
+    expect((await board())?.fields).toEqual([...nums, cost]);
+    await apply(owner, [task("t_1", { custom: { h: 3, r: 40 } })]);
+    const got = await t.query(internal.agent.getTask, { userId: owner.userId, task: "t_1" });
+    expect(got.custom_fields).toEqual({ Hours: 3, Rate: 40, Cost: 120 });
+  });
 });
 
 describe("iOS and Mac apps", () => {
