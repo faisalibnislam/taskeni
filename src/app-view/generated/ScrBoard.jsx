@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { BoardCalendar, QuickFilters, PresenceFaces, BoardScrollbar, BoardGuide, GuideFirstVisit } from '../features';
+import { BoardCalendar, QuickFilters, PresenceFaces, BoardScrollbar, BoardGuide, GuideFirstVisit, Swimlanes } from '../features';
 
 export default function ScrBoard({ v }) {
   return (
@@ -127,6 +127,9 @@ export default function ScrBoard({ v }) {
                   ) : null}
                   {v.board?.showSort ? (
                     <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="200px" items={v.board?.sort?.menu} trigger={v.board?.sort?.trigger} />
+                  ) : null}
+                  {v.board?.laneControl ? (
+                    <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="220px" items={v.board.laneControl.menu} trigger={v.board.laneControl.trigger} />
                   ) : null}
                   </div>
                   {(v.board?.activeFilters || []).length || v.board?.hasFilters ? (
@@ -262,7 +265,8 @@ export default function ScrBoard({ v }) {
                   </div>
                 </div>
               ) : null}
-    {v.board?.viewBoard ? (
+    {v.board?.viewBoard && v.board?.lanes ? <Swimlanes v={v} /> : null}
+    {v.board?.viewBoard && !v.board?.lanes ? (
                 <>
                 {/* Fills the window under the header: each list's cards scroll inside it, and the
                     board scrolls sideways with the bar below (BoardScrollbar). */}
