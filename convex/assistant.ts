@@ -17,6 +17,8 @@ import {
 import { creditsFor } from "../src/shared/plans";
 import { computeFormulas, type FieldDef } from "../src/shared/formula";
 import { guideForAI } from "../src/shared/guide";
+import { voteCount } from "../src/shared/votes";
+import { boardVotes } from "./lib/votes";
 import { BOARD_ICONS, BOARD_TEMPLATES, LABEL_TONES, PRIORITIES, summarizeRule, todayInZone } from "../src/shared/core";
 
 /*
@@ -91,6 +93,9 @@ export const context = internalQuery({
     for (const r of await ctx.db.query("automations").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(1000)) {
       if (visible.has(r.boardId)) rulesByBoard.set(r.boardId, [...(rulesByBoard.get(r.boardId) ?? []), r]);
     }
+    // Vote counts on boards with Votes on: one index range per board (lib/votes.ts).
+    const votes = new Map<string, number>();
+    for (const b of boards) if (b.votes) for (const [id, e] of Object.entries(await boardVotes(ctx, b.cid))) votes.set(id, voteCount(e));
 
     // Open work (one exact range of the settled index), recent completions, and legacy rows.
     const open = await ctx.db.query("tasks").withIndex("by_ws_and_settledAt", (q) => q.eq("wsId", wsId).eq("settledAt", OPEN)).take(4000);
@@ -206,6 +211,7 @@ export const context = internalQuery({
         t.estimate ? `estimate ${fmtMins(t.estimate)}` : "", logged ? `logged ${fmtMins(logged)}` : "",
         t.seriesId ? "repeats" : "", t.reminder != null && t.reminder !== "none" ? `reminder ${REMINDERS[String(t.reminder)] ?? ""}` : "",
         t.snoozedUntil ? `snoozed until ${t.snoozedUntil}` : "",
+        s.boards.get(t.boardId)?.votes ? `votes ${votes.get(t.cid) ?? 0}` : "",
         t.description ? `desc: ${one(t.description, DESC_SNIPPET)}` : "",
         t.done ? `done ${t.completedAt ? new Date(t.completedAt).toISOString().slice(0, 10) : ""}`.trim() : "",
       ].filter(Boolean).join(" | ");

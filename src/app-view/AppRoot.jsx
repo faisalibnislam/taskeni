@@ -30,6 +30,8 @@ export default function AppRoot() {
   // Comments and history are separate subscriptions: logging a change doesn't re-send every comment.
   const hotComments = useQuery(api.app.workspaceComments, wsArgs);
   const hotActivity = useQuery(api.app.workspaceActivity, wsId ? { wsId, since: cutoff } : 'skip');
+  // Votes on boards with Votes on: their own subscription, so a vote doesn't re-send every task.
+  const votes = useQuery(api.app.workspaceVotes, wsArgs);
   const coldCounts = useQuery(api.app.coldCounts, wsId ? { wsId, cutoff } : 'skip');
   const cold = useQuery(api.app.coldTasks, wsId && coldBoards.length ? { wsId, boardIds: coldBoards, cutoff } : 'skip');
   const tasks = useMemo(() => {
@@ -72,7 +74,7 @@ export default function AppRoot() {
   if (wsOverride && core === null) setWsOverride(null);
 
   const coldInfo = useMemo(() => ({ counts: coldCounts || {}, loaded: coldBoards, loading: coldBoards.length > 0 && cold === undefined }), [coldCounts, coldBoards, cold]);
-  const data = useMemo(() => ({ boot, core, tasks, threads, notes, wsId, cold: coldInfo }), [boot, core, tasks, threads, notes, wsId, coldInfo]);
+  const data = useMemo(() => ({ boot, core, tasks, threads, notes, votes, wsId, cold: coldInfo }), [boot, core, tasks, threads, notes, votes, wsId, coldInfo]);
 
   useEffect(() => {
     // Signed out: sign in, then come back here (e.g. /settings/billing from the pricing page).

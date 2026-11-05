@@ -33,6 +33,7 @@ const op = v.object({
     v.literal("invitations"),
     v.literal("categories"),
     v.literal("stars"),
+    v.literal("votes"),
   ),
   id: v.string(),
   op: v.union(v.literal("put"), v.literal("del")),

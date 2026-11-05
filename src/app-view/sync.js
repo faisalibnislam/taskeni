@@ -52,7 +52,7 @@ export function deepEqual(a, b) {
 /* ───────── 1. server snapshot → store ───────── */
 
 export function buildState(parts) {
-  const { boot, core, tasks, threads, notes } = parts;
+  const { boot, core, tasks, threads, notes, votes } = parts;
   const S = {
     version: 4,
     demoDate: todayISO(),
@@ -68,6 +68,8 @@ export function buildState(parts) {
     // Sidebar: the workspace's shared categories, and my own starred boards ({ id: boardId, order }).
     categories: byId(clone(core ? core.categories : [])),
     stars: byId(clone(core ? core.stars : [])),
+    // Votes on boards with Votes on: { [taskId]: { id, ids: [userId…], pub: visitor count } }. Mine sync as "votes".
+    votes: byId(clone(votes || [])),
     lists: byId(clone(core ? core.lists : [])),
     series: byId(clone(core ? core.series : [])),
     tasks: {},
@@ -127,8 +129,8 @@ function diffDoc(prev, next) {
 }
 
 export function diffState(prev, next) {
-  const puts = { workspaces: [], members: [], users: [], categories: [], boards: [], lists: [], series: [], tasks: [], comments: [], activity: [], notifications: [], invitations: [], stars: [] };
-  const dels = { workspaces: [], members: [], categories: [], boards: [], lists: [], series: [], tasks: [], comments: [], notifications: [], invitations: [], stars: [] };
+  const puts = { workspaces: [], members: [], users: [], categories: [], boards: [], lists: [], series: [], tasks: [], comments: [], activity: [], notifications: [], invitations: [], stars: [], votes: [] };
+  const dels = { workspaces: [], members: [], categories: [], boards: [], lists: [], series: [], tasks: [], comments: [], notifications: [], invitations: [], stars: [], votes: [] };
   const me = next.session.userId;
 
   // Workspaces and their membership.
@@ -191,6 +193,17 @@ export function diffState(prev, next) {
   for (const id of Object.keys(ns)) if (!ps[id] || ps[id].order !== ns[id].order) puts.stars.push({ c: 'stars', id, op: 'put', f: { order: ns[id].order } });
   for (const id of Object.keys(ps)) if (!ns[id]) dels.stars.push({ c: 'stars', id, op: 'del' });
 
+  // My votes: one row per task I voted on (other people's votes are read-only here).
+  const pv = prev.votes || {};
+  const nv = next.votes || {};
+  const voted = (m, id) => !!(m[id] && (m[id].ids || []).indexOf(me) >= 0);
+  for (const id of new Set([...Object.keys(pv), ...Object.keys(nv)])) {
+    const was = voted(pv, id);
+    const is = voted(nv, id);
+    if (is && !was) puts.votes.push({ c: 'votes', id, op: 'put' });
+    else if (was && !is) dels.votes.push({ c: 'votes', id, op: 'del' });
+  }
+
   // Comments and activity live on tasks locally but are their own rows on the server.
   const tasksPrev = prev.tasks || {};
   for (const t of Object.values(next.tasks || {})) {
@@ -246,8 +259,8 @@ export function diffState(prev, next) {
   // A new category goes before the boards moved into it; a new board before its star.
   return [
     ...puts.workspaces, ...puts.users, ...puts.categories, ...puts.boards, ...puts.lists, ...puts.series, ...puts.tasks,
-    ...puts.comments, ...puts.activity, ...puts.notifications, ...puts.invitations, ...puts.members, ...puts.stars,
-    ...dels.stars, ...dels.notifications, ...dels.comments, ...dels.tasks, ...dels.series, ...dels.lists, ...dels.boards,
+    ...puts.comments, ...puts.activity, ...puts.notifications, ...puts.invitations, ...puts.members, ...puts.stars, ...puts.votes,
+    ...dels.votes, ...dels.stars, ...dels.notifications, ...dels.comments, ...dels.tasks, ...dels.series, ...dels.lists, ...dels.boards,
     ...dels.categories, ...dels.invitations, ...dels.members, ...dels.workspaces,
   ];
 }
@@ -268,6 +281,14 @@ export function applyOps(S, ops) {
         if (!S.stars) S.stars = {};
         if (o.op === 'del') delete S.stars[o.id];
         else S.stars[o.id] = { id: o.id, order: f.order };
+        break;
+      }
+      case 'votes': {
+        if (!S.votes) S.votes = {};
+        const me = S.session.userId;
+        const e = S.votes[o.id] || (S.votes[o.id] = { id: o.id, ids: [], pub: 0 });
+        e.ids = (e.ids || []).filter((x) => x !== me);
+        if (o.op !== 'del') e.ids.push(me);
         break;
       }
       case 'categories': {

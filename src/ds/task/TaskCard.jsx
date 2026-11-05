@@ -11,11 +11,12 @@ import { RecurrenceIndicator } from '../metadata/RecurrenceIndicator.jsx';
  * Compact board card. Density matters — padding stays at --pad-card-compact. Task keys (TSK-12) aren't shown on cards.
  * `chips`: quiet status notes ({ icon, text, title }), such as "9d in Review". `faded`: nobody has
  * touched the task for a while, so the card steps back (a muted surface and secondary text, still AA).
+ * `vote`: boards with Votes on show a vote button and count ({ count, mine, label, onToggle }).
  */
 export function TaskCard({
   title, labels = [], priority, due, dueStatus = 'later', assignees = [],
   comments, attachments, checklist, recurrence, cover, dragging = false,
-  selected = false, done = false, chips = [], faded = false, onClick, style = {},
+  selected = false, done = false, chips = [], faded = false, vote = null, onClick, style = {},
 }) {
   const [hover, setHover] = React.useState(false);
   const meta = [];
@@ -68,7 +69,22 @@ export function TaskCard({
             ))}
           </div>
         ) : null}
-        {meta.length || assignees.length ? <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+        {meta.length || assignees.length || vote ? <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+          {vote ? (
+            <button
+              type="button" aria-pressed={vote.mine} aria-label={vote.label} title={vote.label}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); if (vote.onToggle) vote.onToggle(); }}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 8px', marginLeft: -4,
+                border: '1px solid ' + (vote.mine ? 'var(--border-strong)' : 'transparent'), borderRadius: 'var(--radius-md)',
+                background: vote.mine ? 'var(--surface-muted)' : 'transparent', cursor: 'pointer',
+                color: vote.mine ? 'var(--text-primary)' : 'var(--text-tertiary)', font: 'var(--type-label-sm)',
+              }}
+            >
+              <Icon name="thumbs-up" size={13} />{vote.count || ''}
+            </button>
+          ) : null}
           <div style={{ flex: 1 }} />
           {meta.map(([icon, n]) => (
             <span key={icon} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--text-tertiary)', font: 'var(--type-label-sm)' }}>

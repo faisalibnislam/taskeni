@@ -11,6 +11,7 @@ import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 import { DS } from "@/auth-view/ds";
 import { Alert, Lead, PublicShell, Title } from "@/auth-view/PublicShell";
+import RequestVotes from "./RequestVotes";
 
 const MAX_FILE = 10 * 1024 * 1024;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -262,6 +263,7 @@ export default function RequestForm({ token }: { token: string }) {
         </DS.Button>
         <span role="status" style={visuallyHidden}>{phase === "uploading" ? "Uploading your file" : phase === "sending" ? "Sending your request" : ""}</span>
       </form>
+      {form.voting ? <RequestVotes token={token} emailHint={email} /> : null}
     </PublicShell>
   );
 }
