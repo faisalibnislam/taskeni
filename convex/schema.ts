@@ -286,6 +286,9 @@ export default defineSchema({
     // The number each list header (and the Table footer) adds up: estimate, logged time, or a
     // number/formula field ("field:<id>"), as a sum or an average. null/missing = no totals.
     listTotals: v.optional(v.union(v.null(), v.object({ source: v.string(), op: v.union(v.literal("sum"), v.literal("avg")) }))),
+    // Board guide: one Markdown page on how the board works (src/shared/guide.ts), up to 20k chars.
+    // Members and admins edit it; guests read it. Shown once per version (users.prefs.guideSeen).
+    guide: v.optional(v.string()),
     createdAt: v.optional(v.number()),
     inboundToken: v.optional(v.string()), // email-to-task address local part
   })
@@ -679,6 +682,7 @@ export default defineSchema({
     expiresAt: v.union(v.number(), v.null()), // null = never
     expired: v.optional(v.boolean()), // set by a scheduled job at expiresAt
     showPeople: v.boolean(),
+    showGuide: v.optional(v.boolean()), // the board guide shows on the public page (default off)
     views: v.number(),
     revokedAt: v.union(v.number(), v.null()),
   })

@@ -15,6 +15,7 @@ import { settledAtOf } from "./settled";
 import { cleanStaleDays, leaveList } from "../../src/shared/stale";
 import { snoozeProblem } from "../../src/shared/snooze";
 import { cleanFields, cleanListTotals } from "../../src/shared/numbers";
+import { cleanGuide } from "../../src/shared/guide";
 import type { FieldDef } from "../../src/shared/formula";
 import { assertGuestRoom, assertSeatFree, planFor } from "./plan";
 import { dropEmbedding, dropTaskEmbeddings, markDirty, requeueTask } from "./embed";
@@ -67,7 +68,7 @@ const nullable = <T>(x: T | undefined) => (x === undefined ? null : x);
 /* Field whitelists. Anything else the client sends is ignored. */
 const WS_FIELDS = ["name", "icon", "avatar", "timezone", "defaultVisibility"] as const;
 // `starred` is gone: stars are per person now (boardStars, the "stars" collection below).
-const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "archived", "icon", "color", "labels", "completionListId", "listOrder", "savedFilters", "templates", "fields", "categoryId", "sidebarOrder", "listTotals"] as const;
+const BOARD_FIELDS = ["name", "description", "visibility", "memberIds", "archived", "icon", "color", "labels", "completionListId", "listOrder", "savedFilters", "templates", "fields", "categoryId", "sidebarOrder", "listTotals", "guide"] as const;
 const CATEGORY_FIELDS = ["name", "order"] as const;
 const MAX_CATEGORIES = 100;
 const MAX_STARS = 500;
@@ -166,6 +167,7 @@ function normalizeBoard(f: Fields): Fields {
   }
   if ("categoryId" in out) out.categoryId = typeof out.categoryId === "string" && out.categoryId ? str(out.categoryId, 200) : null;
   if ("sidebarOrder" in out) out.sidebarOrder = finite(out.sidebarOrder);
+  if ("guide" in out) out.guide = cleanGuide(out.guide);
   if ("listTotals" in out) {
     const t = cleanListTotals(out.listTotals);
     if (t && "error" in t) throw new ConvexError(t.error);
@@ -410,6 +412,7 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
       templates: f.templates ?? [],
       fields: f.fields ?? [],
       listTotals: (f.listTotals as Doc<"boards">["listTotals"]) ?? null,
+      ...(f.guide ? { guide: f.guide as string } : {}),
       createdAt: Date.now(),
     });
     await audit(ctx, { wsId, actorId: me.userId, action: "board.created", source, targetId: o.id, targetName: (f.name as string) || "Untitled board", meta: { visibility: (f.visibility as string) || "workspace" } });
@@ -417,6 +420,8 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
   }
   const { role } = await requireBoard(ctx, board.cid, me.userId);
   if (role === "guest" && ("visibility" in f || "memberIds" in f)) throw new ConvexError("Guests can't change who sees a board.");
+  // The board guide is the team's own rules: guests read it, members and admins write it.
+  if (role === "guest" && "guide" in f && f.guide !== (board.guide ?? "")) throw new ConvexError("Guests can read the board guide but can't change it.");
   // Categories and the shared sidebar order belong to members; guests see them as they are.
   if ("categoryId" in f || "sidebarOrder" in f) {
     if (role === "guest") throw new ConvexError("Guests can't organise the workspace's boards.");

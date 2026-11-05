@@ -2,7 +2,8 @@
 
 /*
  * /s/<token> — a board's read-only client view (Pro and Business). No sign-in. Shows lists, task
- * titles, due dates, labels, checklist progress, and (if the link allows) assignee first names,
+ * titles, due dates, labels, checklist progress, and (if the link allows) assignee first names
+ * and the board guide,
  * as a board or a list. Everything shown comes from share.publicBoard, which never returns
  * descriptions, comments, files, time logs, or private boards.
  */
@@ -12,6 +13,8 @@ import { api } from '../../../../../convex/_generated/api';
 import { DS } from '@/ds';
 import { dueLabel, dueStatus, todayISO } from '@/shared/core';
 import { PublicShell, Title, Lead } from '@/auth-view/PublicShell';
+import { Markdown } from '@/shared/markdown';
+import { GuideLegend } from '@/app-view/features/board/GuideLegend';
 
 const VIEWS = [{ value: 'board', label: 'Board', icon: 'columns-3' }, { value: 'list', label: 'List', icon: 'list' }];
 const VISITOR_KEY = 'tk-share-visitor';
@@ -122,11 +125,17 @@ export default function ShareView({ token }) {
           <div style={{ font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>Shared board · read only</div>
           <h1 style={{ font: 'var(--type-title-lg, var(--type-h2))', letterSpacing: 'var(--tracking-display)', margin: '4px 0 0', overflowWrap: 'anywhere' }}>{data.board.name}</h1>
         </div>
-        <DS.SegmentedControl options={VIEWS} value={view} onChange={setView} size="sm" />
+        <DS.SegmentedControl options={data.guide ? VIEWS.concat([{ value: 'guide', label: 'Guide', icon: 'book-open' }]) : VIEWS} value={view} onChange={setView} size="sm" />
       </header>
 
       <div style={{ flex: 1, minHeight: 0, padding: '6px clamp(16px, 4vw, 32px) 24px' }}>
-        {!data.lists.length ? (
+        {view === 'guide' && data.guide ? (
+          <div style={{ maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 20, padding: 24, borderRadius: 'var(--radius-2xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)' }}>
+            <h2 style={{ margin: 0, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>How this board works</h2>
+            <Markdown text={data.guide.text} />
+            <GuideLegend legend={data.guide.legend} />
+          </div>
+        ) : !data.lists.length ? (
           <DS.EmptyState icon="columns-3" title="Nothing here yet" description="This board has no lists yet." />
         ) : view === 'board' ? (
           <div className="tkscroll" style={{ display: 'flex', gap: 14, overflowX: 'auto', alignItems: 'flex-start', paddingBottom: 12 }}>

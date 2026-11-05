@@ -33,6 +33,7 @@ export function ShareDialog({ app, boardId, onClose }) {
   const revoke = useMutation(api.share.revoke);
   const [expiry, setExpiry] = useState('30');
   const [showPeople, setShowPeople] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const [fresh, setFresh] = useState(null);
   const [busy, setBusy] = useState(false);
   const [tokens, setTokens] = useState(remembered);
@@ -42,7 +43,7 @@ export function ShareDialog({ app, boardId, onClose }) {
   const make = async () => {
     setBusy(true);
     try {
-      const r = await create({ boardId, expiresInDays: expiry === 'never' ? null : Number(expiry), showPeople });
+      const r = await create({ boardId, expiresInDays: expiry === 'never' ? null : Number(expiry), showPeople, showGuide });
       remember(r.id, r.token);
       setTokens(remembered());
       setFresh(shareUrl(r.token));
@@ -78,6 +79,7 @@ export function ShareDialog({ app, boardId, onClose }) {
                 <DS.SegmentedControl options={EXPIRY} value={expiry} onChange={setExpiry} />
               </div>
               <DS.Checkbox size="sm" label="Show assignee names" description="First names only." checked={showPeople} onChange={() => setShowPeople(!showPeople)} />
+              <DS.Checkbox size="sm" label="Show the board guide" description={info.hasGuide ? 'Visitors can read it, with the list and label legend.' : 'This board has no guide yet. Write one in the Guide view.'} checked={showGuide} onChange={() => setShowGuide(!showGuide)} />
               <div><DS.Button variant="primary" iconLeft="link" disabled={busy} onClick={make}>Create link</DS.Button></div>
               {fresh ? <SecretBox label="New link" value={fresh} onCopied={() => app.pushToast({ title: 'Link copied' })} /> : null}
             </div>
@@ -91,7 +93,7 @@ export function ShareDialog({ app, boardId, onClose }) {
                 key={l.id}
                 first={i === 0}
                 title={'…/s/' + l.prefix + '…'}
-                meta={['Created ' + day(l.createdAt), l.expiresAt ? 'expires ' + day(l.expiresAt) : 'never expires', l.views === 1 ? '1 view' : l.views + ' views', l.showPeople ? 'shows names' : null].filter(Boolean).join(' · ')}
+                meta={['Created ' + day(l.createdAt), l.expiresAt ? 'expires ' + day(l.expiresAt) : 'never expires', l.views === 1 ? '1 view' : l.views + ' views', l.showPeople ? 'shows names' : null, l.showGuide ? 'shows the guide' : null].filter(Boolean).join(' · ')}
               >
                 {tokens[l.id] ? <DS.Button size="sm" variant="secondary" iconLeft="copy" onClick={() => copy(tokens[l.id])}>Copy</DS.Button> : null}
                 <DS.Button size="sm" variant="subtle" onClick={() => stop(l.id)}>Revoke</DS.Button>

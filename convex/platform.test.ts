@@ -593,6 +593,29 @@ describe("plans", () => {
     const got = await t.query(internal.agent.getTask, { userId: owner.userId, task: "t_1" });
     expect(got.custom_fields).toEqual({ Hours: 3, Rate: 40, Cost: 120 });
   });
+
+  test("board guide: members write it, guests can't, share links show it only when asked", async () => {
+    const { t, owner } = await setup();
+    const guest = await person(t, "Gus");
+    await t.run((ctx) => ctx.db.insert("members", { wsId: "ws_a", userId: guest.userId, role: "guest", joinedAt: Date.now() }));
+    await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { memberIds: [owner.userId, guest.userId] } }]);
+    await apply(owner, [{ c: "boards", id: "b_a", op: "put", f: { guide: "## Rules\nReview means **ready for QA**.\n\n" + "x".repeat(30000) } }]);
+    const board = await t.run((ctx) => ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", "b_a")).unique());
+    expect(board?.guide?.length).toBe(20000);
+    await expect(apply(guest, [{ c: "boards", id: "b_a", op: "put", f: { guide: "Mine now" } }])).rejects.toThrow(/Guests can read the board guide/);
+    await t.run(async (ctx) => {
+      const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", "ws_a")).unique();
+      await ctx.db.patch(ws!._id, { plan: "pro" });
+    });
+    const plain = await owner.as.mutation(api.share.create, { boardId: "b_a", expiresInDays: null, showPeople: false });
+    const withGuide = await owner.as.mutation(api.share.create, { boardId: "b_a", expiresInDays: null, showPeople: false, showGuide: true });
+    const a = await t.query(api.share.publicBoard, { token: plain.token });
+    const b = await t.query(api.share.publicBoard, { token: withGuide.token });
+    expect(a.status === "ok" && a.guide).toBeNull();
+    expect(b.status === "ok" && b.guide?.text).toMatch(/^## Rules/);
+    expect(b.status === "ok" && b.guide?.legend.columns.map((c) => c.name)).toEqual(["To do", "Review", "Done"]);
+    expect(b.status === "ok" && b.guide?.legend.labels).toEqual([{ id: "lb_bug", name: "Bug", tone: "danger" }]);
+  });
 });
 
 describe("iOS and Mac apps", () => {
