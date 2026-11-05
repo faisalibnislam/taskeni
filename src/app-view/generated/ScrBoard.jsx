@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { BoardCalendar, QuickFilters, PresenceFaces, BoardScrollbar } from '../features';
+import { BoardCalendar, QuickFilters, PresenceFaces, BoardScrollbar, BoardGuide, GuideFirstVisit } from '../features';
 
 export default function ScrBoard({ v }) {
   return (
@@ -194,6 +194,8 @@ export default function ScrBoard({ v }) {
                 </div>
               ) : null}
     {v.board?.viewCalendar ? <BoardCalendar v={v} /> : null}
+    {v.board?.viewGuide ? <BoardGuide v={v} /> : null}
+    <GuideFirstVisit v={v} />
     {v.board?.viewTimeline ? (
                 <div style={{ padding: "4px var(--pad-page-x) 60px", display: "flex", flexDirection: "column", gap: "12px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>

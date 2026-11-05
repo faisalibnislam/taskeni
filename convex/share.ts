@@ -8,13 +8,14 @@ import { randomToken, sha256Hex } from "./lib/random";
 import { planFor, requireFeature } from "./lib/plan";
 import { limits } from "./lib/limits";
 import { audit } from "./lib/audit";
+import { guideLegend } from "../src/shared/guide";
 
 /*
  * Client share links (Pro and Business): a read-only view of one board at /s/<token>, for people
  * outside the workspace. No sign-in. Only the token's sha-256 is stored.
  *
  * Visitors see lists, task titles, due dates, labels, checklist progress, and (if the link says
- * so) assignee first names. Never descriptions, comments, files, time logs, custom fields, or
+ * so) assignee first names and the board guide. Never descriptions, comments, files, time logs, custom fields, or
  * anything from a private board: a board that becomes private (or is deleted, or archived) stops
  * every link to it. Links can expire (a scheduled job marks them at expiresAt) and be revoked.
  */
@@ -43,14 +44,15 @@ export const list = query({
       privateBoard: board.visibility === "private",
       links: rows
         .filter((l) => !l.revokedAt && !l.expired)
-        .map((l) => ({ id: l._id, prefix: l.prefix, createdAt: l.createdAt, expiresAt: l.expiresAt, showPeople: l.showPeople, views: l.views })),
+        .map((l) => ({ id: l._id, prefix: l.prefix, createdAt: l.createdAt, expiresAt: l.expiresAt, showPeople: l.showPeople, showGuide: !!l.showGuide, views: l.views })),
+      hasGuide: !!(board.guide ?? "").trim(),
     };
   },
 });
 
 export const create = mutation({
-  args: { boardId: v.string(), expiresInDays: v.union(v.literal(7), v.literal(30), v.literal(90), v.null()), showPeople: v.boolean() },
-  handler: async (ctx, { boardId, expiresInDays, showPeople }) => {
+  args: { boardId: v.string(), expiresInDays: v.union(v.literal(7), v.literal(30), v.literal(90), v.null()), showPeople: v.boolean(), showGuide: v.optional(v.boolean()) },
+  handler: async (ctx, { boardId, expiresInDays, showPeople, showGuide }) => {
     const { me, board } = await requireSharer(ctx, boardId);
     requireFeature(await workspaceByCid(ctx, board.wsId), "shareLinks");
     if (board.visibility === "private") throw new ConvexError("Private boards can't be shared with a link. Make the board visible to the workspace first.");
@@ -62,10 +64,10 @@ export const create = mutation({
     const expiresAt = expiresInDays === null ? null : now + expiresInDays * 86400e3;
     const id = await ctx.db.insert("shareLinks", {
       wsId: board.wsId, boardId, tokenHash: await sha256Hex(token), prefix: token.slice(0, 6), createdBy: me.userId,
-      createdAt: now, expiresAt, showPeople, views: 0, revokedAt: null,
+      createdAt: now, expiresAt, showPeople, showGuide: !!showGuide, views: 0, revokedAt: null,
     });
     if (expiresAt !== null) await ctx.scheduler.runAt(expiresAt, internal.share.expire, { id });
-    await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "share_link.created", targetId: board.cid, targetName: board.name, meta: { expiresInDays, showPeople } });
+    await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "share_link.created", targetId: board.cid, targetName: board.name, meta: { expiresInDays, showPeople, showGuide: !!showGuide } });
     return { id, token };
   },
 });
@@ -139,9 +141,13 @@ export const publicBoard = query({
       }
     }
     const labels = new Map(board.labels.map((l) => [l.id, { name: l.name, tone: l.tone }]));
+    // The board guide and its legend, only when the link was made with "Show the board guide".
+    const guideText = link.showGuide ? (board.guide ?? "").trim() : "";
+    const guide = guideText ? { text: guideText, legend: guideLegend(board, ordered.map((l) => ({ id: l.cid, name: l.name, wipLimit: l.wipLimit ?? null, staleDays: l.staleDays ?? null }))) } : null;
     return {
       status: "ok" as const,
       board: { name: board.name, icon: board.icon ?? null },
+      guide,
       showPeople: link.showPeople,
       lists: ordered.map((l) => ({ id: l.cid, name: l.name })),
       tasks: tasks.map((t) => {
