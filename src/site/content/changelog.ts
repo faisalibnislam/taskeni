@@ -3,6 +3,21 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-11-15",
+    version: "1.2.03",
+    release: "patch",
+    releasedAt: "2026-11-15T13:35:38+06:00",
+    gitTag: "v1.2.03",
+    title: "Steadier boards, cleaner account switching and an easier Quick Add",
+    tags: ["Improved", "Fixed"],
+    body: `- **iPhone:** Add a task from the + in the top bar on any page. Quick Add keeps your draft and board when you close it, and no longer freezes when you change boards.
+- **Boards:** A change you just made no longer jumps back when the board refreshes, and if one fails only that task is put back. A new task that couldn't be saved stays on the board with Retry.
+- **Offline:** Tasks you add offline are sent once, not twice, when you're back online.
+- **Accounts:** Switching workspace or signing out clears the previous workspace's data, including the default board shown in Quick Add and the share sheet.
+- **iPad:** ⌘K opens Quick Find, and opening another board from the sidebar closes the previous board's task.
+- **Web:** Dialogs and the open task keep keyboard focus inside, give it back when they close, and Escape closes one layer at a time.`,
+  },
+  {
     date: "2026-10-23",
     version: "1.2.02",
     release: "patch",
