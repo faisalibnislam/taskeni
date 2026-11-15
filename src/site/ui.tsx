@@ -18,6 +18,8 @@ export const SUPPORT_EMAIL = "support@taskeni.app";
 export const APP_STORE_URL = "";
 /** Where the iPhone and iPad buttons go: the App Store page when it's known, otherwise the download page. */
 export const IOS_HREF = APP_STORE_URL || "/download#ios";
+/** The iPhone and iPad app is on the App Store once its link is filled in; until then the site says "coming soon". */
+export const IOS_LIVE = APP_STORE_URL !== "";
 
 /* Lucide (ISC) icons the app's set doesn't carry. */
 const EXTRA: Record<string, string> = {

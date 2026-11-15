@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppsShowcase } from "@/site/landing/home/Home";
 import { macRelease, type MacRelease } from "@/site/macRelease";
-import { APP_STORE_URL, APP_URL, ButtonLink, CtaBand, Divider, Faq, FILLS, Icon, JsonLd, PageHeader, Section, SectionHead, SITE_URL, T } from "@/site/ui";
+import { APP_STORE_URL, APP_URL, IOS_LIVE, ButtonLink, CtaBand, Divider, Faq, FILLS, Icon, JsonLd, PageHeader, Section, SectionHead, SITE_URL, T } from "@/site/ui";
 
 export const metadata: Metadata = {
   title: "Taskeni for iPhone, iPad and Mac",
@@ -96,7 +96,7 @@ function IosGet() {
     </a>
   ) : (
     <p style={{ ...T.body, display: "flex", alignItems: "center", gap: 10 }}>
-      <Icon name="smartphone" size={18} color="var(--s-ink)" />On your iPhone or iPad, open the App Store and search for <strong style={{ color: "var(--s-ink)", fontWeight: 500 }}>Taskeni</strong>.
+      <Icon name="smartphone" size={18} color="var(--s-ink)" />The iPhone and iPad app is coming to the App Store soon.
     </p>
   );
 }
@@ -120,7 +120,7 @@ function FeatureGrid({ items }: { items: { icon: string; title: string; body: st
 export default function DownloadPage() {
   return (
     <>
-      <PageHeader crumbs={[{ href: "/", label: "Home" }, { href: "/download", label: "Apps" }]} eyebrow="iPhone · iPad · Mac" title="Native apps. Live now."
+      <PageHeader crumbs={[{ href: "/", label: "Home" }, { href: "/download", label: "Apps" }]} eyebrow="iPhone · iPad · Mac" title={IOS_LIVE ? "Native apps. Live now." : "Native apps. Mac now, iPhone and iPad soon."}
         intro="Taskeni for iPhone, iPad and Mac: the same boards on every screen, in sync with the web. Free with any Taskeni account."
         actions={
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>

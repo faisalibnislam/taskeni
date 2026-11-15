@@ -1,15 +1,16 @@
 import type { FeaturePage } from "../types";
+import { IOS_LIVE } from "../../ui";
 
 const page: FeaturePage = {
   slug: "apps",
   kind: "feature",
   nav: "Apps",
   icon: "smartphone",
-  title: "Taskeni for iPhone, iPad, and Mac: native apps, live now",
+  title: IOS_LIVE ? "Taskeni for iPhone, iPad, and Mac: native apps, live now" : "Taskeni for iPhone, iPad, and Mac: native apps",
   metaDescription:
     "Native Taskeni apps for iPhone, iPad, and Mac, in sync with the web. A Home for today, widgets, a Live Activity timer, and a Mac menu bar with quick add.",
   eyebrow: "Apps",
-  h1: "Native on iPhone, iPad, and Mac. Live now.",
+  h1: IOS_LIVE ? "Native on iPhone, iPad, and Mac. Live now." : "Native on iPhone, iPad, and Mac.",
   intro:
     "The same boards on every screen, in sync with the web. On iPhone, Home shows what's overdue, due today, and coming up. On iPad, Keni AI opens beside your work. On the Mac, Taskeni lives in your menu bar.",
   mock: "mytasks",
@@ -50,7 +51,9 @@ const page: FeaturePage = {
   faq: [
     {
       q: "Is there an iPhone and iPad app?",
-      a: "Yes. The native iPhone and iPad app is available now and free on every plan. See [Download](/download#ios).",
+      a: IOS_LIVE
+        ? "Yes. The native iPhone and iPad app is available now and free on every plan. See [Download](/download#ios)."
+        : "Yes. The native iPhone and iPad app is coming to the App Store soon, free on every plan. The Mac app is [available now](/download#mac).",
     },
     {
       q: "Is there a Mac app?",

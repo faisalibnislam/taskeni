@@ -185,11 +185,11 @@ function PhoneHome() {
   );
 }
 
-function Hero({ release }) {
+function Hero({ release, appStoreUrl }) {
   return (
     <section className="hm-hero" aria-labelledby="hm-h1">
       <div className="hm-wrap hm-hero-copy">
-        <a className="hm-pill" href="/download"><span className="hm-live" />Now on iPhone, iPad and Mac<Icon name="arrow-right" size={13} /></a>
+        <a className="hm-pill" href="/download"><span className="hm-live" />{appStoreUrl ? 'Now on iPhone, iPad and Mac' : 'Now on Mac · iPhone and iPad coming soon'}<Icon name="arrow-right" size={13} /></a>
         <h1 id="hm-h1" className="hm-h1">All the work. Every view. <span className="hm-hi">Every screen.</span></h1>
         <p className="hm-lead">Boards, lists, tables, calendars and timelines for teams of 3 to 50, with Keni AI to clear the busywork. Free for up to 10 people, on the web and on your iPhone, iPad and Mac.</p>
         <div className="hm-ctas">
@@ -553,7 +553,7 @@ function Apps({ appStoreUrl }) {
   return (
     <section className="hm-sec hm-apps" aria-labelledby="hm-apps-h" id="apps">
       <div className="hm-wrap">
-        <Head id="hm-apps-h" label="iPhone · iPad · Mac" title="Native apps. Live now.">
+        <Head id="hm-apps-h" label="iPhone · iPad · Mac" title={appStoreUrl ? 'Native apps. Live now.' : 'Native apps. Mac now, iPhone and iPad soon.'}>
           The same boards on every screen, in sync with the web. On iPhone, Home shows what’s overdue, due today and coming up. On iPad, Keni opens beside your work. On the Mac, Taskeni lives in your menu bar.
         </Head>
         <div className="hm-apps-stage">
@@ -567,7 +567,7 @@ function Apps({ appStoreUrl }) {
           <li><b>Swipe, search, share</b><span>On iPhone and iPad: swipe to complete, search everything, share pages into a board.</span></li>
         </ul>
         <div className="hm-ctas">
-          {appStoreUrl ? <a className="hm-btn hm-btn-ink" href={appStoreUrl}><Icon name="smartphone" size={16} />Download on the App Store</a> : <a className="hm-btn hm-btn-ink" href="/download#ios"><Icon name="smartphone" size={16} />Get it for iPhone and iPad</a>}
+          {appStoreUrl ? <a className="hm-btn hm-btn-ink" href={appStoreUrl}><Icon name="smartphone" size={16} />Download on the App Store</a> : <a className="hm-btn hm-btn-ink" href="/download#ios"><Icon name="smartphone" size={16} />iPhone and iPad: coming soon</a>}
           <a className="hm-btn hm-btn-line" href="/download#mac"><Icon name="download" size={16} />Download for Mac</a>
         </div>
       </div>
@@ -741,7 +741,7 @@ export function AppsShowcase() {
 export default function Home({ prices, faq, releases, appStoreUrl }) {
   return (
     <div className="hm">
-      <Hero release={releases?.[0]} />
+      <Hero release={releases?.[0]} appStoreUrl={appStoreUrl} />
       <AppsStrip appStoreUrl={appStoreUrl} />
       <Views />
       <BuiltIn />

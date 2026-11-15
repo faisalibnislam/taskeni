@@ -29,7 +29,7 @@ On iPhone, iPad, and Mac, use the native apps (see below). On other devices, ins
 
 ## iPhone, iPad, and Mac apps
 
-Native apps for iPhone, iPad, and Mac are available now: see [Download](/download). They include a native Home with what's overdue, due today, and due in the next 7 days, task details, your Inbox, search, quick add that works offline, widgets, Siri and Shortcuts, the Share sheet, push notifications, and a Live Activity for a running timer on iPhone. The Mac app adds quick add in the menu bar with a global shortcut.
+The Mac app is available now, and the iPhone and iPad app is coming to the App Store soon: see [Download](/download). They include a native Home with what's overdue, due today, and due in the next 7 days, task details, your Inbox, search, quick add that works offline, widgets, Siri and Shortcuts, the Share sheet, push notifications, and a Live Activity for a running timer on iPhone. The Mac app adds quick add in the menu bar with a global shortcut.
 
 ## Good to know
 
