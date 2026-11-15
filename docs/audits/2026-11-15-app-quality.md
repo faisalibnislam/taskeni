@@ -200,3 +200,7 @@ Follow-up to the limitations above, released the same day as 1.2.04.
 - The Mac menu bar redesign (`3fb3e77`) reaches Mac users for the first time in this release. It was built and signed here but not driven by hand in this review.
 - The iOS app isn't submitted to the App Store. When it's live, set `APP_STORE_URL` in `src/site/ui.tsx` and update `src/site/content/help/getting-started/install-taskeni-as-an-app.md`.
 - Other limitations from the 1.2.03 list still apply, except the duplicate-create one, which this release fixes. Physical device, iOS 26.1, VoiceOver, Quick Add at accessibility text sizes and the intermittent Close tap are unchanged.
+
+## 1.2.05
+
+The reliability review and the 1.2.05 release (build 304, web, Mac, TestFlight) are recorded in `2026-11-15-cross-platform-reliability.md` → "Review and 1.2.05 release".
