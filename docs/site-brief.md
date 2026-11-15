@@ -28,6 +28,7 @@ status, dates, assignee, labels, priority, description). Workspace export is JSO
   /help/…, /blog/…, /changelog, /apps, /security, /legal/…, /contact)
 - The app: https://app.taskeni.app — sign up at https://app.taskeni.app/signup, sign in at
   https://app.taskeni.app/signin
+- Apps: /download (iPhone, iPad, Mac; /apps redirects there)
 - Support: support@taskeni.app (or the form at /contact)
 
 ## Plans (from src/shared/plans.ts — keep in sync)
@@ -90,12 +91,20 @@ export) is on every plan, Free included.
   complete, create tasks, add a comment. Nothing changes until you review the list and click
   Apply; one Undo reverts the whole batch. It never deletes anything, never changes permissions or
   settings, and only sees what you can see.
-- **Apps**: iPhone, iPad, and Mac apps are built and **coming soon** (not in the App Store yet).
-  They include a native Home (overdue, today, next 7 days), task details, Inbox, search, quick add
-  (works offline), widgets, Siri and Shortcuts, the
-  Share sheet, push notifications, and a Live Activity for the running timer (iPhone); the Mac app
-  adds a menu bar quick add with a global shortcut. Today you can install Taskeni from the browser
-  as an app (PWA) on any device.
+- **Apps**: native iPhone, iPad, and Mac apps are **live** (say so plainly: "available now").
+  iPhone and iPad (iOS/iPadOS 26.1+): a native Home (overdue, today, next 7 days), task details,
+  Inbox, search, swipe to complete, quick add (works offline), widgets, Siri and Shortcuts, the
+  Share sheet, push notifications, a Live Activity for the running timer (iPhone), Keni AI beside
+  your work (iPad). Mac (macOS 26+, notarized DMG at /download/mac, Sparkle updates): windows and
+  tabs, and a menu bar with quick add (⌃⌥Space), Today, Upcoming and Inbox tabs, and the timer.
+  No native Android app: Android and other devices install Taskeni from the browser (PWA).
+  The App Store link lives in one constant, `APP_STORE_URL` in `src/site/ui.tsx`; until it is set,
+  pages tell people to search "Taskeni" in the App Store. Swimlanes, totals, formulas, the board
+  guide and placements are web-only for now.
+- **Built in (the Power-Up set)**: stale-work signals (idle chips, time in each column), snooze,
+  number totals, subtask roll-ups, board guide, votes, swimlanes — every plan. Formula fields, one
+  task on several boards ("Also show on…"), timesheets, public voting on request forms — Pro and
+  Business. Nightly backups (30 days, restore) — Business. Page: /features/built-in.
 
 ## Voice
 

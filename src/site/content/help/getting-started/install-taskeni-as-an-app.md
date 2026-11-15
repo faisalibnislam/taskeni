@@ -1,10 +1,10 @@
 ---
 title: Install Taskeni as an app
-description: Install Taskeni from your browser on any device today. Native iPhone, iPad, and Mac apps are coming soon.
+description: Get the native iPhone, iPad, and Mac apps, or install Taskeni from your browser on any other device.
 order: 7
 ---
 
-Installing Taskeni from your browser gives it its own window, a dock or home-screen icon, and an unread badge.
+On iPhone, iPad, and Mac, use the native apps (see below). On other devices, installing Taskeni from your browser gives it its own window, a dock or home-screen icon, and an unread badge.
 
 ## On a computer (Chrome or Edge)
 
@@ -27,9 +27,9 @@ Installing Taskeni from your browser gives it its own window, a dock or home-scr
 1. Open app.taskeni.app in Chrome and sign in.
 2. Open the browser menu and choose the option to install the app or add it to the home screen.
 
-## iPhone, iPad, and Mac apps (coming soon)
+## iPhone, iPad, and Mac apps
 
-Native apps for iPhone, iPad, and Mac are built and coming soon. They aren't in the App Store yet. They include a native Home with what's overdue, due today, and due in the next 7 days, task details, your Inbox, search, quick add that works offline, widgets, Siri and Shortcuts, the Share sheet, push notifications, and a Live Activity for a running timer on iPhone. The Mac app adds quick add in the menu bar with a global shortcut.
+Native apps for iPhone, iPad, and Mac are available now: see [Download](/download). They include a native Home with what's overdue, due today, and due in the next 7 days, task details, your Inbox, search, quick add that works offline, widgets, Siri and Shortcuts, the Share sheet, push notifications, and a Live Activity for a running timer on iPhone. The Mac app adds quick add in the menu bar with a global shortcut.
 
 ## Good to know
 

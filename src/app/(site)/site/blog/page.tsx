@@ -4,7 +4,7 @@ import { CtaBand, FILLS, PageHeader, Section, T } from "@/site/ui";
 
 export const metadata: Metadata = {
   title: "Blog",
-  description: "Guides and notes from the Taskeni team on running work across development, design, and marketing.",
+  description: "Notes from the Taskeni team: how we build and price Taskeni, moving off Trello, connecting AI assistants with MCP, and running a launch on one board.",
   alternates: { canonical: "/blog", types: { "application/rss+xml": "/blog/rss.xml" } },
 };
 

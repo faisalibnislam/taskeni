@@ -20,7 +20,7 @@ const page: Compare = {
     "You want unlimited free read-only viewers on every paid plan",
     "You need high automation volume: 25,000 actions a month on Pro",
     "You want a CRM, service desk, or custom apps on the same platform",
-    "You need native iOS and Android apps today",
+    "You need a native Android app",
   ],
   same:
     "Boards your team shapes to its process, with status, owners, dates, and labels; a table of work and a Kanban view; comments and @mentions; files; guests for clients; and an MCP server for AI assistants.",
@@ -60,7 +60,7 @@ const page: Compare = {
     { feature: "Two-step verification", taskeni: "Yes, with ten backup codes", them: "Every plan (app or SMS)" },
     {
       feature: "Mobile apps",
-      taskeni: "Install from the browser today; iPhone, iPad, and Mac apps coming soon",
+      taskeni: "Native iPhone, iPad, and Mac apps; any browser elsewhere (no Android app)",
       them: "iOS and Android apps on every plan",
     },
   ],

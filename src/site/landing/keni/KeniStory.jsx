@@ -11,7 +11,7 @@
  */
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { Icon } from '@/site/ui';
-import { AV, TINT, useReducedMotion } from '../bits';
+import { AV, PHOTO, TINT, useReducedMotion } from '../bits';
 import { CAPS, CREDITS, PEOPLE, TASKS } from './data';
 import './keni.css';
 
@@ -110,7 +110,8 @@ const Mark = ({ size = 22, className }) => (
   // eslint-disable-next-line @next/next/no-img-element
   <img src="/brand/keni-ai-mark.svg" alt="" width={size} height={size} className={className || 'kn-mark'} />
 );
-const Av = ({ who }) => <span className="kn-av" style={{ background: AV[who] }} title={PEOPLE[who]}>{who}</span>;
+// eslint-disable-next-line @next/next/no-img-element
+const Av = ({ who }) => <span className="kn-av" style={{ background: AV[who] }} title={PEOPLE[who]}>{PHOTO[who] ? <img src={PHOTO[who]} alt="" width={24} height={24} className="kn-av-img" /> : who}</span>;
 const Chip = ({ tint = 'sage', children }) => <span className="kn-chip" style={{ background: TINT[tint][0], color: TINT[tint][1] }}>{children}</span>;
 const UndoIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>

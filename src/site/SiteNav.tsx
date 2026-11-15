@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * The site-wide top bar: wordmark, four links, sign in, one action. A plain bar, no blur or
+ * The site-wide top bar: wordmark, five links, sign in, one action. A plain bar, no blur or
  * border. On pages built from flat fields (the landing), each section says which field it is
  * (data-field="page|sage|blush|ink"); the bar takes that field's colours as the section passes
  * under it, with a short colour transition. Elsewhere it sits on the page colour.
@@ -14,16 +14,17 @@ export const NAV = [
   { href: "/features", label: "Features" },
   { href: "/pricing", label: "Pricing" },
   { href: "/compare", label: "Compare" },
-  { href: "/help", label: "Help" },
+  { href: "/download", label: "Apps" },
+  { href: "/changelog", label: "Changelog" },
 ];
 
 /** Field → bar colours. Ink fields flip the bar to light text and a light button. */
 const FIELDS: Record<string, { bg: string; ink: string; soft: string; btnBg: string; btnInk: string; logo?: string }> = {
-  page: { bg: "#EEF0EE", ink: "#1E2120", soft: "#4F5652", btnBg: "#1E2120", btnInk: "#FFFFFF" },
+  page: { bg: "var(--s-page)", ink: "var(--s-ink)", soft: "var(--s-ink-2)", btnBg: "var(--s-ink)", btnInk: "var(--s-on-ink)" },
   sage: { bg: "#C3CBC5", ink: "#1E2120", soft: "#2E3330", btnBg: "#1E2120", btnInk: "#FFFFFF" },
   mist: { bg: "#D5DBD8", ink: "#1E2120", soft: "#3E4541", btnBg: "#1E2120", btnInk: "#FFFFFF" },
   blush: { bg: "#F7E6DE", ink: "#1E2120", soft: "#4F5652", btnBg: "#1E2120", btnInk: "#FFFFFF" },
-  ink: { bg: "#1E2120", ink: "#EEF2EF", soft: "#BFC6C1", btnBg: "#EEF2EF", btnInk: "#1E2120" },
+  ink: { bg: "var(--s-band)", ink: "#EEF2EF", soft: "#BFC6C1", btnBg: "#EEF2EF", btnInk: "#1E2120" },
 };
 const BAR_H = 64;
 
@@ -81,7 +82,7 @@ export function SiteNav() {
           ))}
           <a href={SIGNIN} className="site-nav-signin" style={{ color: c.soft, transition: colours }}>Sign in</a>
         </div>
-        <a href={SIGNUP} className="site-nav-cta" style={{ marginLeft: 4, background: c.btnBg, color: c.btnInk, transition: colours }}>Get started</a>
+        <a href={SIGNUP} className="site-nav-cta" style={{ marginLeft: 4, background: c.btnBg, color: c.btnInk, transition: colours }}>Start free</a>
         <button type="button" className="site-nav-menu" aria-expanded={open} aria-controls="site-menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}
           style={{ alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: 999, border: 0, background: "transparent", color: c.ink, cursor: "pointer", padding: 0 }}>
           <Icon name={open ? "x" : "menu"} size={20} color="currentColor" />

@@ -21,7 +21,7 @@ const page: Compare = {
     "Your IT team needs SAML, audit logs, data residency, or a vendor with SOC 2 Type II",
     "You connect project data to Salesforce, Tableau, or Power BI",
     "You want ready-made AI agents (AI Teammates) working inside your projects",
-    "You need native iOS and Android apps today",
+    "You need a native Android app",
   ],
   same:
     "Projects (boards in Taskeni) with list, board, and calendar views, sections or lists, assignees, due dates, subtasks, comments with @mentions, attachments, and a personal My tasks page.",
@@ -57,7 +57,7 @@ const page: Compare = {
     { feature: "Two-step verification", taskeni: "Yes, with ten backup codes", them: "Multi-factor authentication on every plan" },
     {
       feature: "Mobile apps",
-      taskeni: "Install from the browser today; iPhone, iPad, and Mac apps coming soon",
+      taskeni: "Native iPhone, iPad, and Mac apps; any browser elsewhere (no Android app)",
       them: "iOS and Android apps",
     },
   ],

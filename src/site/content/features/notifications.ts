@@ -60,7 +60,7 @@ const page: FeaturePage = {
     },
     {
       q: "Do push notifications work on iPhone?",
-      a: "Yes, when Taskeni is installed to the Home Screen from Safari and notifications are allowed. Native iPhone, iPad, and Mac apps with push notifications are [coming soon](/features/apps).",
+      a: "Yes. The [iPhone and iPad app](/download) sends push notifications for mentions, assignments, and deadlines. In Safari, Taskeni can also send them once it's added to the Home Screen and notifications are allowed.",
     },
     {
       q: "Can I get notifications in Slack instead?",

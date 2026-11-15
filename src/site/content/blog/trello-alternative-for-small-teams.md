@@ -78,7 +78,7 @@ Taskeni is task management for teams of 3 to 50, built around the same boards, l
 
 **Keni AI is optional and metered openly.** It's off until a workspace owner or admin turns it on, and it's measured in credits that follow what each request costs. We wrote about [how we price Keni AI](/blog/how-we-price-ai).
 
-**Where Taskeni is behind.** Taskeni is newer. There's no Power-Up directory; integrations are the ones listed above, plus webhooks and the API for anything else. Native iPhone, iPad, and Mac apps are built but not in the App Store yet, so today you install Taskeni from the browser as an app.
+**Where Taskeni is behind.** Taskeni is newer. There's no Power-Up directory; integrations are the ones listed above, plus webhooks and the API for anything else. There's no native Android app yet; on Android you install Taskeni from the browser. (Update, November 2026: the native iPhone, iPad, and Mac apps are now available.)
 
 ## Moving over without losing a week
 

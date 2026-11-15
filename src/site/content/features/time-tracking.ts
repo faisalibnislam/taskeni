@@ -68,7 +68,7 @@ const page: FeaturePage = {
     },
     {
       q: "Is there a timer on iPhone?",
-      a: "The iPhone app, coming soon, shows the running timer as a Live Activity on the Lock Screen. Today you can [install Taskeni from the browser](/features/apps) and use the same timer.",
+      a: "Yes. The [iPhone app](/download) shows the running timer as a Live Activity on the Lock Screen, and the Mac app shows it in the menu bar.",
     },
   ],
 };

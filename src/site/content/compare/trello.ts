@@ -20,7 +20,7 @@ const page: Compare = {
     "You rely on a specific Power-Up",
     "Your company already runs on Atlassian products like Jira and Confluence",
     "You want automation on the free plan: Trello's Butler includes 250 command runs a month, while Taskeni's automations are on Pro",
-    "You need native iOS and Android apps today",
+    "You need a native Android app",
   ],
   same:
     "Boards, lists, cards, labels, checklists, due dates, comments, and dragging work from one column to the next. If your team knows Trello, it already knows most of Taskeni.",
@@ -60,7 +60,7 @@ const page: Compare = {
     { feature: "Two-step verification", taskeni: "Yes, with ten backup codes", them: "Yes, every plan" },
     {
       feature: "Mobile apps",
-      taskeni: "Install from the browser today; iPhone, iPad, and Mac apps coming soon",
+      taskeni: "Native iPhone, iPad, and Mac apps; any browser elsewhere (no Android app)",
       them: "iOS and Android apps",
     },
   ],

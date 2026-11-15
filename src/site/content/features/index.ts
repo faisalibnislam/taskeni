@@ -1,6 +1,7 @@
 import type { FeaturePage } from "../types";
 import views from "./views";
 import tasks from "./tasks";
+import builtIn from "./built-in";
 import timeTracking from "./time-tracking";
 import planning from "./planning";
 import automations from "./automations";
@@ -16,6 +17,7 @@ import apps from "./apps";
 export const FEATURES: FeaturePage[] = [
   views,
   tasks,
+  builtIn,
   timeTracking,
   planning,
   automations,

@@ -11,7 +11,7 @@ export function Article({ crumbs, eyebrow, title, meta, body, aside, footer }: {
         <aside className="site-docs-nav" aria-label="On this page">
           {aside ?? (toc.length > 1 ? (
             <>
-              <div style={{ ...T.eyebrow, color: "#636B66" }}>On this page</div>
+              <div style={{ ...T.eyebrow, color: "var(--s-ink-3)" }}>On this page</div>
               <ul style={{ listStyle: "none", margin: "12px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
                 {toc.map((h) => <li key={h.id}><a className="site-muted-link" href={`#${h.id}`} style={{ font: "var(--type-body-sm)" }}>{h.text}</a></li>)}
               </ul>

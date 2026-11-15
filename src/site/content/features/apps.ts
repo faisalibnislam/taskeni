@@ -5,78 +5,68 @@ const page: FeaturePage = {
   kind: "feature",
   nav: "Apps",
   icon: "smartphone",
-  title: "Taskeni on Mac, iPhone, and iPad, and as an installable web app",
+  title: "Taskeni for iPhone, iPad, and Mac: native apps, live now",
   metaDescription:
-    "Download the Taskeni Mac app, with menu bar quick add and notifications. The iPhone and iPad app is coming soon; meanwhile install Taskeni from your browser on any device.",
+    "Native Taskeni apps for iPhone, iPad, and Mac, in sync with the web. A Home for today, widgets, a Live Activity timer, and a Mac menu bar with quick add.",
   eyebrow: "Apps",
-  h1: "Taskeni on every screen you work from",
+  h1: "Native on iPhone, iPad, and Mac. Live now.",
   intro:
-    "The Mac app is ready to download. The iPhone and iPad app is built and coming to the App Store; until then you can install Taskeni from your browser as an app on any computer or phone.",
+    "The same boards on every screen, in sync with the web. On iPhone, Home shows what's overdue, due today, and coming up. On iPad, Keni AI opens beside your work. On the Mac, Taskeni lives in your menu bar.",
   mock: "mytasks",
   highlights: [
-    { title: "Mac app", body: "Download it from taskeni.app/download. It keeps itself up to date." },
-    { title: "Install from the browser", body: "Add Taskeni to your dock, Start menu, or Home Screen from any browser." },
-    { title: "iPhone and iPad coming soon", body: "A native Home, widgets, Siri, and a Live Activity for the timer." },
+    { title: "iPhone and iPad", body: "A native Home, swipe to complete, widgets, Siri, and a Live Activity for the timer." },
+    { title: "Mac", body: "Windows and tabs, and a menu bar with quick add, Today, Upcoming, and your Inbox." },
+    { title: "Any browser", body: "Windows, Linux, Chromebooks, and Android: install Taskeni from the browser." },
     { title: "Same account, same data", body: "Everything stays in sync with the web app as you work." },
   ],
   sections: [
     {
-      title: "Install Taskeni from your browser (available now)",
+      title: "iPhone and iPad",
+      body: "Built for the moments you don't want to open a full board, with the web's typeface, boards, cards, and task page.",
+      bullets: [
+        "A native **Home** with what's overdue, due today, and due in the next 7 days, plus task details, your **Inbox**, and **search**.",
+        "**Swipe** to complete, and **quick add** that works offline and syncs when you're back.",
+        "Home Screen **widgets**, **Siri and Shortcuts**, and the **Share sheet** to send a link or text into a board.",
+        "**Push notifications**, and a **Live Activity** for the running timer on iPhone.",
+        "On iPad: the sidebar with your starred boards, and **Keni AI** beside your work.",
+      ],
+    },
+    {
+      title: "The Mac app and its menu bar",
       body:
-        "Taskeni is an installable web app. Open [app.taskeni.app](https://app.taskeni.app) and install it, and it opens in its own window with its own icon, like any other app.",
+        "[Download Taskeni for Mac](/download#mac). Boards open in windows or tabs and reopen where you left them. The **menu bar** holds a quick add bar (⌃⌥Space from any app) that reads dates, times, people, and labels as you type, plus **Today**, **Upcoming**, and your **Inbox**, so you can tick work off without opening a window. The running timer sits there too. Mentions and reminders arrive as Mac notifications with a badge on the Dock icon. It's signed and notarized by Apple and updates itself.",
+    },
+    {
+      title: "Install from the browser on everything else",
+      body:
+        "On Windows, Linux, Chromebooks, and Android, open [app.taskeni.app](https://app.taskeni.app) and install it, and it opens in its own window with its own icon.",
       bullets: [
         "**Chrome or Edge on a computer:** use the install button in the address bar.",
-        "**Safari on a Mac:** File → Add to Dock.",
-        "**Safari on iPhone or iPad:** Share → Add to Home Screen.",
         "**Chrome on Android:** the menu → Install app.",
       ],
     },
-    {
-      title: "What the installed app gives you",
-      body:
-        "Once installed, Taskeni can send push notifications for mentions, assignments, and deadlines, and shows your unread count on its icon. If your connection drops, the app keeps working with what's loaded: edits you make are queued and sent when you're back online, and a banner tells you while it's reconnecting.",
-    },
-    {
-      title: "iPhone and iPad app (coming soon)",
-      body: "The iPhone and iPad app is built and on its way to the App Store. It's designed for the moments you don't want to open a full board.",
-      bullets: [
-        "A native **Home** with what's overdue, due today, and due in the next 7 days, plus task details, your **Inbox**, and **search**.",
-        "**Quick add** that works offline and syncs when you're back online.",
-        "Home Screen **widgets**, **Siri and Shortcuts**, and the **Share sheet** to send a link or text into Taskeni.",
-        "**Push notifications**, and a **Live Activity** for the running timer on iPhone.",
-      ],
-    },
-    {
-      title: "The Mac app (available now)",
-      body:
-        "[Download Taskeni for Mac](/download). Every board opens in its own window or tab, a **menu bar quick add** with a global keyboard shortcut captures a task from any app, and mentions and reminders arrive as Mac notifications with a badge on the Dock icon. It's signed and notarized by Apple and updates itself.",
-    },
   ],
-  related: ["notifications", "time-tracking", "planning", "views"],
+  related: ["notifications", "time-tracking", "ai", "views"],
   faq: [
     {
+      q: "Is there an iPhone and iPad app?",
+      a: "Yes. The native iPhone and iPad app is available now and free on every plan. See [Download](/download#ios).",
+    },
+    {
       q: "Is there a Mac app?",
-      a: "Yes. [Download it here](/download). It runs on Macs with Apple silicon or Intel, on macOS 26 Tahoe or later, and is free on every plan.",
-    },
-    {
-      q: "Is there an iPhone app?",
-      a: "It's built and coming soon, but it isn't in the App Store yet. Until it is, install Taskeni from Safari: Share → Add to Home Screen.",
-    },
-    {
-      q: "When will the iPhone and iPad app be released?",
-      a: "We don't have a date to share yet. We'll post it on the [changelog](/changelog) when it's available.",
+      a: "Yes. [Download it here](/download#mac). It runs on Macs with Apple silicon or Intel, on macOS 26 Tahoe or later, and is free on every plan.",
     },
     {
       q: "Is there an Android app?",
       a: "Not a native one. On Android, install Taskeni from Chrome (menu → Install app) to get its own icon and push notifications.",
     },
     {
-      q: "Which plans can install the web app?",
-      a: "All of them. Installing Taskeni from the browser works on every plan, Free included, and uses your existing account and workspaces.",
+      q: "Do the apps cost extra?",
+      a: "No. The apps are free on every plan, Free included, and use your existing account and workspaces.",
     },
     {
       q: "Does Taskeni work offline?",
-      a: "Partly. The installed web app keeps showing what's loaded and queues your edits until the connection returns. The native apps add quick add that works fully offline.",
+      a: "Partly. The apps keep showing what's loaded, and quick add works fully offline and syncs when you're back. The web app queues your edits until the connection returns.",
     },
   ],
 };

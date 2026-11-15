@@ -11,12 +11,20 @@ export const SITE_URL = "https://taskeni.app";
 export const SIGNUP = `${APP_URL}/signup`;
 export const SIGNIN = `${APP_URL}/signin`;
 export const SUPPORT_EMAIL = "support@taskeni.app";
+/**
+ * The iPhone and iPad app's App Store page. Empty until the link is filled in: App Store buttons
+ * then point at /download#ios instead, so nothing links to a wrong or missing listing.
+ */
+export const APP_STORE_URL = "";
+/** Where the iPhone and iPad buttons go: the App Store page when it's known, otherwise the download page. */
+export const IOS_HREF = APP_STORE_URL || "/download#ios";
 
 /* Lucide (ISC) icons the app's set doesn't carry. */
 const EXTRA: Record<string, string> = {
   "chart-column": '<path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path>',
   "share-2": '<circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line>',
   smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path>',
+  tablet: '<rect width="16" height="20" x="4" y="2" rx="2" ry="2"></rect><line x1="12" x2="12.01" y1="18" y2="18"></line>',
   monitor: '<rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line>',
   plug: '<path d="M12 22v-5"></path><path d="M9 8V2"></path><path d="M15 8V2"></path><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"></path>',
   "book-open": '<path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path>',
@@ -46,10 +54,10 @@ export const T = {
   h1: { margin: 0, font: "300 clamp(40px, 5.6vw, 72px)/1.03 var(--font-display)", letterSpacing: "-0.035em", textWrap: "balance" } as CSSProperties,
   h2: { margin: 0, font: "300 clamp(32px, 4.4vw, 52px)/1.06 var(--font-display)", letterSpacing: "-0.03em", textWrap: "balance" } as CSSProperties,
   h3: { margin: 0, font: "400 22px/1.2 var(--font-display)", letterSpacing: "-0.02em" } as CSSProperties,
-  lead: { margin: 0, font: "400 18px/1.55 var(--font-core)", color: "#4F5652", textWrap: "pretty" } as CSSProperties,
-  body: { margin: 0, font: "var(--type-body-sm)", color: "#4F5652", textWrap: "pretty" } as CSSProperties,
-  eyebrow: { font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "#4F5652" } as CSSProperties,
-  meta: { font: "var(--type-meta)", color: "#636B66" } as CSSProperties,
+  lead: { margin: 0, font: "400 18px/1.55 var(--font-core)", color: "var(--s-ink-2)", textWrap: "pretty" } as CSSProperties,
+  body: { margin: 0, font: "var(--type-body-sm)", color: "var(--s-ink-2)", textWrap: "pretty" } as CSSProperties,
+  eyebrow: { font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--s-ink-2)" } as CSSProperties,
+  meta: { font: "var(--type-meta)", color: "var(--s-ink-3)" } as CSSProperties,
 };
 
 export const FILLS = ["#F7E6DE", "#A9D0D4", "#B4D18E", "#F0CDBF"];
@@ -62,10 +70,10 @@ export function Eyebrow({ children, color }: { children: ReactNode; color?: stri
 export function Divider({ top = 96 }: { top?: number }) {
   return (
     <div aria-hidden="true" style={{ maxWidth: 1180, margin: `${top}px auto 0`, padding: "0 24px", display: "flex", alignItems: "center", gap: 18 }}>
-      <span style={{ flex: 1, height: 1, background: "rgba(27,26,20,.12)" }} />
+      <span style={{ flex: 1, height: 1, background: "var(--s-line-2)" }} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/taskeni-mark.svg" alt="" width={22} height={22} style={{ display: "block", opacity: 0.9 }} />
-      <span style={{ flex: 1, height: 1, background: "rgba(27,26,20,.12)" }} />
+      <span style={{ flex: 1, height: 1, background: "var(--s-line-2)" }} />
     </div>
   );
 }
@@ -74,7 +82,7 @@ export function ButtonLink({ href, children, tone = "dark", size, icon }: { href
   return (
     <a href={href} className={`site-btn site-btn-${tone}${size ? " site-btn-sm" : ""}`}>
       {children}
-      {icon ? <Icon name={icon} size={size ? 14 : 16} color={tone === "dark" ? "#EEF0EE" : "#1E2120"} /> : null}
+      {icon ? <Icon name={icon} size={size ? 14 : 16} color={tone === "dark" ? "var(--s-on-ink)" : "var(--s-ink)"} /> : null}
     </a>
   );
 }
@@ -104,7 +112,7 @@ export function PageHeader({ crumbs, eyebrow, title, intro, actions, children }:
 
 export function Breadcrumbs({ items }: { items: { href: string; label: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" style={{ font: "var(--type-meta)", color: "#636B66" }}>
+    <nav aria-label="Breadcrumb" style={{ font: "var(--type-meta)", color: "var(--s-ink-3)" }}>
       <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: 6 }}>
         {items.map((c, i) => (
           <li key={c.href} style={{ display: "flex", gap: 6 }}>
@@ -138,8 +146,8 @@ export function Faq({ items, title = "Common questions" }: { items: { q: string;
       <h2 id="faq-h" style={{ ...T.h2, textAlign: "center", marginBottom: 28 }}>{title}</h2>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {items.map((f) => (
-          <details key={f.q} style={{ padding: "18px 22px", borderRadius: 16, background: "#FFFFFF", border: "1px solid rgba(27,26,20,.08)" }}>
-            <summary style={{ cursor: "pointer", font: "var(--weight-medium) 17px/1.4 var(--font-core)", color: "#1E2120" }}>{f.q}</summary>
+          <details key={f.q} style={{ padding: "18px 22px", borderRadius: 16, background: "var(--s-panel)", border: "1px solid var(--s-line)" }}>
+            <summary style={{ cursor: "pointer", font: "var(--weight-medium) 17px/1.4 var(--font-core)", color: "var(--s-ink)" }}>{f.q}</summary>
             <div className="prose" style={{ marginTop: 12, fontSize: 16 }}><Markdown text={f.a} /></div>
           </details>
         ))}
@@ -152,7 +160,7 @@ export function Faq({ items, title = "Common questions" }: { items: { q: string;
 export function CtaBand({ title = "Set up your first board in about a minute.", body = "Free for small teams. Invite people when you're ready, and export your data whenever you like." }: { title?: string; body?: string }) {
   return (
     <section style={{ maxWidth: 1180, margin: "0 auto", padding: "110px 24px 0", textAlign: "center" }}>
-      <div style={{ position: "relative", padding: "64px 24px", borderRadius: 28, background: "#1E2120", color: "#FFFFFF", overflow: "hidden" }}>
+      <div style={{ position: "relative", padding: "64px 24px", borderRadius: 28, background: "var(--s-band)", color: "#FFFFFF", overflow: "hidden" }}>
         <h2 style={{ ...T.h2, margin: "0 auto", maxWidth: "18ch", color: "#FFFFFF" }}>{title}</h2>
         <p style={{ margin: "16px auto 0", maxWidth: "46ch", font: "var(--type-body)", color: "#BFC6C1" }}>{body}</p>
         <div style={{ marginTop: 28, display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>

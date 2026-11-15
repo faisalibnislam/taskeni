@@ -15,14 +15,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
 const fmt = (n: number) => n.toLocaleString("en-US");
-const FILL: Record<string, string> = { free: "#FFFFFF", pro: "#FFFFFF", business: "#1E2120" };
+const FILL: Record<string, string> = { free: "var(--s-panel)", pro: "var(--s-panel)", business: "var(--s-band)" };
 
 function PlanCard({ plan, trialDays }: { plan: Plan; trialDays: number }) {
   const dark = plan.id === "business";
-  const ink = dark ? "#EEF0EE" : "#1E2120";
-  const soft = dark ? "#BFC6C1" : "#4F5652";
+  const ink = dark ? "#EEF0EE" : "var(--s-ink)";
+  const soft = dark ? "#BFC6C1" : "var(--s-ink-2)";
   return (
-    <article style={{ display: "flex", flexDirection: "column", gap: 18, padding: 28, borderRadius: 24, background: FILL[plan.id], color: ink, border: plan.id === "free" ? "1px solid rgba(27,26,20,.1)" : plan.id === "pro" ? "2px solid #1E2120" : "none", boxShadow: plan.id === "pro" ? "0 24px 48px -28px rgba(20,20,18,.35)" : "none" }}>
+    <article style={{ display: "flex", flexDirection: "column", gap: 18, padding: 28, borderRadius: 24, background: FILL[plan.id], color: ink, border: plan.id === "free" ? "1px solid var(--s-line-2)" : plan.id === "pro" ? "2px solid var(--s-ink)" : "none", boxShadow: plan.id === "pro" ? "0 24px 48px -28px rgba(20,20,18,.35)" : "none" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
         <h2 style={{ margin: 0, font: "400 26px/1.1 var(--font-display)", letterSpacing: "-0.02em" }}>{plan.name}</h2>
         {!plan.available ? <span style={{ padding: "4px 10px", borderRadius: 999, background: dark ? "#2E3330" : "rgba(255,255,255,.6)", font: "var(--weight-medium) 12px/1.3 var(--font-core)", color: ink }}>Coming soon</span> : null}
@@ -57,6 +57,15 @@ function PlanCard({ plan, trialDays }: { plan: Plan; trialDays: number }) {
   );
 }
 
+/** Free plans compared. Competitor facts come from src/site/content/compare/{trello,asana}.ts (dated, with sources). */
+const FREE_VS: [string, string, string, string][] = [
+  ["People", "Up to 10 members; guests don't count", "Up to 10 collaborators per Workspace", "Up to 2 users"],
+  ["Boards or projects", "Unlimited", "10 per Workspace", "Unlimited"],
+  ["Table, Calendar and Timeline views", "All included", "Premium plan", "Timeline on Starter"],
+  ["Custom fields", "Included", "Standard plan", "Starter plan"],
+  ["Dependencies and time tracking", "Included", "Through Power-Ups", "Starter (dependencies), Advanced (time tracking)"],
+];
+
 type Row = { label: string; values: (p: Plan) => string | boolean };
 const ROWS: { group: string; rows: Row[] }[] = [
   { group: "People", rows: [
@@ -74,6 +83,17 @@ const ROWS: { group: string; rows: Row[] }[] = [
     { label: "Board automations", values: (p) => p.features.automations },
     { label: "Reports: cycle time, throughput, overdue trend", values: (p) => p.features.reports },
     { label: "Read-only share links for clients", values: (p) => p.features.shareLinks },
+  ] },
+  { group: "Built in", rows: [
+    { label: "Stale-work signals, snooze, number totals, roll-ups", values: () => true },
+    { label: "Votes, swimlanes, board guide", values: () => true },
+    { label: "Formula fields, one task on several boards", values: (p) => p.features.reports },
+    { label: "Timesheets", values: (p) => p.features.reports },
+    { label: "Votes on public request forms", values: (p) => p.features.shareLinks },
+    { label: "Nightly backups, kept 30 days", values: (p) => p.features.auditLog },
+  ] },
+  { group: "Apps", rows: [
+    { label: "iPhone, iPad and Mac apps", values: () => true },
   ] },
   { group: "Keni AI", rows: [
     { label: "Keni AI credits each month", values: (p) => (p.aiCreditsPerMember ? `${fmt(p.aiCreditsPerMember)} per member, pooled` : `${fmt(p.aiCreditsPerWorkspace)} per workspace`) },
@@ -125,13 +145,27 @@ export default async function PricingPage() {
         "@context": "https://schema.org", "@type": "Product", name: "Taskeni", description: "Task management for teams.", brand: { "@type": "Brand", name: "Taskeni" },
         offers: plans.map((p) => ({ "@type": "Offer", name: p.name, price: String(p.priceYearly ?? 0), priceCurrency: "USD", url: "https://taskeni.app/pricing", availability: p.available ? "https://schema.org/InStock" : "https://schema.org/PreOrder" })),
       }} />
-      <PageHeader eyebrow="Pricing" title="Free for small teams. Simple when you grow." intro="Every view, unlimited boards, and the integrations are on every plan. Paid plans add room for more people, automations, reports, client links, and more Keni AI credits." />
+      <PageHeader eyebrow="Pricing" title="Free for 10. Fair after that." intro="Every view, unlimited boards, the integrations and the iPhone, iPad and Mac apps are on every plan. Paid plans add room for more people, automations, reports, client links, and more Keni AI credits." />
 
       <Section style={{ paddingTop: 48 }}>
         <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", alignItems: "start" }}>
           {plans.map((p) => <PlanCard key={p.id} plan={p} trialDays={p.id === "pro" ? live.plans.pro.trialDays : 0} />)}
         </div>
         <p style={{ ...T.meta, marginTop: 16 }}>Prices in US dollars, per member per month. Guests are free. Taxes may apply where you are.</p>
+      </Section>
+
+      <Divider />
+      <Section labelledBy="free-h">
+        <SectionHead id="free-h" eyebrow="Free plans side by side" title="What you get before you pay." intro="Taskeni Free next to Trello Free and Asana Personal, as published on their pricing pages in November 2026." />
+        <div className="site-table-wrap" style={{ marginTop: 32 }}>
+          <table className="site-table">
+            <thead><tr><th scope="col" style={{ width: "34%" }}>On the free plan</th><th scope="col">Taskeni Free</th><th scope="col">Trello Free</th><th scope="col">Asana Personal</th></tr></thead>
+            <tbody>
+              {FREE_VS.map(([label, a, b, c]) => <tr key={label}><th scope="row">{label}</th><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+        <p style={{ ...T.meta, marginTop: 14 }}>Checked November 2026. Sources and the full comparisons: <a href="/compare/trello">Taskeni vs Trello</a> and <a href="/compare/asana">Taskeni vs Asana</a>. Their plans may have changed since.</p>
       </Section>
 
       <Divider />
@@ -144,7 +178,7 @@ export default async function PricingPage() {
             </thead>
             {ROWS.map((g) => (
               <tbody key={g.group}>
-                <tr><th scope="rowgroup" colSpan={4} style={{ background: "#EEF0EE", font: "var(--weight-medium) 13px/1 var(--font-core)", letterSpacing: ".04em", textTransform: "uppercase", color: "#4F5652" }}>{g.group}</th></tr>
+                <tr><th scope="rowgroup" colSpan={4} style={{ background: "var(--s-page)", font: "var(--weight-medium) 13px/1 var(--font-core)", letterSpacing: ".04em", textTransform: "uppercase", color: "var(--s-ink-2)" }}>{g.group}</th></tr>
                 {g.rows.map((r) => (
                   <tr key={r.label}><th scope="row">{r.label}</th>{plans.map((p) => <td key={p.id}><Cell v={r.values(p)} /></td>)}</tr>
                 ))}
