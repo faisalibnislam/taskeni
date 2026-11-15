@@ -162,3 +162,41 @@ These were run in the iPhone 17 simulator against the local Convex backend (Debu
 - Tasks queued offline stay on the device across sign-out (as the sign-out dialog says). They are sent with whichever account is signed in next; a board in another workspace is refused and stays listed as failed.
 - The earlier limitations above (20-second board polling, partial offline support, shared iPad multiwindow state) still apply.
 - Local test data: the local backend now has a "Release smoke" workspace (Priya), TSK-17/TSK-18 in "Rui's team" and the UI tests' tasks. None of this is in production.
+
+## 1.2.04: retry-safe creates and the all-platform release
+
+Follow-up to the limitations above, released the same day as 1.2.04.
+
+### Changes
+
+- **Retry-safe task creates** (`571ddaa`). `POST /api/v1/tasks` accepts `client_key` (or an `Idempotency-Key` header). `agent.createTask` records each key in a new `createKeys` table (per user, kept 7 days, pruned nightly by the `prune task create keys` cron). A repeat returns the task it already made; a repeat after that task was deleted is refused instead of recreating it.
+  - The apps pick one key per task and resend it on every retry: Quick Add's strict retry, a Quick Add that timed out and was queued (the queue item's id is the key), the offline queue flush, Retry on a board's failed add, and pressing Return again on the same text in the Mac menu bar.
+  - Share extensions and Siri make a single attempt; each gets its own key.
+- **Marketing site revamp** (`17bfdc6`), from the earlier site session, committed after the build and tests passed. Plus `.gitignore` and the Next.js block in `AGENTS.md`.
+- **Truthful app availability** (`6915804`). The iPhone/iPad app isn't on the App Store yet (App Store Connect: version 1.0 "Prepare for Submission"). The new site said "Live now" and "search Taskeni in the App Store". Those claims now follow `APP_STORE_URL` in `src/site/ui.tsx`: until it's set, the site says Mac is available and iPhone/iPad are coming soon. The install help article is plain text and needs a manual edit when the app goes live.
+
+### Verification
+
+- **Backend:** new convex-test case (same key → same task; another person's key → new task; deleted → refused; bad key → refused; pruning). Fails on the old code.
+- **Local end to end:** two `POST /tasks` with one `client_key` returned the same TSK-2339; the header form returned it too; a create without a key made TSK-2340.
+- **Swift package:** 79 passed. New: one key for both Quick Add attempts, a queued item keeps the timed-out create's key, and the same create can't be queued twice.
+- **Web:** 878 passed, 1 skipped; typecheck and `next build` pass with the site revamp; ESLint 0 errors; `git diff --check` clean.
+- **iPhone 17 / iPad Pro 11" (iOS 27.2 simulators):** Taskeni-iOSTests 7/7 and LocalInteractionUITests 3/3 on each. The 6 signed-in TaskeniUITests passed on iPhone against the local backend.
+- **Mac:** Debug build compiles.
+- Local backend note: in this app's sessions the default temp folder is too long for the Convex local backend's Node socket ("listen EINVAL … .executor.sock"). Start it with a short `TMPDIR` (the `convex` entry in `.claude/launch.json` already sets `/tmp`).
+
+### Release
+
+- `node scripts/release.mjs patch`: **1.2.04**, release commit `0a02c9a`, build number 301. Tag `v1.2.04` is local only.
+- Pushed `9e8da57..0a02c9a` to `origin/main`; the local `main` branch now matches.
+- **Web and backend:** Vercel production deployment `dpl_2o1biCNsf8J4B8R1AX7BxSJw1PYY` is READY and aliased to taskeni.app and app.taskeni.app. Its build deployed Convex production (`intent-heron-742`) and added the two `createKeys` indexes. The site serves 1.2.04 with the "coming soon" copy.
+- The earlier 1.2.03 deploys (`300d10f`, `9e8da57`) were checked as READY too.
+- **iOS:** `bash apple/scripts/testflight-ios.sh --upload` from `0a02c9a` validated ("VERIFY SUCCEEDED") and uploaded 1.2.04 (301), delivery `f8b66ddd-ea4a-4d2f-9661-29077bd3ac6c`. App Store Connect reports it **VALID**, encryption exempt, minimum iOS 26.1, internal **IN_BETA_TESTING**; "Internal TestFlight" has access to all builds. No external testing or App Store submission.
+- **Mac (direct download):** `bash apple/scripts/release-mac.sh --publish` built 1.2.04 (301) with Developer ID (team 7K32QQ2FX8) and hardened runtime. Notarization accepted the app and then the DMG; both are stapled and `spctl` reports "Notarized Developer ID". The DMG is EdDSA-signed for Sparkle and published to Vercel Blob (`mac/b301/Taskeni-1.2.04.dmg`, `mac/appcast.xml`, `mac/latest.json`). After the site's one-minute cache, taskeni.app/mac/appcast.xml offers build 301, taskeni.app/download/mac redirects to the 1.2.04 DMG, and /download shows "Version 1.2.04". Installed copies update on their next daily check.
+- **Mac App Store:** none. The project has no App Store (sandboxed) Mac configuration or app record; the Mac app ships only as the direct download.
+
+### Remaining limitations and follow-ups
+
+- The Mac menu bar redesign (`3fb3e77`) reaches Mac users for the first time in this release. It was built and signed here but not driven by hand in this review.
+- The iOS app isn't submitted to the App Store. When it's live, set `APP_STORE_URL` in `src/site/ui.tsx` and update `src/site/content/help/getting-started/install-taskeni-as-an-app.md`.
+- Other limitations from the 1.2.03 list still apply, except the duplicate-create one, which this release fixes. Physical device, iOS 26.1, VoiceOver, Quick Add at accessibility text sizes and the intermittent Close tap are unchanged.
