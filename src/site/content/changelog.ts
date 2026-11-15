@@ -4,6 +4,21 @@ import type { ChangelogEntry } from "./types";
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-15",
+    version: "1.2.05",
+    release: "patch",
+    releasedAt: "2026-11-15T21:51:22+06:00",
+    gitTag: "v1.2.05",
+    title: "Offline tasks that stay with their account, and steadier saving",
+    tags: ["Improved", "Fixed"],
+    body: `- **iPhone and iPad:** Tasks you add offline stay with the account and workspace that made them and are only sent with that account. Tasks saved offline by an older version wait until you confirm which account should send them.
+- **iPhone and iPad:** If a task can't be saved on the device, Quick Add keeps your text and says so instead of reporting it saved. Trying a failed task again never creates it twice.
+- **iPhone and iPad:** Quick Add keeps Close, Cancel and Create within reach at the largest text sizes and with the keyboard open.
+- **Accounts:** Signing in as someone else never shows the previous person's saved tasks, and signing out while another account signs in no longer signs the new account out.
+- **Mac:** Switching account or server clears the previous account's lists, and a late reply can't bring them back. A refresh no longer undoes a task you just completed, and a double click completes it once.
+- **Web and Mac:** Changes made while a large import is still saving are saved after it, in order.`,
+  },
+  {
+    date: "2026-11-15",
     version: "1.2.04",
     release: "patch",
     releasedAt: "2026-11-15T15:23:00+06:00",
