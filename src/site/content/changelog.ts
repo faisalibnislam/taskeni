@@ -4,6 +4,19 @@ import type { ChangelogEntry } from "./types";
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-15",
+    version: "1.2.04",
+    release: "patch",
+    releasedAt: "2026-11-15T15:23:00+06:00",
+    gitTag: "v1.2.04",
+    title: "A new Mac menu bar, and no duplicate tasks after a dropped connection",
+    tags: ["New", "Improved", "Fixed"],
+    body: `- **Mac:** A new menu bar window: one quick-add field that shows what it understood (dates, priority, labels, people) with a board picker, Today, Upcoming and Inbox tabs (⌘1–3), and actions on each task: complete, open, reschedule, copy its key or link.
+- **iPhone, iPad and Mac:** A task you add while the connection drops is never created twice. If the app retries after a timeout and the first try had in fact gone through, you get that task back instead of a copy.
+- **API:** \`POST /tasks\` takes a \`client_key\` (or an \`Idempotency-Key\` header) so scripts can retry a create safely.
+- **Website:** A new home page, dark mode that follows your system, and one download page for iPhone, iPad and Mac.`,
+  },
+  {
+    date: "2026-11-15",
     version: "1.2.03",
     release: "patch",
     releasedAt: "2026-11-15T13:35:38+06:00",
