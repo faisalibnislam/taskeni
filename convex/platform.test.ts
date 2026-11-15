@@ -339,6 +339,34 @@ describe("agent tools (MCP and REST share these)", () => {
     expect(done).toMatchObject({ done: true, list: "Done" });
   });
 
+  test("a create retried with the same client key returns the first task instead of a second one", async () => {
+    const { t, owner, member } = await setup();
+    const args = { userId: member.userId, source: "api", board: "Sprint", title: "Call vendor", clientKey: "9F1C-key" };
+    const first = await t.mutation(internal.agent.createTask, args);
+    const again = await t.mutation(internal.agent.createTask, { ...args, title: "Call vendor (strict retry)" });
+    expect(again.id).toBe(first.id);
+    const other = await t.mutation(internal.agent.createTask, { ...args, clientKey: "another-key" });
+    expect(other.id).not.toBe(first.id);
+    // Keys belong to one person: the same key from someone else is a new task.
+    const theirs = await t.mutation(internal.agent.createTask, { ...args, userId: owner.userId });
+    expect(theirs.id).not.toBe(first.id);
+    const all = await t.run((ctx) => ctx.db.query("tasks").collect());
+    expect(all.filter((x) => x.title.startsWith("Call vendor"))).toHaveLength(3);
+    // Once the task is deleted, a late retry is refused rather than recreating it.
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", first.id)).unique())!;
+      await ctx.db.patch(row._id, { deletedAt: Date.now() });
+    });
+    await expect(t.mutation(internal.agent.createTask, args)).rejects.toThrow(/already created/);
+    await expect(t.mutation(internal.agent.createTask, { ...args, clientKey: "bad key!" })).rejects.toThrow(/client_key/);
+    // Old keys are pruned after a week.
+    await t.run(async (ctx) => {
+      for (const k of await ctx.db.query("createKeys").collect()) await ctx.db.patch(k._id, { at: Date.now() - 8 * 86400e3 });
+    });
+    await t.mutation(internal.agent.pruneCreateKeys, {});
+    expect(await t.run((ctx) => ctx.db.query("createKeys").collect())).toHaveLength(0);
+  });
+
   test("the injected-instruction task can't delete anything (no destructive tools)", () => {
     const names = Object.keys((mcp as unknown as { options: { tools: Record<string, unknown> } }).options.tools);
     expect(names.sort()).toEqual(["add_comment", "complete_task", "create_task", "get_board_summary", "get_task", "list_boards", "list_my_tasks", "move_task", "search_tasks", "update_task"]);

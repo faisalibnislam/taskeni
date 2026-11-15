@@ -27,7 +27,7 @@ curl -H "Authorization: Bearer tk_…" "<base URL>/tasks?mine=1&due=today"
 - `GET /boards/:board/summary`: lists and task counts
 - `GET /tasks?mine=1&due=today|week|overdue&board=…&q=…`: find tasks
 - `GET /tasks/:task`: one task, by key (TSK-12) or id
-- `POST /tasks`: create a task with `board`, `title`, and optionally `list`, `description`, `assignees`, `due_date`, `due_time`, `priority`, `labels`
+- `POST /tasks`: create a task with `board`, `title`, and optionally `list`, `description`, `assignees`, `due_date`, `due_time`, `priority`, `labels`, `client_key`
 - `PATCH /tasks/:task`: change `title`, `description`, `assignees`, `due_date`, `due_time`, `priority`, `labels`, `done`, `list`, or `board`
 - `POST /tasks/:task/comments`: add a comment with `body`
 - `POST /token/revoke`: revoke the token making the request
@@ -37,6 +37,7 @@ curl -H "Authorization: Bearer tk_…" "<base URL>/tasks?mine=1&due=today"
 - Each token can make about 300 reads and 60 writes a minute. Over that, you get `429` with a `Retry-After` header.
 - Errors come back as JSON: `{"error": {"message": "…"}}`.
 - You can have up to 25 tokens.
+- To retry a create safely, send the same `client_key` (or an `Idempotency-Key` header) each time: up to 100 letters, digits, `-`, `_`, `.` or `:`. If the first request went through, you get that task back instead of a second one. Keys are kept for 7 days.
 
 ## Good to know
 

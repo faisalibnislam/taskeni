@@ -48,8 +48,11 @@ final class BoardStore {
         let title: String
         let listId: String
         let due: String?
-        init(title: String, listId: String, due: String?) {
-            id = UUID(); self.title = title; self.listId = listId; self.due = due
+        /// The failed create's client key, resent on retry so a create that reached the server
+        /// after all comes back as that task instead of a duplicate.
+        let clientKey: String?
+        init(title: String, listId: String, due: String?, clientKey: String?) {
+            id = UUID(); self.title = title; self.listId = listId; self.due = due; self.clientKey = clientKey
         }
     }
     private(set) var failedAdds: [FailedAdd] {
@@ -60,7 +63,7 @@ final class BoardStore {
     func retryAdd(_ item: FailedAdd) {
         guard failedAdds.contains(where: { $0.id == item.id }) else { return }
         failedAdds.removeAll { $0.id == item.id }
-        addTask(item.title, list: item.listId, due: item.due)
+        addTask(item.title, list: item.listId, due: item.due, clientKey: item.clientKey)
     }
 
     private var api: TaskeniAPI? { apiOverride }
@@ -255,7 +258,8 @@ final class BoardStore {
     }
 
     /// Adds a task at the end of a list. The title understands the quick-add syntax (dates, !priority).
-    func addTask(_ title: String, list listId: String, due: String? = nil) {
+    func addTask(_ title: String, list listId: String, due: String? = nil, clientKey: String? = nil) {
+        let clientKey = clientKey ?? UUID().uuidString
         let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         let boardLabels = detail?.labels ?? []
@@ -277,11 +281,11 @@ final class BoardStore {
                 guard let api else { throw APIError.missingToken }
                 _ = try await api.createTask(NewTask(board: boardId, list: listId, title: temp.title, assignees: draft.assigneeIds.isEmpty ? nil : draft.assigneeIds,
                                                      dueDate: temp.dueDate, dueTime: temp.dueTime, priority: priority == "none" ? nil : priority,
-                                                     labels: labelNames.isEmpty ? nil : labelNames))
+                                                     labels: labelNames.isEmpty ? nil : labelNames, clientKey: clientKey))
                 await state.refreshHome()
             } catch {
                 withAnimation(.snappy) { tasks.removeAll { $0.id == temp.id } }
-                failedAdds.append(FailedAdd(title: text, listId: listId, due: due))
+                failedAdds.append(FailedAdd(title: text, listId: listId, due: due, clientKey: clientKey))
                 fail("Couldn't add the task. Your draft is kept on this board", error)
             }
         }

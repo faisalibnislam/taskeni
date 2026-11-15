@@ -134,9 +134,14 @@ public struct NewTask: Codable, Sendable, Equatable {
     public var dueTime: String?
     public var priority: String?
     public var labels: [String]?
+    /// Picked once per task and resent on every retry of it: the server answers a repeat with the
+    /// task it already created (a create whose response was lost never makes a second task).
+    public var clientKey: String?
 
     public init(board: String, list: String? = nil, title: String, description: String? = nil, assignees: [String]? = nil,
-                dueDate: String? = nil, dueTime: String? = nil, priority: String? = nil, labels: [String]? = nil) {
+                dueDate: String? = nil, dueTime: String? = nil, priority: String? = nil, labels: [String]? = nil,
+                clientKey: String? = nil) {
+        self.clientKey = clientKey
         self.board = board
         self.list = list
         self.title = title
@@ -152,6 +157,7 @@ public struct NewTask: Codable, Sendable, Equatable {
         case board, list, title, description, assignees, priority, labels
         case dueDate = "due_date"
         case dueTime = "due_time"
+        case clientKey = "client_key"
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -165,6 +171,7 @@ public struct NewTask: Codable, Sendable, Equatable {
         try c.encodeIfPresent(dueTime, forKey: .dueTime)
         if let priority, priority != "none" { try c.encode(priority, forKey: .priority) }
         if let labels, !labels.isEmpty { try c.encode(labels, forKey: .labels) }
+        try c.encodeIfPresent(clientKey, forKey: .clientKey)
     }
 }
 

@@ -565,6 +565,17 @@ export default defineSchema({
     .index("by_hash", ["hash"])
     .index("by_user", ["userId"]),
 
+  /* Client keys of tasks created through the REST API (iOS/Mac apps, scripts), so a create retried
+     after a lost response returns the task it already made instead of a second one. Kept 7 days. */
+  createKeys: defineTable({
+    userId: v.id("users"),
+    key: v.string(),
+    taskId: v.string(), // the task's cid
+    at: v.number(),
+  })
+    .index("by_userId_and_key", ["userId", "key"])
+    .index("by_at", ["at"]),
+
   /* Outgoing webhooks per workspace, signed with HMAC-SHA256. */
   webhooks: defineTable({
     wsId: v.string(),

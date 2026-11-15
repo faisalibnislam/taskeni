@@ -14,6 +14,9 @@ struct QuickAddBar: View {
     @State private var created: QuickAddService.Outcome?
     @State private var errorText: String?
     @State private var dismissCreated: Task<Void, Never>?
+    /// The client key of a create that failed: pressing Return again on the same text and board
+    /// resends it, so a create that reached the server after all isn't made twice.
+    @State private var retryKey: (line: String, board: String, key: String)?
     @FocusState private var fieldFocused: Bool
 
     private var parsed: QuickAddResult {
@@ -179,10 +182,13 @@ struct QuickAddBar: View {
         guard !line.isEmpty, let board = boardID ?? model.defaultBoardID, !isCreating else { return }
         isCreating = true
         errorText = nil
+        let key = retryKey.flatMap { $0.line == line && $0.board == board ? $0.key : nil } ?? UUID().uuidString
+        retryKey = (line, board, key)
         Task {
             defer { isCreating = false }
             do {
-                let outcome = try await model.createQuickTask(line, boardID: board)
+                let outcome = try await model.createQuickTask(line, boardID: board, clientKey: key)
+                retryKey = nil
                 text = ""
                 fieldFocused = true
                 withAnimation { created = outcome }

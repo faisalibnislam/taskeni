@@ -568,12 +568,15 @@ final class AppState {
 
     func add(_ line: String, boardID: String) async throws -> AddResult {
         let api = try session.requireAPI()
+        // One key for this task: if the request timed out after the server made it, the queued
+        // retry sends the same key and gets that task back instead of creating a second one.
+        let key = UUID()
         do {
-            let outcome = try await QuickAddService.create(line, boardID: boardID, api: api)
+            let outcome = try await QuickAddService.create(line, boardID: boardID, api: api, clientKey: key.uuidString)
             Task { await refreshHome() }
             return .created(outcome)
         } catch let error as APIError where error.isConnectivity {
-            await queue.enqueue(line, boardID: boardID, boardName: boards.first { $0.id == boardID }?.name)
+            await queue.enqueue(line, boardID: boardID, boardName: boards.first { $0.id == boardID }?.name, id: key)
             pending = await queue.all()
             return .queued
         }

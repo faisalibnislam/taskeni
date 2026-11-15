@@ -195,6 +195,21 @@ struct OfflineQueueTests {
     {"id":"t_1","key":"TSK-7","title":"Ship","board":"B","board_id":"b_1","list":"","list_id":"l","assignees":[],"priority":"none","labels":[],"due_date":null,"due_time":null,"done":false}
     """
 
+    @Test func queuedTaskKeepsTheKeyOfTheCreateThatTimedOut() async throws {
+        let q = OfflineQueue(fileURL: tempURL())
+        let key = UUID()
+        await q.enqueue("Ship", boardID: "b_1", boardName: nil, id: key)
+        // Queuing the same create twice keeps one item.
+        await q.enqueue("Ship", boardID: "b_1", boardName: nil, id: key)
+        #expect(await q.all().count == 1)
+        let mock = MockTransport()
+        mock.responses = [(201, task, [:])]
+        let api = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { try await mock($0) }
+        _ = await q.flush(using: api)
+        let body = try JSONSerialization.jsonObject(with: mock.requests[0].httpBody!) as? [String: Any]
+        #expect(body?["client_key"] as? String == key.uuidString)
+    }
+
     @Test func persistsAndFlushes() async throws {
         let url = tempURL()
         let q = OfflineQueue(fileURL: url)

@@ -258,9 +258,9 @@ final class AppModel {
 
     // MARK: creating
 
-    func createQuickTask(_ text: String, boardID: String) async throws -> QuickAddService.Outcome {
+    func createQuickTask(_ text: String, boardID: String, clientKey: String = UUID().uuidString) async throws -> QuickAddService.Outcome {
         let api = try requireAPI()
-        return try await QuickAddService.create(text, boardID: boardID, api: api)
+        return try await QuickAddService.create(text, boardID: boardID, api: api, clientKey: clientKey)
     }
 
     /// Creates a task on the default board (share extension hand-off).

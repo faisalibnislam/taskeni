@@ -56,8 +56,11 @@ public actor OfflineQueue {
     public func all() -> [PendingTask] { items }
 
     @discardableResult
-    public func enqueue(_ line: String, boardID: String, boardName: String?, today: String = QuickAdd.today()) -> PendingTask {
-        let item = PendingTask(line: line, boardID: boardID, boardName: boardName, parsedOn: today)
+    /// `id` is also the task's client key: pass the key of a create that failed to reach the server,
+    /// so if it did arrive after all, sending it again returns that task instead of making a second.
+    public func enqueue(_ line: String, boardID: String, boardName: String?, today: String = QuickAdd.today(), id: UUID = UUID()) -> PendingTask {
+        if let existing = items.first(where: { $0.id == id }) { return existing }
+        let item = PendingTask(id: id, line: line, boardID: boardID, boardName: boardName, parsedOn: today)
         items.append(item)
         save()
         return item
@@ -93,7 +96,8 @@ public actor OfflineQueue {
         while let item = items.first(where: { $0.failure == nil && !tried.contains($0.id) }) {
             tried.insert(item.id)
             do {
-                let outcome = try await QuickAddService.create(item.line, boardID: item.boardID, api: api, today: item.parsedOn)
+                let outcome = try await QuickAddService.create(item.line, boardID: item.boardID, api: api, today: item.parsedOn,
+                                                             clientKey: item.id.uuidString)
                 result.created.append(outcome.task)
                 items.removeAll { $0.id == item.id }
                 // Written now, so a relaunch after a crash mid-flush never sends it again.

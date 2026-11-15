@@ -275,6 +275,8 @@ export const handle = httpAction(async (ctx, req) => {
           ...base, source: "api", board: str(p.board) ?? "", list: str(p.list), title: str(p.title) ?? "",
           description: str(p.description), assignees: strs(p.assignees), due_date: nstr(p.due_date), due_time: nstr(p.due_time),
           start_date: nstr(p.start_date), priority: str(p.priority), labels: strs(p.labels),
+          // Retry-safe creates: the same key (body client_key or an Idempotency-Key header) returns the same task.
+          clientKey: str(p.client_key) ?? req.headers.get("idempotency-key") ?? undefined,
         });
         return json(created, 201);
       }
