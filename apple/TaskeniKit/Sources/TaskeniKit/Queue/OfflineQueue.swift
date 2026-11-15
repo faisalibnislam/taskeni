@@ -42,6 +42,7 @@ public actor OfflineQueue {
 
     private let fileURL: URL
     private var items: [PendingTask]
+    private var isFlushing = false
 
     public init(fileURL: URL = SharedStore.directory.appendingPathComponent("pending-tasks.json")) {
         self.fileURL = fileURL
@@ -78,11 +79,25 @@ public actor OfflineQueue {
     /// the rest; a refusal (400/403/404) marks that item failed and moves on.
     public func flush(using api: TaskeniAPI) async -> FlushResult {
         var result = FlushResult()
-        for item in items where item.failure == nil {
+        // The actor is re-entered at every await: a second flush (coming online while the app
+        // becomes active) would send the same item again. Only one flush runs; the one running
+        // also picks up items added or retried meanwhile.
+        guard !isFlushing else {
+            result.remaining = items.count
+            result.failed = items.filter { $0.failure != nil }.count
+            return result
+        }
+        isFlushing = true
+        defer { isFlushing = false }
+        var tried: Set<UUID> = []
+        while let item = items.first(where: { $0.failure == nil && !tried.contains($0.id) }) {
+            tried.insert(item.id)
             do {
                 let outcome = try await QuickAddService.create(item.line, boardID: item.boardID, api: api, today: item.parsedOn)
                 result.created.append(outcome.task)
                 items.removeAll { $0.id == item.id }
+                // Written now, so a relaunch after a crash mid-flush never sends it again.
+                save()
             } catch let error as APIError {
                 if let i = items.firstIndex(where: { $0.id == item.id }) { items[i].attempts += 1 }
                 switch error {

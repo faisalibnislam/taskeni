@@ -194,6 +194,8 @@ export function GlobalLayer({ app }) {
       // Keys inside an open menu (right-click or …) belong to the menu.
       if (e.target && e.target.closest && e.target.closest('[role="menu"]')) return;
       if (e.key === 'Escape') {
+        // A portalled picker owns the first Escape, before its parent dialog.
+        if (document.querySelector('[data-tk-floating]')) return;
         // Escape inside the Keni AI panel closes the panel (it handles that itself).
         if (!overlay && e.target && e.target.closest && e.target.closest('[data-keni-panel]')) return;
         if (overlay) { e.preventDefault(); e.stopImmediatePropagation(); setOverlay(null); return; }

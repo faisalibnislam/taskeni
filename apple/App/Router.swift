@@ -127,6 +127,8 @@ final class Router {
     func openBoard(_ id: String) {
         showQuickAdd = false
         if usesSidebar {
+            // A different board must not inherit the previous board's task stack.
+            boardsPath = []
             section = .board(id)
         } else {
             section = .boards

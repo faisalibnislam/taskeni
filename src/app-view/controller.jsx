@@ -131,7 +131,7 @@ export default class TaskeniApp extends React.Component {
   /* Escape backs out one layer at a time: drag → search results → dialog → file preview → open task.
      Everything else (⌘K, J/K, X, …) lives in features/GlobalLayer. */
   hotkeys(e) {
-    if (e.key !== 'Escape') return;
+    if (e.defaultPrevented || e.key !== 'Escape') return;
     if (e.target && e.target.closest && e.target.closest('[role="menu"]')) return; // the open menu closes itself
     const ui = this.state.ui || {};
     const r = this.state.route || {};

@@ -8,22 +8,15 @@ import TaskeniKit
 private struct TKCoverHost<Panel: View>: ViewModifier {
     @Binding var isPresented: Bool
     let panel: (_ close: @escaping () -> Void) -> Panel
-    @State private var cover = false
-
     func body(content: Content) -> some View {
         content
-            .onAppear { if isPresented { show(true) } }
-            .onChange(of: isPresented) { _, on in show(on) }
-            .fullScreenCover(isPresented: $cover) {
+            .fullScreenCover(isPresented: $isPresented) {
                 panel { isPresented = false }
                     .presentationBackground(.clear)
             }
-    }
-
-    private func show(_ on: Bool) {
-        var t = Transaction()
-        t.disablesAnimations = true
-        withTransaction(t) { cover = on }
+            // Keep one source of truth for UIKit's presentation. The panel supplies
+            // its own animation, so suppress only the cover's presentation transition.
+            .transaction(value: isPresented) { $0.disablesAnimations = true }
     }
 }
 
@@ -41,8 +34,9 @@ private struct TKStage<Panel: View>: View {
             TK.scrim.opacity(shown ? 1 : 0)
                 .ignoresSafeArea()
                 .onTapGesture { if tapOutside { dismiss() } }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel("Close")
+                // The visible close button and accessibility escape dismiss the panel.
+                // A full-screen accessibility button would overlap the panel's controls.
+                .accessibilityHidden(true)
             if shown {
                 panel(dismiss, drag) { drag = $0 }
                     .transition(alignment == .bottom
@@ -54,6 +48,9 @@ private struct TKStage<Panel: View>: View {
     }
 
     private func dismiss() {
+        guard shown else { return }
+        // Hand focus back before removing the panel's editing controls.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         tkWithAnimation(TK.Motion.fadeOut) { shown = false }
         // The cover swallows taps until it's gone, so close as soon as the (ease-out) exit looks done.
         DispatchQueue.main.asyncAfter(deadline: .now() + (UIAccessibility.isReduceMotionEnabled ? 0 : 0.12)) { close() }
@@ -67,6 +64,7 @@ struct TKSheetPanel<Content: View>: View {
     let dismiss: () -> Void
     let drag: CGFloat
     let setDrag: (CGFloat) -> Void
+    var fitsScrollContent = true
     @ViewBuilder let content: () -> Content
     /// The content's height, and the most it may take: a scroll view inside offers to fill all the
     /// room it's given, which left blank space under short lists. The cap closes that gap.
@@ -75,7 +73,19 @@ struct TKSheetPanel<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Capsule().fill(TK.border).frame(width: 36, height: 4).padding(.top, 8).accessibilityHidden(true)
+            // Keep the dismiss gesture off scrolling content and text selection.
+            Capsule().fill(TK.border).frame(width: 36, height: 4)
+                .frame(maxWidth: .infinity).frame(height: 28)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 12)
+                    .onChanged { v in
+                        if v.translation.height > abs(v.translation.width) { setDrag(v.translation.height) }
+                    }
+                    .onEnded { v in
+                        if v.translation.height > 80 || (v.translation.height > 0 && v.predictedEndTranslation.height > 200) { dismiss() }
+                        tkWithAnimation(TK.Motion.spring) { setDrag(0) }
+                    })
+                .accessibilityHidden(true)
             if let title {
                 HStack(alignment: .center, spacing: 12) {
                     Text(title).font(TK.Font.h3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
@@ -86,17 +96,21 @@ struct TKSheetPanel<Content: View>: View {
                 .padding(.trailing, 8)
                 .padding(.top, 4)
             }
-            content()
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-                // How much taller the scrolling content is than its scroll view (negative: blank room).
-                // The cap settles where the two match; horizontal strips report 0 and are ignored.
-                .onScrollGeometryChange(for: CGFloat.self) { g in
-                    g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom - g.containerSize.height
-                } action: { _, extra in
-                    guard abs(extra) > 0.5, height > 0 else { return }
-                    cap = max(88, height + extra)
-                }
-                .frame(maxHeight: cap)
+            if fitsScrollContent {
+                content()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .onScrollGeometryChange(for: CGFloat.self) { g in
+                        g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom - g.containerSize.height
+                    } action: { _, extra in
+                        guard abs(extra) > 0.5, height > 0 else { return }
+                        cap = max(88, height + extra)
+                    }
+                    .frame(maxHeight: cap)
+            } else {
+                // Forms with their own bounded scroll area control their height. Resizing
+                // that area again here creates a feedback loop when inline pickers change.
+                content()
+            }
         }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
@@ -110,23 +124,16 @@ struct TKSheetPanel<Content: View>: View {
         }
         .tkShadow(.dialog)
         .offset(y: max(0, drag))
-        // Only a clear downward pull moves the sheet, so slightly sloppy taps on its rows still count.
-        .gesture(DragGesture(minimumDistance: 20)
-            .onChanged { v in if v.translation.height > abs(v.translation.width) { setDrag(v.translation.height) } }
-            .onEnded { v in
-                if v.translation.height > 120 || v.predictedEndTranslation.height > 260 { dismiss() }
-                tkWithAnimation(TK.Motion.spring) { setDrag(0) }
-            })
         .accessibilityAction(.escape, dismiss)
     }
 }
 
 extension View {
     /// A custom bottom sheet. Put scrolling content in a ScrollView yourself; the panel sizes to it.
-    func tkSheet<Content: View>(isPresented: Binding<Bool>, title: String? = nil, @ViewBuilder content: @escaping () -> Content) -> some View {
+    func tkSheet<Content: View>(isPresented: Binding<Bool>, title: String? = nil, fitsScrollContent: Bool = true, @ViewBuilder content: @escaping () -> Content) -> some View {
         modifier(TKCoverHost(isPresented: isPresented) { close in
             TKStage(alignment: .bottom, close: close) { dismiss, drag, setDrag in
-                TKSheetPanel(title: title, dismiss: dismiss, drag: drag, setDrag: setDrag) {
+                TKSheetPanel(title: title, dismiss: dismiss, drag: drag, setDrag: setDrag, fitsScrollContent: fitsScrollContent) {
                     content().environment(\.tkDismiss, TKDismissAction(dismiss))
                 }
             }
@@ -164,7 +171,7 @@ extension View {
                 }
             })
         } else {
-            tkSheet(isPresented: isPresented, content: content)
+            tkSheet(isPresented: isPresented, fitsScrollContent: false, content: content)
         }
     }
 

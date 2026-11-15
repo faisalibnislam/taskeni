@@ -198,7 +198,7 @@ struct TKMoreMenu: View {
 }
 
 /// The web's top bar on a phone: a floating white card with the workspace on the left, then
-/// Search and your account (the web's bell and Add a task live in the bottom nav here).
+/// quick capture, Search and your account.
 struct TKTopBar: View {
     @Environment(Router.self) private var router
     @State private var picking = false
@@ -215,9 +215,7 @@ struct TKTopBar: View {
                     WorkspaceTile(name: ws, avatar: state.home?.workspace.avatar ?? AccountStore.shared.workspacePicture, size: 36)
                     // The whole name; only a long one may shorten. (Inside this button SwiftUI offers the
                     // text less width than the bar has, so a one-line limit alone cut short names too.)
-                    Group {
-                        if ws.count <= 24 { Text(ws).fixedSize() } else { Text(ws).lineLimit(1) }
-                    }
+                    Text(ws).lineLimit(1)
                     .font(TK.Font.secondaryMedium).foregroundStyle(TK.ink)
                     TKIcon("chevron-down", size: 13).foregroundStyle(TK.ink3)
                 }
@@ -232,6 +230,16 @@ struct TKTopBar: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel("Workspace: \(ws)")
             .accessibilityHint("Switch workspace")
+            // Capture from Home, My tasks or Inbox without first finding a board.
+            Button { router.showQuickAdd = true } label: {
+                TKIcon("plus", size: 18).foregroundStyle(TK.ink)
+                    .frame(width: 36, height: 36)
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.border))
+                    .tkHitArea(4)
+            }
+            .buttonStyle(TKPressStyle())
+            .accessibilityLabel("Add a task")
+            .accessibilityIdentifier("topbar.addTask")
             // Search, from any page: opens the search sheet.
             Button { router.showSearch = true } label: {
                 TKIcon("search", size: 18).foregroundStyle(TK.ink)

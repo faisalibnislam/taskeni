@@ -41,6 +41,7 @@ struct QuickAddView: View {
                     Spacer()
                     TKIconButton(icon: "x", label: "Close", variant: .subtle, size: .sm) { dismiss() }
                         .frame(minWidth: 32, minHeight: 32)
+                        .accessibilityIdentifier("quickAdd.close")
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -110,6 +111,7 @@ struct QuickAddView: View {
                     .buttonStyle(.plain)
                     .disabled(state.boards.isEmpty)
                     .accessibilityLabel("Board: \(boardName)")
+                    .accessibilityIdentifier("quickAdd.board")
                     if pickingBoard {
                         ScrollView {
                             VStack(spacing: 0) {
@@ -158,6 +160,7 @@ struct QuickAddView: View {
 
                 HStack(spacing: 12) {
                     TKButton("Cancel", variant: .secondary, fullWidth: true) { dismiss() }
+                        .accessibilityIdentifier("quickAdd.cancel")
                     TKButton(isSending ? "Creating…" : "Create task", variant: .primary, loading: isSending, fullWidth: true, action: add)
                         .accessibilityIdentifier("quickAdd.create")
                         .disabled(!canAdd)
@@ -179,10 +182,12 @@ struct QuickAddView: View {
         .fixedSize(horizontal: false, vertical: true)
         .onAppear {
             boardID = router.quickAddBoardID ?? boardID ?? state.defaultBoardID
-            router.quickAddBoardID = nil
-            if let draft = router.quickAddDraft { text = draft; router.quickAddDraft = nil }
+            if let draft = router.quickAddDraft { text = draft }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { focused = true }
         }
+        // Retain the draft as it changes, without depending on dismissal callbacks.
+        .onChange(of: text) { _, value in router.quickAddDraft = value.isEmpty ? nil : value }
+        .onChange(of: boardID) { _, value in router.quickAddBoardID = value }
         .task { if state.boards.isEmpty { await state.refreshBoards(); if boardID == nil { boardID = state.defaultBoardID } } }
         .task { await state.loadPeople() }
         .task(id: boardID) {
@@ -263,6 +268,8 @@ struct QuickAddView: View {
                     state.toast = ToastMessage(text: "Saved offline. It'll be sent when you're back online.", icon: "tray.and.arrow.down.fill")
                 }
                 text = ""
+                // Sent: never offer this text again as a retained draft (that would add it twice).
+                router.quickAddDraft = nil
                 if keepOpen { focused = true } else { dismiss() }
             } catch {
                 Haptics.warning()

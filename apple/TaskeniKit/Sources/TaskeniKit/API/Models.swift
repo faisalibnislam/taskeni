@@ -14,12 +14,12 @@ public struct Me: Decodable, Sendable, Equatable {
     public var workspace: Workspace?
 }
 
-public struct BoardList: Decodable, Sendable, Equatable, Hashable {
+public struct BoardList: Codable, Sendable, Equatable, Hashable {
     public var id: String
     public var name: String
 }
 
-public struct Board: Decodable, Sendable, Equatable, Hashable, Identifiable {
+public struct Board: Codable, Sendable, Equatable, Hashable, Identifiable {
     public var id: String
     public var name: String
     public var `private`: Bool

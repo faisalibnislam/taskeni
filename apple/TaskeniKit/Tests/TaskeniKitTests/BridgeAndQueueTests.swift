@@ -239,6 +239,43 @@ struct OfflineQueueTests {
         #expect(left.count == 1)
         #expect(left.first?.failure == "No board gone.")
     }
+
+    @Test func overlappingFlushesSendEachTaskOnce() async throws {
+        // Coming back online and becoming active both flush; the second must not resend.
+        let q = OfflineQueue(fileURL: tempURL())
+        await q.enqueue("Ship", boardID: "b_1", boardName: nil)
+        let mock = MockTransport()
+        mock.responses = [(201, task, [:]), (201, task, [:])]
+        let api = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { r in
+            try await Task.sleep(for: .milliseconds(300))
+            return try await mock(r)
+        }
+        let first = Task { await q.flush(using: api) }
+        try await Task.sleep(for: .milliseconds(50))
+        let second = await q.flush(using: api)
+        let firstResult = await first.value
+        #expect(firstResult.created.count + second.created.count == 1)
+        #expect(mock.requests.count == 1)
+        #expect(await q.all().isEmpty)
+    }
+
+    @Test func flushPicksUpItemsAddedWhileSending() async throws {
+        let q = OfflineQueue(fileURL: tempURL())
+        await q.enqueue("Ship", boardID: "b_1", boardName: nil)
+        let mock = MockTransport()
+        mock.responses = [(201, task, [:]), (201, task, [:])]
+        let api = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { r in
+            try await Task.sleep(for: .milliseconds(200))
+            return try await mock(r)
+        }
+        let flushing = Task { await q.flush(using: api) }
+        try await Task.sleep(for: .milliseconds(50))
+        await q.enqueue("Call vendor", boardID: "b_1", boardName: nil)
+        let result = await flushing.value
+        #expect(result.created.count == 2)
+        #expect(mock.requests.count == 2)
+        #expect(await q.all().isEmpty)
+    }
 }
 
 extension JSONDecoder {

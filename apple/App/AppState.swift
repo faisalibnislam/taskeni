@@ -54,12 +54,19 @@ final class AppState {
     private(set) var linkInfo: LinkInfo?
     /// Bumped when the server or link changes so web views reload their user scripts.
     private(set) var webRevision = 0
+    @ObservationIgnored private var dataRevision = 0
 
     // MARK: data
     private(set) var home: HomeData?
     private(set) var homeError: String?
     private(set) var isLoadingHome = false
     private(set) var boards: [Board] = []
+    var failedBoardAdds: [String: [BoardStore.FailedAdd]] = [:]
+
+    func keepFailedAdds(_ drafts: [BoardStore.FailedAdd], board: String) {
+        failedBoardAdds[board] = drafts
+        saveCache()
+    }
     var inbox: NotificationsResponse?
     private(set) var inboxError: String?
     private(set) var boardDetails: [String: BoardDetail] = [:]
@@ -82,7 +89,10 @@ final class AppState {
     var defaultBoardID: String? {
         didSet {
             prefs.defaultBoardID = defaultBoardID
-            if let name = boards.first(where: { $0.id == defaultBoardID })?.name { prefs.defaultBoardName = name }
+            // Cleared on a workspace switch: the old board's name must not label the new workspace's
+            // quick add or share extension.
+            if defaultBoardID == nil { prefs.defaultBoardName = nil }
+            else if let name = boards.first(where: { $0.id == defaultBoardID })?.name { prefs.defaultBoardName = name }
         }
     }
 
@@ -155,6 +165,7 @@ final class AppState {
 
     /// The web app signed out: forget the token on this device.
     func webSignedOut() async {
+        removeCache()
         session.unlinkLocally()
         refreshLinkState()
         clearData()
@@ -193,16 +204,32 @@ final class AppState {
     func saveManualToken(_ raw: String) throws {
         try session.saveManualToken(raw)
         refreshLinkState()
+        // The token may belong to another account: drop everything read with the old one.
+        clearData()
+        removeCache()
+        webRevision += 1
         WidgetCenter.shared.reloadAllTimelines()
         Task { await refreshAll() }
     }
 
     private func clearData() {
+        dataRevision += 1
+        isLoadingHome = false
         home = nil
         homeError = nil
         boards = []
         inbox = nil
         boardDetails = [:]
+        taskDetailCache = [:]
+        failedBoardAdds = [:]
+        router.taskFocus = [:]
+        router.quickAddDraft = nil
+        router.quickAddBoardID = nil
+        router.showQuickAdd = false
+        router.showSearch = false
+        router.showAssistant = false
+        router.section = .home
+        teamPath = []
         people = []
         RecentTasks.clear()
         homePath = []
@@ -235,10 +262,12 @@ final class AppState {
         if isDemo { return }
         #endif
         guard let api = session.api() else { return }
+        let revision = dataRevision
         isLoadingHome = true
-        defer { isLoadingHome = false }
+        defer { if revision == dataRevision { isLoadingHome = false } }
         do {
             let h = try await api.home()
+            guard revision == dataRevision else { return }
             home = h
             homeError = nil
             // Pictures for assignees, who arrive as names only.
@@ -247,6 +276,7 @@ final class AppState {
             publishWidgets()
             await AppBadge.set(h.unread)
         } catch {
+            guard revision == dataRevision else { return }
             homeError = message(for: error)
             if case APIError.unauthorized = error { await webSignedOut() }
         }
@@ -257,7 +287,8 @@ final class AppState {
         if isDemo { return }
         #endif
         guard let api = session.api() else { return }
-        if let r = try? await api.boards() {
+        let revision = dataRevision
+        if let r = try? await api.boards(), revision == dataRevision {
             boards = r.boards
             if defaultBoardID == nil || !r.boards.contains(where: { $0.id == defaultBoardID }) {
                 defaultBoardID = r.boards.first?.id
@@ -270,11 +301,15 @@ final class AppState {
         if isDemo { return }
         #endif
         guard let api = session.api() else { return }
+        let revision = dataRevision
         do {
-            inbox = try await api.notifications(limit: 400)
+            let response = try await api.notifications(limit: 400)
+            guard revision == dataRevision else { return }
+            inbox = response
             inboxError = nil
             saveCache()
         } catch {
+            guard revision == dataRevision else { return }
             inboxError = message(for: error)
         }
     }
@@ -282,7 +317,8 @@ final class AppState {
     func boardDetail(_ id: String, refresh: Bool = false) async -> BoardDetail? {
         if !refresh || isDemoMode, let d = boardDetails[id] { return d }
         guard let api = session.api() else { return boardDetails[id] }
-        if var d = try? await api.boardDetail(id) {
+        let revision = dataRevision
+        if var d = try? await api.boardDetail(id), revision == dataRevision {
             // Subtasks live inside their parent (as in Asana), never as cards of their own.
             d.tasks = d.tasks?.filter { $0.parentId == nil }
             boardDetails[id] = d
@@ -304,14 +340,19 @@ final class AppState {
 
     func loadPeople() async {
         guard people.isEmpty, let api = session.api() else { return }
-        people = (try? await api.people()) ?? []
+        let revision = dataRevision
+        let response = (try? await api.people()) ?? []
+        if revision == dataRevision { people = response }
     }
 
     func taskDetail(_ key: String) async throws -> TaskDetail {
         #if DEBUG
         if isDemo, let d = demoDetail(key) { return d }
         #endif
-        return try await session.requireAPI().taskDetail(key)
+        let revision = dataRevision
+        let response = try await session.requireAPI().taskDetail(key)
+        guard revision == dataRevision else { throw CancellationError() }
+        return response
     }
 
     func search(_ text: String) async throws -> [TaskSummary] {
@@ -609,6 +650,8 @@ final class AppState {
     private struct Cache: Codable {
         var home: HomeData?
         var inbox: NotificationsResponse?
+        var boards: [Board]?
+        var failedBoardAdds: [String: [BoardStore.FailedAdd]]?
     }
 
     private var cacheURL: URL? {
@@ -624,10 +667,12 @@ final class AppState {
               let c = try? JSONDecoder().decode(Cache.self, from: data) else { return }
         home = c.home
         inbox = c.inbox
+        boards = c.boards ?? []
+        failedBoardAdds = c.failedBoardAdds ?? [:]
     }
 
     private func saveCache() {
-        guard let url = cacheURL, let data = try? JSONEncoder().encode(Cache(home: home, inbox: inbox)) else { return }
+        guard let url = cacheURL, let data = try? JSONEncoder().encode(Cache(home: home, inbox: inbox, boards: boards, failedBoardAdds: failedBoardAdds)) else { return }
         try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 

@@ -17,6 +17,10 @@ struct TaskDetailView: View {
     @State private var error: String?
     @State private var title = ""
     @State private var saving = false
+    @State private var savedTitle = ""
+    @State private var pendingTitle: String?
+    @State private var editTask: Task<Void, Never>?
+    @State private var editCount = 0
     @State private var comment = ""
     @State private var sendingComment = false
     @State private var sheet: Sheet?
@@ -85,6 +89,7 @@ struct TaskDetailView: View {
         .safeAreaInset(edge: .top, spacing: 0) { topBar }
         .hidesTabBar()
         .task { await load() }
+        .onDisappear { if let detail { saveTitle(detail) } }
         // Edits made here are what the task opens on next time.
         .onChange(of: detail) { _, d in if let d { state.taskDetailCache[key] = d } }
         .quickLookPreview($preview)
@@ -995,6 +1000,7 @@ struct TaskDetailView: View {
     private func load() async {
         if detail == nil, let c = state.taskDetailCache[key] {
             detail = c
+            savedTitle = c.title
             if !titleFocused { title = c.title }
             board = state.boardDetails[c.boardId]
         }
@@ -1003,7 +1009,8 @@ struct TaskDetailView: View {
             state.taskDetailCache[key] = d
             RecentTasks.add(key: d.key, title: d.title, detail: d.parent.map { "in \($0.title)" } ?? "\(d.key) · \(d.board)")
             detail = d
-            if !titleFocused { title = d.title }
+            if !titleFocused && (title.isEmpty || title == savedTitle) { title = d.title }
+            savedTitle = d.title
             error = nil
             board = await state.boardDetail(d.boardId)
             entries = (try? await timers.entries(d.key.isEmpty ? d.id : d.key)) ?? entries
@@ -1013,16 +1020,23 @@ struct TaskDetailView: View {
     }
 
     private func apply(_ edit: TaskEdit, success: String? = nil) {
-        guard !edit.isEmpty, let d = detail else { return }
+        guard !edit.isEmpty, let d = detail, let api = state.session.api() else { return }
+        let revision = state.webRevision
         saving = true
-        Task {
-            defer { saving = false }
+        editCount += 1
+        let previous = editTask
+        editTask = Task {
+            await previous?.value
+            defer { editCount -= 1; saving = editCount > 0 }
+            guard revision == state.webRevision else { return }
             do {
-                try await state.session.requireAPI().editTask(d.key, edit)
+                try await api.editTask(d.key, edit)
+                guard revision == state.webRevision else { return }
                 if let success { state.toast = ToastMessage(text: success) }
                 await load()
                 await state.refreshHome()
             } catch {
+                guard revision == state.webRevision else { return }
                 Haptics.warning()
                 state.toast = ToastMessage(text: state.message(for: error), isError: true)
                 await load()
@@ -1033,10 +1047,16 @@ struct TaskDetailView: View {
     private func saveTitle(_ d: TaskDetail) {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { title = d.title; return }
-        guard t != d.title else { return }
+        guard t != savedTitle, t != pendingTitle else { return }
+        pendingTitle = t
         var e = TaskEdit()
         e.title = .set(t)
         apply(e)
+        let submitted = editTask
+        Task {
+            await submitted?.value
+            if pendingTitle == t { pendingTitle = nil }
+        }
     }
 
     private func move(_ d: TaskDetail, to list: BoardDetail.List) {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { IconButton } from '../buttons/IconButton.jsx';
+import { activateModal } from '../overlays/modalFocus.js';
 
 /** Full-screen file preview. Dark scrim, floating title bar, centered stage.
     The scrim stays dark in both themes, so the text on it uses fixed light inks (scoped below)
@@ -7,9 +8,17 @@ import { IconButton } from '../buttons/IconButton.jsx';
 const ON_SCRIM = { '--preview-ink': '#FFFFFF', '--preview-ink-soft': 'rgba(255,255,255,.66)', '--preview-line': 'rgba(255,255,255,.14)' };
 
 export function FilePreviewOverlay({ open = false, name, meta, index, total, children, onClose, onPrev, onNext, inline = false, style = {} }) {
+  // Opened over a task, it is the top modal layer: Escape and Tab stay here, focus returns after.
+  const panelRef = React.useRef(null);
+  const closeRef = React.useRef(onClose);
+  React.useEffect(() => { closeRef.current = onClose; });
+  React.useEffect(() => {
+    if (!open || inline || !panelRef.current) return undefined;
+    return activateModal(panelRef.current, () => closeRef.current?.());
+  }, [open, inline]);
   if (!open) return null;
   return (
-    <div style={{
+    <div ref={panelRef} role={inline ? undefined : 'dialog'} aria-modal={inline ? undefined : 'true'} aria-label={name ? 'Preview: ' + name : 'File preview'} tabIndex={-1} data-tk-modal={inline ? undefined : true} style={{
       display: 'flex', flexDirection: 'column',
       ...(inline
         ? { position: 'relative', height: 320, borderRadius: 'var(--radius-2xl)', overflow: 'hidden' }

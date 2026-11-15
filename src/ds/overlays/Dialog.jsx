@@ -1,4 +1,5 @@
 import React from 'react';
+import { activateModal } from './modalFocus.js';
 import { IconButton } from '../buttons/IconButton.jsx';
 
 /** Centered modal. Scrim + soft-shadow sheet. `footer` holds the action row. */
@@ -6,32 +7,19 @@ export function Dialog({ open = false, onClose, title, description, children, fo
   const titleId = React.useId();
   const descId = React.useId();
   const sheetRef = React.useRef(null);
-  // Move focus into the dialog when it opens and give it back to whatever opened it.
+  const closeRef = React.useRef(onClose);
+  React.useEffect(() => { closeRef.current = onClose; });
   React.useEffect(() => {
-    if (!open || inline) return undefined;
-    const before = document.activeElement;
-    const t = setTimeout(() => {
-      const el = sheetRef.current;
-      if (!el || el.contains(document.activeElement)) return;
-      const first = el.querySelector('input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])')
-        || el.querySelector('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
-      (first || el).focus({ preventScroll: true });
-    }, 0);
-    return () => { clearTimeout(t); if (before && before.focus && document.contains(before)) before.focus({ preventScroll: true }); };
+    if (!open || inline || !sheetRef.current) return undefined;
+    return activateModal(sheetRef.current, () => closeRef.current?.());
   }, [open, inline]);
-  React.useEffect(() => {
-    if (!open || inline) return undefined;
-    const esc = (e) => { if (e.key === 'Escape' && onClose) onClose(); };
-    document.addEventListener('keydown', esc);
-    return () => document.removeEventListener('keydown', esc);
-  }, [open, inline, onClose]);
 
   if (!open) return null;
 
   const sheet = (
-    <div ref={sheetRef} role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby={titleId} aria-describedby={description ? descId : undefined} tabIndex={-1} className={inline ? undefined : 'tk-anim-sheet'} style={{
+    <div id={titleId + "-dialog"} data-tk-modal ref={sheetRef} role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby={titleId} aria-describedby={description ? descId : undefined} tabIndex={-1} className={inline ? undefined : 'tk-anim-sheet'} style={{
       width: '100%', maxWidth: width, background: 'var(--surface-default)',
-      borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-dialog)', overflow: 'hidden', ...style,
+      borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-dialog)', overflowY: 'auto', maxHeight: inline ? undefined : 'calc(100dvh - 48px)', overscrollBehavior: 'contain', ...style,
     }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '20px 20px 0 24px' }}>
         <div style={{ flex: 1, minWidth: 0 }}>

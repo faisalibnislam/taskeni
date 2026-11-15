@@ -35,6 +35,25 @@ struct BoardScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     if store.filtersActive { activeFilters }
+                    if !store.failedAdds.isEmpty {
+                        ScrollView {
+                            VStack(spacing: 8) {
+                                ForEach(store.failedAdds) { draft in
+                                    HStack(spacing: 12) {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text("Not saved · \(store.listName(draft.listId))").font(TK.Font.label).foregroundStyle(TK.danger)
+                                            Text(draft.title).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(2)
+                                        }
+                                        Spacer()
+                                        TKButton("Retry", variant: .secondary, size: .sm) { store.retryAdd(draft) }
+                                    }
+                                    .padding(12).tkCard()
+                                }
+                            }
+                        }
+                        .frame(maxHeight: 120)
+                        .padding(.horizontal, TK.pagePad)
+                    }
                 }
                 .background(TK.page)
             }

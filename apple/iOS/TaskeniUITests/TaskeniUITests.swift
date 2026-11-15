@@ -17,6 +17,8 @@ final class TaskeniUITests: XCTestCase {
         continueAfterFailure = false
         token = ProcessInfo.processInfo.environment["TASKENI_TOKEN"]
         try XCTSkipIf(token == nil || token.isEmpty, "Set TEST_RUNNER_TASKENI_TOKEN to run against the local backend.")
+        // These flows drive the phone's tab bar; iPad shows a sidebar instead.
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Phone navigation; run on an iPhone simulator.")
         app = XCUIApplication()
         app.launchArguments = ["--server", "local", "--token", token]
     }
@@ -91,8 +93,8 @@ final class TaskeniUITests: XCTestCase {
         let more = tab("settings")
         XCTAssertTrue(more.waitForExistence(timeout: 15))
         more.tap()
-        let search = app.buttons["Search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        // Every tab page stays alive with its own top bar: use the Search button on screen.
+        let search = try onScreen(app.buttons.matching(identifier: "topbar.search"))
         search.tap()
         let field = app.descendants(matching: .any)["search.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -217,4 +219,80 @@ final class TaskeniUITests: XCTestCase {
 
     private func get(_ path: String) throws -> [String: Any] { try request(path) }
     @discardableResult private func patch(_ path: String, _ body: [String: Any]) throws -> [String: Any] { try request(path, method: "PATCH", body: body) }
+}
+
+
+/// Sample-data smoke tests run on both iPhone and iPad without credentials or server writes.
+@MainActor
+final class LocalInteractionUITests: XCTestCase {
+    func testQuickAddOpensFromHome() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-data", "--section", "home"]
+        app.launch()
+        let button = app.buttons["Add a task"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Home before Quick Add"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertTrue(button.isHittable, "Capture must be tappable before opening a sheet")
+        button.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["quickAdd.field"].waitForExistence(timeout: 5))
+    }
+
+    func testQuickAddRetainsDismissedDraft() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-data", "--section", "quickadd"]
+        app.launch()
+        let field = app.descendants(matching: .any)["quickAdd.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(" audit draft")
+        let before = field.value as? String
+        let close = app.buttons["quickAdd.close"]
+        XCTAssertTrue(close.isHittable)
+        close.tap()
+        let addButton = app.buttons["Add a task"].firstMatch
+        XCTAssertTrue(addButton.waitForExistence(timeout: 5))
+        let closed = XCTAttachment(screenshot: app.screenshot())
+        closed.name = "After closing Quick Add"
+        closed.lifetime = .keepAlways
+        add(closed)
+        XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: addButton)], timeout: 5) == .completed)
+        addButton.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, before)
+        app.buttons["quickAdd.board"].tap()
+        app.buttons["Website"].tap()
+        XCTAssertEqual(app.buttons["quickAdd.board"].label, "Board: Website")
+        let cancel = app.buttons["quickAdd.cancel"]
+        if !cancel.isHittable { app.swipeUp() }
+        cancel.tap()
+        XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: addButton)], timeout: 5) == .completed)
+        addButton.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, before)
+        XCTAssertEqual(app.buttons["quickAdd.board"].label, "Board: Website")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Quick Add with retained draft"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testTaskDetailOpensWithReadableControls() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-data", "--section", "task"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["task.title"].waitForExistence(timeout: 10))
+        let due = app.descendants(matching: .any)["property.due date"]
+        XCTAssertTrue(due.waitForExistence(timeout: 5))
+        due.tap()
+        XCTAssertTrue(app.staticTexts["Due date"].waitForExistence(timeout: 5))
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Due date picker"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
 }
