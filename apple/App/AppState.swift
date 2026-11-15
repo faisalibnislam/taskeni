@@ -54,7 +54,7 @@ final class AppState {
     private(set) var linkInfo: LinkInfo?
     /// Bumped when the server or link changes so web views reload their user scripts.
     private(set) var webRevision = 0
-    @ObservationIgnored private var dataRevision = 0
+    @ObservationIgnored private(set) var dataRevision = 0
 
     // MARK: data
     private(set) var home: HomeData?
@@ -111,7 +111,7 @@ final class AppState {
         applyDebugLaunchOptions()
         #endif
         loadCache()
-        Task { pending = await queue.all() }
+        Task { await refreshPending() }
     }
 
     // MARK: - account
@@ -131,12 +131,16 @@ final class AppState {
     }
 
     func link(_ m: BridgeMessage.Link, from pageURL: URL?) {
-        let previous = linkInfo?.workspaceId
+        let previous = session.cacheKey
+        let previousWorkspace = linkInfo?.workspaceId
+        let keptBoard = defaultBoardID
         do { try session.link(m, from: pageURL) } catch { return }
         refreshLinkState()
-        if previous != m.workspaceId {
-            defaultBoardID = nil
+        if previous != session.cacheKey {
             clearData()
+            // "Link again" mints a new token for the same workspace: keep the chosen board
+            // (refreshBoards replaces it if this account can't see it).
+            defaultBoardID = previousWorkspace == m.workspaceId ? keptBoard : nil
         }
         webRevision += 1
         WidgetCenter.shared.reloadAllTimelines()
@@ -175,12 +179,14 @@ final class AppState {
 
     /// Sign out everywhere on this device: revoke the device token, clear the web session.
     func signOut() async {
+        let revision = dataRevision
         await PushRegistrar.shared.unregister()
-        await session.revokeAndUnlink()
+        guard revision == dataRevision, await session.revokeAndUnlink() else { return }
         let store = WKWebsiteDataStore.default()
         let types = WKWebsiteDataStore.allWebsiteDataTypes()
         let records = await store.dataRecords(ofTypes: types)
         await store.removeData(ofTypes: types, for: records)
+        guard revision == dataRevision else { return }
         refreshLinkState()
         clearData()
         removeCache()
@@ -216,6 +222,7 @@ final class AppState {
         dataRevision += 1
         isLoadingHome = false
         home = nil
+        pending = []
         homeError = nil
         boards = []
         inbox = nil
@@ -269,6 +276,8 @@ final class AppState {
             let h = try await api.home()
             guard revision == dataRevision else { return }
             home = h
+            recoverDrafts(for: h)
+            Task { await flushQueue() }
             homeError = nil
             // Pictures for assignees, who arrive as names only.
             if people.isEmpty { Task { await loadPeople() } }
@@ -566,18 +575,37 @@ final class AppState {
         case queued
     }
 
-    func add(_ line: String, boardID: String) async throws -> AddResult {
+    private var queueOwner: QueueOwner? {
+        guard isLinked, let home else { return nil }
+        return QueueOwner(apiBase: server.apiURL, userID: home.me.id, workspaceID: home.workspace.id)
+    }
+
+    private func refreshPending() async {
+        let revision = dataRevision
+        guard let owner = queueOwner else { pending = []; return }
+        let items = await queue.all(for: owner, includeLegacy: true)
+        guard revision == dataRevision else { return }
+        pending = items
+    }
+
+    func add(_ line: String, boardID: String, clientKey key: UUID = UUID()) async throws -> AddResult {
         let api = try session.requireAPI()
-        // One key for this task: if the request timed out after the server made it, the queued
-        // retry sends the same key and gets that task back instead of creating a second one.
-        let key = UUID()
+        let revision = dataRevision
+        let owner = queueOwner
+        let boardName = boards.first { $0.id == boardID }?.name
+        // One key per task: a timed-out request that reached the server before it was queued,
+        // or a retry from Quick Add, returns that task instead of creating a second one.
         do {
             let outcome = try await QuickAddService.create(line, boardID: boardID, api: api, clientKey: key.uuidString)
+            guard revision == dataRevision else { throw CancellationError() }
             Task { await refreshHome() }
             return .created(outcome)
         } catch let error as APIError where error.isConnectivity {
-            await queue.enqueue(line, boardID: boardID, boardName: boards.first { $0.id == boardID }?.name, id: key)
-            pending = await queue.all()
+            // Without a verified (possibly cached) account, retain the editor draft instead.
+            guard let owner else { throw error }
+            try await queue.enqueue(line, boardID: boardID, boardName: boardName, owner: owner, id: key)
+            guard revision == dataRevision else { throw CancellationError() }
+            await refreshPending()
             return .queued
         }
     }
@@ -586,11 +614,14 @@ final class AppState {
         #if DEBUG
         if isDemo { return }
         #endif
-        guard let api = session.api() else { return }
-        pending = await queue.all()
-        guard pending.contains(where: { $0.failure == nil }) else { return }
-        let result = await queue.flush(using: api)
-        pending = await queue.all()
+        guard let api = session.api(), let owner = queueOwner else { return }
+        let revision = dataRevision
+        await refreshPending()
+        guard revision == dataRevision, pending.contains(where: { $0.owner == owner && $0.failure == nil }) else { return }
+        let result = await queue.flush(using: api, owner: owner)
+        guard revision == dataRevision else { return }
+        await refreshPending()
+        guard revision == dataRevision else { return }
         if !result.created.isEmpty {
             toast = ToastMessage(text: result.created.count == 1 ? "Sent 1 task you added offline" : "Sent \(result.created.count) tasks you added offline", icon: "arrow.up.circle.fill")
             await refreshHome()
@@ -598,12 +629,20 @@ final class AppState {
     }
 
     func removePending(_ id: UUID) async {
+        guard pending.contains(where: { $0.id == id }) else { return }
         await queue.remove(id)
-        pending = await queue.all()
+        await refreshPending()
     }
 
     func retryPending(_ id: UUID) async {
+        guard let owner = queueOwner, pending.contains(where: { $0.id == id && $0.owner == owner }) else { return }
         await queue.retry(id)
+        await flushQueue()
+    }
+
+    func recoverLegacyPending(_ id: UUID) async {
+        guard let owner = queueOwner, pending.contains(where: { $0.id == id && $0.owner == nil }) else { return }
+        await queue.recoverLegacy(id, for: owner)
         await flushQueue()
     }
 
@@ -655,14 +694,15 @@ final class AppState {
         var inbox: NotificationsResponse?
         var boards: [Board]?
         var failedBoardAdds: [String: [BoardStore.FailedAdd]]?
+        /// The server the snapshot was read from. Missing in caches written before 1.2.05.
+        var apiBase: URL?
     }
 
     private var cacheURL: URL? {
-        guard let ws = linkInfo?.workspaceId else { return nil }
+        guard let key = session.cacheKey else { return nil }
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Cache", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let host = server.apiURL.host ?? "server"
-        return dir.appendingPathComponent("\(host)-\(ws).json")
+        return dir.appendingPathComponent("\(key).json")
     }
 
     private func loadCache() {
@@ -674,9 +714,46 @@ final class AppState {
         failedBoardAdds = c.failedBoardAdds ?? [:]
     }
 
-    private func saveCache() {
-        guard let url = cacheURL, let data = try? JSONEncoder().encode(Cache(home: home, inbox: inbox, boards: boards, failedBoardAdds: failedBoardAdds)) else { return }
-        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    @discardableResult
+    private func saveCache() -> Bool {
+        guard let url = cacheURL, let data = try? JSONEncoder().encode(Cache(home: home, inbox: inbox, boards: boards, failedBoardAdds: failedBoardAdds, apiBase: server.apiURL)) else { return false }
+        do {
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            return true
+        } catch { return false }
+    }
+
+    /// Unsent board drafts saved in another snapshot file: an older version's workspace-keyed file,
+    /// or this account's snapshot under a previous token ("Link again" mints a new one). Returned
+    /// only when the server just confirmed the same user, workspace and server.
+    static func recoverableDrafts(in data: Data, fileName: String, for verified: HomeData, apiBase: URL) -> [String: [BoardStore.FailedAdd]]? {
+        guard let cache = try? JSONDecoder().decode(Cache.self, from: data),
+              cache.home?.me.id == verified.me.id, cache.home?.workspace.id == verified.workspace.id else { return nil }
+        let legacyName = "\(apiBase.host ?? "server")-\(verified.workspace.id).json"
+        guard cache.apiBase == apiBase || (cache.apiBase == nil && fileName == legacyName) else { return nil }
+        return cache.failedBoardAdds ?? [:]
+    }
+
+    @ObservationIgnored private var draftsRecoveredRevision: Int?
+
+    /// Moves recoverable drafts into this snapshot, then retires the old files once it is written.
+    private func recoverDrafts(for verified: HomeData) {
+        guard draftsRecoveredRevision != dataRevision, let current = cacheURL else { return }
+        draftsRecoveredRevision = dataRevision
+        let dir = current.deletingLastPathComponent()
+        let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        var recovered: [URL] = []
+        for file in files where file.pathExtension == "json" && file.lastPathComponent != current.lastPathComponent {
+            guard let data = try? Data(contentsOf: file),
+                  let drafts = Self.recoverableDrafts(in: data, fileName: file.lastPathComponent, for: verified, apiBase: server.apiURL) else { continue }
+            for (board, items) in drafts {
+                let ids = Set((failedBoardAdds[board] ?? []).map(\.id))
+                failedBoardAdds[board, default: []].append(contentsOf: items.filter { !ids.contains($0.id) })
+            }
+            recovered.append(file)
+        }
+        guard !recovered.isEmpty, saveCache() else { return }
+        for file in recovered { try? FileManager.default.removeItem(at: file) }
     }
 
     private func removeCache() {

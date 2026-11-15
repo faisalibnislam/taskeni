@@ -295,4 +295,55 @@ final class LocalInteractionUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
     }
+
+    func testQuickAddAtLargestAccessibilityTextSize() {
+        checkQuickAddFits(landscape: false)
+    }
+
+    func testQuickAddInLandscape() {
+        checkQuickAddFits(landscape: true)
+    }
+
+    private func checkQuickAddFits(landscape: Bool) {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = landscape ? .landscapeLeft : .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-data", "--section", "home"]
+        if !landscape {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
+        app.launch()
+        let opener = app.buttons["Add a task"].firstMatch
+        XCTAssertTrue(opener.waitForExistence(timeout: 10))
+        if landscape { XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height) }
+        for attempt in 0..<(landscape ? 1 : 3) {
+            opener.tap()
+            let field = app.descendants(matching: .any)["quickAdd.field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            let scroll = app.scrollViews["quickAdd.scroll"]
+            let screen = app.windows.firstMatch.frame
+            XCTAssertTrue(screen.contains(scroll.frame), "Quick Add must fit the visible window: \(scroll.frame) in \(screen)")
+            // At large text sizes the content may scroll; every action must remain reachable.
+            for _ in 0..<5 where !field.isHittable { scroll.swipeDown() }
+            XCTAssertTrue(field.isHittable)
+            field.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Exercise the software keyboard")
+            field.typeText("Review launch email tomorrow 3pm !high #design @priya size check")
+            let cancel = app.buttons["quickAdd.cancel"]
+            for _ in 0..<7 where !cancel.isHittable { scroll.swipeUp() }
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = landscape ? "Quick Add landscape" : "Quick Add accessibility XXXL - \(attempt + 1)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            XCTAssertTrue(cancel.isHittable, "Cancel must remain reachable: \(cancel.frame), scroll: \(scroll.frame)")
+            if attempt == 1 { app.buttons["quickAdd.close"].tap() } else { cancel.tap() }
+            let dismissed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["quickAdd.cancel"])], timeout: 5) == .completed
+            if !dismissed {
+                let after = XCTAttachment(screenshot: app.screenshot())
+                after.name = "Quick Add did not dismiss"; after.lifetime = .keepAlways; add(after)
+            }
+            XCTAssertTrue(dismissed, "One Close or Cancel tap must dismiss Quick Add")
+        }
+    }
 }

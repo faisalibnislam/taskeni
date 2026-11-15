@@ -44,6 +44,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AA3DC67B76A4EFEB5C7A9C5D"
+               BuildableName = "Taskeni-macOSTests.xctest"
+               BlueprintName = "Taskeni-macOSTests"
+               ReferencedContainer = "container:Taskeni.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "TaskeniKitTests"
                BuildableName = "TaskeniKitTests"
                BlueprintName = "TaskeniKitTests"

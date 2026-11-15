@@ -8,7 +8,15 @@ import TaskeniKit
 final class AppModel {
     static let shared = AppModel()
 
-    @ObservationIgnored let session = TaskeniSession()
+    @ObservationIgnored let session: TaskeniSession
+    @ObservationIgnored private let apiOverride: TaskeniAPI?
+    @ObservationIgnored private var credential: String?
+    private(set) var sessionRevision = 0
+    private var boardsRequest = 0
+    private var tasksRequest = 0
+    private var inboxRequest = 0
+    private var editRevision = 0
+    private var pendingEdits: Set<String> = []
     var prefs: Preferences { session.prefs }
 
     private(set) var server: ServerConfig
@@ -46,45 +54,49 @@ final class AppModel {
     var timer: TimerInfo?
     /// Unread notifications (Dock badge).
     var badgeCount = 0 {
-        didSet { NSApp.dockTile.badgeLabel = badgeCount > 0 ? String(badgeCount) : nil }
+        didSet { NSApp?.dockTile.badgeLabel = badgeCount > 0 ? String(badgeCount) : nil }
     }
 
     var defaultBoardID: String? {
         didSet {
             prefs.defaultBoardID = defaultBoardID
-            prefs.defaultBoardName = boards.first { $0.id == defaultBoardID }?.name ?? prefs.defaultBoardName
+            prefs.defaultBoardName = defaultBoardID == nil ? nil : (boards.first { $0.id == defaultBoardID }?.name ?? prefs.defaultBoardName)
         }
     }
 
     /// Bumped when the server changes so the main window reloads.
     private(set) var serverRevision = 0
 
-    private init() {
-        let s = TaskeniSession()
-        server = s.server
-        defaultBoardID = s.prefs.defaultBoardID
+    init(session: TaskeniSession = TaskeniSession(), api: TaskeniAPI? = nil) {
+        self.session = session
+        self.apiOverride = api
+        server = session.server
+        defaultBoardID = session.prefs.defaultBoardID
+        credential = session.token
         refreshTokenState()
     }
 
     // MARK: server & token
 
-    func api() -> TaskeniAPI? { session.api() }
+    func api() -> TaskeniAPI? { apiOverride ?? session.api() }
 
-    func requireAPI() throws -> TaskeniAPI { try session.requireAPI() }
+    func requireAPI() throws -> TaskeniAPI { guard let api = api() else { throw APIError.missingToken }; return api }
 
     func reloadServer() {
         let next = session.server
         guard next != server else { return }
-        server = next
         serverRevision += 1
-        boards = []
-        clearLists()
         refreshTokenState()
     }
 
     func refreshTokenState() {
-        server = session.server
+        let next = session.server
         let t = session.token
+        if next != server || t != credential {
+            resetSessionData()
+            credential = t
+        }
+        server = next
         hasToken = t != nil
         tokenHint = t.map(TokenFormat.redacted)
         linkInfo = session.linkInfo
@@ -94,9 +106,13 @@ final class AppModel {
     func link(_ message: BridgeMessage.Link, from pageURL: URL?) {
         do {
             let previousWorkspace = linkInfo?.workspaceId
+            let keptBoard = defaultBoardID
             try session.link(message, from: pageURL)
+            // A new token resets account data (and the default board) in refreshTokenState.
+            // "Link again" to the same workspace keeps the chosen board; refreshBoards
+            // replaces it if this account can't see it.
             refreshTokenState()
-            if previousWorkspace != message.workspaceId { defaultBoardID = nil }
+            defaultBoardID = previousWorkspace == message.workspaceId ? keptBoard : nil
             NotificationCenter.default.post(name: .taskeniLinkChanged, object: nil)
             Task {
                 await refreshAll()
@@ -109,7 +125,9 @@ final class AppModel {
 
     /// `{ type: "unlinked" }` from the web app (signed out), or Unlink in Settings.
     func unlink(revoke: Bool) async {
-        if revoke { await session.revokeAndUnlink() } else { session.unlinkLocally() }
+        if revoke {
+            guard await session.revokeAndUnlink() else { return }
+        } else { session.unlinkLocally() }
         refreshTokenState()
         boards = []
         clearLists()
@@ -123,6 +141,22 @@ final class AppModel {
         try session.saveManualToken(raw)
         refreshTokenState()
         Task { await refreshAll() }
+    }
+
+    /// Invalidate responses and optimistic state from the previous account or server.
+    func resetSessionData() {
+        sessionRevision += 1
+        pendingEdits = []
+        editRevision += 1
+        boards = []
+        clearLists()
+        workspaceName = nil
+        boardsError = nil; dueError = nil; inboxError = nil
+        isLoadingBoards = false; isLoadingDue = false; isLoadingInbox = false
+        defaultBoardID = nil
+        prefs.defaultBoardName = nil
+        timer = nil
+        badgeCount = 0
     }
 
     // MARK: loading
@@ -146,10 +180,14 @@ final class AppModel {
 
     func refreshBoards() async {
         guard let api = api() else { boardsError = APIError.missingToken.localizedDescription; return }
+        let session = sessionRevision
+        boardsRequest += 1
+        let request = boardsRequest
         isLoadingBoards = true
-        defer { isLoadingBoards = false }
+        defer { if session == sessionRevision && request == boardsRequest { isLoadingBoards = false } }
         do {
             let r = try await api.boards()
+            guard session == sessionRevision, request == boardsRequest else { return }
             boards = r.boards
             workspaceName = r.workspace.name
             boardsError = nil
@@ -159,17 +197,24 @@ final class AppModel {
                 prefs.defaultBoardName = r.boards.first { $0.id == defaultBoardID }?.name
             }
         } catch {
+            guard session == sessionRevision, request == boardsRequest else { return }
             boardsError = error.localizedDescription
         }
     }
 
     /// Overdue, today and the next 7 days.
     func refreshTasks() async {
+        guard pendingEdits.isEmpty else { return }
         guard let api = api() else { dueError = APIError.missingToken.localizedDescription; clearLists(); return }
+        let session = sessionRevision
+        tasksRequest += 1
+        let request = tasksRequest
+        let edits = editRevision
         isLoadingDue = true
-        defer { isLoadingDue = false }
+        defer { if session == sessionRevision && request == tasksRequest { isLoadingDue = false } }
         do {
             let h = try await api.home()
+            guard session == sessionRevision, request == tasksRequest, edits == editRevision, pendingEdits.isEmpty else { return }
             todayISO = h.today
             overdue = h.overdue
             today = h.dueToday
@@ -179,30 +224,26 @@ final class AppModel {
             dueError = nil
             dueLoadedAt = Date()
         } catch {
+            guard session == sessionRevision, request == tasksRequest else { return }
             dueError = error.localizedDescription
         }
     }
 
-    /// GET /tasks?due=today (the daily summary): overdue and due today, without the next 7 days.
-    func applyDueToday(_ r: TasksResponse) {
-        let day = r.today ?? QuickAdd.today()
-        todayISO = day
-        overdue = r.tasks.filter { ($0.dueDate ?? day) < day }
-        today = r.tasks.filter { ($0.dueDate ?? day) >= day }
-        dueError = nil
-        dueLoadedAt = Date()
-    }
-
     func refreshInbox() async {
         guard let api = api() else { inbox = []; return }
+        let session = sessionRevision
+        inboxRequest += 1
+        let request = inboxRequest
         isLoadingInbox = true
-        defer { isLoadingInbox = false }
+        defer { if session == sessionRevision && request == inboxRequest { isLoadingInbox = false } }
         do {
             let r = try await api.notifications(limit: 40)
+            guard session == sessionRevision, request == inboxRequest else { return }
             inbox = r.items.filter { !$0.isArchived }
             inboxError = nil
             inboxLoadedAt = Date()
         } catch {
+            guard session == sessionRevision, request == inboxRequest else { return }
             inboxError = error.localizedDescription
         }
     }
@@ -217,13 +258,25 @@ final class AppModel {
     }
 
     func setDone(_ task: TaskSummary, _ done: Bool) async {
+        let current = (overdue + today + upcoming).first { $0.id == task.id } ?? task
+        guard !pendingEdits.contains(task.id), current.done != done else { return }
+        let session = sessionRevision
+        let api: TaskeniAPI
+        do { api = try requireAPI() } catch { dueError = error.localizedDescription; return }
+        pendingEdits.insert(task.id)
+        editRevision += 1
+        defer {
+            if session == sessionRevision { pendingEdits.remove(task.id); editRevision += 1 }
+        }
         update(task.id) { $0.done = done } // optimistic
         doneToday = max(0, doneToday + (done ? 1 : -1))
         do {
-            let updated = try await requireAPI().setDone(task.key, done)
+            let updated = try await api.setDone(task.key, done)
+            guard session == sessionRevision else { return }
             update(task.id) { $0 = updated }
             dueError = nil
         } catch {
+            guard session == sessionRevision else { return }
             update(task.id) { $0.done = !done }
             doneToday = max(0, doneToday + (done ? -1 : 1))
             dueError = error.localizedDescription
@@ -232,15 +285,23 @@ final class AppModel {
 
     /// Moves the due date (nil removes it), then reloads the lists so the task lands in its place.
     func reschedule(_ task: TaskSummary, to day: String?) async {
+        guard !pendingEdits.contains(task.id) else { return }
+        let session = sessionRevision
+        pendingEdits.insert(task.id)
+        editRevision += 1
+        defer { if session == sessionRevision { pendingEdits.remove(task.id); editRevision += 1 } }
         var edit = TaskEdit()
         edit.dueDate = day.map { .set($0) } ?? .clear
         do {
             _ = try await requireAPI().editTask(task.key, edit)
+            guard session == sessionRevision else { return }
             dueError = nil
         } catch {
+            guard session == sessionRevision else { return }
             dueError = error.localizedDescription
             return
         }
+        pendingEdits.remove(task.id)
         await refreshTasks()
     }
 
@@ -248,8 +309,16 @@ final class AppModel {
     func openNotification(_ n: NotificationItem) -> URL {
         if !n.read, let i = inbox.firstIndex(where: { $0.id == n.id }) {
             inbox[i].read = true
+            let session = sessionRevision
+            let api = api()
             Task {
-                do { try await requireAPI().markRead(ids: [n.id]) } catch { inbox.firstIndex(where: { $0.id == n.id }).map { inbox[$0].read = false } }
+                do {
+                    guard let api else { throw APIError.missingToken }
+                    try await api.markRead(ids: [n.id])
+                } catch {
+                    guard session == sessionRevision else { return }
+                    inbox.firstIndex(where: { $0.id == n.id }).map { inbox[$0].read = false }
+                }
             }
         }
         if let t = n.task { return server.taskURL(boardId: t.boardId, taskId: t.id) }

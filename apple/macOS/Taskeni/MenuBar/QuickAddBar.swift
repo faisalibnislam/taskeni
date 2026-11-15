@@ -35,6 +35,10 @@ struct QuickAddBar: View {
             if boardID == nil { boardID = model.defaultBoardID }
             fieldFocused = true
         }
+        .onChange(of: model.sessionRevision) { _, _ in
+            dismissCreated?.cancel()
+            text = ""; boardID = nil; retryKey = nil; created = nil; errorText = nil
+        }
         .onChange(of: focus.generation) { _, _ in
             fieldFocused = true
             errorText = nil
@@ -184,10 +188,13 @@ struct QuickAddBar: View {
         errorText = nil
         let key = retryKey.flatMap { $0.line == line && $0.board == board ? $0.key : nil } ?? UUID().uuidString
         retryKey = (line, board, key)
+        let session = model.sessionRevision
         Task {
             defer { isCreating = false }
+            guard session == model.sessionRevision else { return }
             do {
                 let outcome = try await model.createQuickTask(line, boardID: board, clientKey: key)
+                guard session == model.sessionRevision else { return }
                 retryKey = nil
                 text = ""
                 fieldFocused = true
@@ -200,6 +207,7 @@ struct QuickAddBar: View {
                 }
                 await model.refreshTasks()
             } catch {
+                guard session == model.sessionRevision else { return }
                 errorText = error.localizedDescription
             }
         }

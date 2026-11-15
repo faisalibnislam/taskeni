@@ -134,8 +134,10 @@ final class DailySummaryScheduler {
         let today = QuickAdd.today()
         guard force || (prefs.summaryEnabled && prefs.summaryLastSent != today) else { return }
         guard let api = model.api() else { return }
+        let session = model.sessionRevision
         do {
             let response = try await api.myTasks(due: .today)
+            guard session == model.sessionRevision else { return }
             prefs.summaryLastSent = today
             let open = response.tasks.filter { !$0.done }
             let overdue = open.filter { ($0.dueDate ?? today) < (response.today ?? today) }.count
@@ -152,7 +154,7 @@ final class DailySummaryScheduler {
                 body = lines.joined(separator: "\n")
             }
             Notifier.shared.post(.summary, title: title, body: body, link: DeepLink.openPath("/my").url, identifier: "daily-summary-\(today)")
-            model.applyDueToday(response)
+            await model.refreshTasks()
         } catch {
             // Try again at the next wake / launch; don't nag with an error notification.
         }
