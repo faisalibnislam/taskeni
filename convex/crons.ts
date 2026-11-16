@@ -27,9 +27,6 @@ crons.cron("prune task create keys", "40 3 * * *", internal.agent.pruneCreateKey
 // Business plans: a backup of each workspace every night, kept 30 days (convex/dataExport.ts).
 crons.cron("nightly backups", "20 2 * * *", internal.dataExport.planBackups, {});
 
-// Business plans: a backup of each workspace every night, kept 30 days (convex/dataExport.ts).
-crons.cron("nightly backups", "20 2 * * *", internal.dataExport.planBackups, {});
-
 // Billing safety net: re-read paying workspaces' subscriptions from Polar in case a webhook was missed.
 crons.cron("reconcile billing", "15 4 * * *", internal.billing.reconcile, {});
 
