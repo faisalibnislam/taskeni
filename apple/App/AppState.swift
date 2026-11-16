@@ -25,7 +25,14 @@ enum Route: Hashable {
 final class AppState {
     static let shared = AppState()
 
-    @ObservationIgnored let session = TaskeniSession()
+    /// Debug sample data (`--demo-data`) gets a session with no token: the app's network paths then
+    /// find nothing to call, instead of using (or signing out) the real account in the Keychain.
+    @ObservationIgnored let session: TaskeniSession = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--demo-data") { return TaskeniSession(tokens: .detached) }
+        #endif
+        return TaskeniSession()
+    }()
     @ObservationIgnored let queue = OfflineQueue()
     @ObservationIgnored private let monitor = NWPathMonitor()
     var prefs: Preferences { session.prefs }

@@ -64,10 +64,22 @@ public struct TokenStore: Sendable {
     public static let service = "app.taskeni.token"
 
     public let accessGroup: String?
+    /// False for a store that never touches the Keychain: it holds no token and keeps none. Debug
+    /// sample data (`--demo-data`) uses it so it can't reach, or sign out, the device's real account.
+    public let usesKeychain: Bool
 
     public init(accessGroup: String? = BuildInfo.keychainGroup) {
         self.accessGroup = accessGroup
+        self.usesKeychain = true
     }
+
+    private init(detached: Void) {
+        accessGroup = nil
+        usesKeychain = false
+    }
+
+    /// A store with no token that ignores writes and deletes.
+    public static let detached = TokenStore(detached: ())
 
     public static func account(for apiURL: URL) -> String {
         let host = apiURL.host?.lowercased() ?? "default"
@@ -76,6 +88,7 @@ public struct TokenStore: Sendable {
     }
 
     public func token(for apiURL: URL) -> String? {
+        guard usesKeychain else { return nil }
         let account = Self.account(for: apiURL)
         if let group = accessGroup, let t = Keychain.read(service: Self.service, account: account, group: group) { return t }
         return Keychain.read(service: Self.service, account: account, group: nil)
@@ -83,6 +96,7 @@ public struct TokenStore: Sendable {
 
     @discardableResult
     public func save(_ token: String, for apiURL: URL) -> OSStatus {
+        guard usesKeychain else { return errSecSuccess }
         let account = Self.account(for: apiURL)
         #if os(macOS)
         // With the shared group, the Mac keeps the token only there (no keychain prompts).
@@ -101,6 +115,7 @@ public struct TokenStore: Sendable {
 
     @discardableResult
     public func delete(for apiURL: URL) -> OSStatus {
+        guard usesKeychain else { return errSecSuccess }
         let account = Self.account(for: apiURL)
         if let group = accessGroup { Keychain.delete(service: Self.service, account: account, group: group) }
         return Keychain.delete(service: Self.service, account: account, group: nil)

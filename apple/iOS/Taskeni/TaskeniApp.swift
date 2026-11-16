@@ -469,6 +469,10 @@ final class PushRegistrar {
     /// Registers when notifications are already allowed. Never shows the system prompt by itself:
     /// people are asked from the "Get notified" card on Home, at a moment that makes sense.
     func registerIfPossible() async {
+        #if DEBUG
+        // Sample data has no account to register with.
+        if ProcessInfo.processInfo.arguments.contains("--demo-data") { return }
+        #endif
         let session = TaskeniSession()
         guard session.prefs.notificationsEnabled, session.isLinked else { return }
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
