@@ -150,9 +150,13 @@ final class IPadLayoutUITests: XCTestCase {
     /// second, right-aligned row), and an update's time follows its line.
     func testInboxCardActionsStayOnOneRow() throws {
         launch(section: "inbox", landscape: false)
+        // The Inbox opens on the tab last used on this device: the cards are under Activity.
+        let activity = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Activity'")).firstMatch
+        if activity.waitForExistence(timeout: 8) { activity.tap() }
         let card = app.descendants(matching: .any).matching(identifier: "inbox.card").firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let found = card.waitForExistence(timeout: 20)
         snap("Inbox, portrait")
+        XCTAssertTrue(found, "No Inbox card")
         let reply = card.buttons["Reply"].firstMatch
         let archive = card.buttons["Archive"].firstMatch
         XCTAssertTrue(reply.exists && archive.exists, "Reply and Archive should be on the card")

@@ -253,6 +253,7 @@ final class LocalInteractionUITests: XCTestCase {
         let before = field.value as? String
         let close = app.buttons["quickAdd.close"]
         XCTAssertTrue(close.isHittable)
+        Self.waitUntilStill(close)
         close.tap()
         let addButton = app.buttons["Add a task"].firstMatch
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))
@@ -304,6 +305,18 @@ final class LocalInteractionUITests: XCTestCase {
         checkQuickAddFits(landscape: true)
     }
 
+    /// The dialog settles above the keyboard after typing; a tap at a stale position lands on the
+    /// keyboard or the scrim. Waits until the element stops moving (two equal frames 0.25s apart).
+    static func waitUntilStill(_ e: XCUIElement) {
+        var last = e.frame
+        for _ in 0..<12 {
+            Thread.sleep(forTimeInterval: 0.25)
+            let now = e.frame
+            if now == last { return }
+            last = now
+        }
+    }
+
     private func checkQuickAddFits(landscape: Bool) {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = landscape ? .landscapeLeft : .portrait
@@ -340,13 +353,7 @@ final class LocalInteractionUITests: XCTestCase {
             // The dialog settles above the keyboard after typing; a tap at a stale position lands on
             // a key (it typed an "r"). Wait until it stops moving.
             let target = attempt == 1 ? app.buttons["quickAdd.close"] : cancel
-            var last = target.frame
-            for _ in 0..<10 {
-                Thread.sleep(forTimeInterval: 0.25)
-                let now = target.frame
-                if now == last { break }
-                last = now
-            }
+            Self.waitUntilStill(target)
             target.tap()
             let dismissed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["quickAdd.cancel"])], timeout: 5) == .completed
             if !dismissed {
