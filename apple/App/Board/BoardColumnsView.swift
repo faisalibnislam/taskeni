@@ -79,6 +79,8 @@ private struct BoardColumn: View {
                 .onChange(of: tasks.count) { _, _ in if adding { showComposer(proxy) } }
                 // Opened from the list's + at the top of a long list: bring the composer into view.
                 .onChange(of: adding) { _, open in if open { showComposer(proxy) } }
+                // Once the header has stepped aside the list is taller: bring the composer up again.
+                .onChange(of: maxHeight) { _, _ in if addFocused { showComposer(proxy) } }
             }
             .frame(height: max(60, min(cardsHeight, maxHeight - headerHeight)))
             // Dropping on the list (not on a card) puts the task at the end.
@@ -100,6 +102,8 @@ private struct BoardColumn: View {
             }
         }
         .tkAnimation(TK.Motion.fast, value: targeted)
+        .onChange(of: addFocused) { _, on in store.composingInList = on }
+        .onDisappear { if addFocused { store.composingInList = false } }
         .tkSheet(isPresented: $listMenu, title: list.name) {
             VStack(spacing: 0) {
                 TKMenuRow(icon: "plus", title: "Add a task") { listMenu = false; startAdding() }

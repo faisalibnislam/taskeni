@@ -66,11 +66,11 @@ struct SplitShell: View {
         case .activity:
             stack($router.activityPath) { ActivityView(state: state) }
         case .search:
-            stack($router.searchPath) { SearchView(state: state).webPageTitle("Search") }
+            stack($router.searchPath) { SearchView(state: state).webPageChrome() }
         case .settings:
             NavigationStack { WebSettingsTabs(state: state).webPageTitle("Settings") }
         case .reports:
-            NavigationStack { ReportsView().webPageTitle("Reports") }
+            NavigationStack { ReportsView().webPageChrome() }
         case .analytics:
             NavigationStack { TeamAnalyticsView().webPageTitle("Team analytics") }
         case .team:
@@ -94,6 +94,42 @@ struct TopBar: View {
     var showsSidebarButton = false
     var showSidebar: () -> Void = {}
     @Environment(Router.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Ask Keni AI and Add a task, with their labels or as icon buttons.
+    @ViewBuilder
+    private func actions(labels: Bool) -> some View {
+        HStack(spacing: 8) {
+            Button { router.showAssistant = true } label: {
+                HStack(spacing: 8) {
+                    KeniMark(size: 18)
+                    if labels { Text("Ask Keni AI").lineLimit(1).fixedSize() }
+                }
+            }
+            .buttonStyle(WebButtonStyle(kind: .yellow))
+            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Theme.inkFixed.opacity(0.12)).allowsHitTesting(false))
+            .accessibilityLabel("Ask Keni AI")
+            if labels {
+                TKButton("Add a task", icon: "plus", variant: .primary) { router.showQuickAdd = true }
+                    .fixedSize()
+            } else {
+                TKIconButton(icon: "plus", label: "Add a task", variant: .primary, size: .md) { router.showQuickAdd = true }
+            }
+        }
+    }
+
+    private func searchLabel(_ text: String, shortcut: Bool) -> some View {
+        HStack(spacing: 8) {
+            TKIcon("search", size: 15).foregroundStyle(TK.ink3)
+            Text(text).foregroundStyle(Theme.ink3).lineLimit(1).fixedSize()
+            Spacer(minLength: 4)
+            if shortcut {
+                Text("⌘K").font(TK.Font.caption).foregroundStyle(Theme.ink2)
+                    .padding(.horizontal, 4).padding(.vertical, 2)
+                    .background(Theme.muted, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+            }
+        }
+    }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -101,13 +137,12 @@ struct TopBar: View {
                 TKIconButton(icon: "chevron-right", label: "Show sidebar", variant: .subtle, size: .lg, action: showSidebar)
             }
             Button { router.go(.search) } label: {
-                HStack(spacing: 8) {
-                    TKIcon("search", size: 15).foregroundStyle(TK.ink3)
-                    Text("Search boards and tasks").foregroundStyle(Theme.ink3).lineLimit(1)
-                    Spacer(minLength: 4)
-                    Text("⌘K").font(TK.Font.caption).foregroundStyle(Theme.ink2)
-                        .padding(.horizontal, 4).padding(.vertical, 2)
-                        .background(Theme.muted, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                // Beside the sidebar in portrait the field is narrow: it read "Sear…". The long
+                // label goes first, then the shortcut hint, so the word stays whole.
+                ViewThatFits(in: .horizontal) {
+                    searchLabel("Search boards and tasks", shortcut: true)
+                    searchLabel("Search", shortcut: true)
+                    searchLabel("Search", shortcut: false)
                 }
                 .font(TK.Font.body)
                 .padding(.horizontal, 12)
@@ -119,15 +154,10 @@ struct TopBar: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Search boards and tasks")
             Spacer(minLength: 8)
-            Button { router.showAssistant = true } label: {
-                HStack(spacing: 8) {
-                    KeniMark(size: 18)
-                    Text("Ask Keni AI")
-                }
-            }
-            .buttonStyle(WebButtonStyle(kind: .yellow))
-            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Theme.inkFixed.opacity(0.12)).allowsHitTesting(false))
-            TKButton("Add a task", icon: "plus", variant: .primary) { router.showQuickAdd = true }
+            // At accessibility text sizes the labels read "As…" and "Ad…": they give way to their
+            // icons. Chosen from the text size, not by fitting: two fitting choices in one row
+            // (this and the search label) kept re-deciding each other and the bar never settled.
+            actions(labels: !typeSize.isAccessibilitySize)
             Button { router.go(.inbox) } label: {
                 TKIcon("inbox", size: 17)
                     .frame(width: 36, height: 36)
@@ -137,6 +167,8 @@ struct TopBar: View {
                         if state.unread > 0 {
                             Text(state.unread > 99 ? "99+" : "\(state.unread)")
                                 .font(TK.Font.caption)
+                                // Grown with the text size it covered the inbox icon.
+                                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 4)
                                 .frame(minWidth: 16, minHeight: 16)
@@ -248,7 +280,8 @@ struct WebSidebar: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12) {
                     BrandMark(size: 30)
-                    Text("Taskeni").font(TK.Font.heading)
+                    // One line at any text size (it broke into "Task / eni").
+                    Text("Taskeni").font(TK.Font.heading).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer()
                     Button(action: collapse) { TKIcon("chevron-left", size: 16).frame(width: 32, height: 32).contentShape(Rectangle()) }
                         .buttonStyle(TKRowPressStyle(radius: TK.R.md))

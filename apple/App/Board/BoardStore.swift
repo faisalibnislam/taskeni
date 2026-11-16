@@ -92,6 +92,9 @@ final class BoardStore {
         didSet { UserDefaults.standard.set(view.rawValue, forKey: "boardView.\(boardId)") }
     }
     var search = ""
+    /// A list's Add task field has the keyboard: the board's header steps aside if the lists
+    /// would otherwise have no room above the keyboard (iPad in landscape).
+    var composingInList = false
     var mine = false
     var dueThisWeek = false
     var hideDone = false
@@ -156,6 +159,14 @@ final class BoardStore {
 
     func load(quietly: Bool = false) async {
         guard sessionRevision == state.webRevision, pendingEdits.isEmpty else { return }
+        #if DEBUG
+        // `--demo-data`: the sample board, with no server.
+        if state.isDemo, let d = state.boardDetails[boardId] {
+            if detail == nil { detail = d; tasks = state.demoBoardTasks(boardId) }
+            error = nil
+            return
+        }
+        #endif
         guard let api else { error = "This device isn't signed in."; return }
         loadRevision += 1
         let request = loadRevision

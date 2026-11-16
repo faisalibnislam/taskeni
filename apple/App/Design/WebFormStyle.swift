@@ -22,10 +22,13 @@ private struct WebFormBody<Content: View>: View {
             }
             .padding(.horizontal, hSize == .regular ? 32 : 16)
             .padding(.top, hSize == .regular ? 8 : 12)
-            .padding(.bottom, 32)
+            .padding(.bottom, 8)
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // Part of the page's end margin is kept clear of the content: the system scrolls a focused
+        // field only to the keyboard's edge, so a row's lower half sat behind the keyboard.
+        .safeAreaPadding(.bottom, 24)
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(TK.page)

@@ -851,11 +851,26 @@ final class AppState {
             case "boards": section = .boards
             case "settings": section = .settings
             case "task": homePath = [.task("TSK-12")]
+            case "board": section = .board("b_marketing")
             case "quickadd": showQuickAdd = true; quickAddDraft = "Write brief tomorrow 3pm !high #design @priya"
             default: break
             }
         }
         return true
+    }
+
+    /// The demo board's cards (`--demo-data`), so the board view can be checked without a server.
+    func demoBoardTasks(_ boardId: String) -> [BoardTask] {
+        guard isDemo else { return [] }
+        let t = QuickAdd.today()
+        let rows: [(String, String, String, String?)] = [
+            ("l1", "TSK-30", "Customer story: Northlight", nil), ("l1", "TSK-21", "Draft September product notes", DueText.add(3, to: t)),
+            ("l1", "TSK-33", "Collect quotes for the launch page", nil), ("l2", "TSK-12", "Write the launch brief", t),
+            ("l2", "TSK-20", "Record the product tour", DueText.add(1, to: t)), ("l3", "TSK-8", "Final pricing decision", DueText.add(-3, to: t)),
+        ]
+        return rows.enumerated().map { i, r in
+            BoardTask(id: "\(boardId)-\(r.1)", key: r.1, title: r.2, listId: r.0, order: Double(i), done: r.0 == "l3", dueDate: r.3, assigneeIds: ["u_priya"])
+        }
     }
 
     private func demoDetail(_ key: String) -> TaskDetail? {

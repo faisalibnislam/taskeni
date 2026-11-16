@@ -16,6 +16,10 @@ struct BoardScreen: View {
     @State private var showFilters = false
     @State private var sharing = false
     @FocusState private var searchFocused: Bool
+    /// The page's height with the header, and the header's own: with the keyboard up in landscape
+    /// the header took all but a sliver, so a list's Add task field sat behind the keyboard.
+    @State private var pageHeight: CGFloat = 0
+    @State private var headerHeight: CGFloat = 0
 
     init(boardId: String, state: AppState) {
         self.boardId = boardId
@@ -33,8 +37,12 @@ struct BoardScreen: View {
             .tkPage()
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
-                    header
-                    if store.filtersActive { activeFilters }
+                    if !headerStepsAside {
+                        header
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                    if store.filtersActive && !headerStepsAside { activeFilters }
                     if !store.failedAdds.isEmpty {
                         ScrollView {
                             VStack(spacing: 8) {
@@ -57,6 +65,9 @@ struct BoardScreen: View {
                 }
                 .background(TK.page)
             }
+            .tkAnimation(TK.Motion.normal, value: headerStepsAside)
+            // Measured with the header inset included, so it doesn't change when the header goes.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
             .tkSheet(isPresented: $addingList, title: "New list") {
                 TKNameForm(placeholder: "List name", action: "Add list", text: $listName) { store.addList(listName) }
             }
@@ -108,6 +119,12 @@ struct BoardScreen: View {
 
     private var compact: Bool { !router.usesSidebar }
 
+    /// Typing a new task into a list while the keyboard leaves the lists less than about two cards
+    /// of room: the header goes until the field loses focus, so the field and its buttons show.
+    private var headerStepsAside: Bool {
+        store.view == .board && store.composingInList && headerHeight > 0 && pageHeight - headerHeight < 280
+    }
+
     /// The web's board header: back, tile, title and star; more and New task; the visibility chip
     /// and description; then the views, search, Filter and the quick filters.
     private var header: some View {
@@ -123,22 +140,23 @@ struct BoardScreen: View {
                     .accessibilityAddTraits(.isHeader)
                 starButton
                 Spacer(minLength: 4)
-                if !compact, let people = store.detail?.people, !people.isEmpty {
-                    AvatarStack(names: people.map(\.name), people: people, size: 28)
-                    TKButton("Invite", icon: "users", variant: .secondary, size: .sm) { showSettings = true }
-                }
-                // More and New task sit together as a pair (the kit sizes them: 44pt squares on iPhone).
-                HStack(spacing: 8) {
-                    TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
-                    if compact {
+                if compact {
+                    // More and New task sit together as a pair (the kit sizes them: 44pt squares on iPhone).
+                    HStack(spacing: 8) {
+                        TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
                         TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
                             .accessibilityIdentifier("board.newTaskButton")
                     }
-                }
-                if compact {
-                    EmptyView()
                 } else {
-                    TKButton("New task", icon: "plus", variant: .primary, size: .sm) { newTask() }
+                    // A narrow iPad window (portrait, beside the sidebar) cut the board's name to a
+                    // few letters and the buttons to "Invi…" and "Ne…": the people go first, then
+                    // Invite's label, so the name keeps its room.
+                    ViewThatFits(in: .horizontal) {
+                        boardActions(people: true, labels: true)
+                        boardActions(people: false, labels: true)
+                        boardActions(people: false, labels: false)
+                    }
+                    .layoutPriority(-1)
                 }
             }
             if let d = store.detail {
@@ -208,6 +226,27 @@ struct BoardScreen: View {
         .padding(.horizontal, compact ? TK.pagePad : 32)
         .padding(.top, compact ? 0 : 20)
         .padding(.bottom, 8)
+    }
+
+    /// Invite, More and New task for iPad, with the board's people when there's room.
+    private func boardActions(people showsPeople: Bool, labels: Bool) -> some View {
+        HStack(spacing: 12) {
+            if let people = store.detail?.people, !people.isEmpty {
+                if showsPeople { AvatarStack(names: people.map(\.name), people: people, size: 28) }
+                if labels {
+                    TKButton("Invite", icon: "users", variant: .secondary, size: .sm) { showSettings = true }
+                } else {
+                    TKIconButton(icon: "users", label: "Invite", variant: .secondary, size: .md) { showSettings = true }
+                }
+            }
+            TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
+            if labels {
+                TKButton("New task", icon: "plus", variant: .primary, size: .sm) { newTask() }
+            } else {
+                TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
+            }
+        }
+        .fixedSize()
     }
 
     private var starButton: some View {

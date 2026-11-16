@@ -167,10 +167,16 @@ extension View {
     func webPageTitle(_ title: String, keepsBar: Bool = false) -> some View {
         modifier(WebPageTitle(title: title, keepsBar: keepsBar))
     }
+
+    /// The same page chrome for a page that draws its own title (Search, Reports): adding one here
+    /// showed the title twice on iPad.
+    func webPageChrome() -> some View {
+        modifier(WebPageTitle(title: nil, keepsBar: false))
+    }
 }
 
 private struct WebPageTitle: ViewModifier {
-    let title: String
+    let title: String?
     let keepsBar: Bool
     @Environment(Router.self) private var router
 
@@ -181,17 +187,19 @@ private struct WebPageTitle: ViewModifier {
                 .toolbar(removing: .title)
                 .toolbar(keepsBar ? .automatic : .hidden, for: .navigationBar)
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    HStack {
-                        Text(title)
-                            .tkPageTitle()
-                            .foregroundStyle(Theme.ink)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer()
+                    if let title {
+                        HStack {
+                            Text(title)
+                                .tkPageTitle()
+                                .foregroundStyle(Theme.ink)
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer()
+                        }
+                        .padding(.horizontal, 32)
+                        .padding(.top, keepsBar ? 4 : 20)
+                        .padding(.bottom, 8)
+                        .background(Theme.background)
                     }
-                    .padding(.horizontal, 32)
-                    .padding(.top, keepsBar ? 4 : 20)
-                    .padding(.bottom, 8)
-                    .background(Theme.background)
                 }
         } else {
             content

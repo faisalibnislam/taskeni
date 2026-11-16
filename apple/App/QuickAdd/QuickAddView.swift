@@ -8,6 +8,7 @@ struct QuickAddView: View {
     @Bindable var state: AppState
     @Environment(\.tkDismiss) private var tkDismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var hSize
     @State private var text = ""
     @State private var pickingBoard = false
     @State private var boardID: String?
@@ -19,6 +20,11 @@ struct QuickAddView: View {
     @State private var error: String?
     @State private var legacyToSend: PendingTask?
     @State private var boardLabels: [LabelTag] = []
+    /// The form's natural height and the room the scroll area got: the iPad dialog is as tall as
+    /// its content (it filled 620pt, leaving a blank band), and a hairline shows above the buttons
+    /// when the content runs under them (landscape with the keyboard up).
+    @State private var contentHeight: CGFloat = 0
+    @State private var visibleHeight: CGFloat = 0
     @FocusState private var focused: Bool
 
     private var parsed: QuickAddResult {
@@ -31,6 +37,10 @@ struct QuickAddView: View {
     private var boardName: String { state.boards.first { $0.id == boardID }?.name ?? state.prefs.defaultBoardName ?? "Board" }
 
     private func dismiss() { tkDismiss() }
+
+    /// The form is taller than the room it has, so it scrolls under the buttons.
+    /// iPad only: the phone's bottom sheet keeps its own layout.
+    private var overflows: Bool { hSize == .regular && visibleHeight > 0 && contentHeight > visibleHeight + 1 }
 
     private var header: some View {
         HStack(spacing: 8) {
@@ -186,16 +196,26 @@ struct QuickAddView: View {
                 .padding(.bottom, 16)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollIndicators(.hidden)
             .accessibilityIdentifier("quickAdd.scroll")
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
             .contentShape(Rectangle())
+            .frame(maxHeight: hSize == .regular && contentHeight > 0 ? min(contentHeight, 490) : nil)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
             actions.padding(.horizontal, 20).padding(.bottom, 16)
-                .background(TK.surface).zIndex(1)
+                .padding(.top, overflows ? 12 : 0)
+                .background(TK.surface)
+                .overlay(alignment: .top) {
+                    if overflows { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+                }
+                .zIndex(1)
         }
-        .frame(maxWidth: 560, maxHeight: 620)
+        // A max height makes a frame take all of it; the iPad dialog caps its scroll area instead
+        // (490 + title + buttons is the same 620), so it ends where its content does.
+        .frame(maxWidth: 560, maxHeight: hSize == .regular ? nil : 620)
         .onAppear {
             boardID = router.quickAddBoardID ?? boardID ?? state.defaultBoardID
             if let draft = router.quickAddDraft { text = draft }
