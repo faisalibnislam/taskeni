@@ -3,6 +3,21 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-11-16",
+    version: "1.2.06",
+    release: "patch",
+    releasedAt: "2026-11-16T12:32:33+06:00",
+    gitTag: "v1.2.06",
+    title: "Fields above the keyboard and tidier screens on iPad",
+    tags: ["Fixed", "Improved"],
+    body: `- **iPad:** Typing a new task into a board list keeps the field and its Add task and Cancel buttons above the keyboard, also in landscape. Settings fields stay clear of the keyboard too.
+- **iPad:** Sheets such as Boards, Labels and Assignees open as centred cards sized to their content, without blank space.
+- **iPad:** Inbox cards keep their actions on one row; Mark read and Archive become icon buttons when space is short.
+- **iPad:** On a task, the comment field lines up with the task, and the sidebar runs to the bottom of the screen instead of stopping short.
+- **iPad:** A board's name and buttons no longer get cut short in portrait, Search and Reports show their title once, and New task is only as tall as its form.
+- **iPhone and iPad:** At the largest text sizes, task details, titles and buttons no longer break mid-word.`,
+  },
+  {
     date: "2026-11-15",
     version: "1.2.05",
     release: "patch",
