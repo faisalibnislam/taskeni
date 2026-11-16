@@ -170,7 +170,11 @@ final class IPadLayoutUITests: XCTestCase {
 
     private func waitForKeyboard() throws -> XCUIElement {
         let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "The software keyboard didn't come up (connect no hardware keyboard)")
+        if !keyboard.waitForExistence(timeout: 5) {
+            // A connected hardware keyboard leaves only the shortcut bar on screen.
+            snap("No software keyboard")
+            throw XCTSkip("The software keyboard didn't come up: disconnect the hardware keyboard to run this check.")
+        }
         // Let it finish sliding in.
         Thread.sleep(forTimeInterval: 0.8)
         return keyboard
