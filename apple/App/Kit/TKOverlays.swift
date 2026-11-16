@@ -65,6 +65,8 @@ struct TKSheetPanel<Content: View>: View {
     let drag: CGFloat
     let setDrag: (CGFloat) -> Void
     var fitsScrollContent = true
+    /// iPad: a centred card (a form sheet), not a strip across the bottom of a wide screen.
+    var floating = false
     @ViewBuilder let content: () -> Content
     /// The content's height, and the most it may take: a scroll view inside offers to fill all the
     /// room it's given, which left blank space under short lists. The cap closes that gap.
@@ -73,6 +75,10 @@ struct TKSheetPanel<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if floating {
+                // No grabber on a card that doesn't slide: the close button and the scrim close it.
+                Color.clear.frame(height: 12)
+            } else {
             // Keep the dismiss gesture off scrolling content and text selection.
             Capsule().fill(TK.border).frame(width: 36, height: 4)
                 .frame(maxWidth: .infinity).frame(height: 28)
@@ -86,6 +92,7 @@ struct TKSheetPanel<Content: View>: View {
                         tkWithAnimation(TK.Motion.spring) { setDrag(0) }
                     })
                 .accessibilityHidden(true)
+            }
             if let title {
                 HStack(alignment: .center, spacing: 12) {
                     Text(title).font(TK.Font.h3).foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
@@ -103,28 +110,70 @@ struct TKSheetPanel<Content: View>: View {
                         g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom - g.containerSize.height
                     } action: { _, extra in
                         guard abs(extra) > 0.5, height > 0 else { return }
-                        cap = max(88, height + extra)
+                        // Only ever shrink to short content. Growing past the content let a list with
+                        // its own height limit sit centred in a taller frame, with blank space above
+                        // its search field (Team › Boards); a list that overflows needs no cap.
+                        cap = extra < 0 ? max(88, height + extra) : nil
                     }
-                    .frame(maxHeight: cap)
+                    .frame(maxHeight: cap, alignment: .top)
             } else {
                 // Forms with their own bounded scroll area control their height. Resizing
                 // that area again here creates a feedback loop when inline pickers change.
                 content()
             }
         }
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-        // The white runs on under the keyboard and the home indicator, so nothing shows through
-        // round the keyboard's corners.
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14, style: .continuous)
-                .fill(TK.surface)
-                .ignoresSafeArea(.container, edges: .bottom)
-                .ignoresSafeArea(.keyboard, edges: .bottom)
-        }
-        .tkShadow(.dialog)
+        .modifier(TKSheetSurface(floating: floating))
         .offset(y: max(0, drag))
         .accessibilityAction(.escape, dismiss)
+    }
+}
+
+/// The sheet's white: a bottom strip on a phone, a centred card on iPad.
+private struct TKSheetSurface: ViewModifier {
+    let floating: Bool
+
+    func body(content: Content) -> some View {
+        if floating {
+            content
+                .padding(.bottom, 8)
+                .frame(maxWidth: 520)
+                .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                .tkShadow(.dialog)
+                .padding(24)
+        } else {
+            content
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+                // The white runs on under the keyboard and the home indicator, so nothing shows
+                // through round the keyboard's corners.
+                .background {
+                    UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14, style: .continuous)
+                        .fill(TK.surface)
+                        .ignoresSafeArea(.container, edges: .bottom)
+                        .ignoresSafeArea(.keyboard, edges: .bottom)
+                }
+                .tkShadow(.dialog)
+        }
+    }
+}
+
+/// A sheet's stage: from the bottom in compact width, centred in regular width (iPad).
+private struct TKSheetStage<Content: View>: View {
+    let title: String?
+    let close: () -> Void
+    var fitsScrollContent = true
+    @ViewBuilder let content: () -> Content
+    @Environment(\.horizontalSizeClass) private var hSize
+
+    var body: some View {
+        let floating = hSize == .regular
+        TKStage(alignment: floating ? .center : .bottom, close: close) { dismiss, drag, setDrag in
+            TKSheetPanel(title: title, dismiss: dismiss, drag: floating ? 0 : drag, setDrag: floating ? { _ in } : setDrag,
+                         fitsScrollContent: fitsScrollContent, floating: floating) {
+                content().environment(\.tkDismiss, TKDismissAction(dismiss))
+            }
+        }
     }
 }
 
@@ -132,22 +181,16 @@ extension View {
     /// A custom bottom sheet. Put scrolling content in a ScrollView yourself; the panel sizes to it.
     func tkSheet<Content: View>(isPresented: Binding<Bool>, title: String? = nil, fitsScrollContent: Bool = true, @ViewBuilder content: @escaping () -> Content) -> some View {
         modifier(TKCoverHost(isPresented: isPresented) { close in
-            TKStage(alignment: .bottom, close: close) { dismiss, drag, setDrag in
-                TKSheetPanel(title: title, dismiss: dismiss, drag: drag, setDrag: setDrag, fitsScrollContent: fitsScrollContent) {
-                    content().environment(\.tkDismiss, TKDismissAction(dismiss))
-                }
-            }
+            TKSheetStage(title: title, close: close, fitsScrollContent: fitsScrollContent, content: content)
         })
     }
 
     func tkSheet<Item: Identifiable, Content: View>(item: Binding<Item?>, title: ((Item) -> String)? = nil, @ViewBuilder content: @escaping (Item) -> Content) -> some View {
         let on = Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })
         return modifier(TKCoverHost(isPresented: on) { close in
-            TKStage(alignment: .bottom, close: close) { dismiss, drag, setDrag in
+            Group {
                 if let value = item.wrappedValue {
-                    TKSheetPanel(title: title?(value), dismiss: dismiss, drag: drag, setDrag: setDrag) {
-                        content(value).environment(\.tkDismiss, TKDismissAction(dismiss))
-                    }
+                    TKSheetStage(title: title?(value), close: close) { content(value) }
                 }
             }
         })

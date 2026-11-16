@@ -443,38 +443,39 @@ struct InboxCard: View {
         .padding(.bottom, -8)
     }
 
+    /// iPad: always one row. Where the labels don't all fit (portrait beside the sidebar), Mark read
+    /// and Archive drop to icons first, then the rest; a second row of right-aligned leftovers
+    /// read as a different group of buttons.
     private func labelled(unread: Bool) -> some View {
         let t = group.task
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { primary(t); Spacer(minLength: 4); secondary(unread: unread) }
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) { primary(t) }
-                HStack(spacing: 8) { Spacer(minLength: 0); secondary(unread: unread) }
-            }
+            HStack(spacing: 8) { primary(t, icons: false); Spacer(minLength: 4); secondary(unread: unread, icons: false) }
+            HStack(spacing: 8) { primary(t, icons: false); Spacer(minLength: 4); secondary(unread: unread, icons: true) }
+            HStack(spacing: 8) { primary(t, icons: true); Spacer(minLength: 4); secondary(unread: unread, icons: true) }
         }
     }
 
-    @ViewBuilder private func primary(_ t: NotificationItem.TaskRef?) -> some View {
+    @ViewBuilder private func primary(_ t: NotificationItem.TaskRef?, icons: Bool) -> some View {
         if t != nil {
-            InboxAction(icon: "message-square", label: "Reply", on: replying == group.id) {
+            InboxAction(icon: "message-square", label: "Reply", on: replying == group.id, iconOnly: icons) {
                 tkWithAnimation(TK.Motion.normal) { replying = replying == group.id ? nil : group.id }
             }
         }
         if let t, t.mine == true, !t.done {
-            InboxAction(icon: "check", label: "Mark done") { state.markDone(taskKey: t.key, taskId: t.id) }
+            InboxAction(icon: "check", label: "Mark done", iconOnly: icons) { state.markDone(taskKey: t.key, taskId: t.id) }
         }
-        InboxAction(icon: "bookmark", label: group.bookmarked ? "Bookmarked" : "Bookmark", on: group.bookmarked) {
+        InboxAction(icon: "bookmark", label: group.bookmarked ? "Bookmarked" : "Bookmark", on: group.bookmarked, iconOnly: icons) {
             Haptics.tap()
             state.setInboxFlag(.bookmarked, ids: group.items.map(\.id), value: !group.bookmarked)
         }
         if t != nil {
-            InboxAction(icon: "alarm-clock", label: "Remind me", on: reminder != nil) { remind(group) }
+            InboxAction(icon: "alarm-clock", label: "Remind me", on: reminder != nil, iconOnly: icons) { remind(group) }
         }
     }
 
-    @ViewBuilder private func secondary(unread: Bool) -> some View {
-        InboxAction(icon: unread ? "check" : "circle", label: unread ? "Mark read" : "Mark unread") { toggleRead() }
-        InboxAction(icon: tab == "archive" ? "archive-restore" : "archive", label: tab == "archive" ? "Move to inbox" : "Archive") { archive(group) }
+    @ViewBuilder private func secondary(unread: Bool, icons: Bool) -> some View {
+        InboxAction(icon: unread ? "eye" : "circle", label: unread ? "Mark read" : "Mark unread", iconOnly: icons) { toggleRead() }
+        InboxAction(icon: tab == "archive" ? "archive-restore" : "archive", label: tab == "archive" ? "Move to inbox" : "Archive", iconOnly: icons) { archive(group) }
     }
 
     /// Read marks every update on the card read; unread marks only the newest, as Asana does.
@@ -554,12 +555,11 @@ struct InboxUpdate: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(line)
-                        .font((n.read ? TK.Font.secondary : TK.Font.secondaryMedium))
-                        .foregroundStyle(TK.ink)
+                    // The time follows the line (as in a comment thread), not across the card: on a
+                    // wide card it sat alone at the far edge.
+                    Text("\(Text(line).font(n.read ? TK.Font.secondary : TK.Font.secondaryMedium).foregroundStyle(TK.ink))  \(Text(RelTime.text(n.at)).font(TK.Font.meta).foregroundStyle(TK.ink3))")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(RelTime.text(n.at)).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1).fixedSize()
                     if !n.read {
                         Circle().fill(TK.unread).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                             .accessibilityLabel("Unread")
@@ -601,23 +601,28 @@ struct InboxAction: View {
     let icon: String
     let label: String
     var on = false
+    /// A square icon button (the label goes to VoiceOver and the pointer's tooltip).
+    var iconOnly = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 TKIcon(icon, size: 13)
-                Text(label).lineLimit(1)
+                if !iconOnly { Text(label).lineLimit(1).fixedSize() }
             }
             .font(TK.Font.labelSm)
             .foregroundStyle(TK.ink)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, iconOnly ? 0 : 8)
+            .frame(minWidth: iconOnly ? 32 : nil)
             .tkControlHeight(30)
             .background(on ? TK.hero : TK.surface, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(TK.borderSubtle))
             .contentShape(Rectangle())
         }
         .buttonStyle(TKPressStyle())
+        .accessibilityLabel(label)
+        .help(label)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

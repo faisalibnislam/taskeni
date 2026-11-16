@@ -15,6 +15,11 @@ struct SplitShell: View {
                 WebSidebar(state: state, collapse: { tkWithAnimation(TK.Motion.normal) { collapsed = true } })
                     .frame(width: 248)
                     .padding([.leading, .top, .bottom], 12)
+                    // Down to the screen's edge (12pt in), like the page beside it: stopping at the
+                    // home indicator left a bare strip under a list that looked cut off. The
+                    // keyboard slides over it instead of squeezing it.
+                    .ignoresSafeArea(.container, edges: .bottom)
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
             VStack(spacing: 0) {
@@ -345,9 +350,16 @@ struct WebSidebar: View {
                 }
             }
             .padding(.horizontal, 8)
-            .padding(.bottom, 12)
+            .padding(.bottom, 28)
         }
         .scrollIndicators(.hidden)
+        // A long list fades out at the card's foot instead of ending on a sliced row.
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [Web.sidebar.opacity(0), Web.sidebar], startPoint: .top, endPoint: .bottom)
+                .frame(height: 28)
+                .allowsHitTesting(false)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .background(Web.sidebar, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .refreshable { await state.refreshAll() }
         .tkSheet(item: $boardMenu, title: { $0.name }) { b in

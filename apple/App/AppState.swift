@@ -859,6 +859,10 @@ final class AppState {
             case "settings": section = .settings
             case "task": homePath = [.task("TSK-12")]
             case "board": section = .board("b_marketing")
+            case "team": section = .team
+            case "reports": section = .reports
+            case "activity": section = .activity
+            case "mytasks": section = .myTasks
             case "quickadd": showQuickAdd = true; quickAddDraft = "Write brief tomorrow 3pm !high #design @priya"
             default: break
             }

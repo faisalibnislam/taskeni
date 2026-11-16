@@ -188,6 +188,14 @@ struct TaskDetailView: View {
         .padding(.leading, 0)
         .frame(minHeight: 44)
         .background(TK.page)
+        // The page fades out under the bar instead of being cut off at its edge (the task card's
+        // buttons showed as a sliced dark strip under Back).
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [TK.page, TK.page.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 16)
+                .offset(y: 16)
+                .allowsHitTesting(false)
+        }
     }
 
     private var loading: some View {
@@ -943,7 +951,7 @@ struct TaskDetailView: View {
     /// The web's comment composer, pinned above the keyboard: a field and an ink send button.
     private func composer(_ d: TaskDetail) -> some View {
         TKComposerField(placeholder: "Add a comment…", text: $comment, focus: $commentFocused,
-                        busy: sendingComment, sendLabel: "Send comment") { send(d) }
+                        busy: sendingComment, sendLabel: "Send comment", fill: hSize == .regular ? TK.surface : TK.page) { send(d) }
             .tkComposerBar(wide: hSize == .regular)
     }
 

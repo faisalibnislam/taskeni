@@ -38,8 +38,10 @@ struct TeamPersonView: View {
                     HStack(spacing: 8) { TKSpinner(); Text("Loading…").font(TK.Font.bodySm).foregroundStyle(TK.ink3) }.padding(.vertical, 32)
                 }
             }
-            .padding(.horizontal, TK.pagePad)
-            .padding(.top, 8)
+            // The same margins as the other iPad pages (32pt, 20 at the top); it sat 16pt from
+            // the sidebar and ran almost to the screen's edge.
+            .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
+            .padding(.top, hSize == .regular ? 20 : 8)
             .padding(.bottom, 24)
             .frame(maxWidth: 1360)
             .frame(maxWidth: .infinity)

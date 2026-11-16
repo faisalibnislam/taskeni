@@ -430,6 +430,8 @@ struct TKComposerField: View {
     var focus: FocusState<Bool>.Binding
     var busy = false
     var sendLabel = "Send"
+    /// The field's fill: the page grey on the phone's white bar, white when it floats on the page.
+    var fill: Color = TK.page
     let send: () -> Void
 
     private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -456,8 +458,8 @@ struct TKComposerField: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(minHeight: 46)
-                .background(TK.page, in: RoundedRectangle(cornerRadius: 23, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 23, style: .continuous).strokeBorder(focus.wrappedValue ? TK.focus : TK.borderSubtle))
+                .background(fill, in: RoundedRectangle(cornerRadius: 23, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 23, style: .continuous).strokeBorder(focus.wrappedValue ? TK.focus : (fill == TK.page ? TK.borderSubtle : TK.border)))
                 .tkAnimation(TK.Motion.fast, value: focus.wrappedValue)
             Button(action: send) {
                 Group {
@@ -481,12 +483,32 @@ struct TKComposerField: View {
 
 extension View {
     /// The white bar a `TKComposerField` sits on.
+    /// iPad (`wide`): no full-width white slab. The field floats on the page in the content
+    /// column (the task card's width, 860pt with 32pt margins), over a fade of the page colour, so
+    /// it reads as part of the page rather than a bar that starts at the sidebar.
+    @ViewBuilder
     func tkComposerBar(wide: Bool = false) -> some View {
-        self
-            .padding(.horizontal, wide ? 32 : 16)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity)
-            .background(TK.surface.ignoresSafeArea())
-            .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+        if wide {
+            self
+                .padding(.horizontal, 32)
+                .padding(.top, 10)
+                .padding(.bottom, 12)
+                .frame(maxWidth: 860)
+                .frame(maxWidth: .infinity)
+                .background {
+                    LinearGradient(stops: [.init(color: TK.page.opacity(0), location: 0), .init(color: TK.page, location: 0.45)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .padding(.top, -20)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                }
+        } else {
+            self
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity)
+                .background(TK.surface.ignoresSafeArea())
+                .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+        }
     }
 }
