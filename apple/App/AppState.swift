@@ -836,6 +836,14 @@ final class AppState {
                      .init(id: "b_website", name: "Website", icon: "code", open: 8, done: 14, overdue: 0, colorHex: "#C1D9FF"),
                      .init(id: "b_operations", name: "Operations", icon: "briefcase", private: true, open: 6, done: 3, overdue: 2, colorHex: "#A8EABD")],
             unread: 3)
+        // `--demo-many-boards`: a workspace with a dozen boards, for long lists (sidebar, pickers).
+        if args.contains("--demo-many-boards"), var h = home {
+            let more = ["Content calendar", "Customer support", "Design studio", "Hiring pipeline", "Product launch", "Partnerships", "Research", "Finance", "Events"]
+            h.boards += more.enumerated().map { i, n in
+                HomeData.BoardGlance(id: "b_more\(i)", name: n, icon: "columns-3", open: i + 1, done: i, overdue: 0, colorHex: ["#C1D9FF", "#A8EABD", "#FFCBAF", "#E3D3FF"][i % 4])
+            }
+            home = h
+        }
         let now = Date().timeIntervalSince1970 * 1000
         inbox = NotificationsResponse(unread: 3, items: [
             NotificationItem(id: "n1", kind: "mention", text: "mentioned you on", at: now - 9 * 60_000, read: false, actor: Person(id: "u_marco", name: "Marco Ruiz", color: "blue"), task: .init(id: "t3", key: "TSK-12", title: "Write the launch brief", boardId: "b_marketing", board: "Marketing", done: false)),
@@ -863,6 +871,11 @@ final class AppState {
             case "reports": section = .reports
             case "activity": section = .activity
             case "mytasks": section = .myTasks
+            case "members": section = .members
+            case "analytics": section = .analytics
+            case "account": showSettings = true
+            case "keni": showAssistant = true
+            case "searchsheet": router.showSearch = true
             case "quickadd": showQuickAdd = true; quickAddDraft = "Write brief tomorrow 3pm !high #design @priya"
             default: break
             }

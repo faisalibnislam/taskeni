@@ -361,6 +361,7 @@ struct WebSidebar: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .background(Web.sidebar, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityIdentifier("sidebar")
         .refreshable { await state.refreshAll() }
         .tkSheet(item: $boardMenu, title: { $0.name }) { b in
             BoardMenu(boardId: b.id, starred: b.starred, state: state) { boardSettings = BoardSheetRef(id: b.id) }

@@ -348,6 +348,7 @@ struct InboxCard: View {
                  trailing: [TKSwipeAction(title: tab == "archive" ? "Inbox" : "Archive", icon: tab == "archive" ? "archive-restore" : "archive", fill: TK.stateSuccess, ink: TK.inkFixed) { archive(group) }],
                  radius: TK.R.xxl)
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("inbox.card")
         .accessibilityLabel((group.task?.title ?? "Update") + (unread ? ", unread" : ""))
         .accessibilityAction(named: "Open") { open(group.items[0]) }
         .accessibilityAction(named: unread ? "Mark read" : "Mark unread") { toggleRead() }
@@ -557,7 +558,7 @@ struct InboxUpdate: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     // The time follows the line (as in a comment thread), not across the card: on a
                     // wide card it sat alone at the far edge.
-                    Text("\(Text(line).font(n.read ? TK.Font.secondary : TK.Font.secondaryMedium).foregroundStyle(TK.ink))  \(Text(RelTime.text(n.at)).font(TK.Font.meta).foregroundStyle(TK.ink3))")
+                    Text("\(Text(line).font(n.read ? TK.Font.secondary : TK.Font.secondaryMedium).foregroundStyle(TK.ink))  \(Text(RelTime.text(n.at).replacingOccurrences(of: " ", with: "\u{00A0}")).font(TK.Font.meta).foregroundStyle(TK.ink3))")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                     if !n.read {

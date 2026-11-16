@@ -141,11 +141,78 @@ final class IPadLayoutUITests: XCTestCase {
         XCTAssertEqual(pageTexts("Reports"), 1, "Reports shows its title more than once")
     }
 
+    // MARK: Reported on the real iPad (2026-11-16)
+
+    /// Inbox, portrait: a card's actions stay on one row (Mark unread and Archive had wrapped to a
+    /// second, right-aligned row), and an update's time follows its line.
+    func testInboxCardActionsStayOnOneRow() throws {
+        launch(section: "inbox", landscape: false)
+        let card = app.descendants(matching: .any).matching(identifier: "inbox.card").firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        snap("Inbox, portrait")
+        let reply = card.buttons["Reply"].firstMatch
+        let archive = card.buttons["Archive"].firstMatch
+        XCTAssertTrue(reply.exists && archive.exists, "Reply and Archive should be on the card")
+        XCTAssertEqual(reply.frame.midY, archive.frame.midY, accuracy: 2, "The card's actions wrapped onto two rows")
+    }
+
+    /// Team › Boards: the picker's search field sits right under the title, with no blank band, and
+    /// the sheet is a centred card rather than a full-width strip.
+    func testTeamBoardsSheetHasNoGapAndIsCentred() throws {
+        launch(section: "team", landscape: false, extra: ["--demo-many-boards"])
+        let scope = app.buttons["Boards: All boards"].firstMatch
+        XCTAssertTrue(scope.waitForExistence(timeout: 10))
+        scope.tap()
+        let field = app.descendants(matching: .any).matching(identifier: "teamBoards.search").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        snap("Team › Boards sheet")
+        let title = app.staticTexts.matching(NSPredicate(format: "label == 'Boards'")).allElementsBoundByIndex.filter { $0.frame.maxY < field.frame.minY }.max { $0.frame.minY < $1.frame.minY }
+        let titleBottom = try XCTUnwrap(title, "No sheet title above the search field").frame.maxY
+        XCTAssertLessThan(field.frame.minY - titleBottom, 40, "Blank space between the sheet's title and its search field")
+        let window = app.windows.firstMatch.frame
+        XCTAssertLessThan(field.frame.width, window.width * 0.8, "The sheet should be a card, not the window's width")
+    }
+
+    /// Task page, landscape: the comment field lines up with the task card (it ran from the
+    /// sidebar's edge), and the sidebar runs down to the screen's foot.
+    func testTaskCommentFieldAlignsWithTheCard() throws {
+        launch(section: "task", landscape: true)
+        let card = element("task.card")
+        let composer = element("task.composer")
+        XCTAssertTrue(card.waitForExistence(timeout: 10) && composer.waitForExistence(timeout: 5))
+        snap("Task, landscape")
+        // The field's own label ("Add a comment…") is the first text-entry element on the page.
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == 'Add a comment…' OR label == 'Add a comment…'")).firstMatch
+        XCTAssertTrue(field.exists, "No comment field")
+        XCTAssertEqual(field.frame.minX, card.frame.minX, accuracy: 20, "The comment field should start where the task card does: \(field.frame) vs \(card.frame)")
+        let sidebar = element("sidebar")
+        if sidebar.exists {
+            XCTAssertGreaterThan(sidebar.frame.maxY, app.windows.firstMatch.frame.maxY - 20, "The sidebar stops short of the screen's foot")
+        }
+    }
+
+    /// Accessibility text sizes: the task's property labels stay whole words (they broke as
+    /// "Assig / nees" in their fixed column).
+    func testTaskPropertiesAtLargeTextKeepWholeLabels() throws {
+        app.launchArguments = ["--demo-data", "--section", "task", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let label = app.staticTexts["Assignees"].firstMatch
+        XCTAssertTrue(label.waitForExistence(timeout: 10))
+        snap("Task at accessibility L")
+        let one = app.staticTexts["Priority"].firstMatch
+        XCTAssertTrue(one.exists)
+        // One line: about the height of one line of the text style, not two.
+        XCTAssertLessThan(label.frame.height, one.frame.height * 1.5 + 1)
+        XCTAssertLessThan(label.frame.height, 44, "The label wrapped: \(label.frame)")
+    }
+
     // MARK: helpers
 
-    private func launch(section: String, landscape: Bool) {
+    private func launch(section: String, landscape: Bool, extra: [String] = []) {
         XCUIDevice.shared.orientation = landscape ? .landscapeLeft : .portrait
-        app.launchArguments = ["--demo-data", "--section", section]
+        app.launchArguments = ["--demo-data", "--section", section] + extra
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         // The sidebar layout needs the regular width; a narrow window shows the phone's tabs.

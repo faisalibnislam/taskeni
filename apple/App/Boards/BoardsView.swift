@@ -19,6 +19,7 @@ struct BoardsView: View {
     }
 
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
@@ -78,12 +79,13 @@ struct BoardsView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             // New board beside the title; Active / Archived on its own row (full width on iPhone).
-            HStack(spacing: 8) {
+            // At accessibility text sizes New board goes under the title ("All board / s" beside it).
+            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
                 Text("All boards")
                     .tkPageTitle()
                     .foregroundStyle(TK.ink)
                     .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 if AccountStore.shared.myRole != "guest" {
                     TKButton("New board", icon: "plus", variant: .primary, size: hSize == .regular ? .sm : .lg) { creating = true }
                         .fixedSize()

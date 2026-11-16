@@ -11,6 +11,7 @@ struct TaskDetailView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.supportsMultipleWindows) private var multipleWindows
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var detail: TaskDetail?
     @State private var board: BoardDetail?
@@ -257,6 +258,8 @@ struct TaskDetailView: View {
             .padding(hSize == .regular ? 28 : 18)
             .coordinateSpace(name: "taskPage")
             .tkCard(padding: 0)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("task.card")
             .padding(.horizontal, hSize == .regular ? 32 : 12)
             .padding(.top, 2)
             .padding(.bottom, 24)
@@ -333,7 +336,7 @@ struct TaskDetailView: View {
             .accessibilityLabel("\(d.list), open \(d.board)")
             Spacer(minLength: 0)
             // A subtask has no number of its own on screen; "Part of" links its parent.
-            if d.parent == nil { Text(d.key).monospacedDigit() }
+            if d.parent == nil { Text(d.key).monospacedDigit().fixedSize() }
         }
         .font(TK.Font.meta)
         .foregroundStyle(TK.ink3)
@@ -578,18 +581,21 @@ struct TaskDetailView: View {
     /// One property: the label on the left, the value a pressable pill; VoiceOver reads it as one.
     @ViewBuilder
     private func propertyRow<V: View>(_ label: String, icon: String, action: (() -> Void)? = nil, @ViewBuilder value: () -> V) -> some View {
-        let row = HStack(alignment: .center, spacing: 12) {
+        // At accessibility text sizes the label sits above its value: in its fixed column it broke
+        // mid-word ("Assig / nees", "Priorit / y").
+        let stacked = typeSize.isAccessibilitySize
+        let row = (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
             HStack(spacing: 8) {
                 TKIcon(icon, size: 14)
-                Text(label)
+                Text(label).lineLimit(1)
             }
             .font(TK.Font.label)
             .foregroundStyle(TK.ink3)
-            .frame(width: hSize == .regular ? 116 : 104, alignment: .leading)
+            .frame(width: stacked ? nil : (hSize == .regular ? 116 : 104), alignment: .leading)
             value()
                 .font(TK.Font.bodySm)
                 .foregroundStyle(TK.ink)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, stacked ? 0 : 8)
                 .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
                 .contentShape(Rectangle())
         }
@@ -953,6 +959,7 @@ struct TaskDetailView: View {
         TKComposerField(placeholder: "Add a comment…", text: $comment, focus: $commentFocused,
                         busy: sendingComment, sendLabel: "Send comment", fill: hSize == .regular ? TK.surface : TK.page) { send(d) }
             .tkComposerBar(wide: hSize == .regular)
+            .accessibilityIdentifier("task.composer")
     }
 
     private func addItem(to checklist: String?, _ d: TaskDetail) {

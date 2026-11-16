@@ -172,7 +172,9 @@ struct BoardTimelineView: View {
         let fill = Color(platform: PlatformColor(hex: UInt32(palette[(index * 5 + 2) % palette.count].hex.dropFirst(), radix: 16) ?? 0xC1D9FF))
         let width = CGFloat(row.span) * dayWidth - 6
         return NavigationLink(value: Route.task(row.task.key.isEmpty ? row.task.id : row.task.key)) {
-            Text(row.task.title)
+            // A one-day bar is too narrow for any of the title: it showed a lone "…". The title
+            // stays in the list on the left (and in VoiceOver), so short bars are plain.
+            Text(width >= 64 ? row.task.title : "")
                 .font(TK.Font.label)
                 .foregroundStyle(TK.inkFixed)
                 .strikethrough(row.task.done)

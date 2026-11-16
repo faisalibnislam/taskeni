@@ -72,6 +72,15 @@ struct TKSheetPanel<Content: View>: View {
     /// room it's given, which left blank space under short lists. The cap closes that gap.
     @State private var height: CGFloat = 0
     @State private var cap: CGFloat?
+    /// A scroll measurement that came before the content's height: applied once the height is in.
+    @State private var pendingExtra: CGFloat?
+
+    /// Only ever shrink to short content. Growing past the content let a list with its own height
+    /// limit sit centred in a taller frame, with blank space above its search field (Team › Boards);
+    /// a list that overflows needs no cap.
+    private func fit(_ extra: CGFloat) {
+        cap = extra < 0 ? max(88, height + extra) : nil
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -105,15 +114,18 @@ struct TKSheetPanel<Content: View>: View {
             }
             if fitsScrollContent {
                 content()
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                        height = h
+                        if let e = pendingExtra { pendingExtra = nil; fit(e) }
+                    }
                     .onScrollGeometryChange(for: CGFloat.self) { g in
                         g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom - g.containerSize.height
                     } action: { _, extra in
-                        guard abs(extra) > 0.5, height > 0 else { return }
-                        // Only ever shrink to short content. Growing past the content let a list with
-                        // its own height limit sit centred in a taller frame, with blank space above
-                        // its search field (Team › Boards); a list that overflows needs no cap.
-                        cap = extra < 0 ? max(88, height + extra) : nil
+                        guard abs(extra) > 0.5 else { return }
+                        // The first measurement can arrive before the height: a short list then kept
+                        // its full 420pt with blank space under it (Labels, Assignees).
+                        guard height > 0 else { pendingExtra = extra; return }
+                        fit(extra)
                     }
                     .frame(maxHeight: cap, alignment: .top)
             } else {

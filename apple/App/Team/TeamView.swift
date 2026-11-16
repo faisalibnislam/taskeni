@@ -783,6 +783,7 @@ struct TeamBoardPicker: View {
         let shown = query.isEmpty ? boards : boards.filter { $0.name.lowercased().contains(query.lowercased()) }
         VStack(spacing: 8) {
             TKSearchField(placeholder: "Find a board", text: $query).padding(.horizontal, 16).padding(.top, 8)
+                .accessibilityIdentifier("teamBoards.search")
             ScrollView {
                 LazyVStack(spacing: 0) {
                     TKMenuRow(icon: "layout-grid", title: "All boards", detail: "\(boards.count) boards", checked: selection.isEmpty) { selection = [] }
