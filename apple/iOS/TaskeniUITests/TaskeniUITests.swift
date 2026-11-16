@@ -337,7 +337,17 @@ final class LocalInteractionUITests: XCTestCase {
             attachment.lifetime = .keepAlways
             add(attachment)
             XCTAssertTrue(cancel.isHittable, "Cancel must remain reachable: \(cancel.frame), scroll: \(scroll.frame)")
-            if attempt == 1 { app.buttons["quickAdd.close"].tap() } else { cancel.tap() }
+            // The dialog settles above the keyboard after typing; a tap at a stale position lands on
+            // a key (it typed an "r"). Wait until it stops moving.
+            let target = attempt == 1 ? app.buttons["quickAdd.close"] : cancel
+            var last = target.frame
+            for _ in 0..<10 {
+                Thread.sleep(forTimeInterval: 0.25)
+                let now = target.frame
+                if now == last { break }
+                last = now
+            }
+            target.tap()
             let dismissed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["quickAdd.cancel"])], timeout: 5) == .completed
             if !dismissed {
                 let after = XCTAttachment(screenshot: app.screenshot())

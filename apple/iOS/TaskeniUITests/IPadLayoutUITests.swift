@@ -70,6 +70,9 @@ final class IPadLayoutUITests: XCTestCase {
 
     private func checkBoardComposer(landscape: Bool) throws {
         launch(section: "board", landscape: landscape)
+        // The board opens in the view last used on it: switch to the lists.
+        let boardView = app.buttons["Board"].firstMatch
+        if boardView.waitForExistence(timeout: 8) { boardView.tap() }
         let add = app.buttons.matching(NSPredicate(format: "label == 'Add task'")).firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 10), "The sample board didn't open")
         snap("Board, \(landscape ? "landscape" : "portrait")")
