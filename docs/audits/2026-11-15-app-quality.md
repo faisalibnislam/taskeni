@@ -204,3 +204,7 @@ Follow-up to the limitations above, released the same day as 1.2.04.
 ## 1.2.05
 
 The reliability review and the 1.2.05 release (build 304, web, Mac, TestFlight) are recorded in `2026-11-15-cross-platform-reliability.md` → "Review and 1.2.05 release".
+
+## 1.2.06
+
+The iPad and iPhone UI review and the 1.2.06 release (build 313, web, Mac, TestFlight) are recorded in `2026-11-16-ipad-iphone-ui.md`.
