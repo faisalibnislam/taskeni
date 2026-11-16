@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 function Cell({ v }: { v: CompareCell }) {
   if (v === true) return <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="check" size={16} color="#5E7A2E" />Yes</span>;
-  if (v === false) return <span style={{ color: "#636B66" }}>No</span>;
+  if (v === false) return <span style={{ color: "var(--s-ink-3)" }}>No</span>;
   return <>{v}</>;
 }
 
@@ -40,19 +40,19 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
       <Section labelledBy="short-h" style={{ paddingTop: 64 }}>
         <SectionHead id="short-h" eyebrow="The short version" title={c.chooseTaskeni.length ? "Where each one fits." : "The short version."} />
         <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", marginTop: 32 }}>
-          <div style={{ padding: 26, borderRadius: 22, background: "#F7E6DE" }}>
+          <div style={{ padding: 26, borderRadius: 22, background: "var(--s-blush)" }}>
             <h3 style={{ ...T.h3 }}>Choose Taskeni when</h3>
             <ul style={{ listStyle: "none", margin: "16px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-              {c.chooseTaskeni.map((x) => <li key={x} style={{ display: "flex", gap: 10, font: "var(--type-body-sm)", color: "#1E2120" }}><Icon name="check" size={16} color="#1E2120" style={{ marginTop: 2 }} />{x}</li>)}
+              {c.chooseTaskeni.map((x) => <li key={x} style={{ display: "flex", gap: 10, font: "var(--type-body-sm)", color: "var(--s-ink)" }}><Icon name="check" size={16} color="var(--s-ink)" style={{ marginTop: 2 }} />{x}</li>)}
             </ul>
           </div>
           <div className="site-card" style={{ padding: 26, borderRadius: 22 }}>
             <h3 style={{ ...T.h3 }}>{c.name} may suit you when</h3>
             <ul style={{ listStyle: "none", margin: "16px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-              {c.chooseThem.map((x) => <li key={x} style={{ display: "flex", gap: 10, font: "var(--type-body-sm)", color: "#2E3330" }}><Icon name="arrow-right" size={16} color="#636B66" style={{ marginTop: 2 }} />{x}</li>)}
+              {c.chooseThem.map((x) => <li key={x} style={{ display: "flex", gap: 10, font: "var(--type-body-sm)", color: "var(--s-ink-2)" }}><Icon name="arrow-right" size={16} color="var(--s-ink-3)" style={{ marginTop: 2 }} />{x}</li>)}
             </ul>
           </div>
-          <div style={{ padding: 26, borderRadius: 22, background: "#1E2120", color: "#EEF0EE" }}>
+          <div style={{ padding: 26, borderRadius: 22, background: "var(--s-band)", color: "#EEF0EE" }}>
             <h3 style={{ ...T.h3, color: "#EEF0EE" }}>What stays the same</h3>
             <p style={{ ...T.body, color: "#BFC6C1", marginTop: 14 }}>{c.same}</p>
           </div>
@@ -109,7 +109,7 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
       <Faq items={c.faq} />
 
       <Section style={{ paddingTop: 72 }}>
-        <div style={{ padding: 22, borderRadius: 18, background: "#E3E7E4" }}>
+        <div style={{ padding: 22, borderRadius: 18, background: "var(--s-muted)" }}>
           <h2 style={{ margin: 0, font: "var(--weight-medium) 14px/1.3 var(--font-core)" }}>Sources (checked {c.asOf})</h2>
           <ul style={{ margin: "10px 0 0", paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, font: "var(--type-body-sm)" }}>
             {c.sources.map((s) => <li key={s.url}><a href={s.url} rel="noopener nofollow">{s.label}</a></li>)}

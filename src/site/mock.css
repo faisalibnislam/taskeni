@@ -37,3 +37,168 @@
       --tk-page-bg: #EEF0EE; --tk-hero: #C3CBC5; --tk-column: #E3E7E4; --tk-accent-deep: #1E2120; --tk-on-accent: #FFFFFF; --tk-hero-soft-ink: rgba(30,33,32,.78); --tk-hero-track: rgba(30,33,32,.16); --tk-hero-track-soft: rgba(30,33,32,.10);
       --shadow-xs: 0 1px 2px rgba(30, 33, 32, .05); --shadow-sm: 0 4px 14px rgba(30, 33, 32, .07); --shadow-card: 0 10px 30px rgba(30, 33, 32, .07);
     }
+
+/* The site follows the OS into dark mode, but pictures of the app stay in its light theme:
+   re-declare the light tokens on the mock (generated from skin.css, tokens/colors.css and tints.css). */
+@media (prefers-color-scheme: dark) {
+  .tkmock {
+    color-scheme: light;
+    color: #1E2120;
+
+  /* ---------- Sage neutral ramp: the app ground and all gray text ---------- */
+  --sage-25:#FDFEFC;
+  --sage-50:#FAFCF8;    /* app background (palette) */
+  --sage-100:#F3F8EF;   /* card / tinted surface (palette) */
+  --sage-150:#ECF3E7;
+  --sage-200:#E3EADD;   /* hairline borders (palette) */
+  --sage-300:#D3DCCD;
+  --sage-400:#B4BFB2;
+  --sage-500:#9AA49D;   /* tertiary text (palette) */
+  --sage-600:#7F8A82;
+  --sage-700:#667069;   /* secondary text (palette) */
+  --sage-800:#3C463F;
+  --sage-900:#1D2520;   /* primary text (palette) */
+  --white:#FFFFFF;
+
+  /* ---------- Watermelon: the single brand accent ---------- */
+  --melon-25:#FFF7F8;
+  --melon-50:#FFEFF2;
+  --melon-100:#FFD6DC;  /* soft accent (palette) */
+  --melon-200:#FFB8C3;
+  --melon-300:#FF8998;  /* light (palette) */
+  --melon-400:#F96579;
+  --melon-500:#F43F5E;  /* brand / button (palette) */
+  --melon-600:#D92648;  /* pressed / accent text (palette) */
+  --melon-700:#A81B37;
+
+  /* ---------- Rind green: secondary accent ---------- */
+  --leaf-50:#EDF8EF;
+  --leaf-100:#DDF3D2;   /* soft green (palette) */
+  --leaf-200:#B7E4BE;
+  --leaf-400:#7AD189;
+  --leaf-500:#58C56B;   /* secondary accent (palette) */
+  --leaf-600:#2E9A4C;
+  --leaf-700:#197344;   /* deep green (palette) */
+
+  /* ---------- Supporting hues: legends, labels, priorities. Used sparingly. ---------- */
+  --blue-50:#EDEFFA;--blue-100:#D7DCF5;--blue-500:#5B6FD6;--blue-700:#36459B;
+  --amber-50:#FEF6E6;--amber-100:#FBE7BC;--amber-500:#F2B441;--amber-600:#8F6410;
+  --red-50:#FDECEF;--red-100:#F9D2DA;--red-500:#D92648;--red-600:#B01C39;
+
+  /* ================= SEMANTIC ================= */
+
+  /* Surfaces — the palette names #FAFCF8 the app background and #F3F8EF the
+     tinted surface; cards stay white so they still read as lifted off it. */
+  --surface-page:var(--sage-50);               /* app ground */
+  --surface-default:var(--white);              /* cards, panels, menus, popovers */
+  --surface-subtle:var(--sage-50);             /* off-white inner panel, footers */
+  --surface-muted:var(--sage-100);             /* chips, wells, skeleton base */
+  --surface-sunken:var(--sage-100);            /* board column background */
+  --surface-hover:var(--sage-100);             /* row / menu item hover */
+  --surface-active:var(--sage-150);            /* pressed row */
+  --surface-inverse:#1D2520;                   /* dark active nav item, tooltip */
+  --surface-inverse-hover:#2C3630;
+  --surface-accent:var(--melon-500);           /* primary button fill */
+  --surface-accent-hover:var(--melon-600);
+  --surface-accent-active:var(--melon-700);
+  --surface-accent-subtle:var(--melon-50);     /* selected item tint */
+  --surface-danger:var(--red-500);
+  --surface-danger-subtle:var(--red-50);
+  --surface-success-subtle:var(--leaf-50);
+  --surface-info-subtle:var(--blue-50);
+  --surface-warning-subtle:var(--amber-50);
+  --surface-disabled:var(--sage-150);
+  --surface-scrim:rgba(29,37,32,.22); /* a light dim behind dialogs and the task window; no blur */
+  --surface-translucent:rgba(250,252,248,.82); /* floating mobile nav */
+  --surface-translucent-dark:rgba(29,37,32,.82);
+
+  /* Text */
+  --text-primary:var(--sage-900);
+  --text-secondary:var(--sage-700);
+  --text-tertiary:var(--sage-600);
+  --text-placeholder:var(--sage-600);
+  --text-disabled:#A9B2AB;
+  --text-inverse:#FFFFFF;
+  --text-inverse-secondary:rgba(255,255,255,.66);
+  --text-accent:var(--melon-600);
+  --text-danger:var(--red-600);
+  --text-success:var(--leaf-700);
+  --text-warning:var(--amber-600);
+  --text-info:var(--blue-700);
+  --text-link:var(--melon-600);
+  --text-link-hover:var(--melon-700);
+
+  /* Borders — hairlines only; cards rely on shadow, not stroke */
+  --border-subtle:#EBF1E6;
+  --border-default:var(--sage-200);
+  --border-strong:#CBD5C5;
+  --border-inverse:rgba(255,255,255,.14);
+  --border-accent:var(--melon-500);
+  --border-danger:var(--red-500);
+  --border-focus:var(--melon-500);
+
+  /* Accent alias */
+  --accent-primary:var(--melon-500);
+  --accent-primary-hover:var(--melon-600);
+  --accent-primary-active:var(--melon-700);
+
+  /* Semantic states */
+  --state-success:var(--leaf-500);
+  --state-info:var(--blue-500);
+  --state-warning:var(--amber-500);
+  --state-danger:var(--red-500);
+  --state-neutral:var(--sage-500);
+
+  /* Priority — task domain */
+  --priority-urgent:var(--red-500);
+  --priority-high:var(--melon-500);
+  --priority-medium:var(--blue-500);
+  --priority-low:var(--leaf-600);
+  --priority-none:var(--sage-400);
+
+  /* Categorical data / label colors (legend dots, tags, charts) */
+  --data-1:var(--leaf-500);--data-2:var(--blue-500);--data-3:var(--melon-500);
+  --data-4:var(--amber-500);--data-5:var(--leaf-700);--data-6:var(--sage-500);
+
+  /* Gradients — reserved for featured surfaces, never for ordinary cards */
+  --gradient-featured:linear-gradient(168deg,#FF8998 0%,#F43F5E 52%,#D92648 100%); /* @kind color */
+  --gradient-featured-soft:linear-gradient(168deg,#FFEFF2 0%,#FFD6DC 54%,#DDF3D2 100%); /* @kind color */
+  --gradient-accent-fade:linear-gradient(90deg,var(--melon-50) 0%,rgba(255,239,242,0) 100%); /* @kind color */
+  --gradient-info-fade:linear-gradient(90deg,var(--blue-50) 0%,rgba(237,239,250,0) 100%); /* @kind color */
+
+
+      --sage-25: #FBFBFA; --sage-50: #EEF0EE; --sage-100: #E3E7E4; --sage-150: #D8DDD9; --sage-200: #C9D0CB; --sage-300: #B4BCB6; --sage-400: #98A19B; --sage-500: #7D857F; --sage-600: #636B66; --sage-700: #4A514D; --sage-800: #2E3330; --sage-900: #1E2120;
+      --melon-25: #FCF4F0; --melon-50: #F7E6DE; --melon-100: #F0CDBF; --melon-200: #CF7656; --melon-400: #B35A3E; --melon-500: #1E2120; --melon-600: #0F1110; --melon-700: #0F1110;
+      --leaf-50: #EEF4E6; --leaf-100: #DDEAC9; --leaf-200: #C3DAA1; --leaf-400: #9DBF73; --leaf-500: #B4D18E; --leaf-600: #84A05E; --leaf-700: #4F6A2E;
+      --blue-50: #EAF3F4; --blue-100: #D3E7E9; --blue-500: #A9D0D4; --blue-600: #73ABB0; --blue-700: #36707A;
+      --amber-50: #F8F1DF; --amber-100: #EFE0B8; --amber-500: #E2C680; --amber-600: #7A5A12;
+      --red-50: #FBEDE8; --red-100: #F5D6CC; --red-500: #CF7656; --red-600: #A23F28;
+      --text-primary: #1E2120; --text-secondary: #4F5652; --text-tertiary: #5B635E; --text-placeholder: #6F7772; --text-disabled: #A3ABA6;
+      --text-accent: #1E2120; --text-link: #1E2120; --text-success: #4F6A2E; --text-info: #36707A; --text-warning: #7A5A12; --text-danger: #A23F28;
+      --surface-page: #EEF0EE; --surface-default: #FFFFFF; --surface-raised: #FFFFFF; --surface-subtle: #F6F7F6; --surface-muted: #E3E7E4; --surface-sunken: #E3E7E4; --surface-hover: #E3E7E4; --surface-active: #D8DDD9; --surface-disabled: #D8DDD9; --surface-inverse: #1E2120;
+      --surface-success-subtle: #EEF4E6; --surface-info-subtle: #EAF3F4; --surface-warning-subtle: #F8F1DF; --surface-danger-subtle: #FBEDE8; --surface-danger: #CF7656;
+      --border-subtle: rgba(30, 33, 32, .08); --border-default: rgba(30, 33, 32, .17); --border-strong: rgba(30, 33, 32, .28); --border-danger: #CF7656;
+      --accent-primary: #1E2120; --accent-primary-hover: #353A37; --accent-primary-active: #0F1110;
+      --surface-accent: #1E2120; --surface-accent-hover: #353A37; --surface-accent-active: #0F1110; --surface-accent-subtle: #F7E6DE;
+      --border-accent: #1E2120; --border-focus: #1E2120; --focus-ring: 0 0 0 3px rgba(207, 118, 86, .45); --gradient-featured: #CF7656;
+      --state-success: #B4D18E; --state-info: #A9D0D4; --state-warning: #E2C680; --state-danger: #E8A38B; --state-neutral: #B4BCB6;
+      --priority-urgent: #B4553B; --priority-high: #C8692A; --priority-medium: #4A8C93; --priority-low: #6A8642; --priority-none: #7D857F;
+      /* Priority label inks: the same hues, deep enough for small text on their tints. */
+      --priority-urgent-ink: #96391F; --priority-high-ink: #8A4512; --priority-medium-ink: #2D676D; --priority-low-ink: #4A622C; --priority-none-ink: #4F5652;
+      --data-1: #E3A58C; --data-2: #A9D0D4; --data-3: #B4D18E; --data-4: #E2C680; --data-5: #E6B8C4; --data-6: #C9C3E3;
+      --tk-page-bg: #EEF0EE; --tk-hero: #C3CBC5; --tk-column: #E3E7E4; --tk-accent-deep: #1E2120; --tk-on-accent: #FFFFFF; --tk-hero-soft-ink: rgba(30,33,32,.78); --tk-hero-track: rgba(30,33,32,.16); --tk-hero-track-soft: rgba(30,33,32,.10);
+      --shadow-xs: 0 1px 2px rgba(30, 33, 32, .05); --shadow-sm: 0 4px 14px rgba(30, 33, 32, .07); --shadow-card: 0 10px 30px rgba(30, 33, 32, .07);
+
+
+  --tint-gray-bg: #E3E7E4;     --tint-gray-fg: #4A514D;     --tint-gray-dot: #98A19B;     --tint-gray-solid: #C9D0CB;
+  --tint-yellow-bg: #FEF6CC;   --tint-yellow-fg: #6B5800;   --tint-yellow-dot: #E3C534;   --tint-yellow-solid: #FBE77C;
+  --tint-green-bg: #EDF4DE;    --tint-green-fg: #4E6630;    --tint-green-dot: #92A96B;    --tint-green-solid: #BEDC8C;
+  --tint-blue-bg: #E2F0F1;     --tint-blue-fg: #2F6B71;     --tint-blue-dot: #7AB5BA;     --tint-blue-solid: #AED8DC;
+  --tint-peach-bg: #FDEADB;    --tint-peach-fg: #8A4A1C;    --tint-peach-dot: #E8A06A;    --tint-peach-solid: #F8C59C;
+  --tint-pink-bg: #FBE6ED;     --tint-pink-fg: #8C3650;     --tint-pink-dot: #E295AA;     --tint-pink-solid: #F4C2CE;
+  --tint-lavender-bg: #EDEAF7; --tint-lavender-fg: #4E4582; --tint-lavender-dot: #A99DD6; --tint-lavender-solid: #D2CBEA;
+  --tint-red-bg: #FBEBE6;      --tint-red-fg: #963B2B;      --tint-red-dot: #C68577;      --tint-red-solid: #F2AE9F;
+  --tint-ink: #3A392D;
+
+  }
+}

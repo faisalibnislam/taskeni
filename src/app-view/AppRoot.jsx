@@ -91,7 +91,7 @@ export default function AppRoot() {
   if (!boot.signedIn) return <Booting v={{ skeletonColumns: [1, 2, 3, 4] }} />;
   return (
     <>
-      <TaskeniApp data={data} api={apiProps} onWorkspace={(id) => { setColdBoards([]); setWsOverride(id); }} onColdBoard={(boardId, on) => setColdBoards((cur) => (on ? (cur.includes(boardId) ? cur : cur.concat([boardId])) : cur.filter((b) => b !== boardId)))} />
+      <TaskeniApp key={boot.userId} data={data} api={apiProps} onWorkspace={(id) => { setColdBoards([]); setWsOverride(id); }} onColdBoard={(boardId, on) => setColdBoards((cur) => (on ? (cur.includes(boardId) ? cur : cur.concat([boardId])) : cur.filter((b) => b !== boardId)))} />
       <ConnectionBanner />
       <AnnouncementBanner />
     </>

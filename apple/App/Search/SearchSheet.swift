@@ -35,17 +35,24 @@ struct SearchSheet: View {
         .tkPage()
         .safeAreaInset(edge: .top, spacing: 0) { header }
         .onAppear { focused = true }
-        .task(id: q) {
-            guard q.count >= 2 else { results = []; error = nil; searched = ""; return }
-            try? await Task.sleep(for: .milliseconds(250)) // debounce typing
-            if Task.isCancelled { return }
-            searching = true
-            defer { searching = false }
+        .task(id: query) {
+            let requested = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            results = []
+            error = nil
+            searched = ""
+            searching = requested.count >= 2
+            guard searching else { return }
             do {
-                let r = try await state.search(q)
-                if !Task.isCancelled { results = r; error = nil; searched = q }
+                try await Task.sleep(for: .milliseconds(250))
+                let found = try await state.search(requested)
+                guard !Task.isCancelled, requested == query.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+                results = found
+                searched = requested
+                searching = false
             } catch {
-                if !Task.isCancelled { self.error = state.message(for: error) }
+                guard !Task.isCancelled, requested == query.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+                searching = false
+                self.error = state.message(for: error)
             }
         }
         .task { if AccountStore.shared.canManage { await state.loadPeople() } }

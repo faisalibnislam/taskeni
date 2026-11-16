@@ -25,7 +25,14 @@ enum Route: Hashable {
 final class AppState {
     static let shared = AppState()
 
-    @ObservationIgnored let session = TaskeniSession()
+    /// Debug sample data (`--demo-data`) gets a session with no token: the app's network paths then
+    /// find nothing to call, instead of using (or signing out) the real account in the Keychain.
+    @ObservationIgnored let session: TaskeniSession = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--demo-data") { return TaskeniSession(tokens: .detached) }
+        #endif
+        return TaskeniSession()
+    }()
     @ObservationIgnored let queue = OfflineQueue()
     @ObservationIgnored private let monitor = NWPathMonitor()
     var prefs: Preferences { session.prefs }
@@ -54,12 +61,19 @@ final class AppState {
     private(set) var linkInfo: LinkInfo?
     /// Bumped when the server or link changes so web views reload their user scripts.
     private(set) var webRevision = 0
+    @ObservationIgnored private(set) var dataRevision = 0
 
     // MARK: data
     private(set) var home: HomeData?
     private(set) var homeError: String?
     private(set) var isLoadingHome = false
     private(set) var boards: [Board] = []
+    var failedBoardAdds: [String: [BoardStore.FailedAdd]] = [:]
+
+    func keepFailedAdds(_ drafts: [BoardStore.FailedAdd], board: String) {
+        failedBoardAdds[board] = drafts
+        saveCache()
+    }
     var inbox: NotificationsResponse?
     private(set) var inboxError: String?
     private(set) var boardDetails: [String: BoardDetail] = [:]
@@ -82,7 +96,10 @@ final class AppState {
     var defaultBoardID: String? {
         didSet {
             prefs.defaultBoardID = defaultBoardID
-            if let name = boards.first(where: { $0.id == defaultBoardID })?.name { prefs.defaultBoardName = name }
+            // Cleared on a workspace switch: the old board's name must not label the new workspace's
+            // quick add or share extension.
+            if defaultBoardID == nil { prefs.defaultBoardName = nil }
+            else if let name = boards.first(where: { $0.id == defaultBoardID })?.name { prefs.defaultBoardName = name }
         }
     }
 
@@ -101,7 +118,7 @@ final class AppState {
         applyDebugLaunchOptions()
         #endif
         loadCache()
-        Task { pending = await queue.all() }
+        Task { await refreshPending() }
     }
 
     // MARK: - account
@@ -121,12 +138,16 @@ final class AppState {
     }
 
     func link(_ m: BridgeMessage.Link, from pageURL: URL?) {
-        let previous = linkInfo?.workspaceId
+        let previous = session.cacheKey
+        let previousWorkspace = linkInfo?.workspaceId
+        let keptBoard = defaultBoardID
         do { try session.link(m, from: pageURL) } catch { return }
         refreshLinkState()
-        if previous != m.workspaceId {
-            defaultBoardID = nil
+        if previous != session.cacheKey {
             clearData()
+            // "Link again" mints a new token for the same workspace: keep the chosen board
+            // (refreshBoards replaces it if this account can't see it).
+            defaultBoardID = previousWorkspace == m.workspaceId ? keptBoard : nil
         }
         webRevision += 1
         WidgetCenter.shared.reloadAllTimelines()
@@ -155,6 +176,7 @@ final class AppState {
 
     /// The web app signed out: forget the token on this device.
     func webSignedOut() async {
+        removeCache()
         session.unlinkLocally()
         refreshLinkState()
         clearData()
@@ -164,12 +186,14 @@ final class AppState {
 
     /// Sign out everywhere on this device: revoke the device token, clear the web session.
     func signOut() async {
+        let revision = dataRevision
         await PushRegistrar.shared.unregister()
-        await session.revokeAndUnlink()
+        guard revision == dataRevision, await session.revokeAndUnlink() else { return }
         let store = WKWebsiteDataStore.default()
         let types = WKWebsiteDataStore.allWebsiteDataTypes()
         let records = await store.dataRecords(ofTypes: types)
         await store.removeData(ofTypes: types, for: records)
+        guard revision == dataRevision else { return }
         refreshLinkState()
         clearData()
         removeCache()
@@ -193,16 +217,33 @@ final class AppState {
     func saveManualToken(_ raw: String) throws {
         try session.saveManualToken(raw)
         refreshLinkState()
+        // The token may belong to another account: drop everything read with the old one.
+        clearData()
+        removeCache()
+        webRevision += 1
         WidgetCenter.shared.reloadAllTimelines()
         Task { await refreshAll() }
     }
 
     private func clearData() {
+        dataRevision += 1
+        isLoadingHome = false
         home = nil
+        pending = []
         homeError = nil
         boards = []
         inbox = nil
         boardDetails = [:]
+        taskDetailCache = [:]
+        failedBoardAdds = [:]
+        router.taskFocus = [:]
+        router.quickAddDraft = nil
+        router.quickAddBoardID = nil
+        router.showQuickAdd = false
+        router.showSearch = false
+        router.showAssistant = false
+        router.section = .home
+        teamPath = []
         people = []
         RecentTasks.clear()
         homePath = []
@@ -235,11 +276,15 @@ final class AppState {
         if isDemo { return }
         #endif
         guard let api = session.api() else { return }
+        let revision = dataRevision
         isLoadingHome = true
-        defer { isLoadingHome = false }
+        defer { if revision == dataRevision { isLoadingHome = false } }
         do {
             let h = try await api.home()
+            guard revision == dataRevision else { return }
             home = h
+            recoverDrafts(for: h)
+            Task { await flushQueue() }
             homeError = nil
             // Pictures for assignees, who arrive as names only.
             if people.isEmpty { Task { await loadPeople() } }
@@ -247,6 +292,7 @@ final class AppState {
             publishWidgets()
             await AppBadge.set(h.unread)
         } catch {
+            guard revision == dataRevision else { return }
             homeError = message(for: error)
             if case APIError.unauthorized = error { await webSignedOut() }
         }
@@ -257,7 +303,8 @@ final class AppState {
         if isDemo { return }
         #endif
         guard let api = session.api() else { return }
-        if let r = try? await api.boards() {
+        let revision = dataRevision
+        if let r = try? await api.boards(), revision == dataRevision {
             boards = r.boards
             if defaultBoardID == nil || !r.boards.contains(where: { $0.id == defaultBoardID }) {
                 defaultBoardID = r.boards.first?.id
@@ -270,11 +317,15 @@ final class AppState {
         if isDemo { return }
         #endif
         guard let api = session.api() else { return }
+        let revision = dataRevision
         do {
-            inbox = try await api.notifications(limit: 400)
+            let response = try await api.notifications(limit: 400)
+            guard revision == dataRevision else { return }
+            inbox = response
             inboxError = nil
             saveCache()
         } catch {
+            guard revision == dataRevision else { return }
             inboxError = message(for: error)
         }
     }
@@ -282,7 +333,8 @@ final class AppState {
     func boardDetail(_ id: String, refresh: Bool = false) async -> BoardDetail? {
         if !refresh || isDemoMode, let d = boardDetails[id] { return d }
         guard let api = session.api() else { return boardDetails[id] }
-        if var d = try? await api.boardDetail(id) {
+        let revision = dataRevision
+        if var d = try? await api.boardDetail(id), revision == dataRevision {
             // Subtasks live inside their parent (as in Asana), never as cards of their own.
             d.tasks = d.tasks?.filter { $0.parentId == nil }
             boardDetails[id] = d
@@ -304,14 +356,19 @@ final class AppState {
 
     func loadPeople() async {
         guard people.isEmpty, let api = session.api() else { return }
-        people = (try? await api.people()) ?? []
+        let revision = dataRevision
+        let response = (try? await api.people()) ?? []
+        if revision == dataRevision { people = response }
     }
 
     func taskDetail(_ key: String) async throws -> TaskDetail {
         #if DEBUG
         if isDemo, let d = demoDetail(key) { return d }
         #endif
-        return try await session.requireAPI().taskDetail(key)
+        let revision = dataRevision
+        let response = try await session.requireAPI().taskDetail(key)
+        guard revision == dataRevision else { throw CancellationError() }
+        return response
     }
 
     func search(_ text: String) async throws -> [TaskSummary] {
@@ -525,15 +582,37 @@ final class AppState {
         case queued
     }
 
-    func add(_ line: String, boardID: String) async throws -> AddResult {
+    private var queueOwner: QueueOwner? {
+        guard isLinked, let home else { return nil }
+        return QueueOwner(apiBase: server.apiURL, userID: home.me.id, workspaceID: home.workspace.id)
+    }
+
+    private func refreshPending() async {
+        let revision = dataRevision
+        guard let owner = queueOwner else { pending = []; return }
+        let items = await queue.all(for: owner, includeLegacy: true)
+        guard revision == dataRevision else { return }
+        pending = items
+    }
+
+    func add(_ line: String, boardID: String, clientKey key: UUID = UUID()) async throws -> AddResult {
         let api = try session.requireAPI()
+        let revision = dataRevision
+        let owner = queueOwner
+        let boardName = boards.first { $0.id == boardID }?.name
+        // One key per task: a timed-out request that reached the server before it was queued,
+        // or a retry from Quick Add, returns that task instead of creating a second one.
         do {
-            let outcome = try await QuickAddService.create(line, boardID: boardID, api: api)
+            let outcome = try await QuickAddService.create(line, boardID: boardID, api: api, clientKey: key.uuidString)
+            guard revision == dataRevision else { throw CancellationError() }
             Task { await refreshHome() }
             return .created(outcome)
         } catch let error as APIError where error.isConnectivity {
-            await queue.enqueue(line, boardID: boardID, boardName: boards.first { $0.id == boardID }?.name)
-            pending = await queue.all()
+            // Without a verified (possibly cached) account, retain the editor draft instead.
+            guard let owner else { throw error }
+            try await queue.enqueue(line, boardID: boardID, boardName: boardName, owner: owner, id: key)
+            guard revision == dataRevision else { throw CancellationError() }
+            await refreshPending()
             return .queued
         }
     }
@@ -542,11 +621,14 @@ final class AppState {
         #if DEBUG
         if isDemo { return }
         #endif
-        guard let api = session.api() else { return }
-        pending = await queue.all()
-        guard pending.contains(where: { $0.failure == nil }) else { return }
-        let result = await queue.flush(using: api)
-        pending = await queue.all()
+        guard let api = session.api(), let owner = queueOwner else { return }
+        let revision = dataRevision
+        await refreshPending()
+        guard revision == dataRevision, pending.contains(where: { $0.owner == owner && $0.failure == nil }) else { return }
+        let result = await queue.flush(using: api, owner: owner)
+        guard revision == dataRevision else { return }
+        await refreshPending()
+        guard revision == dataRevision else { return }
         if !result.created.isEmpty {
             toast = ToastMessage(text: result.created.count == 1 ? "Sent 1 task you added offline" : "Sent \(result.created.count) tasks you added offline", icon: "arrow.up.circle.fill")
             await refreshHome()
@@ -554,12 +636,20 @@ final class AppState {
     }
 
     func removePending(_ id: UUID) async {
+        guard pending.contains(where: { $0.id == id }) else { return }
         await queue.remove(id)
-        pending = await queue.all()
+        await refreshPending()
     }
 
     func retryPending(_ id: UUID) async {
+        guard let owner = queueOwner, pending.contains(where: { $0.id == id && $0.owner == owner }) else { return }
         await queue.retry(id)
+        await flushQueue()
+    }
+
+    func recoverLegacyPending(_ id: UUID) async {
+        guard let owner = queueOwner, pending.contains(where: { $0.id == id && $0.owner == nil }) else { return }
+        await queue.recoverLegacy(id, for: owner)
         await flushQueue()
     }
 
@@ -609,14 +699,17 @@ final class AppState {
     private struct Cache: Codable {
         var home: HomeData?
         var inbox: NotificationsResponse?
+        var boards: [Board]?
+        var failedBoardAdds: [String: [BoardStore.FailedAdd]]?
+        /// The server the snapshot was read from. Missing in caches written before 1.2.05.
+        var apiBase: URL?
     }
 
     private var cacheURL: URL? {
-        guard let ws = linkInfo?.workspaceId else { return nil }
+        guard let key = session.cacheKey else { return nil }
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Cache", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let host = server.apiURL.host ?? "server"
-        return dir.appendingPathComponent("\(host)-\(ws).json")
+        return dir.appendingPathComponent("\(key).json")
     }
 
     private func loadCache() {
@@ -624,11 +717,50 @@ final class AppState {
               let c = try? JSONDecoder().decode(Cache.self, from: data) else { return }
         home = c.home
         inbox = c.inbox
+        boards = c.boards ?? []
+        failedBoardAdds = c.failedBoardAdds ?? [:]
     }
 
-    private func saveCache() {
-        guard let url = cacheURL, let data = try? JSONEncoder().encode(Cache(home: home, inbox: inbox)) else { return }
-        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    @discardableResult
+    private func saveCache() -> Bool {
+        guard let url = cacheURL, let data = try? JSONEncoder().encode(Cache(home: home, inbox: inbox, boards: boards, failedBoardAdds: failedBoardAdds, apiBase: server.apiURL)) else { return false }
+        do {
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            return true
+        } catch { return false }
+    }
+
+    /// Unsent board drafts saved in another snapshot file: an older version's workspace-keyed file,
+    /// or this account's snapshot under a previous token ("Link again" mints a new one). Returned
+    /// only when the server just confirmed the same user, workspace and server.
+    static func recoverableDrafts(in data: Data, fileName: String, for verified: HomeData, apiBase: URL) -> [String: [BoardStore.FailedAdd]]? {
+        guard let cache = try? JSONDecoder().decode(Cache.self, from: data),
+              cache.home?.me.id == verified.me.id, cache.home?.workspace.id == verified.workspace.id else { return nil }
+        let legacyName = "\(apiBase.host ?? "server")-\(verified.workspace.id).json"
+        guard cache.apiBase == apiBase || (cache.apiBase == nil && fileName == legacyName) else { return nil }
+        return cache.failedBoardAdds ?? [:]
+    }
+
+    @ObservationIgnored private var draftsRecoveredRevision: Int?
+
+    /// Moves recoverable drafts into this snapshot, then retires the old files once it is written.
+    private func recoverDrafts(for verified: HomeData) {
+        guard draftsRecoveredRevision != dataRevision, let current = cacheURL else { return }
+        draftsRecoveredRevision = dataRevision
+        let dir = current.deletingLastPathComponent()
+        let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        var recovered: [URL] = []
+        for file in files where file.pathExtension == "json" && file.lastPathComponent != current.lastPathComponent {
+            guard let data = try? Data(contentsOf: file),
+                  let drafts = Self.recoverableDrafts(in: data, fileName: file.lastPathComponent, for: verified, apiBase: server.apiURL) else { continue }
+            for (board, items) in drafts {
+                let ids = Set((failedBoardAdds[board] ?? []).map(\.id))
+                failedBoardAdds[board, default: []].append(contentsOf: items.filter { !ids.contains($0.id) })
+            }
+            recovered.append(file)
+        }
+        guard !recovered.isEmpty, saveCache() else { return }
+        for file in recovered { try? FileManager.default.removeItem(at: file) }
     }
 
     private func removeCache() {
@@ -704,6 +836,14 @@ final class AppState {
                      .init(id: "b_website", name: "Website", icon: "code", open: 8, done: 14, overdue: 0, colorHex: "#C1D9FF"),
                      .init(id: "b_operations", name: "Operations", icon: "briefcase", private: true, open: 6, done: 3, overdue: 2, colorHex: "#A8EABD")],
             unread: 3)
+        // `--demo-many-boards`: a workspace with a dozen boards, for long lists (sidebar, pickers).
+        if args.contains("--demo-many-boards"), var h = home {
+            let more = ["Content calendar", "Customer support", "Design studio", "Hiring pipeline", "Product launch", "Partnerships", "Research", "Finance", "Events"]
+            h.boards += more.enumerated().map { i, n in
+                HomeData.BoardGlance(id: "b_more\(i)", name: n, icon: "columns-3", open: i + 1, done: i, overdue: 0, colorHex: ["#C1D9FF", "#A8EABD", "#FFCBAF", "#E3D3FF"][i % 4])
+            }
+            home = h
+        }
         let now = Date().timeIntervalSince1970 * 1000
         inbox = NotificationsResponse(unread: 3, items: [
             NotificationItem(id: "n1", kind: "mention", text: "mentioned you on", at: now - 9 * 60_000, read: false, actor: Person(id: "u_marco", name: "Marco Ruiz", color: "blue"), task: .init(id: "t3", key: "TSK-12", title: "Write the launch brief", boardId: "b_marketing", board: "Marketing", done: false)),
@@ -726,11 +866,35 @@ final class AppState {
             case "boards": section = .boards
             case "settings": section = .settings
             case "task": homePath = [.task("TSK-12")]
+            case "board": section = .board("b_marketing")
+            case "team": section = .team
+            case "reports": section = .reports
+            case "activity": section = .activity
+            case "mytasks": section = .myTasks
+            case "members": section = .members
+            case "analytics": section = .analytics
+            case "account": showSettings = true
+            case "keni": showAssistant = true
+            case "searchsheet": router.showSearch = true
             case "quickadd": showQuickAdd = true; quickAddDraft = "Write brief tomorrow 3pm !high #design @priya"
             default: break
             }
         }
         return true
+    }
+
+    /// The demo board's cards (`--demo-data`), so the board view can be checked without a server.
+    func demoBoardTasks(_ boardId: String) -> [BoardTask] {
+        guard isDemo else { return [] }
+        let t = QuickAdd.today()
+        let rows: [(String, String, String, String?)] = [
+            ("l1", "TSK-30", "Customer story: Northlight", nil), ("l1", "TSK-21", "Draft September product notes", DueText.add(3, to: t)),
+            ("l1", "TSK-33", "Collect quotes for the launch page", nil), ("l2", "TSK-12", "Write the launch brief", t),
+            ("l2", "TSK-20", "Record the product tour", DueText.add(1, to: t)), ("l3", "TSK-8", "Final pricing decision", DueText.add(-3, to: t)),
+        ]
+        return rows.enumerated().map { i, r in
+            BoardTask(id: "\(boardId)-\(r.1)", key: r.1, title: r.2, listId: r.0, order: Double(i), done: r.0 == "l3", dueDate: r.3, assigneeIds: ["u_priya"])
+        }
     }
 
     private func demoDetail(_ key: String) -> TaskDetail? {

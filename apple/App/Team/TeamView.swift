@@ -21,8 +21,10 @@ struct TeamView: View {
                 header
                 content
             }
-            .padding(.horizontal, TK.pagePad)
-            .padding(.top, 8)
+            // The same margins as the other iPad pages (32pt, 20 at the top); it sat 16pt from
+            // the sidebar and ran almost to the screen's edge.
+            .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
+            .padding(.top, hSize == .regular ? 20 : 8)
             .padding(.bottom, 24)
             .frame(maxWidth: 1360)
             .frame(maxWidth: .infinity)
@@ -781,6 +783,7 @@ struct TeamBoardPicker: View {
         let shown = query.isEmpty ? boards : boards.filter { $0.name.lowercased().contains(query.lowercased()) }
         VStack(spacing: 8) {
             TKSearchField(placeholder: "Find a board", text: $query).padding(.horizontal, 16).padding(.top, 8)
+                .accessibilityIdentifier("teamBoards.search")
             ScrollView {
                 LazyVStack(spacing: 0) {
                     TKMenuRow(icon: "layout-grid", title: "All boards", detail: "\(boards.count) boards", checked: selection.isEmpty) { selection = [] }

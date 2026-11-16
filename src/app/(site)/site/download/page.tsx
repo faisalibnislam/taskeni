@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { MockFrame } from "@/site/FeatureTemplate";
+import { AppsShowcase } from "@/site/landing/home/Home";
 import { macRelease, type MacRelease } from "@/site/macRelease";
-import { APP_URL, ButtonLink, CtaBand, Divider, Faq, FILLS, Icon, JsonLd, PageHeader, Section, SectionHead, SITE_URL, T } from "@/site/ui";
+import { APP_STORE_URL, APP_URL, IOS_LIVE, ButtonLink, CtaBand, Divider, Faq, FILLS, Icon, JsonLd, PageHeader, Section, SectionHead, SITE_URL, T } from "@/site/ui";
 
 export const metadata: Metadata = {
-  title: "Download Taskeni for Mac",
-  description: "The Taskeni Mac app: every board in its own window, quick add from the menu bar, notifications and a Dock badge. Free, notarized by Apple, and it keeps itself up to date.",
+  title: "Taskeni for iPhone, iPad and Mac",
+  description: "Native Taskeni apps for iPhone, iPad and Mac, live now. A Home for today, widgets, a Live Activity timer, and a Mac menu bar with quick add. Free on every plan.",
   alternates: { canonical: "/download" },
-  openGraph: { title: "Download Taskeni for Mac", url: "/download" },
+  openGraph: { title: "Taskeni for iPhone, iPad and Mac", url: "/download" },
 };
 
 const MACOS_NAMES: Record<string, string> = { "15": "Sequoia", "26": "Tahoe", "27": "27" };
@@ -22,11 +22,20 @@ const dateOf = (iso: string) => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 };
 
+const IOS_FEATURES: { icon: string; title: string; body: string }[] = [
+  { icon: "house", title: "A Home for today", body: "What's overdue, due today and due in the next 7 days, with your Inbox and search a tap away." },
+  { icon: "check", title: "Swipe to complete", body: "Swipe a task to finish it, and add new ones with quick add, even offline." },
+  { icon: "layout-grid", title: "Widgets and Siri", body: "Due-today widgets on the Home Screen, plus Siri and Shortcuts to add and open tasks." },
+  { icon: "clock", title: "A Live Activity timer", body: "The running timer on the Lock Screen and in the Dynamic Island on iPhone." },
+  { icon: "keni-ai", title: "Keni AI beside your work", body: "On iPad, ask Keni AI with your board still on screen." },
+  { icon: "share-2", title: "Share into a board", body: "Send a link or some text from Safari or any app to a board with the Share sheet." },
+];
+
 const MAC_FEATURES: { icon: string; title: string; body: string }[] = [
-  { icon: "plus", title: "Quick add from anywhere", body: "Press ⌃⌥Space in any app to add a task with dates, priority and people, without switching windows." },
+  { icon: "plus", title: "Quick add from anywhere", body: "Press ⌃⌥Space in any app. Dates, times, people and labels are read as you type." },
+  { icon: "sun", title: "Today, Upcoming and Inbox", body: "In the menu bar, with the running timer. Tick work off without opening a window." },
   { icon: "monitor", title: "Windows and tabs", body: "Open boards side by side in windows or tabs. Taskeni reopens them as you left them." },
   { icon: "bell", title: "Notifications and a badge", body: "Mentions, assignments and reminders as Mac notifications, with your unread count on the Dock icon." },
-  { icon: "sun", title: "Due today in the menu bar", body: "Tick off today's tasks from the menu bar, and see the running timer at a glance." },
   { icon: "share-2", title: "Share to Taskeni", body: "Send a page or some text from Safari or any app to a board with the Share menu." },
   { icon: "rocket", title: "Shortcuts and Spotlight", body: "Add, open and complete tasks from Shortcuts, Siri and Spotlight." },
 ];
@@ -70,7 +79,7 @@ function MacDownload({ release }: { release: MacRelease | null }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <a href="/download/mac" className="site-btn site-btn-dark" style={{ height: 52, padding: "0 26px", fontSize: 17 }} download>
-          <Icon name="download" size={18} color="#EEF0EE" />Download for Mac
+          <Icon name="download" size={18} color="var(--s-on-ink)" />Download for Mac
         </a>
         <ButtonLink href={APP_URL} tone="light">Use it in the browser</ButtonLink>
       </div>
@@ -79,46 +88,77 @@ function MacDownload({ release }: { release: MacRelease | null }) {
   );
 }
 
+/** The iPhone and iPad button: the App Store page once its link is set; until then, how to find it. */
+function IosGet() {
+  return APP_STORE_URL ? (
+    <a href={APP_STORE_URL} className="site-btn site-btn-dark" style={{ height: 52, padding: "0 26px", fontSize: 17 }}>
+      <Icon name="smartphone" size={18} color="var(--s-on-ink)" />Download on the App Store
+    </a>
+  ) : (
+    <p style={{ ...T.body, display: "flex", alignItems: "center", gap: 10 }}>
+      <Icon name="smartphone" size={18} color="var(--s-ink)" />The iPhone and iPad app is coming to the App Store soon.
+    </p>
+  );
+}
+
+function FeatureGrid({ items }: { items: { icon: string; title: string; body: string }[] }) {
+  return (
+    <div className="site-grid" style={{ marginTop: 32 }}>
+      {items.map((f, i) => (
+        <div key={f.title} className="site-card">
+          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: FILLS[i % FILLS.length] }}>
+            <Icon name={f.icon} size={17} color="#1E2120" />
+          </span>
+          <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>{f.title}</h3>
+          <p style={{ ...T.body, marginTop: 8 }}>{f.body}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function DownloadPage() {
   return (
     <>
-      <PageHeader crumbs={[{ href: "/", label: "Home" }, { href: "/download", label: "Download" }]} eyebrow="Download" title="Taskeni for your Mac."
-        intro="Every board in its own window, quick add from the menu bar, and notifications that reach you. Free with any Taskeni account, notarized by Apple, and it keeps itself up to date."
-        actions={<Suspense fallback={<div style={{ height: 84 }} aria-hidden />}><MacDownloadLive /></Suspense>}
+      <PageHeader crumbs={[{ href: "/", label: "Home" }, { href: "/download", label: "Apps" }]} eyebrow="iPhone · iPad · Mac" title={IOS_LIVE ? "Native apps. Live now." : "Native apps. Mac now, iPhone and iPad soon."}
+        intro="Taskeni for iPhone, iPad and Mac: the same boards on every screen, in sync with the web. Free with any Taskeni account."
+        actions={
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <IosGet />
+            <Suspense fallback={<div style={{ height: 84 }} aria-hidden />}><MacDownloadLive /></Suspense>
+          </div>
+        }
       />
 
-      <Section style={{ paddingTop: 44 }}>
-        <MockFrame view="board" bg={FILLS[1]} alt="A Taskeni board in the Mac app" />
+      <Section style={{ paddingTop: 48 }}>
+        <AppsShowcase />
       </Section>
 
-      <Section labelledBy="mac-h" style={{ paddingTop: 88 }}>
-        <SectionHead id="mac-h" eyebrow="Made for the Mac" title="More than a browser tab." />
-        <div className="site-grid" style={{ marginTop: 32 }}>
-          {MAC_FEATURES.map((f, i) => (
-            <div key={f.title} className="site-card">
-              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: FILLS[i % FILLS.length] }}>
-                <Icon name={f.icon} size={17} color="#1E2120" />
-              </span>
-              <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>{f.title}</h3>
-              <p style={{ ...T.body, marginTop: 8 }}>{f.body}</p>
-            </div>
-          ))}
-        </div>
+      <Section id="ios" labelledBy="ios-h" style={{ paddingTop: 88, scrollMarginTop: 80 }}>
+        <SectionHead id="ios-h" eyebrow="iPhone and iPad" title="Your day, in your pocket." intro="Built for the moments you don't want to open a full board, with the web's typeface, boards and task page." />
+        <FeatureGrid items={IOS_FEATURES} />
+        <div style={{ marginTop: 26 }}><IosGet /></div>
       </Section>
 
       <Divider top={88} />
-      <Section labelledBy="install-h" style={{ paddingTop: 56 }}>
-        <h2 id="install-h" style={T.h2}>Installing takes a minute</h2>
-        <ol style={{ listStyle: "none", margin: "32px 0 0", padding: 0, display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
+      <Section id="mac" labelledBy="mac-h" style={{ paddingTop: 56, scrollMarginTop: 80 }}>
+        <SectionHead id="mac-h" eyebrow="Made for the Mac" title="More than a browser tab." intro="A real Mac app, signed and notarized by Apple, that keeps itself up to date. Taskeni lives in your menu bar." />
+        <FeatureGrid items={MAC_FEATURES} />
+        <div style={{ marginTop: 26 }}><Suspense fallback={<div style={{ height: 84 }} aria-hidden />}><MacDownloadLive /></Suspense></div>
+      </Section>
+
+      <Section labelledBy="install-h" style={{ paddingTop: 72 }}>
+        <h2 id="install-h" style={{ ...T.h3, fontSize: 26 }}>Installing on a Mac takes a minute</h2>
+        <ol style={{ listStyle: "none", margin: "24px 0 0", padding: 0, display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
           {[
             { title: "Open the download", body: "Open Taskeni.dmg from your Downloads folder." },
             { title: "Drag to Applications", body: "Drag Taskeni onto the Applications folder, then open it from there." },
-            { title: "Sign in", body: "Continue with Google or your email. Your boards are there, the same as on the web." },
-          ].map((s, i) => (
-            <li key={s.title} className="site-card">
-              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, borderRadius: 9, background: FILLS[i % FILLS.length], font: "var(--weight-medium) 14px/1 var(--font-core)" }}>{i + 1}</span>
-              <h3 style={{ ...T.h3, marginTop: 14, fontSize: 19 }}>{s.title}</h3>
-              <p style={{ ...T.body, marginTop: 6 }}>{s.body}</p>
+            { title: "Sign in", body: "Email and password, Continue with Google, or Continue with Apple. Your boards are there, the same as on the web." },
+          ].map((st, i) => (
+            <li key={st.title} className="site-card">
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, borderRadius: 9, background: FILLS[i % FILLS.length], color: "#1E2120", font: "var(--weight-medium) 14px/1 var(--font-core)" }}>{i + 1}</span>
+              <h3 style={{ ...T.h3, marginTop: 14, fontSize: 19 }}>{st.title}</h3>
+              <p style={{ ...T.body, marginTop: 6 }}>{st.body}</p>
             </li>
           ))}
         </ol>
@@ -126,27 +166,22 @@ export default function DownloadPage() {
 
       <Divider top={88} />
       <Section labelledBy="other-h" style={{ paddingTop: 56 }}>
-        <SectionHead id="other-h" eyebrow="Other devices" title="On your phone and in any browser." />
+        <SectionHead id="other-h" eyebrow="Everything else" title="Windows, Linux, Chromebooks and Android." />
         <div className="site-grid" style={{ marginTop: 32 }}>
-          <div className="site-card">
-            <Icon name="smartphone" size={20} color="#1E2120" />
-            <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>iPhone and iPad</h3>
-            <p style={{ ...T.body, marginTop: 8 }}>The iPhone and iPad app is coming to the App Store. Until then, open Taskeni in Safari and choose Share › Add to Home Screen.</p>
-          </div>
           <a href={APP_URL} className="site-card" style={{ display: "block" }}>
-            <Icon name="globe" size={20} color="#1E2120" />
+            <Icon name="globe" size={20} color="var(--s-ink)" />
             <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>Any browser</h3>
-            <p style={{ ...T.body, marginTop: 8 }}>Taskeni runs at app.taskeni.app on Windows, Linux, Chromebooks and Android. Install it from Chrome or Edge to get its own window and notifications.</p>
+            <p style={{ ...T.body, marginTop: 8 }}>Taskeni runs at app.taskeni.app. Install it from Chrome or Edge to get its own window and notifications. There&apos;s no native Android app yet.</p>
           </a>
         </div>
       </Section>
 
       <Faq items={[
-        { q: "Does the Mac app cost anything?", a: "No. It's free with every Taskeni plan, Free included, and uses the same account, workspaces and boards as the web app." },
-        { q: "Which Macs does it run on?", a: "Macs with Apple silicon or an Intel processor, on macOS 26 Tahoe or later." },
-        { q: "How does it stay up to date?", a: "Taskeni checks for a new version once a day and asks before installing it. You can also choose Taskeni › Check for Updates… at any time." },
-        { q: "Is it safe to install?", a: "Yes. The app is signed with our Apple Developer ID and notarized by Apple, so macOS checks it before it opens. Updates are signed too." },
-        { q: "How do I remove it?", a: "Quit Taskeni and drag it from Applications to the Trash. Your boards stay in your Taskeni account." },
+        { q: "Do the apps cost anything?", a: "No. They're free with every Taskeni plan, Free included, and use the same account, workspaces and boards as the web app." },
+        { q: "Which devices are supported?", a: "iPhone and iPad on iOS and iPadOS 26.1 or later, and Macs with Apple silicon or an Intel processor on macOS 26 Tahoe or later." },
+        { q: "How does the Mac app stay up to date?", a: "Taskeni checks for a new version once a day and asks before installing it. You can also choose Taskeni › Check for Updates… at any time. The iPhone and iPad app updates through the App Store." },
+        { q: "Is the Mac app safe to install?", a: "Yes. It's signed with our Apple Developer ID and notarized by Apple, so macOS checks it before it opens. Updates are signed too." },
+        { q: "Is everything from the web in the apps?", a: "Your boards, tasks, Inbox, search, time tracking and Keni AI are. A few of the newest board features, like swimlanes, number totals, formulas and the board guide, are on the web for now." },
       ]} />
 
       <CtaBand />

@@ -3,7 +3,7 @@
  * Regenerates the app mock the marketing site shows, from design-reference/:
  *   Taskeni App Mock.dc.html  → src/site/generated/mock/MockView.jsx
  * (Its palette lives in src/site/mock.css.) The landing page itself is hand-written now
- * (src/site/landing/Landing.jsx) and no longer generated from Taskeni Landing.dc.html.
+ * (src/site/landing/home/Home.jsx) and no longer generated from Taskeni Landing.dc.html.
  *
  *   node scripts/port-site.mjs
  */

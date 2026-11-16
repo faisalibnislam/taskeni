@@ -79,11 +79,13 @@ private struct BoardColumn: View {
                 .onChange(of: tasks.count) { _, _ in if adding { showComposer(proxy) } }
                 // Opened from the list's + at the top of a long list: bring the composer into view.
                 .onChange(of: adding) { _, open in if open { showComposer(proxy) } }
+                // Once the header has stepped aside the list is taller: bring the composer up again.
+                .onChange(of: maxHeight) { _, _ in if addFocused { showComposer(proxy) } }
             }
             .frame(height: max(60, min(cardsHeight, maxHeight - headerHeight)))
             // Dropping on the list (not on a card) puts the task at the end.
             .dropDestination(for: String.self) { ids, _ in
-                guard let id = ids.first else { return false }
+                guard let id = ids.first, store.tasks.contains(where: { $0.id == id && !$0.id.hasPrefix("pending-") }) else { return false }
                 store.move(id, to: list.id, index: nil)
                 return true
             } isTargeted: { targeted = $0 }
@@ -100,6 +102,8 @@ private struct BoardColumn: View {
             }
         }
         .tkAnimation(TK.Motion.fast, value: targeted)
+        .onChange(of: addFocused) { _, on in store.composingInList = on }
+        .onDisappear { if addFocused { store.composingInList = false } }
         .tkSheet(isPresented: $listMenu, title: list.name) {
             VStack(spacing: 0) {
                 TKMenuRow(icon: "plus", title: "Add a task") { listMenu = false; startAdding() }
@@ -119,7 +123,7 @@ private struct BoardColumn: View {
 
     private func cards(_ tasks: [BoardTask]) -> some View {
                 LazyVStack(spacing: 8) {
-                    ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
+                    ForEach(tasks) { task in
                         NavigationLink(value: Route.task(task.key.isEmpty ? task.id : task.key)) {
                             BoardCard(task: task, store: store)
                         }
@@ -131,8 +135,10 @@ private struct BoardColumn: View {
                             BoardCard(task: task, store: store).frame(width: width - 24)
                         }
                         .dropDestination(for: String.self) { ids, _ in
-                            guard let id = ids.first else { return false }
-                            store.move(id, to: list.id, index: index)
+                            guard let id = ids.first, store.tasks.contains(where: { $0.id == id && !$0.id.hasPrefix("pending-") }) else { return false }
+                            let siblings = store.tasks.filter { $0.listId == list.id && $0.id != id }.sorted { $0.order < $1.order }
+                            guard id != task.id, let destination = siblings.firstIndex(where: { $0.id == task.id }) else { return false }
+                            store.move(id, to: list.id, index: destination)
                             return true
                         }
                     }

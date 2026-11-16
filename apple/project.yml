@@ -19,7 +19,7 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     # Kept in step with ../VERSION by scripts/release.mjs (never edit by hand).
-    MARKETING_VERSION: "1.2.02"
+    MARKETING_VERSION: "1.2.06"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: $(TASKENI_TEAM)
     CODE_SIGN_STYLE: $(TASKENI_SIGN_STYLE)
@@ -247,6 +247,36 @@ targets:
         ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: WidgetBackground
         CODE_SIGN_ENTITLEMENTS: iOS/TaskeniWidgets/TaskeniWidgets$(TASKENI_ENTITLEMENTS_SUFFIX).entitlements
 
+  Taskeni-macOSTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: MacTests
+    dependencies:
+      - target: Taskeni-macOS
+      - package: TaskeniKit
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Taskeni.app/Contents/MacOS/Taskeni"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.mac.tests
+
+  Taskeni-iOSTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Taskeni-iOS
+      - package: TaskeniKit
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Taskeni.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Taskeni"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.ios.tests
+
   Taskeni-iOSUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -271,6 +301,7 @@ schemes:
     test:
       config: Debug
       targets:
+        - Taskeni-macOSTests
         - package: TaskeniKit/TaskeniKitTests
     archive:
       config: Release
@@ -283,6 +314,7 @@ schemes:
     test:
       config: Debug
       targets:
+        - Taskeni-iOSTests
         - Taskeni-iOSUITests
     archive:
       config: Release

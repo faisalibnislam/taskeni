@@ -17,6 +17,8 @@ final class TaskeniUITests: XCTestCase {
         continueAfterFailure = false
         token = ProcessInfo.processInfo.environment["TASKENI_TOKEN"]
         try XCTSkipIf(token == nil || token.isEmpty, "Set TEST_RUNNER_TASKENI_TOKEN to run against the local backend.")
+        // These flows drive the phone's tab bar; iPad shows a sidebar instead.
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Phone navigation; run on an iPhone simulator.")
         app = XCUIApplication()
         app.launchArguments = ["--server", "local", "--token", token]
     }
@@ -91,8 +93,8 @@ final class TaskeniUITests: XCTestCase {
         let more = tab("settings")
         XCTAssertTrue(more.waitForExistence(timeout: 15))
         more.tap()
-        let search = app.buttons["Search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        // Every tab page stays alive with its own top bar: use the Search button on screen.
+        let search = try onScreen(app.buttons.matching(identifier: "topbar.search"))
         search.tap()
         let field = app.descendants(matching: .any)["search.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -217,4 +219,148 @@ final class TaskeniUITests: XCTestCase {
 
     private func get(_ path: String) throws -> [String: Any] { try request(path) }
     @discardableResult private func patch(_ path: String, _ body: [String: Any]) throws -> [String: Any] { try request(path, method: "PATCH", body: body) }
+}
+
+
+/// Sample-data smoke tests run on both iPhone and iPad without credentials or server writes.
+@MainActor
+final class LocalInteractionUITests: XCTestCase {
+    func testQuickAddOpensFromHome() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-data", "--section", "home"]
+        app.launch()
+        let button = app.buttons["Add a task"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Home before Quick Add"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertTrue(button.isHittable, "Capture must be tappable before opening a sheet")
+        button.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["quickAdd.field"].waitForExistence(timeout: 5))
+    }
+
+    func testQuickAddRetainsDismissedDraft() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-data", "--section", "quickadd"]
+        app.launch()
+        let field = app.descendants(matching: .any)["quickAdd.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(" audit draft")
+        let before = field.value as? String
+        let close = app.buttons["quickAdd.close"]
+        XCTAssertTrue(close.isHittable)
+        Self.waitUntilStill(close)
+        close.tap()
+        let addButton = app.buttons["Add a task"].firstMatch
+        XCTAssertTrue(addButton.waitForExistence(timeout: 5))
+        let closed = XCTAttachment(screenshot: app.screenshot())
+        closed.name = "After closing Quick Add"
+        closed.lifetime = .keepAlways
+        add(closed)
+        XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: addButton)], timeout: 5) == .completed)
+        addButton.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, before)
+        app.buttons["quickAdd.board"].tap()
+        app.buttons["Website"].tap()
+        XCTAssertEqual(app.buttons["quickAdd.board"].label, "Board: Website")
+        let cancel = app.buttons["quickAdd.cancel"]
+        if !cancel.isHittable { app.swipeUp() }
+        cancel.tap()
+        XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: addButton)], timeout: 5) == .completed)
+        addButton.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, before)
+        XCTAssertEqual(app.buttons["quickAdd.board"].label, "Board: Website")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Quick Add with retained draft"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testTaskDetailOpensWithReadableControls() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-data", "--section", "task"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["task.title"].waitForExistence(timeout: 10))
+        let due = app.descendants(matching: .any)["property.due date"]
+        XCTAssertTrue(due.waitForExistence(timeout: 5))
+        due.tap()
+        XCTAssertTrue(app.staticTexts["Due date"].waitForExistence(timeout: 5))
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Due date picker"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testQuickAddAtLargestAccessibilityTextSize() {
+        checkQuickAddFits(landscape: false)
+    }
+
+    func testQuickAddInLandscape() {
+        checkQuickAddFits(landscape: true)
+    }
+
+    /// The dialog settles above the keyboard after typing; a tap at a stale position lands on the
+    /// keyboard or the scrim. Waits until the element stops moving (two equal frames 0.25s apart).
+    static func waitUntilStill(_ e: XCUIElement) {
+        var last = e.frame
+        for _ in 0..<12 {
+            Thread.sleep(forTimeInterval: 0.25)
+            let now = e.frame
+            if now == last { return }
+            last = now
+        }
+    }
+
+    private func checkQuickAddFits(landscape: Bool) {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = landscape ? .landscapeLeft : .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-data", "--section", "home"]
+        if !landscape {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
+        app.launch()
+        let opener = app.buttons["Add a task"].firstMatch
+        XCTAssertTrue(opener.waitForExistence(timeout: 10))
+        if landscape { XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height) }
+        for attempt in 0..<(landscape ? 1 : 3) {
+            opener.tap()
+            let field = app.descendants(matching: .any)["quickAdd.field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            let scroll = app.scrollViews["quickAdd.scroll"]
+            let screen = app.windows.firstMatch.frame
+            XCTAssertTrue(screen.contains(scroll.frame), "Quick Add must fit the visible window: \(scroll.frame) in \(screen)")
+            // At large text sizes the content may scroll; every action must remain reachable.
+            for _ in 0..<5 where !field.isHittable { scroll.swipeDown() }
+            XCTAssertTrue(field.isHittable)
+            field.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Exercise the software keyboard")
+            field.typeText("Review launch email tomorrow 3pm !high #design @priya size check")
+            let cancel = app.buttons["quickAdd.cancel"]
+            for _ in 0..<7 where !cancel.isHittable { scroll.swipeUp() }
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = landscape ? "Quick Add landscape" : "Quick Add accessibility XXXL - \(attempt + 1)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            XCTAssertTrue(cancel.isHittable, "Cancel must remain reachable: \(cancel.frame), scroll: \(scroll.frame)")
+            // The dialog settles above the keyboard after typing; a tap at a stale position lands on
+            // a key (it typed an "r"). Wait until it stops moving.
+            let target = attempt == 1 ? app.buttons["quickAdd.close"] : cancel
+            Self.waitUntilStill(target)
+            target.tap()
+            let dismissed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["quickAdd.cancel"])], timeout: 5) == .completed
+            if !dismissed {
+                let after = XCTAttachment(screenshot: app.screenshot())
+                after.name = "Quick Add did not dismiss"; after.lifetime = .keepAlways; add(after)
+            }
+            XCTAssertTrue(dismissed, "One Close or Cancel tap must dismiss Quick Add")
+        }
+    }
 }

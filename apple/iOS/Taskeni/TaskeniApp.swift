@@ -64,10 +64,11 @@ struct TaskeniCommands: Commands {
                 .disabled(!state.isLinked)
         }
         CommandMenu("Go") {
-            Button("Home") { state.section = .home }.keyboardShortcut("1", modifiers: .command)
-            Button("Inbox") { state.section = .inbox }.keyboardShortcut("2", modifiers: .command)
-            Button("Search") { state.section = .search }.keyboardShortcut("f", modifiers: .command)
-            Button("Boards") { state.section = .boards }.keyboardShortcut("3", modifiers: .command)
+            Button("Home") { state.router.go(.home) }.keyboardShortcut("1", modifiers: .command)
+            Button("Inbox") { state.router.go(.inbox) }.keyboardShortcut("2", modifiers: .command)
+            Button("Search") { state.router.openWebPath("/search") }.keyboardShortcut("f", modifiers: .command)
+            Button("Quick Find") { state.router.openWebPath("/search") }.keyboardShortcut("k", modifiers: .command)
+            Button("Boards") { state.router.go(.boards) }.keyboardShortcut("3", modifiers: .command)
             Button { state.showAssistant = true } label: { KeniLabel(title: "Ask Keni AI") }.keyboardShortcut("k", modifiers: [.command, .shift])
                 .disabled(!state.isLinked)
             Divider()
@@ -468,6 +469,10 @@ final class PushRegistrar {
     /// Registers when notifications are already allowed. Never shows the system prompt by itself:
     /// people are asked from the "Get notified" card on Home, at a moment that makes sense.
     func registerIfPossible() async {
+        #if DEBUG
+        // Sample data has no account to register with.
+        if ProcessInfo.processInfo.arguments.contains("--demo-data") { return }
+        #endif
         let session = TaskeniSession()
         guard session.prefs.notificationsEnabled, session.isLinked else { return }
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus

@@ -1,9 +1,18 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
-import { Fragment } from 'react';
+import { Fragment, useEffect, useId, useRef } from 'react';
+import { activateModal } from '@/ds/overlays/modalFocus.js';
 import { DS } from '@/ds';
 import { TaskExtras, TaskMarkdown, CommentComposer, PinTag, TaskFocus } from '../features';
 
 export default function TaskOpen({ v }) {
+  const panel = useRef(null);
+  const id = useId();
+  const close = useRef(v.task?.onClose);
+  useEffect(() => { close.current = v.task?.onClose; });
+  useEffect(() => {
+    if (!v.task?.open || v.task?.docked || !panel.current) return undefined;
+    return activateModal(panel.current, () => close.current?.());
+  }, [v.task?.open, v.task?.docked]);
   return (
     <div role="dialog" aria-modal={v.task?.docked ? undefined : "true"} aria-label={v.task?.title ? "Task: " + v.task?.title : "Task"} style={v.task?.docked
       // Docked beside a list (Inbox, My tasks, Activities), under the top bar: no scrim, the list stays usable.
@@ -11,9 +20,9 @@ export default function TaskOpen({ v }) {
       : { position: "fixed", inset: "0", zIndex: "var(--z-drawer)", display: "flex", alignItems: "center", justifyContent: "center", padding: "28px" }}>
         <TaskFocus v={v} />
         {v.task?.docked ? null : <div className="tk-anim-scrim" onClick={v.task?.onClose} style={{ position: "absolute", inset: "0", background: "var(--surface-scrim)" }} />}
-        <div className="tk-anim-sheet" style={v.task?.docked
+        <div ref={panel} id={id} data-tk-modal={v.task?.docked ? undefined : true} tabIndex={-1} className="tk-anim-sheet" style={v.task?.docked
           ? { position: "relative", width: "100%", height: "100%", boxShadow: "0 18px 50px rgba(10, 10, 6, .18)", borderRadius: "8px" }
-          : { position: "relative", width: "min(860px, 100%)", height: "min(88vh, 920px)", boxShadow: "var(--shadow-dialog)", borderRadius: "8px" }}>
+          : { position: "relative", width: "min(860px, 100%)", height: "min(88dvh, 920px)", boxShadow: "var(--shadow-dialog)", borderRadius: "8px" }}>
           <DS.Drawer open={v.task?.open} subtitle={v.task?.crumb} width={v.task?.width} actions={v.task?.headerActions} onClose={v.task?.onClose} inline={true}>
             {v.task?.missing ? (
               <div style={{ padding: "32px 0" }}>

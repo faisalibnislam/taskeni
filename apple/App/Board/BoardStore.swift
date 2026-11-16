@@ -38,6 +38,50 @@ final class BoardStore {
     let boardId: String
     @ObservationIgnored private let state: AppState
     @ObservationIgnored private var poller: Task<Void, Never>?
+    @ObservationIgnored private let apiOverride: TaskeniAPI?
+    private let sessionRevision: Int
+    @ObservationIgnored private var loadRevision = 0
+    @ObservationIgnored private var editRevision = 0
+    private(set) var pendingEdits: Set<String> = []
+    struct FailedAdd: Codable, Identifiable {
+        let id: UUID
+        let title: String
+        let listId: String
+        let due: String?
+        /// The failed create's client key, resent on retry so a create that reached the server
+        /// after all comes back as that task instead of a duplicate.
+        let clientKey: String?
+        init(title: String, listId: String, due: String?, clientKey: String?) {
+            id = UUID(); self.title = title; self.listId = listId; self.due = due; self.clientKey = clientKey
+        }
+    }
+    private(set) var failedAdds: [FailedAdd] {
+        get { state.failedBoardAdds[boardId] ?? [] }
+        set { if sessionRevision == state.webRevision { state.keepFailedAdds(newValue, board: boardId) } }
+    }
+
+    func retryAdd(_ item: FailedAdd) {
+        guard failedAdds.contains(where: { $0.id == item.id }) else { return }
+        failedAdds.removeAll { $0.id == item.id }
+        addTask(item.title, list: item.listId, due: item.due, clientKey: item.clientKey)
+    }
+
+    private var api: TaskeniAPI? { apiOverride }
+
+    // Polls started before a write cannot replace optimistic state. Writes to the same task
+    // are held until acknowledged; failures roll back only that task, never the whole board.
+    private func beginEdit(_ id: String) -> Bool {
+        guard sessionRevision == state.webRevision, !pendingEdits.contains(id) else { return false }
+        pendingEdits.insert(id)
+        editRevision += 1
+        return true
+    }
+
+    private func finishEdit(_ id: String) {
+        pendingEdits.remove(id)
+        editRevision += 1
+        if pendingEdits.isEmpty { Task { await load(quietly: true) } }
+    }
 
     private(set) var detail: BoardDetail?
     private(set) var tasks: [BoardTask] = []
@@ -48,6 +92,9 @@ final class BoardStore {
         didSet { UserDefaults.standard.set(view.rawValue, forKey: "boardView.\(boardId)") }
     }
     var search = ""
+    /// A list's Add task field has the keyboard: the board's header steps aside if the lists
+    /// would otherwise have no room above the keyboard (iPad in landscape).
+    var composingInList = false
     var mine = false
     var dueThisWeek = false
     var hideDone = false
@@ -55,9 +102,11 @@ final class BoardStore {
     var peopleFilter: Set<String> = []
     var priorityFilter: Set<String> = []
 
-    init(boardId: String, state: AppState) {
+    init(boardId: String, state: AppState, api: TaskeniAPI? = nil) {
         self.boardId = boardId
         self.state = state
+        self.apiOverride = api ?? state.session.api()
+        self.sessionRevision = state.webRevision
         view = UserDefaults.standard.string(forKey: "boardView.\(boardId)").flatMap(BoardViewKind.init(rawValue:)) ?? .board
     }
 
@@ -109,7 +158,19 @@ final class BoardStore {
     // MARK: loading
 
     func load(quietly: Bool = false) async {
-        guard let api = state.session.api() else { error = "This device isn't signed in."; return }
+        guard sessionRevision == state.webRevision, pendingEdits.isEmpty else { return }
+        #if DEBUG
+        // `--demo-data`: the sample board, with no server.
+        if state.isDemo, let d = state.boardDetails[boardId] {
+            if detail == nil { detail = d; tasks = state.demoBoardTasks(boardId) }
+            error = nil
+            return
+        }
+        #endif
+        guard let api else { error = "This device isn't signed in."; return }
+        loadRevision += 1
+        let request = loadRevision
+        let revision = editRevision
         if !quietly { loading = detail == nil }
         #if DEBUG
         // `--slow-load`: hold the first load so the loading state can be checked.
@@ -117,15 +178,19 @@ final class BoardStore {
         #endif
         do {
             let d = try await api.boardDetail(boardId, tasks: true)
+            guard sessionRevision == state.webRevision, request == loadRevision, revision == editRevision, pendingEdits.isEmpty, !Task.isCancelled else {
+                if request == loadRevision { loading = false }
+                return
+            }
             // The live poll usually finds nothing new; don't rebuild the board for that.
             if d != detail { detail = d }
-            let fresh = d.tasks ?? []
+            let fresh = (d.tasks ?? []).filter { $0.parentId == nil }
             if fresh != tasks { tasks = fresh }
             error = nil
         } catch {
-            if detail == nil { self.error = state.message(for: error) }
+            if request == loadRevision, !Task.isCancelled, detail == nil { self.error = state.message(for: error) }
         }
-        loading = false
+        if request == loadRevision { loading = false }
     }
 
     func startLiveUpdates() {
@@ -148,13 +213,14 @@ final class BoardStore {
 
     /// Moves a task to `index` among the list's other tasks (nil = the end).
     func move(_ taskId: String, to listId: String, index: Int?) {
-        guard let i = tasks.firstIndex(where: { $0.id == taskId }) else { return }
-        let before = tasks
+        guard !taskId.hasPrefix("pending-"), let i = tasks.firstIndex(where: { $0.id == taskId }), !pendingEdits.contains(taskId) else { return }
+        let before = tasks[i]
         var t = tasks[i]
         let fromList = t.listId
         var siblings = tasks.filter { $0.listId == listId && $0.id != taskId }.sorted { $0.order < $1.order }
         let at = min(max(index ?? siblings.count, 0), siblings.count)
-        if fromList == listId, let old = tasks(in: listId).firstIndex(where: { $0.id == taskId }), old == at { return }
+        if fromList == listId, let old = tasks.filter({ $0.listId == listId }).sorted(by: { $0.order < $1.order }).firstIndex(where: { $0.id == taskId }), old == at { return }
+        guard lists.contains(where: { $0.id == listId }), beginEdit(taskId) else { return }
         t.listId = listId
         if listId == completionListId && !t.done { t.done = true }
         else if fromList == completionListId && listId != completionListId && t.done { t.done = false }
@@ -165,39 +231,46 @@ final class BoardStore {
         Haptics.select()
         let key = t.key
         Task {
+            defer { finishEdit(taskId) }
             do {
-                guard let api = state.session.api() else { throw APIError.missingToken }
+                guard let api else { throw APIError.missingToken }
                 try await api.moveTask(key, list: listId, index: at)
                 if fromList != listId && listId == completionListId { Haptics.success() }
             } catch {
-                withAnimation(.snappy) { tasks = before }
+                withAnimation(.snappy) {
+                    if let current = tasks.firstIndex(where: { $0.id == taskId }) { tasks[current] = before }
+                }
                 fail("Couldn't move \(key)", error)
             }
         }
     }
 
     func setDone(_ taskId: String, _ done: Bool) {
-        guard let i = tasks.firstIndex(where: { $0.id == taskId }) else { return }
-        let before = tasks
+        guard !taskId.hasPrefix("pending-"), let i = tasks.firstIndex(where: { $0.id == taskId }), !pendingEdits.contains(taskId) else { return }
+        let before = tasks[i]
+        guard tasks[i].done != done, beginEdit(taskId) else { return }
         tasks[i].done = done
         if done { Haptics.success() } else { Haptics.tap() }
         let key = tasks[i].key
         Task {
+            defer { finishEdit(taskId) }
             do {
-                guard let api = state.session.api() else { throw APIError.missingToken }
+                guard let api else { throw APIError.missingToken }
                 try await api.setDone(key, done)
-                // A board with a completion list moves the task there.
-                await load(quietly: true)
+                // finishEdit refreshes once every pending write has settled.
                 await state.refreshHome()
             } catch {
-                withAnimation(.snappy) { tasks = before }
+                withAnimation(.snappy) {
+                    if let current = tasks.firstIndex(where: { $0.id == taskId }) { tasks[current] = before }
+                }
                 fail("Couldn't update \(key)", error)
             }
         }
     }
 
     /// Adds a task at the end of a list. The title understands the quick-add syntax (dates, !priority).
-    func addTask(_ title: String, list listId: String, due: String? = nil) {
+    func addTask(_ title: String, list listId: String, due: String? = nil, clientKey: String? = nil) {
+        let clientKey = clientKey ?? UUID().uuidString
         let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         let boardLabels = detail?.labels ?? []
@@ -210,19 +283,21 @@ final class BoardStore {
         let temp = BoardTask(id: "pending-\(UUID().uuidString)", key: "", title: draft.title.isEmpty ? text : draft.title, listId: listId,
                              order: Double(tasks(in: listId).count), priority: priority, dueDate: due ?? draft.dueDate, dueTime: draft.dueTime,
                              assigneeIds: draft.assigneeIds, labelIds: draft.labelIds)
+        guard beginEdit(temp.id) else { return }
         withAnimation(.snappy) { tasks.append(temp) }
         Haptics.tap()
         Task {
+            defer { finishEdit(temp.id) }
             do {
-                guard let api = state.session.api() else { throw APIError.missingToken }
+                guard let api else { throw APIError.missingToken }
                 _ = try await api.createTask(NewTask(board: boardId, list: listId, title: temp.title, assignees: draft.assigneeIds.isEmpty ? nil : draft.assigneeIds,
                                                      dueDate: temp.dueDate, dueTime: temp.dueTime, priority: priority == "none" ? nil : priority,
-                                                     labels: labelNames.isEmpty ? nil : labelNames))
-                await load(quietly: true)
+                                                     labels: labelNames.isEmpty ? nil : labelNames, clientKey: clientKey))
                 await state.refreshHome()
             } catch {
                 withAnimation(.snappy) { tasks.removeAll { $0.id == temp.id } }
-                fail("Couldn't add the task", error)
+                failedAdds.append(FailedAdd(title: text, listId: listId, due: due, clientKey: clientKey))
+                fail("Couldn't add the task. Your draft is kept on this board", error)
             }
         }
     }
@@ -232,7 +307,7 @@ final class BoardStore {
         guard !text.isEmpty else { return }
         Task {
             do {
-                guard let api = state.session.api() else { throw APIError.missingToken }
+                guard sessionRevision == state.webRevision, let api else { throw APIError.missingToken }
                 _ = try await api.addList(board: boardId, name: text)
                 Haptics.success()
                 await load(quietly: true)
@@ -248,7 +323,7 @@ final class BoardStore {
         detail = d
         Task {
             do {
-                guard let api = state.session.api() else { throw APIError.missingToken }
+                guard sessionRevision == state.webRevision, let api else { throw APIError.missingToken }
                 try await api.renameList(id, name: text)
             } catch {
                 if var d = detail, let j = d.lists.firstIndex(where: { $0.id == id }) { d.lists[j].name = before; detail = d }
@@ -258,6 +333,7 @@ final class BoardStore {
     }
 
     private func fail(_ what: String, _ error: Error) {
+        guard sessionRevision == state.webRevision else { return }
         Haptics.warning()
         state.toast = ToastMessage(text: "\(what). \(state.message(for: error))", isError: true)
     }

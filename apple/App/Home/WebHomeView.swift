@@ -82,6 +82,7 @@ struct WebHomeView: View {
 
 /// The sage "At a glance" card: my assigned tasks as a gauge, then Overdue and Due in 7 days.
 private struct GlanceCard: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Bindable var state: AppState
     @Environment(Router.self) private var router
     @Environment(\.horizontalSizeClass) private var hSize
@@ -92,16 +93,18 @@ private struct GlanceCard: View {
         let total = c?.assigned ?? (open + (c?.doneToday ?? 0))
         let done = c?.assignedDone ?? (c?.doneToday ?? 0)
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+            // At accessibility text sizes the button goes under the title: beside it, the title
+            // broke a letter at a time ("At a / glanc / e").
+            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
                 // Catch me up in Keni yellow: at the far right on iPhone, right after the title on iPad.
                 WebSectionTitle(text: "At a glance")
-                if hSize == .compact { Spacer(minLength: 8) }
+                if hSize == .compact && !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 TKButton("Catch me up", icon: "keni-ai", variant: .keni, size: .sm) {
                     router.assistantQuestion = "Catch me up: what changed on my boards since I last looked?"
                     router.showAssistant = true
                 }
                 .fixedSize()
-                if hSize != .compact { Spacer(minLength: 0) }
+                if hSize != .compact && !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             }
             .frame(minHeight: 28)
             // The title lines up with the other cards' titles (18pt in from the card's edge, 16 down).

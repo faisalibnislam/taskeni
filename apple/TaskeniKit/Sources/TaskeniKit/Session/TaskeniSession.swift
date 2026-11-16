@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import CryptoKit
 
 /// Server + token + linked account, shared by apps, extensions, widgets and App Intents.
 public struct TaskeniSession: Sendable {
@@ -19,6 +20,13 @@ public struct TaskeniSession: Sendable {
     }
 
     public var isLinked: Bool { token != nil }
+
+    /// An opaque cache partition. Never restore another token's private workspace snapshot.
+    public var cacheKey: String? {
+        guard let token else { return nil }
+        return SHA256.hash(data: Data((server.apiURL.absoluteString + "\n" + token).utf8))
+            .map { String(format: "%02x", $0) }.joined()
+    }
 
     public var linkInfo: LinkInfo? { prefs.linkInfo(for: server.appURL) }
 
@@ -67,6 +75,9 @@ public struct TaskeniSession: Sendable {
         guard TokenFormat.isValid(token) else { throw APIError.badRequest("That doesn't look like a Taskeni token. It starts with tk_.") }
         let status = tokens.save(token, for: server.apiURL)
         guard status == errSecSuccess else { throw LinkError.keychain(status) }
+        // A pasted token may belong to someone else. Keep the API endpoint, but do not
+        // label the new session with the previous web link's user or workspace.
+        prefs.setLink(nil, for: server.appURL)
     }
 
     /// Forgets the token and linked account on this device (after the web app signed out).
@@ -78,11 +89,17 @@ public struct TaskeniSession: Sendable {
     }
 
     /// "Unlink" in Settings: remove the push token, revoke the token server-side, then forget it.
-    public func revokeAndUnlink() async {
+    @discardableResult
+    public func revokeAndUnlink() async -> Bool {
+        let originalServer = server
+        let originalToken = token
         if let api = api() {
             if let push = prefs.pushToken { _ = try? await api.removePush(token: push) }
             _ = try? await api.revokeToken()
         }
+        // A new link may have arrived while the old token was being revoked.
+        guard server == originalServer, token == originalToken else { return false }
         unlinkLocally()
+        return true
     }
 }

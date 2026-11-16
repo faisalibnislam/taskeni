@@ -27,6 +27,20 @@ export const Floating = React.forwardRef(function Floating({
   ...rest
 }, ref) {
   const panel = React.useRef(null);
+  const generatedId = React.useId();
+  const floatingId = rest.id || generatedId;
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const modal = anchorRef?.current?.closest('[data-tk-modal]');
+    if (!modal) return undefined;
+    const previous = modal.getAttribute('aria-owns');
+    modal.setAttribute('aria-owns', [previous, floatingId].filter(Boolean).join(' '));
+    return () => {
+      const remaining = (modal.getAttribute('aria-owns') || '').split(' ').filter(id => id && id !== floatingId);
+      if (remaining.length) modal.setAttribute('aria-owns', remaining.join(' '));
+      else modal.removeAttribute('aria-owns');
+    };
+  }, [open, anchorRef, floatingId]);
   const [pos, setPos] = React.useState(null);
   const setRefs = React.useCallback((el) => {
     panel.current = el;
@@ -89,6 +103,9 @@ export const Floating = React.forwardRef(function Floating({
   return createPortal(
     <div
       ref={setRefs}
+      id={floatingId}
+      data-tk-floating
+      data-tk-modal-owner={anchorRef?.current?.closest('[data-tk-modal]')?.id || anchorRef?.current?.closest('[data-tk-modal-owner]')?.dataset.tkModalOwner}
       className={className}
       {...rest}
       style={{

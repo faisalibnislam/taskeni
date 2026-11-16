@@ -186,9 +186,26 @@ const taskFields = {
 };
 
 export const createTask = internalMutation({
-  args: { userId: v.id("users"), workspace: ws, tokenWs: ws, source: v.string(), board: v.string(), list: v.optional(v.string()), title: v.string(), ...taskFields },
+  args: {
+    userId: v.id("users"), workspace: ws, tokenWs: ws, source: v.string(), board: v.string(), list: v.optional(v.string()), title: v.string(), ...taskFields,
+    // Chosen by the client once per task and resent on every retry of it.
+    clientKey: v.optional(v.string()),
+  },
   handler: async (ctx, a) => {
     const s = await writeScope(ctx, a.userId, a.workspace, a.tokenWs);
+    const clientKey = a.clientKey?.trim() || undefined;
+    if (clientKey !== undefined && (clientKey.length > 100 || !/^[A-Za-z0-9_.:-]+$/.test(clientKey))) {
+      throw new ConvexError("client_key must be up to 100 letters, digits, dashes, underscores, dots or colons.");
+    }
+    if (clientKey) {
+      const seen = await ctx.db.query("createKeys").withIndex("by_userId_and_key", (q) => q.eq("userId", a.userId).eq("key", clientKey)).unique();
+      if (seen) {
+        // A retry of a create that already went through: answer with that task, make nothing new.
+        const made = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", seen.taskId)).unique();
+        if (made && !made.deletedAt && made.wsId === s.wsId && s.boards.has(made.boardId)) return await taskSummary(ctx, s, made);
+        throw new ConvexError("This task was already created, and it has since been deleted or moved somewhere you can't see.");
+      }
+    }
     const board = findBoard(s, a.board);
     const lists = await listsOf(ctx, board);
     const list = a.list ? lists.find((l) => l.cid === a.list || l.name.toLowerCase() === a.list!.trim().toLowerCase()) : lists[0];
@@ -212,8 +229,20 @@ export const createTask = internalMutation({
     ];
     ops.push(...(await notifyOps(ctx, s, { cid: id, boardId: board.cid }, assigneeIds, "assigned", "assigned you to")));
     await apply(ctx, a.userId, ops, a.source);
+    if (clientKey) await ctx.db.insert("createKeys", { userId: a.userId, key: clientKey, taskId: id, at: Date.now() });
     const t = (await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", id)).unique())!;
     return await taskSummary(ctx, s, t);
+  },
+});
+
+/** Client keys are only needed while a client may still retry; a week is ample. */
+export const pruneCreateKeys = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - 7 * 86400e3;
+    const old = await ctx.db.query("createKeys").withIndex("by_at", (q) => q.lt("at", cutoff)).take(1000);
+    for (const k of old) await ctx.db.delete(k._id);
+    return null;
   },
 });
 

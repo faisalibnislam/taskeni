@@ -3,6 +3,64 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-11-16",
+    version: "1.2.06",
+    release: "patch",
+    releasedAt: "2026-11-16T12:32:33+06:00",
+    gitTag: "v1.2.06",
+    title: "Fields above the keyboard and tidier screens on iPad",
+    tags: ["Fixed", "Improved"],
+    body: `- **iPad:** Typing a new task into a board list keeps the field and its Add task and Cancel buttons above the keyboard, also in landscape. Settings fields stay clear of the keyboard too.
+- **iPad:** Sheets such as Boards, Labels and Assignees open as centred cards sized to their content, without blank space.
+- **iPad:** Inbox cards keep their actions on one row; Mark read and Archive become icon buttons when space is short.
+- **iPad:** On a task, the comment field lines up with the task, and the sidebar runs to the bottom of the screen instead of stopping short.
+- **iPad:** A board's name and buttons no longer get cut short in portrait, Search and Reports show their title once, and New task is only as tall as its form.
+- **iPhone and iPad:** At the largest text sizes, task details, titles and buttons no longer break mid-word.`,
+  },
+  {
+    date: "2026-11-15",
+    version: "1.2.05",
+    release: "patch",
+    releasedAt: "2026-11-15T21:51:22+06:00",
+    gitTag: "v1.2.05",
+    title: "Offline tasks that stay with their account, and steadier saving",
+    tags: ["Improved", "Fixed"],
+    body: `- **iPhone and iPad:** Tasks you add offline stay with the account and workspace that made them and are only sent with that account. Tasks saved offline by an older version wait until you confirm which account should send them.
+- **iPhone and iPad:** If a task can't be saved on the device, Quick Add keeps your text and says so instead of reporting it saved. Trying a failed task again never creates it twice.
+- **iPhone and iPad:** Quick Add keeps Close, Cancel and Create within reach at the largest text sizes and with the keyboard open.
+- **Accounts:** Signing in as someone else never shows the previous person's saved tasks, and signing out while another account signs in no longer signs the new account out.
+- **Mac:** Switching account or server clears the previous account's lists, and a late reply can't bring them back. A refresh no longer undoes a task you just completed, and a double click completes it once.
+- **Web and Mac:** Changes made while a large import is still saving are saved after it, in order.`,
+  },
+  {
+    date: "2026-11-15",
+    version: "1.2.04",
+    release: "patch",
+    releasedAt: "2026-11-15T15:23:00+06:00",
+    gitTag: "v1.2.04",
+    title: "A new Mac menu bar, and no duplicate tasks after a dropped connection",
+    tags: ["New", "Improved", "Fixed"],
+    body: `- **Mac:** A new menu bar window: one quick-add field that shows what it understood (dates, priority, labels, people) with a board picker, Today, Upcoming and Inbox tabs (⌘1–3), and actions on each task: complete, open, reschedule, copy its key or link.
+- **iPhone, iPad and Mac:** A task you add while the connection drops is never created twice. If the app retries after a timeout and the first try had in fact gone through, you get that task back instead of a copy.
+- **API:** \`POST /tasks\` takes a \`client_key\` (or an \`Idempotency-Key\` header) so scripts can retry a create safely.
+- **Website:** A new home page, dark mode that follows your system, and one download page for iPhone, iPad and Mac.`,
+  },
+  {
+    date: "2026-11-15",
+    version: "1.2.03",
+    release: "patch",
+    releasedAt: "2026-11-15T13:35:38+06:00",
+    gitTag: "v1.2.03",
+    title: "Steadier boards, cleaner account switching and an easier Quick Add",
+    tags: ["Improved", "Fixed"],
+    body: `- **iPhone:** Add a task from the + in the top bar on any page. Quick Add keeps your draft and board when you close it, and no longer freezes when you change boards.
+- **Boards:** A change you just made no longer jumps back when the board refreshes, and if one fails only that task is put back. A new task that couldn't be saved stays on the board with Retry.
+- **Offline:** Tasks you add offline are sent once, not twice, when you're back online.
+- **Accounts:** Switching workspace or signing out clears the previous workspace's data, including the default board shown in Quick Add and the share sheet.
+- **iPad:** ⌘K opens Quick Find, and opening another board from the sidebar closes the previous board's task.
+- **Web:** Dialogs and the open task keep keyboard focus inside, give it back when they close, and Escape closes one layer at a time.`,
+  },
+  {
     date: "2026-10-23",
     version: "1.2.02",
     release: "patch",

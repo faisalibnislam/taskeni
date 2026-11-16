@@ -21,7 +21,7 @@ const page: Compare = {
     "You use many view types, dashboards, or advanced reporting",
     "You want AI features like Super Agents, AI fields, and a notetaker inside the tool",
     "You need SAML, SCIM, audit logs, or HIPAA options on an enterprise plan",
-    "You need native iOS and Android apps today",
+    "You need a native Android app",
   ],
   same:
     "Boards, lists, and calendars; tasks with assignees, due dates, subtasks, checklists, dependencies, custom fields, and time tracking; comments with @mentions; recurring tasks; and an MCP server for AI assistants.",
@@ -73,7 +73,7 @@ const page: Compare = {
     },
     {
       feature: "Mobile apps",
-      taskeni: "Install from the browser today; iPhone, iPad, and Mac apps coming soon",
+      taskeni: "Native iPhone, iPad, and Mac apps; any browser elsewhere (no Android app)",
       them: "iOS and Android apps",
     },
   ],

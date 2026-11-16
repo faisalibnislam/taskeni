@@ -226,4 +226,22 @@ struct ResponseTests {
         #expect(second["priority"] as? String == "high")
         #expect(second["labels"] == nil)
     }
+
+    @Test func quickAddSendsOneClientKeyForBothAttempts() async throws {
+        let mock = MockTransport()
+        mock.responses = [
+            (400, #"{"error":{"message":"The Design board has no label \"nope\". Its labels: Bug."}}"#, [:]),
+            (201, taskJSON, [:]),
+        ]
+        _ = try await QuickAddService.create("Write brief #nope", boardID: "b_1", api: api(mock), today: "2026-10-14", clientKey: "key-1")
+        #expect(try json(mock.requests[0])["client_key"] as? String == "key-1")
+        #expect(try json(mock.requests[1])["client_key"] as? String == "key-1")
+        // Without one, each create still gets its own key.
+        let other = MockTransport()
+        other.responses = [(201, taskJSON, [:]), (201, taskJSON, [:])]
+        _ = try await QuickAddService.create("A", boardID: "b_1", api: api(other))
+        _ = try await QuickAddService.create("A", boardID: "b_1", api: api(other))
+        let keys = try other.requests.map { try json($0)["client_key"] as? String }
+        #expect(keys[0] != nil && keys[0] != keys[1])
+    }
 }

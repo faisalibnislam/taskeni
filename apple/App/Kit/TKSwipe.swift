@@ -62,7 +62,7 @@ private struct TKSwipeModifier: ViewModifier {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             // A UIKit pan, so that once a sideways swipe starts it cancels the row's own tap: a
             // swipe never opens the task, only a tap does.
-            .gesture(TKSwipePan(changed: changed, ended: ended))
+            .gesture(TKSwipePan(changed: changed, ended: ended, cancelled: { armed = false; close() }))
             .accessibilityActions {
                 ForEach(leading + trailing) { a in Button(a.title, action: a.run) }
             }
@@ -152,6 +152,7 @@ private struct TKSwipeModifier: ViewModifier {
 struct TKSwipePan: UIGestureRecognizerRepresentable {
     let changed: (CGFloat) -> Void
     let ended: (CGFloat) -> Void
+    let cancelled: () -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
@@ -179,7 +180,7 @@ struct TKSwipePan: UIGestureRecognizerRepresentable {
         switch pan.state {
         case .began, .changed: changed(pan.translation(in: pan.view).x)
         case .ended: ended(pan.velocity(in: pan.view).x)
-        case .cancelled, .failed: ended(0)
+        case .cancelled, .failed: cancelled()
         default: break
         }
     }

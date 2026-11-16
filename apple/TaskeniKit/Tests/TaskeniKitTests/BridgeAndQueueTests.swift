@@ -187,6 +187,7 @@ struct ServerConfigTests {
 
 @Suite("Offline queue")
 struct OfflineQueueTests {
+    private let owner = QueueOwner(apiBase: URL(string: "https://x.convex.site")!, userID: "u1", workspaceID: "ws1")
     private func tempURL() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("taskeni-queue-\(UUID().uuidString).json")
     }
@@ -195,11 +196,82 @@ struct OfflineQueueTests {
     {"id":"t_1","key":"TSK-7","title":"Ship","board":"B","board_id":"b_1","list":"","list_id":"l","assignees":[],"priority":"none","labels":[],"due_date":null,"due_time":null,"done":false}
     """
 
+    @Test func accountWorkspaceAndServerQueuesStaySeparate() async throws {
+        let url = tempURL()
+        let q = OfflineQueue(fileURL: url)
+        let otherUser = QueueOwner(apiBase: owner.apiBase, userID: "u2", workspaceID: owner.workspaceID)
+        let otherWorkspace = QueueOwner(apiBase: owner.apiBase, userID: owner.userID, workspaceID: "ws2")
+        let otherServer = QueueOwner(apiBase: URL(string: "https://other.convex.site")!, userID: owner.userID, workspaceID: owner.workspaceID)
+        for account in [owner, otherUser, otherWorkspace, otherServer] {
+            try await q.enqueue("Private draft", boardID: "b_1", boardName: nil, owner: account)
+        }
+        let reopened = OfflineQueue(fileURL: url)
+        #expect(await reopened.all(for: otherUser).count == 1)
+        let mock = MockTransport()
+        mock.responses = [(201, task, [:])]
+        let api = TaskeniAPI(baseURL: owner.apiBase, token: "tk_renewed") { try await mock($0) }
+        let result = await reopened.flush(using: api, owner: owner)
+        #expect(result.created.count == 1)
+        #expect(mock.requests.count == 1)
+        #expect(await reopened.all().count == 3)
+        #expect(await reopened.all(for: otherUser).count == 1)
+        let wrongServer = await reopened.flush(using: api, owner: otherServer)
+        #expect(wrongServer.stoppedBy == .invalidURL)
+        #expect(mock.requests.count == 1)
+    }
+
+    @Test func legacyDraftsSurviveUpgradeButRequireExplicitRecovery() async throws {
+        let url = tempURL()
+        let legacy = PendingTask(line: "Ship", boardID: "b_1", boardName: nil, parsedOn: "2026-11-15")
+        // Optional owner is omitted, exactly as in the previous app version's JSON.
+        try JSONEncoder().encode([legacy]).write(to: url)
+        let q = OfflineQueue(fileURL: url)
+        let mock = MockTransport()
+        mock.responses = [(201, task, [:])]
+        let api = TaskeniAPI(baseURL: owner.apiBase, token: "tk_abc") { try await mock($0) }
+        _ = await q.flush(using: api, owner: owner)
+        #expect(mock.requests.isEmpty)
+        #expect(await q.all(for: owner).isEmpty)
+        #expect(await q.all(for: owner, includeLegacy: true).first?.line == "Ship")
+        await q.recoverLegacy(legacy.id, for: owner)
+        #expect(await OfflineQueue(fileURL: url).all(for: owner).count == 1)
+        _ = await q.flush(using: api, owner: owner)
+        #expect(mock.requests.count == 1)
+        #expect(await q.all().isEmpty)
+    }
+
+    @Test func failedDiskWriteNeverClaimsTheDraftWasSaved() async throws {
+        let parent = tempURL()
+        try Data("not a directory".utf8).write(to: parent)
+        let q = OfflineQueue(fileURL: parent.appendingPathComponent("queue.json"))
+        do {
+            try await q.enqueue("Keep in editor", boardID: "b_1", boardName: nil, owner: owner)
+            Issue.record("An unwritable queue must report the failure")
+        } catch {
+            #expect(await q.all().isEmpty)
+        }
+    }
+
+    @Test func queuedTaskKeepsTheKeyOfTheCreateThatTimedOut() async throws {
+        let q = OfflineQueue(fileURL: tempURL())
+        let key = UUID()
+        try await q.enqueue("Ship", boardID: "b_1", boardName: nil, owner: owner, id: key)
+        // Queuing the same create twice keeps one item.
+        try await q.enqueue("Ship", boardID: "b_1", boardName: nil, owner: owner, id: key)
+        #expect(await q.all().count == 1)
+        let mock = MockTransport()
+        mock.responses = [(201, task, [:])]
+        let api = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { try await mock($0) }
+        _ = await q.flush(using: api, owner: owner)
+        let body = try JSONSerialization.jsonObject(with: mock.requests[0].httpBody!) as? [String: Any]
+        #expect(body?["client_key"] as? String == key.uuidString)
+    }
+
     @Test func persistsAndFlushes() async throws {
         let url = tempURL()
         let q = OfflineQueue(fileURL: url)
-        await q.enqueue("Ship tomorrow", boardID: "b_1", boardName: "B", today: "2026-10-14")
-        await q.enqueue("Call vendor", boardID: "b_1", boardName: "B", today: "2026-10-14")
+        try await q.enqueue("Ship tomorrow", boardID: "b_1", boardName: "B", owner: owner, today: "2026-10-14")
+        try await q.enqueue("Call vendor", boardID: "b_1", boardName: "B", owner: owner, today: "2026-10-14")
         // A second instance reads the same file.
         let reopened = OfflineQueue(fileURL: url)
         #expect(await reopened.all().count == 2)
@@ -208,7 +280,7 @@ struct OfflineQueueTests {
         let mock = MockTransport()
         mock.responses = [(201, task, [:]), (201, task, [:])]
         let api = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { try await mock($0) }
-        let result = await reopened.flush(using: api)
+        let result = await reopened.flush(using: api, owner: owner)
         #expect(result.created.count == 2)
         #expect(result.remaining == 0)
         // "tomorrow" is relative to the day it was typed.
@@ -216,15 +288,15 @@ struct OfflineQueueTests {
         #expect(body?["due_date"] as? String == "2026-10-15")
     }
 
-    @Test func stopsWhenOfflineAndMarksRefusals() async {
+    @Test func stopsWhenOfflineAndMarksRefusals() async throws {
         let q = OfflineQueue(fileURL: tempURL())
-        await q.enqueue("A", boardID: "b_1", boardName: nil)
-        await q.enqueue("B", boardID: "gone", boardName: nil)
+        try await q.enqueue("A", boardID: "b_1", boardName: nil, owner: owner)
+        try await q.enqueue("B", boardID: "gone", boardName: nil, owner: owner)
 
         let offline = MockTransport()
         offline.error = URLError(.notConnectedToInternet)
         let api1 = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { try await offline($0) }
-        let r1 = await q.flush(using: api1)
+        let r1 = await q.flush(using: api1, owner: owner)
         #expect(r1.stoppedBy == .offline)
         #expect(r1.remaining == 2)
         #expect(offline.requests.count == 1)
@@ -232,12 +304,49 @@ struct OfflineQueueTests {
         let mock = MockTransport()
         mock.responses = [(201, task, [:]), (404, #"{"error":{"message":"No board gone."}}"#, [:])]
         let api2 = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { try await mock($0) }
-        let r2 = await q.flush(using: api2)
+        let r2 = await q.flush(using: api2, owner: owner)
         #expect(r2.created.count == 1)
         #expect(r2.failed == 1)
         let left = await q.all()
         #expect(left.count == 1)
         #expect(left.first?.failure == "No board gone.")
+    }
+
+    @Test func overlappingFlushesSendEachTaskOnce() async throws {
+        // Coming back online and becoming active both flush; the second must not resend.
+        let q = OfflineQueue(fileURL: tempURL())
+        try await q.enqueue("Ship", boardID: "b_1", boardName: nil, owner: owner)
+        let mock = MockTransport()
+        mock.responses = [(201, task, [:]), (201, task, [:])]
+        let api = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { r in
+            try await Task.sleep(for: .milliseconds(300))
+            return try await mock(r)
+        }
+        let first = Task { await q.flush(using: api, owner: owner) }
+        try await Task.sleep(for: .milliseconds(50))
+        let second = await q.flush(using: api, owner: owner)
+        let firstResult = await first.value
+        #expect(firstResult.created.count + second.created.count == 1)
+        #expect(mock.requests.count == 1)
+        #expect(await q.all().isEmpty)
+    }
+
+    @Test func flushPicksUpItemsAddedWhileSending() async throws {
+        let q = OfflineQueue(fileURL: tempURL())
+        try await q.enqueue("Ship", boardID: "b_1", boardName: nil, owner: owner)
+        let mock = MockTransport()
+        mock.responses = [(201, task, [:]), (201, task, [:])]
+        let api = TaskeniAPI(baseURL: URL(string: "https://x.convex.site")!, token: "tk_abc") { r in
+            try await Task.sleep(for: .milliseconds(200))
+            return try await mock(r)
+        }
+        let flushing = Task { await q.flush(using: api, owner: owner) }
+        try await Task.sleep(for: .milliseconds(50))
+        try await q.enqueue("Call vendor", boardID: "b_1", boardName: nil, owner: owner)
+        let result = await flushing.value
+        #expect(result.created.count == 2)
+        #expect(mock.requests.count == 2)
+        #expect(await q.all().isEmpty)
     }
 }
 

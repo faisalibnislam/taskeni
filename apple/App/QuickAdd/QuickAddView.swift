@@ -7,13 +7,24 @@ struct QuickAddView: View {
     @Environment(Router.self) private var router
     @Bindable var state: AppState
     @Environment(\.tkDismiss) private var tkDismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var hSize
     @State private var text = ""
     @State private var pickingBoard = false
     @State private var boardID: String?
     @State private var isSending = false
+    /// The client key of a create that failed: sending the same line to the same board again
+    /// reuses it, so a request that reached the server after all returns that task, not a copy.
+    @State private var retryKey: (line: String, board: String, key: UUID)?
     @State private var keepOpen = false
     @State private var error: String?
+    @State private var legacyToSend: PendingTask?
     @State private var boardLabels: [LabelTag] = []
+    /// The form's natural height and the room the scroll area got: the iPad dialog is as tall as
+    /// its content (it filled 620pt, leaving a blank band), and a hairline shows above the buttons
+    /// when the content runs under them (landscape with the keyboard up).
+    @State private var contentHeight: CGFloat = 0
+    @State private var visibleHeight: CGFloat = 0
     @FocusState private var focused: Bool
 
     private var parsed: QuickAddResult {
@@ -27,167 +38,205 @@ struct QuickAddView: View {
 
     private func dismiss() { tkDismiss() }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 8) {
-                    Text("New task")
-                        .font(TK.Font.h3)
-                        .foregroundStyle(TK.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    if !state.isOnline {
-                        TKTag(text: "Offline", fill: TK.muted, ink: TK.ink2, icon: "cloud-off")
-                    }
-                    Spacer()
-                    TKIconButton(icon: "x", label: "Close", variant: .subtle, size: .sm) { dismiss() }
-                        .frame(minWidth: 32, minHeight: 32)
-                }
+    /// The form is taller than the room it has, so it scrolls under the buttons.
+    /// iPad only: the phone's bottom sheet keeps its own layout.
+    private var overflows: Bool { hSize == .regular && visibleHeight > 0 && contentHeight > visibleHeight + 1 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Task").font(TK.Font.label).foregroundStyle(TK.ink2)
-                    TextField("", text: $text, prompt: Text("Review launch email tomorrow 3pm").foregroundStyle(TK.placeholder), axis: .vertical)
-                        .font(TK.Font.body)
-                        .foregroundStyle(TK.ink)
-                        .lineLimit(2...5)
-                        .focused($focused)
-                        .submitLabel(.send)
-                        .onSubmit(add)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 12)
-                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
-                        .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
-                        .tkAnimation(TK.Motion.fast, value: focused)
-                        .accessibilityLabel("New task")
-                        .accessibilityIdentifier("quickAdd.field")
-                    if !parsed.tokens.isEmpty {
-                        FlowLayout {
-                            ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
-                                HStack(spacing: 4) {
-                                    TKIcon(icon(token.kind), size: 12)
-                                    Text(token.display)
-                                }
-                                .font(TK.Font.label)
-                                .padding(.horizontal, 8)
-                                .frame(height: 22)
-                                .background(TK.accentSubtle, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
-                                .foregroundStyle(TK.ink)
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(spoken(token))
-                            }
-                        }
-                        .transition(.opacity)
-                    } else {
-                        Text("@person  #label  !priority  “tomorrow 3pm”  “every monday”")
-                            .font(TK.Font.meta)
-                            .foregroundStyle(TK.ink3)
-                    }
-                }
-                .tkAnimation(TK.Motion.normal, value: parsed.tokens.count)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Board").font(TK.Font.label).foregroundStyle(TK.ink2)
-                    Button {
-                        Haptics.select()
-                        tkWithAnimation(TK.Motion.normal) { pickingBoard.toggle() }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if let b = state.boards.first(where: { $0.id == (boardID ?? state.defaultBoardID) }) {
-                                BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
-                            }
-                            Text(state.boards.isEmpty ? (state.prefs.defaultBoardName ?? "Loading boards…") : boardName).lineLimit(1)
-                            Spacer()
-                            TKIcon("chevron-down", size: 14).foregroundStyle(TK.ink3).rotationEffect(.degrees(pickingBoard ? 180 : 0))
-                        }
-                        .font(TK.Font.body)
-                        .foregroundStyle(TK.ink)
-                        .padding(.horizontal, 12)
-                        .tkControlHeight(40, fixed: true)
-                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(pickingBoard ? TK.focus : TK.border))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(state.boards.isEmpty)
-                    .accessibilityLabel("Board: \(boardName)")
-                    if pickingBoard {
-                        ScrollView {
-                            VStack(spacing: 0) {
-                                ForEach(state.boards) { b in
-                                    let on = b.id == (boardID ?? state.defaultBoardID)
-                                    Button {
-                                        Haptics.select()
-                                        boardID = b.id
-                                        tkWithAnimation(TK.Motion.normal) { pickingBoard = false }
-                                    } label: {
-                                        HStack(spacing: 12) {
-                                            BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
-                                            Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
-                                            Spacer()
-                                            if on { TKIcon("check", size: 15).foregroundStyle(TK.ink) }
-                                        }
-                                        .padding(.horizontal, 12)
-                                        .frame(minHeight: 42)
-                                        .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(TKRowPressStyle(radius: TK.R.md))
-                                    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-                                }
-                            }
-                            .padding(4)
-                        }
-                        .scrollIndicators(.hidden)
-                        .frame(maxHeight: 230)
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
-                        .tkShadow(.popover, fill: TK.surface, radius: TK.R.xl)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                    }
-                }
-
-                if let error {
-                    HStack(spacing: 8) {
-                        TKIcon("circle-alert", size: 15)
-                        Text(error).font(TK.Font.bodySm)
-                    }
-                    .foregroundStyle(TK.danger)
-                }
-
-                Toggle(isOn: $keepOpen) { Text("Add another after this one").font(TK.Font.body).foregroundStyle(TK.ink) }
-                    .toggleStyle(WebToggleStyle())
-                    .padding(.vertical, 2)
-
-                HStack(spacing: 12) {
-                    TKButton("Cancel", variant: .secondary, fullWidth: true) { dismiss() }
-                    TKButton(isSending ? "Creating…" : "Create task", variant: .primary, loading: isSending, fullWidth: true, action: add)
-                        .accessibilityIdentifier("quickAdd.create")
-                        .disabled(!canAdd)
-                        .keyboardShortcut(.return, modifiers: .command)
-                }
-
-                if !state.pending.isEmpty { pendingList }
+    private var header: some View {
+        HStack(spacing: 8) {
+            Text("New task")
+                .font(TK.Font.h3)
+                .foregroundStyle(TK.ink)
+                .accessibilityAddTraits(.isHeader)
+            if !state.isOnline {
+                TKTag(text: "Offline", fill: TK.muted, ink: TK.ink2, icon: "cloud-off")
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 20)
-            .padding(.bottom, 16)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
+            Spacer()
+            TKIconButton(icon: "x", label: "Close", variant: .subtle, size: .sm) { dismiss() }
+                .frame(minWidth: 32, minHeight: 32)
+                .accessibilityIdentifier("quickAdd.close")
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
-        .frame(maxHeight: 620)
-        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var actions: some View {
+        (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))) {
+            TKButton("Cancel", variant: .secondary, fullWidth: true) { dismiss() }
+                .accessibilityIdentifier("quickAdd.cancel")
+            TKButton(isSending ? "Creating…" : "Create task", variant: .primary, loading: isSending, fullWidth: true, action: add)
+                .accessibilityIdentifier("quickAdd.create")
+                .disabled(!canAdd)
+                .keyboardShortcut(.return, modifiers: .command)
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header.padding(.horizontal, 20).padding(.top, 20)
+                .background(TK.surface).zIndex(1)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Task").font(TK.Font.label).foregroundStyle(TK.ink2)
+                        TextField("", text: $text, prompt: Text("Review launch email tomorrow 3pm").foregroundStyle(TK.placeholder), axis: .vertical)
+                            .font(TK.Font.body)
+                            .foregroundStyle(TK.ink)
+                            .lineLimit(typeSize.isAccessibilitySize ? 2...3 : 2...5)
+                            .focused($focused)
+                            .submitLabel(.send)
+                            .onSubmit(add)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 12)
+                            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+                            .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
+                            .tkAnimation(TK.Motion.fast, value: focused)
+                            .accessibilityLabel("New task")
+                            .accessibilityIdentifier("quickAdd.field")
+                        if !parsed.tokens.isEmpty {
+                            FlowLayout {
+                                ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
+                                    HStack(spacing: 4) {
+                                        TKIcon(icon(token.kind), size: 12)
+                                        Text(token.display)
+                                    }
+                                    .font(TK.Font.label)
+                                    .padding(.horizontal, 8)
+                                    .frame(minHeight: 22)
+                                    .background(TK.accentSubtle, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                                    .foregroundStyle(TK.ink)
+                                    .accessibilityElement(children: .ignore)
+                                    .accessibilityLabel(spoken(token))
+                                }
+                            }
+                            .transition(.opacity)
+                        } else {
+                            Text("@person  #label  !priority  “tomorrow 3pm”  “every monday”")
+                                .font(TK.Font.meta)
+                                .foregroundStyle(TK.ink3)
+                        }
+                    }
+                    .tkAnimation(TK.Motion.normal, value: parsed.tokens.count)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Board").font(TK.Font.label).foregroundStyle(TK.ink2)
+                        Button {
+                            Haptics.select()
+                            tkWithAnimation(TK.Motion.normal) { pickingBoard.toggle() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if let b = state.boards.first(where: { $0.id == (boardID ?? state.defaultBoardID) }) {
+                                    BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
+                                }
+                                Text(state.boards.isEmpty ? (state.prefs.defaultBoardName ?? "Loading boards…") : boardName).lineLimit(1)
+                                Spacer()
+                                TKIcon("chevron-down", size: 14).foregroundStyle(TK.ink3).rotationEffect(.degrees(pickingBoard ? 180 : 0))
+                            }
+                            .font(TK.Font.body)
+                            .foregroundStyle(TK.ink)
+                            .padding(.horizontal, 12)
+                            .tkControlHeight(40, fixed: !typeSize.isAccessibilitySize)
+                            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(pickingBoard ? TK.focus : TK.border))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(state.boards.isEmpty)
+                        .accessibilityLabel("Board: \(boardName)")
+                        .accessibilityIdentifier("quickAdd.board")
+                        if pickingBoard {
+                            ScrollView {
+                                VStack(spacing: 0) {
+                                    ForEach(state.boards) { b in
+                                        let on = b.id == (boardID ?? state.defaultBoardID)
+                                        Button {
+                                            Haptics.select()
+                                            boardID = b.id
+                                            tkWithAnimation(TK.Motion.normal) { pickingBoard = false }
+                                        } label: {
+                                            HStack(spacing: 12) {
+                                                BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 20)
+                                                Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
+                                                Spacer()
+                                                if on { TKIcon("check", size: 15).foregroundStyle(TK.ink) }
+                                            }
+                                            .padding(.horizontal, 12)
+                                            .frame(minHeight: 42)
+                                            .contentShape(Rectangle())
+                                        }
+                                        .buttonStyle(TKRowPressStyle(radius: TK.R.md))
+                                        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                                    }
+                                }
+                                .padding(4)
+                            }
+                            .scrollIndicators(.hidden)
+                            .frame(maxHeight: 230)
+                            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
+                            .tkShadow(.popover, fill: TK.surface, radius: TK.R.xl)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
+                    }
+
+                    if let error {
+                        HStack(spacing: 8) {
+                            TKIcon("circle-alert", size: 15)
+                            Text(error).font(TK.Font.bodySm)
+                        }
+                        .foregroundStyle(TK.danger)
+                    }
+
+                    Toggle(isOn: $keepOpen) { Text("Add another after this one").font(TK.Font.body).foregroundStyle(TK.ink) }
+                        .toggleStyle(WebToggleStyle())
+                        .padding(.vertical, 2)
+
+                    if !state.pending.isEmpty { pendingList }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .padding(.bottom, 16)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+            }
+            .scrollIndicators(.hidden)
+            .accessibilityIdentifier("quickAdd.scroll")
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+            .contentShape(Rectangle())
+            .frame(maxHeight: hSize == .regular && contentHeight > 0 ? min(contentHeight, 490) : nil)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
+            actions.padding(.horizontal, 20).padding(.bottom, 16)
+                .padding(.top, overflows ? 12 : 0)
+                .background(TK.surface)
+                .overlay(alignment: .top) {
+                    if overflows { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+                }
+                .zIndex(1)
+        }
+        // A max height makes a frame take all of it; the iPad dialog caps its scroll area instead
+        // (490 + title + buttons is the same 620), so it ends where its content does.
+        .frame(maxWidth: 560, maxHeight: hSize == .regular ? nil : 620)
         .onAppear {
             boardID = router.quickAddBoardID ?? boardID ?? state.defaultBoardID
-            router.quickAddBoardID = nil
-            if let draft = router.quickAddDraft { text = draft; router.quickAddDraft = nil }
+            if let draft = router.quickAddDraft { text = draft }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { focused = true }
         }
+        // Retain the draft as it changes, without depending on dismissal callbacks.
+        .onChange(of: text) { _, value in router.quickAddDraft = value.isEmpty ? nil : value }
+        .onChange(of: boardID) { _, value in router.quickAddBoardID = value }
         .task { if state.boards.isEmpty { await state.refreshBoards(); if boardID == nil { boardID = state.defaultBoardID } } }
         .task { await state.loadPeople() }
         .task(id: boardID) {
             guard let id = boardID ?? state.defaultBoardID else { return }
-            boardLabels = await state.boardDetail(id)?.labels ?? []
+            let labels = await state.boardDetail(id)?.labels ?? []
+            guard !Task.isCancelled else { return }
+            boardLabels = labels
+        }
+        .alert("Send this saved task?", isPresented: Binding(get: { legacyToSend != nil }, set: { if !$0 { legacyToSend = nil } }), presenting: legacyToSend) { item in
+            Button("Send") { Task { await state.recoverLegacyPending(item.id) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("This task was saved by an older app version without account information. Send it using the account and workspace you're signed into now?")
         }
     }
 
@@ -205,12 +254,15 @@ struct QuickAddView: View {
                         .padding(.top, 2)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.title).font(TK.Font.bodySm).foregroundStyle(TK.ink)
-                        Text(item.failure ?? "\(item.boardName ?? "Board") · sends when you're online")
+                        Text(item.owner == nil ? "Saved by an older version. Confirm the account before sending." : (item.failure ?? "\(item.boardName ?? "Board") · sends when you're online"))
                             .font(TK.Font.meta)
                             .foregroundStyle(item.failure == nil ? TK.ink3 : TK.danger)
                     }
                     Spacer()
-                    if item.failure != nil {
+                    if item.owner == nil {
+                        TKIconButton(icon: "upload", label: "Send with this account", variant: .subtle, size: .sm) { legacyToSend = item }
+                            .frame(minWidth: 44, minHeight: 44)
+                    } else if item.failure != nil {
                         TKIconButton(icon: "repeat", label: "Try again", variant: .subtle, size: .sm) { Task { await state.retryPending(item.id) } }
                             .frame(minWidth: 32, minHeight: 32)
                     }
@@ -247,13 +299,20 @@ struct QuickAddView: View {
 
     private func add() {
         let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !line.isEmpty, let board = boardID ?? state.defaultBoardID, !isSending else { return }
+        guard canAdd, let board = boardID ?? state.defaultBoardID else { return }
+        let revision = state.dataRevision
+        let key = retryKey.flatMap { $0.line == line && $0.board == board ? $0.key : nil } ?? UUID()
+        retryKey = (line, board, key)
         isSending = true
         error = nil
         Task {
             defer { isSending = false }
+            guard revision == state.dataRevision else { return }
             do {
-                switch try await state.add(line, boardID: board) {
+                let result = try await state.add(line, boardID: board, clientKey: key)
+                guard revision == state.dataRevision else { return }
+                retryKey = nil
+                switch result {
                 case .created(let outcome):
                     Haptics.success()
                     state.toast = ToastMessage(text: "Added \(outcome.task.key)" + (outcome.note.map { ". \($0)" } ?? ""), icon: "plus.circle.fill", undoTitle: "Open", undo: { [router] in router.openTask(outcome.task.key) })
@@ -263,8 +322,11 @@ struct QuickAddView: View {
                     state.toast = ToastMessage(text: "Saved offline. It'll be sent when you're back online.", icon: "tray.and.arrow.down.fill")
                 }
                 text = ""
+                // Sent: never offer this text again as a retained draft (that would add it twice).
+                router.quickAddDraft = nil
                 if keepOpen { focused = true } else { dismiss() }
             } catch {
+                guard revision == state.dataRevision else { return }
                 Haptics.warning()
                 self.error = state.message(for: error)
             }

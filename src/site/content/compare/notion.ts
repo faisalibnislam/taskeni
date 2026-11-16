@@ -56,7 +56,7 @@ const page: Compare = {
     { feature: "Two-step verification", taskeni: "Yes, with ten backup codes", them: "Yes" },
     {
       feature: "Apps",
-      taskeni: "Install from the browser today; iPhone, iPad, and Mac apps coming soon",
+      taskeni: "Native iPhone, iPad, and Mac apps; any browser elsewhere (no Android app)",
       them: "Desktop and mobile apps with offline access",
     },
   ],

@@ -233,7 +233,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 i.toolTip = task.board
                 menu.addItem(i)
             }
-            Task { await model.refreshDueToday() } // fresh for next time
+            Task { await model.refreshTasks() } // fresh for next time
         }
 
         let boards = boardList
@@ -325,7 +325,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         do {
             let task = try await model.createTask(title: title, description: description)
             Notifier.shared.post(.created, title: "Added \(task.key)", body: "\(task.title) — \(task.board)", link: DeepLink.openTask(task.key).url)
-            await model.refreshDueToday()
+            await model.refreshTasks()
         } catch {
             Notifier.shared.post(.error, title: "Couldn't add the shared task", body: error.localizedDescription)
             if case APIError.missingToken = error { showSettings() }

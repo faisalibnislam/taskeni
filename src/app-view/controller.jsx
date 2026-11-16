@@ -18,6 +18,7 @@ const TEAM_TABS = ['people', 'today', 'boards', 'insights'];
 // Lists that keep working beside an open task: it docks to the right instead of covering them.
 const DOCK_ROUTES = ['inbox', 'my', 'activity'];
 import { buildState, diffState, applyOps, reconcile, clone } from './sync';
+import { createSaveQueue } from './saveQueue';
 import View from './generated/View';
 import { GlobalLayer } from './features';
 import * as FX from './features/ops';
@@ -69,6 +70,7 @@ export default class TaskeniApp extends React.Component {
 
   /* ───────── lifecycle ───────── */
   componentDidMount() {
+    this._disposed = false;
     this.T = Store;
     this._pendingOps = [];
     this._uploads = {};
@@ -98,6 +100,7 @@ export default class TaskeniApp extends React.Component {
     this.ingest();
   }
   componentWillUnmount() {
+    this._disposed = true;
     window.removeEventListener('popstate', this._pop);
     window.removeEventListener('resize', this._resize);
     window.removeEventListener('keydown', this._key);
@@ -131,7 +134,7 @@ export default class TaskeniApp extends React.Component {
   /* Escape backs out one layer at a time: drag → search results → dialog → file preview → open task.
      Everything else (⌘K, J/K, X, …) lives in features/GlobalLayer. */
   hotkeys(e) {
-    if (e.key !== 'Escape') return;
+    if (e.defaultPrevented || e.key !== 'Escape') return;
     if (e.target && e.target.closest && e.target.closest('[role="menu"]')) return; // the open menu closes itself
     const ui = this.state.ui || {};
     const r = this.state.route || {};
@@ -4927,25 +4930,35 @@ export default class TaskeniApp extends React.Component {
     const batches = chunks.map((c) => ({ ops: c }));
     this._pendingOps.push(...batches);
     this.setState({ saving: this._pendingOps.length });
-    let generated = 0;
-    try {
-      for (const batch of batches) {
-        const res = await this.props.api.apply({ ops: batch.ops });
-        if (res && res.generated) generated += res.generated;
-        this._pendingOps = this._pendingOps.filter((b) => b !== batch);
-        this.setState({ saving: this._pendingOps.length });
+    // Queue whole edits, not individual chunks: a later edit can depend on an object in
+    // an earlier edit's final chunk (for example, a newly imported task).
+    this._enqueueSave ||= createSaveQueue();
+    return this._enqueueSave(async () => {
+      let generated = 0;
+      try {
+        for (const batch of batches) {
+          // Signing out unmounts this account's controller. Never send its remaining
+          // edits through a client that may now be authenticated as someone else.
+          if (this._disposed) return;
+          const res = await this.props.api.apply({ ops: batch.ops });
+          if (this._disposed) return;
+          if (res && res.generated) generated += res.generated;
+          this._pendingOps = this._pendingOps.filter((b) => b !== batch);
+          this.setState({ saving: this._pendingOps.length });
+        }
+        if (generated) this.pushToast({ title: generated === 1 ? '1 recurring occurrence generated' : generated + ' recurring occurrences generated' });
+        this.setState({ savedAt: Date.now() });
+      } catch (err) {
+        // The server said no: drop the change and show the server's state again.
+        if (this._disposed) return;
+        this.pushToast({ tone: 'error', title: "Couldn't save your changes", description: errorText(err) });
+        this._pendingOps = this._pendingOps.filter((b) => batches.indexOf(b) < 0);
+        this._undo = (this._undo || []).filter((u) => u.inverse !== inverse);
+        this.setState({ saving: this._pendingOps.length, saveError: Date.now() });
+        this.ingest();
+        if (hook && hook.onRejected) hook.onRejected(errorText(err));
       }
-      if (generated) this.pushToast({ title: generated === 1 ? '1 recurring occurrence generated' : generated + ' recurring occurrences generated' });
-      this.setState({ savedAt: Date.now() });
-    } catch (err) {
-      // The server said no: drop the change and show the server's state again.
-      this.pushToast({ tone: 'error', title: "Couldn't save your changes", description: errorText(err) });
-      this._pendingOps = this._pendingOps.filter((b) => batches.indexOf(b) < 0);
-      this._undo = (this._undo || []).filter((u) => u.inverse !== inverse);
-      this.setState({ saving: this._pendingOps.length, saveError: Date.now() });
-      this.ingest();
-      if (hook && hook.onRejected) hook.onRejected(errorText(err));
-    }
+    });
   }
 
   /* Settings → Data & Trash and the board menu: create tasks from a spreadsheet (CSV) on one board. */

@@ -21,7 +21,7 @@ const page: Compare = {
     "You want unlimited members on the free plan (Linear Free has a 250-issue limit; Taskeni Free is up to 10 members)",
     "You plan across projects and initiatives with Insights and dashboards (Business)",
     "You work from the keyboard all day and value Linear's speed",
-    "You need native iOS and Android apps today",
+    "You need a native Android app",
   ],
   same:
     "Board and list layouts, statuses you define, priorities, labels, sub-tasks, recurring work, Markdown descriptions, a command menu, GitHub pull request links, Slack, and an MCP server for AI assistants.",
@@ -72,7 +72,7 @@ const page: Compare = {
     },
     {
       feature: "Mobile apps",
-      taskeni: "Install from the browser today; iPhone, iPad, and Mac apps coming soon",
+      taskeni: "Native iPhone, iPad, and Mac apps; any browser elsewhere (no Android app)",
       them: "iOS and Android apps",
     },
   ],
