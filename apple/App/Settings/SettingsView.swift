@@ -142,7 +142,9 @@ struct SettingsView: View {
         }
         .errorAlert($error)
         .task { await account.load() }
-        .refreshable { await account.load() }
+        // In the iPhone sheet a pull down closes Settings, as it does in any sheet; a refresh there
+        // caught the pull and the sheet couldn't be swiped away. (It loads when it opens.)
+        .modifier(RefreshUnlessSheet(isSheet: isSheet) { await account.load() })
     }
 
     private var profile: some View {
@@ -285,4 +287,12 @@ struct WebSettingsTabs: View {
 extension Notification.Name {
     /// Ask web views to send `requestLink` to the web app.
     static let taskeniRequestLink = Notification.Name("app.taskeni.requestLink")
+}
+
+private struct RefreshUnlessSheet: ViewModifier {
+    let isSheet: Bool
+    let action: @Sendable () async -> Void
+    func body(content: Content) -> some View {
+        if isSheet { content } else { content.refreshable { await action() } }
+    }
 }

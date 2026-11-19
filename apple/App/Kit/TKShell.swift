@@ -44,7 +44,9 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
         // The page-wide swipe only starts on a rightward pan, so up/down scrolling and a row's
         // leftward swipe actions stay with the page.
         if gestureRecognizer === interactiveContentPopGestureRecognizer, let pan = gestureRecognizer as? UIPanGestureRecognizer {
-            let v = pan.velocity(in: pan.view)
+            // The direction from the speed, or (a slow start) from the distance moved so far.
+            var v = pan.velocity(in: pan.view)
+            if abs(v.x) + abs(v.y) < 1 { v = pan.translation(in: pan.view) }
             let rtl = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
             return (rtl ? -v.x : v.x) > abs(v.y)
         }

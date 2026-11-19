@@ -73,8 +73,10 @@ final class IPadLayoutUITests: XCTestCase {
         // The board opens in the view last used on it: switch to the lists.
         let boardView = app.buttons["Board"].firstMatch
         if boardView.waitForExistence(timeout: 8) { boardView.tap() }
-        let add = app.buttons.matching(NSPredicate(format: "label == 'Add task'")).firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 10), "The sample board didn't open")
+        let adds = app.buttons.matching(NSPredicate(format: "label == 'Add task'"))
+        XCTAssertTrue(adds.firstMatch.waitForExistence(timeout: 10), "The sample board didn't open")
+        // Every list has one; take the first list's, on screen.
+        let add = try XCTUnwrap(adds.allElementsBoundByIndex.filter { $0.isHittable }.min { $0.frame.minX < $1.frame.minX }, "No Add task on screen")
         snap("Board, \(landscape ? "landscape" : "portrait")")
         add.tap()
         let field = element("board.newTask")
