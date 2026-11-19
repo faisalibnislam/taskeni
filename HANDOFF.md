@@ -2,7 +2,7 @@
 
 > Read this first if you are a Claude (or any agent) picking this project up, on this Mac or another one. Then read CLAUDE.md / AGENTS.md. Keep this file current: after every change to the project, update "Current state", "Next steps" and "Change log", and commit it.
 
-Last updated: 2026-11-19 · Written on: Faisal's MacBook Pro M5
+Last updated: 2026-11-20 · Written on: Faisal's MacBook Pro M5
 
 ## 1. What this is
 
@@ -265,6 +265,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
+0. **iPhone/iPad overhaul (branch `ios-polish`, worktree `../taskeni-ios-polish`).** First pass done and committed on the branch, not pushed or merged. Read `docs/audits/2026-11-19-ios-overhaul.md` for what was fixed and the "Still open" list (board settings as a push, one token per text role, spacing and colour tokens, 44pt hit targets, segmented/tab crossfades, launch-time first tap, optimistic card identity). Not yet run on the owner's iPad. Merge to `main` only with the owner's go-ahead (a push to `main` deploys the web app).
+
 1. **Decide what to do with the uncommitted landing page v3 work.** Review it in the browser, then commit it on a branch or `main`. Pushing to `main` deploys. The open follow-ups from `docs/marketing/landing-copy-v3.md` are to add real customer quotes once they exist and to set `APP_STORE_URL`.
 2. **Mac menu bar revamp.** Guess: the branch name `mac-menu-bar-revamp` suggests this was the next planned piece of work, but there are no commits or notes for it yet. Ask the user.
 3. **iOS App Store.** External TestFlight is READY_FOR_BETA_SUBMISSION but not submitted, and so is the App Store release. The user does both; ask before any upload.
@@ -275,6 +277,9 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 8. **Housekeeping:** delete the merged `powerup-features` branch and worktree, and the stale `claude/*` branches, but only with the user's OK.
 
 ## 11. Gotchas
+
+- **UI tests and the simulator's orientation.** A failed landscape test can leave the simulator turned; the next portrait tests then fail at odd coordinates. Reboot the simulator (`xcrun simctl shutdown/boot`) before a clean run, and don't run the iPhone and iPad suites in parallel on this Mac (timing flakes).
+- **XCUITest can't drive** iOS 26's page-wide back swipe (`interactiveContentPopGestureRecognizer`) or a SwiftUI context menu on a `.draggable` card; check those by hand in the simulator.
 
 - **The repo lives on an external drive.** If `/Volumes/Corsair` isn't mounted, `~/Documents/GitHub/Airly Studio/taskeni` is a dead symlink.
 - **Use `TMPDIR=/tmp` for `npx convex dev`.** The local backend runs Node actions (Web Push) through a Unix socket under `$TMPDIR`, and long macOS temp paths exceed the socket limit. Pushes then fail with a generic 500.
@@ -290,6 +295,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - **graphify:** `graphify-out/graph.json` was built on 2026-11-19 (code-only). Use `graphify query "…"` before grepping, and run `graphify update .` after code changes.
 
 ## 12. Change log
+
+- 2026-11-20 — iPhone/iPad overhaul, first pass on branch `ios-polish` (board composer, back swipe, Settings sheet and top bars, type scale, motion, board drag and menus; `PhonePolishUITests`). Audit: `docs/audits/2026-11-19-ios-overhaul.md`.
 
 - 2026-11-19 — Handoff created.
 - 2026-11-18 — Landing page v3 work started (uncommitted on this Mac).
