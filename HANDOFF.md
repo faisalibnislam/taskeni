@@ -265,7 +265,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-0. **iPhone/iPad overhaul (branch `ios-polish`, worktree `../taskeni-ios-polish`).** First pass done and committed on the branch, not pushed or merged. Read `docs/audits/2026-11-19-ios-overhaul.md` for what was fixed and the "Still open" list (board settings as a push, one token per text role, spacing and colour tokens, 44pt hit targets, segmented/tab crossfades, launch-time first tap, optimistic card identity). Not yet run on the owner's iPad. Merge to `main` only with the owner's go-ahead (a push to `main` deploys the web app).
+0. **iPhone/iPad overhaul (branch `ios-polish`, worktree `../taskeni-ios-polish`).** First pass done and committed on the branch, not pushed or merged. Read `docs/audits/2026-11-19-ios-overhaul.md` for what was fixed and the "Still open" list (board settings as a push, one token per text role, spacing and colour tokens, 44pt hit targets, segmented/tab crossfades, launch-time first tap, optimistic card identity). Simulators (fresh, one at a time): iPhone 17 and iPad Air 11" suites pass on `24f8cf0`. Not yet run on the owner's iPad. Merge to `main` only with the owner's go-ahead (a push to `main` deploys the web app).
 
 1. **Decide what to do with the uncommitted landing page v3 work.** Review it in the browser, then commit it on a branch or `main`. Pushing to `main` deploys. The open follow-ups from `docs/marketing/landing-copy-v3.md` are to add real customer quotes once they exist and to set `APP_STORE_URL`.
 2. **Mac menu bar revamp.** Guess: the branch name `mac-menu-bar-revamp` suggests this was the next planned piece of work, but there are no commits or notes for it yet. Ask the user.
