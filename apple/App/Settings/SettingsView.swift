@@ -117,7 +117,7 @@ struct SettingsView: View {
             }
         }
         .tkPage()
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .tkHeaderBar {
             if isSheet {
                 HStack(alignment: .center) {
                     Text("Settings")
@@ -129,8 +129,7 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, TK.pagePad)
                 .padding(.top, 8)
-                .padding(.bottom, 4)
-                .background(TK.page)
+                .padding(.bottom, 8)
             }
         }
         .tkConfirm(isPresented: $confirmSignOut, title: "Sign out of Taskeni on this device?",

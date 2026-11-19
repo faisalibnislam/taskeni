@@ -28,15 +28,27 @@ struct TKBackButton: View {
     }
 }
 
-/// Swipe from the left edge to go back still works on pages that hide the navigation bar.
+/// Going back by swiping still works on pages that hide the navigation bar: from the left edge,
+/// and (iOS 26) from anywhere in the page, as in the system apps. With the bar hidden UIKit turns
+/// both off; only the edge one had been switched back on, so a swipe from the middle of a page
+/// (Settings › Members, a task) did nothing.
 extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     override open func viewDidLoad() {
         super.viewDidLoad()
         interactivePopGestureRecognizer?.delegate = self
+        interactiveContentPopGestureRecognizer?.delegate = self
     }
 
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        viewControllers.count > 1
+        guard viewControllers.count > 1 else { return false }
+        // The page-wide swipe only starts on a rightward pan, so up/down scrolling and a row's
+        // leftward swipe actions stay with the page.
+        if gestureRecognizer === interactiveContentPopGestureRecognizer, let pan = gestureRecognizer as? UIPanGestureRecognizer {
+            let v = pan.velocity(in: pan.view)
+            let rtl = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            return (rtl ? -v.x : v.x) > abs(v.y)
+        }
+        return true
     }
 
     public func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
@@ -350,14 +362,22 @@ extension View {
 }
 
 extension View {
+    /// A page's own top bar (title, back, close, a search field) pinned over its scrolling content.
+    /// The content scrolls under it and fades out softly at the bar's edge, as under the system's
+    /// bars (iOS 26 scroll edge effect). Drawing the bar on a solid band instead cut the content
+    /// off with a hard edge (Settings' profile card sliced under its title).
+    func tkHeaderBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        safeAreaBar(edge: .top, spacing: 0, content: bar)
+            .scrollEdgeEffectStyle(.hard, for: .top)
+    }
+
     /// Pins the web's top bar over a page on a phone; the page scrolls under it, fading out at the top.
     func tkTopBar() -> some View {
-        safeAreaInset(edge: .top, spacing: 0) {
+        tkHeaderBar {
             TKTopBar()
                 .padding(.horizontal, TK.pagePad)
                 .padding(.top, 4)
                 .padding(.bottom, 12)
-                .background(LinearGradient(colors: [TK.page, TK.page, TK.page.opacity(0)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         }
     }
 }

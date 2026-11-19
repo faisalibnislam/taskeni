@@ -50,6 +50,7 @@ private struct BoardColumn: View {
     /// The cards' natural height: the list is that tall, up to the screen, then scrolls.
     @State private var cardsHeight: CGFloat = 0
     @State private var headerHeight: CGFloat = 48
+    @State private var footerHeight: CGFloat = 48
     @State private var newTitle = ""
     @State private var renaming = false
     @State private var newName = ""
@@ -62,6 +63,9 @@ private struct BoardColumn: View {
         VStack(alignment: .leading, spacing: 0) {
             header(count: tasks.count)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+            // The cards scroll; the composer (or "Add task") sits under them, outside the scroll
+            // view. Inside the lazy stack it could be thrown away when the keyboard shrank the
+            // list, taking the field's focus with it: the keyboard flickered and the page jumped.
             ScrollViewReader { proxy in
                 ScrollView {
                     cards(tasks)
@@ -71,18 +75,16 @@ private struct BoardColumn: View {
                 .scrollBounceBehavior(.basedOnSize)
                 // Dragging the list down puts the keyboard away.
                 .scrollDismissesKeyboard(.interactively)
-                // The system only scrolls the text field above the keyboard; bring the whole
-                // composer up so Add task and Cancel are in sight, also after each task added.
-                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-                    if addFocused { showComposer(proxy) }
+                // A task just added shows at the foot of the list, above the composer.
+                .onChange(of: tasks.count) { old, new in
+                    if adding, new > old, let last = tasks.last { tkWithAnimation(TK.Motion.normal) { proxy.scrollTo(last.id, anchor: .bottom) } }
                 }
-                .onChange(of: tasks.count) { _, _ in if adding { showComposer(proxy) } }
-                // Opened from the list's + at the top of a long list: bring the composer into view.
-                .onChange(of: adding) { _, open in if open { showComposer(proxy) } }
-                // Once the header has stepped aside the list is taller: bring the composer up again.
-                .onChange(of: maxHeight) { _, _ in if addFocused { showComposer(proxy) } }
             }
-            .frame(height: max(60, min(cardsHeight, maxHeight - headerHeight)))
+            .frame(height: max(tasks.isEmpty && adding ? 0 : 60, min(cardsHeight, maxHeight - headerHeight - footerHeight)))
+            addRow
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height + 8 } action: { footerHeight = $0 }
             // Dropping on the list (not on a card) puts the task at the end.
             .dropDestination(for: String.self) { ids, _ in
                 guard let id = ids.first, store.tasks.contains(where: { $0.id == id && !$0.id.hasPrefix("pending-") }) else { return false }
@@ -102,8 +104,10 @@ private struct BoardColumn: View {
             }
         }
         .tkAnimation(TK.Motion.fast, value: targeted)
-        .onChange(of: addFocused) { _, on in store.composingInList = on }
-        .onDisappear { if addFocused { store.composingInList = false } }
+        // The composer has its own way out (the keyboard's ✓, Cancel): no floating hide button
+        // over its right edge.
+        .onChange(of: addFocused) { _, on in store.composingInList = on; TKComposerFocus.shared.on = on }
+        .onDisappear { if addFocused { store.composingInList = false; TKComposerFocus.shared.on = false } }
         .tkSheet(isPresented: $listMenu, title: list.name) {
             VStack(spacing: 0) {
                 TKMenuRow(icon: "plus", title: "Add a task") { listMenu = false; startAdding() }
@@ -151,7 +155,6 @@ private struct BoardColumn: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                     }
-                    addRow
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 1)
@@ -217,13 +220,13 @@ private struct BoardColumn: View {
                 HStack(spacing: 8) {
                     TKButton("Add task", variant: .primary, size: .sm, action: submit)
                         .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
-                    TKButton("Cancel", variant: .subtle, size: .sm) { adding = false; newTitle = "" }
+                    TKButton("Cancel", variant: .subtle, size: .sm) { addFocused = false; tkWithAnimation(TK.Motion.normal) { adding = false }; newTitle = "" }
                 }
             }
             .padding(12)
             .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.ink))
             .tkShadow(.sm, fill: TK.surface, radius: TK.R.xl)
-            .id(Self.composer)
+            .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
         } else {
             Button(action: startAdding) {
                 HStack(spacing: 8) {
@@ -241,14 +244,8 @@ private struct BoardColumn: View {
         }
     }
 
-    private static let composer = "composer"
-
-    private func showComposer(_ proxy: ScrollViewProxy) {
-        tkWithAnimation(TK.Motion.normal) { proxy.scrollTo(Self.composer, anchor: .bottom) }
-    }
-
     private func startAdding() {
-        if adding { addFocused = true } else { adding = true }
+        if adding { addFocused = true } else { tkWithAnimation(TK.Motion.normal) { adding = true } }
     }
 
     private func submit() {

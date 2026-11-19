@@ -87,7 +87,7 @@ struct TaskDetailView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .tkPage()
-        .safeAreaInset(edge: .top, spacing: 0) { topBar }
+        .tkHeaderBar { topBar }
         .hidesTabBar()
         .task { await load() }
         .onDisappear { if let detail { saveTitle(detail) } }
@@ -188,15 +188,6 @@ struct TaskDetailView: View {
         .padding(.horizontal, hSize == .regular ? 24 : TK.pagePad)
         .padding(.leading, 0)
         .frame(minHeight: 44)
-        .background(TK.page)
-        // The page fades out under the bar instead of being cut off at its edge (the task card's
-        // buttons showed as a sliced dark strip under Back).
-        .overlay(alignment: .bottom) {
-            LinearGradient(colors: [TK.page, TK.page.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 16)
-                .offset(y: 16)
-                .allowsHitTesting(false)
-        }
     }
 
     private var loading: some View {

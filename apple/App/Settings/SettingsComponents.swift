@@ -75,7 +75,7 @@ struct SettingsPage: ViewModifier {
         let showsHeader = pushed || hSize != .regular
         content
             .tkPage()
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .tkHeaderBar {
                 if showsHeader {
                     VStack(alignment: .leading, spacing: 4) {
                         if pushed { TKBackButton(title: "Back") }
@@ -86,9 +86,8 @@ struct SettingsPage: ViewModifier {
                     }
                     .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
                     .padding(.top, pushed ? 4 : 12)
-                    .padding(.bottom, 4)
+                    .padding(.bottom, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(TK.page)
                 }
             }
             .tkTopBar(if: sectionRoot && !pushed && hSize != .regular)
@@ -153,11 +152,10 @@ struct TimeZonePicker: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .tkHeaderBar {
             TKSearchField(placeholder: "City or region", text: $query)
                 .padding(.horizontal, TK.pagePad)
                 .padding(.vertical, 8)
-                .background(TK.page)
         }
         .settingsPage(title)
     }

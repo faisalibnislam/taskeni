@@ -16,10 +16,6 @@ struct BoardScreen: View {
     @State private var showFilters = false
     @State private var sharing = false
     @FocusState private var searchFocused: Bool
-    /// The page's height with the header, and the header's own: with the keyboard up in landscape
-    /// the header took all but a sliver, so a list's Add task field sat behind the keyboard.
-    @State private var pageHeight: CGFloat = 0
-    @State private var headerHeight: CGFloat = 0
 
     init(boardId: String, state: AppState) {
         self.boardId = boardId
@@ -37,12 +33,8 @@ struct BoardScreen: View {
             .tkPage()
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !headerStepsAside {
-                        header
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                    }
-                    if store.filtersActive && !headerStepsAside { activeFilters }
+                    header
+                    if store.filtersActive && !composing { activeFilters }
                     if !store.failedAdds.isEmpty {
                         ScrollView {
                             VStack(spacing: 8) {
@@ -65,9 +57,7 @@ struct BoardScreen: View {
                 }
                 .background(TK.page)
             }
-            .tkAnimation(TK.Motion.normal, value: headerStepsAside)
-            // Measured with the header inset included, so it doesn't change when the header goes.
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+            .tkAnimation(TK.Motion.normal, value: composing)
             .tkSheet(isPresented: $addingList, title: "New list") {
                 TKNameForm(placeholder: "List name", action: "Add list", text: $listName) { store.addList(listName) }
             }
@@ -119,11 +109,10 @@ struct BoardScreen: View {
 
     private var compact: Bool { !router.usesSidebar }
 
-    /// Typing a new task into a list while the keyboard leaves the lists less than about two cards
-    /// of room: the header goes until the field loses focus, so the field and its buttons show.
-    private var headerStepsAside: Bool {
-        store.view == .board && store.composingInList && headerHeight > 0 && pageHeight - headerHeight < 280
-    }
+    /// Typing a new task into a list: the header folds to its title row, so the lists keep room
+    /// above the keyboard. A fixed rule, not a measurement: measuring the room left fed back into
+    /// the layout and made the board jump while the keyboard came and went.
+    private var composing: Bool { store.view == .board && store.composingInList }
 
     /// The web's board header: back, tile, title and star; more and New task; the visibility chip
     /// and description; then the views, search, Filter and the quick filters.
@@ -159,69 +148,72 @@ struct BoardScreen: View {
                     .layoutPriority(-1)
                 }
             }
-            if let d = store.detail {
-                let chip = TKTag(text: d.private ? "Private" : "Workspace visible", fill: d.private ? TK.muted : TK.successSubtle,
-                                 ink: d.private ? TK.ink2 : TK.success, icon: d.private ? "lock" : "users")
-                if compact {
-                    // A phone: the chip, then the description on its own lines below it — two lines,
-                    // and a tap shows all of it (links in it open).
-                    VStack(alignment: .leading, spacing: 8) {
-                        chip.fixedSize()
-                        if !d.description.isEmpty {
-                            Button { tkWithAnimation(TK.Motion.normal) { descOpen.toggle() } } label: {
-                                Text(.init(d.description))
-                                    .font(TK.Font.bodySm)
-                                    .foregroundStyle(TK.ink2)
-                                    .tint(TK.ink)
-                                    .multilineTextAlignment(.leading)
-                                    .lineLimit(descOpen ? nil : 2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
+            // While typing a new task the header keeps only its title row (see `composing`).
+            if !composing {
+                if let d = store.detail {
+                    let chip = TKTag(text: d.private ? "Private" : "Workspace visible", fill: d.private ? TK.muted : TK.successSubtle,
+                                     ink: d.private ? TK.ink2 : TK.success, icon: d.private ? "lock" : "users")
+                    if compact {
+                        // A phone: the chip, then the description on its own lines below it — two lines,
+                        // and a tap shows all of it (links in it open).
+                        VStack(alignment: .leading, spacing: 8) {
+                            chip.fixedSize()
+                            if !d.description.isEmpty {
+                                Button { tkWithAnimation(TK.Motion.normal) { descOpen.toggle() } } label: {
+                                    Text(.init(d.description))
+                                        .font(TK.Font.bodySm)
+                                        .foregroundStyle(TK.ink2)
+                                        .tint(TK.ink)
+                                        .multilineTextAlignment(.leading)
+                                        .lineLimit(descOpen ? nil : 2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityHint(descOpen ? "Shows less" : "Shows the whole description")
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(descOpen ? "Shows less" : "Shows the whole description")
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            chip
+                            if !d.description.isEmpty { Text(d.description).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1) }
                         }
                     }
-                } else {
-                    HStack(spacing: 8) {
-                        chip
-                        if !d.description.isEmpty { Text(d.description).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1) }
-                    }
                 }
-            }
-            // iPhone: the switcher spans the row (it fits); wider screens keep it compact.
-            if compact {
-                TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
-                            selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
-                    .padding(.top, 2)
-            } else {
-                ScrollView(.horizontal) {
+                // iPhone: the switcher spans the row (it fits); wider screens keep it compact.
+                if compact {
                     TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
                                 selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
-                        .padding(.vertical, 2)
+                        .padding(.top, 2)
+                } else {
+                    ScrollView(.horizontal) {
+                        TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
+                                    selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
+                            .padding(.vertical, 2)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .padding(.top, 2)
+                    .tkEdgeFade()
+                }
+                HStack(spacing: 8) {
+                    TKSearchField(placeholder: "Search this board", text: $store.search)
+                        .frame(maxWidth: compact ? .infinity : 240)
+                    filterButton
+                }
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        quick("Mine", on: $store.mine)
+                        quick("Due this week", on: $store.dueThisWeek)
+                        quick("Hide done", on: $store.hideDone)
+                    }
+                    .padding(.vertical, 1)
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                .padding(.top, 2)
                 .tkEdgeFade()
             }
-            HStack(spacing: 8) {
-                TKSearchField(placeholder: "Search this board", text: $store.search)
-                    .frame(maxWidth: compact ? .infinity : 240)
-                filterButton
-            }
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    quick("Mine", on: $store.mine)
-                    quick("Due this week", on: $store.dueThisWeek)
-                    quick("Hide done", on: $store.hideDone)
-                }
-                .padding(.vertical, 1)
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .tkEdgeFade()
         }
         .padding(.horizontal, compact ? TK.pagePad : 32)
         .padding(.top, compact ? 0 : 20)

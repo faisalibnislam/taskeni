@@ -186,7 +186,7 @@ private struct WebPageTitle: ViewModifier {
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .toolbar(keepsBar ? .automatic : .hidden, for: .navigationBar)
-                .safeAreaInset(edge: .top, spacing: 0) {
+                .tkHeaderBar {
                     if let title {
                         HStack {
                             Text(title)
@@ -198,7 +198,6 @@ private struct WebPageTitle: ViewModifier {
                         .padding(.horizontal, 32)
                         .padding(.top, keepsBar ? 4 : 20)
                         .padding(.bottom, 8)
-                        .background(Theme.background)
                     }
                 }
         } else {

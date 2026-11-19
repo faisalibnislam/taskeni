@@ -106,17 +106,22 @@ struct MainShell: View {
     @Bindable var state: AppState
     @Environment(\.horizontalSizeClass) private var hSize
 
+    /// Board and Settings sections only exist in the sidebar; with tabs the board opens in Boards
+    /// and Settings goes back to Home. Also at launch (a link to a board opened on iPhone stayed on
+    /// All boards, as only a later size change moved it).
+    private func adapt(to size: UserInterfaceSizeClass?) {
+        state.usesSidebar = size == .regular
+        guard size != .regular else { return }
+        if case .board(let id) = state.section { state.section = .boards; state.boardsPath = [.board(id)] }
+        if state.section == .settings { state.section = .home }
+    }
+
     var body: some View {
         Group {
             if hSize == .regular { SplitShell(state: state) } else { PhoneShell(state: state) }
         }
-        .onAppear { state.usesSidebar = hSize == .regular }
-        .onChange(of: hSize) { _, size in
-            state.usesSidebar = size == .regular
-            // Board sections only exist in the sidebar; tabs show the board in Boards.
-            if size != .regular, case .board(let id) = state.section { state.section = .boards; state.boardsPath = [.board(id)] }
-            if size != .regular, state.section == .settings { state.section = .home }
-        }
+        .onAppear { adapt(to: hSize) }
+        .onChange(of: hSize) { _, size in adapt(to: size) }
         // Quick add: a bottom sheet on iPhone, a centred dialog on iPad (the web's New task).
         .tkPanel(isPresented: $state.showQuickAdd, centered: hSize == .regular) {
             QuickAddView(state: state)
