@@ -27,8 +27,8 @@ const BRAND = (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src="/brand/taskeni-logo.svg" alt="" style={{ display: 'block', height: 26, width: 'auto', margin: '2px 4px 0' }} />
-    <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px 8px', border: '1px solid var(--border-subtle)', borderRadius: 8, background: 'var(--surface-subtle)' }}>
-      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: 6, background: '#A9D0D4', font: '500 12px/1 var(--font-display)' }}>T</span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px 8px', border: '1px solid var(--border-subtle)', borderRadius: "var(--radius-card)", background: 'var(--surface-subtle)' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: "var(--radius-control)", background: '#A9D0D4', font: '500 12px/1 var(--font-display)' }}>T</span>
       <span style={{ flex: 1, font: '500 14px/24px var(--font-core)' }}>Taskeni Team</span>
       <DS.Icon name="chevron-down" size={14} color="var(--text-tertiary)" />
     </div>
@@ -64,7 +64,7 @@ const STATIC = {
   // A fixed three weeks (Sep 19 – Oct 9, 2026) so the server and browser draw the same days.
   tlDays: Array.from({ length: 21 }, (_, i) => { const d = new Date(Date.UTC(2026, 8, 19 + i)); const we = d.getUTCDay() === 0 || d.getUTCDay() === 6; return { wd: WD[d.getUTCDay()], n: String(d.getUTCDate()), bg: we ? 'var(--surface-muted)' : 'transparent', color: i === 7 ? 'var(--text-danger)' : 'var(--text-primary)' }; }),
   tlRows: TL.map((r) => ({ title: r[0], meta: r[1], left: (r[2] / 21 * 100) + '%', width: (r[3] / 21 * 100) + '%', bg: FILLS[r[4]][0], border: FILLS[r[4]][1], who: r[5] })),
-  rowProps: { style: { background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '0 14px' } },
+  rowProps: { style: { background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: "var(--radius-card)", padding: '0 14px' } },
   myGroups: [
     { title: 'Overdue', dot: 'var(--state-danger)', rows: [ALL[5]] },
     { title: 'Today', dot: 'var(--tk-hero, #F7E6DE)', rows: [ALL[6]] },

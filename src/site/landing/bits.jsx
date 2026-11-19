@@ -14,8 +14,8 @@ export const TINT = {
   lilac: ['#ECE9F5', '#4E4582'],
 };
 export const AV = { DF: '#E3A58C', PR: '#A9D0D4', MR: '#C9C3E3', AC: '#B4D18E', JW: '#E2C680' };
-/** Sample people's photos (stock headshots supplied for the site; the names are made up). */
-export const PHOTO = { DF: '/brand/people/person-1.jpg', PR: '/brand/people/person-2.jpg', MR: '/brand/people/person-3.jpg', AC: '/brand/people/person-4.jpg', JW: '/brand/people/person-5.jpg' };
+/** Sample people's photos (headshots supplied for the site, from the in-house avatar set; the names are made up). */
+export const PHOTO = { DF: '/brand/people/dana.jpg', PR: '/brand/people/priya.jpg', MR: '/brand/people/marco.jpg', AC: '/brand/people/amara.jpg', JW: '/brand/people/jun.jpg' };
 
 export const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 

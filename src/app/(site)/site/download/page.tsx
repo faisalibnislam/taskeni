@@ -88,7 +88,7 @@ function MacDownload({ release }: { release: MacRelease | null }) {
   );
 }
 
-/** The iPhone and iPad button: the App Store page once its link is set; until then, how to find it. */
+/** The iPhone and iPad button: the App Store page once APP_STORE_URL (src/site/ui.tsx) is set; until then, a line saying it's out. */
 function IosGet() {
   return APP_STORE_URL ? (
     <a href={APP_STORE_URL} className="site-btn site-btn-dark" style={{ height: 52, padding: "0 26px", fontSize: 17 }}>
@@ -96,7 +96,7 @@ function IosGet() {
     </a>
   ) : (
     <p style={{ ...T.body, display: "flex", alignItems: "center", gap: 10 }}>
-      <Icon name="smartphone" size={18} color="var(--s-ink)" />The iPhone and iPad app is coming to the App Store soon.
+      <Icon name="smartphone" size={18} color="var(--s-ink)" />Out now for iPhone and iPad, on iOS and iPadOS 26.1 or later.
     </p>
   );
 }
@@ -106,7 +106,7 @@ function FeatureGrid({ items }: { items: { icon: string; title: string; body: st
     <div className="site-grid" style={{ marginTop: 32 }}>
       {items.map((f, i) => (
         <div key={f.title} className="site-card">
-          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: FILLS[i % FILLS.length] }}>
+          <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "var(--radius-control)", background: FILLS[i % FILLS.length] }}>
             <Icon name={f.icon} size={17} color="#1E2120" />
           </span>
           <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>{f.title}</h3>
@@ -120,7 +120,7 @@ function FeatureGrid({ items }: { items: { icon: string; title: string; body: st
 export default function DownloadPage() {
   return (
     <>
-      <PageHeader crumbs={[{ href: "/", label: "Home" }, { href: "/download", label: "Apps" }]} eyebrow="iPhone · iPad · Mac" title={IOS_LIVE ? "Native apps. Live now." : "Native apps. Mac now, iPhone and iPad soon."}
+      <PageHeader crumbs={[{ href: "/", label: "Home" }, { href: "/download", label: "Apps" }]} eyebrow="iPhone · iPad · Mac" title={IOS_LIVE ? "Native apps. Out now." : "Native apps. Mac now, iPhone and iPad soon."}
         intro="Taskeni for iPhone, iPad and Mac: the same boards on every screen, in sync with the web. Free with any Taskeni account."
         actions={
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -156,7 +156,7 @@ export default function DownloadPage() {
             { title: "Sign in", body: "Email and password, Continue with Google, or Continue with Apple. Your boards are there, the same as on the web." },
           ].map((st, i) => (
             <li key={st.title} className="site-card">
-              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, borderRadius: 9, background: FILLS[i % FILLS.length], color: "#1E2120", font: "var(--weight-medium) 14px/1 var(--font-core)" }}>{i + 1}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, borderRadius: "var(--radius-control)", background: FILLS[i % FILLS.length], color: "#1E2120", font: "var(--weight-medium) 14px/1 var(--font-core)" }}>{i + 1}</span>
               <h3 style={{ ...T.h3, marginTop: 14, fontSize: 19 }}>{st.title}</h3>
               <p style={{ ...T.body, marginTop: 6 }}>{st.body}</p>
             </li>

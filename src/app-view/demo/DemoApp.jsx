@@ -96,7 +96,9 @@ export default function DemoApp() {
     let step = 0;
     let timer = null;
     let idle = null;
-    let touring = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // /demo?at=/b/b_show_0?view=board opens one screen and stays there (used for the site's screenshots).
+    const at = new URLSearchParams(window.location.search).get('at');
+    let touring = !at && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let engaged = false; // the visitor has clicked in: the wheel scrolls the app
     const app = () => ref.current;
     const next = () => {
@@ -126,7 +128,10 @@ export default function DemoApp() {
     document.documentElement.addEventListener('mouseleave', onLeave);
     // Tell the landing page when the app has drawn, so it can swap out the still picture.
     const ready = setInterval(() => { if (app() && app().state.ready) { clearInterval(ready); post({ type: 'ready' }); } }, 150);
-    timer = setTimeout(next, 0);
+    if (at) {
+      const open = () => { if (app() && app().state.ready) app().go(at); else timer = setTimeout(open, 150); };
+      open();
+    } else timer = setTimeout(next, 0);
     return () => {
       clearTimeout(timer); clearTimeout(idle); clearInterval(ready);
       window.removeEventListener('pointerdown', onPointer, true);

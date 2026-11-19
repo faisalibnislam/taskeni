@@ -12,14 +12,17 @@ export const SIGNUP = `${APP_URL}/signup`;
 export const SIGNIN = `${APP_URL}/signin`;
 export const SUPPORT_EMAIL = "support@taskeni.app";
 /**
- * The iPhone and iPad app's App Store page. Empty until the link is filled in: App Store buttons
- * then point at /download#ios instead, so nothing links to a wrong or missing listing.
+ * The iPhone and iPad app's App Store page. Paste the listing's link here (https://apps.apple.com/app/…)
+ * and every iPhone and iPad button on the site points at it and reads "Download on the App Store".
+ * While it's empty, those buttons go to the iPhone and iPad section of /download instead.
  */
 export const APP_STORE_URL = "";
 /** Where the iPhone and iPad buttons go: the App Store page when it's known, otherwise the download page. */
 export const IOS_HREF = APP_STORE_URL || "/download#ios";
-/** The iPhone and iPad app is on the App Store once its link is filled in; until then the site says "coming soon". */
-export const IOS_LIVE = APP_STORE_URL !== "";
+/** True once the App Store link above is filled in. */
+export const IOS_ON_APP_STORE = APP_STORE_URL !== "";
+/** The native iPhone and iPad app exists, so the site says so everywhere (it no longer says "coming soon"). */
+export const IOS_LIVE = true;
 
 /* Lucide (ISC) icons the app's set doesn't carry. */
 const EXTRA: Record<string, string> = {
@@ -39,6 +42,11 @@ const EXTRA: Record<string, string> = {
   rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"></path><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path>',
   "credit-card": '<rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line>',
   code: '<path d="m16 18 6-6-6-6"></path><path d="m8 6-6 6 6 6"></path>',
+  "rotate-ccw": '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path>',
+  wifi: '<path d="M12 20h.01"></path><path d="M2 8.82a15 15 0 0 1 20 0"></path><path d="M5 12.859a10 10 0 0 1 14 0"></path><path d="M8.5 16.429a5 5 0 0 1 7 0"></path>',
+  "battery-full": '<rect width="16" height="10" x="2" y="7" rx="2" ry="2"></rect><line x1="22" x2="22" y1="11" y2="13"></line><line x1="6" x2="6" y1="11" y2="13"></line><line x1="10" x2="10" y1="11" y2="13"></line><line x1="14" x2="14" y1="11" y2="13"></line>',
+  "arrow-up": '<path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path>',
+  filter: '<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"></path>',
   palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>',
   megaphone: '<path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>',
   briefcase: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect>',
@@ -68,16 +76,10 @@ export function Eyebrow({ children, color }: { children: ReactNode; color?: stri
   return <div style={{ ...T.eyebrow, ...(color ? { color } : {}) }}>{children}</div>;
 }
 
-/** The landing's section divider: a hairline with the Taskeni mark. */
-export function Divider({ top = 96 }: { top?: number }) {
-  return (
-    <div aria-hidden="true" style={{ maxWidth: 1180, margin: `${top}px auto 0`, padding: "0 24px", display: "flex", alignItems: "center", gap: 18 }}>
-      <span style={{ flex: 1, height: 1, background: "var(--s-line-2)" }} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/taskeni-mark.svg" alt="" width={22} height={22} style={{ display: "block", opacity: 0.9 }} />
-      <span style={{ flex: 1, height: 1, background: "var(--s-line-2)" }} />
-    </div>
-  );
+/** Used to draw a hairline between sections; the card layout separates sections with space, so it draws nothing. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function Divider(_props: { top?: number }) {
+  return null;
 }
 
 export function ButtonLink({ href, children, tone = "dark", size, icon }: { href: string; children: ReactNode; tone?: "dark" | "light"; size?: "sm"; icon?: string }) {
@@ -101,14 +103,14 @@ export function StartButtons({ align = "flex-start", secondary }: { align?: CSSP
 /** Top of every inner page: breadcrumbs, eyebrow, H1, intro, optional actions. */
 export function PageHeader({ crumbs, eyebrow, title, intro, actions, children }: { crumbs?: { href: string; label: string }[]; eyebrow?: string; title: ReactNode; intro?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
-    <header style={{ maxWidth: 1180, margin: "0 auto", padding: "128px 24px 0" }}>
+    <header className="site-sec site-sec-head"><div className="site-sec-in" style={{ maxWidth: 1180 }}>
       {crumbs?.length ? <Breadcrumbs items={crumbs} /> : null}
       {eyebrow ? <div style={{ marginTop: crumbs?.length ? 22 : 0 }}><Eyebrow>{eyebrow}</Eyebrow></div> : null}
       <h1 style={{ ...T.h1, marginTop: 14, maxWidth: "18ch" }}>{title}</h1>
       {intro ? <p style={{ ...T.lead, marginTop: 18, maxWidth: "60ch" }}>{intro}</p> : null}
       {actions ? <div style={{ marginTop: 26 }}>{actions}</div> : null}
       {children}
-    </header>
+    </div></header>
   );
 }
 
@@ -127,8 +129,15 @@ export function Breadcrumbs({ items }: { items: { href: string; label: string }[
   );
 }
 
+/** A section of an inner page: its own card on the grey frame. `style` keeps working for width and
+    alignment (applied to the content); spacing comes from the card, so padding and margins are ignored. */
 export function Section({ id, children, style, labelledBy }: { id?: string; children: ReactNode; style?: CSSProperties; labelledBy?: string }) {
-  return <section id={id} aria-labelledby={labelledBy} style={{ maxWidth: 1180, margin: "0 auto", padding: "72px 24px 0", ...style }}>{children}</section>;
+  const { maxWidth = 1180, textAlign, scrollMarginTop, background, color } = style ?? {};
+  return (
+    <section id={id} aria-labelledby={labelledBy} className="site-sec" style={{ scrollMarginTop: scrollMarginTop ?? 96, background, color }}>
+      <div className="site-sec-in" style={{ maxWidth, textAlign }}>{children}</div>
+    </section>
+  );
 }
 
 export function SectionHead({ eyebrow, title, intro, id, center }: { eyebrow?: string; title: ReactNode; intro?: ReactNode; id?: string; center?: boolean }) {
@@ -144,34 +153,24 @@ export function SectionHead({ eyebrow, title, intro, id, center }: { eyebrow?: s
 export function Faq({ items, title = "Common questions" }: { items: { q: string; a: string }[]; title?: string }) {
   if (!items.length) return null;
   return (
-    <section aria-labelledby="faq-h" style={{ maxWidth: 880, margin: "0 auto", padding: "88px 24px 0" }}>
+    <section aria-labelledby="faq-h" className="site-sec"><div className="site-sec-in" style={{ maxWidth: 880 }}>
       <h2 id="faq-h" style={{ ...T.h2, textAlign: "center", marginBottom: 28 }}>{title}</h2>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {items.map((f) => (
-          <details key={f.q} style={{ padding: "18px 22px", borderRadius: 16, background: "var(--s-panel)", border: "1px solid var(--s-line)" }}>
+          <details key={f.q} style={{ padding: "18px 22px", borderRadius: "var(--radius-card)", background: "var(--s-panel)", border: "1px solid var(--s-line)" }}>
             <summary style={{ cursor: "pointer", font: "var(--weight-medium) 17px/1.4 var(--font-core)", color: "var(--s-ink)" }}>{f.q}</summary>
             <div className="prose" style={{ marginTop: 12, fontSize: 16 }}><Markdown text={f.a} /></div>
           </details>
         ))}
       </div>
-    </section>
+    </div></section>
   );
 }
 
-/** The dark closing band at the bottom of every page. */
-export function CtaBand({ title = "Set up your first board in about a minute.", body = "Free for small teams. Invite people when you're ready, and export your data whenever you like." }: { title?: string; body?: string }) {
-  return (
-    <section style={{ maxWidth: 1180, margin: "0 auto", padding: "110px 24px 0", textAlign: "center" }}>
-      <div style={{ position: "relative", padding: "64px 24px", borderRadius: 28, background: "var(--s-band)", color: "#FFFFFF", overflow: "hidden" }}>
-        <h2 style={{ ...T.h2, margin: "0 auto", maxWidth: "18ch", color: "#FFFFFF" }}>{title}</h2>
-        <p style={{ margin: "16px auto 0", maxWidth: "46ch", font: "var(--type-body)", color: "#BFC6C1" }}>{body}</p>
-        <div style={{ marginTop: 28, display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-          <a href={SIGNUP} className="site-btn site-btn-white">Start free, no card needed <Icon name="arrow-right" size={16} color="#1E2120" /></a>
-          <a href="/contact" className="site-btn site-btn-ghost">Talk to us</a>
-        </div>
-      </div>
-    </section>
-  );
+/** The closing call to action now lives in the footer (SiteFooter), so pages that still place it draw nothing. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function CtaBand(_props: { title?: string; body?: string }) {
+  return null;
 }
 
 export function JsonLd({ data }: { data: object }) {

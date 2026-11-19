@@ -22,10 +22,10 @@ function PlanCard({ plan, trialDays }: { plan: Plan; trialDays: number }) {
   const ink = dark ? "#EEF0EE" : "var(--s-ink)";
   const soft = dark ? "#BFC6C1" : "var(--s-ink-2)";
   return (
-    <article style={{ display: "flex", flexDirection: "column", gap: 18, padding: 28, borderRadius: 24, background: FILL[plan.id], color: ink, border: plan.id === "free" ? "1px solid var(--s-line-2)" : plan.id === "pro" ? "2px solid var(--s-ink)" : "none", boxShadow: plan.id === "pro" ? "0 24px 48px -28px rgba(20,20,18,.35)" : "none" }}>
+    <article style={{ display: "flex", flexDirection: "column", gap: 18, padding: 28, borderRadius: "var(--radius-card)", background: FILL[plan.id], color: ink, border: plan.id === "free" ? "1px solid var(--s-line-2)" : plan.id === "pro" ? "2px solid var(--s-ink)" : "none", boxShadow: plan.id === "pro" ? "0 24px 48px -28px rgba(20,20,18,.35)" : "none" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
         <h2 style={{ margin: 0, font: "400 26px/1.1 var(--font-display)", letterSpacing: "-0.02em" }}>{plan.name}</h2>
-        {!plan.available ? <span style={{ padding: "4px 10px", borderRadius: 999, background: dark ? "#2E3330" : "rgba(255,255,255,.6)", font: "var(--weight-medium) 12px/1.3 var(--font-core)", color: ink }}>Coming soon</span> : null}
+        {!plan.available ? <span style={{ padding: "4px 10px", borderRadius: "var(--radius-pill)", background: dark ? "#2E3330" : "rgba(255,255,255,.6)", font: "var(--weight-medium) 12px/1.3 var(--font-core)", color: ink }}>Coming soon</span> : null}
       </div>
       <p style={{ margin: 0, font: "var(--type-body-sm)", color: soft }}>{plan.tagline}</p>
       <div>
@@ -205,7 +205,7 @@ export default async function PricingPage() {
               ["zap", "Top-ups", pack ? `From ${fmt(pack.credits)} credits for ${money(pack.priceUsd)}, used after the allowance. They don't expire.` : "Used after the allowance. They don't expire.", "#F0CDBF"],
             ].map(([icon, title, body, bg]) => (
               <div key={title} className="site-card" style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: bg, flex: "0 0 auto" }}><Icon name={icon} size={16} color="#1E2120" /></span>
+                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "var(--radius-control)", background: bg, flex: "0 0 auto" }}><Icon name={icon} size={16} color="#1E2120" /></span>
                 <div><h3 style={{ margin: 0, font: "var(--weight-medium) 16px/1.3 var(--font-core)" }}>{title}</h3><p style={{ ...T.body, marginTop: 4 }}>{body}</p></div>
               </div>
             ))}

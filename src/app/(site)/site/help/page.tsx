@@ -22,7 +22,7 @@ export default function HelpIndex() {
           {tree.map((c, i) => (
             <div key={c.slug} className="site-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <a href={`/help/${c.slug}`} style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: "var(--s-ink)" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 11, background: FILLS[i % FILLS.length] }}><Icon name={c.icon} size={17} color="#1E2120" /></span>
+                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: "var(--radius-control)", background: FILLS[i % FILLS.length] }}><Icon name={c.icon} size={17} color="#1E2120" /></span>
                 <span style={{ font: "400 21px/1.2 var(--font-display)", letterSpacing: "-0.02em" }}>{c.title}</span>
               </a>
               <p style={T.body}>{c.description}</p>
@@ -35,7 +35,7 @@ export default function HelpIndex() {
         </div>
       </Section>
       <Section style={{ paddingTop: 72 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 20, justifyContent: "space-between", padding: 32, borderRadius: 24, background: "var(--s-band)", color: "#EEF0EE" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 20, justifyContent: "space-between", padding: 32, borderRadius: "var(--radius-card)", background: "var(--s-band)", color: "#EEF0EE" }}>
           <div>
             <h2 style={{ ...T.h3, color: "#EEF0EE", fontSize: 26 }}>Still stuck?</h2>
             <p style={{ ...T.body, color: "#BFC6C1", marginTop: 6 }}>Write to us and a person will answer, usually within a working day.</p>

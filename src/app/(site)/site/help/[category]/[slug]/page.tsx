@@ -38,7 +38,7 @@ export default async function HelpArticle({ params }: { params: Promise<{ catego
               {c.articles.map((x) => (
                 <li key={x.slug}>
                   <a href={`/help/${c.slug}/${x.slug}`} aria-current={x.slug === a.slug ? "page" : undefined}
-                    style={{ display: "block", padding: "6px 10px", borderRadius: 8, textDecoration: "none", font: "var(--type-body-sm)", color: x.slug === a.slug ? "var(--s-ink)" : "var(--s-ink-2)", background: x.slug === a.slug ? "var(--s-panel)" : "transparent", fontWeight: x.slug === a.slug ? 500 : 400 }}>{x.title}</a>
+                    style={{ display: "block", padding: "6px 10px", borderRadius: "var(--radius-card)", textDecoration: "none", font: "var(--type-body-sm)", color: x.slug === a.slug ? "var(--s-ink)" : "var(--s-ink-2)", background: x.slug === a.slug ? "var(--s-panel)" : "transparent", fontWeight: x.slug === a.slug ? 500 : 400 }}>{x.title}</a>
                 </li>
               ))}
             </ul>

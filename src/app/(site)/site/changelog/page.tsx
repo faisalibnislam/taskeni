@@ -26,7 +26,7 @@ export default function ChangelogPage() {
               </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {(e.tags ?? []).map((t) => <span key={t} style={{ padding: "2px 8px", borderRadius: 6, background: TAG_BG[t.toLowerCase()] ?? "#E3E7E4", font: "var(--weight-medium) 12px/1.5 var(--font-core)", color: "#1E2120" }}>{t}</span>)}
+                  {(e.tags ?? []).map((t) => <span key={t} style={{ padding: "2px 8px", borderRadius: "var(--radius-control)", background: TAG_BG[t.toLowerCase()] ?? "#E3E7E4", font: "var(--weight-medium) 12px/1.5 var(--font-core)", color: "#1E2120" }}>{t}</span>)}
                 </div>
                 <h2 style={{ margin: (e.tags ?? []).length ? "10px 0 0" : 0, font: "400 24px/1.2 var(--font-display)", letterSpacing: "-0.02em" }}>{e.title}</h2>
                 <div className="prose" style={{ marginTop: 10, fontSize: 16 }}><Markdown text={e.body} /></div>

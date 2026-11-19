@@ -33,7 +33,7 @@ export default async function HomePage() {
     availability: p.available ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
     ...(p.priceYearly ? { priceSpecification: { "@type": "UnitPriceSpecification", price: p.priceYearly, priceCurrency: "USD", unitText: "member per month, billed yearly" } } : {}),
   }));
-  // The three newest numbered releases, for the "shipped in the open" strip and the hero's version line.
+  // The newest numbered release, for the JSON-LD version.
   const releases = CHANGELOG.filter((e) => e.version).slice(0, 3).map((e) => ({
     version: e.version!, title: e.title, date: formatDate(e.date), releaseLabel: e.release ? RELEASE_LABELS[e.release] : "",
   }));
@@ -54,7 +54,7 @@ export default async function HomePage() {
           { "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
         ],
       }} />
-      <Home prices={live} faq={FAQ} releases={releases} appStoreUrl={APP_STORE_URL} />
+      <Home prices={live} faq={FAQ} />
     </>
   );
 }

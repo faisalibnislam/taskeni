@@ -5,7 +5,7 @@ import { Breadcrumbs, headingsOf, Markdown, T } from "./ui";
 export function Article({ crumbs, eyebrow, title, meta, body, aside, footer }: { crumbs: { href: string; label: string }[]; eyebrow?: string; title: string; meta?: ReactNode; body: string; aside?: ReactNode; footer?: ReactNode }) {
   const toc = headingsOf(body);
   return (
-    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "128px 24px 0" }}>
+    <div className="site-sec site-sec-head"><div className="site-sec-in" style={{ maxWidth: 1180 }}>
       <Breadcrumbs items={crumbs} />
       <div className="site-docs" style={{ marginTop: 24 }}>
         <aside className="site-docs-nav" aria-label="On this page">
@@ -26,6 +26,6 @@ export function Article({ crumbs, eyebrow, title, meta, body, aside, footer }: {
           {footer}
         </article>
       </div>
-    </div>
+    </div></div>
   );
 }

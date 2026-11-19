@@ -5,7 +5,7 @@ import { CtaBand, Divider, Faq, FILLS, Icon, JsonLd, Markdown, PageHeader, Secti
 /** A framed App Mock, like the landing's screenshots. */
 export function MockFrame({ view, bg = "#F7E6DE", alt }: { view: string; bg?: string; alt: string }) {
   return (
-    <div style={{ padding: "22px 0 0 22px", borderRadius: 24, background: bg, overflow: "hidden" }}>
+    <div style={{ padding: "22px 0 0 22px", borderRadius: "var(--radius-card)", background: bg, overflow: "hidden" }}>
       <div role="img" aria-label={alt} style={{ borderRadius: "14px 0 0 0", overflow: "hidden", border: "6px solid #FFFFFF", borderRight: "none", borderBottom: "none", boxShadow: "0 30px 60px -30px rgba(27,26,20,.4)", background: "#EEF0EE", colorScheme: "light" }}>
         <AppMock view={view} chrome={view !== "task" && view !== "activity"} />
       </div>
@@ -76,7 +76,7 @@ export function FeatureTemplate({ page, all }: { page: FeaturePage; all: Feature
             <ol style={{ listStyle: "none", margin: "32px 0 0", padding: 0, display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
               {page.workflow.map((w, i) => (
                 <li key={w.title} className="site-card">
-                  <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, borderRadius: 9, background: FILLS[i % FILLS.length], font: "var(--weight-medium) 14px/1 var(--font-core)" }}>{i + 1}</span>
+                  <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, borderRadius: "var(--radius-control)", background: FILLS[i % FILLS.length], font: "var(--weight-medium) 14px/1 var(--font-core)" }}>{i + 1}</span>
                   <h3 style={{ ...T.h3, marginTop: 14, fontSize: 19 }}>{w.title}</h3>
                   <p style={{ ...T.body, marginTop: 6 }}>{w.body}</p>
                 </li>
@@ -94,7 +94,7 @@ export function FeatureTemplate({ page, all }: { page: FeaturePage; all: Feature
           <div className="site-grid" style={{ marginTop: 18 }}>
             {related.map((r) => (
               <a key={r.slug} href={`${r.kind === "team" ? "/teams" : "/features"}/${r.slug}`} className="site-card" style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: "var(--s-page)", flex: "0 0 auto" }}><Icon name={r.icon} size={16} color="#1E2120" /></span>
+                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "var(--radius-control)", background: "var(--s-page)", flex: "0 0 auto" }}><Icon name={r.icon} size={16} color="#1E2120" /></span>
                 <span><span style={{ display: "block", font: "var(--weight-medium) 16px/1.3 var(--font-core)" }}>{r.nav}</span><span style={{ display: "block", ...T.body, marginTop: 4 }}>{r.intro}</span></span>
               </a>
             ))}
@@ -114,7 +114,7 @@ export function FeatureIndex({ pages, base }: { pages: FeaturePage[]; base: stri
       <div className="site-grid">
         {pages.map((p, i) => (
           <a key={p.slug} href={`${base}/${p.slug}`} className="site-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: 12, background: FILLS[i % FILLS.length] }}><Icon name={p.icon} size={17} color="#1E2120" /></span>
+            <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: "var(--radius-control)", background: FILLS[i % FILLS.length] }}><Icon name={p.icon} size={17} color="#1E2120" /></span>
             <span style={{ font: "400 22px/1.2 var(--font-display)", letterSpacing: "-0.02em" }}>{p.nav}</span>
             <span style={T.body}>{p.intro}</span>
             {p.plan ? <span style={{ ...T.meta, marginTop: "auto" }}>{p.plan}</span> : null}

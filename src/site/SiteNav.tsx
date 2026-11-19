@@ -18,39 +18,13 @@ export const NAV = [
   { href: "/changelog", label: "Changelog" },
 ];
 
-/** Field → bar colours. Ink fields flip the bar to light text and a light button. */
-const FIELDS: Record<string, { bg: string; ink: string; soft: string; btnBg: string; btnInk: string; logo?: string }> = {
-  page: { bg: "var(--s-page)", ink: "var(--s-ink)", soft: "var(--s-ink-2)", btnBg: "var(--s-ink)", btnInk: "var(--s-on-ink)" },
-  sage: { bg: "#C3CBC5", ink: "#1E2120", soft: "#2E3330", btnBg: "#1E2120", btnInk: "#FFFFFF" },
-  mist: { bg: "#D5DBD8", ink: "#1E2120", soft: "#3E4541", btnBg: "#1E2120", btnInk: "#FFFFFF" },
-  blush: { bg: "#F7E6DE", ink: "#1E2120", soft: "#4F5652", btnBg: "#1E2120", btnInk: "#FFFFFF" },
-  ink: { bg: "var(--s-band)", ink: "#EEF2EF", soft: "#BFC6C1", btnBg: "#EEF2EF", btnInk: "#1E2120" },
-};
 const BAR_H = 64;
 
 /** Internal routes live under /site; on taskeni.app the browser sees them without it. */
 const clean = (p: string) => (p.startsWith("/site") ? p.slice(5) || "/" : p);
 
-function useField(path: string) {
-  const [field, setField] = useState("page");
-  useEffect(() => {
-    const pick = () => {
-      // The section whose box covers the line just under the bar.
-      const probe = BAR_H / 2;
-      let found = "page";
-      for (const el of document.querySelectorAll<HTMLElement>("[data-field]")) {
-        const r = el.getBoundingClientRect();
-        if (r.top <= probe && r.bottom > probe) found = (window.innerWidth < 1080 && el.dataset.fieldNarrow) || el.dataset.field || "page";
-      }
-      setField(found);
-    };
-    pick();
-    window.addEventListener("scroll", pick, { passive: true });
-    window.addEventListener("resize", pick);
-    return () => { window.removeEventListener("scroll", pick); window.removeEventListener("resize", pick); };
-  }, [path]);
-  return FIELDS[field] ?? FIELDS.page;
-}
+/** The bar's colours: a white card with ink text, like the app's top bar. */
+const c = { bg: "var(--s-panel)", ink: "var(--s-ink)", soft: "var(--s-ink-2)", btnBg: "var(--s-ink)", btnInk: "var(--s-on-ink)" };
 
 export function SiteNav() {
   const path = clean(usePathname() || "/");
@@ -64,27 +38,25 @@ export function SiteNav() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
-  const c = useField(path);
   const current = (href: string) => path === href || path.startsWith(href + "/");
-  const colours = "background-color 300ms ease, color 300ms ease";
 
   return (
-    <nav aria-label="Main" style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, background: c.bg, color: c.ink, transition: colours }}>
-      <div style={{ maxWidth: 1440, margin: "0 auto", padding: "0 clamp(20px, 3vw, 40px)", height: BAR_H, display: "flex", alignItems: "center", gap: 28 }}>
-        <a href="/" aria-label="Taskeni home" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none", color: c.logo ?? c.ink, transition: colours }}>
+    <nav aria-label="Main" className="site-nav-cards">
+      <div className="site-nav-bar" style={{ padding: "0 20px", height: BAR_H, display: "flex", alignItems: "center", gap: 28, background: c.bg, color: c.ink }}>
+        <a href="/" aria-label="Taskeni home" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none", color: c.ink }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/taskeni-mark.svg" alt="" width={26} height={26} style={{ display: "block" }} />
           <span style={{ font: "600 19px/1 var(--font-display)", letterSpacing: "-0.03em" }}>Taskeni</span>
         </a>
         <div className="site-nav-links" style={{ marginLeft: "auto" }}>
           {NAV.map((n) => (
-            <a key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined} style={{ color: current(n.href) ? c.ink : c.soft, transition: colours }}>{n.label}</a>
+            <a key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined} style={{ color: current(n.href) ? c.ink : c.soft }}>{n.label}</a>
           ))}
-          <a href={SIGNIN} className="site-nav-signin" style={{ color: c.soft, transition: colours }}>Sign in</a>
+          <a href={SIGNIN} className="site-nav-signin" style={{ color: c.soft }}>Sign in</a>
         </div>
-        <a href={SIGNUP} className="site-nav-cta" style={{ marginLeft: 4, background: c.btnBg, color: c.btnInk, transition: colours }}>Start free</a>
+        <a href={SIGNUP} className="site-nav-cta" style={{ marginLeft: 4, background: c.btnBg, color: c.btnInk }}>Start free</a>
         <button type="button" className="site-nav-menu" aria-expanded={open} aria-controls="site-menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}
-          style={{ alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: 999, border: 0, background: "transparent", color: c.ink, cursor: "pointer", padding: 0 }}>
+          style={{ alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: "var(--radius-control)", border: 0, background: "transparent", color: c.ink, cursor: "pointer", padding: 0 }}>
           <Icon name={open ? "x" : "menu"} size={20} color="currentColor" />
         </button>
       </div>

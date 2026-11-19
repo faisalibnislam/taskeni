@@ -5,11 +5,11 @@
 
 /* Same sample team as the Keni AI band (../keni/data.js). Photos: stock headshots, names made up. */
 export const PEOPLE = {
-  DF: { name: 'Dana Fisk', bg: '#E3A58C', photo: '/brand/people/person-1.jpg' },
-  PR: { name: 'Priya Raman', bg: '#A9D0D4', photo: '/brand/people/person-2.jpg' },
-  MR: { name: 'Marco Ruiz', bg: '#C9C3E3', photo: '/brand/people/person-3.jpg' },
-  AC: { name: 'Amara Cole', bg: '#B4D18E', photo: '/brand/people/person-4.jpg' },
-  JW: { name: 'Jun Wei', bg: '#E2C680', photo: '/brand/people/person-5.jpg' },
+  DF: { name: 'Dana Fisk', bg: '#E3A58C', photo: '/brand/people/dana.jpg' },
+  PR: { name: 'Priya Raman', bg: '#A9D0D4', photo: '/brand/people/priya.jpg' },
+  MR: { name: 'Marco Ruiz', bg: '#C9C3E3', photo: '/brand/people/marco.jpg' },
+  AC: { name: 'Amara Cole', bg: '#B4D18E', photo: '/brand/people/amara.jpg' },
+  JW: { name: 'Jun Wei', bg: '#E2C680', photo: '/brand/people/jun.jpg' },
 };
 
 /** The hero board: "Website relaunch". */

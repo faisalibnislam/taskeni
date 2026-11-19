@@ -34,7 +34,7 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body>
         <a href="#main" className="skip-link">Skip to content</a>
-        <div style={{ minHeight: "100vh", background: "var(--s-page)", overflowX: "clip" }}>
+        <div className="site-shell">
           <SiteNav />
           <main id="main">{children}</main>
           <SiteFooter />
