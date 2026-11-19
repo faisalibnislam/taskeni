@@ -382,7 +382,8 @@ final class AppState {
         for path in [\HomeData.overdue, \HomeData.dueToday, \HomeData.upcoming, \HomeData.later] {
             if let i = h[keyPath: path].firstIndex(where: { $0.id == id }) { change(&h[keyPath: path][i]) }
         }
-        home = h
+        // An edit the person just made (done, moved, rescheduled) animates the rows that change.
+        tkWithAnimation(TK.Motion.normal) { home = h }
     }
 
     func toggleDone(_ task: TaskSummary) {
@@ -467,7 +468,8 @@ final class AppState {
             }
         }
         box.unread = box.items.filter { !$0.read && !$0.isArchived }.count
-        inbox = box
+        // Archived cards leave the list and read ones change, with motion rather than a jump.
+        tkWithAnimation(TK.Motion.normal) { inbox = box }
         let unread = box.unread
         Task {
             if let api = session.api() {

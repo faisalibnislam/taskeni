@@ -170,7 +170,7 @@ enum TypeScale {
     static var icon: CGFloat { 1 + (factor - 1) / 2 }
 
     /// On iPhone every text snaps to one fixed scale (by the size it was designed at, the web's):
-    /// page title 28 · heading 22 · card title 17 · body 16 · meta 15 · caption 13 (the floor).
+    /// page title 28 · heading 22 · card title 17 · body 16 · row title 15 · meta 13 · caption 12.
     /// Display sizes (26pt and up, like the gauge's percentage) stay as they are. iPad: unchanged.
     /// Two weights for text: semibold and heavier become medium, and light is kept for titles
     /// and big numbers only (20pt and up).
@@ -196,14 +196,18 @@ enum TypeScale {
             default: return 11           // captions, badges
             }
         }
+        // One step per role, as the system's text styles (Title 1, Title 2, Headline, Callout,
+        // Subheadline, Footnote, Caption): meta and labels used to share 15pt with row titles,
+        // one point under body, so a task's details read as loud as its title.
         switch size {
         case 26...: return size          // display
         case 22..<26: return 28          // page titles
         case 18..<22: return 22          // headings (sheet and section titles)
         case 15..<18: return 17          // card titles, emphasised lines
         case 14..<15: return 16          // body
-        case 11.5..<14: return 15        // meta, labels, chips
-        default: return 13               // captions, badges
+        case 12.5..<14: return 15        // row titles, secondary text
+        case 11.5..<12.5: return 13      // meta, labels, chips
+        default: return 12               // captions, badges
         }
     }
 }

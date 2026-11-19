@@ -116,6 +116,7 @@ struct InboxView: View {
                     LazyVStack(spacing: 12) {
                         ForEach(gs.prefix(limit)) { g in
                             InboxCard(state: state, group: g, tab: tab, replying: $replying, remind: { picking = $0 }, archive: { archive([$0]) })
+                                .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.96))))
                         }
                         if gs.count > limit {
                             TKButton("Show more", variant: .secondary, size: .sm) { limit += 40 }.padding(.top, 8)
@@ -360,7 +361,7 @@ struct InboxCard: View {
             BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 24)
             VStack(alignment: .leading, spacing: 3) {
                 Text(t.title)
-                    .font((unread ? TK.Font.headline : TK.Font.headline))
+                    .font(TK.Font.headline)
                     .foregroundStyle(t.done ? TK.ink3 : TK.ink)
                     .strikethrough(t.done, color: TK.ink3)
                     .lineLimit(2)

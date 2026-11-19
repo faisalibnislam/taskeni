@@ -62,7 +62,8 @@ private struct TKSwipeModifier: ViewModifier {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             // A UIKit pan, so that once a sideways swipe starts it cancels the row's own tap: a
             // swipe never opens the task, only a tap does.
-            .gesture(TKSwipePan(changed: changed, ended: ended, cancelled: { armed = false; close() }))
+            .gesture(TKSwipePan(hasLeading: !leading.isEmpty, hasTrailing: !trailing.isEmpty, isOpen: settled != 0,
+                                changed: changed, ended: ended, cancelled: { armed = false; close() }))
             .accessibilityActions {
                 ForEach(leading + trailing) { a in Button(a.title, action: a.run) }
             }
@@ -150,15 +151,42 @@ private struct TKSwipeModifier: ViewModifier {
 /// The swipe's pan. It only begins on a clearly sideways drag (steeper ones stay with the scroll
 /// view), and when it begins it cancels the touches in the row, so the row's tap doesn't fire.
 struct TKSwipePan: UIGestureRecognizerRepresentable {
+    var hasLeading = true
+    var hasTrailing = true
+    var isOpen = false
     let changed: (CGFloat) -> Void
     let ended: (CGFloat) -> Void
     let cancelled: () -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var hasLeading = true, hasTrailing = true, isOpen = false
+
+        /// Only a sideways drag toward a side that has actions (or closing an open row), and never
+        /// one that starts at the screen's leading edge: that is the system's back swipe. A back
+        /// swipe over a task row used to mark the task done instead.
         func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
-            guard let pan = g as? UIPanGestureRecognizer else { return false }
-            let v = pan.velocity(in: pan.view)
-            return abs(v.x) > abs(v.y) * 2
+            guard let pan = g as? UIPanGestureRecognizer, let view = pan.view else { return false }
+            let v = pan.velocity(in: view)
+            guard abs(v.x) > abs(v.y) * 2 else { return false }
+            if isOpen { return true }
+            let rtl = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            let start = pan.location(in: nil).x - pan.translation(in: nil).x
+            let width = view.window?.bounds.width ?? 0
+            let fromLeadingEdge = rtl ? start > width - 24 : start < 24
+            if fromLeadingEdge { return false }
+            let towardTrailing = rtl ? v.x < 0 : v.x > 0   // reveals the leading actions
+            return towardTrailing ? hasLeading : hasTrailing
+        }
+
+        /// The page-wide back swipe waits for a row's swipe to fail, so a rightward swipe on a row
+        /// with leading actions shows them (as in Mail), while elsewhere it goes back.
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            var r: UIResponder? = other.view
+            while let cur = r {
+                if let nav = cur as? UINavigationController { return other === nav.interactiveContentPopGestureRecognizer }
+                r = cur.next
+            }
+            return false
         }
         // Keeps the row's long-press menu working; the scroll view's own pan is held back while
         // a swipe is under way because this one began first.
@@ -168,6 +196,12 @@ struct TKSwipePan: UIGestureRecognizerRepresentable {
     }
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) {
+        context.coordinator.hasLeading = hasLeading
+        context.coordinator.hasTrailing = hasTrailing
+        context.coordinator.isOpen = isOpen
+    }
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let pan = UIPanGestureRecognizer()

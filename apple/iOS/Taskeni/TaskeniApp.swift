@@ -46,7 +46,7 @@ struct TaskeniApp: App {
                         .navigationDestination(for: Route.self) { route in RouteView(route: route, state: state) }
                 }
                 .tint(Theme.ink)
-                .font(.geist(.body))
+                .font(TK.Font.body)
                 .overlay(alignment: .top) { ToastHost(state: state) }
                 .onAppear { AccountStore.shared.applyAppearance() }
             }
@@ -92,7 +92,7 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: state.isLinked)
         .tint(Theme.ink)
-        .font(.geist(.body))
+        .font(TK.Font.body)
         .formStyle(WebFormStyle())
         .tkTipLayer()
         // Light, dark or automatic, as chosen in Settings (shared with the web app). Set on the
@@ -139,10 +139,14 @@ struct MainShell: View {
                 .environment(state.router)
         }
         // iPhone: Settings as its own full page over everything (iPad has a Settings section).
-        .fullScreenCover(isPresented: Binding(get: { state.showSettings && hSize != .regular }, set: { state.showSettings = $0 })) {
+        // A full-height sheet: swipe down (or Close) puts it away, and its pages go back by swiping.
+        // As a full-screen cover only the close button got out of it.
+        .sheet(isPresented: Binding(get: { state.showSettings && hSize != .regular }, set: { state.showSettings = $0 })) {
             NavigationStack { SettingsView(state: state, isSheet: true) }
                 .formStyle(WebFormStyle())
                 .overlay(alignment: .top) { ToastHost(state: state) }
+                .presentationDetents([.large])
+                .presentationBackground(TK.page)
         }
         .overlay(alignment: .top) { ToastHost(state: state) }
         .dropDestination(for: String.self) { items, _ in
@@ -293,11 +297,15 @@ struct PhoneShell: View {
         TKBarCompact.shared.on = false
         if showMore { showMore = false; if s == .settings { return } }
         if s == .settings { showMore = true; return }
-        // Tapping the current item again goes back to its first page, as on the web. Pages stay
-        // alive between tabs, so that reset happens without the pop animation.
-        var t = Transaction()
-        t.disablesAnimations = true
-        withTransaction(t) { state.router.go(s) }
+        // Tapping the current item again goes back to its first page, as on the web, without the
+        // pop animation. Another tab crossfades in (it used to cut over with no motion at all).
+        if state.section == s {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { state.router.go(s) }
+        } else {
+            tkWithAnimation(TK.Motion.fast) { state.router.go(s) }
+        }
     }
 
     /// The bar's four pages stay alive once visited, so switching between them is instant and each
@@ -529,39 +537,11 @@ final class PushRegistrar {
 /// Tapping anywhere outside a text field puts the keyboard away, everywhere in the app. The tap
 /// still reaches whatever was tapped (the recognizer doesn't cancel touches).
 enum KeyboardDismiss {
+    /// Dragging any list or page puts the keyboard away. (A window-wide tap that ended editing
+    /// on every touch outside a text field used to sit here too: it also fired on buttons, so
+    /// a composer's Add task button took the keyboard away and the next field brought it back,
+    /// making the board bounce on every task added. Pages that want tap-outside handle it.)
     @MainActor static func install() {
-        // Dragging any list or page also puts the keyboard away.
         UIScrollView.appearance().keyboardDismissMode = .interactive
-        NotificationCenter.default.addObserver(forName: UIWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
-            guard let window = note.object as? UIWindow else { return }
-            MainActor.assumeIsolated { attach(to: window) }
-        }
-    }
-
-    @MainActor private static func attach(to window: UIWindow) {
-        guard !(window.gestureRecognizers ?? []).contains(where: { $0.name == name }) else { return }
-        let tap = UITapGestureRecognizer(target: Target.shared, action: #selector(Target.tapped(_:)))
-        tap.name = name
-        tap.cancelsTouchesInView = false
-        tap.delegate = Target.shared
-        window.addGestureRecognizer(tap)
-    }
-
-    private static let name = "taskeni.keyboardDismiss"
-
-    private final class Target: NSObject, UIGestureRecognizerDelegate {
-        static let shared = Target()
-        @objc func tapped(_ g: UITapGestureRecognizer) { g.view?.endEditing(true) }
-        // Not when the tap is on a text field or text view itself (that would fight the cursor),
-        // and never blocking other gestures.
-        func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            var v = touch.view
-            while let cur = v {
-                if cur is UITextField || cur is UITextView { return false }
-                v = cur.superview
-            }
-            return true
-        }
-        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 }

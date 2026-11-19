@@ -127,6 +127,9 @@ struct BoardScreen: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .accessibilityAddTraits(.isHeader)
+                if compact, store.detail?.private == true {
+                    TKIcon("lock", size: 15).foregroundStyle(TK.ink3).accessibilityLabel("Private board")
+                }
                 starButton
                 Spacer(minLength: 4)
                 if compact {
@@ -154,11 +157,11 @@ struct BoardScreen: View {
                     let chip = TKTag(text: d.private ? "Private" : "Workspace visible", fill: d.private ? TK.muted : TK.successSubtle,
                                      ink: d.private ? TK.ink2 : TK.success, icon: d.private ? "lock" : "users")
                     if compact {
-                        // A phone: the chip, then the description on its own lines below it — two lines,
-                        // and a tap shows all of it (links in it open).
-                        VStack(alignment: .leading, spacing: 8) {
-                            chip.fixedSize()
-                            if !d.description.isEmpty {
+                        // A phone: no visibility chip (a private board shows its lock by the title,
+                        // and the board's settings say who sees it); the description in two lines,
+                        // a tap shows all of it (links in it open). The header stacked seven rows,
+                        // about 330pt, before the first card.
+                        if !d.description.isEmpty {
                                 Button { tkWithAnimation(TK.Motion.normal) { descOpen.toggle() } } label: {
                                     Text(.init(d.description))
                                         .font(TK.Font.bodySm)
@@ -172,7 +175,6 @@ struct BoardScreen: View {
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityHint(descOpen ? "Shows less" : "Shows the whole description")
-                            }
                         }
                     } else {
                         HStack(spacing: 8) {
@@ -202,17 +204,20 @@ struct BoardScreen: View {
                         .frame(maxWidth: compact ? .infinity : 240)
                     filterButton
                 }
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        quick("Mine", on: $store.mine)
-                        quick("Due this week", on: $store.dueThisWeek)
-                        quick("Hide done", on: $store.hideDone)
+                // The quick filters are in Filter on a phone (the same toggles, under Quick).
+                if !compact {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            quick("Mine", on: $store.mine)
+                            quick("Due this week", on: $store.dueThisWeek)
+                            quick("Hide done", on: $store.hideDone)
+                        }
+                        .padding(.vertical, 1)
                     }
-                    .padding(.vertical, 1)
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .tkEdgeFade()
                 }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                .tkEdgeFade()
             }
         }
         .padding(.horizontal, compact ? TK.pagePad : 32)

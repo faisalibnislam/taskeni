@@ -227,7 +227,7 @@ final class BoardStore {
         siblings.insert(t, at: at)
         var next = tasks.filter { $0.listId != listId && $0.id != taskId }
         for (n, var s) in siblings.enumerated() { s.order = Double(n); next.append(s) }
-        withAnimation(.snappy) { tasks = next }
+        tkWithAnimation(.snappy) { tasks = next }
         Haptics.select()
         let key = t.key
         Task {
@@ -237,7 +237,7 @@ final class BoardStore {
                 try await api.moveTask(key, list: listId, index: at)
                 if fromList != listId && listId == completionListId { Haptics.success() }
             } catch {
-                withAnimation(.snappy) {
+                tkWithAnimation(.snappy) {
                     if let current = tasks.firstIndex(where: { $0.id == taskId }) { tasks[current] = before }
                 }
                 fail("Couldn't move \(key)", error)
@@ -249,7 +249,7 @@ final class BoardStore {
         guard !taskId.hasPrefix("pending-"), let i = tasks.firstIndex(where: { $0.id == taskId }), !pendingEdits.contains(taskId) else { return }
         let before = tasks[i]
         guard tasks[i].done != done, beginEdit(taskId) else { return }
-        tasks[i].done = done
+        tkWithAnimation(TK.Motion.normal) { tasks[i].done = done }
         if done { Haptics.success() } else { Haptics.tap() }
         let key = tasks[i].key
         Task {
@@ -260,7 +260,7 @@ final class BoardStore {
                 // finishEdit refreshes once every pending write has settled.
                 await state.refreshHome()
             } catch {
-                withAnimation(.snappy) {
+                tkWithAnimation(.snappy) {
                     if let current = tasks.firstIndex(where: { $0.id == taskId }) { tasks[current] = before }
                 }
                 fail("Couldn't update \(key)", error)
@@ -284,7 +284,7 @@ final class BoardStore {
                              order: Double(tasks(in: listId).count), priority: priority, dueDate: due ?? draft.dueDate, dueTime: draft.dueTime,
                              assigneeIds: draft.assigneeIds, labelIds: draft.labelIds)
         guard beginEdit(temp.id) else { return }
-        withAnimation(.snappy) { tasks.append(temp) }
+        tkWithAnimation(.snappy) { tasks.append(temp) }
         Haptics.tap()
         Task {
             defer { finishEdit(temp.id) }
@@ -295,7 +295,7 @@ final class BoardStore {
                                                      labels: labelNames.isEmpty ? nil : labelNames, clientKey: clientKey))
                 await state.refreshHome()
             } catch {
-                withAnimation(.snappy) { tasks.removeAll { $0.id == temp.id } }
+                tkWithAnimation(.snappy) { tasks.removeAll { $0.id == temp.id } }
                 failedAdds.append(FailedAdd(title: text, listId: listId, due: due, clientKey: clientKey))
                 fail("Couldn't add the task. Your draft is kept on this board", error)
             }

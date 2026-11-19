@@ -397,16 +397,33 @@ struct TKDisclosure<Content: View>: View {
 extension View {
     /// A settings form (invite, create a token, change password) as its own full page over this
     /// one, in the web form style, instead of an iOS card sheet.
+    /// A form or page of its own over the current one: a full-height sheet on iPhone, a form sheet
+    /// on iPad. It used to be a full-screen cover, which can't be swiped away and on iPad filled
+    /// the screen for a three-field form; with its Back button it looked like a pushed page that
+    /// ignored the back swipe.
     func tkPageCover<C: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> C) -> some View {
-        fullScreenCover(isPresented: isPresented) {
-            content().formStyle(WebFormStyle()).background(TK.page.ignoresSafeArea())
+        sheet(isPresented: isPresented) {
+            content().modifier(TKPageSheet())
         }
     }
 
     func tkPageCover<Item: Identifiable, C: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> C) -> some View {
-        fullScreenCover(item: item) { value in
-            content(value).formStyle(WebFormStyle()).background(TK.page.ignoresSafeArea())
+        sheet(item: item) { value in
+            content(value).modifier(TKPageSheet())
         }
+    }
+}
+
+/// How `tkPageCover` presents its page.
+private struct TKPageSheet: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .formStyle(WebFormStyle())
+            .background(TK.page.ignoresSafeArea())
+            .presentationDetents([.large])
+            .presentationSizing(.page)
+            .presentationBackground(TK.page)
+            .presentationCornerRadius(TK.R.card * 2)
     }
 }
 

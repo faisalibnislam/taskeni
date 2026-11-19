@@ -82,6 +82,7 @@ struct MyTasksView: View {
                                 ForEach(g.tasks) { t in
                                     MyTaskRow(task: t, today: state.today, dense: hSize == .regular) { tkWithAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { state.toggleDone(t) } }
                                         .taskActions(t, state: state)
+                                        .transition(.opacity.combined(with: .move(edge: .top)))
                                     if t.id != g.tasks.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                                 }
                             }

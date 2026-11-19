@@ -51,9 +51,10 @@ private struct TKStage<Panel: View>: View {
         guard shown else { return }
         // Hand focus back before removing the panel's editing controls.
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        tkWithAnimation(TK.Motion.fadeOut) { shown = false }
-        // The cover swallows taps until it's gone, so close as soon as the (ease-out) exit looks done.
-        DispatchQueue.main.asyncAfter(deadline: .now() + (UIAccessibility.isReduceMotionEnabled ? 0 : 0.12)) { close() }
+        tkWithAnimation(TK.Motion.normal) { shown = false }
+        // The cover swallows taps until it's gone, so close as soon as the (ease-out) exit looks
+        // done. At 0.12s the panel was still on its way out and vanished mid-slide.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (UIAccessibility.isReduceMotionEnabled ? 0 : 0.19)) { close() }
     }
 }
 

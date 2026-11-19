@@ -30,11 +30,14 @@ struct BoardColumnsView: View {
                     AddListColumn(store: store, width: width)
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
                 .padding(.top, 4)
                 // Short lists sit at the top, not in the middle.
                 .frame(height: geo.size.height, alignment: .top)
             }
+            // The side margin as content margins, so each list snaps into place with the page's
+            // inset kept (as padding inside the snapping layout, lists after the first snapped
+            // flush against the screen's edge).
+            .contentMargins(.horizontal, hSize == .regular ? 32 : TK.pagePad, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }
@@ -85,14 +88,16 @@ private struct BoardColumn: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height + 8 } action: { footerHeight = $0 }
-            // Dropping on the list (not on a card) puts the task at the end.
-            .dropDestination(for: String.self) { ids, _ in
-                guard let id = ids.first, store.tasks.contains(where: { $0.id == id && !$0.id.hasPrefix("pending-") }) else { return false }
-                store.move(id, to: list.id, index: nil)
-                return true
-            } isTargeted: { targeted = $0 }
         }
         .padding(.vertical, 12)
+        .contentShape(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
+        // Dropping anywhere on the list but a card (its header, the gaps, an empty list) puts the
+        // task at the end. Only the footer row used to take the drop.
+        .dropDestination(for: String.self) { ids, _ in
+            guard let id = ids.first, store.tasks.contains(where: { $0.id == id && !$0.id.hasPrefix("pending-") }) else { return false }
+            store.move(id, to: list.id, index: nil)
+            return true
+        } isTargeted: { targeted = $0 }
         .frame(width: width)
         .background(TK.sunken, in: RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
         // Dragging over a list: the web's hero wash with an ink hairline.
@@ -135,13 +140,26 @@ private struct BoardColumn: View {
                         .tkZoomSource(task.key.isEmpty ? task.id : task.key)
                         .transition(.asymmetric(insertion: .scale(scale: 0.92).combined(with: .opacity), removal: .opacity))
                         .disabled(task.id.hasPrefix("pending-"))
+                        // Press and hold: the card's actions, and lifting it to drag (the system
+                        // offers both from one hold). Cards on the board had no actions at all,
+                        // so moving one to another list on iPhone meant dragging through a 40pt
+                        // sliver of the next list.
+                        .contextMenu { cardMenu(task) }
                         .draggable(task.id) {
-                            BoardCard(task: task, store: store).frame(width: width - 24)
+                            BoardCard(task: task, store: store, dragging: true).frame(width: width - 24)
                         }
                         .dropDestination(for: String.self) { ids, _ in
                             guard let id = ids.first, store.tasks.contains(where: { $0.id == id && !$0.id.hasPrefix("pending-") }) else { return false }
                             let siblings = store.tasks.filter { $0.listId == list.id && $0.id != id }.sorted { $0.order < $1.order }
-                            guard id != task.id, let destination = siblings.firstIndex(where: { $0.id == task.id }) else { return false }
+                            guard id != task.id, let target = siblings.firstIndex(where: { $0.id == task.id }) else { return false }
+                            // The card takes the place of the one it's dropped on: before it when
+                            // coming from above or another list, after it when coming from below
+                            // within the list. Always "before" meant a card could never move down
+                            // by one place: the drop did nothing.
+                            let all = store.tasks.filter { $0.listId == list.id }.sorted { $0.order < $1.order }
+                            let from = all.firstIndex { $0.id == id }
+                            let to = all.firstIndex { $0.id == task.id }
+                            let destination = (from != nil && to != nil && from! < to!) ? target + 1 : target
                             store.move(id, to: list.id, index: destination)
                             return true
                         }
@@ -241,6 +259,22 @@ private struct BoardColumn: View {
             .buttonStyle(TKRowPressStyle(radius: TK.R.lg))
             .accessibilityLabel("Add task")
             .padding(.top, 0)
+        }
+    }
+
+    @ViewBuilder private func cardMenu(_ task: BoardTask) -> some View {
+        Button(task.done ? "Mark not done" : "Mark done", systemImage: task.done ? "circle" : "checkmark.circle") {
+            store.setDone(task.id, !task.done)
+        }
+        Menu("Move to", systemImage: "arrow.right.square") {
+            ForEach(store.lists.filter { $0.id != task.listId }) { l in
+                Button(l.name) { store.move(task.id, to: l.id, index: nil) }
+            }
+        }
+        let siblings = store.tasks(in: list.id)
+        if let i = siblings.firstIndex(where: { $0.id == task.id }) {
+            if i > 0 { Button("Move to top", systemImage: "arrow.up.to.line") { store.move(task.id, to: list.id, index: 0) } }
+            if i < siblings.count - 1 { Button("Move to bottom", systemImage: "arrow.down.to.line") { store.move(task.id, to: list.id, index: nil) } }
         }
     }
 
