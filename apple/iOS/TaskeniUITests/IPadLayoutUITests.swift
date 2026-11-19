@@ -76,7 +76,8 @@ final class IPadLayoutUITests: XCTestCase {
         let adds = app.buttons.matching(NSPredicate(format: "label == 'Add task'"))
         XCTAssertTrue(adds.firstMatch.waitForExistence(timeout: 10), "The sample board didn't open")
         // Every list has one; take the first list's, on screen.
-        let add = try XCTUnwrap(adds.allElementsBoundByIndex.filter { $0.isHittable }.min { $0.frame.minX < $1.frame.minX }, "No Add task on screen")
+        let w = app.windows.firstMatch.frame
+        let add = try XCTUnwrap(adds.allElementsBoundByIndex.filter { $0.exists && w.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }.min { $0.frame.minX < $1.frame.minX }, "No Add task on screen")
         snap("Board, \(landscape ? "landscape" : "portrait")")
         add.tap()
         let field = element("board.newTask")

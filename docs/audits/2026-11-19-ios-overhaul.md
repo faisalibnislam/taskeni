@@ -71,11 +71,11 @@ These are from the audit and haven't been done yet.
 - **Checked by hand on the iPhone simulator** (XCUITest's synthetic drags don't drive these two gestures):
   - The page-wide back swipe: Profile and Members in Settings, inside the sheet.
   - The card press-and-hold menu.
-- **Existing suites:**
-  - iPhone 17 simulator: unit tests and all local UI tests pass on `5046f87`.
-  - iPad Air 11" simulator: 16 iPad UI tests. One test needed a fix for the composer move (it picked an off-screen list's Add task).
-  - The final run on `75a00c6` is recorded in HANDOFF.md.
-- **Not run on the owner's iPad** yet in this pass.
+- **Suites on the final code** (fresh simulators, one at a time):
+  - iPhone 17: unit tests, `LocalInteractionUITests` 5/5 and `PhonePolishUITests` 5/5 pass. The same Quick Add tests also pass on the old code; the composer test fails there.
+  - iPad Air 11": 26 tests, 0 failures (10 unit, 11 iPad layout, 5 local interaction; phone-only tests skip). One iPad test needed a fix for the composer move: it picked an off-screen list's Add task.
+  - Running the iPhone and iPad suites in parallel on this Mac, or on a simulator a failed landscape test had left turned, gave timing failures that a clean run doesn't. See HANDOFF.md › Gotchas.
+- **Not run on the owner's iPad** in this pass: it showed as paired but not connected.
 
 ## Not verified
 
