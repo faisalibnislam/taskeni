@@ -223,37 +223,38 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 **Git**
 
-- Branch `mac-menu-bar-revamp`, which is the same commit as `main` and `origin/main` (`5eb9f82`, 2026-11-16). There are **no unpushed commits on `main`**.
-- **About 38 uncommitted changes, all a marketing site revamp (2026-11-18 to 11-19). They exist only on this Mac:**
-  - Modified files under `src/site/**`, `src/app/(site)/**` and `src/app-view/demo/` (home page, nav, footer, pricing, download, help, site CSS).
-  - 5 **staged** deletions of `public/brand/people/person-1…5.jpg`, replaced by untracked `public/brand/people/{amara,dana,jun,marco,omar,priya}.jpg` (headshots from the owner's in-house avatar set).
-  - Untracked: `src/site/landing/home/AppScreens.jsx` (the coded app screens), `KeniCard.jsx`, `screens.css`, `docs/marketing/landing-copy-v3.md` (the copy spec) and `.claude/homepage-full.jpg` (a screenshot).
-  - **What changed:**
-    - Every site page uses a card layout: a grey frame, sections as cards 20px apart, a floating nav card and a black footer card with the call to action.
-    - The home page's product pictures are coded HTML in the app's real styles (no screenshots): the hero board with an iPhone, a pinned tour that scrolls sideways, Keni AI docked in the app, requests with real Slack, GitHub, Claude and Cursor logos, and an iPad, iPhone and Mac line-up.
-    - Pricing comes from `src/shared/plans.ts` with a yearly/monthly switch.
-    - The demo sample workspace (`src/app-view/demo/snapshot.json`) gained labels and more tasks. `/demo?at=<path>` opens one screen.
-  - **Do not switch branches, stash or reset in this folder until this work is committed.** `~/Documents/GitHub/Airly Studio/taskeni` is the same folder (a symlink).
+- Branch `mac-menu-bar-revamp` is `main` (`5eb9f82`, 2026-11-16) plus:
+  - two HANDOFF.md commits, pushed to `origin/mac-menu-bar-revamp`;
+  - **`1920fbc`, the marketing site revamp (2026-11-18 to 11-19), committed but not pushed and not on `main`.** It changes 41 files.
+- There are **no unpushed commits on `main`**, and production still runs 1.2.06's site.
+- **What the revamp changes:**
+  - Every site page uses a card layout: a grey frame, sections as cards 20px apart, a floating nav card and a black footer card with the call to action.
+  - The home page's product pictures are coded HTML in the app's real styles (`src/site/landing/home/AppScreens.jsx`, `screens.css`; no screenshots): the hero board with an iPhone, a pinned tour that scrolls sideways, Keni AI docked in the app (`KeniCard.jsx`), requests with real Slack, GitHub, Claude and Cursor logos, and an iPad, iPhone and Mac line-up.
+  - Pricing comes from `src/shared/plans.ts` with a yearly/monthly switch.
+  - The sample people use `public/brand/people/{amara,dana,jun,marco,omar,priya}.jpg` (from the owner's in-house avatar set); `person-1…5.jpg` were deleted.
+  - The demo sample workspace (`src/app-view/demo/snapshot.json`) gained labels and more tasks, and `/demo?at=<path>` opens one screen.
+  - The copy spec is `docs/marketing/landing-copy-v3.md`. Checks before the commit: typecheck, lint (0 errors), 882 tests and `next build` all passed.
+- Untracked and not meant for git: `.claude/homepage-full.jpg` (a review screenshot) and `.serena/`.
 - **Local branches:**
   - `main`: tracks origin.
-  - `mac-menu-bar-revamp`: local only, no unique commits.
+  - `mac-menu-bar-revamp`: the marketing site revamp (see above). Pushed up to the HANDOFF commits; `1920fbc` is local only.
   - `claude/trusting-thompson-436960` and `claude/zealous-mendel-033222`: pushed, both equal to `main`.
   - `powerup-features`: pushed. It was already squash-merged into `main` as `123d740`. It has 11 commits not on `main` by hash, but its content is in `main`.
-- **Worktree:** `.claude/worktrees/powerup-features`, which is clean. No stashes.
+- **Worktrees:** `.claude/worktrees/powerup-features`, which is clean, and `../taskeni-ios-polish` (branch `ios-polish`), where the iPhone and iPad overhaul happens. No stashes.
 - **Tags** `v1.2.03`–`v1.2.06` are local; whether they are on the remote is unverified.
 
 **What works.** Release 1.2.06 is live on the web (Vercel production), on the Mac (notarized DMG with the Sparkle feed) and on TestFlight (internal). The release checks passed: web tests 882 passed, typecheck and build passed, Swift package 82 tests, Mac tests 4.
 
 **Half-done or unverified**
 
-- The marketing site revamp is uncommitted. The owner has reviewed it section by section in the browser, but it is not yet approved to ship.
+- The marketing site revamp is committed on `mac-menu-bar-revamp` (`1920fbc`) but not pushed, merged or deployed. The owner reviewed it section by section in the browser.
 - **iPhone and iPad overhaul (started 2026-11-19).** The owner reports the native apps are buggy and unpolished:
   - the board is finicky;
   - there's no swipe-back in Settings;
   - the Settings top bar is cut off;
   - there's no animation;
   - type sizes and hierarchy are inconsistent.
-  It was handed to the Claude session "Review and release app-quality fixes to TestFlight", which should work in a separate worktree (`.claude/worktrees/ios-overhaul`, branch `ios-overhaul`) and write its audit to `docs/audits/`.
+  It was handed to the Claude session "Review and release app-quality fixes to TestFlight", which works in the worktree `../taskeni-ios-polish` (branch `ios-polish`) and write its audit to `docs/audits/`.
 - iOS is not submitted to the App Store, and `APP_STORE_URL` is not set.
 - Not verified on iPad: Split View, Slide Over and Stage Manager. Dark mode and VoiceOver are not verified either.
 - Sparkle's in-app update from an installed copy was not run end to end.
@@ -277,12 +278,12 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-1. **Commit the marketing site revamp** once the owner approves, on a branch or `main`. Pushing to `main` deploys. Open follow-ups:
+1. **Ship the marketing site revamp** when the owner says so: push `mac-menu-bar-revamp` and merge it into `main`. Pushing to `main` deploys the site and the Convex backend. Open follow-ups:
    - Set `APP_STORE_URL` in `src/site/ui.tsx`.
    - Add real customer quotes once they exist.
    - Replace the ChatGPT tile with a real logo if one is added to `BrandIcon.jsx`.
    - The `/features/[slug]` pages show a Next.js dev warning about reading URL data outside Suspense. It predates this work.
-2. **iPhone and iPad overhaul** (see Current state). Follow its audit in `docs/audits/` and branch `ios-overhaul`. Ask before any TestFlight upload.
+2. **iPhone and iPad overhaul** (see Current state). Follow its audit in `docs/audits/` and branch `ios-polish`. Ask before any TestFlight upload.
 3. **Mac menu bar revamp.** Guess: the branch name `mac-menu-bar-revamp` suggests this was the next planned piece of work, but there are no commits or notes for it yet. Ask the user.
 4. **iOS App Store.** External TestFlight is READY_FOR_BETA_SUBMISSION but not submitted, and so is the App Store release. The user does both; ask before any upload.
 5. **Fill the verification gaps** from the 2026-11-16 audit: iPad multitasking windows, dark mode, VoiceOver, iPhone landscape, and an end-to-end Sparkle update.
@@ -308,7 +309,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
-- 2026-11-19 — iPhone and iPad overhaul handed to the "Review and release app-quality fixes to TestFlight" session (worktree `ios-overhaul`).
+- 2026-11-19 — Marketing site revamp committed on `mac-menu-bar-revamp` as `1920fbc` (not pushed or deployed).
+- 2026-11-19 — iPhone and iPad overhaul handed to the "Review and release app-quality fixes to TestFlight" session (worktree `../taskeni-ios-polish`, branch `ios-polish`).
 - 2026-11-19 — Marketing site revamp continued (uncommitted): card layout on every page, coded app screens, new pricing, black footer with the call to action.
 - 2026-11-19 — Handoff created.
 - 2026-11-18 — Landing page v3 work started (uncommitted on this Mac).
