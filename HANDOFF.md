@@ -14,7 +14,7 @@ Two lines of work are in flight, each on its own branch with its own notes. Neit
 | **iPhone/iPad overhaul + native iOS 26 Liquid Glass chrome** | `ios-polish`, worktree `../taskeni-ios-polish` (this Mac only). | Bug-fix pass done. Liquid Glass Phases 1–3 are committed (`2fbcd13`, `d5ef1e1`, `2a24941`; head `7c7599e`), and all iPhone and iPad UI tests pass on the simulators. **Branch never pushed.** | Its look at the Phase 3 screenshots, then a go for Phase 4 (type: system font for UI, Geist for content). Also a yes before any TestFlight upload. |
 
 - **The `ios-polish` branch has its own HANDOFF.md, which is the up-to-date record for the iOS work.** Read it, together with `docs/IOS_NATIVE_GLASS.md` (the plan, the owner's decisions, and what each phase built), from that branch: `git show ios-polish:HANDOFF.md`, `git show ios-polish:docs/IOS_NATIVE_GLASS.md`. The iOS notes in this file are only a summary.
-- **On another Mac:** both branches must be pushed first, or they don't exist there. `ios-polish` lives only in this Mac's worktree, and `1920fbc` is local. Ask the owner before pushing. Pushing a branch other than `main` doesn't deploy (Vercel ignores it), but the owner hasn't yet approved pushing these commits.
+- **On another Mac:** both branches must be pushed first, or they don't exist there. `ios-polish` lives only in this Mac's worktree, and `1920fbc` is local. Ask the owner before pushing. Pushing a branch other than `main` doesn't deploy (Vercel ignores it), but the owner hasn't yet approved pushing these commits. **Owner, 2026-11-20: the handoff is for this Mac only; don't push either branch until asked.**
 - **The Claude session that ran the iOS work** is "Review and release app-quality fixes to TestFlight". It's on this Mac, idle, and asked the owner whether to start Phase 4. To take over instead of it, work in `../taskeni-ios-polish` (or a fresh clone of `ios-polish`). Don't work in this checkout: two writers on `apple/` will collide.
 
 ## 1. What this is
@@ -344,6 +344,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-20 — Owner: hand off on this Mac only; neither branch is to be pushed for now.
 - 2026-11-20 — Handoff brought up to date for another Claude to take over: §0 table of the two branches; the iOS Liquid Glass Phases 1–3 on `ios-polish`, with Phase 4 waiting for the owner.
 - 2026-11-20 — The native iOS 26 (Liquid Glass) plan approved and sent to the iOS session. Phases 1–3 were built and committed on `ios-polish` (`2fbcd13`, `d5ef1e1`, `2a24941`).
 
