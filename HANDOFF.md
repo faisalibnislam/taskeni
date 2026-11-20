@@ -266,6 +266,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 ## 10. Next steps / open work
 
 0. **iPhone/iPad overhaul (branch `ios-polish`, worktree `../taskeni-ios-polish`).** First pass done and committed on the branch, not pushed or merged. Read `docs/audits/2026-11-19-ios-overhaul.md` for what was fixed and the "Still open" list (board settings as a push, one token per text role, spacing and colour tokens, 44pt hit targets, segmented/tab crossfades, launch-time first tap, optimistic card identity). Simulators (fresh, one at a time): iPhone 17 and iPad Air 11" suites pass on `24f8cf0`. Not yet run on the owner's iPad. Merge to `main` only with the owner's go-ahead (a push to `main` deploys the web app).
+   - **Liquid Glass / native chrome (approved 2026-11-20), plan and status in `docs/IOS_NATIVE_GLASS.md`.** Phase 1 (system `TabView` shell in `App/Shell/AppShell.swift`, system navigation bars and toolbars, Settings pushed as a native form, Keni as an inspector) builds and runs on the iPhone 17 and iPad Air 11" simulators; its UI tests are being updated and run. Then commit on `ios-polish`, send the owner screenshots and wait for their look before Phases 2–4 (sheets, controls, type).
 
 1. **Decide what to do with the uncommitted landing page v3 work.** Review it in the browser, then commit it on a branch or `main`. Pushing to `main` deploys. The open follow-ups from `docs/marketing/landing-copy-v3.md` are to add real customer quotes once they exist and to set `APP_STORE_URL`.
 2. **Mac menu bar revamp.** Guess: the branch name `mac-menu-bar-revamp` suggests this was the next planned piece of work, but there are no commits or notes for it yet. Ask the user.
@@ -279,6 +280,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 ## 11. Gotchas
 
 - **UI tests and the simulator's orientation.** A failed landscape test can leave the simulator turned; the next portrait tests then fail at odd coordinates. Reboot the simulator (`xcrun simctl shutdown/boot`) before a clean run, and don't run the iPhone and iPad suites in parallel on this Mac (timing flakes).
+- **iPad inspector opens by itself** when the `sidebarAdaptable` sidebar shows and writes `true` into its binding. Keni's binding in `AppShell` ignores `true` from the system; keep it that way.
 - **XCUITest can't drive** iOS 26's page-wide back swipe (`interactiveContentPopGestureRecognizer`) or a SwiftUI context menu on a `.draggable` card; check those by hand in the simulator.
 
 - **The repo lives on an external drive.** If `/Volumes/Corsair` isn't mounted, `~/Documents/GitHub/Airly Studio/taskeni` is a dead symlink.
@@ -296,6 +298,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-20 — iPhone/iPad Phase 1 of native iOS 26 chrome on `ios-polish`: system TabView shell (tab bar / iPad sidebar), system nav bars and toolbars, old custom shell deleted. Plan and status: `docs/IOS_NATIVE_GLASS.md`.
 - 2026-11-20 — iPhone/iPad overhaul, first pass on branch `ios-polish` (board composer, back swipe, Settings sheet and top bars, type scale, motion, board drag and menus; `PhonePolishUITests`). Audit: `docs/audits/2026-11-19-ios-overhaul.md`.
 
 - 2026-11-19 — Handoff created.
