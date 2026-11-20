@@ -29,8 +29,9 @@ struct TeamView: View {
             .frame(maxWidth: 1360)
             .frame(maxWidth: .infinity)
         }
+        .navigationTitle("Team monitoring")
         .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
+        .tkRootToolbar()
         .refreshable { await store.load() }
         .task(id: AccountStore.shared.wsId) { await store.load(force: false) }
         .tkSheet(isPresented: $pickingBoards, title: "Boards") {
@@ -42,7 +43,6 @@ struct TeamView: View {
         VStack(alignment: .leading, spacing: 12) {
             // As on the web: Brief me right after the title.
             HStack(spacing: 12) {
-                Text("Team monitoring").tkPageTitle().foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
                 if hSize != .regular { Spacer(minLength: 8) }  // iPhone: the button at the far right
                 if store.screen?.manager != false, store.screen?.aiOn == true {
                     TKButton("Brief me", icon: "keni-ai", variant: .keni, size: .sm, loading: store.briefingBusy) {

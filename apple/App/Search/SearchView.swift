@@ -20,11 +20,6 @@ struct SearchView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Search")
-                    .tkPageTitle()
-                    .foregroundStyle(TK.ink)
-                    .accessibilityAddTraits(.isHeader)
-                field
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
                     if !recents.isEmpty {
                         panel("Recent") {
@@ -78,8 +73,14 @@ struct SearchView: View {
         .scrollIndicators(.hidden)
         .tkBarScroll()
         .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Search")
+        // The system search field, always showing under the title. (iOS didn't treat the Search tab
+        // as a search-role tab here, so an automatic field stayed hidden until pulled down.)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Boards, tasks and comments")
+        .searchFocused($focused)
+        .onSubmit(of: .search) { remember(query) }
         .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
+        .tkRootToolbar()
         .onAppear { if router.usesSidebar { focused = true } }
         .task(id: query) {
             let requested = query.trimmingCharacters(in: .whitespacesAndNewlines)

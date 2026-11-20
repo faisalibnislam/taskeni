@@ -149,11 +149,34 @@ final class InteractionTests: XCTestCase {
         XCTAssertNil(state.prefs.defaultBoardName)
     }
 
-    func testCompactSearchUsesSheetAndKeepsCurrentPage() {
+    /// Search is a tab on iPhone too (iOS 26 `Tab(role: .search)`), so a search link selects it.
+    func testCompactSearchOpensTheSearchTab() {
         let router = Router(section: .boards)
         router.openWebPath("/search")
-        XCTAssertTrue(router.showSearch)
-        XCTAssertEqual(router.section, .boards)
+        XCTAssertFalse(router.showSearch)
+        XCTAssertEqual(router.section, .search)
+    }
+
+    /// On iPhone, workspace pages are pushed inside the current tab; on iPad they're sidebar tabs.
+    func testWorkspacePagesPushOnPhoneAndSelectOnPad() {
+        let phone = Router(section: .inbox)
+        phone.go(.settings)
+        XCTAssertEqual(phone.section, .inbox)
+        XCTAssertEqual(phone.inboxPath, [.section(.settings)])
+        phone.go(.settings)
+        XCTAssertEqual(phone.inboxPath, [.section(.settings)], "Settings shouldn't be pushed twice")
+        let pad = Router(section: .inbox, sidebar: true)
+        pad.go(.settings)
+        XCTAssertEqual(pad.section, .settings)
+        XCTAssertTrue(pad.inboxPath.isEmpty)
+    }
+
+    /// My tasks keeps its own stack: a task opened there doesn't land on Home's.
+    func testMyTasksHasItsOwnPath() {
+        let router = Router(section: .myTasks)
+        router.openTask("TSK-1")
+        XCTAssertEqual(router.myTasksPath, [.task("TSK-1")])
+        XCTAssertTrue(router.homePath.isEmpty)
     }
 
     func testBoardExcludesSubtasks() async throws {

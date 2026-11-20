@@ -60,8 +60,9 @@ struct BoardsView: View {
             await state.refreshAll()
             await admin.load()
         }
+        .navigationTitle("Boards")
         .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
+        .tkRootToolbar()
         .tkPageCover(isPresented: $creating) {
             NewBoardSheet { id in router.openBoard(id) }
         }
@@ -81,10 +82,6 @@ struct BoardsView: View {
             // New board beside the title; Active / Archived on its own row (full width on iPhone).
             // At accessibility text sizes New board goes under the title ("All board / s" beside it).
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
-                Text("All boards")
-                    .tkPageTitle()
-                    .foregroundStyle(TK.ink)
-                    .accessibilityAddTraits(.isHeader)
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 if AccountStore.shared.myRole != "guest" {
                     TKButton("New board", icon: "plus", variant: .primary, size: hSize == .regular ? .sm : .lg) { creating = true }

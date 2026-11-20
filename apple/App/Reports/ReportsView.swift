@@ -135,19 +135,6 @@ struct ReportsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .center) {
-                        Text("Reports")
-                            .tkPageTitle()
-                            .foregroundStyle(TK.ink)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer()
-                        if !store.notInPlan {
-                            TKIconButton(icon: "repeat", label: "Refresh", variant: .secondary, size: .md) { Task { await store.refresh() } }
-                                .disabled(store.loading)
-                        }
-                    }
-                }
                 if store.notInPlan {
                     // As on the web: a dashed panel that says which plans include reports.
                     VStack(spacing: 12) {
@@ -181,8 +168,17 @@ struct ReportsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.hidden)
+        .navigationTitle("Reports")
+        .toolbar {
+            if !store.notInPlan {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Refresh", systemImage: "arrow.clockwise") { Task { await store.refresh() } }
+                        .disabled(store.loading)
+                }
+            }
+        }
         .tkPage()
-        .tkTopBar(if: hSize != .regular)
+        .tkRootToolbar()
         .refreshable { await store.refresh() }
         .task { await store.start() }
         #if os(iOS)

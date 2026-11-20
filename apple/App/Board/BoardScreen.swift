@@ -31,7 +31,14 @@ struct BoardScreen: View {
             // Every state (loading, error, the views) fills the screen from the top.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .tkPage()
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .navigationTitle(name)
+            .navigationSubtitle(store.detail?.private == true ? "Private board" : "")
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar { boardToolbar }
+            // iPad: the name heads the board's own bar instead (see `LeadingBoardTitle`).
+            .modifier(LeadingBoardTitle(on: !compact, name: name))
+            // The board's bar scrolls nothing itself; the lists scroll under it and fade at its edge.
+            .tkHeaderBar {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     if store.filtersActive && !composing { activeFilters }
@@ -55,7 +62,6 @@ struct BoardScreen: View {
                         .padding(.horizontal, TK.pagePad)
                     }
                 }
-                .background(TK.page)
             }
             .tkAnimation(TK.Motion.normal, value: composing)
             .tkSheet(isPresented: $addingList, title: "New list") {
@@ -114,44 +120,20 @@ struct BoardScreen: View {
     /// the layout and made the board jump while the keyboard came and went.
     private var composing: Bool { store.view == .board && store.composingInList }
 
-    /// The web's board header: back, tile, title and star; more and New task; the visibility chip
-    /// and description; then the views, search, Filter and the quick filters.
+    /// The board's own bar under the navigation bar: the visibility chip and description, then the
+    /// views, search, Filter and the quick filters.
     private var header: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
-            if compact { TKBackButton(title: router.section == .boards ? "All boards" : router.section == .home ? "Home" : "Back") }
-            HStack(alignment: .center, spacing: 12) {
-                BoardTile(id: boardId, icon: store.detail?.icon ?? glance?.icon, colorHex: store.detail?.colorHex ?? glance?.colorHex, size: compact ? 32 : 36)
+            // The title, star, More and New task are in the navigation bar. While typing a new
+            // task this bar folds away (see `composing`).
+            if !compact {
                 Text(name)
-                    .tkPageTitle()
+                    .font(.largeTitle)
                     .foregroundStyle(TK.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .accessibilityAddTraits(.isHeader)
-                if compact, store.detail?.private == true {
-                    TKIcon("lock", size: 15).foregroundStyle(TK.ink3).accessibilityLabel("Private board")
-                }
-                starButton
-                Spacer(minLength: 4)
-                if compact {
-                    // More and New task sit together as a pair (the kit sizes them: 44pt squares on iPhone).
-                    HStack(spacing: 8) {
-                        TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
-                        TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
-                            .accessibilityIdentifier("board.newTaskButton")
-                    }
-                } else {
-                    // A narrow iPad window (portrait, beside the sidebar) cut the board's name to a
-                    // few letters and the buttons to "Invi…" and "Ne…": the people go first, then
-                    // Invite's label, so the name keeps its room.
-                    ViewThatFits(in: .horizontal) {
-                        boardActions(people: true, labels: true)
-                        boardActions(people: false, labels: true)
-                        boardActions(people: false, labels: false)
-                    }
-                    .layoutPriority(-1)
-                }
             }
-            // While typing a new task the header keeps only its title row (see `composing`).
             if !composing {
                 if let d = store.detail {
                     let chip = TKTag(text: d.private ? "Private" : "Workspace visible", fill: d.private ? TK.muted : TK.successSubtle,
@@ -221,7 +203,7 @@ struct BoardScreen: View {
             }
         }
         .padding(.horizontal, compact ? TK.pagePad : 32)
-        .padding(.top, compact ? 0 : 20)
+        .padding(.top, 4)
         .padding(.bottom, 8)
     }
 
@@ -244,6 +226,29 @@ struct BoardScreen: View {
             }
         }
         .fixedSize()
+    }
+
+    /// Star, Invite (iPad), More and New task in the navigation bar.
+    @ToolbarContentBuilder private var boardToolbar: some ToolbarContent {
+        let starred = glance?.starred == true
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(starred ? "Unstar board" : "Star board", systemImage: starred ? "star.fill" : "star") {
+                Haptics.tap()
+                Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
+            }
+            .tint(starred ? TK.warning : nil)
+        }
+        if !compact, let people = store.detail?.people, !people.isEmpty {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Invite", systemImage: "person.badge.plus") { showSettings = true }
+            }
+        }
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button("More", systemImage: "ellipsis") { showMore = true }
+            Button("New task", systemImage: "plus") { newTask() }
+                .accessibilityIdentifier("board.newTaskButton")
+        }
     }
 
     private var starButton: some View {
@@ -600,5 +605,17 @@ struct BoardFilterSheet: View {
         }
         .buttonStyle(TKRowPressStyle())
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// iPad: the board's name heads the board's own bar (as a large title would), in place of the
+/// navigation bar's centred title: the iPad tab bar takes the bar's centre, the leading side was too
+/// narrow ("M…"), and a collapsing large title tracked a list's scroll view and drew faded.
+private struct LeadingBoardTitle: ViewModifier {
+    let on: Bool
+    let name: String
+
+    func body(content: Content) -> some View {
+        if on { content.toolbar(removing: .title) } else { content }
     }
 }

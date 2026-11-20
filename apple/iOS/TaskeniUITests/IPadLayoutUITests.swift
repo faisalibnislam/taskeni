@@ -95,26 +95,20 @@ final class IPadLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Filter"].waitForExistence(timeout: 5), "The board header didn't come back")
     }
 
-    /// Beside the sidebar in portrait the board's name and New task stay whole (they read
-    /// "Conten…" and "Ne…").
+    /// The board's name is the navigation bar's title and New task a toolbar button, in both
+    /// orientations (in portrait they used to squeeze to "Conten…" and "Ne…").
     func testBoardHeaderInPortraitKeepsTheNameAndActions() throws {
-        // The name's and New task's full widths, from landscape, where they have room.
-        launch(section: "board", landscape: true)
-        XCTAssertTrue(app.buttons["Filter"].waitForExistence(timeout: 10), "The sample board didn't open")
-        let title = try pageText("Marketing")
-        let newTask = app.buttons["New task"].firstMatch
-        let fullTitle = title.frame.width, fullButton = newTask.frame.width
-        XCUIDevice.shared.orientation = .portrait
-        Thread.sleep(forTimeInterval: 1)
-        snap("Board header, portrait")
-        let portraitTitle = try pageText("Marketing")
-        XCTAssertTrue(newTask.isHittable)
-        // "Marketi…" is a little narrower than the whole name.
-        XCTAssertGreaterThanOrEqual(portraitTitle.frame.width, fullTitle - 2, "The board's name is cut short: \(portraitTitle.frame.width) of \(fullTitle)pt")
-        // New task is either whole or an icon button, never a squeezed "New…".
-        let w = newTask.frame.width
-        XCTAssertTrue(w >= fullButton - 1 || w <= 48, "New task is squeezed: \(w) of \(fullButton)pt")
-        XCTAssertLessThanOrEqual(portraitTitle.frame.maxX, newTask.frame.minX, "The board's name runs into its buttons")
+        for landscape in [true, false] {
+            launch(section: "board", landscape: landscape)
+            XCTAssertTrue(app.buttons["Filter"].waitForExistence(timeout: 10), "The sample board didn't open")
+            Thread.sleep(forTimeInterval: 0.6)
+            snap("Board header, \(landscape ? "landscape" : "portrait")")
+            XCTAssertTrue(app.navigationBars["Marketing"].exists || app.staticTexts["Marketing"].firstMatch.exists, "The board's name isn't in the bar")
+            let newTask = app.buttons["board.newTaskButton"].firstMatch
+            let more = app.buttons["More"].firstMatch
+            XCTAssertTrue(newTask.isHittable || more.isHittable, "New task (or the bar's overflow) should be reachable")
+            app.terminate()
+        }
     }
 
     // MARK: Settings
@@ -134,17 +128,20 @@ final class IPadLayoutUITests: XCTestCase {
 
     // MARK: Titles
 
-    /// Search and Reports name the page once (the sidebar layout added a second title).
+    /// Search and Reports name the page once: the navigation bar's title, with no second title
+    /// drawn in the page under it (the old sidebar layout drew one).
     func testSearchAndReportsShowTheirTitleOnce() throws {
-        launch(section: "search", landscape: false)
-        XCTAssertTrue(element("search.field").waitForExistence(timeout: 10) || app.textFields.firstMatch.waitForExistence(timeout: 5))
-        snap("Search")
-        XCTAssertEqual(pageTexts("Search"), 1, "Search shows its title more than once")
-        app.buttons["Reports"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Reports"].firstMatch.waitForExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 0.5)
-        snap("Reports")
-        XCTAssertEqual(pageTexts("Reports"), 1, "Reports shows its title more than once")
+        for (section, title) in [("search", "Search"), ("reports", "Reports")] {
+            launch(section: section, landscape: false)
+            let bar = app.navigationBars[title]
+            XCTAssertTrue(bar.waitForExistence(timeout: 10), "\(title) has no navigation bar title")
+            Thread.sleep(forTimeInterval: 0.5)
+            snap(title)
+            let below = app.staticTexts.matching(NSPredicate(format: "label == %@", title)).allElementsBoundByIndex
+                .filter { $0.exists && $0.frame.minY > bar.frame.maxY + 4 && !bar.frame.contains($0.frame) }
+            XCTAssertEqual(below.count, 0, "\(title) draws its title again in the page")
+            app.terminate()
+        }
     }
 
     // MARK: Reported on the real iPad (2026-11-16)

@@ -142,8 +142,9 @@ struct InboxView: View {
         .tkBarScroll()
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await state.refreshInbox() }
+        .navigationTitle("Inbox")
         .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
+        .tkRootToolbar()
         // Loaded at launch; the phone shell refreshes it each time the Inbox is opened again.
         .task { if state.inbox == nil { await state.refreshInbox() } }
         .onChange(of: tab) { _, _ in limit = 40 }
@@ -167,28 +168,13 @@ struct InboxView: View {
 
     /// The title, then Mark all read and Archive all (both ask first).
     private func header(_ gs: [Group], unreadCount: Int) -> some View {
-        SwiftUI.Group {
-            if router.usesSidebar {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .lastTextBaseline, spacing: 12) { title; Spacer(minLength: 8); actions(gs, unreadCount: unreadCount) }
-                    VStack(alignment: .leading, spacing: 12) { title; HStack(spacing: 8) { actions(gs, unreadCount: unreadCount) } }
-                }
-            } else {
-                // iPhone: the title, then both actions sharing a row at full size.
-                VStack(alignment: .leading, spacing: 12) {
-                    title
-                    HStack(spacing: 8) { actions(gs, unreadCount: unreadCount, fill: true) }
-                }
-            }
+        // The title is in the navigation bar. iPad: the actions at the trailing side; iPhone: both
+        // sharing a row at full size.
+        HStack(spacing: 8) {
+            if router.usesSidebar { Spacer(minLength: 8) }
+            actions(gs, unreadCount: unreadCount, fill: !router.usesSidebar)
         }
         .padding(.bottom, 16)
-    }
-
-    private var title: some View {
-        Text("Inbox")
-            .tkPageTitle()
-            .foregroundStyle(TK.ink)
-            .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder private func actions(_ gs: [Group], unreadCount: Int, fill: Bool = false) -> some View {

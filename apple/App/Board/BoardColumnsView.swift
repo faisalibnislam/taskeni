@@ -17,7 +17,6 @@ struct BoardColumnsView: View {
 
     private var gap: CGFloat { hSize == .regular ? 16 : 12 }
     /// 0 while the keyboard is up (the bar steps aside): the lists then run right down to it.
-    @Environment(\.tkBarRoom) private var barRoom
 
     var body: some View {
         GeometryReader { geo in
@@ -25,7 +24,7 @@ struct BoardColumnsView: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: gap) {
                     ForEach(store.lists) { list in
-                        BoardColumn(list: list, store: store, width: width, maxHeight: geo.size.height - (hSize == .compact && barRoom == 0 ? 18 : 20))
+                        BoardColumn(list: list, store: store, width: width, maxHeight: geo.size.height - 20)
                     }
                     AddListColumn(store: store, width: width)
                 }

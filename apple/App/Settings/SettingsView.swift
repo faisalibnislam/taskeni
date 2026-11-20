@@ -20,6 +20,7 @@ struct SettingsView: View {
     @State private var tokenInput = ""
     @State private var tokenMessage: String?
     @State private var versionTaps = 0
+    @Environment(\.tkNativeRows) private var nativeRows
 
     private var account: AccountStore { AccountStore.shared }
 
@@ -117,21 +118,7 @@ struct SettingsView: View {
             }
         }
         .tkPage()
-        .tkHeaderBar {
-            if isSheet {
-                HStack(alignment: .center) {
-                    Text("Settings")
-                        .tkPageTitle()
-                        .foregroundStyle(TK.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    TKIconButton(icon: "x", label: "Close settings", variant: .secondary, size: .md) { dismiss() }
-                }
-                .padding(.horizontal, TK.pagePad)
-                .padding(.top, 8)
-                .padding(.bottom, 8)
-            }
-        }
+        .navigationTitle("Settings")
         .tkConfirm(isPresented: $confirmSignOut, title: "Sign out of Taskeni on this device?",
                    message: "Unsent changes stay on this device.",
                    confirmTitle: "Sign out", destructive: true) {
@@ -166,7 +153,7 @@ struct SettingsView: View {
                         }
                     }
                     Spacer()
-                    TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3)
+                    if !nativeRows { TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3) }
                 }
                 .padding(.vertical, 8)
             }

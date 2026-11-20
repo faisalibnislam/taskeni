@@ -12,11 +12,26 @@ struct WebHomeView: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var notifStatus: UNAuthorizationStatus?
     @AppStorage("notifCardDismissed") private var notifCardDismissed = false
-    @State private var width: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var h: HomeData? { state.home }
 
+    // The page's width, less its side margins, picks the layout. Read with a GeometryReader around
+    // the scroll view, not written to state: the content's width depends on the layout it picks (at
+    // the largest text sizes on iPad that looped forever), and a geometry-driven state write inside
+    // the TabView breaks the iOS 26 Search tab (its field never appeared).
     var body: some View {
+        GeometryReader { geo in
+            page(width: max(0, geo.size.width - (hSize == .regular ? 64 : 32)))
+        }
+        .navigationTitle("Home")
+        .tkPage()
+        .tkRootToolbar()
+        .task { if state.home == nil { await state.refreshHome() } }
+        .task { notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
+    }
+
+    private func page(width: CGFloat) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let error = state.homeError, h == nil {
@@ -39,7 +54,13 @@ struct WebHomeView: View {
                     // flex: 1 1 270px and 2 1 340px on the web: side by side when both fit.
                     // The web's top row wraps: At a glance (1 1 270), Your tasks (2 1 340) and Inbox (1.3 1 300)
                     // side by side when all fit, Inbox on its own row below the first two otherwise.
-                    if width >= 270 + 340 + 300 + 32 {
+                    // Accessibility text sizes stack the cards in one column: side by side they had no room,
+                    // and measuring the two-column row at those sizes hung the iPad at launch.
+                    if typeSize.isAccessibilitySize {
+                        GlanceCard(state: state)
+                        YourTasksCard(state: state)
+                        HomeInboxCard(state: state)
+                    } else if width >= 270 + 340 + 300 + 32 {
                         let spare = width - 32 - 910
                         HStack(alignment: .top, spacing: 16) {
                             GlanceCard(state: state).frame(width: 270 + spare / 4.3).frame(maxHeight: .infinity)
@@ -63,7 +84,6 @@ struct WebHomeView: View {
                     if h != nil { MyHomeCards(state: state, width: width) }
                 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .padding(.horizontal, hSize == .regular ? 32 : 16)
             .padding(.top, hSize == .regular ? 20 : 8)
             .padding(.bottom, 20)
@@ -71,10 +91,6 @@ struct WebHomeView: View {
         .scrollIndicators(.hidden)
         .tkBarScroll()
         .refreshable { await state.refreshAll() }
-        .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
-        .task { if state.home == nil { await state.refreshHome() } }
-        .task { notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
     }
 }
 

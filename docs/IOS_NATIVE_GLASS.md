@@ -1,0 +1,108 @@
+# iPhone and iPad: native iOS 26 chrome (Liquid Glass)
+
+Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top of the 2026-11-19 fixes (`docs/audits/2026-11-19-ios-overhaul.md`).
+
+## Rule
+
+**System chrome, Taskeni content.**
+
+- Tab bars, sidebars, navigation bars, toolbars, sheets and menus are the system's, so iOS 26 draws them in Liquid Glass.
+- Glass goes only on the navigation and controls layer, never on board columns, cards, rows or Home's dashboard cards.
+- Taskeni keeps its colours, page background, card corners and Geist for content.
+- The minimum is iOS 26.1, so there is no pre-26 drawn fallback.
+- `App/` is compiled only into the iPhone/iPad app (the Mac target builds `macOS/` and `Shared/`), so these changes don't reach the Mac.
+
+## Owner's decisions (2026-11-20): "as native as possible, keeping our colours"
+
+| Question | Decision |
+| --- | --- |
+| Platforms | iPhone and iPad. The Mac app and the web stay as they are for now. |
+| Typeface | San Francisco (system text styles, Dynamic Type) for UI: controls, rows, labels, sections. Geist stays for content: big headings and task titles. |
+| Icons | SF Symbols in system chrome; Lucide stays inside pages and cards. |
+| Lists | My tasks, Inbox, Search, Activities, Members and Settings become system `List`s (inset grouped, swipe actions, context menus, pull to refresh) on the sage page with white rows. Home's dashboard cards and the board's columns stay custom. |
+| Buttons | System button styles (`.borderedProminent`, `.bordered`, glass), tinted Taskeni ink for primary and Keni yellow for AI. |
+| Accent | Taskeni ink for tint everywhere: toggles, selection, links, the selected tab. |
+| Task page | Native grouped sections: the title on top, grouped rows for Assignees, Priority, Labels, dates, List and Time, then sections for the description, checklist and comments. |
+| Reviews | Screenshots after each phase, then wait for the owner's look. |
+
+## Phase 1: Navigation
+
+- **One shell for both devices.** A system `TabView` with one `NavigationStack` per tab (the router already keeps a path per section), using `.tabViewStyle(.sidebarAdaptable)`:
+  - **iPhone tab bar:** Home, My tasks, Boards, Inbox, and Search (`Tab(role: .search)`). It uses `.tabBarMinimizeBehavior(.onScrollDown)`.
+  - **iPad sidebar:** the same tabs, plus a Boards section with one tab per board, and a Workspace section with Team, Activity, Reports, Members and Settings.
+  - **Team, Activity, Reports, Members and Settings on iPhone** are hidden from the tab bar. They're reached from the account menu in each tab root's toolbar.
+- **Toolbars.** Each tab root's toolbar has Add a task (+), Keni AI and the account menu. Nothing floats over the tab bar.
+- **Deleted:**
+  - `TKMobileNav`, the gradient fade under it and the `tkBarRoom`/`barRoom` inset.
+  - `SplitShell` and `WebSidebar`.
+  - The custom Keni AI side panel.
+- **Keni AI** is an `.inspector` on iPad and a sheet on iPhone.
+- **System navigation bars everywhere.**
+  - `tkPage()` no longer hides the bar.
+  - Pages use `.navigationTitle` with large titles that collapse into the bar, and `.navigationSubtitle` where a subtitle exists.
+  - Screen actions are `ToolbarItem`/`ToolbarItemGroup` items.
+  - `TKBackButton` and the `UINavigationController` gesture extension are removed, so the system back button and back swipes work as they do in any app.
+  - A custom bar stays only where one is truly needed (the board's view switcher, search and filter), drawn with `safeAreaBar` and a scroll edge effect.
+- **Settings.**
+  - On iPhone it's a native grouped `Form`, pushed from the account menu inside the current tab's stack.
+  - On iPad it's the Settings tab.
+  - `tkPageCover` presents a sheet.
+
+## Phase 2: Presentations
+
+- **Native `.sheet` with detents:**
+  - Quick add opens at `.medium` on iPhone and as a form sheet on iPad.
+  - Search and Share are native sheets too.
+  - No `presentationBackground` and no `TKSheetPanel`, so sheets get glass and the iOS 26 corners.
+- **Menus** become `Menu` and `.contextMenu`, with press and hold on cards and rows.
+- **`.confirmationDialog`** for destructive actions, attached to the button that opens it.
+- **`.swipeActions`** on `List` rows wherever `TKSwipe` is used in lists.
+
+## Phase 3: Controls
+
+- **Floating buttons** use `.buttonStyle(.glass)` and `.glassProminent`. Groups of nearby glass buttons go inside `GlassEffectContainer`.
+- **The board view switcher** (Board, List, Table, Calendar, Timeline) becomes a native segmented `Picker` or a toolbar `Menu`.
+- **Native `Toggle` and `Picker`** replace the custom ones.
+
+## Phase 4: Type hierarchy
+
+- Bars and tabs use system text automatically.
+- `TK.Font` tokens snap to Apple's text-style sizes (34, 28, 22, 17, 15, 13, 12, 11) with Dynamic Type, keeping Geist for content.
+
+## Checks for each phase
+
+- **Accessibility settings:** Reduce Transparency, Increase Contrast, Reduce Motion, and the largest Dynamic Type sizes (via launch arguments).
+- **Performance:** Instruments on board scrolling and dragging.
+- **UI tests:** update them as identifiers change (`nav.back`, `tab.*`, `topbar.*`), and keep the screenshot tour.
+- **Simulators:** iPhone 17 and iPad Air 11", portrait and landscape. Send the owner screenshots after each phase.
+- **Rules:** no TestFlight upload without the owner's go-ahead, no version change, and HANDOFF.md updated after each change.
+
+## Status
+
+- **Phase 1:** built and run on the iPhone 17 and iPad Air 11" simulators (2026-11-20). Waiting for the owner's look before Phase 2.
+
+### Phase 1 as built
+
+- **Shell:** `App/Shell/AppShell.swift`. One `TabView` (`sidebarAdaptable`; iPad opens with the sidebar beside the page when the window is landscape-wide and with the top tab bar in portrait, where an open sidebar covers the page, `tabBarMinimizeBehavior(.onScrollDown)`). Tabs: Home, My tasks, Boards, Inbox (with the unread badge), Search (`Tab(role: .search)`). The iPad sidebar adds Starred, each category and Boards (one tab per board, no repeats) and Workspace (Team monitoring for managers, Activities, Reports, Members, Settings), hidden from the tab bar.
+- **Router:** My tasks has its own path (`myTasksPath`). `Route.section(AppSection)` pushes a workspace page inside the current tab on iPhone; `go(_:)` decides (sidebar tab on iPad, push on iPhone; Team analytics is always pushed). `showSettings`/`showSearch` are now requests the shell turns into `go(.settings)`/`go(.search)`.
+- **Toolbars:** `tkRootToolbar()` on each tab's first page: workspace tile (leading), Add a task and Keni AI, then the account menu (Settings, Team monitoring, Activities, Reports, Members). Pushed pages get only the back button and their own items.
+- **Titles:** every page uses `.navigationTitle`; the drawn titles, `TKBackButton`, `webPageTitle`/`webPageChrome` and the custom `SettingsPage` header are gone. Pushed settings pages, the task page, a team member's page and the board use inline titles (the board's is large on iPad, where the tab bar takes the bar's centre).
+- **Board:** its title row is now the navigation bar (title, "Private board" subtitle, Star, Invite on iPad, More, New task). On iPad the name heads the board's own bar instead of the bar's centred title: the iPad tab bar takes the centre, the leading side cut it to "M…", and a collapsing large title tracked a list's scroll view and drew faded. Its own bar (view switcher, search, Filter, quick filters) is a `safeAreaBar` with the hard scroll-edge effect, and folds away while a task is being typed into a list.
+- **Settings on iPhone:** pushed from the account menu, as a native grouped `Form` on the sage page (`tkNativeRows` drops the drawn chevrons that doubled the system's).
+- **Search:** `.searchable` in the Search tab, always showing under the title (`navigationBarDrawer(displayMode: .always)`). The Search tab is the TabView's last tab. On the iOS 27.2 simulator the system didn't treat it as a search-role tab (not set apart in the tab bar, no bottom field), so an automatic field stayed hidden until pulled down. Home reads its width with a `GeometryReader` instead of writing state from `onGeometryChange`, which is known to break the search tab (Axiom `26-ref`).
+- **Keni AI:** an `.inspector` on the `TabView` on iPad, a sheet on iPhone. The inspector binding only lets the app open it: with the sidebar showing, iPadOS presented it by itself at launch and wrote `true` back. Don't move the inspector inside the tabs' `NavigationStack`s: there every push crashed on iPhone (`NavigationColumnState.boundPathChange`).
+- **Deleted:** `SplitShell`, `TopBar`, `AccountMenu`, `WebSidebar`, `PhoneShell`, `TKMobileNav`, `TKMoreMenu`, `TKNavItem`, `TKBarCompact`, `TKTopBar`, `TKBackButton`, the `UINavigationController` gesture extension, the bar-room inset, the keyboard-hide button and the Search and Settings sheets. `SplitShell.swift` is now `RouteView.swift` (`RouteView`, `WorkspacePage`, `ToastHost`).
+
+- **Found and fixed while testing:**
+  - Every push crashed on iPhone while Keni's inspector sat inside the tabs' stacks (now on the `TabView`).
+  - Home hung the iPad at launch at accessibility text sizes: with no sidebar beside it in portrait, Home took its two-column layout, whose measuring never settled at those sizes. Accessibility sizes now stack Home's cards in one column, and Home measures the scroll view's width rather than its own content's.
+  - A link or launch straight to Team showed Home for non-managers on iPad (the Team tab only existed for managers); it now exists while it's the page shown.
+
+### Phase 1 follow-ups (not done yet)
+
+- The iOS 26 bottom search field (search-role tab that morphs into the field) didn't engage on the 27.2 simulator; worth retrying on a device and on later SDKs.
+
+- The iPad sidebar has no press-and-hold board menu (star, settings) as the old sidebar did; it comes with Phase 2's `.contextMenu` work.
+- Quick add is still the custom panel (Phase 2).
+- **Largest text (AX3) with Increase Contrast, iPhone:** the system tab bar, navigation bars and toolbars hold up. Taskeni content truncates: Home's notification card buttons ("Tur…", "Not…"), the board's view switcher ("B…") and its Filter button. The switcher goes native in Phase 3; the buttons with Phase 4's type work.
+- Not run for this phase yet: Reduce Transparency, Reduce Motion, and Instruments on board scrolling and dragging.

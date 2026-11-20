@@ -1,8 +1,7 @@
 import XCTest
 
 /// iPhone behaviours from the 2026-11-19 overhaul, on the sample data (`--demo-data`), with
-/// screenshots kept as evidence. They skip on iPad (the sidebar layout has no tab bar or sheet
-/// Settings).
+/// screenshots kept as evidence. They skip on iPad (the sidebar layout pushes no Settings).
 @MainActor
 final class PhonePolishUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -48,48 +47,50 @@ final class PhonePolishUITests: XCTestCase {
 
     // MARK: Navigation
 
-    /// Swiping back from the screen's edge works on a page that hides the system bar. (The
-    /// page-wide iOS 26 swipe, which this overhaul also turned back on, was checked by hand:
-    /// XCUITest's synthetic drags don't drive UIKit's content pop gesture.)
+    /// Pages use the system navigation bar, so the system back swipe works on every pushed page.
+    /// Settings opens from the account menu, pushed inside the current tab. (The page-wide iOS 26
+    /// swipe was checked by hand: XCUITest's synthetic drags don't drive UIKit's content pop.)
     func testEdgeSwipeGoesBack() {
         launch("account")
         let profile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Profile'")).firstMatch
         XCTAssertTrue(profile.waitForExistence(timeout: 10))
         profile.tap()
-        let back = app.buttons["nav.back"].firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "Profile didn't open")
+        let bar = app.navigationBars["Profile"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "Profile didn't open")
         Thread.sleep(forTimeInterval: 0.8)
         let window = app.windows.firstMatch
         let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.6)).withOffset(CGVector(dx: 2, dy: 0))
         let to = window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.6))
         from.press(forDuration: 0.05, thenDragTo: to)
-        XCTAssertTrue(waitGone(back), "The edge swipe didn't go back")
+        XCTAssertTrue(waitGone(bar), "The edge swipe didn't go back")
+        XCTAssertTrue(app.navigationBars["Settings"].exists, "Back should land on Settings")
     }
 
-    /// Settings is a sheet: a swipe down closes it (as a full-screen cover only its button did).
-    func testSettingsClosesWithSwipeDown() {
-        launch("account")
-        let title = app.staticTexts["Settings"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
-        snap("Settings sheet")
-        let window = app.windows.firstMatch
-        let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
-        let to = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
-        from.press(forDuration: 0.01, thenDragTo: to, withVelocity: XCUIGestureVelocity(1500), thenHoldForDuration: 0)
-        XCTAssertTrue(waitGone(app.buttons["Close settings"]), "Settings didn't close with a swipe down")
+    /// Settings opens from the account menu in the root toolbar, pushed in the current tab with the
+    /// tab bar still there; Back returns to Home.
+    func testSettingsOpensFromAccountMenu() {
+        launch("home")
+        let account = app.buttons["topbar.account"].firstMatch
+        XCTAssertTrue(account.waitForExistence(timeout: 10))
+        account.tap()
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), "Settings didn't open")
+        snap("Settings pushed")
+        XCTAssertTrue(app.tabBars.buttons["Home"].exists, "The tab bar should stay under Settings")
+        app.navigationBars["Settings"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 5), "Back didn't return to Home")
     }
 
-    /// Settings' title keeps a bar behind it when the page scrolls under it: the profile card was
-    /// sliced at a hard edge under "Settings" (the user's screenshot). The title stays hittable
-    /// and the content's top sits under the bar, not over the title.
+    /// Settings' title is the system bar's: content scrolls under it and the bar stays usable
+    /// (the profile card used to be sliced under a drawn title).
     func testSettingsTitleStaysReadableWhenScrolled() {
         launch("account")
-        let title = app.staticTexts["Settings"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        let bar = app.navigationBars["Settings"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 10))
         app.swipeUp(velocity: .slow)
         Thread.sleep(forTimeInterval: 0.8)
         snap("Settings scrolled")
-        XCTAssertTrue(app.buttons["Close settings"].isHittable)
+        XCTAssertTrue(bar.buttons.element(boundBy: 0).isHittable)
     }
 
     // MARK: Type

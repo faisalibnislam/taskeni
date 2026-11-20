@@ -17,6 +17,9 @@ enum Route: Hashable {
     case board(String)
     case myTasks
     case person(String) // a Team 1:1 page
+    /// A workspace page (Settings, Team, Activity, Reports, Members, Team analytics) pushed inside
+    /// the current tab on iPhone; iPad shows them as sidebar tabs.
+    case section(AppSection)
 }
 
 /// App-wide state for the iOS/iPadOS app: account link, cached data, edits, routing.

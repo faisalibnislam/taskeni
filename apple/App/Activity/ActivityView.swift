@@ -119,8 +119,9 @@ struct ActivityView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await store.load(from: span.from, to: span.to, force: true) }
+        .navigationTitle("Activities")
         .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
+        .tkRootToolbar()
         .task(id: "\(span.from)|\(span.to)") { await store.load(from: span.from, to: span.to) }
         .task { await store.loadStatus() }
         .onChange(of: kinds) { _, _ in limit = 60 }
@@ -165,11 +166,6 @@ struct ActivityView: View {
         // As on the web: Summarise right after the title, in Keni yellow; the count underneath.
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                Text("Activities")
-                    .tkPageTitle()
-                    .foregroundStyle(TK.ink)
-                    .accessibilityAddTraits(.isHeader)
-                if !router.usesSidebar { Spacer(minLength: 8) }  // iPhone: the button at the far right
                 if store.keniOn {
                     TKButton(store.recapBusy ? "Summarising…" : "Summarise", icon: "keni-ai", variant: .keni, size: .sm) {
                         Task { await store.summarise(list, scope: scopeText) }

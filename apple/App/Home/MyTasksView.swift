@@ -98,8 +98,9 @@ struct MyTasksView: View {
         .scrollIndicators(.hidden)
         .tkBarScroll()
         .refreshable { await state.refreshHome() }
+        .navigationTitle("My tasks")
         .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
+        .tkRootToolbar()
         .tkSheet(item: $picking, title: { p in p == .board ? "Board" : p == .priority ? "Priority" : "Sort by" }) { p in pickerList(p) }
         .task { if state.home == nil { await state.refreshHome() } }
     }
@@ -108,9 +109,6 @@ struct MyTasksView: View {
     private var header: some View {
         let boards = Set(all.map(\.boardId)).count
         return VStack(alignment: .leading, spacing: 12) {
-            if !router.usesSidebar {
-                Text("My tasks").tkPageTitle().foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
-            }
             WebChip(text: "Assigned to you across \(boards) \(boards == 1 ? "board" : "boards")", color: TK.ink2)
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {

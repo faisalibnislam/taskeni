@@ -10,9 +10,12 @@ struct SettingsLabel: View {
     var value: String? = nil
     /// The trailing glyph: a chevron for pages, an arrow for links out, none inside pickers.
     var accessory: String? = "chevron-right"
+    @Environment(\.tkNativeRows) private var nativeRows
 
     var body: some View {
         let t = Tone.of(tone)
+        // In a native grouped form the navigation link draws its own chevron.
+        let accessory = nativeRows && accessory == "chevron-right" ? nil : accessory
         HStack(spacing: 12) {
             TKIcon(TKIconLibrary.lucide(icon, fallback: "settings"), size: 16)
                 .foregroundStyle(t.fg)
@@ -27,17 +30,23 @@ struct SettingsLabel: View {
     }
 }
 
+extension EnvironmentValues {
+    /// True inside a native grouped form (iPhone Settings), where links draw their own chevron.
+    @Entry var tkNativeRows = false
+}
+
 /// A row that opens another page: its title, an optional value, and a chevron.
 struct SettingsNavRow: View {
     let title: String
     var value: String? = nil
+    @Environment(\.tkNativeRows) private var nativeRows
 
     var body: some View {
         HStack(spacing: 8) {
             Text(title).foregroundStyle(TK.ink)
             Spacer(minLength: 8)
             if let value { Text(value).foregroundStyle(TK.ink2).lineLimit(1) }
-            TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true)
+            if !nativeRows { TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true) }
         }
         .contentShape(Rectangle())
     }
@@ -62,41 +71,26 @@ struct SettingsStats: View {
     }
 }
 
-/// A settings page: no system navigation bar. Pushed pages get back and the title; on a phone, a
-/// section's own page (Members) gets the top bar and the title; sheets get the title. iPad's
-/// Settings tabs already name the page, so nothing is added there.
+/// A settings page under the system navigation bar. Pushed pages (and every page on a phone) get
+/// their title in the bar, with the system back button and back swipe. iPad's Settings tabs
+/// already name the page, so nothing is added there.
 struct SettingsPage: ViewModifier {
     let title: String
     @Environment(\.isPresented) private var pushed
     @Environment(\.horizontalSizeClass) private var hSize
-    @Environment(\.tkSettingsSection) private var sectionRoot
 
     func body(content: Content) -> some View {
-        let showsHeader = pushed || hSize != .regular
-        content
-            .tkPage()
-            .tkHeaderBar {
-                if showsHeader {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if pushed { TKBackButton(title: "Back") }
-                        Text(title)
-                            .tkPageTitle()
-                            .foregroundStyle(TK.ink)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
-                    .padding(.top, pushed ? 4 : 12)
-                    .padding(.bottom, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .tkTopBar(if: sectionRoot && !pushed && hSize != .regular)
+        if pushed || hSize != .regular {
+            content
+                .formStyle(.grouped)
+                .environment(\.tkNativeRows, true)
+                .tkPage()
+                .navigationTitle(title)
+                .toolbarTitleDisplayMode(pushed ? .inline : .automatic)
+        } else {
+            content.tkPage()
+        }
     }
-}
-
-extension EnvironmentValues {
-    /// True on a page shown as an app section (Members from More), not inside Settings.
-    @Entry var tkSettingsSection = false
 }
 
 extension View {

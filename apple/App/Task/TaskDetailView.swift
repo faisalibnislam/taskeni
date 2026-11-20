@@ -87,7 +87,16 @@ struct TaskDetailView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .tkPage()
-        .tkHeaderBar { topBar }
+        .navigationTitle(detail?.key ?? key)
+        .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            if saving { ToolbarItem(placement: .topBarTrailing) { ProgressView() } }
+            if detail != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("More", systemImage: "ellipsis") { sheet = .more }
+                }
+            }
+        }
         .hidesTabBar()
         .task { await load() }
         .onDisappear { if let detail { saveTitle(detail) } }
@@ -173,21 +182,6 @@ struct TaskDetailView: View {
 
     private func sheetBinding(_ s: Sheet) -> Binding<Bool> {
         Binding(get: { sheet == s }, set: { if !$0, sheet == s { sheet = nil } else if $0 { sheet = s } })
-    }
-
-    /// The web's drawer head on a phone: back, the board › list crumb, and the task's menu.
-    private var topBar: some View {
-        HStack(spacing: 8) {
-            TKBackButton(title: "Back")
-            Spacer(minLength: 8)
-            if saving { TKSpinner(size: 14).foregroundStyle(TK.ink3) }
-            if detail != nil {
-                TKIconButton(icon: "ellipsis", label: "More", variant: .subtle, size: .md) { sheet = .more }
-            }
-        }
-        .padding(.horizontal, hSize == .regular ? 24 : TK.pagePad)
-        .padding(.leading, 0)
-        .frame(minHeight: 44)
     }
 
     private var loading: some View {
