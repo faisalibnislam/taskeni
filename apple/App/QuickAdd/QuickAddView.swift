@@ -72,7 +72,7 @@ struct QuickAddView: View {
     var body: some View {
         VStack(spacing: 0) {
             header.padding(.horizontal, 20).padding(.top, 20)
-                .background(TK.surface).zIndex(1)
+                .zIndex(1)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -207,7 +207,6 @@ struct QuickAddView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
             actions.padding(.horizontal, 20).padding(.bottom, 16)
                 .padding(.top, overflows ? 12 : 0)
-                .background(TK.surface)
                 .overlay(alignment: .top) {
                     if overflows { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                 }

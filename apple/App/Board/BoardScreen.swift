@@ -11,7 +11,6 @@ struct BoardScreen: View {
     @State private var addingList = false
     @State private var listName = ""
     @State private var showSettings = false
-    @State private var showMore = false
     @State private var descOpen = false
     @State private var showFilters = false
     @State private var sharing = false
@@ -67,7 +66,6 @@ struct BoardScreen: View {
             .tkSheet(isPresented: $addingList, title: "New list") {
                 TKNameForm(placeholder: "List name", action: "Add list", text: $listName) { store.addList(listName) }
             }
-            .tkSheet(isPresented: $showMore, title: name) { moreMenu }
             .tkSheet(isPresented: $showFilters, title: "Filters") { BoardFilterSheet(store: store) }
             .sheet(isPresented: $sharing) { ShareSheet(items: [store.webURL]).presentationDetents([.medium, .large]) }
             .task { await store.load() }
@@ -207,27 +205,6 @@ struct BoardScreen: View {
         .padding(.bottom, 8)
     }
 
-    /// Invite, More and New task for iPad, with the board's people when there's room.
-    private func boardActions(people showsPeople: Bool, labels: Bool) -> some View {
-        HStack(spacing: 12) {
-            if let people = store.detail?.people, !people.isEmpty {
-                if showsPeople { AvatarStack(names: people.map(\.name), people: people, size: 28) }
-                if labels {
-                    TKButton("Invite", icon: "users", variant: .secondary, size: .sm) { showSettings = true }
-                } else {
-                    TKIconButton(icon: "users", label: "Invite", variant: .secondary, size: .md) { showSettings = true }
-                }
-            }
-            TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
-            if labels {
-                TKButton("New task", icon: "plus", variant: .primary, size: .sm) { newTask() }
-            } else {
-                TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
-            }
-        }
-        .fixedSize()
-    }
-
     /// Star, Invite (iPad), More and New task in the navigation bar.
     @ToolbarContentBuilder private var boardToolbar: some ToolbarContent {
         let starred = glance?.starred == true
@@ -245,7 +222,7 @@ struct BoardScreen: View {
         }
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button("More", systemImage: "ellipsis") { showMore = true }
+            Menu("More", systemImage: "ellipsis") { moreMenu }
             Button("New task", systemImage: "plus") { newTask() }
                 .accessibilityIdentifier("board.newTaskButton")
         }
@@ -273,34 +250,25 @@ struct BoardScreen: View {
     }
 
     /// The board's more menu, as custom rows.
-    private var moreMenu: some View {
-        VStack(spacing: 0) {
-            TKMenuRow(icon: "plus", title: "New list") {
-                showMore = false
-                listName = ""
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { addingList = true }
-            }
-            TKMenuRow(icon: "link", title: "Copy link") {
-                showMore = false
+    /// The board's More menu (a system menu from the bar).
+    @ViewBuilder private var moreMenu: some View {
+        Button("New list", systemImage: "plus") {
+            listName = ""
+            addingList = true
+        }
+        Section {
+            Button("Copy link", systemImage: "link") {
                 Clipboard.copy(store.webURL)
                 state.toast = ToastMessage(text: "Link copied", icon: "link")
             }
-            TKMenuRow(icon: "share-2", title: "Share") {
-                showMore = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { sharing = true }
-            }
-            TKMenuRow(icon: "users", title: "Invite people") {
-                showMore = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showSettings = true }
-            }
-            TKMenuRow(icon: "sliders-horizontal", title: "Board settings") {
-                showMore = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showSettings = true }
-            }
+            Button("Share…", systemImage: "square.and.arrow.up") { sharing = true }
         }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
+        Section {
+            Button("Invite people", systemImage: "person.badge.plus") { showSettings = true }
+            Button("Board settings", systemImage: "slider.horizontal.3") { showSettings = true }
+        }
     }
+
 
     /// The web's quick filter pills (Mine, Due this week, Hide done): white with a border; on, the
     /// accent tint with an ink border.

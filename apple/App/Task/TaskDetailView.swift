@@ -36,7 +36,6 @@ struct TaskDetailView: View {
     @State private var editingItem: TaskDetail.Checklist.Item?
     @State private var editText = ""
     /// Set by a press-and-hold, so the tap that ends it doesn't also tick the item.
-    @State private var heldItem: String?
     @FocusState private var itemFocused: Bool
     @FocusState private var titleFocused: Bool
     @FocusState private var commentFocused: Bool
@@ -93,7 +92,7 @@ struct TaskDetailView: View {
             if saving { ToolbarItem(placement: .topBarTrailing) { ProgressView() } }
             if detail != nil {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("More", systemImage: "ellipsis") { sheet = .more }
+                    Menu("More", systemImage: "ellipsis") { if let d = detail { moreMenu(d) } }
                 }
             }
         }
@@ -162,9 +161,6 @@ struct TaskDetailView: View {
         }
         .tkSheet(isPresented: sheetBinding(.list), title: "Move to list") {
             if let d = detail { listMenu(d) }
-        }
-        .tkSheet(isPresented: sheetBinding(.more), title: detail.map { $0.parent == nil ? $0.key : $0.title }) {
-            if let d = detail { moreMenu(d) }
         }
         .tkSheet(isPresented: Binding(get: { duration != nil }, set: { if !$0 { duration = nil } }),
                  title: duration == .estimate ? "Estimate" : "Log time") {
@@ -649,24 +645,19 @@ struct TaskDetailView: View {
         .padding(.bottom, 16)
     }
 
-    private func moreMenu(_ d: TaskDetail) -> some View {
-        VStack(spacing: 0) {
-            TKMenuRow(icon: "columns-3", title: "Open on board") { sheet = nil; router.openBoard(d.boardId) }
-            if multipleWindows {
-                TKMenuRow(icon: "maximize-2", title: "Open in new window") { sheet = nil; openWindow(value: d.key) }
-            }
-            TKMenuRow(icon: "link", title: "Copy link") {
-                sheet = nil
+    /// The task's More menu (a system menu from the bar).
+    @ViewBuilder private func moreMenu(_ d: TaskDetail) -> some View {
+        Button("Open on board", systemImage: "rectangle.split.3x1") { router.openBoard(d.boardId) }
+        if multipleWindows {
+            Button("Open in new window", systemImage: "macwindow.badge.plus") { openWindow(value: d.key) }
+        }
+        Section {
+            Button("Copy link", systemImage: "link") {
                 Clipboard.copy(state.taskURL(d.boardId, d.id))
                 state.toast = ToastMessage(text: "Link copied", icon: "link")
             }
-            TKMenuRow(icon: "share-2", title: "Share") {
-                sheet = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { sharing = true }
-            }
+            Button("Share…", systemImage: "square.and.arrow.up") { sharing = true }
         }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
     }
 
     // MARK: sections
@@ -715,7 +706,6 @@ struct TaskDetailView: View {
             VStack(spacing: 0) {
                 ForEach(c.items) { item in
                     Button {
-                        if heldItem == item.id { heldItem = nil; return }
                         toggle(item, in: c, d)
                     } label: {
                         HStack(alignment: .top, spacing: 12) {
@@ -732,14 +722,16 @@ struct TaskDetailView: View {
                     }
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .disabled(!d.canEdit)
-                    // Press and hold (or the accessibility action) to rename or delete the item.
-                    .onMenuGesture {
-                        guard d.canEdit else { return }
-                        heldItem = item.id
-                        editText = item.text
-                        editingItem = item
+                    // Press and hold to rename or delete the item.
+                    .contextMenu {
+                        if d.canEdit {
+                            Button("Rename", systemImage: "pencil") {
+                                editText = item.text
+                                editingItem = item
+                            }
+                            Button("Delete", systemImage: "trash", role: .destructive) { editItem(item, remove: true) }
+                        }
                     }
-                    .accessibilityAction(named: "Rename or delete") { editText = item.text; editingItem = item }
                     .accessibilityAddTraits(item.done ? .isSelected : [])
                 }
             }

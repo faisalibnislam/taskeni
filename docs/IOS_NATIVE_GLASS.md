@@ -79,7 +79,8 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
 
 ## Status
 
-- **Phase 1:** built and run on the iPhone 17 and iPad Air 11" simulators (2026-11-20). Waiting for the owner's look before Phase 2.
+- **Phase 1:** done (`2fbcd13`).
+- **Phase 2:** built and run on both simulators (2026-11-20); screenshots to the owner before Phase 3.
 
 ### Phase 1 as built
 
@@ -106,3 +107,17 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
 - Quick add is still the custom panel (Phase 2).
 - **Largest text (AX3) with Increase Contrast, iPhone:** the system tab bar, navigation bars and toolbars hold up. Taskeni content truncates: Home's notification card buttons ("Tur…", "Not…"), the board's view switcher ("B…") and its Filter button. The switcher goes native in Phase 3; the buttons with Phase 4's type work.
 - Not run for this phase yet: Reduce Transparency, Reduce Motion, and Instruments on board scrolling and dragging.
+
+### Phase 2 as built
+
+- **Sheets** (`App/Kit/TKOverlays.swift`): every `tkSheet` (45 call sites) is a system `.sheet` in its own navigation bar, with the title inline and the iOS 26 close button (`Button(role: .close)`). On iPhone menus and pickers open at `.medium` (pull up for `.large`), forms at `.large`; on iPad they're form sheets fitted to their content, without detents. No `presentationBackground`, so they get Liquid Glass and the system corners. The custom stage, scrim, drag handle and `TKSheetPanel` are deleted.
+- **Quick add** (`tkPanel`): a system sheet at `.medium` on iPhone and a fitted form sheet on iPad (detents there made it a full-height page sheet). Its header and footer no longer paint their own white bands.
+- **Forms** (`tkPageCover`, 20 call sites): system sheets with native grouped forms on the sage page; no custom background or corners. Their Cancel / Save (`settingsActions`, 21 pages) are real toolbar items in the cancellation and confirmation slots instead of an overlay drawn in the corner.
+- **Confirmations and notices** (`tkConfirm`, `tkAlert`): system alerts, with the destructive role where it applies and a text field where one is needed. They stay alerts rather than source-anchored confirmation dialogs: most are asked from page buttons, and on iPad an unanchored dialog would point at the whole page.
+- **Menus:** system `Menu`s and `.contextMenu`s replace the custom sheets of rows:
+  - the board's More (in the bar) and a task's More;
+  - press and hold on task rows (My tasks, Home, Search), with Reschedule and Priority as submenus;
+  - press and hold on tasks in the board's List, Table, Calendar and Timeline views, with Move to as a submenu;
+  - press and hold and the ⋯ button on boards in All boards, and press and hold on boards in the iPad sidebar;
+  - press and hold on invitations (Members) and on checklist items (Rename, Delete).
+- **Not in Phase 2:** swipe actions move to `.swipeActions` when the lists become system `List`s (Phase 3); `TKSwipe` stays until then. Quick add's own header and its checkbox-style toggles go native in Phase 3.

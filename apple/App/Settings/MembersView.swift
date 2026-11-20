@@ -8,7 +8,6 @@ struct MembersView: View {
     @State private var removing: AccountStore.Profile?
     @State private var error: String?
     @State private var roleFor: AccountStore.Profile?
-    @State private var inviteMenu: AccountStore.Invitation?
 
     private var pending: [AccountStore.Invitation] {
         account.invitations.filter { $0.status == "pending" }.sorted { ($0.sentAt ?? 0) > ($1.sentAt ?? 0) }
@@ -69,7 +68,16 @@ struct MembersView: View {
                             TKSwipeAction(title: "Revoke", icon: "x", fill: TK.stateDanger, ink: TK.inkFixed) { run { try await account.revoke(inv) } },
                             TKSwipeAction(title: "Resend", icon: "mail", fill: TK.stateInfo, ink: TK.inkFixed) { run { try await account.resend(inv) } },
                         ])
-                        .onMenuGesture { inviteMenu = inv }
+                        .contextMenu {
+                            if let link = account.inviteLink(inv) {
+                                Button("Copy invite link", systemImage: "link") {
+                                    Clipboard.copy(link)
+                                    AppState.shared.toast = ToastMessage(text: "Invite link copied", icon: "link")
+                                }
+                            }
+                            Button("Resend email", systemImage: "envelope") { run { try await account.resend(inv) } }
+                            Button("Revoke", systemImage: "xmark", role: .destructive) { run { try await account.revoke(inv) } }
+                        }
                     }
                 } header: {
                     Text("Invitations")
@@ -102,21 +110,6 @@ struct MembersView: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { removing = p }
                     }
                 }
-            }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 16)
-        }
-        .tkSheet(item: $inviteMenu, title: { $0.email }) { inv in
-            VStack(spacing: 0) {
-                if let link = account.inviteLink(inv) {
-                    TKMenuRow(icon: "link", title: "Copy invite link") {
-                        inviteMenu = nil
-                        Clipboard.copy(link)
-                        AppState.shared.toast = ToastMessage(text: "Invite link copied", icon: "link")
-                    }
-                }
-                TKMenuRow(icon: "mail", title: "Resend email") { inviteMenu = nil; run { try await account.resend(inv) } }
-                TKMenuRow(icon: "x", title: "Revoke", danger: true) { inviteMenu = nil; run { try await account.revoke(inv) } }
             }
             .padding(.horizontal, 8)
             .padding(.bottom, 16)

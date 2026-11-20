@@ -13,6 +13,8 @@ struct AppShell: View {
     @Environment(\.horizontalSizeClass) private var hSize
     /// Tasks grow out of the card or row that opened them.
     @Namespace private var zoom
+    /// Board settings opened from a sidebar board's menu.
+    @State private var boardSettings: BoardSheetRef?
 
     private var regular: Bool { hSize == .regular }
 
@@ -56,6 +58,9 @@ struct AppShell: View {
                             stack(router.section == .board(b.id) ? $router.boardsPath : .constant([])) {
                                 BoardScreen(boardId: b.id, state: state)
                             }
+                        }
+                        .contextMenu {
+                            BoardMenu(boardId: b.id, starred: b.starred, state: state) { boardSettings = BoardSheetRef(id: b.id) }
                         }
                     }
                 }
@@ -108,6 +113,9 @@ struct AppShell: View {
         // Settings and Search used to be sheets; asking for them now opens the page or the tab.
         .onChange(of: router.showSettings, initial: true) { _, on in if on { router.go(.settings) } }
         .onChange(of: router.showSearch, initial: true) { _, on in if on { router.go(.search) } }
+        .tkPageCover(item: $boardSettings) { ref in
+            NavigationStack { BoardSettingsView(boardId: ref.id) }
+        }
         // A swiped-open row closes when a page opens or closes.
         .onChange(of: router.currentPath.count) { TKSwipeState.shared.closeAll() }
     }

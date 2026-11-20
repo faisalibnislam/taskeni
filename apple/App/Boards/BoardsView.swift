@@ -10,7 +10,6 @@ struct BoardsView: View {
     @State private var settingsFor: BoardSheetRef?
     @State private var showArchived = false
     @State private var error: String?
-    @State private var menuFor: HomeData.BoardGlance?
     private var admin: BoardAdmin { BoardAdmin.shared }
 
     private var boards: [HomeData.BoardGlance] {
@@ -69,9 +68,6 @@ struct BoardsView: View {
         .tkPageCover(item: $settingsFor) { ref in
             NavigationStack { BoardSettingsView(boardId: ref.id) }
         }
-        .tkSheet(item: $menuFor, title: { $0.name }) { b in
-            BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
-        }
         .errorAlert($error)
         .task { await admin.load() }
     }
@@ -96,7 +92,7 @@ struct BoardsView: View {
     /// One board as the web shows it: tile and category, star and more; name and description;
     /// then the task counts.
     private func card(_ b: HomeData.BoardGlance) -> some View {
-        Button { if menuFor == nil { router.openBoard(b.id) } } label: {
+        Button { router.openBoard(b.id) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 32)
@@ -112,10 +108,11 @@ struct BoardsView: View {
                     }
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .accessibilityLabel(b.starred ? "Unstar \(b.name)" : "Star \(b.name)")
-                    Button { menuFor = b } label: {
+                    Menu {
+                        BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
+                    } label: {
                         TKIcon("ellipsis", size: 16).foregroundStyle(TK.ink2).frame(width: 32, height: 32).tkHitArea(6)
                     }
-                    .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .accessibilityLabel("More for \(b.name)")
                 }
                 Text(b.name)
@@ -144,9 +141,10 @@ struct BoardsView: View {
         }
         .buttonStyle(TKPressStyle())
         .accessibilityIdentifier("board.card.\(b.id)")
-        .onMenuGesture(minimumDuration: 0.4) { menuFor = b }
+        .contextMenu {
+            BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
+        }
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "More") { menuFor = b }
     }
 
     @ViewBuilder
@@ -187,28 +185,24 @@ struct BoardSheetRef: Identifiable, Hashable {
 /// A board's actions (the Boards list's more button and long press, and the iPad sidebar).
 struct BoardMenu: View {
     @Environment(Router.self) private var router
-    @Environment(\.tkDismiss) private var dismiss
     let boardId: String
     let starred: Bool
     let state: AppState
     let openSettings: () -> Void
 
+    /// A board's actions as system menu items (its More menu and press-and-hold menu).
     var body: some View {
-        VStack(spacing: 0) {
-            TKMenuRow(icon: "layout-grid", title: "Open") { dismiss(); router.openBoard(boardId) }
-            TKMenuRow(icon: "star", title: starred ? "Unstar" : "Star") {
-                dismiss()
-                Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
-            }
-            TKMenuRow(icon: "sliders-horizontal", title: "Board settings") { dismiss(); openSettings() }
-            TKMenuRow(icon: "link", title: "Copy link") {
-                dismiss()
+        Button("Open", systemImage: "rectangle.split.3x1") { router.openBoard(boardId) }
+        Button(starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star") {
+            Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
+        }
+        Section {
+            Button("Board settings", systemImage: "slider.horizontal.3", action: openSettings)
+            Button("Copy link", systemImage: "link") {
                 Clipboard.copy(state.server.appURL(path: "/b/\(boardId)"))
                 state.toast = ToastMessage(text: "Link copied", icon: "link")
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
     }
 }
 

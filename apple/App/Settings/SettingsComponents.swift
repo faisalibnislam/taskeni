@@ -262,13 +262,13 @@ extension Date {
 /// Where a page action sits and how it looks: Cancel quiet on the left, the main action ink.
 enum SettingsActionKind { case cancellationAction, confirmationAction, primaryAction }
 
-/// One action in a page's header. `hidesUntilEnabled` keeps a Save out of sight until there's
-/// something to save, instead of a greyed-out button sitting there.
-struct SettingsAction<Content: View>: View {
+/// One action in a page's navigation bar: Cancel in the cancellation slot, the main action in the
+/// confirmation slot, styled by the system. `hidesUntilEnabled` keeps a Save out of sight until
+/// there's something to save, instead of a greyed-out button sitting there.
+struct SettingsAction<Content: View>: ToolbarContent {
     let kind: SettingsActionKind
     var hidesUntilEnabled = false
     @ViewBuilder let content: () -> Content
-    @Environment(\.isEnabled) private var enabled
 
     init(_ kind: SettingsActionKind, hidesUntilEnabled: Bool = false, @ViewBuilder content: @escaping () -> Content) {
         self.kind = kind
@@ -276,9 +276,28 @@ struct SettingsAction<Content: View>: View {
         self.content = content
     }
 
+    var body: some ToolbarContent {
+        ToolbarItem(placement: placement) {
+            HidesWhenDisabled(on: hidesUntilEnabled, content: content)
+        }
+    }
+
+    private var placement: ToolbarItemPlacement {
+        switch kind {
+        case .cancellationAction: .cancellationAction
+        case .confirmationAction: .confirmationAction
+        case .primaryAction: .primaryAction
+        }
+    }
+}
+
+/// A Save that only shows once it can be used.
+private struct HidesWhenDisabled<C: View>: View {
+    let on: Bool
+    @ViewBuilder let content: () -> C
+    @Environment(\.isEnabled) private var enabled
     var body: some View {
-        content()
-            .buttonStyle(SettingsActionStyle(primary: kind != .cancellationAction, hidesWhenDisabled: hidesUntilEnabled))
+        content().opacity(on && !enabled ? 0 : 1)
     }
 }
 
@@ -319,37 +338,9 @@ struct SettingsActionStyle: ButtonStyle {
 }
 
 extension View {
-    /// The page's actions in its header, on the right of the back row: Cancel as plain text, the
-    /// main action as a small ink button. Where a page has no header (the iPad's Settings tabs),
-    /// they sit in a bar at the foot instead.
-    func settingsActions<A: View>(@ViewBuilder _ actions: () -> A) -> some View {
-        modifier(SettingsActionsHost(actions: actions()))
-    }
-}
-
-private struct SettingsActionsHost<A: View>: ViewModifier {
-    let actions: A
-    @Environment(\.isPresented) private var pushed
-    @Environment(\.horizontalSizeClass) private var hSize
-
-    func body(content: Content) -> some View {
-        // Matches SettingsPage: a header shows when pushed, and always on a phone.
-        if pushed || hSize != .regular {
-            content.overlay(alignment: .topTrailing) {
-                HStack(spacing: 4) { actions }
-                    .environment(\.settingsActionsInHeader, true)
-                    .frame(minHeight: 44)
-                    .padding(.top, pushed ? 4 : 12)
-                    .padding(.trailing, hSize == .regular ? 32 : TK.pagePad)
-            }
-        } else {
-            // No bar: the actions float at the bottom right, so a hidden Save leaves nothing behind.
-            content.overlay(alignment: .bottomTrailing) {
-                HStack(spacing: 8) { actions }
-                    .padding(.trailing, 32)
-                    .padding(.bottom, 16)
-            }
-        }
+    /// The page's actions in its navigation bar (see `SettingsAction`).
+    func settingsActions<A: ToolbarContent>(@ToolbarContentBuilder _ actions: () -> A) -> some View {
+        toolbar { actions() }
     }
 }
 
@@ -411,13 +402,14 @@ extension View {
 /// How `tkPageCover` presents its page.
 private struct TKPageSheet: ViewModifier {
     func body(content: Content) -> some View {
+        // A system sheet with a native grouped form on the sage page; the system draws its corners
+        // and glass edge.
         content
-            .formStyle(WebFormStyle())
+            .formStyle(.grouped)
+            .environment(\.tkNativeRows, true)
             .background(TK.page.ignoresSafeArea())
             .presentationDetents([.large])
-            .presentationSizing(.page)
-            .presentationBackground(TK.page)
-            .presentationCornerRadius(TK.R.card * 2)
+            .presentationSizing(.form)
     }
 }
 
