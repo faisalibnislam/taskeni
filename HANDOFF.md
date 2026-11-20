@@ -281,6 +281,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 - **UI tests and the simulator's orientation.** A failed landscape test can leave the simulator turned; the next portrait tests then fail at odd coordinates. Reboot the simulator (`xcrun simctl shutdown/boot`) before a clean run, and don't run the iPhone and iPad suites in parallel on this Mac (timing flakes).
 - **iPad inspector opens by itself** when the `sidebarAdaptable` sidebar shows and writes `true` into its binding. Keni's binding in `AppShell` ignores `true` from the system; keep it that way.
+- **Keep Keni's `.inspector` on the `TabView`,** not inside the tabs' `NavigationStack`s: there every push crashed on iPhone (`NavigationColumnState.boundPathChange`).
 - **XCUITest can't drive** iOS 26's page-wide back swipe (`interactiveContentPopGestureRecognizer`) or a SwiftUI context menu on a `.draggable` card; check those by hand in the simulator.
 
 - **The repo lives on an external drive.** If `/Volumes/Corsair` isn't mounted, `~/Documents/GitHub/Airly Studio/taskeni` is a dead symlink.
