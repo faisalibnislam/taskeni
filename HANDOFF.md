@@ -2,7 +2,20 @@
 
 > Read this first if you are a Claude (or any agent) picking this project up, on this Mac or another one. Then read CLAUDE.md / AGENTS.md. Keep this file current: after every change to the project, update "Current state", "Next steps" and "Change log", and commit it.
 
-Last updated: 2026-11-19 · Written on: Faisal's MacBook Pro M5
+Last updated: 2026-11-20 · Written on: Faisal's MacBook Pro M5
+
+## 0. Taking over? Start here (2026-11-20)
+
+Two lines of work are in flight, each on its own branch with its own notes. Neither is on `main` or deployed.
+
+| Work | Branch / where | State | Waiting on the owner for |
+| --- | --- | --- | --- |
+| **Marketing site revamp** | `mac-menu-bar-revamp`, this checkout. Commit `1920fbc`, plus HANDOFF commits. | Done and reviewed by the owner in the browser. Committed, **not pushed** past `fa66792`. | A yes to push and merge into `main`. Merging into `main` deploys the site and the Convex backend. Also the App Store link for `APP_STORE_URL`. |
+| **iPhone/iPad overhaul + native iOS 26 Liquid Glass chrome** | `ios-polish`, worktree `../taskeni-ios-polish` (this Mac only). | Bug-fix pass done. Liquid Glass Phases 1–3 are committed (`2fbcd13`, `d5ef1e1`, `2a24941`; head `7c7599e`), and all iPhone and iPad UI tests pass on the simulators. **Branch never pushed.** | Its look at the Phase 3 screenshots, then a go for Phase 4 (type: system font for UI, Geist for content). Also a yes before any TestFlight upload. |
+
+- **The `ios-polish` branch has its own HANDOFF.md, which is the up-to-date record for the iOS work.** Read it, together with `docs/IOS_NATIVE_GLASS.md` (the plan, the owner's decisions, and what each phase built), from that branch: `git show ios-polish:HANDOFF.md`, `git show ios-polish:docs/IOS_NATIVE_GLASS.md`. The iOS notes in this file are only a summary.
+- **On another Mac:** both branches must be pushed first, or they don't exist there. `ios-polish` lives only in this Mac's worktree, and `1920fbc` is local. Ask the owner before pushing. Pushing a branch other than `main` doesn't deploy (Vercel ignores it), but the owner hasn't yet approved pushing these commits.
+- **The Claude session that ran the iOS work** is "Review and release app-quality fixes to TestFlight". It's on this Mac, idle, and asked the owner whether to start Phase 4. To take over instead of it, work in `../taskeni-ios-polish` (or a fresh clone of `ios-polish`). Don't work in this checkout: two writers on `apple/` will collide.
 
 ## 1. What this is
 
@@ -24,7 +37,7 @@ Taskeni is task management for cross-functional teams of 3 to 50 people (develop
 ## 2. Where it lives
 
 - **GitHub:** https://github.com/faisalibnislam/taskeni (remote `origin`). Default branch `main`.
-- **Current branch on this Mac:** `mac-menu-bar-revamp`. It points at the same commit as `main` (`5eb9f82`), has no upstream and no commits of its own. All the uncommitted work below sits on it.
+- **Current branch on this Mac:** `mac-menu-bar-revamp`: `main` (`5eb9f82`) plus the marketing site revamp and HANDOFF commits (see §9). The iOS work is on `ios-polish` in the worktree `../taskeni-ios-polish`.
 - **Path on this Mac:** `/Volumes/Corsair/Github External/Airly Studio External/taskeni`, on the external Corsair drive. It is also reachable as `~/Documents/GitHub/Airly Studio/taskeni`, because `~/Documents/GitHub/Airly Studio` is a symlink to `/Volumes/Corsair/Github External/Airly Studio External`.
 - **On a new Mac:** `git clone https://github.com/faisalibnislam/taskeni.git`. The Corsair drive is not needed.
 - **Related:**
@@ -219,13 +232,20 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - Site copy follows `docs/site-brief.md` and `docs/marketing/brand-review.md`: plain and specific, no invented social proof. Prices come from `src/shared/plans.ts`.
 - Global conventions (from the user's global CLAUDE.md): team `7K32QQ2FX8`, automatic signing, minimum OS 26, ask before any App Store Connect upload or submission.
 
-## 9. Current state (as of 2026-11-19)
+## 9. Current state (as of 2026-11-20)
 
 **Git**
 
 - Branch `mac-menu-bar-revamp` is `main` (`5eb9f82`, 2026-11-16) plus:
-  - two HANDOFF.md commits, pushed to `origin/mac-menu-bar-revamp`;
+  - HANDOFF.md commits: `origin/mac-menu-bar-revamp` is at `fa66792`, and the later ones are local;
   - **`1920fbc`, the marketing site revamp (2026-11-18 to 11-19), committed but not pushed and not on `main`.** It changes 41 files.
+- Branch `ios-polish` (worktree `../taskeni-ios-polish`, **local only, never pushed**) is `2b5d560` plus the iPhone/iPad overhaul. In order:
+  - bug fixes: `68482d1`, `5046f87`, `75a00c6`, `d01434f` (audit), `24f8cf0`;
+  - Liquid Glass Phase 1, native navigation (`2fbcd13`);
+  - Phase 2, system sheets, alerts and menus (`d5ef1e1`);
+  - Phase 3, native controls, system lists and swipes, the task page as grouped sections (`2a24941`);
+  - its own HANDOFF commits (head `7c7599e`).
+  See §0 and that branch's HANDOFF.md.
 - There are **no unpushed commits on `main`**, and production still runs 1.2.06's site.
 - **What the revamp changes:**
   - Every site page uses a card layout: a grey frame, sections as cards 20px apart, a floating nav card and a black footer card with the call to action.
@@ -234,7 +254,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
   - The sample people use `public/brand/people/{amara,dana,jun,marco,omar,priya}.jpg` (from the owner's in-house avatar set); `person-1…5.jpg` were deleted.
   - The demo sample workspace (`src/app-view/demo/snapshot.json`) gained labels and more tasks, and `/demo?at=<path>` opens one screen.
   - The copy spec is `docs/marketing/landing-copy-v3.md`. Checks before the commit: typecheck, lint (0 errors), 882 tests and `next build` all passed.
-- Untracked and not meant for git: `.claude/homepage-full.jpg` (a review screenshot) and `.serena/`.
+- Untracked and not meant for git: `.claude/homepage-full.jpg` and `.claude/phase{1,2,3}-screens/` (review screenshots; the iOS session's copies), and `.serena/`.
 - **Local branches:**
   - `main`: tracks origin.
   - `mac-menu-bar-revamp`: the marketing site revamp (see above). Pushed up to the HANDOFF commits; `1920fbc` is local only.
@@ -254,7 +274,16 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
   - the Settings top bar is cut off;
   - there's no animation;
   - type sizes and hierarchy are inconsistent.
-  It was handed to the Claude session "Review and release app-quality fixes to TestFlight", which works in the worktree `../taskeni-ios-polish` (branch `ios-polish`) and write its audit to `docs/audits/`.
+  It was handed to the Claude session "Review and release app-quality fixes to TestFlight", which works in the worktree `../taskeni-ios-polish` (branch `ios-polish`).
+  - First came a bug-fix pass: board drag, swipe-back, top bars, sheets, motion and type. The audit is on that branch in `docs/audits/`.
+  - On 2026-11-20 the owner approved moving the iPhone and iPad apps to iOS 26's native chrome (Liquid Glass), following the Folevi iOS rebuild. The rule: system chrome, Taskeni content; glass only on navigation and controls, never on cards or rows; Taskeni's colours kept.
+  - Owner's decisions: as native as possible, keeping our colours. San Francisco for UI and Geist for content. SF Symbols in system chrome and Lucide inside pages. System Lists for My tasks, Inbox, Search, Activities, Members and Settings, with Home cards and board columns staying custom. Taskeni ink as the tint, Keni yellow for AI.
+  - Phases 1–3 are done (see the table in §0). **Phase 4 (type) waits for the owner's look at the Phase 3 screenshots.**
+  - Known gaps (in `docs/IOS_NATIVE_GLASS.md`):
+    - the bottom search field (search-role tab) didn't engage on the 27.2 simulator;
+    - Inbox tabs and Quick add's header are still drawn;
+    - Reduce Transparency, Reduce Motion and an Instruments pass are not run yet;
+    - nothing from this branch is on TestFlight yet.
 - iOS is not submitted to the App Store, and `APP_STORE_URL` is not set.
 - Not verified on iPad: Split View, Slide Over and Stage Manager. Dark mode and VoiceOver are not verified either.
 - Sparkle's in-app update from an installed copy was not run end to end.
@@ -283,7 +312,13 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
    - Add real customer quotes once they exist.
    - Replace the ChatGPT tile with a real logo if one is added to `BrandIcon.jsx`.
    - The `/features/[slug]` pages show a Next.js dev warning about reading URL data outside Suspense. It predates this work.
-2. **iPhone and iPad overhaul** (see Current state). Follow its audit in `docs/audits/` and branch `ios-polish`. Ask before any TestFlight upload.
+2. **iPhone and iPad overhaul** (see §0 and Current state), on branch `ios-polish`:
+   1. Get the owner's look at the Phase 3 screenshots.
+   2. Phase 4, type: system text styles with Dynamic Type for UI, Geist snapped to Apple's sizes for content.
+   3. The accessibility and performance checks still open.
+   4. Push the branch and merge it into `main` (this touches only `apple/`, but the merge still deploys whatever else is on `main`).
+   5. A TestFlight build, only with the owner's yes.
+   Follow `docs/IOS_NATIVE_GLASS.md` on that branch.
 3. **Mac menu bar revamp.** Guess: the branch name `mac-menu-bar-revamp` suggests this was the next planned piece of work, but there are no commits or notes for it yet. Ask the user.
 4. **iOS App Store.** External TestFlight is READY_FOR_BETA_SUBMISSION but not submitted, and so is the App Store release. The user does both; ask before any upload.
 5. **Fill the verification gaps** from the 2026-11-16 audit: iPad multitasking windows, dark mode, VoiceOver, iPhone landscape, and an end-to-end Sparkle update.
@@ -308,6 +343,9 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - **graphify:** `graphify-out/graph.json` was built on 2026-11-19 (code-only). Use `graphify query "…"` before grepping, and run `graphify update .` after code changes.
 
 ## 12. Change log
+
+- 2026-11-20 — Handoff brought up to date for another Claude to take over: §0 table of the two branches; the iOS Liquid Glass Phases 1–3 on `ios-polish`, with Phase 4 waiting for the owner.
+- 2026-11-20 — The native iOS 26 (Liquid Glass) plan approved and sent to the iOS session. Phases 1–3 were built and committed on `ios-polish` (`2fbcd13`, `d5ef1e1`, `2a24941`).
 
 - 2026-11-19 — Marketing site revamp committed on `mac-menu-bar-revamp` as `1920fbc` (not pushed or deployed).
 - 2026-11-19 — iPhone and iPad overhaul handed to the "Review and release app-quality fixes to TestFlight" session (worktree `../taskeni-ios-polish`, branch `ios-polish`).
