@@ -14,8 +14,50 @@ struct TaskActions: ViewModifier {
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var sharing = false
 
+    @Environment(\.tkInList) private var inList
+
     func body(content: Content) -> some View {
-        let swiped = content
+        let swiped = Group {
+            if inList { nativeSwipes(content) } else { drawnSwipes(content) }
+        }
+            .contextMenu { menuItems }
+            .sheet(isPresented: $sharing) { ShareSheet(items: [state.taskURL(task.boardId, task.id)]).presentationDetents([.medium, .large]) }
+        if hSize == .regular {
+            swiped.draggable(state.taskURL(task.boardId, task.id))
+        } else {
+            swiped
+        }
+    }
+
+    /// In a system List: native swipe actions (Done on the leading edge; Tomorrow and Next week on
+    /// the trailing edge, where a full swipe doesn't fire, as moving a date by accident is easy).
+    private func nativeSwipes(_ content: Content) -> some View {
+        content
+            .swipeActions(edge: .leading, allowsFullSwipe: swipes) {
+                if swipes {
+                    Button(task.done ? "Reopen" : "Done", systemImage: task.done ? "arrow.uturn.backward" : "checkmark") {
+                        Haptics.success(); state.toggleDone(task)
+                    }
+                    .tint(task.done ? TK.stateWarning : TK.stateSuccess)
+                }
+            }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                if swipes {
+                    Button("Next week", systemImage: "calendar") {
+                        Haptics.tap(); state.reschedule(task, to: DueText.nextWeek(from: state.today))
+                    }
+                    .tint(TK.stateInfo)
+                    Button("Tomorrow", systemImage: "sun.max") {
+                        Haptics.tap(); state.reschedule(task, to: DueText.add(1, to: state.today))
+                    }
+                    .tint(TK.stateWarning)
+                }
+            }
+    }
+
+    /// Outside a List (Home's cards): the kit's drawn swipes.
+    private func drawnSwipes(_ content: Content) -> some View {
+        content
             .tkSwipe(
                 leading: !swipes ? [] : [TKSwipeAction(title: task.done ? "Reopen" : "Done", icon: task.done ? "repeat" : "check",
                                         fill: task.done ? TK.stateWarning : TK.stateSuccess, ink: TK.inkFixed) { Haptics.success(); state.toggleDone(task) }],
@@ -29,13 +71,6 @@ struct TaskActions: ViewModifier {
                 ],
                 // Moving a date is easy to do by accident: a long swipe left only opens the tiles.
                 fullTrailing: false)
-            .contextMenu { menuItems }
-            .sheet(isPresented: $sharing) { ShareSheet(items: [state.taskURL(task.boardId, task.id)]).presentationDetents([.medium, .large]) }
-        if hSize == .regular {
-            swiped.draggable(state.taskURL(task.boardId, task.id))
-        } else {
-            swiped
-        }
     }
 
     @ViewBuilder
@@ -75,4 +110,9 @@ struct TaskActions: ViewModifier {
 
 extension View {
     func taskActions(_ task: TaskSummary, state: AppState, swipes: Bool = true) -> some View { modifier(TaskActions(task: task, state: state, swipes: swipes)) }
+}
+
+extension EnvironmentValues {
+    /// True inside a system List, where rows use native swipe actions.
+    @Entry var tkInList = false
 }

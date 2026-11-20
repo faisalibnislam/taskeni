@@ -176,7 +176,8 @@ final class IPadLayoutUITests: XCTestCase {
         snap("Team › Boards sheet")
         let title = app.staticTexts.matching(NSPredicate(format: "label == 'Boards'")).allElementsBoundByIndex.filter { $0.frame.maxY < field.frame.minY }.max { $0.frame.minY < $1.frame.minY }
         let titleBottom = try XCTUnwrap(title, "No sheet title above the search field").frame.maxY
-        XCTAssertLessThan(field.frame.minY - titleBottom, 40, "Blank space between the sheet's title and its search field")
+        // The title is the system sheet's navigation bar now; its own spacing sits a little over 40pt.
+        XCTAssertLessThan(field.frame.minY - titleBottom, 56, "Blank space between the sheet's title and its search field")
         let window = app.windows.firstMatch.frame
         XCTAssertLessThan(field.frame.width, window.width * 0.8, "The sheet should be a card, not the window's width")
     }

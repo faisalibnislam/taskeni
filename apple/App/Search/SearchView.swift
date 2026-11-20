@@ -18,8 +18,8 @@ struct SearchView: View {
     @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        // A system list: Recent, Boards and Tasks as inset-grouped sections.
+        List {
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
                     if !recents.isEmpty {
                         panel("Recent") {
@@ -53,24 +53,21 @@ struct SearchView: View {
                     .foregroundStyle(TK.danger)
                 } else if results.isEmpty && !searching && searched == query.trimmingCharacters(in: .whitespacesAndNewlines) {
                     TKEmptyState(icon: "search", title: "No results for “\(query)”", message: "Check the spelling, or try a task key such as TSK-12.")
-                        .tkCard(padding: 0)
                 } else if !results.isEmpty {
                     panel("Tasks · \(results.count)") {
                         ForEach(results) { task in
                             MyTaskRow(task: task, today: state.today, dense: hSize == .regular) { state.toggleDone(task) }
                                 .simultaneousGesture(TapGesture().onEnded { remember(query) })
                                 .taskActions(task, state: state)
+                                .listRowInsets(EdgeInsets())
                         }
                     }
                 } else if searching {
-                    TKSpinner(size: 20).foregroundStyle(TK.ink3).frame(maxWidth: .infinity).padding(.top, 32)
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 32).listRowBackground(Color.clear)
                 }
-            }
-            .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
-            .padding(.top, hSize == .regular ? 20 : 4)
-            .padding(.bottom, 120)
         }
-        .scrollIndicators(.hidden)
+        .listStyle(.insetGrouped)
+        .environment(\.tkInList, true)
         .tkBarScroll()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Search")
@@ -104,60 +101,17 @@ struct SearchView: View {
         }
     }
 
-    /// The web's search field: outlined, with the magnifier and a clear button.
-    private var field: some View {
-        HStack(spacing: 8) {
-            TKIcon("search", size: 16).foregroundStyle(TK.ink3)
-            TextField("", text: $query, prompt: Text("Tasks, comments, or TSK-12").foregroundStyle(TK.placeholder))
-                .accessibilityIdentifier("search.field")
-                .font(TK.Font.body)
-                .foregroundStyle(TK.ink)
-                .focused($focused)
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-                .noAutocapitalization()
-                .onSubmit { remember(query) }
-            if !query.isEmpty {
-                Button { query = "" } label: { TKIcon("x", size: 15).foregroundStyle(TK.ink3).frame(width: 32, height: 32).tkHitArea(6) }
-                    .buttonStyle(TKRowPressStyle(radius: TK.R.md))
-                    .accessibilityLabel("Clear search")
-            }
-        }
-        .padding(.leading, 12)
-        .padding(.trailing, query.isEmpty ? 12 : 4)
-        .frame(height: 44)
-        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
-        .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
-        .tkAnimation(TK.Motion.fast, value: focused)
-    }
-
-    /// A titled white panel of rows split by hairlines.
+    /// A titled section of rows.
     private func panel<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(TK.Font.label).foregroundStyle(TK.ink2).padding(.top, 4)
-                .accessibilityAddTraits(.isHeader)
-            VStack(spacing: 0) {
-                Group(subviews: content()) { rows in
-                    ForEach(rows) { r in
-                        r
-                        if r.id != rows.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
-                    }
-                }
-            }
-            .tkCard(padding: 0)
-            .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-        }
+        Section { content() } header: { Text(title) }
     }
 
     private func row<L: View>(action: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
         Button(action: action) {
             HStack(spacing: 12) { label(); Spacer(minLength: 0) }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 46)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(TKRowPressStyle(radius: 0))
+        .tint(TK.ink)
     }
 
     private func remember(_ q: String) {

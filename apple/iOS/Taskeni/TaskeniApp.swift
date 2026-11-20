@@ -91,9 +91,13 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: state.isLinked)
-        .tint(Theme.ink)
+        // Taskeni ink is the app's accent: toggles, selection, links, the selected tab.
+        .tint(TK.accent)
         .font(TK.Font.body)
-        .formStyle(WebFormStyle())
+        // Every form is a native grouped form (on the sage page where the page sets it); links in
+        // them draw the system chevron.
+        .formStyle(.grouped)
+        .environment(\.tkNativeRows, true)
         .tkTipLayer()
         // Light, dark or automatic, as chosen in Settings (shared with the web app). Set on the
         // window, so sheets and alerts follow it too.

@@ -6,7 +6,9 @@ import SwiftUI
 enum TKVariant { case primary, secondary, subtle, destructive, destructiveSubtle, keni }
 enum TKSize { case sm, md, lg }
 
-/// DS.Button: sm 28pt, md 36pt, lg 44pt tall.
+/// A button in the system's styles (iOS 26 capsules): primary is prominent in Taskeni ink,
+/// secondary bordered, subtle borderless, Keni AI in Keni yellow, destructive in red. Sizes map to
+/// control sizes. The icon stays a Lucide glyph (content); the label is the system font.
 struct TKButton: View {
     let title: String
     var icon: String? = nil
@@ -29,101 +31,63 @@ struct TKButton: View {
         self.action = action
     }
 
-    @Environment(\.isEnabled) private var enabled
     @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: dims.gap) {
-                if loading { TKSpinner(size: dims.icon) } else if let icon { TKIcon(icon, size: dims.icon) }
-                if !title.isEmpty { Text(title).lineLimit(1).opacity(loading ? 0.7 : 1) }
-                if let iconRight, !loading { TKIcon(iconRight, size: dims.icon) }
+            HStack(spacing: 6) {
+                if loading { ProgressView().controlSize(.small) } else if let icon { TKIcon(icon, size: iconSize) }
+                if !title.isEmpty { Text(title).lineLimit(1) }
+                if let iconRight, !loading { TKIcon(iconRight, size: iconSize) }
             }
-            .font(dims.font)
-            .padding(.horizontal, dims.pad)
-            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: dims.height)
+            .font(size == .sm ? .subheadline.weight(.medium) : .body.weight(.medium))
+            .frame(maxWidth: fullWidth ? .infinity : nil)
         }
-        .buttonStyle(TKButtonStyle(variant: variant, radius: dims.radius))
+        .modifier(TKSystemButton(variant: variant))
+        // iPhone keeps touch-sized buttons: small ones use the regular size there.
+        .controlSize(size == .lg ? .large : size == .sm && hSize != .compact ? .small : .regular)
         .disabled(loading)
-        .opacity(enabled ? 1 : 0.45)
         .accessibilityLabel(title)
     }
 
-    private var dims: (height: CGFloat, pad: CGFloat, font: Font, radius: CGFloat, icon: CGFloat, gap: CGFloat) {
-        // iPhone: every button is 44pt tall, like the segmented controls, fields and chips beside it.
-        if hSize == .compact {
-            return size == .lg ? (TK.Phone.control, 18, TK.Font.headline, TK.R.control, 18, 8)
-                               : (TK.Phone.control, 14, TK.Font.bodyMedium, TK.R.control, 16, 6)
-        }
-        switch size {
-        case .sm: return (28, 10, TK.Font.secondaryMedium, TK.R.md, 14, 5)
-        case .md: return (36, 14, TK.Font.bodyMedium, TK.R.lg, 16, 6)
-        case .lg: return (44, 18, TK.Font.headline, TK.R.xl, 18, 8)
+    private var iconSize: CGFloat { size == .sm ? 13 : size == .lg ? 17 : 15 }
+}
+
+/// The system button style and tint for a variant.
+struct TKSystemButton: ViewModifier {
+    let variant: TKVariant
+
+    func body(content: Content) -> some View {
+        switch variant {
+        case .primary:
+            content.buttonStyle(.borderedProminent).tint(TK.accent)
+        case .secondary:
+            content.buttonStyle(.bordered).tint(TK.ink)
+        case .subtle:
+            content.buttonStyle(.borderless).tint(TK.ink2)
+        case .destructive:
+            // Dark ink on terracotta (white on it fails contrast).
+            content.buttonStyle(.borderedProminent).tint(TK.stateDanger).foregroundStyle(TK.inkFixed)
+        case .destructiveSubtle:
+            content.buttonStyle(.bordered).tint(TK.danger)
+        case .keni:
+            content.buttonStyle(.borderedProminent).tint(TK.keniYellow).foregroundStyle(TK.inkFixed)
         }
     }
 }
 
-/// The fills of DS.Button's variants; usable on any label (`.buttonStyle(TKButtonStyle(...))`).
-struct TKButtonStyle: ButtonStyle {
+/// The old drawn fills, for the few labels that still use it directly; now the system styles.
+struct TKButtonStyle: PrimitiveButtonStyle {
     var variant: TKVariant = .secondary
     var radius: CGFloat = TK.R.lg
 
     func makeBody(configuration: Configuration) -> some View {
-        TKHover { hovered in body(configuration, hovered: hovered) }
-    }
-
-    /// Hover shows the pressed fill (the web's :hover); only a press scales.
-    private func body(_ configuration: Configuration, hovered: Bool) -> some View {
-        let p = configuration.isPressed
-        let lit = p || hovered
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        return configuration.label
-            .foregroundStyle(ink(lit))
-            .overlay(shape.strokeBorder(stroke(lit)))
-            // The shadow is cast by the shape alone, and only where there is one: a clear shadow on
-            // the label still cost an off-screen pass for every button on screen.
-            .background {
-                if hasShadow { shape.fill(fill(lit)).shadow(color: TK.inkFixed.opacity(0.05), radius: 1, y: 1) } else { shape.fill(fill(lit)) }
-            }
-            .contentShape(shape.inset(by: -4))
-            .scaleEffect(p ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(p), value: p)
-    }
-
-    private var hasShadow: Bool { [.primary, .secondary, .destructive, .keni].contains(variant) }
-
-    private func fill(_ p: Bool) -> Color {
-        switch variant {
-        case .primary: return p ? TK.accentPressed : TK.accent
-        case .secondary: return p ? TK.subtle : TK.surface
-        case .subtle: return p ? TK.hover : .clear
-        case .destructive: return TK.stateDanger.opacity(p ? 0.85 : 1)
-        case .destructiveSubtle: return p ? TK.dangerSubtlePressed : TK.dangerSubtle
-        case .keni: return p ? TK.keniYellowPressed : TK.keniYellow
-        }
-    }
-
-    private func ink(_ p: Bool) -> Color {
-        switch variant {
-        case .primary: return TK.onAccent
-        case .secondary: return TK.ink
-        case .subtle: return p ? TK.ink : TK.ink2
-        case .destructive: return TK.inkFixed // dark ink on terracotta (4.9:1); white would fail AA
-        case .destructiveSubtle: return TK.danger
-        case .keni: return TK.inkFixed
-        }
-    }
-
-    private func stroke(_ p: Bool) -> Color {
-        switch variant {
-        case .secondary: return p ? TK.borderStrong : TK.border
-        case .keni: return TK.inkFixed.opacity(p ? 0.2 : 0.12)
-        default: return .clear
-        }
+        Button(role: configuration.role, action: configuration.trigger) { configuration.label }
+            .modifier(TKSystemButton(variant: variant))
     }
 }
 
-/// DS.IconButton: a square button with one icon (and an optional count badge).
+/// A round icon button in the system's styles, with an optional count badge.
 struct TKIconButton: View {
     enum Variant { case secondary, subtle, primary, inverse, destructive, keni }
     let icon: String
@@ -135,174 +99,66 @@ struct TKIconButton: View {
     var tint: Color? = nil
     let action: () -> Void
 
-    @Environment(\.horizontalSizeClass) private var hSize
-    @Environment(\.isEnabled) private var enabled
-
     var body: some View {
         Button(action: action) {
-            TKIcon(icon, size: dims.icon)
-                .frame(width: dims.box, height: dims.box)
+            TKIcon(icon, size: size == .sm ? 14 : size == .lg ? 18 : 16)
+                .frame(width: size == .sm ? 18 : 22, height: size == .sm ? 18 : 22)
         }
-        .buttonStyle(IconStyle(variant: variant, selected: selected, radius: dims.radius, tint: tint, badge: badge))
-        .opacity(enabled ? 1 : 0.45)
+        .modifier(style)
+        .buttonBorderShape(.circle)
+        .controlSize(size == .sm ? .small : .regular)
+        .overlay(alignment: .topTrailing) {
+            if let badge, badge > 0 {
+                Text(badge > 99 ? "99+" : "\(badge)")
+                    .font(.caption2.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(TK.onAccent)
+                    .padding(.horizontal, 4)
+                    .frame(minWidth: 17, minHeight: 17)
+                    .background(TK.accent, in: Capsule())
+                    .offset(x: 4, y: -4)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
         .accessibilityLabel(label)
         .accessibilityValue(badge.map { "\($0)" } ?? "")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private var dims: (box: CGFloat, icon: CGFloat, radius: CGFloat) {
-        // iPhone: bordered icon buttons are full 44pt squares; quiet ones draw 36pt (44pt to touch).
-        if hSize == .compact {
-            return variant == .subtle ? (TK.Phone.quietIcon, 18, TK.R.control) : (TK.Phone.control, 18, TK.R.control)
-        }
-        switch size {
-        case .sm: return (28, 14, TK.R.md)
-        case .md: return (32, 16, TK.R.lg)
-        case .lg: return (36, 18, TK.R.xl)
-        }
-    }
-
-    private struct IconStyle: ButtonStyle {
-        let variant: Variant
-        let selected: Bool
-        let radius: CGFloat
-        let tint: Color?
-        let badge: Int?
-        func makeBody(configuration: Configuration) -> some View {
-            TKHover { hovered in body(configuration, hovered: hovered) }
-        }
-
-        private func body(_ configuration: Configuration, hovered: Bool) -> some View {
-            let pressed = configuration.isPressed
-            let p = pressed || hovered
-            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-            let (bg, fg, line): (Color, Color, Color) = {
-                if selected { return (TK.inverse, TK.onAccent, .clear) }
-                switch variant {
-                case .secondary: return (p ? TK.subtle : TK.surface, p ? TK.ink : TK.ink2, p ? TK.borderStrong : TK.border)
-                case .subtle: return (p ? TK.hover : .clear, p ? TK.ink : (tint ?? TK.ink3), .clear)
-                case .primary: return (p ? TK.accentPressed : TK.accent, TK.onAccent, .clear)
-                case .inverse: return (TK.inverse.opacity(p ? 0.85 : 1), TK.onAccent, .clear)
-                case .destructive: return (p ? TK.dangerSubtle : .clear, TK.danger, .clear)
-                case .keni: return (p ? TK.keniYellowPressed : TK.keniYellow, TK.inkFixed, TK.inkFixed.opacity(p ? 0.2 : 0.12))
-                }
-            }()
-            // The drawn box stays small; the 44pt square around it is part of the button, so taps
-            // just outside the box still land.
-            return configuration.label
-                .foregroundStyle(fg)
-                .background(bg, in: shape)
-                .overlay(shape.strokeBorder(line))
-                .overlay(alignment: .topTrailing) {
-                    if let badge, badge > 0 {
-                        Text(badge > 99 ? "99+" : "\(badge)")
-                            .font(TK.Font.caption).monospacedDigit()
-                            .foregroundStyle(TK.onAccent)
-                            .padding(.horizontal, 4)
-                            .frame(minWidth: 17, minHeight: 17)
-                            .background(TK.accent, in: Capsule())
-                            .overlay(Capsule().strokeBorder(TK.surface, lineWidth: 1.5))
-                            .offset(x: 4, y: -4)
-                            .accessibilityHidden(true)
-                    }
-                }
-                // Small targets dip further than wide buttons so the press reads.
-                .scaleEffect(pressed ? 0.92 : 1)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-                .animation(TK.Motion.press(p), value: p)
+    private var style: TKSystemButton {
+        if selected { return TKSystemButton(variant: .primary) }
+        switch variant {
+        case .secondary: return TKSystemButton(variant: .secondary)
+        case .subtle: return TKSystemButton(variant: .subtle)
+        case .primary, .inverse: return TKSystemButton(variant: .primary)
+        case .destructive: return TKSystemButton(variant: .destructiveSubtle)
+        case .keni: return TKSystemButton(variant: .keni)
         }
     }
 }
 
-/// DS.SegmentedControl: a muted track with a white, lifted thumb that slides between options.
+/// A native segmented control. On iPhone it spans its row; elsewhere it hugs its labels unless
+/// `fullWidth`. (Option icons are dropped: system segments show a label or an image, not both.)
 struct TKSegmented<Value: Hashable>: View {
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
     var size: TKSize = .md
     var fullWidth = false
-    /// Optional icon names, one per option, drawn before the label (Home's Cards / List).
     var icons: [String] = []
-    @Namespace private var thumb
-    /// Where the thumb sits. Only the thumb animates; `selection` changes without animation, so the
-    /// content that depends on it (often a whole card or page) swaps in one frame instead of re-laying
-    /// out under the animation, which dropped frames.
-    @State private var thumbAt: Value?
     @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
-        // On iPhone every segmented control is 44pt tall and spans the row, segments sharing it.
-        let phone = hSize == .compact
-        let sm = size == .sm && !phone
-        let shown = thumbAt ?? selection
-        TKSegmentRow(fill: fullWidth || phone) {
+        let fill = fullWidth || hSize == .compact
+        Picker("", selection: $selection) {
             ForEach(options.indices, id: \.self) { i in
-                let o = options[i]
-                let on = o.value == shown
-                Button {
-                    guard o.value != selection else { return }
-                    tkWithAnimation(TK.Motion.normal) { thumbAt = o.value }
-                    var t = Transaction()
-                    t.disablesAnimations = true
-                    withTransaction(t) { selection = o.value }
-                } label: {
-                    HStack(spacing: 8) {
-                        if i < icons.count { TKIcon(icons[i], size: 13) }
-                        Text(o.label)
-                            .font(sm ? TK.Font.label : TK.Font.secondaryMedium)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                    }
-                        .foregroundStyle(on ? TK.ink : TK.ink2)
-                        .padding(.horizontal, phone ? 6 : sm ? 8 : 12)
-                        .frame(maxWidth: fullWidth || phone ? .infinity : nil, minHeight: phone ? 40 : sm ? 28 : 32)
-                        .background {
-                            if on {
-                                Color.clear
-                                    .tkShadow(.sm, fill: TK.surface, radius: phone ? TK.R.control - 2 : sm ? TK.R.sm : TK.R.md)
-                                    .matchedGeometryEffect(id: "thumb", in: thumb)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+                Text(options[i].label).tag(options[i].value)
             }
         }
-        .padding(2)
-        .background(TK.muted, in: RoundedRectangle(cornerRadius: phone ? TK.R.control : TK.R.lg, style: .continuous))
-        .accessibilityElement(children: .contain)
-        .onChange(of: selection) { _, v in
-            if thumbAt != v { tkWithAnimation(TK.Motion.normal) { thumbAt = v } }
-        }
-    }
-}
-
-/// Lays segments side by side. Filling a row, each gets its natural width plus an equal share of
-/// the spare room (shrinking evenly when there is none), so no label is squeezed for another's sake.
-private struct TKSegmentRow: Layout {
-    var fill: Bool
-    var spacing: CGFloat = 2
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
-        let natural = ideal.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, subviews.count - 1))
-        let h = ideal.map(\.height).max() ?? 0
-        let w = fill ? (proposal.width ?? natural) : min(natural, proposal.width ?? natural)
-        return CGSize(width: w, height: h)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard !subviews.isEmpty else { return }
-        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
-        let gaps = spacing * CGFloat(subviews.count - 1)
-        let extra = (bounds.width - gaps - ideal.reduce(0, +)) / CGFloat(subviews.count)
-        var x = bounds.minX
-        for (i, v) in subviews.enumerated() {
-            let w = max(0, ideal[i] + extra)
-            v.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: w, height: bounds.height))
-            x += w + spacing
-        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(size == .sm && hSize != .compact ? .small : .regular)
+        .fixedSize(horizontal: !fill, vertical: false)
     }
 }
 
@@ -323,32 +179,32 @@ private struct TKFieldShell: ViewModifier {
     }
 }
 
-/// DS.SearchField: magnifier, text, and a clear button once there's text.
+/// A search field in the system's look: a filled capsule, magnifier, text, and a clear button once
+/// there's text.
 struct TKSearchField: View {
     let placeholder: String
     @Binding var text: String
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack(spacing: 8) {
-            TKIcon("search", size: 15).foregroundStyle(TK.ink3)
-            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(TK.placeholder))
-                .font(TK.Font.body)
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField(placeholder, text: $text)
                 .foregroundStyle(TK.ink)
                 .focused($focused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
             if !text.isEmpty {
-                Button { text = "" } label: { TKIcon("x", size: 14).frame(width: 28, height: 28).tkHitArea(8) }
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.plain)
-                    .foregroundStyle(TK.ink3)
+                    .foregroundStyle(.secondary)
                     .accessibilityLabel("Clear search")
             }
         }
-        .padding(.leading, 12)
-        .padding(.trailing, text.isEmpty ? 10 : 4)
-        .modifier(TKFieldShell(focused: focused))
-        .contentShape(Rectangle())
+        .padding(.horizontal, 12)
+        .frame(minHeight: 40)
+        .background(.fill.tertiary, in: Capsule())
+        .contentShape(Capsule())
         .onTapGesture { focused = true }
     }
 }
@@ -381,34 +237,15 @@ struct TKTextArea: View {
     }
 }
 
-/// DS.Checkbox: a 16pt rounded square; checked is an ink fill with a white check.
+/// A check circle, as in Reminders: an outline when off, filled ink with a check when on.
 struct TKCheckbox: View {
     let on: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        RoundedRectangle(cornerRadius: TK.R.md, style: .continuous)
-            .fill(on ? TK.accent : TK.surface)
-            .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(on ? .clear : TK.borderStrong, lineWidth: 1.5))
-            .overlay {
-                if on {
-                    TKIcon("check", size: 12, weight: 2.25).foregroundStyle(TK.onAccent)
-                        .transition(.scale(scale: 0.3).combined(with: .opacity))
-                }
-            }
-            .frame(width: 18, height: 18)
-            // Ticking: the box dips, then springs a touch past full size and settles.
-            .keyframeAnimator(initialValue: CGFloat(1), trigger: on) { box, scale in
-                box.scaleEffect(scale)
-            } keyframes: { _ in
-                if on && !reduceMotion {
-                    SpringKeyframe(0.8, duration: 0.08, spring: .snappy)
-                    SpringKeyframe(1.12, duration: 0.16, spring: .snappy)
-                    SpringKeyframe(1, duration: 0.3, spring: .bouncy)
-                } else {
-                    LinearKeyframe(1, duration: 0.01)
-                }
-            }
-            .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.7), value: on)
+        Image(systemName: on ? "checkmark.circle.fill" : "circle")
+            .font(.title3)
+            .foregroundStyle(on ? TK.accent : TK.ink3)
+            .contentTransition(.symbolEffect(.replace))
+            .frame(width: 24, height: 24)
             .accessibilityHidden(true)
     }
 }

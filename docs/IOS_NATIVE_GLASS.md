@@ -80,7 +80,8 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
 ## Status
 
 - **Phase 1:** done (`2fbcd13`).
-- **Phase 2:** built and run on both simulators (2026-11-20); screenshots to the owner before Phase 3.
+- **Phase 2:** done (`d5ef1e1`).
+- **Phase 3:** built and run on both simulators (2026-11-20); screenshots to the owner before Phase 4.
 
 ### Phase 1 as built
 
@@ -121,3 +122,20 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
   - press and hold and the ⋯ button on boards in All boards, and press and hold on boards in the iPad sidebar;
   - press and hold on invitations (Members) and on checklist items (Rename, Delete).
 - **Not in Phase 2:** swipe actions move to `.swipeActions` when the lists become system `List`s (Phase 3); `TKSwipe` stays until then. Quick add's own header and its checkbox-style toggles go native in Phase 3.
+
+### Phase 3 as built
+
+- **Controls in the kit** (`App/Kit/TKControls.swift`, `App/Design/WebFormStyle.swift`), so every call site changed at once:
+  - `TKButton` (73 uses): system button styles. Primary is `.borderedProminent` in Taskeni ink, secondary `.bordered`, subtle `.borderless`, Keni AI `.borderedProminent` in Keni yellow with dark ink, destructive in red. Labels use the system font; icons stay Lucide. On iPhone small buttons keep the regular control size, for 44pt targets.
+  - `TKIconButton` (26): round system buttons in the same styles, with the count badge.
+  - `TKSegmented` (17, including the board's view switcher): a native segmented `Picker`.
+  - `WebPicker` (25): a native menu `Picker` in forms; as a filter, a bordered "Board: All boards ⌄" button opening the same menu.
+  - `TKCheckbox`: a Reminders-style check circle.
+  - `TKSearchField`: the system search field look (filled capsule, magnifier, clear button).
+  - `WebToggleStyle`: the system switch, tinted ink.
+- **App-wide:** the tint is Taskeni ink; every `Form` is a native grouped form (`WebFormStyle` is no longer the default).
+- **System lists** (inset grouped, white rows on the sage page): My tasks (a section per due group), Search (Recent, Boards, Tasks), Inbox (a section per task's updates), Activities (a section per day). Members and Settings were already forms. Each list's filters and summary sit in its first section header, which isn't clipped to a row's rounded corners.
+- **Native swipe actions** inside lists (`tkInList`): Done on the leading edge and Tomorrow / Next week on the trailing edge for tasks; Read / Unread and Archive for Inbox cards. Home's cards, outside lists, keep the drawn swipes.
+- **Task page:** grouped sections in the inset-grouped look (white, 24pt corners, on the sage page): the title, the details with Mark complete and Copy link, the description, each checklist, time, links, files, comments and activity. It keeps its scroll view rather than a `List`, so jumping to a comment and the page's measurements still work.
+- **Settings pages** keep 24pt clear at the end, so a focused field isn't left at the keyboard's edge (native forms scroll it only that far).
+- **Not in Phase 3:** the Inbox tabs (Activity, Bookmarks, @Mentioned) and Quick add's header are still drawn; type is Phase 4.

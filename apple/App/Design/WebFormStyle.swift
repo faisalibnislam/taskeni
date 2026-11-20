@@ -117,45 +117,10 @@ struct WebRowStyle: LabeledContentStyle {
     }
 }
 
-/// DS.Switch with its label on the left, as rows on the web: a 38×22 rounded track (ink when on,
-/// sage when off) and a white knob that slides across.
+/// The system switch, tinted Taskeni ink.
 struct WebToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
-        TKSwitchRow(configuration: configuration)
-    }
-}
-
-private struct TKSwitchRow: View {
-    let configuration: ToggleStyle.Configuration
-    @Environment(\.isEnabled) private var enabled
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let on = configuration.isOn
-        Button {
-            Haptics.select()
-            tkWithAnimation(TK.Motion.normal) { configuration.isOn.toggle() }
-        } label: {
-            HStack(spacing: 12) {
-                configuration.label.foregroundStyle(TK.ink).frame(maxWidth: .infinity, alignment: .leading)
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(on ? TK.accent : Color(platform: PlatformColor(hex: 0x98A19B)))
-                    .frame(width: 38, height: 22)
-                    .overlay(alignment: on ? .trailing : .leading) {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(on || scheme == .light ? TK.surface : Color(platform: PlatformColor(hex: 0x2E3330)))
-                            .frame(width: 18, height: 18)
-                            .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
-                            .padding(2)
-                    }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .opacity(enabled ? 1 : 0.5)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isToggle)
-        .accessibilityValue(on ? "On" : "Off")
+        Toggle(configuration).toggleStyle(.switch).tint(TK.accent)
     }
 }
 
@@ -181,93 +146,31 @@ struct WebPicker<Value: Hashable, Content: View, Label: View>: View {
         self.label = label
     }
 
-    @State private var open = false
-
-    /// A row showing the label and the chosen option; tapping it opens the options in a sheet
-    /// (DS.Select / DropdownMenu), the chosen one ticked. Options are read from the content's tags.
+    /// In a form: the system menu picker row ("Appearance … Light ⌃⌄"). As a filter: a bordered
+    /// button reading "Board: All boards" that opens the same menu.
     var body: some View {
-        Button { open = true } label: {
-            HStack(spacing: 8) {
-                if inWebForm {
-                    label().foregroundStyle(TK.ink)
-                    Spacer(minLength: 8)
-                } else {
-                    HStack(spacing: 0) { label(); Text(":") }.foregroundStyle(TK.ink2)
-                }
-                Group(subviews: content()) { options in
-                    ForEach(options) { o in
-                        if o.containerValues.tag(for: Value.self) == selection.wrappedValue {
-                            o.lineLimit(1).foregroundStyle(inWebForm ? TK.ink2 : TK.ink)
-                        }
-                    }
-                }
-                TKIcon("chevron-down", size: 14).foregroundStyle(TK.ink3)
-            }
-            .font(inWebForm ? TK.Font.body : TK.Font.label)
-            .padding(.horizontal, inWebForm ? 0 : 10)
-            .tkControlHeight(inWebForm ? 36 : 32)
-            .background {
-                if !inWebForm {
-                    RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).fill(TK.surface)
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border))
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Shows the choices")
-        .tkSheet(isPresented: $open) {
-            WebPickerOptions(selection: selection, content: content, label: label)
-        }
-    }
-}
-
-private struct WebPickerOptions<Value: Hashable, Content: View, Label: View>: View {
-    let selection: Binding<Value>
-    let content: () -> Content
-    let label: () -> Label
-    @Environment(\.tkDismiss) private var dismiss
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            label()
-                .font(TK.Font.headline)
-                .foregroundStyle(TK.ink)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
-            ScrollView {
-                VStack(spacing: 0) {
+        if inWebForm {
+            Picker(selection: selection, content: content, label: label)
+                .pickerStyle(.menu)
+        } else {
+            Menu {
+                Picker(selection: selection, content: content, label: label)
+                    .pickerStyle(.inline)
+            } label: {
+                HStack(spacing: 4) {
+                    HStack(spacing: 0) { label(); Text(":") }.foregroundStyle(.secondary)
                     Group(subviews: content()) { options in
                         ForEach(options) { o in
-                            let value = o.containerValues.tag(for: Value.self)
-                            let on = value == selection.wrappedValue
-                            Button {
-                                Haptics.select()
-                                if let value { selection.wrappedValue = value }
-                                dismiss()
-                            } label: {
-                                HStack(spacing: 12) {
-                                    o.font(TK.Font.body).foregroundStyle(TK.ink).lineLimit(1)
-                                    Spacer(minLength: 8)
-                                    if on { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
-                                }
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 46)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(TKRowPressStyle())
-                            .disabled(value == nil)
-                            .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                            if o.containerValues.tag(for: Value.self) == selection.wrappedValue { o.lineLimit(1) }
                         }
                     }
+                    Image(systemName: "chevron.down").font(.caption.weight(.semibold))
                 }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 16)
+                .font(.subheadline)
             }
-            .scrollIndicators(.hidden)
-            .frame(maxHeight: 460)
-            .fixedSize(horizontal: false, vertical: true)
+            .buttonStyle(.bordered)
+            .tint(TK.ink)
+            .controlSize(.small)
         }
     }
 }

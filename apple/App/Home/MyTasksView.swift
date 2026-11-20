@@ -49,53 +49,56 @@ struct MyTasksView: View {
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
+        // A system list: one inset-grouped section per due group, white rows on the sage page, with
+        // native swipe actions and press-and-hold menus on the rows.
+        List {
+            // The chip, filters and counts head the list (a section header isn't clipped to a row's
+            // rounded corners).
+            Section {} header: {
                 header
-                if let error = state.homeError, h == nil {
+                    .textCase(nil)
+                    .foregroundStyle(TK.ink)
+                    .padding(.horizontal, -16)
+            }
+            if let error = state.homeError, h == nil {
+                Section {
                     TKEmptyState(icon: "cloud-off", title: "Couldn't load your work", message: error, actionTitle: "Try again") {
                         Task { await state.refreshHome() }
                     }
-                } else if h == nil {
-                    VStack(spacing: 16) {
-                        ForEach(0..<6, id: \.self) { _ in
-                            HStack(spacing: 12) { TKSkeleton(width: 16, height: 16, radius: 4); TKSkeleton(height: 10); TKSkeleton(width: 48, height: 10) }
-                        }
+                }
+            } else if h == nil {
+                Section {
+                    ForEach(0..<6, id: \.self) { _ in
+                        HStack(spacing: 12) { TKSkeleton(width: 16, height: 16, radius: 4); TKSkeleton(height: 10); TKSkeleton(width: 48, height: 10) }
                     }
-                    .tkCard()
-                } else if groups.isEmpty {
+                }
+            } else if groups.isEmpty {
+                Section {
                     TKEmptyState(icon: "circle-check", title: boardFilter.isEmpty && priorityFilter.isEmpty ? "Nothing assigned to you" : "No tasks match",
                                message: boardFilter.isEmpty && priorityFilter.isEmpty ? "Tasks assigned to you show up here, overdue first." : "Try another board or priority.")
                         .frame(maxWidth: .infinity)
-                } else {
-                    ForEach(groups, id: \.title) { g in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                Circle().fill(g.dot).frame(width: 7, height: 7).accessibilityHidden(true)
-                                Text(g.title).font(TK.Font.label).foregroundStyle(TK.ink)
-                                Text("\(g.tasks.count)").font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3)
-                            }
-                            .accessibilityElement(children: .combine)
-                            .accessibilityAddTraits(.isHeader)
-                            .padding(.top, 8)
-                            VStack(spacing: 0) {
-                                ForEach(g.tasks) { t in
-                                    MyTaskRow(task: t, today: state.today, dense: hSize == .regular) { tkWithAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { state.toggleDone(t) } }
-                                        .taskActions(t, state: state)
-                                        .transition(.opacity.combined(with: .move(edge: .top)))
-                                    if t.id != g.tasks.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
-                                }
-                            }
-                            .tkCard(padding: 0)
+                }
+            } else {
+                ForEach(groups, id: \.title) { g in
+                    Section {
+                        ForEach(g.tasks) { t in
+                            MyTaskRow(task: t, today: state.today, dense: hSize == .regular) { tkWithAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { state.toggleDone(t) } }
+                                .taskActions(t, state: state)
+                                .listRowInsets(EdgeInsets())
                         }
+                    } header: {
+                        HStack(spacing: 8) {
+                            Circle().fill(g.dot).frame(width: 7, height: 7).accessibilityHidden(true)
+                            Text(g.title)
+                            Text("\(g.tasks.count)").monospacedDigit().foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
-            .padding(.horizontal, hSize == .regular ? 32 : 16)
-            .padding(.top, 4)
-            .padding(.bottom, 24)
         }
-        .scrollIndicators(.hidden)
+        .listStyle(.insetGrouped)
+        .environment(\.tkInList, true)
         .tkBarScroll()
         .refreshable { await state.refreshHome() }
         .navigationTitle("My tasks")

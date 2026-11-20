@@ -101,44 +101,57 @@ struct InboxView: View {
     var body: some View {
         let gs = groups
         let unreadCount = gs.reduce(0) { $0 + $1.items.filter { !$0.read }.count }
-        ScrollView {
-            // Lazy at the top too: a lazy stack inside a plain one builds every card up front.
-            LazyVStack(alignment: .leading, spacing: 0) {
-                header(gs, unreadCount: unreadCount)
-                TKTabs(items: Self.tabs.map { .init(value: $0.value, label: $0.label, count: tabCount($0.value)) }, selection: $tab)
-                    .padding(.bottom, 16)
-                filters
-                if state.inbox == nil && state.inboxError == nil {
-                    skeleton
-                } else if gs.isEmpty {
-                    empty
-                } else {
-                    LazyVStack(spacing: 12) {
-                        ForEach(gs.prefix(limit)) { g in
-                            InboxCard(state: state, group: g, tab: tab, replying: $replying, remind: { picking = $0 }, archive: { archive([$0]) })
-                                .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.96))))
-                        }
-                        if gs.count > limit {
-                            TKButton("Show more", variant: .secondary, size: .sm) { limit += 40 }.padding(.top, 8)
-                        }
+        // A system list: the actions, tabs and filters head it; each task's updates are one
+        // inset-grouped section, with native swipe actions.
+        List {
+            Section {} header: {
+                VStack(alignment: .leading, spacing: 0) {
+                    header(gs, unreadCount: unreadCount)
+                    TKTabs(items: Self.tabs.map { .init(value: $0.value, label: $0.label, count: tabCount($0.value)) }, selection: $tab)
+                        .padding(.bottom, 16)
+                    filters
+                }
+                .textCase(nil)
+                .foregroundStyle(TK.ink)
+                .padding(.horizontal, -16)
+            }
+            if state.inbox == nil && state.inboxError == nil {
+                Section { skeleton }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            } else if gs.isEmpty {
+                Section { empty }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            } else {
+                ForEach(gs.prefix(limit)) { g in
+                    Section {
+                        InboxCard(state: state, group: g, tab: tab, replying: $replying, remind: { picking = $0 }, archive: { archive([$0]) })
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(g.unread ? TK.surface : TK.surface.opacity(0.75))
                     }
                 }
-                if let error = state.inboxError {
+                if gs.count > limit {
+                    Section {
+                        TKButton("Show more", variant: .secondary, size: .sm) { limit += 40 }
+                            .frame(maxWidth: .infinity)
+                    }
+                    .listRowBackground(Color.clear)
+                }
+            }
+            if let error = state.inboxError {
+                Section {
                     HStack(spacing: 8) {
                         TKIcon("triangle-alert", size: 15)
                         Text(error).font(TK.Font.bodySm)
                     }
                     .foregroundStyle(TK.danger)
-                    .padding(.top, 12)
                 }
+                .listRowBackground(Color.clear)
             }
-            .padding(.horizontal, router.usesSidebar ? 32 : TK.pagePad)
-            .padding(.top, router.usesSidebar ? 20 : 4)
-            .padding(.bottom, 120)
-            .frame(maxWidth: 860, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.hidden)
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(12)
+        .environment(\.tkInList, true)
+        // A readable width on iPad.
+        .frame(maxWidth: 900)
+        .frame(maxWidth: .infinity)
         .tkBarScroll()
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await state.refreshInbox() }
@@ -300,6 +313,8 @@ struct InboxCard: View {
         return state.inbox?.reminders?.first { $0.taskId == t.id }
     }
 
+    @Environment(\.tkInList) private var inList
+
     var body: some View {
         let unread = group.unread
         let shape = RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous)
@@ -326,14 +341,12 @@ struct InboxCard: View {
         }
         .padding(.vertical, 16)
         .padding(.horizontal, 16)
-        // Read cards: the same white at 75% opacity, so the page shows through a little (text stays solid).
-        .overlay(shape.strokeBorder(TK.borderSubtle))
-        .tkShadow(.xs, fill: unread ? TK.surface : TK.surface.opacity(0.75), radius: TK.R.xxl)
+        // In the Inbox list the row is the card (white; read ones at 75% so the page shows through).
+        // Elsewhere it draws its own.
+        .modifier(InboxCardChrome(inList: inList, unread: unread, shape: shape))
         .contentShape(shape)
         .onTapGesture { open(group.items[0]) }
-        .tkSwipe(leading: [TKSwipeAction(title: unread ? "Read" : "Unread", icon: unread ? "check" : "circle", fill: TK.stateInfo, ink: TK.inkFixed) { toggleRead() }],
-                 trailing: [TKSwipeAction(title: tab == "archive" ? "Inbox" : "Archive", icon: tab == "archive" ? "archive-restore" : "archive", fill: TK.stateSuccess, ink: TK.inkFixed) { archive(group) }],
-                 radius: TK.R.xxl)
+        .modifier(InboxCardSwipes(inList: inList, unread: unread, archived: tab == "archive", toggleRead: toggleRead, archive: { archive(group) }))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inbox.card")
         .accessibilityLabel((group.task?.title ?? "Update") + (unread ? ", unread" : ""))
@@ -792,5 +805,51 @@ struct PeopleBoardFilterSheet: View {
         }
         .buttonStyle(TKRowPressStyle())
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// An Inbox card's white and edge when it isn't a list row.
+private struct InboxCardChrome<S: InsettableShape>: ViewModifier {
+    let inList: Bool
+    let unread: Bool
+    let shape: S
+
+    func body(content: Content) -> some View {
+        if inList {
+            content
+        } else {
+            content
+                .overlay(shape.strokeBorder(TK.borderSubtle))
+                .tkShadow(.xs, fill: unread ? TK.surface : TK.surface.opacity(0.75), radius: TK.R.xxl)
+        }
+    }
+}
+
+/// Read / Unread on the leading edge, Archive (or back to the Inbox) on the trailing edge: native
+/// swipe actions in the list, the kit's drawn swipes elsewhere.
+private struct InboxCardSwipes: ViewModifier {
+    let inList: Bool
+    let unread: Bool
+    let archived: Bool
+    let toggleRead: () -> Void
+    let archive: () -> Void
+
+    func body(content: Content) -> some View {
+        if inList {
+            content
+                .swipeActions(edge: .leading) {
+                    Button(unread ? "Read" : "Unread", systemImage: unread ? "envelope.open" : "envelope.badge", action: toggleRead)
+                        .tint(TK.stateInfo)
+                }
+                .swipeActions(edge: .trailing) {
+                    Button(archived ? "Inbox" : "Archive", systemImage: archived ? "tray.and.arrow.up" : "archivebox", action: archive)
+                        .tint(TK.stateSuccess)
+                }
+        } else {
+            content
+                .tkSwipe(leading: [TKSwipeAction(title: unread ? "Read" : "Unread", icon: unread ? "check" : "circle", fill: TK.stateInfo, ink: TK.inkFixed, run: toggleRead)],
+                         trailing: [TKSwipeAction(title: archived ? "Inbox" : "Archive", icon: archived ? "archive-restore" : "archive", fill: TK.stateSuccess, ink: TK.inkFixed, run: archive)],
+                         radius: TK.R.xxl)
+        }
     }
 }

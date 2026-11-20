@@ -77,46 +77,50 @@ struct ActivityView: View {
         let counts = Dictionary(grouping: searched, by: \.kind).mapValues(\.count)
         let list = kinds.isEmpty ? searched : searched.filter { kinds.contains($0.kind) }
         let days = ActivityStore.days(list)
-        ScrollView {
-            // Lazy at the top too: a lazy stack inside a plain one builds every row up front.
-            LazyVStack(alignment: .leading, spacing: 0) {
-                header(list)
-                controls(counts: counts)
-                if let r = store.recap { recapCard(r, count: list.count) }
-                if store.loading && store.entries.isEmpty {
-                    VStack(spacing: 8) { ForEach(0..<6, id: \.self) { _ in TKSkeleton(height: 54, radius: TK.R.xxl) } }
-                } else if list.isEmpty {
+        // A system list: the summary, range and filters head it; each day is an inset-grouped
+        // section of updates.
+        List {
+            Section {} header: {
+                VStack(alignment: .leading, spacing: 0) {
+                    header(list)
+                    controls(counts: counts)
+                    if let r = store.recap { recapCard(r, count: list.count) }
+                }
+                .textCase(nil)
+                .foregroundStyle(TK.ink)
+                .padding(.horizontal, -16)
+            }
+            if store.loading && store.entries.isEmpty {
+                Section { ForEach(0..<6, id: \.self) { _ in TKSkeleton(height: 40, radius: TK.R.lg) } }
+            } else if list.isEmpty {
+                Section {
                     TKEmptyState(icon: "inbox", title: filtered ? "No updates match" : "No activity here",
                                  message: filtered ? "Try fewer filters or another search." : "Comments, moves, and edits show up here as your team works.")
-                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-                }
-                LazyVStack(alignment: .leading, spacing: 24) {
-                    ForEach(shown(days)) { d in
-                        VStack(alignment: .leading, spacing: 12) {
-                            ViewThatFits(in: .horizontal) {
-                                HStack(alignment: .firstTextBaseline, spacing: 12) { dayTitle(d); daySummary(d) }
-                                VStack(alignment: .leading, spacing: 2) { dayTitle(d); daySummary(d) }
-                            }
-                            LazyVStack(spacing: 8) {
-                                ForEach(d.rows) { row in ActivityRowView(row: row) }
-                            }
-                        }
-                    }
-                }
-                if days.reduce(0, { $0 + $1.rows.count }) > limit {
-                    TKButton("Show more", variant: .secondary, size: .sm) { limit += 60 }
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 20)
                 }
             }
-            .padding(.horizontal, router.usesSidebar ? 32 : TK.pagePad)
-            .padding(.top, router.usesSidebar ? 20 : 4)
-            .padding(.bottom, 120)
-            .frame(maxWidth: 960, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            ForEach(shown(days)) { d in
+                Section {
+                    ForEach(d.rows) { row in ActivityRowView(row: row).listRowInsets(EdgeInsets()) }
+                } header: {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) { dayTitle(d); daySummary(d) }
+                        VStack(alignment: .leading, spacing: 2) { dayTitle(d); daySummary(d) }
+                    }
+                    .textCase(nil)
+                }
+            }
+            if days.reduce(0, { $0 + $1.rows.count }) > limit {
+                Section {
+                    TKButton("Show more", variant: .secondary, size: .sm) { limit += 60 }
+                        .frame(maxWidth: .infinity)
+                }
+                .listRowBackground(Color.clear)
+            }
         }
-        .scrollIndicators(.hidden)
+        .listStyle(.insetGrouped)
+        .environment(\.tkInList, true)
+        .frame(maxWidth: 960)
+        .frame(maxWidth: .infinity)
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await store.load(from: span.from, to: span.to, force: true) }
         .navigationTitle("Activities")
@@ -316,6 +320,8 @@ struct ActivityRowView: View {
     let row: ActivityStore.Row
     @State private var open = false
 
+    @Environment(\.tkInList) private var inList
+
     var body: some View {
         let e = row.items[0]
         let t = e.task
@@ -381,8 +387,9 @@ struct ActivityRowView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle))
+        // A list row in Activities (the list draws the white); its own card elsewhere.
+        .background { if !inList { RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).fill(TK.surface) } }
+        .overlay { if !inList { RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle) } }
         .contentShape(Rectangle())
         .onTapGesture { go(e) }
         .accessibilityElement(children: .combine)

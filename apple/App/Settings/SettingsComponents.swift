@@ -80,15 +80,18 @@ struct SettingsPage: ViewModifier {
     @Environment(\.horizontalSizeClass) private var hSize
 
     func body(content: Content) -> some View {
+        // Part of the page's end stays clear: the system scrolls a focused field only to the
+        // keyboard's edge, which left a row's lower half behind it.
         if pushed || hSize != .regular {
             content
                 .formStyle(.grouped)
                 .environment(\.tkNativeRows, true)
+                .safeAreaPadding(.bottom, 24)
                 .tkPage()
                 .navigationTitle(title)
                 .toolbarTitleDisplayMode(pushed ? .inline : .automatic)
         } else {
-            content.tkPage()
+            content.safeAreaPadding(.bottom, 24).tkPage()
         }
     }
 }

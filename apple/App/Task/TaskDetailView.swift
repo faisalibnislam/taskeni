@@ -203,7 +203,9 @@ struct TaskDetailView: View {
 
     private func content(_ d: TaskDetail) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            // Grouped sections in the system's inset-grouped look (white, large corners, on the sage
+            // page), as in Reminders' details: the title, the details, then each part of the task.
+            VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 0) {
                     breadcrumb(d)
                     titleField(d).padding(.top, 8)
@@ -214,31 +216,31 @@ struct TaskDetailView: View {
                             }
                             Text("\(by) created this on \(Date(timeIntervalSince1970: at / 1000).formatted(date: .abbreviated, time: .omitted))")
                         }
-                        .font(TK.Font.meta)
+                        .font(.footnote)
                         .foregroundStyle(TK.ink3)
                         .padding(.top, 12)
                     }
                 }
-                properties(d)
-                statusRow(d)
-                divider
-                if !d.description.isEmpty || d.canEdit { descriptionCard(d) }
+                .taskSection()
+                VStack(alignment: .leading, spacing: 16) {
+                    properties(d)
+                    statusRow(d)
+                }
+                .taskSection()
+                if !d.description.isEmpty || d.canEdit { descriptionCard(d).taskSection() }
                 if restShown {
-                    ForEach(d.checklists) { checklist($0, d) }
-                    if d.checklists.isEmpty && d.canEdit { newChecklist(d) }
-                    if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d) }
-                    if !d.blockedBy.isEmpty { refs("Blocked by", icon: "circle-alert", d.blockedBy) }
-                    if !d.subtasks.isEmpty { refs("Subtasks", icon: "list", d.subtasks, keys: false, progress: true) }
-                    if let p = d.parent { refs("Part of", icon: "arrow-up-right", [p], keys: false) }
-                    if !d.files.isEmpty { files(d) }
-                    divider
-                    comments(d)
-                    if !d.activity.isEmpty { activity(d) }
+                    ForEach(d.checklists) { checklist($0, d).taskSection() }
+                    if d.checklists.isEmpty && d.canEdit { newChecklist(d).taskSection() }
+                    if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d).taskSection() }
+                    if !d.blockedBy.isEmpty { refs("Blocked by", icon: "circle-alert", d.blockedBy).taskSection() }
+                    if !d.subtasks.isEmpty { refs("Subtasks", icon: "list", d.subtasks, keys: false, progress: true).taskSection() }
+                    if let p = d.parent { refs("Part of", icon: "arrow-up-right", [p], keys: false).taskSection() }
+                    if !d.files.isEmpty { files(d).taskSection() }
+                    comments(d).taskSection()
+                    if !d.activity.isEmpty { activity(d).taskSection() }
                 }
             }
-            .padding(hSize == .regular ? 28 : 18)
             .coordinateSpace(name: "taskPage")
-            .tkCard(padding: 0)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("task.card")
             .padding(.horizontal, hSize == .regular ? 32 : 12)
@@ -1232,5 +1234,14 @@ private struct ChecklistItemSheet: View {
         .padding(.top, 8)
         .padding(.bottom, 20)
         .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
+    }
+}
+
+private extension View {
+    /// One section of the task page, in the system's inset-grouped look.
+    func taskSection() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
