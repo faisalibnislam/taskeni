@@ -1,0 +1,305 @@
+import Observation
+import SwiftUI
+
+/// The app's places: a tab (iPhone tab bar, iPad sidebar) and what's pushed onto it.
+///
+/// iPhone: Home, My tasks, Inbox, Boards and Search in the tab bar. Boards open inside Boards;
+/// workspace pages (Team, Reports, Activity, Analytics) are pushed from Home's Workspace section.
+///
+/// iPad: the same tabs become a sidebar, with two more sections: every board (each its own tab)
+/// and the workspace pages. Settings is a sheet everywhere, from the account button.
+enum AppSection: Hashable {
+    case home, myTasks, boards, inbox, search
+    case team, reports, activity, analytics
+    /// A board's own sidebar tab (iPad). On iPhone it becomes Boards › board.
+    case board(String)
+    /// Kept for links and launch arguments: these open the Settings sheet (`members` at Members).
+    case settings, members
+
+    /// Workspace pages: sidebar tabs on iPad, pushed onto the current tab on iPhone.
+    var isWorkspacePage: Bool {
+        switch self {
+        case .team, .reports, .activity, .analytics: true
+        default: false
+        }
+    }
+}
+
+/// A page pushed onto a tab's navigation stack.
+enum Route: Hashable {
+    /// A task, by key ("TSK-12") or id.
+    case task(String)
+    case board(String)
+    case boardSettings(String)
+    case myTasks
+    /// A teammate's 1:1 page (Team).
+    case person(String)
+    /// A workspace page pushed on iPhone (Team, Reports, Activity, Analytics).
+    case section(AppSection)
+}
+
+/// The Settings sheet's first page, when a link or button asks for one.
+enum SettingsPage: String, Hashable, CaseIterable {
+    case root, profile, security, notifications, appearance, workspace, members, plan, integrations, developers, data, trash, importData
+}
+
+/// Where the window is: the selected tab, each tab's stack, and the sheets over them. Screens read
+/// it from the environment (`@Environment(Router.self)`) or through `AppState.shared.router`.
+@MainActor
+@Observable
+final class Router {
+    var section: AppSection = .home
+    var homePath: [Route] = []
+    var myTasksPath: [Route] = []
+    var boardsPath: [Route] = []
+    var inboxPath: [Route] = []
+    var searchPath: [Route] = []
+    var teamPath: [Route] = []
+    var reportsPath: [Route] = []
+    var activityPath: [Route] = []
+    var analyticsPath: [Route] = []
+    /// Each board tab's stack (iPad sidebar).
+    var boardTabPaths: [String: [Route]] = [:]
+
+    /// The Team page's tab (People, Today, Boards, Insights), as the web's /team/<tab>.
+    var teamTab = "people"
+    /// Where an opened task should scroll and highlight, by task key or id: a comment ("c-<id>"),
+    /// an activity entry ("a-<id>"), Assignees ("tf-assignees") or Due date ("tf-due"). Read once.
+    var taskFocus: [String: String] = [:]
+
+    // Sheets
+    var showQuickAdd = false
+    var quickAddDraft: String?
+    /// Board to preselect in Quick add (opened from a board).
+    var quickAddBoardID: String?
+    /// List to preselect in Quick add (a board column's add button).
+    var quickAddListID: String?
+    var showSettings = false
+    var settingsPage: SettingsPage = .root
+    var showAssistant = false
+    /// A question to open Keni AI with ("Catch me up"), used once.
+    var assistantQuestion: String?
+    /// The toolbar button a sheet grows out of (its zoom transition source id).
+    var sheetSource: String?
+
+    /// Regular width with the sidebar available (iPad full screen and large windows). Set by the
+    /// shell; decides whether boards and workspace pages are tabs or pushed pages.
+    var wide = false
+
+    init(section: AppSection = .home) {
+        self.section = section
+    }
+
+    func reset() {
+        homePath = []; myTasksPath = []; boardsPath = []; inboxPath = []; searchPath = []
+        teamPath = []; reportsPath = []; activityPath = []; analyticsPath = []; boardTabPaths = [:]
+    }
+
+    // MARK: stacks
+
+    /// The stack of the tab that's showing.
+    var currentPath: [Route] {
+        get { path(for: section) }
+        set { setPath(newValue, for: section) }
+    }
+
+    func path(for s: AppSection) -> [Route] {
+        switch s {
+        case .home, .settings, .members: homePath
+        case .myTasks: myTasksPath
+        case .boards: boardsPath
+        case .inbox: inboxPath
+        case .search: searchPath
+        case .team: teamPath
+        case .reports: reportsPath
+        case .activity: activityPath
+        case .analytics: analyticsPath
+        case .board(let id): boardTabPaths[id] ?? []
+        }
+    }
+
+    func setPath(_ p: [Route], for s: AppSection) {
+        switch s {
+        case .home, .settings, .members: homePath = p
+        case .myTasks: myTasksPath = p
+        case .boards: boardsPath = p
+        case .inbox: inboxPath = p
+        case .search: searchPath = p
+        case .team: teamPath = p
+        case .reports: reportsPath = p
+        case .activity: activityPath = p
+        case .analytics: analyticsPath = p
+        case .board(let id): boardTabPaths[id] = p
+        }
+    }
+
+    func binding(for s: AppSection) -> Binding<[Route]> {
+        Binding(get: { self.path(for: s) }, set: { self.setPath($0, for: s) })
+    }
+
+    // MARK: navigation
+
+    /// Selects a tab at its first page. On iPhone a workspace page is pushed onto the current tab
+    /// and a board opens inside Boards; Settings and Members open the Settings sheet.
+    func go(_ to: AppSection) {
+        switch to {
+        case .settings: openSettings(); return
+        case .members: openSettings(.members); return
+        case .board(let id): openBoard(id); return
+        default: break
+        }
+        if to.isWorkspacePage, !wide {
+            if section.isWorkspacePage || isBoardTab(section) { section = .home }
+            if currentPath.last != .section(to) { currentPath.append(.section(to)) }
+            return
+        }
+        setPath([], for: to)
+        section = to
+    }
+
+    func openSettings(_ page: SettingsPage = .root) {
+        settingsPage = page
+        showSettings = true
+    }
+
+    func openMyTasks() {
+        myTasksPath = []
+        section = .myTasks
+    }
+
+    func openTask(_ key: String, focus: String? = nil) {
+        showQuickAdd = false
+        if let focus, !focus.isEmpty { taskFocus[key] = focus }
+        if case .search = section, wide == false { searchPath.append(.task(key)); return }
+        if currentPath.last != .task(key) { currentPath.append(.task(key)) }
+    }
+
+    func openPerson(_ id: String) {
+        showQuickAdd = false
+        if currentPath.last != .person(id) { currentPath.append(.person(id)) }
+    }
+
+    /// A board: its own sidebar tab on iPad, Boards › board on iPhone.
+    func openBoard(_ id: String) {
+        showQuickAdd = false
+        if wide {
+            boardTabPaths[id] = []
+            section = .board(id)
+        } else {
+            section = .boards
+            boardsPath = [.board(id)]
+        }
+    }
+
+    private func isBoardTab(_ s: AppSection) -> Bool {
+        if case .board = s { return true }
+        return false
+    }
+
+    /// Moves the place into the layout the window now has (rotation, Split View, launch): boards and
+    /// workspace pages become tabs on iPad and pushed pages on iPhone.
+    func adapt(wide: Bool) {
+        guard wide != self.wide || !adapted else { return }
+        adapted = true
+        self.wide = wide
+        if wide {
+            // Boards › board (› task) becomes the board's tab.
+            if section == .boards, case .board(let id)? = boardsPath.first {
+                boardTabPaths[id] = Array(boardsPath.dropFirst())
+                boardsPath = []
+                section = .board(id)
+            }
+            // A pushed workspace page becomes its tab.
+            if let i = currentPath.firstIndex(where: { if case .section = $0 { true } else { false } }), case .section(let page) = currentPath[i] {
+                let rest = Array(currentPath[(i + 1)...])
+                currentPath = Array(currentPath[..<i])
+                setPath(rest, for: page)
+                section = page
+            }
+        } else {
+            if case .board(let id) = section {
+                boardsPath = [.board(id)] + (boardTabPaths[id] ?? [])
+                section = .boards
+            } else if section.isWorkspacePage {
+                let page = section
+                let rest = path(for: page)
+                section = .home
+                homePath = [.section(page)] + rest
+            }
+        }
+    }
+    @ObservationIgnored private var adapted = false
+
+    // MARK: links
+
+    /// App paths: /b/<board>/t/<task>[#c-<comment>] → the task; /b/<board> → the board; the rest
+    /// → their screens.
+    func openWebPath(_ path: String) {
+        let hash = path.split(separator: "#", maxSplits: 1).dropFirst().first.map(String.init)
+        let parts = (path.split(separator: "#").first.map(String.init) ?? path).split(separator: "/").map(String.init)
+        if parts.count >= 4, parts[0] == "b", parts[2] == "t" { openTask(parts[3], focus: hash); return }
+        if parts.count >= 2, parts[0] == "b" { openBoard(parts[1]); return }
+        if parts.first != "new" { showQuickAdd = false }
+        switch parts.first {
+        case "inbox": go(.inbox)
+        case "my": openMyTasks()
+        case "search": go(.search)
+        case "reports": go(.reports)
+        case "activity": go(.activity)
+        case "analytics": go(.analytics)
+        case "team":
+            let tabs = ["today", "boards", "insights"]
+            let person = parts.count >= 2 && !tabs.contains(parts[1]) ? parts[1] : nil
+            if parts.count >= 2, tabs.contains(parts[1]) { teamTab = parts[1] }
+            go(.team)
+            if let person { openPerson(person) }
+        case "boards": go(.boards)
+        case "members": openSettings(.members)
+        case "new": showQuickAdd = true
+        case "keni": showAssistant = true
+        case "settings":
+            let page = parts.count >= 2 ? SettingsPage(rawValue: parts[1]) : nil
+            openSettings(page ?? .root)
+        default:
+            section = .home
+            homePath = []
+        }
+    }
+
+    /// `--section <name>` (Debug, with `--demo-data`): opens a screen for tests and screenshots.
+    func applyLaunchSection(_ name: String) {
+        switch name {
+        case "home": section = .home
+        case "mytasks": section = .myTasks
+        case "inbox": section = .inbox
+        case "search": section = .search
+        case "boards": section = .boards
+        case "board": openBoard("b_marketing")
+        case "board-list", "board-table", "board-calendar", "board-timeline":
+            UserDefaults.standard.set(String(name.dropFirst(6)), forKey: "boardView.b_marketing")
+            openBoard("b_marketing")
+        case "board-board":
+            UserDefaults.standard.set("board", forKey: "boardView.b_marketing")
+            openBoard("b_marketing")
+        case "boardsettings": section = .boards; boardsPath = [.board("b_marketing"), .boardSettings("b_marketing")]
+        case "task": homePath = [.task("TSK-12")]
+        case "team": go(.team)
+        case "person": go(.team); openPerson("u_marco")
+        case "reports": go(.reports)
+        case "activity": go(.activity)
+        case "analytics": go(.analytics)
+        case "settings", "account": openSettings()
+        case "keni": showAssistant = true
+        case "quickadd":
+            showQuickAdd = true
+            quickAddDraft = "Write brief tomorrow 3pm !high #design @priya"
+        default:
+            if name.hasPrefix("settings."), let page = SettingsPage(rawValue: String(name.dropFirst(9))) { openSettings(page) }
+        }
+    }
+}
+
+extension Notification.Name {
+    /// The Mac's View menu picked a view for a board (kept for the shared intents).
+    static let taskeniSetBoardView = Notification.Name("app.taskeni.setBoardView")
+}

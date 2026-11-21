@@ -1,0 +1,224 @@
+import Foundation
+import Synchronization
+import TaskeniKit
+#if canImport(UIKit)
+import UIKit
+#endif
+
+// Small engine helpers the stores share. No SwiftUI views here.
+
+// MARK: - Haptics
+
+/// The system's feedback generators, kept prepared so a haptic never lags the tap.
+@MainActor
+enum Haptics {
+    private static let notice = UINotificationFeedbackGenerator()
+    private static let impact = UIImpactFeedbackGenerator(style: .light)
+    private static let selection = UISelectionFeedbackGenerator()
+    static func success() { notice.notificationOccurred(.success); notice.prepare() }
+    static func warning() { notice.notificationOccurred(.warning); notice.prepare() }
+    static func error() { notice.notificationOccurred(.error); notice.prepare() }
+    static func tap() { impact.impactOccurred(); impact.prepare() }
+    static func select() { selection.selectionChanged(); selection.prepare() }
+}
+
+// MARK: - Dates
+
+/// Due dates arrive as "YYYY-MM-DD" in the workspace's zone; "today" comes from the server.
+enum DueText {
+    private static let iso: DateFormatter = {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    /// Parses "yyyy-MM-dd" (UTC midnight). Memoized and bounded: rows ask for the same few days.
+    static func date(_ s: String?) -> Date? {
+        guard let s else { return nil }
+        if let hit = parsed.withLock({ $0[s] }) { return hit }
+        let d = iso.date(from: s)
+        parsed.withLock {
+            if $0.count >= 1_000 { $0.removeAll(keepingCapacity: true) }
+            $0[s] = d
+        }
+        return d
+    }
+    private static let parsed = Mutex<[String: Date?]>([:])
+    private static let utc: TimeZone = TimeZone(identifier: "UTC")!
+    private static let weekdayStyle = Date.FormatStyle(timeZone: utc).weekday(.wide)
+    private static let dayStyle = Date.FormatStyle(timeZone: utc).month(.abbreviated).day()
+    private static let dayYearStyle = Date.FormatStyle(timeZone: utc).month(.abbreviated).day().year()
+
+    static func string(_ d: Date) -> String { iso.string(from: d) }
+    /// The calendar day of `d` on this device ("today" here, not in UTC).
+    static func local(_ d: Date) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: d)
+        return String(format: "%04d-%02d-%02d", c.year ?? 2000, c.month ?? 1, c.day ?? 1)
+    }
+
+    static func days(from today: String, to due: String) -> Int? {
+        guard let a = date(today), let b = date(due) else { return nil }
+        return Int((b.timeIntervalSince(a) / 86_400).rounded())
+    }
+
+    /// Today, Tomorrow, Yesterday, a weekday within the week, then "Oct 10" (with the year when
+    /// it isn't this year). Localized.
+    static func label(_ due: String, today: String) -> String {
+        guard let d = days(from: today, to: due), let date = date(due) else { return due }
+        switch d {
+        case 0: return String(localized: "Today")
+        case 1: return String(localized: "Tomorrow")
+        case -1: return String(localized: "Yesterday")
+        case 2...6: return date.formatted(weekdayStyle)
+        default:
+            let sameYear = due.prefix(4) == today.prefix(4)
+            return date.formatted(sameYear ? dayStyle : dayYearStyle)
+        }
+    }
+
+    /// "Oct 10" (always short, for tight places).
+    static func short(_ due: String) -> String {
+        guard let date = date(due) else { return due }
+        return date.formatted(dayStyle)
+    }
+
+    /// "15:00" → "3:00 PM" in the person's locale.
+    static func time(_ hhmm: String?) -> String? {
+        guard let hhmm, hhmm.count == 5, let h = Int(hhmm.prefix(2)), let m = Int(hhmm.suffix(2)) else { return nil }
+        var c = DateComponents()
+        c.hour = h
+        c.minute = m
+        guard let d = Calendar.current.date(from: c) else { return hhmm }
+        return d.formatted(date: .omitted, time: .shortened)
+    }
+
+    static func add(_ days: Int, to day: String) -> String {
+        guard let d = date(day) else { return day }
+        return string(d.addingTimeInterval(Double(days) * 86_400))
+    }
+
+    /// The Monday after `today` (or a week from today if today is Sunday).
+    static func nextWeek(from today: String) -> String {
+        guard let d = date(today) else { return today }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = utc
+        let weekday = cal.component(.weekday, from: d) // 1 = Sunday
+        let ahead = (9 - weekday) % 7
+        return add(ahead == 0 ? 7 : ahead, to: today)
+    }
+
+    /// A UTC-midnight `Date` for a day string, as a local-calendar date for a `DatePicker`
+    /// (which shows the device's zone), and back.
+    static func pickerDate(_ day: String?) -> Date? {
+        guard let day, let p = date(day) else { return nil }
+        var utcCal = Calendar(identifier: .gregorian)
+        utcCal.timeZone = utc
+        let c = utcCal.dateComponents([.year, .month, .day], from: p)
+        return Calendar.current.date(from: c)
+    }
+
+    static func day(fromPicker date: Date) -> String { local(date) }
+}
+
+/// "just now", "5 minutes ago", "yesterday", then the date (the web's relTime).
+enum RelTime {
+    static func text(_ ms: Double, now: Date = .now) -> String {
+        let s = max(1, Int(((now.timeIntervalSince1970 * 1000 - ms) / 1000).rounded()))
+        if s < 60 { return String(localized: "just now") }
+        let m = Int((Double(s) / 60).rounded())
+        if m < 60 { return m == 1 ? String(localized: "1 minute ago") : String(localized: "\(m) minutes ago") }
+        let h = Int((Double(m) / 60).rounded())
+        if h < 24 { return h == 1 ? String(localized: "1 hour ago") : String(localized: "\(h) hours ago") }
+        let d = Int((Double(h) / 24).rounded())
+        if d < 7 { return d == 1 ? String(localized: "yesterday") : String(localized: "\(d) days ago") }
+        return Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.month(.abbreviated).day().year())
+    }
+}
+
+extension Date {
+    init(ms: Double) { self.init(timeIntervalSince1970: ms / 1000) }
+    var ms: Double { timeIntervalSince1970 * 1000 }
+}
+
+// MARK: - Toasts
+
+/// A short message over the app (an edit's result, with Undo, or an error).
+struct ToastMessage: Identifiable, Equatable {
+    let id = UUID()
+    var text: String
+    /// A Lucide icon name (or an SF Symbol name, mapped to the web set).
+    var icon: String = "circle-check"
+    var isError = false
+    var undoTitle: String? = nil
+    var undo: (@MainActor () -> Void)? = nil
+
+    static func == (a: ToastMessage, b: ToastMessage) -> Bool { a.id == b.id }
+}
+
+// MARK: - People
+
+/// A person to show or pick: a member's name, colour, photo and title.
+struct TKPickPerson: Identifiable, Hashable {
+    let id: String
+    let name: String
+    var color: String = "gray"
+    var avatar: String? = nil
+    var detail: String? = nil
+}
+
+// MARK: - Errors
+
+func errorText(_ error: Error) -> String {
+    (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+}
+
+// MARK: - Platform
+
+enum Clipboard {
+    @MainActor static func copy(_ text: String) { UIPasteboard.general.string = text }
+    @MainActor static func copy(_ url: URL) { UIPasteboard.general.url = url }
+}
+
+@MainActor
+enum Platform {
+    static func open(_ url: URL) { UIApplication.shared.open(url) }
+    /// "Priya's iPhone": names the device in Settings › Developers.
+    static var deviceName: String { UIDevice.current.name }
+    /// "iPhone" or "iPad", for copy like "On this iPhone".
+    static var deviceKind: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+    static var platform: String { "ios" }
+    /// The window to anchor system sheets (sign-in) to.
+    static func keyWindow() -> UIWindow {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        if let key = scenes.flatMap(\.windows).first(where: \.isKeyWindow) { return key }
+        guard let scene = scenes.first else { preconditionFailure("No window scene for the sign-in sheet") }
+        return UIWindow(windowScene: scene)
+    }
+    /// A VoiceOver announcement.
+    static func announce(_ text: String) {
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+    static func openNotificationSettings() {
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+    }
+}
+
+// MARK: - Images
+
+extension UIImage {
+    /// JPEG data for uploads (profile and workspace pictures).
+    func jpeg(_ quality: CGFloat) -> Data? { jpegData(compressionQuality: quality) }
+
+    /// The image drawn into a square of `side` points, cropped to fill.
+    func squareCropped(_ side: CGFloat) -> UIImage {
+        let scale = max(side / size.width, side / size.height)
+        let drawn = CGSize(width: size.width * scale, height: size.height * scale)
+        let rect = CGRect(x: (side - drawn.width) / 2, y: (side - drawn.height) / 2, width: drawn.width, height: drawn.height)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in draw(in: rect) }
+    }
+}

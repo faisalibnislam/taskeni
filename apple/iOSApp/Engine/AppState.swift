@@ -6,22 +6,6 @@ import UserNotifications
 import WebKit
 import WidgetKit
 
-/// Where the app is: a top-level section, plus the task or board stacked on it.
-enum AppSection: Hashable {
-    case home, myTasks, boards, inbox, search, settings, reports, analytics, members, team, activity
-    case board(String)
-}
-
-enum Route: Hashable {
-    case task(String) // key or id
-    case board(String)
-    case myTasks
-    case person(String) // a Team 1:1 page
-    /// A workspace page (Settings, Team, Activity, Reports, Members, Team analytics) pushed inside
-    /// the current tab on iPhone; iPad shows them as sidebar tabs.
-    case section(AppSection)
-}
-
 /// App-wide state for the iOS/iPadOS app: account link, cached data, edits, routing.
 @MainActor
 @Observable
@@ -135,7 +119,7 @@ final class AppState {
     struct HomeInboxDigest: Equatable {
         /// The Inbox has been read (from the server or the snapshot).
         var loaded = false
-        var top: [InboxView.Group] = []
+        var top: [InboxGroup] = []
         var count = 0
         var unread = 0
     }
@@ -150,12 +134,12 @@ final class AppState {
     }
 
     /// Home's Inbox: one card per task (not archived), unread first, then newest.
-    static func homeInboxGroups(_ items: [NotificationItem]) -> [InboxView.Group] {
+    static func homeInboxGroups(_ items: [NotificationItem]) -> [InboxGroup] {
         var order: [String] = []
-        var by: [String: InboxView.Group] = [:]
+        var by: [String: InboxGroup] = [:]
         for n in items where !n.isArchived {
             let key = n.task?.id ?? n.id
-            if by[key] == nil { order.append(key); by[key] = InboxView.Group(id: key, task: n.task, items: []) }
+            if by[key] == nil { order.append(key); by[key] = InboxGroup(id: key, task: n.task, items: []) }
             by[key]!.items.append(n)
         }
         var out = order.compactMap { by[$0] }
@@ -337,7 +321,8 @@ final class AppState {
         router.quickAddDraft = nil
         router.quickAddBoardID = nil
         router.showQuickAdd = false
-        router.showSearch = false
+        router.showSettings = false
+        router.reset()
         router.showAssistant = false
         router.section = .home
         teamPath = []
@@ -572,7 +557,7 @@ final class AppState {
             if let i = h[keyPath: path].firstIndex(where: { $0.id == id }) { change(&h[keyPath: path][i]) }
         }
         // An edit the person just made (done, moved, rescheduled) animates the rows that change.
-        tkWithAnimation(TK.Motion.normal) { home = h }
+        Motion.perform(Motion.standard) { home = h }
     }
 
     func toggleDone(_ task: TaskSummary) {
@@ -660,7 +645,7 @@ final class AppState {
         // `all` reaches rows not loaded yet too (the server marks every row the Inbox shows).
         box.unread = all && value && flag != .bookmarked ? 0 : max(0, box.unread + Self.loadedUnread(box) - before)
         // Archived cards leave the list and read ones change, with motion rather than a jump.
-        tkWithAnimation(TK.Motion.normal) { inbox = box }
+        Motion.perform(Motion.standard) { inbox = box }
         let unread = box.unread
         Task {
             if let api = session.api() {
@@ -1065,15 +1050,7 @@ final class AppState {
             try? session.saveManualToken(args[i + 1])
             refreshLinkState()
         }
-        if let i = args.firstIndex(of: "--section"), i + 1 < args.count {
-            switch args[i + 1] {
-            case "inbox": section = .inbox
-            case "search": section = .search
-            case "boards": section = .boards
-            case "quickadd": showQuickAdd = true
-            default: break
-            }
-        }
+        if let i = args.firstIndex(of: "--section"), i + 1 < args.count { router.applyLaunchSection(args[i + 1]) }
         // `--open /b/<id>` or `--open /b/<id>/t/<task>`: same routing as a tapped link.
         if let i = args.firstIndex(of: "--open"), i + 1 < args.count {
             let path = args[i + 1]
@@ -1149,27 +1126,7 @@ final class AppState {
         if let b = try? dec.decode(BoardDetail.self, from: Data(boardJSON.utf8)) {
             for id in ["b_marketing", "b_website", "b_operations"] { boardDetails[id] = b }
         }
-        if let i = args.firstIndex(of: "--section"), i + 1 < args.count {
-            switch args[i + 1] {
-            case "inbox": section = .inbox
-            case "search": section = .search
-            case "boards": section = .boards
-            case "settings": section = .settings
-            case "task": homePath = [.task("TSK-12")]
-            case "board": section = .board("b_marketing")
-            case "team": section = .team
-            case "reports": section = .reports
-            case "activity": section = .activity
-            case "mytasks": section = .myTasks
-            case "members": section = .members
-            case "analytics": section = .analytics
-            case "account": showSettings = true
-            case "keni": showAssistant = true
-            case "searchsheet": router.showSearch = true
-            case "quickadd": showQuickAdd = true; quickAddDraft = "Write brief tomorrow 3pm !high #design @priya"
-            default: break
-            }
-        }
+        if let i = args.firstIndex(of: "--section"), i + 1 < args.count { router.applyLaunchSection(args[i + 1]) }
         return true
     }
 

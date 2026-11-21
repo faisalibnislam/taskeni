@@ -127,7 +127,11 @@ targets:
     sources:
       - path: iOS/Taskeni
         excludes: ["*.entitlements"]
-      - path: App
+      # The native iPhone/iPad app (rebuilt 2026-11, docs/IOS_REBUILD.md): engine, design system,
+      # shell and feature screens.
+      - path: iOSApp
+      # Fonts, colours and the web's icon set (shared with the extensions).
+      - path: App/Resources
       - path: iOS/Common
       - path: Shared
     dependencies:

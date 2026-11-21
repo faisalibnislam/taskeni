@@ -181,7 +181,7 @@ final class ActivityStore {
         if let g = m("^reopened this task(?: by moving it to (.+))?$") { return Entry(id: id, at: at, userId: userId, task: task, kind: "moved", label: "Reopened", to: g[1].isEmpty ? nil : g[1]) }
         if let g = m("^moved this to (.+)$") { return Entry(id: id, at: at, userId: userId, task: task, kind: "moved", to: g[1]) }
         if let g = m("^moved the due date to (.+)$") {
-            let d = g[1].range(of: #"^\d{4}-\d\d-\d\d$"#, options: .regularExpression) != nil ? DueTimePanel.short(g[1]) : g[1]
+            let d = g[1].range(of: #"^\d{4}-\d\d-\d\d$"#, options: .regularExpression) != nil ? DueText.short(g[1]) : g[1]
             return Entry(id: id, at: at, userId: userId, task: task, kind: "due", due: d)
         }
         if s.hasPrefix("cleared the due date") { return Entry(id: id, at: at, userId: userId, task: task, kind: "due", label: "Cleared the due date") }
