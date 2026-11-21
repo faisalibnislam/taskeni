@@ -118,15 +118,19 @@ final class TaskUITests: XCTestCase {
 
     // MARK: screenshots (only with TASK_SHOTS=<folder>, e.g. TEST_RUNNER_TASK_SHOTS)
 
+    /// Writes the page's screenshots at the default and largest text sizes. The appearance is
+    /// the simulator's (`xcrun simctl ui <udid> appearance dark`), named by TASK_SHOTS_APPEARANCE.
     func testScreenshots() throws {
-        guard let dir = ProcessInfo.processInfo.environment["TASK_SHOTS"], !dir.isEmpty else {
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["TASK_SHOTS"], !dir.isEmpty else {
             throw XCTSkip("Set TASK_SHOTS to a folder to write the task page's screenshots.")
         }
         let device = UITest.isPad ? "ipad" : "iphone"
-        for dark in [false, true] {
+        let appearance = env["TASK_SHOTS_APPEARANCE"] ?? "light"
+        do {
             for large in [false, true] {
-                let extra = (dark ? UITest.dark : []) + (large ? UITest.largeText : [])
-                let suffix = "\(device)-\(dark ? "dark" : "light")-\(large ? "ax" : "default")"
+                let extra = large ? UITest.largeText : []
+                let suffix = "\(device)-\(appearance)-\(large ? "ax" : "default")"
                 shoot(extra, name: "task-top-\(suffix)", dir: dir)
                 shoot(extra + ["--task-scroll", "c-cm1"], name: "task-comments-\(suffix)", dir: dir)
                 shoot(extra + ["--task-sheet", "due"], name: "task-picker-\(suffix)", dir: dir, settle: 2.5)

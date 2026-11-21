@@ -40,21 +40,21 @@ struct TaskTimeSection: View {
             .accessibilityLabel(estimate.map { String(localized: "\(TimerStore.format(tracked)) tracked of \(TimerStore.format($0)) estimated") }
                                 ?? String(localized: "\(TimerStore.format(tracked)) tracked"))
             if let otherOwner {
-                Label { Text("\(otherOwner) is tracking time") } icon: { Image(lucide: "timer") }
+                Label { Text("\(otherOwner) is tracking time") } icon: { Icon("timer", size: 20, relativeTo: .body) }
                     .foregroundStyle(Palette.secondary)
             }
             if detail.canEdit {
                 Button { model.toggleTimer() } label: {
                     HStack {
                         if let started {
-                            Label("Stop Timer", lucide: "square-stop")
+                            TaskLabel("Stop Timer", icon: "square-stop")
                             Spacer()
                             // The system ticks the elapsed time (no page update every second).
                             Text(timerInterval: started...Date.distantFuture, countsDown: false)
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.highlight)
                         } else {
-                            Label("Start Timer", lucide: "play")
+                            TaskLabel("Start Timer", icon: "play")
                             Spacer()
                         }
                         if model.timerBusy { ProgressView() }
@@ -65,7 +65,7 @@ struct TaskTimeSection: View {
                 .accessibilityLabel(started == nil ? Text("Start Timer") : Text("Stop timer and log the time"))
                 .accessibilityIdentifier("task.timer")
                 Button(action: log) {
-                    Label("Log Time…", lucide: "plus").frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    TaskLabel("Log Time…", icon: "plus").frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("task.logTime")
             }
@@ -252,10 +252,11 @@ struct TaskCommentRow: View {
     let edited: Bool
     let text: String
     let sending: Bool
+    @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 32
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Avatar(name: avatarName, color: color, image: avatar, size: 32)
+            Avatar(name: avatarName, color: color, image: avatar, size: min(avatarSize, 52))
             VStack(alignment: .leading, spacing: 4) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) { nameText; meta }
@@ -310,7 +311,7 @@ struct TaskHistorySection: View {
                         .listRowBackground(flash == a.taskFocusID ? Palette.highlightFill : Palette.surface)
                     }
                 } label: {
-                    Label("History", lucide: "history")
+                    TaskLabel("History", icon: "history")
                         .foregroundStyle(Palette.ink)
                 }
                 .accessibilityIdentifier("task.history")
@@ -339,13 +340,14 @@ struct TaskCommentComposer: View {
     @State private var text = ""
     @State private var sending = false
     @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {
             HStack(alignment: .bottom, spacing: 8) {
-                TextField("Add a comment…", text: $text, axis: .vertical)
+                TextField(typeSize.isAccessibilitySize ? "Comment" : "Add a comment…", text: $text, axis: .vertical)
                     .lineLimit(1...6)
                     .focused($focused)
                     .padding(.horizontal, 16)

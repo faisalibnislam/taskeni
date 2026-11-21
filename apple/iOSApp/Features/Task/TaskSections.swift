@@ -14,15 +14,16 @@ struct TaskHeaderSection: View {
     let openBoard: () -> Void
     @State private var title = ""
     @FocusState private var titleFocused: Bool
-    @ScaledMetric(relativeTo: .title2) private var checkNudge: CGFloat = 8
+    @ScaledMetric(relativeTo: .title2) private var titleMiddle: CGFloat = 8
 
     var body: some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
                 breadcrumb
-                HStack(alignment: .top, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     CompletionButton(done: detail.done, title: detail.title, size: 26) { model.setDone(!detail.done) }
-                        .padding(.top, -checkNudge)
+                        // The circle's middle on the middle of the title's first line.
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + titleMiddle }
                         .padding(.leading, -10)
                         .disabled(!detail.canEdit)
                         .accessibilityIdentifier("task.check")
@@ -35,8 +36,9 @@ struct TaskHeaderSection: View {
                         .accessibilityIdentifier("task.title")
                 }
                 if let by = detail.createdBy, !by.isEmpty {
-                    HStack(spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Avatar(name: by, size: 20)
+                            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
                         Text(createdLine(by))
                             .font(.footnote)
                             .foregroundStyle(Palette.secondary)
@@ -64,15 +66,24 @@ struct TaskHeaderSection: View {
 
     private var breadcrumb: some View {
         Button(action: openBoard) {
-            HStack(spacing: 6) {
-                BoardTile(id: detail.boardId, icon: boardLook.icon, color: boardLook.color, size: 18)
-                Text(detail.board)
-                    .lineLimit(1)
-                Icon("chevron-right", size: 12, relativeTo: .footnote)
-                    .foregroundStyle(Palette.tertiary)
-                    .flipsForRightToLeftLayoutDirection(true)
-                Text(detail.list.isEmpty ? String(localized: "List") : detail.list)
-                    .lineLimit(1)
+            // One line when it fits; at large sizes the list goes under the board.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    tile
+                    Text(detail.board).lineLimit(1)
+                    chevron
+                    Text(listName).lineLimit(1)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        tile.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+                        Text(detail.board)
+                    }
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        chevron
+                        Text(listName)
+                    }
+                }
             }
             .font(.footnote.weight(.medium))
             .foregroundStyle(Palette.secondary)
@@ -82,6 +93,18 @@ struct TaskHeaderSection: View {
         .buttonStyle(.borderless)
         .accessibilityLabel(Text("\(detail.board), \(detail.list)"))
         .accessibilityHint(Text("Opens the board"))
+    }
+
+    private var listName: String { detail.list.isEmpty ? String(localized: "List") : detail.list }
+
+    private var tile: some View {
+        BoardTile(id: detail.boardId, icon: boardLook.icon, color: boardLook.color, size: 18)
+    }
+
+    private var chevron: some View {
+        Icon("chevron-right", size: 12, relativeTo: .footnote)
+            .foregroundStyle(Palette.tertiary)
+            .flipsForRightToLeftLayoutDirection(true)
     }
 
     private func createdLine(_ by: String) -> String {
@@ -196,7 +219,7 @@ struct TaskPropertiesSection: View {
                     }
                 }
             } label: {
-                Label("List", lucide: "columns-3")
+                TaskLabel("List", icon: "columns-3")
             }
             .pickerStyle(.menu)
             .tint(Palette.secondary)
@@ -206,7 +229,7 @@ struct TaskPropertiesSection: View {
             LabeledContent {
                 Text(detail.list).foregroundStyle(Palette.secondary)
             } label: {
-                Label("List", lucide: "columns-3")
+                TaskLabel("List", icon: "columns-3")
             }
             .accessibilityIdentifier("property.list")
         }
@@ -218,7 +241,7 @@ struct TaskPropertiesSection: View {
                 Text(Palette.priority(p).label).tag(p)
             }
         } label: {
-            Label("Priority", lucide: "flag")
+            TaskLabel("Priority", icon: "flag")
         }
         .pickerStyle(.menu)
         .tint(detail.priority == "none" ? Palette.secondary : Palette.priority(detail.priority).ink)
@@ -266,11 +289,7 @@ struct TaskPropertyRow<Value: View>: View {
     }
 
     private var name: some View {
-        Label {
-            Text(title).foregroundStyle(Palette.ink)
-        } icon: {
-            Image(lucide: icon).foregroundStyle(Palette.secondary)
-        }
+        TaskLabel(verbatim: title, icon: icon).foregroundStyle(Palette.ink)
     }
 }
 
@@ -295,7 +314,7 @@ struct TaskDescriptionSection: View {
                 if empty {
                     Button(action: edit) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Label("Add a Description", lucide: "pencil")
+                            TaskLabel("Add a Description", icon: "pencil")
                                 .foregroundStyle(Palette.accent)
                             Text("What does done look like? Markdown works.")
                                 .font(.footnote)
@@ -352,7 +371,7 @@ struct TaskChecklistSection: View {
             }
             if canEdit {
                 HStack(spacing: 12) {
-                    Image(lucide: "plus").foregroundStyle(Palette.secondary)
+                    Icon("plus", size: 20, relativeTo: .body).foregroundStyle(Palette.secondary)
                         .accessibilityHidden(true)
                     TextField("Add an Item", text: $newItem)
                         .focused($adding)
@@ -467,5 +486,29 @@ struct TaskFlow: Layout {
             rows[r].items.append(i)
         }
         return rows.filter { !$0.items.isEmpty }
+    }
+}
+
+/// A row's label: its name and a Lucide icon that grows with Dynamic Type (secondary ink).
+struct TaskLabel: View {
+    let title: Text
+    let icon: String
+
+    init(_ title: LocalizedStringKey, icon: String) {
+        self.title = Text(title)
+        self.icon = icon
+    }
+
+    init(verbatim title: String, icon: String) {
+        self.title = Text(verbatim: title)
+        self.icon = icon
+    }
+
+    var body: some View {
+        Label {
+            title
+        } icon: {
+            Icon(icon, size: 20, relativeTo: .body).foregroundStyle(Palette.secondary)
+        }
     }
 }
