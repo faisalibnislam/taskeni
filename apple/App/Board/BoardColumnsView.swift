@@ -287,7 +287,7 @@ private struct BoardColumn: View {
     private func submit() {
         let text = newTitle
         newTitle = ""
-        tkWithAnimation(.spring(response: 0.38, dampingFraction: 0.84)) { store.addTask(text, list: list.id) }
+        tkWithAnimation(TK.Motion.spring) { store.addTask(text, list: list.id) }
         addFocused = true
     }
 }

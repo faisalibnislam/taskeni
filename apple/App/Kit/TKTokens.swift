@@ -202,22 +202,8 @@ enum TK {
         static var metricSm: SwiftUI.Font { displaySm }
     }
 
-    // MARK: motion (tokens/motion.css): quick, damped, never bouncy
-    enum Motion {
-        static let instant = Animation.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.08)
-        static let fast = Animation.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.14)
-        static let normal = Animation.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.2)
-        static let slowOut = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.28)
-        static let fadeOut = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.14)
-        /// Finger-driven moves (sheets, swipes, page changes): a critically damped spring.
-        static let spring = Animation.spring(response: 0.32, dampingFraction: 1)
-        static let pressScale: CGFloat = 0.96
-        /// Press feedback: in at once on touch-down, back out on a damped spring on release (never
-        /// bouncy, like the rest of the motion).
-        static func press(_ down: Bool) -> Animation {
-            down ? .timingCurve(0.2, 0.8, 0.3, 1, duration: 0.05) : spring
-        }
-    }
+    // MARK: motion: the shared tokens (Shared/TKMotion.swift), the same on the Mac
+    typealias Motion = TKMotion
 }
 
 // MARK: - Elevation
@@ -346,25 +332,7 @@ extension View {
     func tkRow(radius: CGFloat = TK.R.xxl) -> some View {
         background(TK.row, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
-
-    /// Runs `animation` unless Reduce Motion is on.
-    func tkAnimation<V: Equatable>(_ animation: Animation, value: V) -> some View {
-        modifier(TKReducedMotion(animation: animation, value: value))
-    }
 }
-
-private struct TKReducedMotion<V: Equatable>: ViewModifier {
-    let animation: Animation
-    let value: V
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    func body(content: Content) -> some View { content.animation(reduce ? nil : animation, value: value) }
-}
-
-/// `withAnimation` that respects Reduce Motion.
-@MainActor func tkWithAnimation(_ animation: Animation = TK.Motion.normal, _ body: () -> Void) {
-    if UIAccessibility.isReduceMotionEnabled { body() } else { withAnimation(animation, body) }
-}
-
 
 private struct TKEdgeFade: ViewModifier {
     let width: CGFloat
@@ -421,6 +389,32 @@ extension View {
 extension EnvironmentValues {
     /// Set on the iPhone's stacks: a task opens by growing out of the card that was tapped.
     @Entry var tkZoom: Namespace.ID? = nil
+    /// Sheets opened from the root toolbar (Quick add, Keni AI) grow out of their glass button.
+    @Entry var tkSheetZoom: Namespace.ID? = nil
+    /// The tab a page is in, so each tab's toolbar buttons are their own zoom sources.
+    @Entry var tkTab = ""
+}
+
+/// Ids for a sheet growing out of a root toolbar button.
+enum TKSheetZoom {
+    static func id(_ sheet: String, tab: String) -> String { "\(sheet).\(tab)" }
+}
+
+extension View {
+    /// The sheet's side of the zoom out of a toolbar button (`Router.sheetSource`): only when it
+    /// was opened from one, and not with Reduce Motion (then it's the standard sheet).
+    func tkSheetZoomDestination(_ source: String?, in ns: Namespace.ID?) -> some View {
+        modifier(TKSheetZoomDestination(source: source, ns: ns))
+    }
+}
+
+private struct TKSheetZoomDestination: ViewModifier {
+    let source: String?
+    let ns: Namespace.ID?
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    func body(content: Content) -> some View {
+        if let source, let ns, !reduce { content.navigationTransition(.zoom(sourceID: source, in: ns)) } else { content }
+    }
 }
 
 extension View {

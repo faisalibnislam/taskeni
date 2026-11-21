@@ -158,24 +158,32 @@ private struct TKSwipeModifier: ViewModifier {
         if armed {
             let action = offset > 0 ? leading.first : trailing.first
             armed = false
-            close()
+            close(velocity: velocity)
             action?.run()
             return
         }
-        let x = offset + velocity * 0.08
+        // Where the flick would come to rest, as a scroll view decelerates.
+        let x = offset + TK.Motion.project(velocity: velocity)
         let open: CGFloat
         if x > slot * 0.5, !leading.isEmpty { open = slot * CGFloat(leading.count) }
         else if x < -slot * 0.5, !trailing.isEmpty { open = -slot * CGFloat(trailing.count) }
         else { open = 0 }
         settled = open
         if open == 0 { TKSwipeState.shared.closed(row) }
-        withAnimation(reduce ? nil : TK.Motion.spring) { offset = open }
+        settle(to: open, velocity: velocity)
     }
 
-    private func close() {
+    private func close(velocity: CGFloat = 0) {
         TKSwipeState.shared.closed(row)
         settled = 0
-        withAnimation(reduce ? nil : TK.Motion.spring) { offset = 0 }
+        settle(to: 0, velocity: velocity)
+    }
+
+    /// The row springs to `target`, starting at the finger's speed so a flick carries on rather
+    /// than stalling. Reduce Motion: a short settle, no spring.
+    private func settle(to target: CGFloat, velocity: CGFloat) {
+        let spring = TK.Motion.release(velocity: velocity, distance: target - offset)
+        withAnimation(reduce ? TK.Motion.reduced : spring) { offset = target }
     }
 }
 

@@ -121,8 +121,7 @@ struct TKPressStyle: ButtonStyle {
             .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(TK.ink.opacity(pressed ? 0.06 : hovered ? 0.035 : 0))
                     .allowsHitTesting(false) }
-            .scaleEffect(scales && pressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(pressed), value: pressed)
+            .tkPressEffect(pressed, scales: scales)
     }
 }
 

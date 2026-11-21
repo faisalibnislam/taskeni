@@ -67,8 +67,10 @@ extension View {
 
     /// Free-form content that draws its own title and close button (Quick add): a system sheet,
     /// at half height on iPhone with room to grow, a form sheet on iPad.
-    func tkPanel<Content: View>(isPresented: Binding<Bool>, centered: Bool, @ViewBuilder content: @escaping () -> Content) -> some View {
-        sheet(isPresented: isPresented) {
+    /// `zoom`: the toolbar button it was opened from, to grow out of (see `tkSheetZoomDestination`).
+    func tkPanel<Content: View>(isPresented: Binding<Bool>, centered: Bool, zoom: (source: String, ns: Namespace.ID)? = nil,
+                                onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Content) -> some View {
+        sheet(isPresented: isPresented, onDismiss: onDismiss) {
             content()
                 .environment(\.tkDismiss, TKDismissAction { isPresented.wrappedValue = false })
                 // iPad (`centered`): a form sheet as tall as its content. Detents there turned it
@@ -77,6 +79,8 @@ extension View {
                 .presentationDragIndicator(centered ? .hidden : .visible)
                 .presentationSizing(.form.fitted(horizontal: false, vertical: true))
                 .presentationCornerRadius(TK.R.dialog)
+                // Outermost, as the zoom requires.
+                .tkSheetZoomDestination(zoom?.source, in: zoom?.ns)
         }
     }
 
@@ -177,8 +181,12 @@ struct TKRowPressStyle: ButtonStyle {
     var radius: CGFloat = TK.R.menuItem
     func makeBody(configuration: Configuration) -> some View {
         TKHover { hovered in
+            // Only the fill animates, so an animation the tap starts in the row (a star's swap)
+            // keeps its own curve.
             configuration.label
-                .background(configuration.isPressed || hovered ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .animation(TK.Motion.highlight(configuration.isPressed)) {
+                    $0.background(configuration.isPressed || hovered ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+                }
         }
     }
 }

@@ -240,11 +240,23 @@ struct BoardScreen: View {
             Haptics.tap()
             Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
         } label: {
-            TKIcon("star", size: 19, weight: 1.75)
-                .foregroundStyle(starred ? TK.warning : TK.ink3)
-                .background { if starred { StarFill().foregroundStyle(TK.warning).scaleEffect(19 / 16) } }
-                .frame(width: 32, height: 32)
-                .tkHitArea(6)
+            // Outline and filled star cross-fade as on All boards (scale and blur), when the
+            // star's state comes back from the server.
+            ZStack {
+                if starred {
+                    TKIcon("star", size: 19, weight: 1.75)
+                        .background { StarFill().scaleEffect(19 / 16) }
+                        .foregroundStyle(TK.warning)
+                        .transition(.tkIconSwap)
+                } else {
+                    TKIcon("star", size: 19, weight: 1.75)
+                        .foregroundStyle(TK.ink3)
+                        .transition(.tkIconSwap)
+                }
+            }
+            .tkAnimation(TK.Motion.glyph, value: starred)
+            .frame(width: 32, height: 32)
+            .tkHitArea(6)
         }
         .buttonStyle(TKRowPressStyle(radius: TK.R.md))
         .accessibilityLabel(starred ? "Unstar board" : "Star board")
@@ -466,12 +478,13 @@ private struct ShimmerSweep: View {
         GeometryReader { geo in
             LinearGradient(colors: [.clear, Color.white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
                 .frame(width: geo.size.width * 0.6)
-                .offset(x: phase * geo.size.width * 1.6)
+                // Scoped to the sweep's offset (as TKSpinner), so nothing else joins the endless loop.
+                .animation(.linear(duration: 1.3).repeatForever(autoreverses: false)) {
+                    $0.offset(x: phase * geo.size.width * 1.6)
+                }
                 .blendMode(.plusLighter)
         }
-        .onAppear {
-            withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) { phase = 1 }
-        }
+        .onAppear { phase = 1 }
     }
 }
 

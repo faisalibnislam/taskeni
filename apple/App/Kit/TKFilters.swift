@@ -12,7 +12,7 @@ struct TKTabs<Value: Hashable>: View {
     /// Leading and trailing room inside the scrolling row (pages with wider margins than 16).
     var inset: CGFloat = 0
     @Namespace private var line
-    /// As in TKSegmented (same motion): only the underline animates; the page below swaps at once.
+    /// As in TKSegmented (same spring): only the underline animates; the page below swaps at once.
     @State private var lineAt: Value?
 
     var body: some View {
@@ -23,7 +23,7 @@ struct TKTabs<Value: Hashable>: View {
                     let on = it.value == shown
                     Button {
                         guard it.value != selection else { return }
-                        tkWithAnimation(TK.Motion.normal) { lineAt = it.value }
+                        tkWithAnimation(TK.Motion.spring) { lineAt = it.value }
                         var t = Transaction()
                         t.disablesAnimations = true
                         withTransaction(t) { selection = it.value }
@@ -62,7 +62,7 @@ struct TKTabs<Value: Hashable>: View {
         .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1).allowsHitTesting(false) }
         .tkEdgeFade()
         .onChange(of: selection) { _, v in
-            if lineAt != v { tkWithAnimation(TK.Motion.normal) { lineAt = v } }
+            if lineAt != v { tkWithAnimation(TK.Motion.spring) { lineAt = v } }
         }
     }
 }
@@ -112,7 +112,7 @@ struct TKSwitch: View {
         let shown = knob ?? on
         Button {
             Haptics.select()
-            tkWithAnimation(TK.Motion.fast) { knob = !on }
+            tkWithAnimation(TK.Motion.spring) { knob = !on }
             on.toggle()
         } label: {
             HStack(spacing: 8) {

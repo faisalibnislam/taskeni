@@ -198,7 +198,8 @@ struct AssistantView: View {
             .scrollDismissesKeyboard(.interactively)
             // Drag left to see when each message was sent; let go and the times slide away.
             .gesture(TKSwipePan(changed: { [reveal, timeRoom] dx in reveal.x = min(timeRoom, max(0, -dx) * 0.8) },
-                                ended: { [reveal] _ in tkWithAnimation(TK.Motion.spring) { reveal.x = 0 } },
+                                // Back on the spring, at the speed the finger let go.
+                                ended: { [reveal] v in tkWithAnimation(TK.Motion.release(velocity: -0.8 * v, distance: -reveal.x)) { reveal.x = 0 } },
                                 cancelled: { [reveal] in tkWithAnimation(TK.Motion.spring) { reveal.x = 0 } }))
             .refreshable { await store.loadMessages() }
             .onChange(of: store.messages.last?.id) { _, _ in scrollDown(proxy) }

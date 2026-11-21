@@ -90,7 +90,7 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: state.isLinked)
+        .tkAnimation(TK.Motion.crossfade, value: state.isLinked)
         // Taskeni ink is the app's accent: toggles, selection, links, the selected tab.
         .tint(TK.accent)
         .font(TK.Font.body)
@@ -108,6 +108,8 @@ struct RootView: View {
 struct MainShell: View {
     @Bindable var state: AppState
     @Environment(\.horizontalSizeClass) private var hSize
+    /// Quick add and Keni AI grow out of the toolbar buttons that opened them.
+    @Namespace private var sheetZoom
 
     /// Pages take their wider layouts in regular width. Navigation is the same everywhere: a board
     /// opens inside Boards and a workspace page is pushed onto Home, also when a link or launch
@@ -122,12 +124,20 @@ struct MainShell: View {
         }
     }
 
+    /// Set when Quick add was opened from a toolbar button.
+    private var quickAddSource: String? {
+        state.router.sheetSource.flatMap { $0.hasPrefix("quickAdd.") ? $0 : nil }
+    }
+
     var body: some View {
         AppShell(state: state)
+            .environment(\.tkSheetZoom, sheetZoom)
             .onAppear { adapt(to: hSize) }
             .onChange(of: hSize) { _, size in adapt(to: size) }
             // Quick add: a bottom sheet on iPhone, a centred dialog on iPad (the web's New task).
-            .tkPanel(isPresented: $state.showQuickAdd, centered: hSize == .regular) {
+            .tkPanel(isPresented: $state.showQuickAdd, centered: hSize == .regular,
+                     zoom: quickAddSource.map { ($0, sheetZoom) },
+                     onDismiss: { if quickAddSource != nil { state.router.sheetSource = nil } }) {
                 QuickAddView(state: state)
             }
             .overlay(alignment: .top) { ToastHost(state: state) }

@@ -60,6 +60,7 @@
 		4EFF3A3A560AFD63BC2BCF8E /* MacPreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8762DF272B105B8CFFB02CFB /* MacPreferencesView.swift */; };
 		4F692D3C308C51D82E12CE72 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C6EDBBA5426CF800ABC1D4F /* SearchView.swift */; };
 		513921F8FC4D03F23C7ED304 /* QuickAddBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD8F11F260E4E5C083F0711 /* QuickAddBar.swift */; };
+		54326A79CB07229EE3C03A52 /* TKMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DD64D2545280B28FFE7E398 /* TKMotion.swift */; };
 		565AB6BC4D78830855DDD75A /* ImportPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBFE8951A80B63EE753CFC53 /* ImportPlan.swift */; };
 		5733608154F2614AE397BAC6 /* BoardCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4E3982FF9E2F73CEBA3A87 /* BoardCard.swift */; };
 		58D8F79033E9DB3B4D43C4AA /* TKIcons.json in Resources */ = {isa = PBXBuildFile; fileRef = 6D0237D399CDFE109C0E1632 /* TKIcons.json */; };
@@ -137,6 +138,7 @@
 		D79FC2AA11D33D1DF48D1189 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 63BF77E7C80E20C66CBA2BFA /* Assets.xcassets */; };
 		D7DCB96E5F6504A597F12710 /* TaskeniKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3259B10A4CA41404A0500EC9 /* TaskeniKit */; };
 		DA414C945B5495962B41FE41 /* BoardSharingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BA04C7B710CC2363B4716A7 /* BoardSharingView.swift */; };
+		DAF979D704931F7E3D5E07AB /* TKMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DD64D2545280B28FFE7E398 /* TKMotion.swift */; };
 		DB46EAB55ECE07D6D8343231 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BEA6BD42EF41C7256835842 /* ShareViewController.swift */; };
 		DEA310A5611EC88607A7AE48 /* ImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE6DD2AACCA28B0A80D5559F /* ImportView.swift */; };
 		DF2821D2320881BF6B49CBD1 /* KeniModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA46EBA1D77B4DFCE927AA8E /* KeniModels.swift */; };
@@ -248,6 +250,7 @@
 		0C6EDBBA5426CF800ABC1D4F /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
 		0C9161F645CF81CBA44B5877 /* Taskeni-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Taskeni-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0CE3BE16E471BD50D3CE741E /* BoardStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardStore.swift; sourceTree = "<group>"; };
+		0DD64D2545280B28FFE7E398 /* TKMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TKMotion.swift; sourceTree = "<group>"; };
 		108A9E99334EAE9265AEF55A /* HotKeyRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKeyRecorder.swift; sourceTree = "<group>"; };
 		1125690997D0DF07A1C8A720 /* Notifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifier.swift; sourceTree = "<group>"; };
 		131A633556A903246B9C7483 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -514,6 +517,7 @@
 			isa = PBXGroup;
 			children = (
 				37BA7BDA665DFC3F0C3B0D46 /* TaskeniIntents.swift */,
+				0DD64D2545280B28FFE7E398 /* TKMotion.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -1290,6 +1294,7 @@
 				D0C7724D01CA34B09E1C8886 /* PushRegistrar.swift in Sources */,
 				513921F8FC4D03F23C7ED304 /* QuickAddBar.swift in Sources */,
 				8EC1FA1EFF209DE21C413631 /* StatusItemController.swift in Sources */,
+				54326A79CB07229EE3C03A52 /* TKMotion.swift in Sources */,
 				4A1A656993125B018E71AC85 /* TaskeniIntents.swift in Sources */,
 				8A658F1D719E03105130A693 /* TaskeniWebView.swift in Sources */,
 				93EE2BAC0EBAF9F008896E8F /* WebBridge.swift in Sources */,
@@ -1409,6 +1414,7 @@
 				3EA16463F8DBC704027B84DF /* TKDuePanel.swift in Sources */,
 				D23153997E0672F2932AF366 /* TKFilters.swift in Sources */,
 				7B708175BE52BB773B732A34 /* TKIcon.swift in Sources */,
+				DAF979D704931F7E3D5E07AB /* TKMotion.swift in Sources */,
 				008EA42944589650AA82BB36 /* TKOverlays.swift in Sources */,
 				93CDD829F3C56D9D6179F074 /* TKShell.swift in Sources */,
 				BADEDB22E49A9AFC2F443F83 /* TKSwipe.swift in Sources */,

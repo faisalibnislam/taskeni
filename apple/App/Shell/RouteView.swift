@@ -23,9 +23,9 @@ struct ToastHost: View {
     var body: some View {
         ZStack {
             if let toast = state.toast {
-                ToastView(toast: toast) { tkWithAnimation(TK.Motion.fadeOut) { state.toast = nil } }
+                ToastView(toast: toast) { state.toast = nil }
                     .padding(.top, 8)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.tkSlide(.top))
                     .id(toast.id)
                     .task(id: toast.id) {
                         // Said aloud with VoiceOver, which otherwise misses a toast entirely.
@@ -36,11 +36,12 @@ struct ToastHost: View {
                         let voiceOver = UIAccessibility.isVoiceOverRunning
                         let seconds: Double = toast.undo == nil ? (voiceOver ? 5 : 2.6) : (voiceOver ? 12 : 4.5)
                         try? await Task.sleep(for: .seconds(seconds))
-                        if state.toast?.id == toast.id { tkWithAnimation(TK.Motion.fadeOut) { state.toast = nil } }
+                        if state.toast?.id == toast.id { state.toast = nil }
                     }
             }
         }
-        .tkAnimation(TK.Motion.slowOut, value: state.toast)
+        // One animation source for the toast: in on the slow ease-out, out on the quick fade.
+        .tkAnimation(state.toast == nil ? TK.Motion.fadeOut : TK.Motion.slowOut, value: state.toast?.id)
     }
 }
 

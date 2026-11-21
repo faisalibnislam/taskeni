@@ -21,6 +21,9 @@ final class Router {
     /// activity entry ("a-<id>"), Assignees ("tf-assignees") or Due date ("tf-due"). Read once.
     var taskFocus: [String: String] = [:]
     var showQuickAdd = false
+    /// The toolbar button Quick add or Keni AI was opened from (`TKSheetZoom.id`), so the sheet grows
+    /// out of it and shrinks back into it. Nil when opened any other way; cleared once the sheet is gone.
+    var sheetSource: String?
     var quickAddDraft: String?
     /// Board to preselect in quick add (opened from a board screen).
     var quickAddBoardID: String?

@@ -189,7 +189,7 @@ struct QuickAddView: View {
                             .frame(maxHeight: 230)
                             .overlay { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle) }
                             .tkShadow(.popover, fill: TK.surface, radius: TK.R.card)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                         }
                     }
 

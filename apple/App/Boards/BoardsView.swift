@@ -194,7 +194,7 @@ struct BoardsView: View {
 
     /// Flips the star at once, then saves it; a failed save puts the star back.
     private func toggleStar(_ id: String, to on: Bool) {
-        withAnimation(.tkGlyphSwap) { starOverrides[id] = on }
+        tkWithAnimation(.tkGlyphSwap) { starOverrides[id] = on }
         Task {
             do {
                 try await admin.setStarred(id, on)
@@ -202,7 +202,7 @@ struct BoardsView: View {
                 // A later tap may have flipped it again; leave that one in place.
                 if starOverrides[id] == on { starOverrides[id] = nil }
             } catch {
-                if starOverrides[id] == on { withAnimation(.tkGlyphSwap) { starOverrides[id] = nil } }
+                if starOverrides[id] == on { tkWithAnimation(.tkGlyphSwap) { starOverrides[id] = nil } }
                 self.error = errorText(error)
             }
         }

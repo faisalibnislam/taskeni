@@ -408,8 +408,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(configuration.isPressed ? TK.accentPressed : TK.accent, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
             .foregroundStyle(TK.onAccent)
-            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+            .tkPressEffect(configuration.isPressed)
     }
 }
 
@@ -425,8 +424,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .background(configuration.isPressed ? TK.subtle : TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(configuration.isPressed ? TK.borderStrong : TK.border) }
             .foregroundStyle(TK.ink)
-            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+            .tkPressEffect(configuration.isPressed)
     }
 }
 

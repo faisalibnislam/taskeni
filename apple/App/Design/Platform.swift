@@ -16,7 +16,8 @@ struct TKHover<Content: View>: View {
     @ViewBuilder let content: (_ hovered: Bool) -> Content
     @State private var hovered = false
     var body: some View {
-        content(hovered).onHover { hovered = $0 }
+        // Hover fills fade in and out (colour only, so also with Reduce Motion).
+        content(hovered).onHover { on in withAnimation(TKMotion.fast) { hovered = on } }
     }
 }
 

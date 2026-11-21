@@ -83,7 +83,7 @@ struct MyTasksView: View {
                 ForEach(groups, id: \.title) { g in
                     Section {
                         ForEach(g.tasks) { t in
-                            MyTaskRow(task: t, today: state.today, dense: hSize == .regular) { tkWithAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { state.toggleDone(t) } }
+                            MyTaskRow(task: t, today: state.today, dense: hSize == .regular) { tkWithAnimation(TK.Motion.spring) { state.toggleDone(t) } }
                                 .taskActions(t, state: state)
                                 .listRowInsets(EdgeInsets())
                         }

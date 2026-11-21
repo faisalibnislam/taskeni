@@ -49,7 +49,7 @@ struct WebHomeView: View {
                                 await PushRegistrar.shared.enable()
                                 notifStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
                             }
-                        } dismiss: { withAnimation { notifCardDismissed = true } }
+                        } dismiss: { tkWithAnimation(TK.Motion.normal) { notifCardDismissed = true } }
                     }
                     // flex: 1 1 270px and 2 1 340px on the web: side by side when both fit.
                     // The web's top row wraps: At a glance (1 1 270), Your tasks (2 1 340) and Inbox (1.3 1 300)
@@ -372,30 +372,36 @@ private struct YourTasksCard: View {
         flipping = true
         Haptics.select()
         let land = { index = ((min(index, n - 1) + (next ? 1 : -1)) % n + n) % n }
+        // Each half starts when the one before has actually finished (not after a timer), so a
+        // slow frame can't let the second half start early.
         if UIAccessibility.isReduceMotionEnabled {
-            withAnimation(.linear(duration: 0.12)) { fade = 0 }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            withAnimation(Self.deckFade, completionCriteria: .logicallyComplete) { fade = 0 } completion: {
                 land()
-                withAnimation(.linear(duration: 0.12)) { fade = 1 }
-                finishFlip(count: n)
+                withAnimation(Self.deckFade, completionCriteria: .logicallyComplete) { fade = 1 } completion: { finishFlip(count: n) }
             }
             return
         }
-        withAnimation(.timingCurve(0.4, 0, 0.6, 1, duration: 0.38)) {
+        withAnimation(Self.deckAway, completionCriteria: .logicallyComplete) {
             if next { turn = 90; lift = -24; size = 0.92 } else { lift = 14; size = 0.96 }
             fade = 0
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.38) {
+        } completion: {
             var t = Transaction()
             t.disablesAnimations = true
             withTransaction(t) {
                 land()
                 if next { turn = 0; lift = -12; size = 0.95; fade = 0.4 } else { turn = 90; lift = -26; size = 0.92; fade = 0 }
             }
-            withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: next ? 0.3 : 0.32)) { turn = 0; lift = 0; size = 1; fade = 1 }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { finishFlip(count: n) }
+            withAnimation(Self.deckBack(next), completionCriteria: .logicallyComplete) { turn = 0; lift = 0; size = 1; fade = 1 } completion: {
+                finishFlip(count: n)
+            }
         }
     }
+
+    /// The deck's flip: the front card tips away about its bottom edge (ease in-out), then the new
+    /// front card settles (the kit's ease-out). With Reduce Motion, a quick fade out and in.
+    private static let deckAway = Animation.timingCurve(0.4, 0, 0.6, 1, duration: 0.38)
+    private static func deckBack(_ next: Bool) -> Animation { .timingCurve(0.2, 0.8, 0.2, 1, duration: next ? 0.3 : 0.32) }
+    private static let deckFade = Animation.linear(duration: 0.12)
 
     private func finishFlip(count n: Int) {
         flipping = false
@@ -517,7 +523,8 @@ private struct YourTasksCard: View {
     }
 
     private func step(_ icon: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button { tkWithAnimation(TK.Motion.spring) { action() } } label: {
+        // The flip animates itself; no second animation wrapped round it.
+        Button(action: action) {
             TKIcon(icon, size: 15)
                 .foregroundStyle(Web.onPastel)
                 .frame(width: 28, height: 28)

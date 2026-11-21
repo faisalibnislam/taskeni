@@ -30,6 +30,10 @@ extension View {
 private struct TKRootToolbar: ViewModifier {
     @Environment(Router.self) private var router
     @Environment(\.isPresented) private var pushed
+    @Environment(\.tkSheetZoom) private var sheetZoom
+    @Environment(\.tkTab) private var tab
+    /// Only used if no shell set `tkSheetZoom` (previews): the sources then match nothing.
+    @Namespace private var spareZoom
     @State private var picking = false
 
     func body(content: Content) -> some View {
@@ -50,14 +54,21 @@ private struct TKRootToolbar: ViewModifier {
                         .accessibilityIdentifier("topbar.workspace")
                     }
                     .sharedBackgroundVisibility(.hidden)
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button { router.showQuickAdd = true } label: { Image(systemName: "plus") }
+                    // Two items sharing one glass capsule (no spacer between them), each the source its
+                    // sheet grows out of and shrinks back into.
+                    let quickAdd = TKSheetZoom.id("quickAdd", tab: tab), keni = TKSheetZoom.id("keni", tab: tab)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { router.sheetSource = quickAdd; router.showQuickAdd = true } label: { Image(systemName: "plus") }
                             .accessibilityLabel("Add a task")
                             .accessibilityIdentifier("topbar.addTask")
-                        Button { router.showAssistant = true } label: { KeniMark(size: 20) }
+                    }
+                    .matchedTransitionSource(id: quickAdd, in: sheetZoom ?? spareZoom)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { router.sheetSource = keni; router.showAssistant = true } label: { KeniMark(size: 20) }
                             .accessibilityLabel("Ask Keni AI")
                             .accessibilityIdentifier("topbar.keni")
                     }
+                    .matchedTransitionSource(id: keni, in: sheetZoom ?? spareZoom)
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {

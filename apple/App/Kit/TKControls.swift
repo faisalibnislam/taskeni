@@ -178,7 +178,7 @@ struct TKSegmented<Value: Hashable>: View {
                 let on = o.value == shown
                 Button {
                     guard o.value != selection else { return }
-                    tkWithAnimation(TK.Motion.normal) { thumbAt = o.value }
+                    tkWithAnimation(TK.Motion.spring) { thumbAt = o.value }
                     var t = Transaction()
                     t.disablesAnimations = true
                     withTransaction(t) { selection = o.value }
@@ -212,7 +212,7 @@ struct TKSegmented<Value: Hashable>: View {
         .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.segmentTrack(sm ? .sm : .md), style: .continuous))
         .accessibilityElement(children: .contain)
         .onChange(of: selection) { _, v in
-            if thumbAt != v { tkWithAnimation(TK.Motion.normal) { thumbAt = v } }
+            if thumbAt != v { tkWithAnimation(TK.Motion.spring) { thumbAt = v } }
         }
     }
 }
@@ -341,7 +341,7 @@ struct TKCheckbox: View {
         }
         .frame(width: box, height: box)
         .frame(width: 24, height: 24)
-        .animation(TK.Motion.fast, value: on)
+        .tkAnimation(TK.Motion.glyph, value: on)
         .accessibilityHidden(true)
     }
 }
@@ -382,7 +382,7 @@ struct TKComposerField: View {
                 }
                 .buttonStyle(TKPressStyle())
                 .accessibilityLabel("Hide keyboard")
-                .transition(.move(edge: .leading).combined(with: .opacity))
+                .transition(.tkSlide(.leading))
             }
             TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(TK.placeholder), axis: .vertical)
                 .lineLimit(1...6)
@@ -444,23 +444,5 @@ extension View {
                 .background { TK.surface.ignoresSafeArea() }
                 .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
         }
-    }
-}
-
-extension AnyTransition {
-    /// An icon changing state: in from a quarter size, faded and blurred (out the same way).
-    static var tkIconSwap: AnyTransition {
-        .modifier(active: TKIconSwapEffect(on: false), identity: TKIconSwapEffect(on: true))
-    }
-}
-
-private struct TKIconSwapEffect: ViewModifier {
-    let on: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(on || reduceMotion ? 1 : 0.25)
-            .opacity(on ? 1 : 0)
-            .blur(radius: on || reduceMotion ? 0 : 4)
     }
 }

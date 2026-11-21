@@ -1171,8 +1171,9 @@ struct PropertyPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         TKHover { hovered in
             configuration.label
-                .background(configuration.isPressed || hovered ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
-                .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+                .animation(TK.Motion.highlight(configuration.isPressed)) {
+                    $0.background(configuration.isPressed || hovered ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                }
         }
     }
 }

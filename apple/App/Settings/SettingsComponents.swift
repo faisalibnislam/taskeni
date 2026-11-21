@@ -360,12 +360,11 @@ struct SettingsActionStyle: ButtonStyle {
             // Header buttons keep a 44pt target around the smaller pill.
             .frame(minHeight: 44)
             .contentShape(Rectangle())
-            .scaleEffect(pressed ? TK.Motion.pressScale : 1)
+            .tkPressEffect(pressed)
             .opacity(hidden ? 0 : enabled ? 1 : 0.45)
             .allowsHitTesting(!hidden)
             .accessibilityHidden(hidden)
-            .animation(TK.Motion.press(pressed), value: pressed)
-            .animation(TK.Motion.normal, value: hidden)
+            .tkAnimation(TK.Motion.normal, value: hidden)
     }
 }
 
@@ -505,10 +504,12 @@ private struct StepPressStyle: ButtonStyle {
     let height: CGFloat
     func makeBody(configuration: Configuration) -> some View {
         TKHover { hovered in
-            configuration.label.background {
-                RoundedRectangle(cornerRadius: TK.R.md, style: .continuous)
-                    .fill(configuration.isPressed || hovered ? TK.hover : .clear)
-                    .frame(height: height)
+            configuration.label.animation(TK.Motion.highlight(configuration.isPressed)) {
+                $0.background {
+                    RoundedRectangle(cornerRadius: TK.R.md, style: .continuous)
+                        .fill(configuration.isPressed || hovered ? TK.hover : .clear)
+                        .frame(height: height)
+                }
             }
         }
     }

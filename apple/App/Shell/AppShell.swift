@@ -16,6 +16,8 @@ struct AppShell: View {
     @Environment(\.horizontalSizeClass) private var hSize
     /// Tasks grow out of the card or row that opened them.
     @Namespace private var zoom
+    /// Quick add and Keni AI grow out of their toolbar buttons (set by MainShell, which presents Quick add).
+    @Environment(\.tkSheetZoom) private var sheetZoom
 
     private var regular: Bool { hSize == .regular }
 
@@ -33,26 +35,26 @@ struct AppShell: View {
         @Bindable var router = state.router
         TabView(selection: selection) {
             Tab("Home", systemImage: "house", value: AppSection.home) {
-                stack($router.homePath) { WebHomeView(state: state) }
+                stack($router.homePath, tab: "home") { WebHomeView(state: state) }
             }
             .accessibilityIdentifier("tab.home")
             Tab("My tasks", systemImage: "checkmark.circle", value: AppSection.myTasks) {
-                stack($router.myTasksPath) { MyTasksView(state: state) }
+                stack($router.myTasksPath, tab: "myTasks") { MyTasksView(state: state) }
             }
             .accessibilityIdentifier("tab.myTasks")
             Tab("Boards", systemImage: "rectangle.split.3x1", value: AppSection.boards) {
-                stack($router.boardsPath) { BoardsView(state: state) }
+                stack($router.boardsPath, tab: "boards") { BoardsView(state: state) }
             }
             .accessibilityIdentifier("tab.boards")
             Tab("Inbox", systemImage: "tray", value: AppSection.inbox) {
-                stack($router.inboxPath) { InboxView(state: state) }
+                stack($router.inboxPath, tab: "inbox") { InboxView(state: state) }
             }
             .badge(state.unread)
             .accessibilityIdentifier("tab.inbox")
             // Search goes last: iOS sets a search-role tab apart (and turns it into the search field)
             // only when it's the TabView's last tab.
             Tab(value: AppSection.search, role: .search) {
-                stack($router.searchPath) { SearchView(state: state) }
+                stack($router.searchPath, tab: "search") { SearchView(state: state) }
             }
         }
         .tabViewStyle(.tabBarOnly)
@@ -66,10 +68,16 @@ struct AppShell: View {
         .inspector(isPresented: Binding(get: { regular && router.showAssistant }, set: { if !$0 { router.showAssistant = false } })) {
             keni.inspectorColumnWidth(min: 340, ideal: 400, max: 480)
         }
-        .sheet(isPresented: Binding(get: { !regular && router.showAssistant }, set: { router.showAssistant = $0 })) {
+        .sheet(isPresented: Binding(get: { !regular && router.showAssistant }, set: { router.showAssistant = $0 }),
+               onDismiss: { if router.sheetSource?.hasPrefix("keni.") == true { router.sheetSource = nil } }) {
             keni.presentationCornerRadius(TK.R.dialog)
+                .tkSheetZoomDestination(router.sheetSource?.hasPrefix("keni.") == true ? router.sheetSource : nil, in: sheetZoom)
         }
-        .onChange(of: router.showAssistant) { _, on in if !on { router.assistantQuestion = nil } }
+        .onChange(of: router.showAssistant) { _, on in
+            if !on { router.assistantQuestion = nil }
+            // The inspector on iPad doesn't zoom; forget the source once it closes.
+            if !on, regular, router.sheetSource?.hasPrefix("keni.") == true { router.sheetSource = nil }
+        }
         // Settings and Search used to be sheets; asking for them now opens the page or the tab.
         .onChange(of: router.showSettings, initial: true) { _, on in if on { router.go(.settings) } }
         .onChange(of: router.showSearch, initial: true) { _, on in if on { router.go(.search) } }
@@ -77,7 +85,7 @@ struct AppShell: View {
         .onChange(of: router.currentPath.count) { TKSwipeState.shared.closeAll() }
     }
 
-    private func stack<V: View>(_ path: Binding<[Route]>?, @ViewBuilder root: () -> V) -> some View {
+    private func stack<V: View>(_ path: Binding<[Route]>?, tab: String, @ViewBuilder root: () -> V) -> some View {
         Group {
             if let path {
                 NavigationStack(path: path) { destinations(root()) }
@@ -86,6 +94,7 @@ struct AppShell: View {
             }
         }
         .environment(\.tkZoom, zoom)
+        .environment(\.tkTab, tab)
         // The pages keep the real width class (the TabView itself is told it's compact).
         .environment(\.horizontalSizeClass, hSize)
     }

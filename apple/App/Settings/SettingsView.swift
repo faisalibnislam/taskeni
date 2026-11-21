@@ -112,7 +112,7 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
                     .onTapGesture {
                         versionTaps += 1
-                        if versionTaps >= 5 { withAnimation { showAdvanced = true } }
+                        if versionTaps >= 5 { tkWithAnimation(TK.Motion.normal) { showAdvanced = true } }
                     }
                     .accessibilityAction(named: "Show advanced settings") { showAdvanced = true }
             }

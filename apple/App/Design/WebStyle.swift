@@ -110,8 +110,7 @@ struct WebButtonStyle: ButtonStyle {
                 }
             }
             .contentShape(shape)
-            .scaleEffect(pressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(pressed), value: pressed)
+            .tkPressEffect(pressed)
     }
 
     private func foreground(_ p: Bool) -> Color {

@@ -88,7 +88,7 @@ struct QuickAddBar: View {
             RoundedRectangle(cornerRadius: MacTheme.R.field, style: .continuous)
                 .strokeBorder(fieldFocused ? MacTheme.accentColor.opacity(0.8) : Color.primary.opacity(0.1), lineWidth: 1)
         }
-        .animation(.easeOut(duration: 0.15), value: fieldFocused)
+        .animation(MacTheme.Motion.fast, value: fieldFocused)
     }
 
     /// The board picker sits 4pt inside the 40pt field on every side it touches, so its corner is
@@ -214,12 +214,12 @@ struct QuickAddBar: View {
                 retryKey = nil
                 text = ""
                 fieldFocused = true
-                withAnimation { created = outcome }
+                tkWithAnimation(MacTheme.Motion.normal) { created = outcome }
                 dismissCreated?.cancel()
                 dismissCreated = Task {
                     try? await Task.sleep(for: .seconds(6))
                     guard !Task.isCancelled else { return }
-                    withAnimation { created = nil }
+                    tkWithAnimation(MacTheme.Motion.fadeOut) { created = nil }
                 }
                 await model.refreshTasks()
             } catch {

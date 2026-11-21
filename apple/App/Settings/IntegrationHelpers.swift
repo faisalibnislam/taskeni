@@ -18,10 +18,10 @@ struct IntegrationCopyRow: View {
                 Button {
                     Clipboard.copy(value)
                     Haptics.success()
-                    withAnimation(.tkGlyphSwap) { copied = true }
+                    tkWithAnimation(.tkGlyphSwap) { copied = true }
                     Task {
                         try? await Task.sleep(for: .seconds(1.6))
-                        withAnimation(.tkGlyphSwap) { copied = false }
+                        tkWithAnimation(.tkGlyphSwap) { copied = false }
                     }
                 } label: {
                     HStack(spacing: 8) {
@@ -53,24 +53,14 @@ struct IntegrationCopyRow: View {
 }
 
 extension Animation {
-    /// A glyph swapping for another (copy → check, star → filled star): quick, no bounce.
-    static let tkGlyphSwap = Animation.spring(duration: 0.3, bounce: 0)
+    /// A glyph swapping for another (copy → check, star → filled star): `TK.Motion.glyph`.
+    static let tkGlyphSwap = TK.Motion.glyph
 }
 
 extension AnyTransition {
     /// The incoming glyph grows from a quarter size out of a blur while the old one shrinks into
-    /// it. Reduce Motion keeps only the crossfade.
-    static func tkGlyphSwap(reduceMotion: Bool) -> AnyTransition {
-        if reduceMotion { return .opacity }
-        return .scale(scale: 0.25)
-            .combined(with: .opacity)
-            .combined(with: .modifier(active: GlyphBlur(radius: 4), identity: GlyphBlur(radius: 0)))
-    }
-}
-
-private struct GlyphBlur: ViewModifier {
-    let radius: CGFloat
-    func body(content: Content) -> some View { content.blur(radius: radius) }
+    /// it: the kit's `.tkIconSwap` (which reads Reduce Motion itself).
+    static func tkGlyphSwap(reduceMotion: Bool) -> AnyTransition { .tkIconSwap }
 }
 
 /// Numbered setup steps.

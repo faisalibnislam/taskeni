@@ -14,6 +14,9 @@ enum MacTheme {
         static let field: CGFloat = 6, banner: CGFloat = 6, card: CGFloat = 8, boardDot: CGFloat = 2
     }
 
+    /// The app's motion, shared with iPhone and iPad (Shared/TKMotion.swift).
+    typealias Motion = TKMotion
+
     /// --surface-page, light / dark.
     static let pageLight = NSColor(srgbRed: 0xEE / 255, green: 0xF0 / 255, blue: 0xEE / 255, alpha: 1)
     static let pageDark = NSColor(srgbRed: 0x12 / 255, green: 0x15 / 255, blue: 0x14 / 255, alpha: 1)

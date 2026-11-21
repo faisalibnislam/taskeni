@@ -103,7 +103,7 @@ struct WelcomeView: View {
                 SigningInView(provider: nil, finishing: true, onCancel: nil).transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: flow.provider)
+        .tkAnimation(TK.Motion.crossfade, value: flow.provider)
         .tkAlert(Binding(get: { email == nil ? flow.error : nil }, set: { if $0 == nil { flow.error = nil } }), title: "Couldn't sign in")
         .onChange(of: state.isLinked) { _, linked in if linked { email = nil } }
     }
@@ -189,8 +189,7 @@ struct GoogleButtonStyle: ButtonStyle {
                 .strokeBorder(dark ? Color(red: 0.557, green: 0.569, blue: 0.561) : Color(red: 0.455, green: 0.467, blue: 0.459), lineWidth: 1) }
             .foregroundStyle(dark ? Color(red: 0.89, green: 0.89, blue: 0.89) : Color(red: 0.122, green: 0.122, blue: 0.122))
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+            .tkPressEffect(configuration.isPressed)
     }
 }
 

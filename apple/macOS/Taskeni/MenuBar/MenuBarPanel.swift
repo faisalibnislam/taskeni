@@ -5,6 +5,7 @@ import TaskeniKit
 /// Upcoming (the next 7 days) and Inbox. Fixed size, so it never jumps while lists load.
 struct MenuBarPanel: View {
     static let size = CGSize(width: 380, height: 520)
+    @Namespace private var tabThumb
 
     enum Tab: String, CaseIterable, Identifiable {
         case today, upcoming, inbox
@@ -185,10 +186,13 @@ struct MenuBarPanel: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 28)
                     .background {
+                        // One thumb that slides between tabs (it used to fade out in one place and
+                        // in at the next).
                         if tab == t {
                             RoundedRectangle(cornerRadius: MacTheme.R.segmentThumb, style: .continuous)
                                 .fill(Color(nsColor: .controlBackgroundColor))
                                 .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
+                                .matchedGeometryEffect(id: "thumb", in: tabThumb)
                         }
                     }
                     .contentShape(Rectangle())
@@ -203,7 +207,8 @@ struct MenuBarPanel: View {
         .background {
             RoundedRectangle(cornerRadius: MacTheme.R.segmentTrack, style: .continuous).fill(Color.primary.opacity(0.06))
         }
-        .animation(.easeOut(duration: 0.15), value: tab)
+        // Clicks and ⌃⌘1–3 alike: the thumb moves on the shared spring (a quick fade with Reduce Motion).
+        .tkAnimation(MacTheme.Motion.spring, value: tab)
     }
 
     private var openOverdue: Int { model.overdue.filter { !$0.done }.count }

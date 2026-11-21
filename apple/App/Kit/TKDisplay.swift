@@ -11,12 +11,13 @@ struct TKSpinner: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
+        // The endless turn is scoped to the rotation: started from `withAnimation` in `onAppear`, it
+        // also swept along whatever else moved in that moment (a sheet settling), forever.
         TKIcon("loader-circle", size: size, weight: 1.75)
-            .rotationEffect(.degrees(turning ? 360 : 0))
-            .onAppear {
-                guard !reduce else { return }
-                withAnimation(.linear(duration: 0.4).repeatForever(autoreverses: false)) { turning = true }
+            .animation(.linear(duration: 0.4).repeatForever(autoreverses: false)) {
+                $0.rotationEffect(.degrees(turning ? 360 : 0))
             }
+            .onAppear { if !reduce { turning = true } }
             .accessibilityLabel("Loading")
     }
 }
@@ -33,11 +34,9 @@ struct TKSkeleton: View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(TK.muted)
             .frame(width: width, height: height)
-            .opacity(dim ? 0.55 : 1)
-            .onAppear {
-                guard !reduce else { return }
-                withAnimation(.easeInOut(duration: 0.8).repeatForever()) { dim = true }
-            }
+            // Scoped to the opacity, as in TKSpinner.
+            .animation(.easeInOut(duration: 0.8).repeatForever()) { $0.opacity(dim ? 0.55 : 1) }
+            .onAppear { if !reduce { dim = true } }
             .accessibilityHidden(true)
     }
 }
@@ -207,7 +206,9 @@ private struct TKTipAnchor: UIViewRepresentable {
 }
 
 /// Presents the card over the window, without the system's chrome (a popover would add its own
-/// corners, shadow and arrow). It fades in and out with the kit's fast curve.
+/// corners, shadow and arrow). It opens out of the ⓘ (a fade and a small scale toward it, on a
+/// critically damped spring) and fades away from wherever it is when closed, so closing it mid-open
+/// doesn't jump. With Reduce Motion it only fades.
 private final class TKTipController: UIViewController {
     private let text: String
     private weak var anchor: UIView?
@@ -242,7 +243,20 @@ private final class TKTipController: UIViewController {
         let x = min(max(anchorRect.midX - size.width / 2, 16), bounds.maxX - 16 - size.width)
         let below = anchorRect.maxY + 8
         let y = below + size.height > bounds.maxY - 16 ? anchorRect.minY - 8 - size.height : below
-        host.view.frame = CGRect(origin: CGPoint(x: x, y: y), size: size)
+        // Bounds and centre rather than the frame, which is undefined while a transform runs.
+        host.view.bounds = CGRect(origin: .zero, size: size)
+        host.view.center = CGPoint(x: x + size.width / 2, y: y + size.height / 2)
+        // The point the card grows from: the ⓘ, relative to the card's centre.
+        origin = CGPoint(x: min(max(anchorRect.midX, x), x + size.width) - host.view.center.x,
+                         y: (y > anchorRect.midY ? y : y + size.height) - host.view.center.y)
+    }
+
+    /// Where the card grows from, relative to its centre (set in layout).
+    private var origin = CGPoint.zero
+
+    /// The card shrunk to `scale` about `origin` (the ⓘ's side).
+    private func shrunk(_ scale: CGFloat) -> CGAffineTransform {
+        CGAffineTransform(translationX: origin.x * (1 - scale), y: origin.y * (1 - scale)).scaledBy(x: scale, y: scale)
     }
 
     private func makeHost(width: CGFloat) -> UIHostingController<TKTipCard> {
@@ -261,8 +275,15 @@ private final class TKTipController: UIViewController {
         super.viewDidAppear(animated)
         // Closed before it finished appearing (the ⓘ went away).
         if closing { presentingViewController?.dismiss(animated: false); return }
-        UIView.animate(withDuration: 0.14, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) { self.host?.view.alpha = 1 }
-        UIAccessibility.post(notification: .screenChanged, argument: host?.view)
+        guard let card = host?.view else { return }
+        let still = UIAccessibility.isReduceMotionEnabled
+        if !still { card.transform = shrunk(0.94) }
+        // TK.Motion.spring's feel (0.32, no bounce); the fade alone with Reduce Motion.
+        UIView.animate(springDuration: still ? 0.14 : 0.32, bounce: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+            card.alpha = 1
+            card.transform = .identity
+        }
+        UIAccessibility.post(notification: .screenChanged, argument: card)
     }
 
     @objc private func tapped() { close() }
@@ -277,8 +298,12 @@ private final class TKTipController: UIViewController {
         guard !closing else { return }
         closing = true
         onClose()
-        UIView.animate(withDuration: 0.14, delay: 0, options: [.curveEaseOut]) {
+        // From wherever the opening got to (TK.Motion.fadeOut's length), with a slight shrink back
+        // toward the ⓘ unless Reduce Motion is on.
+        let still = UIAccessibility.isReduceMotionEnabled
+        UIView.animate(withDuration: 0.14, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
             self.host?.view.alpha = 0
+            if !still { self.host?.view.transform = self.shrunk(0.97) }
         } completion: { _ in
             self.presentingViewController?.dismiss(animated: false)
         }
