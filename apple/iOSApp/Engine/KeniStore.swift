@@ -360,3 +360,54 @@ final class KeniStore {
         _ = try? await client().mutation("assistant:setChangeStates", ["messageId": .string(messageId), "updates": .array(updates)])
     }
 }
+
+#if DEBUG
+// MARK: - Demo mode (`--demo-data`)
+
+/// Lets the Keni AI screen's sample conversation (Features/Keni/KeniDemo.swift) fill the store
+/// without a server. Debug builds only, used only when `AppState.shared.isDemo`.
+extension KeniStore {
+    func demoLoad(status: KeniStatus, threads: [KeniThread], threadId: String?, messages: [KeniMessage]) {
+        self.status = status
+        statusError = nil
+        self.threads = threads
+        threadsCursor = nil
+        self.threadId = threadId
+        self.messages = messages
+        messagesCursor = nil
+    }
+
+    func demoOpen(_ threadId: String?, messages: [KeniMessage]) {
+        self.threadId = threadId
+        self.messages = messages
+        error = nil
+    }
+
+    func demoBegin(_ question: String) {
+        error = nil
+        pending = question
+        draft = ""
+    }
+
+    func demoFinish(_ new: [KeniMessage], threads: [KeniThread]? = nil, threadId: String? = nil) {
+        pending = nil
+        messages += new
+        if let threads { self.threads = threads }
+        if let threadId { self.threadId = threadId }
+    }
+
+    func demoApplying(_ id: String?) { applying = id }
+
+    /// Sets what happened to an answer's changes; `undoIndexes` (when given) make Undo available.
+    func demoSetStates(_ messageId: String, _ states: [Int: (state: String, note: String?)], undoIndexes: [Int]? = nil) {
+        guard let i = messages.firstIndex(where: { $0.id == messageId }) else { return }
+        for (index, s) in states where messages[i].changes.indices.contains(index) {
+            messages[i].changes[index].state = s.state
+            messages[i].changes[index].stateNote = s.note
+        }
+        if let undoIndexes { undo[messageId] = ([], undoIndexes) } else { undo[messageId] = nil }
+    }
+
+    func demoLinks(_ messageId: String, _ links: [(index: Int, url: URL)]) { self.links[messageId] = links }
+}
+#endif

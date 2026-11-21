@@ -155,3 +155,24 @@ final class TeamStore {
 private extension Int {
     var nonZero: Int? { self == 0 ? nil : self }
 }
+
+#if DEBUG
+// MARK: - Demo mode (`--demo-data`)
+
+/// Lets the Team screens' sample data (Features/Team/TeamDemo.swift) fill the store without a
+/// server. Debug builds only, used only when `AppState.shared.isDemo`.
+extension TeamStore {
+    func demoLoad(_ s: TeamScreen) {
+        screen = s
+        tasksById = Dictionary(s.tasks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        peopleById = Dictionary(s.people.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        loadedKey = "demo"
+        error = nil
+    }
+
+    func demoBriefing(_ b: TeamBriefing?, busy: Bool = false) {
+        briefing = b
+        briefingBusy = busy
+    }
+}
+#endif

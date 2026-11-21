@@ -239,3 +239,21 @@ extension AccountStore {
         timeout.cancel()
     }
 }
+
+#if DEBUG
+// MARK: - Demo mode (`--demo-data`)
+
+/// Lets the Activity screen's sample updates (Features/Activity/ActivityDemo.swift) fill the
+/// store without a server. Debug builds only, used only when `AppState.shared.isDemo`.
+extension ActivityStore {
+    func demoLoad(_ entries: [Entry], keniOn: Bool) {
+        self.entries = entries.sorted { $0.at > $1.at }
+        tasks = Dictionary(entries.map { ($0.task.id, $0.task) }, uniquingKeysWith: { a, _ in a })
+        self.keniOn = keniOn
+        truncated = false
+        loadedKey = "demo"
+    }
+
+    func demoRecapBusy(_ busy: Bool) { recapBusy = busy }
+}
+#endif
