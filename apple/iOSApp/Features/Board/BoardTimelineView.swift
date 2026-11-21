@@ -8,13 +8,14 @@ import TaskeniKit
 struct BoardTimelineView: View {
     let store: BoardStore
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var dayWidth: CGFloat = 34
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 46
     @ScaledMetric(relativeTo: .body) private var nameBase: CGFloat = 172
     @State private var position = ScrollPosition(edge: .leading)
 
     private var nameWidth: CGFloat {
-        hSize == .regular ? min(nameBase * 1.4, 360) : min(nameBase, 220)
+        hSize == .regular ? min(nameBase * 1.4, 360) : min(nameBase, typeSize.isAccessibilitySize ? 250 : 220)
     }
 
     var body: some View {
@@ -183,6 +184,7 @@ private struct BoardTimelineRow: View {
     let rowHeight: CGFloat
     let nameWidth: CGFloat
     let trackWidth: CGFloat
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let task = row.task
@@ -194,15 +196,16 @@ private struct BoardTimelineRow: View {
                         .font(.taskNameSmall)
                         .foregroundStyle(task.done ? Palette.tertiary : Palette.ink)
                         .strikethrough(task.done, color: Palette.tertiary)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? 4 : 1)
                     Text(store.listName(task.listId))
                         .font(.caption)
                         .foregroundStyle(Palette.secondary)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                 }
                 .padding(.horizontal, 12)
+                .padding(.vertical, 6)
                 .frame(width: nameWidth, alignment: .leading)
-                .frame(maxHeight: .infinity)
+                .frame(minHeight: rowHeight)
                 .background(Palette.surface)
                 .overlay(alignment: .trailing) { Palette.separator.frame(width: 1) }
                 .modifier(BoardPinnedLeading())
@@ -226,7 +229,8 @@ private struct BoardTimelineRow: View {
                 }
                 .frame(width: trackWidth)
             }
-            .frame(height: rowHeight)
+            .frame(minHeight: rowHeight)
+            .fixedSize(horizontal: false, vertical: true)
             .overlay(alignment: .bottom) { Palette.separator.opacity(0.5).frame(height: 0.5) }
             .contentShape(Rectangle())
         }

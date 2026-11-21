@@ -11,6 +11,7 @@ struct BoardCalendarView: View {
     @State private var showUndated = true
     @State private var adding = false
     @State private var newTitle = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(store: BoardStore) {
         self.store = store
@@ -37,9 +38,10 @@ struct BoardCalendarView: View {
                 }
                 ForEach(dayTasks) { BoardListRow(task: $0, store: store, showsList: true) }
             } header: {
-                HStack {
+                let dayHeader = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+                dayHeader {
                     Text(BoardMonth.dayTitle(selected)).font(.headline).foregroundStyle(Palette.ink)
-                    Spacer()
+                    if !typeSize.isAccessibilitySize { Spacer() }
                     Button {
                         newTitle = ""
                         adding = true
@@ -96,12 +98,22 @@ struct BoardCalendarView: View {
 
     private var monthHeader: some View {
         let isCurrent = BoardMonth.start(of: store.today) == month
-        return HStack(spacing: 4) {
-            Text(BoardMonth.title(month))
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Palette.ink)
-                .contentTransition(.numericText())
-                .accessibilityAddTraits(.isHeader)
+        let title = Text(BoardMonth.title(month))
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(Palette.ink)
+            .contentTransition(.numericText())
+            .accessibilityAddTraits(.isHeader)
+        // At accessibility sizes the month gets its own line above the buttons.
+        return VStack(alignment: .leading, spacing: 4) {
+            if typeSize.isAccessibilitySize { title }
+            monthButtons(isCurrent: isCurrent, title: typeSize.isAccessibilitySize ? nil : title)
+        }
+        .textCase(nil)
+    }
+
+    private func monthButtons(isCurrent: Bool, title: (some View)?) -> some View {
+        HStack(spacing: 4) {
+            if let title { title }
             Spacer(minLength: 8)
             if !isCurrent {
                 Button("Today") {
@@ -125,7 +137,6 @@ struct BoardCalendarView: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(Palette.ink)
-        .textCase(nil)
     }
 
     private func shift(_ by: Int) {
@@ -171,6 +182,9 @@ private struct BoardMonthGrid: View {
                 }
             }
         }
+        // A month has to fit seven columns: the grid stops growing at the first accessibility
+        // size (VoiceOver reads each day in full).
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .simultaneousGesture(
             DragGesture(minimumDistance: 30).onEnded { value in
                 let dx = value.translation.width
@@ -188,6 +202,7 @@ private struct BoardDayCell: View {
     let selected: Bool
     let tasks: [BoardTask]
     let action: () -> Void
+    @ScaledMetric(relativeTo: .body) private var circle: CGFloat = 34
 
     var body: some View {
         let isToday = day == today
@@ -198,10 +213,10 @@ private struct BoardDayCell: View {
                 Text("\(number)")
                     .font(.body.weight(isToday || selected ? .semibold : .regular))
                     .monospacedDigit()
-                    .minimumScaleFactor(0.5)
+                    .minimumScaleFactor(0.6)
                     .lineLimit(1)
                     .foregroundStyle(selected ? Palette.onAccent : Palette.ink)
-                    .frame(width: 34, height: 34)
+                    .frame(width: min(circle, 46), height: min(circle, 46))
                     .background {
                         if selected {
                             Circle().fill(Palette.accent)

@@ -135,41 +135,24 @@ private struct BoardsRow: View {
         let starred = BoardsStars.shared.isStarred(board.id, default: board.starred)
         let url = AppState.shared.server.appURL(path: "/b/\(board.id)")
         Button { router.openBoard(board.id) } label: {
-            HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
-                BoardTile(id: board.id, icon: board.icon, color: board.colorHex, size: typeSize.isAccessibilitySize ? 52 : 44)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(board.name)
-                            .font(.headline)
-                            .foregroundStyle(Palette.ink)
-                            .multilineTextAlignment(.leading)
-                        if board.private {
-                            Icon("lock", size: 14, relativeTo: .subheadline, label: String(localized: "Private"))
-                                .foregroundStyle(Palette.secondary)
+            Group {
+                if typeSize.isAccessibilitySize {
+                    // Accessibility sizes: the tile and star on top, the words full width below.
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(alignment: .top) {
+                            BoardTile(id: board.id, icon: board.icon, color: board.colorHex, size: 52)
+                            Spacer(minLength: 8)
+                            starButton(starred)
                         }
+                        words
                     }
-                    if let d = board.description?.trimmingCharacters(in: .whitespacesAndNewlines), !d.isEmpty {
-                        Text(d)
-                            .font(.subheadline)
-                            .foregroundStyle(Palette.secondary)
-                            .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
-                            .multilineTextAlignment(.leading)
+                } else {
+                    HStack(spacing: 12) {
+                        BoardTile(id: board.id, icon: board.icon, color: board.colorHex, size: 44)
+                        words.frame(maxWidth: .infinity, alignment: .leading)
+                        starButton(starred)
                     }
-                    meta
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button {
-                    BoardsStars.shared.set(board.id, !starred)
-                } label: {
-                    Image(lucide: "star", size: 20, weight: starred ? 2.25 : 1.75)
-                        .foregroundStyle(starred ? Palette.warning : Palette.tertiary)
-                        .symbolEffect(.bounce, value: starred)
-                        .frame(width: Metrics.touch, height: Metrics.touch)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(starred ? String(localized: "Unstar \(board.name)") : String(localized: "Star \(board.name)"))
-                .accessibilityAddTraits(starred ? .isSelected : [])
             }
             .padding(.vertical, 4)
             .contentShape(Rectangle())
@@ -215,15 +198,63 @@ private struct BoardsRow: View {
         }
     }
 
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                Text(board.name)
+                    .font(.headline)
+                    .foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.leading)
+                if board.private {
+                    Icon("lock", size: 14, relativeTo: .subheadline, label: String(localized: "Private"))
+                        .foregroundStyle(Palette.secondary)
+                }
+            }
+            if let d = board.description?.trimmingCharacters(in: .whitespacesAndNewlines), !d.isEmpty {
+                Text(d)
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.secondary)
+                    .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
+                    .multilineTextAlignment(.leading)
+            }
+            meta
+        }
+    }
+
+    private func starButton(_ starred: Bool) -> some View {
+        Button {
+            BoardsStars.shared.set(board.id, !starred)
+        } label: {
+            Image(lucide: "star", size: 20, weight: starred ? 2.25 : 1.75)
+                .foregroundStyle(starred ? Palette.warning : Palette.tertiary)
+                .symbolEffect(.bounce, value: starred)
+                .frame(width: Metrics.touch, height: Metrics.touch)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(starred ? String(localized: "Unstar \(board.name)") : String(localized: "Star \(board.name)"))
+        .accessibilityAddTraits(starred ? .isSelected : [])
+    }
+
     private var meta: some View {
         let total = board.open + board.done
-        return HStack(spacing: 4) {
-            Text(total == 1 ? String(localized: "1 task") : String(localized: "\(total) tasks"))
-            Text(verbatim: "·")
-            Text("\(board.done) done")
-            if board.overdue > 0 {
+        let tasks = Text(total == 1 ? String(localized: "1 task") : String(localized: "\(total) tasks"))
+        let done = Text("\(board.done) done")
+        let overdue = Text("\(board.overdue) overdue").foregroundStyle(Palette.danger)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                tasks
                 Text(verbatim: "·")
-                Text("\(board.overdue) overdue").foregroundStyle(Palette.danger)
+                done
+                if board.overdue > 0 {
+                    Text(verbatim: "·")
+                    overdue
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                tasks
+                done
+                if board.overdue > 0 { overdue }
             }
         }
         .font(.footnote)

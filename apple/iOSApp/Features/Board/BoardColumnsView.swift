@@ -84,6 +84,7 @@ private struct BoardColumn: View {
     @State private var draft = ""
     @State private var targeted = false
     @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
 
@@ -135,12 +136,12 @@ private struct BoardColumn: View {
     private func header(_ tasks: [BoardTask]) -> some View {
         let count = tasks.count
         let over = list.wipLimit.map { count > $0 } ?? false
-        return HStack(spacing: 8) {
+        let name = Text(list.name)
+            .font(.headline)
+            .foregroundStyle(Palette.ink)
+        let controls = HStack(spacing: 8) {
             Circle().fill(Palette.list(index)).frame(width: 10, height: 10).accessibilityHidden(true)
-            Text(list.name)
-                .font(.headline)
-                .foregroundStyle(Palette.ink)
-                .lineLimit(2)
+            if !typeSize.isAccessibilitySize { name.lineLimit(2) }
             Text(list.wipLimit.map { "\(count)/\($0)" } ?? "\(count)")
                 .font(.subheadline.weight(.medium))
                 .monospacedDigit()
@@ -169,6 +170,11 @@ private struct BoardColumn: View {
             .buttonStyle(.plain)
             .foregroundStyle(Palette.secondary)
             .accessibilityLabel(String(localized: "\(list.name) options"))
+        }
+        // At accessibility sizes the name gets its own line above the controls.
+        return VStack(alignment: .leading, spacing: 0) {
+            if typeSize.isAccessibilitySize { name.padding(.top, 8) }
+            controls
         }
         .padding(.leading, 14)
         .padding(.trailing, 2)
