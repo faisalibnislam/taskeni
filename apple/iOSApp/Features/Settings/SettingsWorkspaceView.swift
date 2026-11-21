@@ -18,6 +18,7 @@ struct SettingsWorkspaceView: View {
     @State private var confirm: SettingsConfirm?
     @State private var working = false
     @State private var error: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var nameFocused: Bool
 
     private var readOnly: Bool { !account.canManage }
@@ -93,8 +94,12 @@ struct SettingsWorkspaceView: View {
 
             Section {
                 LabeledContent("Name") {
-                    TextField("Name", text: $name, prompt: Text("Workspace name"))
-                        .multilineTextAlignment(.trailing)
+                    TextField("Name", text: $name, prompt: Text("Workspace name"), axis: .vertical)
+                        .onChange(of: name) { _, v in
+                            // Return ends the edit (the field wraps, so it would add a line).
+                            if v.contains("\n") { name = v.replacingOccurrences(of: "\n", with: ""); dismissKeyboard() }
+                        }
+                        .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                         .focused($nameFocused)
                         .submitLabel(.done)
                         .onSubmit { save() }

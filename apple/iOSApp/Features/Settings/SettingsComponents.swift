@@ -39,6 +39,12 @@ enum SettingsDemo {
     }
 }
 
+/// Ends editing in whatever field has focus (the focus change saves it).
+@MainActor
+func dismissKeyboard() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
 // MARK: - Rows
 
 /// The tinted rounded tile system Settings puts beside each row, with a Lucide glyph.

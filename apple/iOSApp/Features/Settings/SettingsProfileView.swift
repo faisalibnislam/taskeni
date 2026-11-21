@@ -16,6 +16,7 @@ struct SettingsProfileView: View {
     @State private var photo: PhotosPickerItem?
     @State private var photoWorking = false
     @State private var error: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var focus: Field?
 
     private var dirty: Bool {
@@ -50,17 +51,25 @@ struct SettingsProfileView: View {
 
             Section {
                 LabeledContent("Name") {
-                    TextField("Name", text: $name, prompt: Text("Your name"))
+                    TextField("Name", text: $name, prompt: Text("Your name"), axis: .vertical)
+                        .onChange(of: name) { _, v in
+                            // Return ends the edit (the field wraps, so it would add a line).
+                            if v.contains("\n") { name = v.replacingOccurrences(of: "\n", with: ""); dismissKeyboard() }
+                        }
                         .textContentType(.name)
-                        .multilineTextAlignment(.trailing)
+                        .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                         .focused($focus, equals: .name)
                         .submitLabel(.done)
                         .onSubmit { save() }
                 }
                 LabeledContent("Job Title") {
-                    TextField("Job Title", text: $title, prompt: Text("Design lead"))
+                    TextField("Job Title", text: $title, prompt: Text("Design lead"), axis: .vertical)
+                        .onChange(of: title) { _, v in
+                            // Return ends the edit (the field wraps, so it would add a line).
+                            if v.contains("\n") { title = v.replacingOccurrences(of: "\n", with: ""); dismissKeyboard() }
+                        }
                         .textContentType(.jobTitle)
-                        .multilineTextAlignment(.trailing)
+                        .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                         .focused($focus, equals: .title)
                         .submitLabel(.done)
                         .onSubmit { save() }

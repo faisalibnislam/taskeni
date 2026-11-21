@@ -66,6 +66,7 @@ struct WelcomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 360)
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("welcome.hero")
     }
@@ -95,7 +96,7 @@ struct WelcomeView: View {
             }
             .buttonStyle(.glass)
             .controlSize(.large)
-            .buttonBorderShape(.capsule)
+            .buttonBorderShape(typeSize.isAccessibilitySize ? .roundedRectangle(radius: 20) : .capsule)
             .accessibilityIdentifier("welcome.google")
 
             Button { email = .signIn } label: {
@@ -105,7 +106,7 @@ struct WelcomeView: View {
             }
             .buttonStyle(.glass)
             .controlSize(.large)
-            .buttonBorderShape(.capsule)
+            .buttonBorderShape(typeSize.isAccessibilitySize ? .roundedRectangle(radius: 20) : .capsule)
             .accessibilityIdentifier("welcome.email")
 
             Button { email = .signUp } label: {

@@ -238,6 +238,7 @@ enum SettingsLoader {
 /// Your photo, name and email at the top of Settings.
 private struct SettingsProfileHeader: View {
     private var account: AccountStore { AccountStore.shared }
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let home = AppState.shared.home?.me
@@ -245,8 +246,9 @@ private struct SettingsProfileHeader: View {
         let email = account.account?.email ?? account.me?.email ?? home?.email
         let role = account.myRole.map(SettingsRoleTag.label)
         let detail = [role, account.me?.title].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-        HStack(spacing: 14) {
-            Avatar(name: name, color: account.me?.color ?? home?.color, image: account.me?.avatar ?? home?.avatar, size: 60)
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
+        layout {
+            Avatar(name: name, color: account.me?.color ?? home?.color, image: account.me?.avatar ?? home?.avatar, size: typeSize.isAccessibilitySize ? 80 : 60)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.title3.weight(.semibold)).foregroundStyle(Palette.ink)
                 if let email { Text(email).font(.subheadline).foregroundStyle(Palette.secondary) }
