@@ -87,7 +87,7 @@ struct BoardsView: View {
             } else {
                 EmptyState(String(localized: "No boards yet"), icon: "columns-3", message: String(localized: "Start from a template: a sprint, a design workflow, a campaign or a blank board.")) {
                     if !isGuest {
-                        Button("New Board") { showNew = true }.buttonStyle(.borderedProminent)
+                        Button("New Board") { showNew = true }.buttonStyle(.prominent)
                     }
                 }
             }

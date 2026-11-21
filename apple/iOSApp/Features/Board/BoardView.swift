@@ -65,7 +65,7 @@ struct BoardView: View {
         if store.detail == nil, let error = store.error {
             EmptyState(String(localized: "Couldn't open \(title)"), icon: "cloud-off", message: error) {
                 Button("Try Again") { Task { await store.load() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.prominent)
             }
         } else if store.detail == nil {
             ProgressView()

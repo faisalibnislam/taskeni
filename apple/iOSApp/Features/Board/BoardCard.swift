@@ -208,7 +208,7 @@ struct BoardComposer: View {
                 }
             HStack {
                 Button("Add Task", action: commit)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.prominent)
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("board.addTask")
                 Button("Cancel", role: .cancel, action: cancel)
