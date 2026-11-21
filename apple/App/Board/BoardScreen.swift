@@ -507,6 +507,7 @@ struct TKNameForm: View {
                 Button(action, action: submit)
                     .buttonStyle(.borderedProminent)
                     .tint(TK.accent)
+                    .foregroundStyle(TK.onAccent)
                     .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }

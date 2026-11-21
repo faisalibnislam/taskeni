@@ -29,6 +29,7 @@ struct TKWebList<Content: View>: View {
                     // identities from the ForEach without running each row's body.
                     ForEach(section.content) { row in
                         row.modifier(TKWebListRow(plain: row.containerValues.tkListPlain,
+                                                  fill: row.containerValues.tkListRowFill ?? TK.surface,
                                                   first: row.id == section.content.first?.id,
                                                   last: row.id == section.content.last?.id,
                                                   margin: margin, radius: radius))
@@ -54,6 +55,7 @@ struct TKWebList<Content: View>: View {
 /// on the page instead.
 private struct TKWebListRow: ViewModifier {
     let plain: Bool
+    let fill: Color
     let first: Bool
     let last: Bool
     let margin: CGFloat
@@ -77,7 +79,7 @@ private struct TKWebListRow: ViewModifier {
                 UnevenRoundedRectangle(topLeadingRadius: first ? r : 0, bottomLeadingRadius: last ? r : 0,
                                        bottomTrailingRadius: last ? r : 0, topTrailingRadius: first ? r : 0,
                                        style: .continuous)
-                    .fill(TK.surface)
+                    .fill(fill)
                     .overlay(alignment: .bottom) {
                         if !last { Rectangle().fill(TK.borderSubtle).frame(height: 1 / scale).padding(.leading, 16) }
                     }
@@ -89,11 +91,19 @@ private struct TKWebListRow: ViewModifier {
 extension ContainerValues {
     /// A `TKWebList` row drawn on the page, outside the white groups.
     @Entry var tkListPlain = false
+    /// A `TKWebList` row's own panel fill (the Inbox dims read cards); nil is the surface colour.
+    @Entry var tkListRowFill: Color? = nil
 }
 
 extension View {
     /// Marks a `TKWebList` row (an empty state, a spinner) to sit on the page, not in a white group.
     func tkListPlain() -> some View {
         containerValue(\.tkListPlain, true).listRowBackground(Color.clear)
+    }
+
+    /// Fills this `TKWebList` row's part of the panel with `color`, keeping the group's inset and
+    /// corners (a `listRowBackground` of its own would draw edge to edge, square).
+    func tkListRowFill(_ color: Color) -> some View {
+        containerValue(\.tkListRowFill, color)
     }
 }

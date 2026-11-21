@@ -1233,6 +1233,7 @@ private struct ChecklistItemSheet: View {
                 Button("Save", action: save)
                     .buttonStyle(.borderedProminent)
                     .tint(TK.accent)
+                    .foregroundStyle(TK.onAccent)
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }

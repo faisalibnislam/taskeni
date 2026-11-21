@@ -67,7 +67,9 @@ struct TKSystemButton: ViewModifier {
     func body(content: Content) -> some View {
         switch variant {
         case .primary:
-            content.buttonStyle(.borderedProminent).tint(TK.accent)
+            // The label is the web's --text-inverse: the system's white label vanishes on the light
+            // ink fill in dark mode.
+            content.buttonStyle(.borderedProminent).tint(TK.accent).foregroundStyle(TK.onAccent)
         case .secondary:
             content.buttonStyle(.bordered).tint(TK.ink)
         case .subtle:

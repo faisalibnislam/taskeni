@@ -265,6 +265,7 @@ struct DescriptionEditorSheet: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(TK.accent)
+                .foregroundStyle(TK.onAccent)
                 .disabled(text == original)
             }
         }

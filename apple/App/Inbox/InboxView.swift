@@ -143,7 +143,7 @@ struct InboxView: View {
                     Section {
                         InboxCard(state: state, group: g, tab: tab, reminder: g.task.flatMap { reminders[$0.id] }, replying: $replying, remind: { picking = $0 }, archive: { archive([$0]) })
                             .listRowInsets(EdgeInsets())
-                            .listRowBackground(g.unread ? TK.surface : TK.surface.opacity(0.75))
+                            .tkListRowFill(g.unread ? TK.surface : TK.surface.opacity(0.75))
                     }
                 }
                 if gs.count > limit {
