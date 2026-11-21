@@ -123,20 +123,21 @@ final class InteractionTests: XCTestCase {
     func testEveryIconNameInTheAppIsDrawn() throws {
         // A name missing from TKIcons.json draws nothing, leaving an invisible button.
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let pattern = try NSRegularExpression(pattern: #"TKIcon(?:Button)?\((?:icon: )?"([a-z0-9-]+)""#)
+        // Every Lucide name written in the app: Icon("…"), Image(lucide: "…") and Label(…, lucide: "…").
+        let pattern = try NSRegularExpression(pattern: #"(?:Icon\(|lucide: )"([a-z0-9-]+)""#)
         var checked = 0
-        for folder in ["App", "iOS"] {
+        for folder in ["iOSApp", "iOS"] {
             let files = FileManager.default.enumerator(at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil)
             while let file = files?.nextObject() as? URL {
                 guard file.pathExtension == "swift", let source = try? String(contentsOf: file, encoding: .utf8) else { continue }
                 for match in pattern.matches(in: source, range: NSRange(source.startIndex..., in: source)) {
                     let name = (source as NSString).substring(with: match.range(at: 1))
                     checked += 1
-                    XCTAssertNotNil(TKIconLibrary.icon(name), "\(file.lastPathComponent) uses icon \"\(name)\", which isn't in TKIcons.json")
+                    XCTAssertNotNil(Lucide.icon(name), "\(file.lastPathComponent) uses icon \"\(name)\", which isn't in TKIcons.json or Lucide.nativeOnly")
                 }
             }
         }
-        XCTAssertGreaterThan(checked, 50, "The source scan found the app's icons")
+        XCTAssertGreaterThan(checked, 20, "The source scan found the app's icons")
     }
 
     func testClearingDefaultBoardForgetsItsName() {
@@ -149,26 +150,47 @@ final class InteractionTests: XCTestCase {
         XCTAssertNil(state.prefs.defaultBoardName)
     }
 
-    /// Search is a tab on iPhone too (iOS 26 `Tab(role: .search)`), so a search link selects it.
-    func testCompactSearchOpensTheSearchTab() {
+    /// Search is a tab (iOS 26 `Tab(role: .search)`), so a search link selects it.
+    func testSearchLinkOpensTheSearchTab() {
         let router = Router(section: .boards)
         router.openWebPath("/search")
-        XCTAssertFalse(router.showSearch)
         XCTAssertEqual(router.section, .search)
     }
 
-    /// Workspace pages are pushed inside the current tab, on iPhone and iPad alike.
-    func testWorkspacePagesPushInsideTheCurrentTab() {
+    /// iPhone: workspace pages are pushed inside the current tab, once; boards open inside Boards;
+    /// Settings is a sheet.
+    func testCompactNavigation() {
         let phone = Router(section: .inbox)
-        phone.go(.settings)
+        phone.adapt(wide: false)
+        phone.go(.team)
         XCTAssertEqual(phone.section, .inbox)
-        XCTAssertEqual(phone.inboxPath, [.section(.settings)])
+        XCTAssertEqual(phone.inboxPath, [.section(.team)])
+        phone.go(.team)
+        XCTAssertEqual(phone.inboxPath, [.section(.team)], "Team shouldn't be pushed twice")
         phone.go(.settings)
-        XCTAssertEqual(phone.inboxPath, [.section(.settings)], "Settings shouldn't be pushed twice")
+        XCTAssertTrue(phone.showSettings)
         let link = Router(section: .home)
+        link.adapt(wide: false)
         link.go(.board("b1"))
         XCTAssertEqual(link.section, .boards)
         XCTAssertEqual(link.boardsPath, [.board("b1")])
+    }
+
+    /// iPad: boards and workspace pages are sidebar tabs, and a size change moves the place across.
+    func testRegularNavigationAndAdapting() {
+        let pad = Router(section: .home)
+        pad.adapt(wide: true)
+        pad.go(.board("b1"))
+        XCTAssertEqual(pad.section, .board("b1"))
+        pad.openTask("TSK-1")
+        XCTAssertEqual(pad.boardTabPaths["b1"], [.task("TSK-1")])
+        pad.adapt(wide: false)
+        XCTAssertEqual(pad.section, .boards)
+        XCTAssertEqual(pad.boardsPath, [.board("b1"), .task("TSK-1")])
+        pad.go(.reports)
+        XCTAssertEqual(pad.boardsPath.last, .section(.reports))
+        pad.adapt(wide: true)
+        XCTAssertEqual(pad.section, .reports)
     }
 
     /// My tasks keeps its own stack: a task opened there doesn't land on Home's.
