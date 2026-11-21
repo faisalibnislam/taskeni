@@ -176,17 +176,19 @@ private extension View {
             .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
     }
 
-    /// One row's piece of its list's white panel (`tkCard` with the list radius, clipped to it as
-    /// the whole panel was). Each piece draws the panel's fill and hairline on a shape that runs on
-    /// past the row's top and bottom (except at the panel's ends) and is cut to the row: the sides
-    /// join up from row to row as one panel, with the corners and the top and bottom edges only on
-    /// the first and last rows.
+    /// One row's piece of its list's white panel (the list radius, clipped to it as the whole panel
+    /// was). Each piece draws the panel's fill and hairline on a shape that runs on past the row's
+    /// top and bottom (except at the panel's ends) and is cut to the row: the sides join up from
+    /// row to row as one panel, with the corners and the top and bottom edges only on the first and
+    /// last rows. No shadow: the clip to the row cut off the `.xs` card shadow on every row (it lies
+    /// outside the panel), so each row drew it off-screen for nothing.
     func listPanel(first: Bool, last: Bool) -> some View {
         let run: CGFloat = 40
+        let shape = RoundedRectangle(cornerRadius: TK.R.list, style: .continuous)
         return frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                Color.clear
-                    .tkCard(padding: 0, radius: TK.R.list)
+                shape.fill(TK.surface)
+                    .overlay { shape.strokeBorder(TK.borderSubtle) }
                     .padding(.top, first ? 0 : -run)
                     .padding(.bottom, last ? 0 : -run)
                     .allowsHitTesting(false)

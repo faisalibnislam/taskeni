@@ -1,4 +1,5 @@
 import SwiftUI
+import Synchronization
 import TaskeniKit
 import UserNotifications
 
@@ -37,7 +38,23 @@ enum DueText {
         return f
     }()
 
-    static func date(_ s: String?) -> Date? { s.flatMap { iso.date(from: $0) } }
+    /// Parses "yyyy-MM-dd" (UTC midnight). Memoized: due badges ask for the same few days on every
+    /// body pass. Bounded, and cleared when full.
+    static func date(_ s: String?) -> Date? {
+        guard let s else { return nil }
+        if let hit = parsed.withLock({ $0[s] }) { return hit }
+        let d = iso.date(from: s)
+        parsed.withLock {
+            if $0.count >= 1_000 { $0.removeAll(keepingCapacity: true) }
+            $0[s] = d
+        }
+        return d
+    }
+    private static let parsed = Mutex<[String: Date?]>([:])
+    private static let enUS = Locale(identifier: "en_US")
+    private static let weekdayStyle = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(enUS)
+    private static let dayStyle = Date.FormatStyle.dateTime.month(.abbreviated).day().locale(enUS)
+    private static let dayYearStyle = Date.FormatStyle.dateTime.month(.abbreviated).day().year().locale(enUS)
     static func string(_ d: Date) -> String { iso.string(from: d) }
     /// The calendar day of `d` on this device ("today" here, not in UTC).
     static func local(_ d: Date) -> String {
@@ -56,12 +73,10 @@ enum DueText {
         case 0: return "Today"
         case 1: return "Tomorrow"
         case -1: return "Yesterday"
-        case 2...6: return date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "en_US")))
+        case 2...6: return date.formatted(weekdayStyle)
         default:
             let sameYear = due.prefix(4) == today.prefix(4)
-            var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
-            if !sameYear { style = style.year() }
-            return date.formatted(style.locale(Locale(identifier: "en_US")))
+            return date.formatted(sameYear ? dayStyle : dayYearStyle)
         }
     }
 

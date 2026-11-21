@@ -148,7 +148,32 @@ extension Font {
     /// With Bold Text on, it draws one face heavier (see `TypeSettings`); a view whose body asks for
     /// it is redrawn when that setting changes.
     static func geist(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom(Geist.name(TypeScale.weight(weight, at: size, bold: TypeSettings.shared.bold)), size: size, relativeTo: style)
+        // Read through the observable every time (the view tracks Bold Text), then look up the face.
+        GeistMemo.font(GeistMemo.Key(size: size, weight: weight, style: style, bold: TypeSettings.shared.bold))
+    }
+}
+
+/// `Font.geist`'s fonts, made once per size, weight, text style and Bold Text: token fonts are
+/// asked for by every text view on every body pass. Locked: widgets may make fonts off the main
+/// thread. The token set is small; the bound only guards against unexpected sizes.
+private enum GeistMemo {
+    struct Key: Hashable, Sendable {
+        let size: CGFloat
+        let weight: Font.Weight
+        let style: Font.TextStyle
+        let bold: Bool
+    }
+
+    private static let table = Mutex<[Key: Font]>([:])
+
+    static func font(_ key: Key) -> Font {
+        if let font = table.withLock({ $0[key] }) { return font }
+        let font = Font.custom(Geist.name(TypeScale.weight(key.weight, at: key.size, bold: key.bold)), size: key.size, relativeTo: key.style)
+        table.withLock {
+            if $0.count >= 512 { $0.removeAll(keepingCapacity: true) }
+            $0[key] = font
+        }
+        return font
     }
 }
 
@@ -227,7 +252,13 @@ enum Geist {
         }
     }
 
-    static func name(_ weight: Font.Weight) -> String {
+    /// The face's PostScript name, looked up once per weight.
+    static func name(_ weight: Font.Weight) -> String { names[weight] ?? resolve(weight) }
+
+    private static let names: [Font.Weight: String] = Dictionary(uniqueKeysWithValues:
+        [Font.Weight.ultraLight, .thin, .light, .regular, .medium, .semibold, .bold, .heavy, .black].map { ($0, resolve($0)) })
+
+    private static func resolve(_ weight: Font.Weight) -> String {
         switch weight {
         case .ultraLight, .thin, .light: return "Geist-Light"
         case .medium: return "Geist-Medium"

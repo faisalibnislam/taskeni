@@ -150,10 +150,41 @@ final class BoardStore {
     private(set) var visibleTasks: [BoardTask] = []
     @ObservationIgnored private var byList: [String: [BoardTask]] = [:]
 
+    /// Bumped whenever `visibleTasks` changes: the key of the Table's and Timeline's derived rows.
+    @ObservationIgnored private var visibleRevision = 0
+
     private func refilter() {
         let visible = filtered()
         byList = Dictionary(grouping: visible, by: \.listId).mapValues { $0.sorted { $0.order < $1.order } }
-        if visible != visibleTasks { visibleTasks = visible }
+        if visible != visibleTasks {
+            visibleTasks = visible
+            visibleRevision += 1
+        }
+    }
+
+    // The Table's sorted rows and the Timeline's bars, derived from `visibleTasks` once per change
+    // instead of on every render (a render also follows each 12-row step of the scroll).
+    @ObservationIgnored private var tableCache: (sort: BoardTableView.Sort, revision: Int, lists: [String], rows: [BoardTask])?
+    @ObservationIgnored private var timelineCache: (revision: Int, today: String, value: BoardTimeline)?
+
+    /// The visible tasks in the Table's order.
+    func tableRows(sortedBy sort: BoardTableView.Sort) -> [BoardTask] {
+        let tasks = visibleTasks // read for observation
+        let listIds = lists.map(\.id)
+        if let c = tableCache, c.sort == sort, c.revision == visibleRevision, c.lists == listIds { return c.rows }
+        let rows = sort.sorted(tasks, listOrder: listIds)
+        tableCache = (sort, visibleRevision, listIds, rows)
+        return rows
+    }
+
+    /// The visible tasks laid out as Timeline bars.
+    func timeline() -> BoardTimeline {
+        let tasks = visibleTasks // read for observation
+        let today = today
+        if let c = timelineCache, c.revision == visibleRevision, c.today == today { return c.value }
+        let value = BoardTimeline(tasks: tasks, today: today)
+        timelineCache = (visibleRevision, today, value)
+        return value
     }
 
     private func filtered() -> [BoardTask] {

@@ -102,7 +102,14 @@ final class KeniStore {
             try? await Task.sleep(for: .seconds(10))
             found.cancel()
         }
-        await found.value
+        // Cancelling the caller ends both (unstructured tasks don't inherit it), so neither holds
+        // the store until the timeout.
+        await withTaskCancellationHandler {
+            await found.value
+        } onCancel: {
+            found.cancel()
+            timeout.cancel()
+        }
         timeout.cancel()
     }
 

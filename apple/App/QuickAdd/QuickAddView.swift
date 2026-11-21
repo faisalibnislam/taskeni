@@ -26,6 +26,8 @@ struct QuickAddView: View {
     /// when the content runs under them (landscape with the keyboard up). Read from the scroll
     /// view's geometry, written only when it flips.
     @State private var scrolls = false
+    /// The iPad dialog's cap on the form's height (see `HugsContentHeight`).
+    private static let formCap: CGFloat = 490
     @FocusState private var focused: Bool
 
     private var parsed: QuickAddResult {
@@ -218,12 +220,24 @@ struct QuickAddView: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
             .contentShape(Rectangle())
-            .onScrollGeometryChange(for: Bool.self) { g in
-                g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom > g.containerSize.height + 1
-            } action: { _, value in scrolls = value }
+            // With hysteresis: turning it on gives the buttons 12pt more, which takes 12pt from the
+            // room the form has, so content within 12pt of the room could flip it back and forth.
+            // On once it overflows; off only once it fits with at least 16pt to spare. Measured
+            // against the room itself, so the iPhone sheet (no cap) behaves as the iPad dialog does.
+            .onScrollGeometryChange(for: QuickAddFit.self) { g in
+                let content = g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom
+                if content > g.containerSize.height + 1 { return .overflows }
+                return content < g.containerSize.height - 16 ? .fits : .between
+            } action: { _, fit in
+                switch fit {
+                case .overflows: if !scrolls { scrolls = true }
+                case .fits: if scrolls { scrolls = false }
+                case .between: break
+                }
+            }
             // iPad: the dialog is as tall as its content (filling 620pt left a blank band), up to 490
             // for the scroll area; the phone's bottom sheet keeps its own layout.
-            .modifier(HugsContentHeight(max: hSize == .regular ? 490 : nil))
+            .modifier(HugsContentHeight(max: hSize == .regular ? Self.formCap : nil))
             actions.padding(.horizontal, 20).padding(.bottom, 16)
                 .padding(.top, overflows ? 12 : 0)
                 .overlay(alignment: .top) {
@@ -356,6 +370,12 @@ struct QuickAddView: View {
             }
         }
     }
+}
+
+/// How the Quick Add form sits in its scroll view: overflowing, fitting with room to spare, or in
+/// the band between (where the hairline keeps whatever it was).
+private enum QuickAddFit: Equatable {
+    case overflows, between, fits
 }
 
 /// A scroll view as tall as its content, up to `max` and the room it's offered, then it scrolls.

@@ -672,8 +672,9 @@ struct HomeInboxCard: View {
     @Bindable var state: AppState
 
     var body: some View {
-        let groups = Self.groups(state.inbox?.items ?? [])
-        let unread = groups.filter(\.unread).count
+        // Grouped and sorted once per Inbox change, in the app state (not on each render).
+        let digest = state.homeInbox
+        let unread = digest.unread
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 WebSectionTitle(text: "Inbox").lineLimit(1)
@@ -691,9 +692,9 @@ struct HomeInboxCard: View {
             }
             .frame(minHeight: 30)
             .padding(.bottom, 16)
-            if state.inbox == nil {
+            if !digest.loaded {
                 ForEach(0..<3, id: \.self) { _ in TKSkeleton(height: 58, radius: 7).padding(.bottom, 8) }
-            } else if groups.isEmpty {
+            } else if digest.count == 0 {
                 // As on the web: a soft success tile and one line, centred.
                 VStack(spacing: 12) {
                     TKIcon("circle-check", size: 24)
@@ -707,7 +708,7 @@ struct HomeInboxCard: View {
                 .padding(.bottom, hSize == .compact ? 12 : 28)
             } else {
                 VStack(spacing: 8) {
-                    ForEach(groups.prefix(5)) { g in
+                    ForEach(digest.top) { g in
                         let n = g.items.first { !$0.read } ?? g.items[0]
                         Button { open(g) } label: {
                             VStack(alignment: .leading, spacing: 8) {
@@ -724,9 +725,9 @@ struct HomeInboxCard: View {
                         }
                         .buttonStyle(TKPressStyle())
                     }
-                    if groups.count > 5 {
+                    if digest.count > 5 {
                         Button { router.go(.inbox) } label: {
-                            Text("\(groups.count - 5) more in your inbox").font(TK.Font.meta).foregroundStyle(TK.ink2).padding(.vertical, 4)
+                            Text("\(digest.count - 5) more in your inbox").font(TK.Font.meta).foregroundStyle(TK.ink2).padding(.vertical, 4)
                         }
                         .buttonStyle(.plain)
                     }
@@ -739,19 +740,6 @@ struct HomeInboxCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(TK.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.borderSubtle) }
-    }
-
-    static func groups(_ items: [NotificationItem]) -> [InboxView.Group] {
-        var order: [String] = []
-        var by: [String: InboxView.Group] = [:]
-        for n in items where !n.isArchived {
-            let key = n.task?.id ?? n.id
-            if by[key] == nil { order.append(key); by[key] = InboxView.Group(id: key, task: n.task, items: []) }
-            by[key]!.items.append(n)
-        }
-        var out = order.compactMap { by[$0] }
-        for i in out.indices { out[i].items.sort { $0.at > $1.at } }
-        return out.sorted { a, b in a.unread != b.unread ? a.unread : a.items[0].at > b.items[0].at }
     }
 
     private func open(_ g: InboxView.Group) {

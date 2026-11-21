@@ -62,8 +62,9 @@ struct TaskDetailView: View {
     @State private var flashOn = false
     /// The pending focus, and where each focusable part sits in the page (recorded as it lays out).
     @State private var pendingFocus: String?
-    @State private var focusYs: [String: CGFloat] = [:]
-    @State private var viewportH: CGFloat = 0
+    /// Positions and the viewport height, read only in `focus`: kept out of observation so layout
+    /// (keyboard, interactive dismissal, rows settling) doesn't re-run the page body.
+    @State private var geometry = FocusGeometry()
     @State private var position = ScrollPosition()
     /// The page below the description is built a moment after the top (measured: building the
     /// whole page at once held the push back by ~70ms). The slide runs on its own once it starts.
@@ -261,7 +262,7 @@ struct TaskDetailView: View {
         .refreshable { await load() }
         .safeAreaInset(edge: .bottom, spacing: 0) { composer(d) }
         .scrollPosition($position)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportH = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [geometry] in geometry.viewportH = $0 }
         .task(id: d.id) { await focus(d) }
         .onAppear { if !restShown { DispatchQueue.main.async { restShown = true } } }
     }
@@ -277,10 +278,11 @@ struct TaskDetailView: View {
         // Wait for the push to settle and the target to lay out, then bring it to the middle.
         for _ in 0..<20 {
             try? await Task.sleep(for: .milliseconds(100))
-            if focusYs[f] != nil { break }
+            if geometry.ys[f] != nil { break }
         }
         try? await Task.sleep(for: .milliseconds(250))
-        if let y = focusYs[f] {
+        if let y = geometry.ys[f] {
+            let viewportH = geometry.viewportH
             tkWithAnimation(TK.Motion.normal) { position.scrollTo(y: max(0, y - viewportH / 2 + 60)) }
         }
         flashId = f
@@ -300,8 +302,8 @@ struct TaskDetailView: View {
             .padding(-8)
             .opacity(flashId == id && flashOn ? 1 : 0)
             .allowsHitTesting(false)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("taskPage")).midY } action: { y in
-                focusYs[id] = y
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("taskPage")).midY } action: { [geometry] y in
+                geometry.ys[id] = y
             }
     }
 
@@ -1126,6 +1128,15 @@ struct TaskDetailView: View {
         if m.hasPrefix("video/") { return "monitor" }
         return "file-text"
     }
+}
+
+/// Where the task page's focusable parts sit and how tall its viewport is. A plain class, not
+/// observable: written from geometry readers every layout pass, read only by `focus`, so writing it
+/// never invalidates a body.
+@MainActor
+private final class FocusGeometry {
+    var viewportH: CGFloat = 0
+    var ys: [String: CGFloat] = [:]
 }
 
 /// Markdown from Taskeni (comments, descriptions), rendered with the system's Markdown support.

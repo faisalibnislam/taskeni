@@ -77,14 +77,34 @@ final class AppState {
         failedBoardAdds[board] = drafts
         saveCache()
     }
-    var inbox: NotificationsResponse? { didSet { syncDerived() } }
+    var inbox: NotificationsResponse? {
+        didSet {
+            inboxRevision &+= 1
+            syncDerived()
+            syncHomeInbox()
+        }
+    }
+    /// Bumped on every change to `inbox` (rows, flags, a page added): the Inbox derives its cards and
+    /// counts once per revision instead of on every render.
+    private(set) var inboxRevision = 0
     private(set) var inboxError: String?
     /// The Inbox comes in pages (newest first): the first on load and refresh, the next as the list
     /// nears its end (`loadMoreInbox`). `inbox.next` is the cursor; nil when everything is loaded.
     private(set) var isLoadingMoreInbox = false
     private(set) var inboxMoreError: String?
     static let inboxPageSize = 60
+    /// The ids already in `inbox`, so a page is deduped without rebuilding the set each time.
+    @ObservationIgnored private var inboxSeen: Set<String> = []
+    /// Each row's lowercased search text (task, key, board, person, line, comment), made the first
+    /// time a search reaches it. None of it changes with read, archive or bookmark.
+    @ObservationIgnored private var inboxHay: [String: String] = [:]
+    /// The page being loaded. It isn't the caller's task, so the footer scrolling away doesn't throw
+    /// away a page the server already read; a second caller waits for it.
+    @ObservationIgnored private var inboxMoreTask: Task<Void, Never>?
+    /// Opened boards' details, the 8 most recently used (each holds its lists, labels and people).
     private(set) var boardDetails: [String: BoardDetail] = [:] { didSet { rebuildLooks() } }
+    @ObservationIgnored private var boardDetailOrder: [String] = []
+    static let boardDetailLimit = 8
     /// Each task as last opened, while the app is open: a task opens on it at once, then refreshes.
     /// Keeps the 40 most recently added (each holds comments and activity).
     @ObservationIgnored var taskDetailCache: [String: TaskDetail] = [:] {
@@ -109,6 +129,53 @@ final class AppState {
         if t != today { today = t }
         let u = inbox?.unread ?? home?.unread ?? 0
         if u != unread { unread = u }
+    }
+
+    /// What Home's Inbox card shows: the first five cards, how many there are, how many are unread.
+    struct HomeInboxDigest: Equatable {
+        /// The Inbox has been read (from the server or the snapshot).
+        var loaded = false
+        var top: [InboxView.Group] = []
+        var count = 0
+        var unread = 0
+    }
+    /// Derived once per Inbox change (Home's card showed 5 rows but grouped and sorted every row on
+    /// each render).
+    private(set) var homeInbox = HomeInboxDigest()
+
+    private func syncHomeInbox() {
+        let groups = Self.homeInboxGroups(inbox?.items ?? [])
+        let digest = HomeInboxDigest(loaded: inbox != nil, top: Array(groups.prefix(5)), count: groups.count, unread: groups.count(where: \.unread))
+        if digest != homeInbox { homeInbox = digest }
+    }
+
+    /// Home's Inbox: one card per task (not archived), unread first, then newest.
+    static func homeInboxGroups(_ items: [NotificationItem]) -> [InboxView.Group] {
+        var order: [String] = []
+        var by: [String: InboxView.Group] = [:]
+        for n in items where !n.isArchived {
+            let key = n.task?.id ?? n.id
+            if by[key] == nil { order.append(key); by[key] = InboxView.Group(id: key, task: n.task, items: []) }
+            by[key]!.items.append(n)
+        }
+        var out = order.compactMap { by[$0] }
+        for i in out.indices { out[i].items.sort { $0.at > $1.at } }
+        return out.sorted { a, b in a.unread != b.unread ? a.unread : a.items[0].at > b.items[0].at }
+    }
+
+    /// A row's lowercased search text, made once per row (and again after a refresh replaced it).
+    func inboxSearchText(_ n: NotificationItem) -> String {
+        if let hay = inboxHay[n.id] { return hay }
+        let hay = [n.task?.title, n.task?.key, n.task?.board, n.actor?.name, n.text, n.comment?.body].compactMap { $0 }.joined(separator: " ").lowercased()
+        inboxHay[n.id] = hay
+        return hay
+    }
+
+    /// A new first page (refresh, cache, sample data): the seen ids and search text start over.
+    private func replaceInbox(_ response: NotificationsResponse?) {
+        inboxSeen = Set(response?.items.map(\.id) ?? [])
+        inboxHay = [:]
+        inbox = response
     }
     private var isDemoMode: Bool {
         #if DEBUG
@@ -143,6 +210,7 @@ final class AppState {
         applyDebugLaunchOptions()
         #endif
         loadCache()
+        Self.pruneCaches(keeping: cacheURL)
         Task { await refreshPending() }
     }
 
@@ -255,10 +323,13 @@ final class AppState {
         isLoadingHome = false
         home = nil
         pending = []
+        pendingOwner = nil
         homeError = nil
         boards = []
-        inbox = nil
+        inboxMoreTask?.cancel()
+        replaceInbox(nil)
         inboxMoreError = nil
+        boardDetailOrder = []
         boardDetails = [:]
         taskDetailCache = [:]
         failedBoardAdds = [:]
@@ -360,7 +431,7 @@ final class AppState {
         do {
             let response = try await api.notifications(pageSize: size, before: nil)
             guard revision == dataRevision else { return }
-            inbox = response
+            replaceInbox(response)
             inboxError = nil
             inboxMoreError = nil
             saveCache()
@@ -371,41 +442,66 @@ final class AppState {
     }
 
     /// The next page of the Inbox, added after the rows already loaded (once each, by id). The unread
-    /// count and reminders come with it, as on a refresh.
+    /// count and reminders come with it, as on a refresh. A call while a page is loading waits for it.
     func loadMoreInbox() async {
-        guard !isDemoMode, !isLoadingMoreInbox, let cursor = inbox?.next, let api = session.api() else { return }
+        if let running = inboxMoreTask { await running.value; return }
+        guard !isDemoMode, let cursor = inbox?.next, let api = session.api() else { return }
+        let task = Task { await self.fetchInboxPage(before: cursor, api: api) }
+        inboxMoreTask = task
+        await task.value
+    }
+
+    private func fetchInboxPage(before cursor: Double, api: TaskeniAPI) async {
         let revision = dataRevision
         isLoadingMoreInbox = true
         inboxMoreError = nil
-        defer { isLoadingMoreInbox = false }
+        defer {
+            isLoadingMoreInbox = false
+            inboxMoreTask = nil
+        }
         do {
             let page = try await api.notifications(pageSize: Self.inboxPageSize, before: cursor)
             // A refresh or a workspace switch while this was loading replaced the list: drop the page.
-            guard revision == dataRevision, var box = inbox, box.next == cursor else { return }
-            var seen = Set(box.items.map(\.id))
-            box.items += page.items.filter { seen.insert($0.id).inserted }
-            box.unread = page.unread
-            box.reminders = page.reminders ?? box.reminders
-            box.next = page.next
-            inbox = box
+            guard revision == dataRevision, inbox?.next == cursor else { return }
+            if inboxSeen.count != inbox?.items.count { inboxSeen = Set(inbox?.items.map(\.id) ?? []) }
+            let fresh = page.items.filter { inboxSeen.insert($0.id).inserted }
+            // In place, one change: the loaded rows aren't copied for each page.
+            inbox?.appendPage(fresh, from: page)
             inboxMoreError = nil
-            saveCache()
+            // Not saved: the snapshot keeps only the first page (`Cache`).
         } catch {
+            // Cancelled (sign-out, a workspace switch) isn't a failure to show. A cancelled request
+            // arrives as `CancellationError`, or as a URL error the API maps to offline.
+            if error is CancellationError || Task.isCancelled || (error as? URLError)?.code == .cancelled { return }
             guard revision == dataRevision else { return }
             inboxMoreError = message(for: error)
         }
     }
 
     func boardDetail(_ id: String, refresh: Bool = false) async -> BoardDetail? {
-        if !refresh || isDemoMode, let d = boardDetails[id] { return d }
+        if !refresh || isDemoMode, let d = boardDetails[id] { touchBoardDetail(id); return d }
         guard let api = session.api() else { return boardDetails[id] }
         let revision = dataRevision
         if var d = try? await api.boardDetail(id), revision == dataRevision {
             // Subtasks live inside their parent (as in Asana), never as cards of their own.
             d.tasks = d.tasks?.filter { $0.parentId == nil }
-            boardDetails[id] = d
+            keepBoardDetail(d, for: id)
         }
         return boardDetails[id]
+    }
+
+    /// Stores a board's detail as the most recent, letting go of the least recently used past 8.
+    private func keepBoardDetail(_ d: BoardDetail, for id: String) {
+        touchBoardDetail(id)
+        var all = boardDetails
+        all[id] = d
+        while boardDetailOrder.count > Self.boardDetailLimit { all.removeValue(forKey: boardDetailOrder.removeFirst()) }
+        boardDetails = all
+    }
+
+    private func touchBoardDetail(_ id: String) {
+        boardDetailOrder.removeAll { $0 == id }
+        boardDetailOrder.append(id)
     }
 
     struct PersonLook: Equatable { let avatar: String?; let color: String? }
@@ -434,6 +530,17 @@ final class AppState {
     func trimMemory() {
         guard !isDemoMode else { return }
         taskDetailCache = [:]
+        boardDetailOrder = []
+        if !boardDetails.isEmpty { boardDetails = [:] }
+        // The Inbox back to its first page. The cursor for the rows after it isn't known, so the
+        // first page is read again (the list keeps showing meanwhile) to page on from there.
+        if var box = inbox, box.items.count > Self.inboxPageSize {
+            inboxMoreTask?.cancel()
+            box.items.removeSubrange(Self.inboxPageSize...)
+            box.next = nil
+            replaceInbox(box)
+            Task { await refreshInbox() }
+        }
     }
 
     func loadPeople() async {
@@ -680,12 +787,21 @@ final class AppState {
         return QueueOwner(apiBase: server.apiURL, userID: home.me.id, workspaceID: home.workspace.id)
     }
 
+    /// Whose queue `pending` was last read for. Only this app writes the queue (and re-reads it after
+    /// each change), so once read for this account it stays current.
+    @ObservationIgnored private var pendingOwner: QueueOwner?
+
     private func refreshPending() async {
         let revision = dataRevision
-        guard let owner = queueOwner else { pending = []; return }
+        guard let owner = queueOwner else {
+            pendingOwner = nil
+            if !pending.isEmpty { pending = [] }
+            return
+        }
         let items = await queue.all(for: owner, includeLegacy: true)
         guard revision == dataRevision else { return }
-        pending = items
+        pendingOwner = owner
+        if items != pending { pending = items }
     }
 
     func add(_ line: String, boardID: String, clientKey key: UUID = UUID()) async throws -> AddResult {
@@ -715,6 +831,9 @@ final class AppState {
         if isDemo { return }
         #endif
         guard let api = session.api(), let owner = queueOwner else { return }
+        // Nothing to send: return at once (becoming active runs this twice, from the scene and
+        // from Home's refresh).
+        if pendingOwner == owner, !pending.contains(where: { $0.owner == owner && $0.failure == nil }) { return }
         let revision = dataRevision
         await refreshPending()
         guard revision == dataRevision, pending.contains(where: { $0.owner == owner && $0.failure == nil }) else { return }
@@ -737,12 +856,14 @@ final class AppState {
     func retryPending(_ id: UUID) async {
         guard let owner = queueOwner, pending.contains(where: { $0.id == id && $0.owner == owner }) else { return }
         await queue.retry(id)
+        await refreshPending()
         await flushQueue()
     }
 
     func recoverLegacyPending(_ id: UUID) async {
         guard let owner = queueOwner, pending.contains(where: { $0.id == id && $0.owner == nil }) else { return }
         await queue.recoverLegacy(id, for: owner)
+        await refreshPending()
         await flushQueue()
     }
 
@@ -785,10 +906,19 @@ final class AppState {
 
     /// Saves what the widgets show and reloads them only when it changed (each reload spends the
     /// widget's refresh budget, and the widget reads this snapshot rather than fetching again).
+    ///
+    /// The snapshot is written only when its content changed, or to renew its date once it's 5
+    /// minutes old: the widget trusts a snapshot for 10 minutes before fetching for itself.
     private func publishWidgets() {
         guard let h = home else { return }
         let tasks = h.overdue + h.dueToday
-        SharedStore.saveSnapshot(WidgetSnapshot(today: h.today, tasks: tasks, appURL: server.appURL))
+        let saved = SharedStore.loadSnapshot()
+        if let saved, saved.today == h.today, saved.tasks == tasks, saved.appURL == server.appURL,
+           Date().timeIntervalSince(saved.updatedAt) < 5 * 60 {
+            // Unchanged and recent: nothing to write.
+        } else {
+            SharedStore.saveSnapshot(WidgetSnapshot(today: h.today, tasks: tasks, appURL: server.appURL))
+        }
         guard tasks != lastWidgetTasks else { return }
         lastWidgetTasks = tasks
         WidgetCenter.shared.reloadTimelines(ofKind: "DueToday")
@@ -821,7 +951,7 @@ final class AppState {
         guard isLinked, let url = cacheURL, let data = try? Data(contentsOf: url),
               let c = try? JSONDecoder().decode(Cache.self, from: data) else { return }
         home = c.home
-        inbox = c.inbox
+        replaceInbox(c.inbox)
         boards = c.boards ?? []
         failedBoardAdds = c.failedBoardAdds ?? [:]
         syncDerived()
@@ -832,7 +962,7 @@ final class AppState {
     /// in bursts), off the main thread.
     private func saveCache() {
         guard let url = cacheURL else { return }
-        let snapshot = Cache(home: home, inbox: inbox, boards: boards, failedBoardAdds: failedBoardAdds, apiBase: server.apiURL)
+        let snapshot = Cache(home: home, inbox: Self.firstPage(inbox), boards: boards, failedBoardAdds: failedBoardAdds, apiBase: server.apiURL)
         cacheWrite?.cancel()
         cacheWrite = Task.detached(priority: .utility) {
             try? await Task.sleep(for: .milliseconds(500))
@@ -845,7 +975,7 @@ final class AppState {
     @discardableResult
     private func saveCacheNow() -> Bool {
         cacheWrite?.cancel()
-        guard let url = cacheURL, let data = try? JSONEncoder().encode(Cache(home: home, inbox: inbox, boards: boards, failedBoardAdds: failedBoardAdds, apiBase: server.apiURL)) else { return false }
+        guard let url = cacheURL, let data = try? JSONEncoder().encode(Cache(home: home, inbox: Self.firstPage(inbox), boards: boards, failedBoardAdds: failedBoardAdds, apiBase: server.apiURL)) else { return false }
         do {
             try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             return true
@@ -885,9 +1015,39 @@ final class AppState {
         for file in recovered { try? FileManager.default.removeItem(at: file) }
     }
 
+    /// The Inbox as the snapshot keeps it: its first page. Past it, the cursor for the rows after
+    /// the 60th isn't known, so the snapshot has none (the refresh after launch brings it back).
+    private static func firstPage(_ box: NotificationsResponse?) -> NotificationsResponse? {
+        guard var box, box.items.count > inboxPageSize else { return box }
+        box.items.removeSubrange(inboxPageSize...)
+        box.next = nil
+        return box
+    }
+
+    /// Every snapshot on this device, this account's included (sign-out, unlink, another token). A
+    /// write still waiting is dropped, and the folder is made again for the next account's writes.
     private func removeCache() {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Cache", isDirectory: true)
-        try? FileManager.default.removeItem(at: dir)
+        cacheWrite?.cancel()
+        cacheWrite = nil
+        try? FileManager.default.removeItem(at: Self.cacheDir)
+        try? FileManager.default.createDirectory(at: Self.cacheDir, withIntermediateDirectories: true)
+    }
+
+    /// At launch: other tokens' snapshots not written for 30 days ("Link again", a server switch, an
+    /// older version's files). Their unsent drafts were recovered into the current one when it was
+    /// the same account (`recoverDrafts`).
+    private static func pruneCaches(keeping current: URL?) {
+        let dir = cacheDir
+        let keep = current?.lastPathComponent
+        Task.detached(priority: .background) {
+            let fm = FileManager.default
+            let cutoff = Date().addingTimeInterval(-30 * 86_400)
+            let files = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            for file in files where file.pathExtension == "json" && file.lastPathComponent != keep {
+                let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+                if modified < cutoff { try? fm.removeItem(at: file) }
+            }
+        }
     }
 
     // MARK: - demo data (Debug only, for screenshots: --demo-data [--section home|inbox|search|boards])
@@ -927,6 +1087,9 @@ final class AppState {
         let args = ProcessInfo.processInfo.arguments
         guard args.contains("--demo-data") else { return false }
         isDemo = true
+        // `--demo-scale N` (with `--demo-data`): about N Inbox rows and N cards on the Marketing
+        // board, for profiling search and long lists.
+        if let i = args.firstIndex(of: "--demo-scale"), i + 1 < args.count, let n = Int(args[i + 1]) { demoScale = min(max(n, 0), 5000) }
         isLinked = true
         let t = QuickAdd.today()
         let day = { (n: Int) in DueText.add(n, to: t) }
@@ -973,6 +1136,11 @@ final class AppState {
             NotificationItem(id: "n3", kind: "comment", text: "commented on", at: now - 3 * 3_600_000, read: false, actor: Person(id: "u_jun", name: "Jun Wei", color: "amber"), task: .init(id: "t5", key: "TSK-17", title: "Approve homepage hero, round two", boardId: "b_website", board: "Website", done: false)),
             NotificationItem(id: "n4", kind: "deadline", text: "is due tomorrow", at: now - 26 * 3_600_000, read: true, actor: nil, task: .init(id: "t6", key: "TSK-20", title: "Record the product tour", boardId: "b_marketing", board: "Marketing", done: false)),
         ])
+        if demoScale > 4, var box = inbox {
+            box.items += Self.demoInboxRows(demoScale - box.items.count, before: now - 27 * 3_600_000)
+            box.unread = box.items.count(where: { !$0.read && !$0.isArchived })
+            replaceInbox(box)
+        }
         people = [Person(id: "u_priya", name: "Priya Shah", color: "teal"), Person(id: "u_marco", name: "Marco Ruiz", color: "blue"),
                   Person(id: "u_dana", name: "Dana Fisk", color: "orange"), Person(id: "u_jun", name: "Jun Wei", color: "amber"), Person(id: "u_amara", name: "Amara Cole", color: "lavender")]
         let boardJSON = #"{"id":"b_marketing","name":"Marketing","description":"","icon":"columns-3","private":false,"completion_list_id":"l3","lists":[{"id":"l1","name":"To do","open":5,"total":5},{"id":"l2","name":"In progress","open":4,"total":4},{"id":"l3","name":"Done","open":0,"total":9}],"labels":[{"id":"lb1","name":"Launch","tone":"melon"},{"id":"lb2","name":"design","tone":"lavender"},{"id":"lb3","name":"Copy","tone":"blue"}],"people":[{"id":"u_priya","name":"Priya Shah","color":"teal","avatar":null},{"id":"u_marco","name":"Marco Ruiz","color":"blue","avatar":null},{"id":"u_jun","name":"Jun Wei","color":"amber","avatar":null}],"open":9,"done":9,"overdue":1,"url":null}"#
@@ -1014,8 +1182,64 @@ final class AppState {
             ("l1", "TSK-33", "Collect quotes for the launch page", nil), ("l2", "TSK-12", "Write the launch brief", t),
             ("l2", "TSK-20", "Record the product tour", DueText.add(1, to: t)), ("l3", "TSK-8", "Final pricing decision", DueText.add(-3, to: t)),
         ]
-        return rows.enumerated().map { i, r in
+        let base = rows.enumerated().map { i, r in
             BoardTask(id: "\(boardId)-\(r.1)", key: r.1, title: r.2, listId: r.0, order: Double(i), done: r.0 == "l3", dueDate: r.3, assigneeIds: ["u_priya"])
+        }
+        guard boardId == "b_marketing", demoScale > base.count else { return base }
+        return base + Self.demoBoardRows(demoScale - base.count, boardId: boardId, today: t, from: base.count)
+    }
+
+    @ObservationIgnored private(set) var demoScale = 0
+
+    private static let demoWords = (
+        verbs: ["Draft", "Review", "Plan", "Polish", "Schedule", "Approve", "Research", "Outline", "Test", "Ship", "Update", "Share"],
+        things: ["launch email", "pricing page", "webinar deck", "customer survey", "blog post", "press release", "onboarding guide",
+                 "social calendar", "case study", "newsletter", "landing page", "product video", "partner brief", "FAQ", "release notes"],
+        comments: ["Can you take a look before Friday?", "I left notes in the doc, mostly small wording changes.", "Looks good to me. Ship it.",
+                   "We need the final numbers from finance first.", "Moved the review to Thursday afternoon.", "@Priya the draft is ready for you."]
+    )
+
+    /// `--demo-scale`: more Inbox rows, about three per task, spread back over the weeks before
+    /// the sample rows, with every kind, a quarter unread and a few bookmarked or archived.
+    private static func demoInboxRows(_ count: Int, before start: Double) -> [NotificationItem] {
+        let w = demoWords
+        let actors = [Person(id: "u_marco", name: "Marco Ruiz", color: "blue"), Person(id: "u_dana", name: "Dana Fisk", color: "orange"),
+                      Person(id: "u_jun", name: "Jun Wei", color: "amber"), Person(id: "u_amara", name: "Amara Cole", color: "lavender")]
+        let boards = [("b_marketing", "Marketing"), ("b_website", "Website"), ("b_operations", "Operations")]
+        let kinds: [(String, String)] = [("comment", "commented on"), ("mention", "mentioned you on"), ("assigned", "assigned you to"),
+                                         ("deadline", "is due tomorrow"), ("nudge", "nudged you about"), ("reminder", "Reminder"), ("comment", "commented on")]
+        let tasks = max(1, count / 3)
+        return (0..<max(0, count)).map { i in
+            let j = (i * 7) % tasks
+            let board = boards[j % boards.count]
+            let title = "\(w.verbs[j % w.verbs.count]) the \(w.things[(j / w.verbs.count) % w.things.count])" + (j >= w.verbs.count * w.things.count ? " (\(j))" : "")
+            let task = NotificationItem.TaskRef(id: "ts\(j)", key: "TSK-\(200 + j)", title: title, boardId: board.0, board: board.1, done: j % 11 == 0)
+            let kind = kinds[i % kinds.count]
+            let hasActor = kind.0 != "deadline" && kind.0 != "reminder"
+            let comment = kind.0 == "comment" || kind.0 == "mention" ? NotificationItem.CommentRef(id: "cs\(i)", body: w.comments[i % w.comments.count], likes: i % 5 == 0 ? 2 : 0) : nil
+            return NotificationItem(id: "ns\(i)", kind: kind.0, text: kind.1, at: start - Double(i) * 47 * 60_000 - Double(i % 13) * 60_000,
+                                    read: i % 4 != 0, actor: hasActor ? actors[i % actors.count] : nil, task: task,
+                                    archived: i % 19 == 0, bookmarked: i % 23 == 0, comment: comment)
+        }
+    }
+
+    /// `--demo-scale`: more cards on the sample board, across its three lists, with due dates,
+    /// priorities, people, labels and checklists that vary.
+    private static func demoBoardRows(_ count: Int, boardId: String, today: String, from offset: Int) -> [BoardTask] {
+        let w = demoWords
+        let priorities = ["none", "low", "medium", "high", "urgent", "none"]
+        let people = ["u_priya", "u_marco", "u_jun"]
+        return (0..<count).map { i in
+            let list = i % 20 < 8 ? "l1" : (i % 20 < 13 ? "l2" : "l3")
+            let title = "\(w.verbs[i % w.verbs.count]) the \(w.things[(i / w.verbs.count) % w.things.count]) #\(i + 1)"
+            let due: String? = i % 4 == 3 ? nil : DueText.add((i * 5) % 41 - 10, to: today)
+            let total = i % 3 == 0 ? 4 : 0
+            return BoardTask(id: "\(boardId)-s\(i)", key: "TSK-\(1000 + i)", title: title, listId: list, order: Double(offset + i), done: list == "l3",
+                             priority: priorities[i % priorities.count], dueDate: due, dueTime: i % 9 == 0 ? "10:30" : nil,
+                             assigneeIds: i % 5 == 4 ? [] : [people[i % people.count]] + (i % 7 == 0 ? [people[(i + 1) % people.count]] : []),
+                             labelIds: i % 3 == 1 ? ["lb\((i / 3) % 3 + 1)"] : (i % 6 == 0 ? ["lb1", "lb2"] : []),
+                             checklistDone: total == 0 ? 0 : i % 5, checklistTotal: total == 0 ? 0 : max(4, i % 5),
+                             createdAt: Date().timeIntervalSince1970 * 1000 - Double(i) * 3_600_000)
         }
     }
 
@@ -1039,6 +1263,16 @@ final class AppState {
         return try? d.decode(TaskDetail.self, from: Data(json.utf8))
     }
     #endif
+}
+
+private extension NotificationsResponse {
+    /// A page after the loaded rows: its new rows, and the count, reminders and cursor it brought.
+    mutating func appendPage(_ fresh: [NotificationItem], from page: NotificationsResponse) {
+        items.append(contentsOf: fresh)
+        unread = page.unread
+        reminders = page.reminders ?? reminders
+        next = page.next
+    }
 }
 
 private extension String {

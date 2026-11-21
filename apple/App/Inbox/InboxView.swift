@@ -17,6 +17,8 @@ struct InboxView: View {
     @Bindable var state: AppState
     @AppStorage("inboxTab") private var tab = "activity"
     @State private var query = ""
+    /// The search's words, 150 ms after the last keystroke (each change re-filters every row).
+    @State private var searchWords: [String] = []
     @State private var unreadOnly = false
     @State private var kinds: Set<String> = []
     @State private var person = "all"
@@ -27,10 +29,13 @@ struct InboxView: View {
     @State private var confirmArchive = false
     @State private var picking: Group?
     @State private var replying: String?
+    /// Cards, counts and reminders, derived once per change of the Inbox, tab or filters.
+    @State private var derived = InboxDerived()
 
     static let tabs: [(value: String, label: String)] = [
         ("activity", "All"), ("bookmarks", "Bookmarks"), ("mentions", "@Mentioned"), ("assigned", "Assigned to me"), ("archive", "Archive"),
     ]
+    private static let tabValues = tabs.map(\.value)
     static let kindsList: [(value: String, label: String, icon: String, match: [String])] = [
         ("comment", "Comments", "message-square", ["comment"]),
         ("mention", "Mentions", "at-sign", ["mention"]),
@@ -43,9 +48,11 @@ struct InboxView: View {
     static func kindOf(_ k: String) -> (value: String, label: String, icon: String, match: [String])? {
         kindsList.first { $0.match.contains(k) }
     }
+    /// A row kind's filter chip ("team" → "alert"), looked up once per row while filtering.
+    private static let kindValue: [String: String] = Dictionary(kindsList.flatMap { k in k.match.map { ($0, k.value) } }, uniquingKeysWith: { a, _ in a })
 
     /// One card: a task (or a lone update without one) and its updates, newest first.
-    struct Group: Identifiable {
+    struct Group: Identifiable, Equatable {
         let id: String
         let task: NotificationItem.TaskRef?
         var items: [NotificationItem]
@@ -63,63 +70,75 @@ struct InboxView: View {
         }
     }
 
-    private var all: [NotificationItem] { state.inbox?.items ?? [] }
     /// Older rows the server hasn't sent yet (the Inbox comes in pages).
     private var hasMore: Bool { state.inbox?.next != nil }
     /// Mark all read on the whole Inbox (All, no filters) reaches rows not loaded yet, on the server.
     private var marksEverything: Bool { tab == "activity" && !filtered }
-    private var words: [String] { query.lowercased().split(separator: " ").map(String.init) }
-    private var filtered: Bool { unreadOnly || !kinds.isEmpty || person != "all" || board != "all" || !words.isEmpty }
+    private static func words(_ query: String) -> [String] { query.lowercased().split(separator: " ").map(String.init) }
+    private var filtered: Bool { unreadOnly || !kinds.isEmpty || person != "all" || board != "all" || !searchWords.isEmpty }
 
-    private func pass(_ n: NotificationItem, words: [String]) -> Bool {
-        guard Self.inTab(tab, n) else { return false }
-        if !kinds.isEmpty, !kinds.contains(Self.kindOf(n.kind)?.value ?? "") { return false }
-        if person != "all", n.actor?.id != person { return false }
-        if board != "all", (n.task?.boardId ?? n.boardId) != board { return false }
-        if !words.isEmpty {
-            let hay = [n.task?.title, n.task?.key, n.task?.board, n.actor?.name, n.text, n.comment?.body].compactMap { $0 }.joined(separator: " ").lowercased()
-            if !words.allSatisfy({ hay.contains($0) }) { return false }
+    /// What the cards depend on. The revision changes with every change to the loaded Inbox.
+    private var listKey: InboxDerived.ListKey {
+        .init(revision: state.inboxRevision, tab: tab, unreadOnly: unreadOnly, kinds: kinds, person: person, board: board, words: searchWords)
+    }
+
+    private static func pass(_ n: NotificationItem, _ key: InboxDerived.ListKey, state: AppState) -> Bool {
+        guard inTab(key.tab, n) else { return false }
+        if !key.kinds.isEmpty, !key.kinds.contains(kindValue[n.kind] ?? "") { return false }
+        if key.person != "all", n.actor?.id != key.person { return false }
+        if key.board != "all", (n.task?.boardId ?? n.boardId) != key.board { return false }
+        if !key.words.isEmpty {
+            let hay = state.inboxSearchText(n)
+            if !key.words.allSatisfy({ hay.contains($0) }) { return false }
         }
         return true
     }
 
-    private var groups: [Group] {
-        let words = self.words
+    /// The cards for the tab and filters, newest first, and their unread rows.
+    private static func list(_ all: [NotificationItem], _ key: InboxDerived.ListKey, state: AppState) -> InboxDerived.List {
         var order: [String] = []
         var by: [String: Group] = [:]
-        for n in all where pass(n, words: words) {
-            let key = n.task?.id ?? n.id
-            if by[key] == nil { order.append(key); by[key] = Group(id: key, task: n.task, items: []) }
-            by[key]!.items.append(n)
+        for n in all where pass(n, key, state: state) {
+            let id = n.task?.id ?? n.id
+            if by[id] == nil { order.append(id); by[id] = Group(id: id, task: n.task, items: []) }
+            by[id]!.items.append(n)
         }
         var out = order.compactMap { by[$0] }
         for i in out.indices { out[i].items.sort { $0.at > $1.at } }
-        if unreadOnly { out = out.filter(\.unread) }
-        return out.sorted { $0.items[0].at > $1.items[0].at }
+        if key.unreadOnly { out = out.filter(\.unread) }
+        out.sort { $0.items[0].at > $1.items[0].at }
+        return .init(groups: out, loadedUnread: out.reduce(0) { $0 + $1.items.count(where: { !$0.read }) })
     }
 
-    /// Every tab's count in one pass over the inbox.
-    private func tabCounts() -> [String: Int] {
+    /// Every tab's count in one pass over the inbox, each task's reminder, and the filter sheet's
+    /// people and boards.
+    private static func base(_ box: NotificationsResponse?) -> InboxDerived.Base {
+        let all = box?.items ?? []
         var sets: [String: Set<String>] = [:]
+        var seenPeople = Set<String>(), seenBoards = Set<String>()
+        var people: [Person] = [], boards: [(id: String, name: String)] = []
         for n in all {
-            for t in Self.tabs.map(\.value) where Self.inTab(t, n) && (t == "archive" || t == "bookmarks" || !n.read) {
+            for t in tabValues where inTab(t, n) && (t == "archive" || t == "bookmarks" || !n.read) {
                 sets[t, default: []].insert(n.task?.id ?? n.id)
             }
+            if let a = n.actor, seenPeople.insert(a.id).inserted { people.append(a) }
+            if let t = n.task, seenBoards.insert(t.boardId).inserted { boards.append((t.boardId, t.board)) }
         }
-        return sets.mapValues(\.count)
-    }
-
-    /// Each task's reminder, looked up once for all cards.
-    private var remindersByTask: [String: InboxReminder] {
-        Dictionary((state.inbox?.reminders ?? []).map { ($0.taskId, $0) }, uniquingKeysWith: { a, _ in a })
+        people.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        return .init(counts: sets.mapValues(\.count),
+                     reminders: Dictionary((box?.reminders ?? []).map { ($0.taskId, $0) }, uniquingKeysWith: { a, _ in a }),
+                     people: people, boards: boards)
     }
 
     var body: some View {
-        let gs = groups
-        let loadedUnread = gs.reduce(0) { $0 + $1.items.filter { !$0.read }.count }
+        let base = derived.base(state.inboxRevision) { Self.base(state.inbox) }
+        let key = listKey
+        let list = derived.list(key) { Self.list(state.inbox?.items ?? [], key, state: state) }
+        let gs = list.groups
+        let loadedUnread = list.loadedUnread
         let unreadCount = marksEverything ? max(loadedUnread, state.inbox?.unread ?? 0) : loadedUnread
-        let counts = tabCounts()
-        let reminders = remindersByTask
+        let counts = base.counts
+        let reminders = base.reminders
         // A system list: the actions, tabs and filters head it; each task's updates are one
         // web-style group (TKWebList), with native swipe actions.
         TKWebList(radius: TK.R.card) {
@@ -141,7 +160,9 @@ struct InboxView: View {
             } else {
                 ForEach(gs.prefix(limit)) { g in
                     Section {
-                        InboxCard(state: state, group: g, tab: tab, reminder: g.task.flatMap { reminders[$0.id] }, replying: $replying, remind: { picking = $0 }, archive: { archive([$0]) })
+                        InboxCard(state: state, group: g, tab: tab, reminder: g.task.flatMap { reminders[$0.id] }, isReplying: replying == g.id,
+                                  setReplying: { on in replying = on ? g.id : nil }, remind: { picking = $0 }, archive: { archive([$0]) })
+                            .equatable()
                             .listRowInsets(EdgeInsets())
                             .tkListRowFill(g.unread ? TK.surface : TK.surface.opacity(0.75))
                     }
@@ -154,13 +175,10 @@ struct InboxView: View {
                     .tkListPlain()
                 } else if hasMore {
                     // The next page from the server, when this row comes into view near the end of
-                    // the list (and again while it stays in view, as a tab or filter that matches few
-                    // rows keeps it there).
-                    Section { loadingMore }
+                    // the list, and again while it stays in view (a tab or filter that matches few
+                    // rows keeps it there), up to 3 pages; then a Load more button.
+                    Section { InboxMoreFooter(state: state, filters: key.filters) }
                         .tkListPlain()
-                        .task(id: state.inbox?.next) {
-                            if state.inboxMoreError == nil { await state.loadMoreInbox() }
-                        }
                 }
             }
             if let error = state.inboxError {
@@ -187,6 +205,16 @@ struct InboxView: View {
         .tkRootToolbar()
         // Loaded at launch; the phone shell refreshes it each time the Inbox is opened again.
         .task { if state.inbox == nil { await state.refreshInbox() } }
+        // Searching re-filters every row: once typing pauses, or at once when the field is cleared.
+        .task(id: query) {
+            let words = Self.words(query)
+            guard words != searchWords else { return }
+            if !words.isEmpty {
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+            }
+            searchWords = words
+        }
         .onChange(of: tab) { _, _ in limit = 40 }
         .tkConfirm(isPresented: $confirmRead,
                    title: "Mark \(unreadCount) unread \(unreadCount == 1 ? "update" : "updates") as read?",
@@ -197,7 +225,7 @@ struct InboxView: View {
                    message: (tab == "archive" ? "They return to Activity." : "New updates bring them back."),
                    confirmTitle: tab == "archive" ? "Move all to inbox" : "Archive all") { archive(gs) }
         .tkSheet(isPresented: $showFilters, title: "Filters") {
-            PeopleBoardFilterSheet(unreadOnly: $unreadOnly, person: $person, board: $board, people: people, boards: boards)
+            PeopleBoardFilterSheet(unreadOnly: $unreadOnly, person: $person, board: $board, people: base.people, boards: base.boards)
         }
         .tkSheet(item: $picking, title: { _ in "Remind me" }) { g in
             RemindPicker { at in
@@ -253,7 +281,7 @@ struct InboxView: View {
                             limit = 40
                         }
                     }
-                    if filtered {
+                    if filtered || !query.isEmpty {
                         TKButton("Clear", icon: "x", variant: .subtle, size: .sm) {
                             query = ""; unreadOnly = false; kinds = []; person = "all"; board = "all"
                         }
@@ -266,41 +294,6 @@ struct InboxView: View {
             .tkEdgeFade()
         }
         .padding(.bottom, 20)
-    }
-
-    private var people: [Person] {
-        var seen = Set<String>()
-        return all.compactMap(\.actor).filter { seen.insert($0.id).inserted }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }
-
-    private var boards: [(id: String, name: String)] {
-        var seen = Set<String>()
-        return all.compactMap(\.task).filter { seen.insert($0.boardId).inserted }.map { ($0.boardId, $0.board) }
-    }
-
-    /// The footer while the next page loads, or a retry when it couldn't.
-    @ViewBuilder private var loadingMore: some View {
-        if let error = state.inboxMoreError {
-            VStack(spacing: 8) {
-                Text("Couldn't load more. \(error)")
-                    .font(TK.Font.bodySm)
-                    .foregroundStyle(TK.ink3)
-                    .multilineTextAlignment(.center)
-                TKButton("Try again", variant: .secondary, size: .sm) {
-                    Task { await state.loadMoreInbox() }
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-        } else {
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("Loading more").font(TK.Font.bodySm).foregroundStyle(TK.ink3)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("inbox.loadingMore")
-        }
     }
 
     private var skeleton: some View {
@@ -357,7 +350,10 @@ struct InboxView: View {
 }
 
 /// One Inbox card (the web's Card): the task, its updates, a reminder pill, the reply box, the actions.
-struct InboxCard: View {
+///
+/// Equatable on what it shows (the closures are the list's, the same each render), so opening Reply
+/// on one card or a change to another redraws only the cards that changed.
+struct InboxCard: View, Equatable {
     @Environment(Router.self) private var router
     @Bindable var state: AppState
     let group: InboxView.Group
@@ -365,7 +361,9 @@ struct InboxCard: View {
     /// The task's reminder, looked up by the list (reading the inbox here made every card depend
     /// on all of it).
     let reminder: InboxReminder?
-    @Binding var replying: String?
+    /// This card's reply box is open (one card's at a time, kept by the list).
+    let isReplying: Bool
+    let setReplying: (Bool) -> Void
     let remind: (InboxView.Group) -> Void
     let archive: (InboxView.Group) -> Void
     @State private var more = false
@@ -375,6 +373,10 @@ struct InboxCard: View {
     @FocusState private var replyFocused: Bool
 
     @Environment(\.tkInList) private var inList
+
+    nonisolated static func == (a: InboxCard, b: InboxCard) -> Bool {
+        a.isReplying == b.isReplying && a.tab == b.tab && a.reminder == b.reminder && a.group == b.group
+    }
 
     var body: some View {
         let unread = group.unread
@@ -398,7 +400,7 @@ struct InboxCard: View {
                 }
             }
             if let r = reminder { reminderPill(r) }
-            if replying == group.id, let t = group.task { replyBox(t) }
+            if isReplying, let t = group.task { replyBox(t) }
             actions(unread: unread)
         }
         .padding(.vertical, 16)
@@ -464,7 +466,7 @@ struct InboxCard: View {
             TKTextArea(placeholder: "Reply on “\(t.title)”. Type @ and a first name to mention someone.", text: $draft)
                 .focused($replyFocused)
             HStack(spacing: 8) {
-                TKButton("Cancel", variant: .subtle, size: .sm) { replying = nil }
+                TKButton("Cancel", variant: .subtle, size: .sm) { setReplying(false) }
                 TKButton(posting ? "Posting…" : "Post reply", variant: .primary, size: .sm) { post(t) }
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || posting)
             }
@@ -484,8 +486,8 @@ struct InboxCard: View {
             Rectangle().fill(TK.borderSubtle).frame(height: 1)
             HStack(spacing: 0) {
                 if t != nil {
-                    InboxIcon(icon: "message-square", label: "Reply", on: replying == group.id) {
-                        tkWithAnimation(TK.Motion.normal) { replying = replying == group.id ? nil : group.id }
+                    InboxIcon(icon: "message-square", label: "Reply", on: isReplying) {
+                        tkWithAnimation(TK.Motion.normal) { setReplying(!isReplying) }
                     }
                 }
                 if let t, t.mine == true, !t.done {
@@ -520,8 +522,8 @@ struct InboxCard: View {
 
     @ViewBuilder private func primary(_ t: NotificationItem.TaskRef?, icons: Bool) -> some View {
         if t != nil {
-            InboxAction(icon: "message-square", label: "Reply", on: replying == group.id, iconOnly: icons) {
-                tkWithAnimation(TK.Motion.normal) { replying = replying == group.id ? nil : group.id }
+            InboxAction(icon: "message-square", label: "Reply", on: isReplying, iconOnly: icons) {
+                tkWithAnimation(TK.Motion.normal) { setReplying(!isReplying) }
             }
         }
         if let t, t.mine == true, !t.done {
@@ -571,9 +573,113 @@ struct InboxCard: View {
         Task {
             if await state.reply(task: t.key, body: body, rows: group.items.map(\.id)) {
                 draft = ""
-                replying = nil
+                setReplying(false)
             }
             posting = false
+        }
+    }
+}
+
+/// The Inbox's derived values, kept between renders and made again only when what they depend on
+/// changed: a search keystroke, Reply, Show more or a sheet no longer regroup every loaded row.
+/// Not observed: it only remembers the last result for a key, so reading it in `body` is safe.
+@MainActor
+final class InboxDerived {
+    /// The tab, filters and (debounced) search words, with the Inbox revision.
+    struct ListKey: Hashable {
+        let revision: Int
+        let tab: String
+        let unreadOnly: Bool
+        let kinds: Set<String>
+        let person: String
+        let board: String
+        let words: [String]
+        /// The same, without the revision: what the paging footer starts its count again on.
+        var filters: Filters { .init(tab: tab, unreadOnly: unreadOnly, kinds: kinds, person: person, board: board, words: words) }
+    }
+    struct Filters: Hashable {
+        let tab: String
+        let unreadOnly: Bool
+        let kinds: Set<String>
+        let person: String
+        let board: String
+        let words: [String]
+    }
+    struct List {
+        var groups: [InboxView.Group] = []
+        var loadedUnread = 0
+    }
+    struct Base {
+        var counts: [String: Int] = [:]
+        var reminders: [String: InboxReminder] = [:]
+        var people: [Person] = []
+        var boards: [(id: String, name: String)] = []
+    }
+
+    private var listKey: ListKey?
+    private var listValue = List()
+    private var baseRevision: Int?
+    private var baseValue = Base()
+
+    func list(_ key: ListKey, make: () -> List) -> List {
+        if key != listKey { listValue = make(); listKey = key }
+        return listValue
+    }
+
+    func base(_ revision: Int, make: () -> Base) -> Base {
+        if revision != baseRevision { baseValue = make(); baseRevision = revision }
+        return baseValue
+    }
+}
+
+/// The end of the loaded Inbox: loads the next page while it's in view, at most 3 in a row each
+/// time it appears (or the tab or filters change), then offers Load more. A tab or filter that
+/// matches few rows would otherwise read page after page.
+private struct InboxMoreFooter: View {
+    @Bindable var state: AppState
+    let filters: InboxDerived.Filters
+    @State private var autoLoads = 0
+    private static let autoPages = 3
+
+    var body: some View {
+        content
+            .task(id: state.inbox?.next) {
+                guard state.inboxMoreError == nil, autoLoads < Self.autoPages else { return }
+                autoLoads += 1
+                await state.loadMoreInbox()
+            }
+            .onChange(of: filters) { _, _ in autoLoads = 0 }
+            .onDisappear { autoLoads = 0 }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let error = state.inboxMoreError {
+            VStack(spacing: 8) {
+                Text("Couldn't load more. \(error)")
+                    .font(TK.Font.bodySm)
+                    .foregroundStyle(TK.ink3)
+                    .multilineTextAlignment(.center)
+                TKButton("Try again", variant: .secondary, size: .sm) {
+                    Task { await state.loadMoreInbox() }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+        } else if autoLoads >= Self.autoPages && !state.isLoadingMoreInbox {
+            TKButton("Load more", variant: .secondary, size: .sm) {
+                autoLoads = 0
+                Task { await state.loadMoreInbox() }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .accessibilityIdentifier("inbox.loadMore")
+        } else {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Loading more").font(TK.Font.bodySm).foregroundStyle(TK.ink3)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("inbox.loadingMore")
         }
     }
 }

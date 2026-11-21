@@ -8,21 +8,42 @@ struct BoardTableView: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var sort: Sort = .list
     @State private var sorting = false
-    /// The rows on screen, give or take a block (see `BoardRowWindow`).
-    @State private var window = BoardRowWindow.initial
+    /// The rows on screen, give or take a block (see `BoardRowWindow`). Only the cells read it, so
+    /// a step of the scroll redraws them and not the whole table.
+    @State private var window = BoardScrollWindow()
 
     enum Sort: String, CaseIterable, Identifiable {
         case list = "List", due = "Due date", priority = "Priority", title = "Title", recent = "Newest"
         var id: String { rawValue }
+
+        private static let rank = ["urgent": 0, "high": 1, "medium": 2, "low": 3, "none": 4]
+
+        /// `tasks` in this order (`listOrder`: the board's list ids, left to right).
+        func sorted(_ tasks: [BoardTask], listOrder: [String]) -> [BoardTask] {
+            switch self {
+            case .list:
+                let listIndex = Dictionary(listOrder.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+                return tasks.sorted { (listIndex[$0.listId] ?? 0, $0.order) < (listIndex[$1.listId] ?? 0, $1.order) }
+            case .due: return tasks.sorted { ($0.dueDate ?? "9999", $0.dueTime ?? "99") < ($1.dueDate ?? "9999", $1.dueTime ?? "99") }
+            case .priority: return tasks.sorted { (Self.rank[$0.priority] ?? 4, $0.order) < (Self.rank[$1.priority] ?? 4, $1.order) }
+            case .title: return tasks.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            case .recent: return tasks.sorted { $0.createdAt > $1.createdAt }
+            }
+        }
     }
 
-    private let rowHeight: CGFloat = 48
+    static let rowHeight: CGFloat = 48
     private let headerHeight: CGFloat = 38
-    private let columns: [(String, CGFloat)] = [("List", 120), ("Assignees", 110), ("Due", 104), ("Start", 96), ("Priority", 96), ("Labels", 150), ("Checklist", 88), ("Key", 84)]
+    static let columns: [(String, CGFloat)] = [("List", 120), ("Assignees", 110), ("Due", 104), ("Start", 96), ("Priority", 96), ("Labels", 150), ("Checklist", 88), ("Key", 84)]
+    private var rowHeight: CGFloat { Self.rowHeight }
+    private var columns: [(String, CGFloat)] { Self.columns }
 
     var body: some View {
-        let rows = sorted(store.visibleTasks)
+        let rows = store.tableRows(sortedBy: sort)
         let titleWidth: CGFloat = hSize == .regular ? 300 : 170
+        // Both sides' heights are set, not left to the layout: a lazy stack only estimates the rows
+        // it hasn't built, so the title column could come out taller or shorter than the cells.
+        let contentHeight = headerHeight + CGFloat(rows.count) * rowHeight
         if rows.isEmpty {
             EmptyState(icon: "table-2", title: store.filtersActive || !store.search.isEmpty ? "No matching tasks" : "No tasks yet",
                        message: store.filtersActive ? "Try clearing the filters." : "Add a task with the + button.", actionTitle: nil, action: nil)
@@ -63,7 +84,7 @@ struct BoardTableView: View {
                         }
                     }
                     .padding(.leading, 16)
-                    .frame(width: titleWidth, alignment: .leading)
+                    .frame(width: titleWidth, height: contentHeight, alignment: .topLeading)
                     .background(alignment: .top) { TK.subtle.frame(height: headerHeight) }
                     .background(TK.surface)
                     .overlay(alignment: .trailing) { Rectangle().fill(TK.borderSubtle).frame(width: 1) }
@@ -79,21 +100,12 @@ struct BoardTableView: View {
                                 }
                             }
                             .background(TK.subtle)
-                            // Inside the sideways scroll view a lazy stack would build every row
-                            // (that scroll view is as tall as all of them), so only the rows on
-                            // screen are built, between spacers that keep the full height.
-                            let shown = window.clamped(to: rows.indices)
-                            Color.clear.frame(height: CGFloat(shown.lowerBound) * rowHeight)
-                            ForEach(rows[shown]) { task in
-                                HStack(spacing: 0) { cells(task) }
-                                    .frame(height: rowHeight)
-                                    .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
-                            }
-                            Color.clear.frame(height: CGFloat(rows.count - shown.upperBound) * rowHeight)
+                            BoardTableCells(rows: rows, store: store, window: window)
                         }
                         .padding(.trailing, 16)
                     }
                     .scrollIndicators(.hidden)
+                    .frame(height: contentHeight, alignment: .top)
                 }
                 // As on the web: the table on a white panel.
                 .clipShape(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
@@ -107,7 +119,7 @@ struct BoardTableView: View {
             // The rows start under the panel's 4pt top inset and the header.
             .onScrollGeometryChange(for: Range<Int>.self) { geo in
                 BoardRowWindow.rows(in: geo.visibleRect, rowsTop: 4 + headerHeight, rowHeight: rowHeight)
-            } action: { _, rows in window = rows }
+            } action: { _, rows in window.rows = rows }
             .tkSheet(isPresented: $sorting, title: "Sort by") {
                 VStack(spacing: 0) {
                     ForEach(Sort.allCases) { o in
@@ -122,58 +134,81 @@ struct BoardTableView: View {
             }
         }
     }
+}
 
-    @ViewBuilder
-    private func cells(_ t: BoardTask) -> some View {
-        cell(columns[0].1) { Text(store.listName(t.listId)).font(TK.Font.bodySm).foregroundStyle(TK.ink2).lineLimit(1) }
-        cell(columns[1].1) {
-            let people = store.people(t.assigneeIds)
-            if people.isEmpty { dash } else { AvatarStack(names: people.map(\.name), people: people, size: 22) }
+/// The table's cells, for the rows on screen only: inside the sideways scroll view a lazy stack
+/// would build every row (that scroll view is as tall as all of them), so the rows on screen are
+/// built between spacers that keep the full height. The only view that reads the row window.
+private struct BoardTableCells: View {
+    let rows: [BoardTask]
+    let store: BoardStore
+    let window: BoardScrollWindow
+
+    var body: some View {
+        let rowHeight = BoardTableView.rowHeight
+        let shown = window.rows.clamped(to: rows.indices)
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear.frame(height: CGFloat(shown.lowerBound) * rowHeight)
+            ForEach(rows[shown]) { task in
+                BoardTableRow(task: task, store: store)
+                    .frame(height: rowHeight)
+                    .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+            }
+            Color.clear.frame(height: CGFloat(rows.count - shown.upperBound) * rowHeight)
         }
-        cell(columns[2].1) { if let d = t.dueDate { DueChip(due: d, time: t.dueTime, today: store.today, done: t.done) } else { dash } }
-        cell(columns[3].1) { if let s = t.startDate { Text(DueText.label(s, today: store.today)).font(TK.Font.bodySm).foregroundStyle(TK.ink2) } else { dash } }
-        cell(columns[4].1) {
-            if t.priority == "none" { dash } else {
-                HStack(spacing: 4) {
-                    TKIcon("flag", size: 13, weight: 1.75).foregroundStyle(TK.priority(t.priority).dot)
-                    Text(Theme.priorities.first { $0.value == t.priority }?.label ?? t.priority)
+    }
+}
+
+/// One task's cells, right of the title column.
+private struct BoardTableRow: View {
+    let task: BoardTask
+    let store: BoardStore
+
+    private static let priorityLabels = Dictionary(Theme.priorities.map { ($0.value, $0.label) }, uniquingKeysWith: { a, _ in a })
+
+    var body: some View {
+        let t = task
+        let columns = BoardTableView.columns
+        HStack(spacing: 0) {
+            cell(columns[0].1) { Text(store.listName(t.listId)).font(TK.Font.bodySm).foregroundStyle(TK.ink2).lineLimit(1) }
+            cell(columns[1].1) {
+                let people = store.people(t.assigneeIds)
+                if people.isEmpty { dash } else { AvatarStack(names: people.map(\.name), people: people, size: 22) }
+            }
+            cell(columns[2].1) { if let d = t.dueDate { DueChip(due: d, time: t.dueTime, today: store.today, done: t.done) } else { dash } }
+            cell(columns[3].1) { if let s = t.startDate { Text(DueText.label(s, today: store.today)).font(TK.Font.bodySm).foregroundStyle(TK.ink2) } else { dash } }
+            cell(columns[4].1) {
+                if t.priority == "none" { dash } else {
+                    let tone = TK.priority(t.priority)
+                    HStack(spacing: 4) {
+                        TKIcon("flag", size: 13, weight: 1.75).foregroundStyle(tone.dot)
+                        Text(Self.priorityLabels[t.priority] ?? t.priority)
+                    }
+                    .font(TK.Font.label)
+                    .foregroundStyle(tone.ink)
+                    .padding(.horizontal, 8)
+                    .frame(height: 22)
+                    .background(PriorityFlag.tint(t.priority), in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
                 }
-                .font(TK.Font.label)
-                .foregroundStyle(TK.priority(t.priority).ink)
-                .padding(.horizontal, 8)
-                .frame(height: 22)
-                .background(PriorityFlag.tint(t.priority), in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
             }
-        }
-        cell(columns[5].1) {
-            let labels = store.labels(t.labelIds)
-            if labels.isEmpty { dash } else { HStack(spacing: 4) { ForEach(labels.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) } } }
-        }
-        cell(columns[6].1) {
-            if t.checklistTotal == 0 { dash } else {
-                Text("\(t.checklistDone)/\(t.checklistTotal)").font(TK.Font.bodySm).monospacedDigit()
-                    .foregroundStyle(t.checklistDone == t.checklistTotal ? TK.success : TK.ink2)
+            cell(columns[5].1) {
+                let labels = store.labels(t.labelIds)
+                if labels.isEmpty { dash } else { HStack(spacing: 4) { ForEach(labels.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) } } }
             }
+            cell(columns[6].1) {
+                if t.checklistTotal == 0 { dash } else {
+                    Text("\(t.checklistDone)/\(t.checklistTotal)").font(TK.Font.bodySm).monospacedDigit()
+                        .foregroundStyle(t.checklistDone == t.checklistTotal ? TK.success : TK.ink2)
+                }
+            }
+            cell(columns[7].1) { Text(t.key).font(TK.Font.bodySm).monospacedDigit().foregroundStyle(TK.ink3) }
         }
-        cell(columns[7].1) { Text(t.key).font(TK.Font.bodySm).monospacedDigit().foregroundStyle(TK.ink3) }
     }
 
     private var dash: some View { Text("—").font(TK.Font.bodySm).foregroundStyle(TK.disabled).accessibilityLabel("None") }
 
     private func cell<V: View>(_ width: CGFloat, @ViewBuilder _ content: () -> V) -> some View {
         content().frame(width: width, alignment: .leading).padding(.leading, 12)
-    }
-
-    private func sorted(_ tasks: [BoardTask]) -> [BoardTask] {
-        let listIndex = Dictionary(uniqueKeysWithValues: store.lists.enumerated().map { ($1.id, $0) })
-        let rank = ["urgent": 0, "high": 1, "medium": 2, "low": 3, "none": 4]
-        switch sort {
-        case .list: return tasks.sorted { (listIndex[$0.listId] ?? 0, $0.order) < (listIndex[$1.listId] ?? 0, $1.order) }
-        case .due: return tasks.sorted { ($0.dueDate ?? "9999", $0.dueTime ?? "99") < ($1.dueDate ?? "9999", $1.dueTime ?? "99") }
-        case .priority: return tasks.sorted { (rank[$0.priority] ?? 4, $0.order) < (rank[$1.priority] ?? 4, $1.order) }
-        case .title: return tasks.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-        case .recent: return tasks.sorted { $0.createdAt > $1.createdAt }
-        }
     }
 }
 
@@ -194,4 +229,28 @@ enum BoardRowWindow {
         let upper = max(lower + block, (last / block + 2) * block)
         return lower..<upper
     }
+
+    /// The same for the Timeline's day columns, in blocks of `dayBlock` days: the grid behind the
+    /// bars is drawn for these days only (all of them made a canvas up to about 13,600pt wide).
+    static let dayBlock = 16
+
+    static func days(in visible: CGRect, dayWidth: CGFloat) -> Range<Int>? {
+        guard dayWidth > 0, visible.width > 0 else { return nil }
+        let first = Int((visible.minX / dayWidth).rounded(.down))
+        let last = Int((visible.maxX / dayWidth).rounded(.up))
+        let lower = max(0, (first / dayBlock - 1) * dayBlock)
+        let upper = max(lower + dayBlock, (last / dayBlock + 2) * dayBlock)
+        return lower..<upper
+    }
+}
+
+/// Where a board's sideways-scrolled rows are scrolled to, in blocks (see `BoardRowWindow`). A
+/// reference the view keeps, written by the scroll view and read only by the views that draw the
+/// rows on screen, so a step of the scroll re-renders just those and not the whole view.
+@MainActor
+@Observable
+final class BoardScrollWindow {
+    var rows = BoardRowWindow.initial
+    /// The Timeline's days on screen (nil until its sideways scroll view reports them).
+    var days: Range<Int>?
 }

@@ -19,12 +19,23 @@ final class TeamStore {
     private(set) var briefingBusy = false
 
     var days: Int = UserDefaults.standard.integer(forKey: "teamDays").nonZero ?? 30 {
-        didSet { UserDefaults.standard.set(days, forKey: "teamDays"); Task { await load() } }
+        didSet { UserDefaults.standard.set(days, forKey: "teamDays"); reload() }
     }
     /// Shares the board filter with team analytics ("analyticsScope"), as the web's Home scope.
     var boards: [String] {
         get { (UserDefaults.standard.string(forKey: "analyticsScope") ?? "").split(separator: ",").map(String.init) }
-        set { UserDefaults.standard.set(newValue.sorted().joined(separator: ","), forKey: "analyticsScope"); Task { await load() } }
+        set { UserDefaults.standard.set(newValue.sorted().joined(separator: ","), forKey: "analyticsScope"); reload() }
+    }
+
+    /// The reload a filter change started: the next change cancels it.
+    @ObservationIgnored private var reloading: Task<Void, Never>?
+    /// Bumped by each load; only the latest one applies its result (filter changes and edits can
+    /// overlap, and an older response may arrive last).
+    @ObservationIgnored private var loadRevision = 0
+
+    private func reload() {
+        reloading?.cancel()
+        reloading = Task { await load() }
     }
 
     private var tasksById: [String: TeamScreen.TaskRow] = [:]
@@ -37,10 +48,13 @@ final class TeamStore {
         let key = "\(AccountStore.shared.wsId ?? "")|\(days)|\(boards.joined(separator: ","))"
         if !force, key == loadedKey, screen != nil { return }
         guard let api = AppState.shared.session.api() else { return }
+        loadRevision += 1
+        let revision = loadRevision
         loading = true
-        defer { loading = false }
+        defer { if revision == loadRevision { loading = false } }
         do {
             let s = try await api.team(days: days, boards: boards)
+            guard revision == loadRevision else { return }
             screen = s
             tasksById = Dictionary(s.tasks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             peopleById = Dictionary(s.people.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -48,6 +62,7 @@ final class TeamStore {
             error = nil
         } catch is CancellationError {
         } catch {
+            guard revision == loadRevision, !Task.isCancelled else { return }
             self.error = AppState.shared.message(for: error)
         }
     }

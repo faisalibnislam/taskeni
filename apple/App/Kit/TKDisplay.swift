@@ -14,10 +14,13 @@ struct TKSpinner: View {
         // The endless turn is scoped to the rotation: started from `withAnimation` in `onAppear`, it
         // also swept along whatever else moved in that moment (a sheet settling), forever.
         TKIcon("loader-circle", size: size, weight: 1.75)
-            .animation(.linear(duration: 0.4).repeatForever(autoreverses: false)) {
+            .animation(reduce ? nil : .linear(duration: 0.4).repeatForever(autoreverses: false)) {
                 $0.rotationEffect(.degrees(turning ? 360 : 0))
             }
             .onAppear { if !reduce { turning = true } }
+            // Reduce Motion turned on mid-spin stops it (unanimated, so the endless turn ends), and
+            // turned off starts it.
+            .onChange(of: reduce) { _, still in turning = !still }
             .accessibilityLabel("Loading")
     }
 }
@@ -35,8 +38,9 @@ struct TKSkeleton: View {
             .fill(TK.muted)
             .frame(width: width, height: height)
             // Scoped to the opacity, as in TKSpinner.
-            .animation(.easeInOut(duration: 0.8).repeatForever()) { $0.opacity(dim ? 0.55 : 1) }
+            .animation(reduce ? nil : .easeInOut(duration: 0.8).repeatForever()) { $0.opacity(dim ? 0.55 : 1) }
             .onAppear { if !reduce { dim = true } }
+            .onChange(of: reduce) { _, still in dim = !still }
             .accessibilityHidden(true)
     }
 }
@@ -192,8 +196,12 @@ private struct TKTipAnchor: UIViewRepresentable {
             let binding = $isPresented
             let tip = TKTipController(text: text, anchor: view) { binding.wrappedValue = false }
             coordinator.tip = tip
-            // Not during the view update.
-            Task { @MainActor in host.present(tip, animated: false) }
+            // Not during the view update, and only if the tip is still wanted by then (closed in the
+            // meantime, it would otherwise flash up, or stay up with nothing left to close it).
+            Task { @MainActor in
+                guard coordinator.tip === tip, !tip.isClosing else { return }
+                host.present(tip, animated: false)
+            }
         } else if !isPresented, let tip = coordinator.tip {
             coordinator.tip = nil
             tip.close()
@@ -215,6 +223,7 @@ private final class TKTipController: UIViewController {
     private let onClose: () -> Void
     private var host: UIHostingController<TKTipCard>?
     private var closing = false
+    var isClosing: Bool { closing }
 
     init(text: String, anchor: UIView, onClose: @escaping () -> Void) {
         self.text = text

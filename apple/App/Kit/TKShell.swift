@@ -40,18 +40,12 @@ private struct TKRootToolbar: ViewModifier {
         if pushed {
             content
         } else {
-            let state = AppState.shared
-            let ws = state.home?.workspace.name ?? state.linkInfo?.workspaceName ?? "Taskeni"
-            let me = state.home?.me
+            // The workspace and account items read Home and the account themselves, so a Home refresh
+            // redraws those two, not the whole toolbar and its zoom sources.
             content
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button { picking = true } label: {
-                            WorkspaceTile(name: ws, avatar: state.home?.workspace.avatar ?? AccountStore.shared.workspacePicture, size: 30)
-                        }
-                        .accessibilityLabel("Workspace: \(ws)")
-                        .accessibilityHint("Switch workspace")
-                        .accessibilityIdentifier("topbar.workspace")
+                        RootWorkspaceButton { picking = true }
                     }
                     .sharedBackgroundVisibility(.hidden)
                     // Two items sharing one glass capsule (no spacer between them), each the source its
@@ -71,24 +65,51 @@ private struct TKRootToolbar: ViewModifier {
                     .matchedTransitionSource(id: keni, in: sheetZoom ?? spareZoom)
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button("Settings", systemImage: "gearshape") { router.go(.settings) }
-                            if AccountStore.shared.canManage {
-                                Button("Team monitoring", systemImage: "person.2") { router.go(.team) }
-                            }
-                            Button("Activities", systemImage: "bubble.left.and.bubble.right") { router.go(.activity) }
-                            Button("Reports", systemImage: "chart.bar") { router.go(.reports) }
-                            Button("Members", systemImage: "person.3") { router.go(.members) }
-                        } label: {
-                            Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 32, square: true)
-                        }
-                        .accessibilityLabel("Account and settings")
-                        .accessibilityIdentifier("topbar.account")
+                        RootAccountMenu()
                     }
                     .sharedBackgroundVisibility(.hidden)
                 }
                 .workspacePicker(isPresented: $picking)
         }
+    }
+}
+
+/// The root toolbar's workspace tile: opens the workspace picker.
+private struct RootWorkspaceButton: View {
+    let pick: () -> Void
+
+    var body: some View {
+        let state = AppState.shared
+        let ws = state.home?.workspace.name ?? state.linkInfo?.workspaceName ?? "Taskeni"
+        Button(action: pick) {
+            WorkspaceTile(name: ws, avatar: state.home?.workspace.avatar ?? AccountStore.shared.workspacePicture, size: 30)
+        }
+        .accessibilityLabel("Workspace: \(ws)")
+        .accessibilityHint("Switch workspace")
+        .accessibilityIdentifier("topbar.workspace")
+    }
+}
+
+/// The root toolbar's account avatar and its menu (Settings and the workspace pages).
+private struct RootAccountMenu: View {
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        let state = AppState.shared
+        let me = state.home?.me
+        Menu {
+            Button("Settings", systemImage: "gearshape") { router.go(.settings) }
+            if AccountStore.shared.canManage {
+                Button("Team monitoring", systemImage: "person.2") { router.go(.team) }
+            }
+            Button("Activities", systemImage: "bubble.left.and.bubble.right") { router.go(.activity) }
+            Button("Reports", systemImage: "chart.bar") { router.go(.reports) }
+            Button("Members", systemImage: "person.3") { router.go(.members) }
+        } label: {
+            Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 32, square: true)
+        }
+        .accessibilityLabel("Account and settings")
+        .accessibilityIdentifier("topbar.account")
     }
 }
 
