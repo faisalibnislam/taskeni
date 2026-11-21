@@ -33,6 +33,7 @@
 		1B3FD564264E81A0BB7C15CA /* MainWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B97E7C431A4C200298A97346 /* MainWindowController.swift */; };
 		20ABA3F3A87B0D75F4FD025F /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1125690997D0DF07A1C8A720 /* Notifier.swift */; };
 		21E2E48DD8B165898A7C3496 /* QuickAddWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E7977C3A86905582573FA6 /* QuickAddWidget.swift */; };
+		2257ADB9B8FF92E90C248071 /* ScreenTourUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1DF73BFB504FCFF951BAE52 /* ScreenTourUITests.swift */; };
 		22E6E97E8FB639CCB38EAC25 /* QuickAddView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E365321FF9CE54B9A9A8729 /* QuickAddView.swift */; };
 		22F344F5A182AC4BEF68C58E /* TaskUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23B1DD0DA1DED729212BE601 /* TaskUITests.swift */; };
 		23E7B8C77465EB34F5776A49 /* SettingsComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC5296E27678170BAF01761C /* SettingsComponents.swift */; };
@@ -446,6 +447,7 @@
 		ECF0BB725EDCB24BCCA103C1 /* TimerLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerLiveActivity.swift; sourceTree = "<group>"; };
 		F0B3E42425D1CAD3FBDD0872 /* KeniStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeniStore.swift; sourceTree = "<group>"; };
 		F1CCBDA01A94EAEEB5484DAD /* BoardSettingsDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardSettingsDemo.swift; sourceTree = "<group>"; };
+		F1DF73BFB504FCFF951BAE52 /* ScreenTourUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTourUITests.swift; sourceTree = "<group>"; };
 		F5C4F35FE548448C4D875080 /* Shared.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Shared.xcassets; sourceTree = "<group>"; };
 		F789E8D30AB7D7FE7B8548EC /* InboxActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxActions.swift; sourceTree = "<group>"; };
 		F8580989B3DF057DEC928C35 /* SettingsSecurityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSecurityView.swift; sourceTree = "<group>"; };
@@ -545,6 +547,7 @@
 				DDCD040B7FC91E73056FA333 /* ExtensionsUITests.swift */,
 				C381DF720CF562E411CD95AD /* HomeUITests.swift */,
 				A31F6B7A25BF0777FE7902BC /* InboxUITests.swift */,
+				F1DF73BFB504FCFF951BAE52 /* ScreenTourUITests.swift */,
 				E48D228F304274E6D7F219D6 /* SettingsUITests.swift */,
 				7706B85DBC8EC1056794AD9B /* ShellUITests.swift */,
 				23B1DD0DA1DED729212BE601 /* TaskUITests.swift */,
@@ -1617,6 +1620,7 @@
 				DF6954DB6E45AA265C5C6871 /* ExtensionsUITests.swift in Sources */,
 				42AD731BDB0410D38C22E89D /* HomeUITests.swift in Sources */,
 				779CBCAF92E73F17B7EE58A7 /* InboxUITests.swift in Sources */,
+				2257ADB9B8FF92E90C248071 /* ScreenTourUITests.swift in Sources */,
 				9A515091B6B1F200642F248D /* SettingsUITests.swift in Sources */,
 				4DF8BF2A38D42CCFE79010FD /* ShellUITests.swift in Sources */,
 				22F344F5A182AC4BEF68C58E /* TaskUITests.swift in Sources */,
