@@ -3,7 +3,7 @@ import TaskeniKit
 import UIKit
 import UniformTypeIdentifiers
 
-/// Share extension: a shared URL/text → a Taskeni task on the default board.
+/// Share extension: a shared URL/text → a Taskeni task on a board.
 ///
 /// It needs the token, which only reaches extensions through the App Group + shared Keychain
 /// group (paid Apple Developer account, Config/Team.xcconfig). Without those it explains how to
@@ -19,7 +19,7 @@ final class ShareViewController: UIViewController {
             self?.extensionContext?.cancelRequest(withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
         })
         self.model = model
-        let host = UIHostingController(rootView: ShareView(model: model))
+        let host = UIHostingController(rootView: ShareComposeView(model: model))
         addChild(host)
         host.view.frame = view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -33,29 +33,48 @@ final class ShareViewController: UIViewController {
 @MainActor
 @Observable
 final class ShareModel {
+    enum Phase: Equatable {
+        case loading
+        /// No token in the shared Keychain: the app isn't signed in, or this build has no App Group.
+        case signedOut
+        case ready
+    }
+
+    var phase: Phase = .loading
     var title = ""
     var details = ""
-    var status: String?
-    var isError = false
-    var isSending = false
-    var loaded = false
     var link: URL?
     var boards: [Board] = []
     var boardID: String?
     var due: Due = .none
+    var isSending = false
+    var error: String?
+    /// The key of the task just added (drives the success haptic and the confirmation).
+    var addedKey: String?
     let session = TaskeniSession()
 
     enum Due: String, CaseIterable, Identifiable {
-        case none = "No date", today = "Today", tomorrow = "Tomorrow", nextWeek = "Next week"
+        case none, today, tomorrow, nextWeek
         var id: String { rawValue }
-        var icon: String {
+
+        var title: LocalizedStringResource {
             switch self {
-            case .none: "calendar.badge.minus"
-            case .today: "sun.max"
-            case .tomorrow: "sunrise"
-            case .nextWeek: "calendar"
+            case .none: "No Date"
+            case .today: "Today"
+            case .tomorrow: "Tomorrow"
+            case .nextWeek: "Next Week"
             }
         }
+
+        var icon: String {
+            switch self {
+            case .none: "x"
+            case .today: "sun"
+            case .tomorrow: "calendar"
+            case .nextWeek: "calendar-days"
+            }
+        }
+
         /// YYYY-MM-DD in the device's time zone, like the rest of the app.
         var date: String? {
             let cal = Calendar.current
@@ -75,6 +94,7 @@ final class ShareModel {
             return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
         }
     }
+
     let finish: () -> Void
     let cancel: () -> Void
 
@@ -83,9 +103,11 @@ final class ShareModel {
         self.cancel = cancel
     }
 
-    var canSend: Bool { session.isLinked && (boardID ?? session.prefs.defaultBoardID) != nil }
-    var boardName: String {
-        boards.first { $0.id == boardID }?.name ?? session.prefs.defaultBoardName ?? "Board"
+    var board: Board? { boards.first { $0.id == boardID } }
+    var boardName: String { board?.name ?? session.prefs.defaultBoardName ?? String(localized: "Board") }
+    var canAdd: Bool {
+        phase == .ready && !isSending && addedKey == nil && boardID != nil
+            && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     func load(from items: [NSExtensionItem]) async {
@@ -111,38 +133,73 @@ final class ShareModel {
         details = draft.description
         link = url
         boardID = session.prefs.defaultBoardID
-        loaded = true
-        if session.isLinked, let api = session.api() {
-            boards = (try? await api.boards().boards) ?? []
+        #if DEBUG
+        if SharedStore.defaults.bool(forKey: Self.demoKey) {
+            isDemo = true
+            boards = Self.demoBoards
+            boardID = boards.first?.id
+            phase = .ready
+            return
         }
-        if !canSend {
-            status = SharedStore.isShared
-                ? "Open Taskeni and link your account first, then share again."
-                : "Sharing to Taskeni needs this build to be signed with an App Group (see apple/README.md)."
-            isError = true
+        #endif
+        guard session.isLinked, let api = session.api() else {
+            phase = .signedOut
+            return
         }
+        do {
+            boards = try await api.boards().boards
+        } catch {
+            // Keep going with the default board; the error shows if adding fails too.
+            boards = []
+        }
+        // The default board, else the first one (as the Add Task shortcut does).
+        if !boards.isEmpty, board == nil { boardID = boards.first?.id }
+        if boardID == nil {
+            error = String(localized: "Pick a default board in Taskeni's Settings, then share again.")
+        }
+        phase = .ready
     }
 
     func send() {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, !isSending, let board = boardID ?? session.prefs.defaultBoardID, let api = session.api() else { return }
+        guard canAdd, let board = boardID, let api = session.api() else { return }
         isSending = true
-        status = "Adding…"
+        error = nil
         let description = details.isEmpty ? nil : details
+        #if DEBUG
+        if isDemo {
+            Task {
+                try? await Task.sleep(for: .milliseconds(500))
+                isSending = false
+                addedKey = "TSK-58"
+            }
+            return
+        }
+        #endif
         Task {
             defer { isSending = false }
             do {
                 let task = try await api.createTask(NewTask(board: board, title: t, description: description, dueDate: due.date))
-                status = "Added \(task.key)"
-                isError = false
-                try? await Task.sleep(for: .milliseconds(600))
+                addedKey = task.key
+                try? await Task.sleep(for: .milliseconds(700))
                 finish()
             } catch {
-                status = error.localizedDescription
-                isError = true
+                self.error = String(localized: "Couldn't add the task. \(error.localizedDescription)")
             }
         }
     }
+
+    #if DEBUG
+    /// Screenshots and UI tests: the app's Debug section `share-demo` sets this flag in the App
+    /// Group, and the sheet then shows sample boards and adds nothing.
+    static let demoKey = "debug.shareDemo"
+    private var isDemo = false
+    private static let demoBoards = [
+        Board(id: "b_marketing", name: "Marketing", colorHex: "#F8C59C", icon: "megaphone"),
+        Board(id: "b_website", name: "Website", colorHex: "#AED8DC", icon: "monitor"),
+        Board(id: "b_ops", name: "Operations", private: true, colorHex: "#BEDC8C", icon: "briefcase"),
+    ]
+    #endif
 
     private static func load<T: Sendable>(_ provider: NSItemProvider, _ type: UTType, _ convert: @escaping @Sendable (Any?) -> T?) async -> T? {
         await withCheckedContinuation { (c: CheckedContinuation<T?, Never>) in
@@ -153,146 +210,198 @@ final class ShareModel {
     }
 }
 
-struct ShareView: View {
+/// The compose sheet: the shared item as a task (title prefilled), when it's due and which board.
+struct ShareComposeView: View {
     @Bindable var model: ShareModel
-    @FocusState private var focused: Bool
-
-    private var canAdd: Bool {
-        model.canSend && model.loaded && !model.isSending && !model.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
+    @FocusState private var titleFocused: Bool
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        TextField("Task title", text: $model.title, axis: .vertical)
-                            .font(.title3)
-                            .lineLimit(1...5)
-                            .focused($focused)
-                            .foregroundStyle(Theme.ink)
-                        if let link = model.link {
-                            HStack(spacing: 8) {
-                                Image(systemName: "link")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(Tone.of("blue").fg)
-                                    .frame(width: 24, height: 24)
-                                    // A 24pt tile: the web's tile corner, min(5, size / 4).
-                                    .background(Tone.of("blue").bg, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                                Text(link.host() ?? link.absoluteString)
-                                    .font(.footnote.weight(.medium))
-                                    .foregroundStyle(Theme.ink2)
-                                    .lineLimit(1)
-                            }
-                        } else if !model.details.isEmpty {
-                            Text(model.details)
-                                .font(.footnote)
-                                .foregroundStyle(Theme.ink2)
-                                .lineLimit(4)
-                        }
+            content
+                .navigationTitle("Add to Taskeni")
+                .toolbarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .cancel) { model.cancel() }
+                            .accessibilityIdentifier("share.cancel")
                     }
-                    .padding(16)
-                    .card(radius: 8)
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        label("Due")
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 8) {
-                                ForEach(ShareModel.Due.allCases) { d in
-                                    chip(d.rawValue, icon: d.icon, on: model.due == d) { model.due = d }
-                                }
+                    if model.phase == .ready {
+                        ToolbarItem(placement: .confirmationAction) {
+                            if model.isSending {
+                                ProgressView()
+                                    .accessibilityLabel(Text("Adding"))
+                            } else {
+                                Button(role: .confirm) { model.send() }
+                                    .disabled(!model.canAdd)
+                                    .accessibilityLabel(Text("Add Task"))
+                                    .accessibilityIdentifier("share.add")
                             }
                         }
-                        .scrollIndicators(.hidden)
-                    }
-
-                    if model.boards.count > 1 {
-                        VStack(alignment: .leading, spacing: 8) {
-                            label("Board")
-                            ScrollView(.horizontal) {
-                                HStack(spacing: 8) {
-                                    ForEach(model.boards) { b in
-                                        chip(b.name, icon: b.private ? "lock.fill" : nil, on: b.id == model.boardID, board: b) { model.boardID = b.id }
-                                    }
-                                }
-                            }
-                            .scrollIndicators(.hidden)
-                        }
-                    }
-
-                    if let status = model.status {
-                        Label(status, systemImage: model.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(model.isError ? Theme.danger : Theme.success)
                     }
                 }
-                .padding(16)
+        }
+        .tint(Palette.accent)
+        .sensoryFeedback(.success, trigger: model.addedKey) { _, new in new != nil }
+        .sensoryFeedback(.error, trigger: model.error) { _, new in new != nil }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch model.phase {
+        case .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Palette.background)
+        case .signedOut:
+            ContentUnavailableView {
+                Label {
+                    Text("Sign In to Taskeni")
+                } icon: {
+                    Image(lucide: "lock", size: 44)
+                }
+            } description: {
+                if SharedStore.isShared {
+                    Text("Open Taskeni and sign in, then share again.")
+                } else {
+                    Text("Sharing to Taskeni needs this build to be signed with an App Group (see apple/README.md).")
+                }
             }
-            .scrollDismissesKeyboard(.interactively)
-            // The primary action stays put above the keyboard / home indicator while the
-            // content scrolls.
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Button(action: model.send) {
-                    HStack {
-                        if model.isSending { ProgressView().tint(Theme.onAction) }
-                        Text(model.isSending ? "Adding…" : "Add to \(model.boardName)")
+            .foregroundStyle(Palette.secondary)
+            .background(Palette.background)
+        case .ready:
+            form
+        }
+    }
+
+    private var form: some View {
+        Form {
+            Section {
+                TextField("Task Name", text: $model.title, axis: .vertical)
+                    .font(.taskName)
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(1...5)
+                    .focused($titleFocused)
+                    .submitLabel(.done)
+                    .accessibilityIdentifier("share.title")
+                if let link = model.link {
+                    Label {
+                        Text(link.host() ?? link.absoluteString)
+                            .foregroundStyle(Palette.secondary)
                             .lineLimit(1)
+                    } icon: {
+                        Image(lucide: "link")
+                            .foregroundStyle(Tone.of("blue").ink)
                     }
-                    .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 50)
-                    // The web's large button corner (6).
-                    .background(Theme.action, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .foregroundStyle(Theme.onAction)
+                    .font(.subheadline)
+                    .accessibilityLabel(Text("Link: \(link.host() ?? link.absoluteString)"))
+                } else if !model.details.isEmpty {
+                    Text(model.details)
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.secondary)
+                        .lineLimit(4)
                 }
-                .buttonStyle(.plain)
-                .disabled(!canAdd)
-                .opacity(canAdd ? 1 : 0.5)
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 12)
-                .background(Theme.background)
             }
-            .background(Theme.background)
-            .navigationTitle("Add to Taskeni")
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: model.cancel) }
-            }
-            .onAppear { focused = true }
-        }
-        .tint(Theme.ink)
-    }
+            .listRowBackground(Palette.surface)
 
-    private func label(_ text: String) -> some View {
-        // Sentence case, like the app's section labels.
-        Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2).accessibilityAddTraits(.isHeader)
-    }
-
-    private var chipShape: RoundedRectangle { RoundedRectangle(cornerRadius: 6, style: .continuous) }
-
-    private func chip(_ title: String, icon: String?, on: Bool, board: Board? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if let board {
-                    BoardTile(id: board.id, icon: board.icon, colorHex: board.colorHex, size: 20)
-                } else if let icon {
-                    Image(systemName: icon).font(.caption)
+            Section {
+                Picker(selection: $model.due) {
+                    ForEach(ShareModel.Due.allCases) { d in
+                        Label { Text(d.title) } icon: { Image(lucide: d.icon) }.tag(d)
+                    }
+                } label: {
+                    Label { Text("Due") } icon: { Image(lucide: "calendar") }
                 }
-                Text(title)
-                if board != nil, let icon { Image(systemName: icon).font(.caption) }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("share.due")
+
+                if model.boards.count > 1 {
+                    Picker(selection: $model.boardID) {
+                        ForEach(model.boards) { b in
+                            ShareBoardLabel(board: b).tag(Optional(b.id))
+                        }
+                    } label: {
+                        Label { Text("Board") } icon: { Image(lucide: "columns-3") }
+                    }
+                    .pickerStyle(.navigationLink)
+                    .accessibilityIdentifier("share.board")
+                } else if model.boardID != nil {
+                    LabeledContent {
+                        Text(model.boardName).foregroundStyle(Palette.secondary)
+                    } label: {
+                        Label { Text("Board") } icon: { Image(lucide: "columns-3") }
+                    }
+                }
             }
-            .font(.subheadline.weight(.medium))
-            // 44pt touch height; 12pt sides match the 12pt above and below a 20pt board tile.
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            // The web's large button corner (6), like the Add button.
-            .background(on ? Theme.action : Theme.card, in: chipShape)
-            .overlay { chipShape.strokeBorder(on ? .clear : Theme.line) }
-            .foregroundStyle(on ? Theme.onAction : Theme.ink)
-            .contentShape(chipShape)
+            .listRowBackground(Palette.surface)
+
+            if let key = model.addedKey {
+                Section {
+                    Label {
+                        Text("Added \(key) to \(model.boardName)")
+                    } icon: {
+                        Image(lucide: "circle-check").foregroundStyle(Palette.success)
+                    }
+                    .foregroundStyle(Palette.success)
+                }
+                .listRowBackground(Palette.successFill)
+            } else if let error = model.error {
+                Section {
+                    Label {
+                        Text(error)
+                    } icon: {
+                        Image(lucide: "triangle-alert")
+                    }
+                    .foregroundStyle(Palette.danger)
+                }
+                .listRowBackground(Palette.dangerFill)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        .scrollContentBackground(.hidden)
+        .background(Palette.background)
+        .scrollDismissesKeyboard(.interactively)
+        .onAppear { titleFocused = true }
+        .onSubmit { titleFocused = false }
+        .motionFree(animation: model.addedKey)
+    }
+}
+
+/// A board in the picker: its pastel tile with its icon, the name, and a lock when private.
+private struct ShareBoardLabel: View {
+    let board: Board
+
+    var body: some View {
+        Label {
+            HStack(spacing: 4) {
+                Text(board.name)
+                if board.private {
+                    Image(lucide: "lock", size: 14)
+                        .foregroundStyle(Palette.tertiary)
+                        .accessibilityLabel(Text("Private"))
+                }
+            }
+        } icon: {
+            let name = Lucide.icon(board.icon ?? "") != nil ? board.icon! : "columns-3"
+            Image(lucide: name, size: 16, weight: 2)
+                .foregroundStyle(Palette.inkFixed)
+                .frame(width: 28, height: 28)
+                .background(Palette.board(board.colorHex, id: board.id), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        }
+    }
+}
+
+private extension View {
+    /// The confirmation row appears with the system's default animation, or none with Reduce
+    /// Motion.
+    func motionFree<V: Equatable>(animation value: V) -> some View {
+        modifier(ShareReduceMotionAnimation(value: value))
+    }
+}
+
+private struct ShareReduceMotionAnimation<V: Equatable>: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let value: V
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : .smooth, value: value)
     }
 }

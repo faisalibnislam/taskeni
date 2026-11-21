@@ -290,6 +290,10 @@ final class Router {
         case "analytics": go(.analytics)
         case "settings", "account": openSettings()
         case "keni": showAssistant = true
+        #if DEBUG
+        case "live-activity", "widgets", "widgets-empty", "widgets-stale", "widgets-signed-out",
+             "share-demo", "share-signed-out": TimerStopObserver.applyDemoSection(name)
+        #endif
         case "quickadd":
             showQuickAdd = true
             quickAddDraft = "Write brief tomorrow 3pm !high #design @priya"

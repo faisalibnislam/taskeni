@@ -183,16 +183,20 @@ targets:
     sources:
       - path: iOS/TaskeniShare
         excludes: ["*.entitlements"]
-      - path: App/Design/Theme.swift
-      - path: App/Design/PlatformColors.swift
-      - path: App/Kit/TKIcon.swift
+      # The new design system (docs/IOS_REBUILD.md): palette, Geist, Lucide icons.
+      - path: iOSApp/Design/Shared
       - path: App/Resources/TKIcons.json
+        buildPhase: resources
+      - path: App/Resources/Fonts
+        excludes: ["*.txt"]
         buildPhase: resources
     dependencies:
       - package: TaskeniKit
     info:
       path: iOS/TaskeniShare/Info.plist
       properties:
+        # Geist for task names (App/Resources/Fonts, SIL Open Font License).
+        UIAppFonts: [Geist-Light.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf]
         CFBundleDisplayName: Taskeni
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -221,10 +225,12 @@ targets:
       - path: iOS/TaskeniWidgets
         excludes: ["*.entitlements"]
       - path: iOS/Common
-      - path: App/Design/Theme.swift
-      - path: App/Design/PlatformColors.swift
-      - path: App/Kit/TKIcon.swift
+      # The new design system (docs/IOS_REBUILD.md): palette, Geist, Lucide icons.
+      - path: iOSApp/Design/Shared
       - path: App/Resources/TKIcons.json
+        buildPhase: resources
+      - path: App/Resources/Fonts
+        excludes: ["*.txt"]
         buildPhase: resources
     dependencies:
       - package: TaskeniKit
@@ -233,6 +239,8 @@ targets:
     info:
       path: iOS/TaskeniWidgets/Info.plist
       properties:
+        # Geist for task names (App/Resources/Fonts, SIL Open Font License).
+        UIAppFonts: [Geist-Light.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf]
         CFBundleDisplayName: Taskeni
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
