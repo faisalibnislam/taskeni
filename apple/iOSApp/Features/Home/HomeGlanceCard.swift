@@ -56,6 +56,10 @@ struct HomeGlanceCard: View {
                                 .font(.footnote)
                                 .foregroundStyle(Palette.secondary)
                         }
+                        // The middle of the arc has fixed room; the counts below carry the same
+                        // numbers at every size.
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .minimumScaleFactor(0.6)
                     }
                     .frame(maxWidth: 240)
                     HStack(spacing: 20) {

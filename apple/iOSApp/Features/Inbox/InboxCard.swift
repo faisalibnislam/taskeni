@@ -4,6 +4,7 @@ import TaskeniKit
 /// One Inbox card: the task (board, title, key, due, people), its newest updates with comment
 /// bubbles and likes, the reminder, an optional reply box, and the card's actions.
 struct InboxCard: View, Equatable {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let group: InboxGroup
     let reminder: InboxReminder?
     let archiveTab: Bool
@@ -75,7 +76,7 @@ struct InboxCard: View, Equatable {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(group.task?.title ?? InboxActions.line(group.newest)) + Text(group.unread ? ", unread" : ""))
+        .accessibilityLabel(group.unread ? Text("\(group.task?.title ?? InboxActions.line(group.newest)), unread") : Text(group.task?.title ?? InboxActions.line(group.newest)))
         .accessibilityHint("Opens the task")
     }
 
@@ -83,7 +84,7 @@ struct InboxCard: View, Equatable {
         Text([t.key, t.board, t.list].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
             .font(.footnote)
             .foregroundStyle(Palette.secondary)
-            .lineLimit(2)
+            .lineLimit(typeSize.isAccessibilitySize ? 6 : 2)
         if t.done {
             HomeTag(text: String(localized: "Done"), ink: Palette.success, fill: Palette.successFill)
         } else if t.dueDate != nil {
@@ -109,6 +110,7 @@ struct InboxCardActions {
 private struct InboxUpdateRow: View {
     let item: NotificationItem
     let open: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -122,7 +124,8 @@ private struct InboxUpdateRow: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Button(action: open) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+                    layout {
                         Text(InboxActions.line(item))
                             .font(.subheadline.weight(item.read ? .regular : .semibold))
                             .foregroundStyle(Palette.ink)
@@ -132,7 +135,7 @@ private struct InboxUpdateRow: View {
                             .foregroundStyle(Palette.secondary)
                         Spacer(minLength: 0)
                     }
-                    .frame(minHeight: 26)
+                    .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -233,6 +236,7 @@ private struct InboxReplyBox: View {
                     Text(sending ? String(localized: "Posting…") : String(localized: "Post Reply"))
                 }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(Palette.onAccent)
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sending)
                 .accessibilityIdentifier("inbox.reply.post")
             }

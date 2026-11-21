@@ -212,6 +212,7 @@ struct InboxView: View {
             if let error = state.inboxError {
                 EmptyState(String(localized: "Couldn't load your Inbox"), icon: "cloud-off", message: error) {
                     Button("Try Again") { Task { await state.refreshInbox() } }.buttonStyle(.borderedProminent)
+                .foregroundStyle(Palette.onAccent)
                 }
             } else {
                 ProgressView()
@@ -330,6 +331,8 @@ private struct InboxTabBar: View {
         }
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
+        // The tabs scroll sideways; past this size they'd show one at a time.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 }
 
@@ -340,6 +343,7 @@ private struct InboxTabStyle: PrimitiveButtonStyle {
         if selected {
             Button(role: configuration.role, action: configuration.trigger) { configuration.label }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(Palette.onAccent)
                 .buttonBorderShape(.capsule)
                 .frame(minHeight: Metrics.touch)
         } else {

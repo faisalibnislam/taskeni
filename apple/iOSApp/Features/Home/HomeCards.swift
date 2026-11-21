@@ -165,6 +165,7 @@ private struct HomeInboxRow: View {
 struct HomeNotificationsCard: View {
     let turnedOn: () -> Void
     @AppStorage("notifCardDismissed") private var dismissed = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -174,7 +175,9 @@ struct HomeNotificationsCard: View {
                     Text("Only mentions, assignments and reminders.").font(.subheadline).foregroundStyle(Palette.secondary)
                 }
             } icon: {
-                Icon("bell", size: 22, relativeTo: .headline).foregroundStyle(Palette.ink)
+                if !typeSize.isAccessibilitySize {
+                    Icon("bell", size: 22, relativeTo: .headline).foregroundStyle(Palette.ink)
+                }
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { buttons }
@@ -195,6 +198,7 @@ struct HomeNotificationsCard: View {
             Text("Turn On").frame(minWidth: 88)
         }
         .buttonStyle(.borderedProminent)
+                .foregroundStyle(Palette.onAccent)
         .controlSize(.large)
         Button {
             Motion.perform { dismissed = true }

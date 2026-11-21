@@ -50,6 +50,7 @@ struct HomeView: View {
                 EmptyState(String(localized: "Couldn't load your work"), icon: "cloud-off", message: error) {
                     Button("Try Again") { Task { await state.refreshHome() } }
                         .buttonStyle(.borderedProminent)
+                .foregroundStyle(Palette.onAccent)
                 }
                 .frame(minHeight: 360)
                 .accessibilityIdentifier("home.error")

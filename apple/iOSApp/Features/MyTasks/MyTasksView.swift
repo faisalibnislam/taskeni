@@ -46,6 +46,7 @@ struct MyTasksView: View {
             if home == nil, let error = state.homeError {
                 EmptyState(String(localized: "Couldn't load your work"), icon: "cloud-off", message: error) {
                     Button("Try Again") { Task { await state.refreshHome() } }.buttonStyle(.borderedProminent)
+                .foregroundStyle(Palette.onAccent)
                 }
             } else if home != nil, groups.isEmpty {
                 if filtered {

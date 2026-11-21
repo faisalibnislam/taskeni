@@ -31,6 +31,11 @@ struct SearchView: View {
         // Opening a result keeps the search in Recent Searches.
         .onChange(of: AppState.shared.router.searchPath.count) { old, new in if new > old { remember(trimmed) } }
         .task {
+            #if DEBUG
+            // Screenshots: `--search-query <text>` (with `--demo-data`) starts with a search typed.
+            let args = ProcessInfo.processInfo.arguments
+            if AppState.shared.isDemo, query.isEmpty, let i = args.firstIndex(of: "--search-query"), i + 1 < args.count { query = args[i + 1] }
+            #endif
             // On iPad the field takes focus when the tab opens.
             if hSize == .regular { focused = true }
         }
