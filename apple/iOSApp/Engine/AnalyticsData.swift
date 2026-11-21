@@ -185,3 +185,21 @@ final class AnalyticsStore {
         return TeamAnalytics(store: self, scope: scope, clock: AClock(today: today, zone: zone))
     }
 }
+
+#if DEBUG
+// MARK: - Demo mode (`--demo-data`)
+
+/// Lets the Analytics screen's sample workspace (Features/Analytics/AnalyticsDemo.swift) fill the
+/// store without a server. Debug builds only, used only when `AppState.shared.isDemo`.
+extension AnalyticsStore {
+    func demoLoad(boards: [AData.Board], lists: [AData.List], tasks: [AData.Task], activity: [AData.Activity], comments: [AData.Comment]) {
+        self.boards = boards
+        self.lists = lists
+        self.tasks = tasks
+        self.activity = activity
+        self.comments = comments
+        error = nil
+        loaded = true
+    }
+}
+#endif

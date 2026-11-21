@@ -558,3 +558,19 @@ final class AccountStore {
     func setDemoPref(_ key: String, _ value: JSONValue) { prefs[key] = value }
     #endif
 }
+
+#if DEBUG
+// MARK: - Demo mode (`--demo-data`)
+
+extension AccountStore {
+    /// The sample workspace's people and roles (Features/Team/TeamDemo.swift), for screens that
+    /// read members (Team, Activity, Reports, Analytics). Fills only what's empty, so another
+    /// screen's demo data isn't replaced. Debug builds only, used only when `AppState.shared.isDemo`.
+    func demoSeedPeople(me: Profile, people: [Profile], workspace: Workspace) {
+        guard AppState.shared.isDemo else { return }
+        if self.me == nil { self.me = me }
+        for p in [me] + people where users[p.id] == nil { users[p.id] = p }
+        if !workspaces.contains(where: { $0.id == workspace.id }) { workspaces.append(workspace) }
+    }
+}
+#endif
