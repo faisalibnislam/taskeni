@@ -9,6 +9,7 @@ extension View {
 
 private struct RootToolbar: ViewModifier {
     @Environment(\.sheetZoom) private var zoom
+    @Environment(\.horizontalSizeClass) private var hSize
 
     func body(content: Content) -> some View {
         let state = AppState.shared
@@ -29,11 +30,15 @@ private struct RootToolbar: ViewModifier {
                 .accessibilityIdentifier("toolbar.addTask")
                 .modifier(ZoomSource(id: "quickAdd", namespace: zoom))
             }
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) {
-                AccountButton()
+            // iPhone: your account beside them. iPad: in the sidebar's header (MainView), so the
+            // top tab bar of a narrow window leaves Keni and New Task in view.
+            if hSize != .regular {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                ToolbarItem(placement: .topBarTrailing) {
+                    AccountButton()
+                }
+                .sharedBackgroundVisibility(.hidden)
             }
-            .sharedBackgroundVisibility(.hidden)
         }
     }
 }

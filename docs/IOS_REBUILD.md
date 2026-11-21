@@ -149,14 +149,66 @@ The web's sage palette with light, dark and Increase Contrast values. Use roles,
 | `.groupedPage()`, `.cellBackground()`, `.card()`, `CardHeader`, `EmptyState`, `OfflineNotice`, `ToastOverlay` | Components/Surfaces.swift | |
 | `PeoplePickerSheet`, `LabelPickerSheet`, `DatePickerSheet`, `BoardMenu` | Components/Pickers.swift | |
 | `MarkdownText` | Components/MarkdownText.swift | |
+| `.buttonStyle(.prominent)`, `.prominentGlass` | Components/Surfaces.swift | Use instead of `.borderedProminent`/`.glassProminent`: the label takes `Palette.onAccent`, so it stays readable on the near-white dark-mode tint |
 
 ## Demo data and launch arguments (Debug)
 
-`--demo-data` loads sample data with no network; `--section <name>` opens a screen;
-`--demo-scale N` makes long lists. Sections: `home`, `mytasks`, `inbox`, `search`, `boards`,
-`board`, `board-board|list|table|calendar|timeline`, `boardsettings`, `task`, `team`, `person`,
-`reports`, `activity`, `analytics`, `settings`, `settings.<page>`, `keni`, `quickadd`.
+`--demo-data` loads sample data with no network and no account (the session has no token);
+`--section <name>` opens a screen; `--demo-scale N` makes long lists. Convex-backed screens (Settings,
+Team, Reports, Analytics, Activity, Keni, board settings) use `#if DEBUG` fixtures in their feature
+folders, only when `AppState.shared.isDemo` is true; edits in demo mode stay on the device.
+
+| Sections (`Router.applyLaunchSection`) | Opens |
+| --- | --- |
+| `home`, `mytasks`, `inbox`, `search`, `boards` | The tabs |
+| `board`, `board-board`, `board-list`, `board-table`, `board-calendar`, `board-timeline` | Marketing, in that view |
+| `boardsettings` | Marketing's settings |
+| `task` | TSK-12 |
+| `quickadd` | New Task with a parsed draft |
+| `keni` | Keni AI with a sample conversation and proposed changes |
+| `team`, `person`, `reports`, `activity`, `analytics` | Workspace pages |
+| `settings` (`account`), `settings.<page>` | Settings at a page: profile, security, notifications, appearance, workspace, members, plan, integrations, developers, data, trash, importData |
+| `live-activity`, `widgets`, `widgets-empty`, `widgets-stale`, `widgets-signed-out`, `share-demo`, `share-signed-out` | Extension states (TimerStopObserver.applyDemoSection) |
+
+Other Debug arguments: `--search-query <text>` (Search typed), `--team-tab today|boards|insights`,
+`--task-focus <id>`, `--task-scroll <row id>`, `--task-sheet due|start|assignees|labels|description|log|estimate`.
+Appearance for screenshots: `xcrun simctl ui <udid> appearance dark` (the app follows the system unless
+Settings › Appearance chose Light or Dark); text size: `xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large`.
+
+Screenshot tour: `apple/scripts/ios-screenshots.sh <out> <udid> <label> <derived-data>`, then
+`swift apple/scripts/contact-sheet.swift <out.jpg> <title> <columns> <width> <pngs…>`.
+
+## How it was built
+
+The engine, design system, components and shell were written first (commits `5eef26e`–`70c7f54`).
+Six parallel agents then rebuilt the screens in their own worktrees from the inventory, each with
+its own UI tests and screenshots: Home/My Tasks/Inbox/Search/Quick add; the task page; Boards, the
+five views and board settings; Keni, Team, Reports, Activity and Analytics; Settings, sign-in, Trash
+and Import; widgets, the Live Activity and the share extension. Their branches were merged into
+`ios-rebuild`, shared fixes applied (prominent buttons in dark mode, one-line task row details), the
+Live Activity's Stop wired to the timer (`TimerStopObserver`, a gap in the old app), and the old UI
+(`apple/App` except `App/Resources`) deleted.
+
+## Parity notes
+
+Everything in `docs/ios-rebuild/inventory/` is rebuilt, with these deliberate differences:
+
+- Home's flip-card deck is a segmented card with rows (native control); Done Lately shows 4 tasks and a
+  sheet with the rest.
+- Quick add from a board column preselects the board but not the list (`state.add` takes no list);
+  the column's own composer adds to its list.
+- Keni's drag-to-reveal message times became a context menu (Copy, sent time) and a VoiceOver hint.
+- Task labels: New Label… and Manage Labels sit in the Labels row's context menu (the shared picker
+  doesn't create labels).
+- Settings: no plan upgrade link (the old app had none; an outside purchase link risks App Review).
+  Members › Workload opens Team.
+- Share extension: picks the first board when there's no default (as the Add Task shortcut does).
+- Not in the old app and not added: email digest settings, email-to-task, CSV import, Analytics CSV.
+
+Known limits: in demo mode a card added on a board stays faded ("saving") because the store's quiet
+reload doesn't refresh demo data; board settings use the full width on iPad; the minimal Dynamic
+Island and StandBy weren't captured.
 
 ## Verified
 
-To be filled in when the rebuild is complete.
+Filled in below with the final test and screenshot runs.

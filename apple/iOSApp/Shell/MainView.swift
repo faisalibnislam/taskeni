@@ -37,6 +37,14 @@ struct MainView: View {
 
     private var regular: Bool { hSize == .regular }
 
+    /// The window's width, read by a sibling of the TabView (a geometry read inside the TabView
+    /// breaks the search tab, see HANDOFF Gotchas).
+    @State private var windowWidth: CGFloat = 0
+    /// The sidebar sits beside the page only from about 1100pt (iPad landscape, large windows);
+    /// narrower windows get the top tab bar with the sidebar a tap away, not a sidebar laid over
+    /// a dimmed page.
+    private var opensWithSidebar: Bool { windowWidth >= 1100 }
+
     private var selection: Binding<AppSection> {
         Binding(get: { state.router.section }, set: { new in
             guard new != state.router.section else {
@@ -50,8 +58,16 @@ struct MainView: View {
     }
 
     var body: some View {
+        ZStack {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         @Bindable var router = state.router
-        TabView(selection: selection) {
+        return TabView(selection: selection) {
             Tab(value: AppSection.home) {
                 stack(.home) { HomeView() }
             } label: { Label("Home", lucide: "house") }
@@ -101,8 +117,10 @@ struct MainView: View {
             } label: { Label("Search", lucide: "search") }
         }
         .tabViewStyle(.sidebarAdaptable)
-        // iPad opens with the sidebar showing (people can still collapse it to the tab bar).
-        .defaultAdaptableTabBarPlacement(.sidebar)
+        // iPad opens with the sidebar beside the page when the window is wide enough for both
+        // (landscape, large windows); narrower windows open with the tab bar at the top and the
+        // sidebar a tap away, rather than a sidebar laid over a dimmed page.
+        .defaultAdaptableTabBarPlacement(opensWithSidebar ? .sidebar : .automatic)
         .tabViewSidebarHeader { SidebarHeader() }
         .tabBarMinimizeBehavior(.onScrollDown)
         // Keni AI: an inspector beside the page on iPad, a sheet on iPhone. Only the app opens the
@@ -153,17 +171,24 @@ struct MainView: View {
     }
 }
 
-/// The sidebar's header: the workspace, as the web's sidebar shows it.
+/// The sidebar's header: the workspace, as the web's sidebar shows it, and your account (opens
+/// Settings). On iPad the account lives here rather than in the toolbar, so a narrow window's top
+/// tab bar leaves Keni and New Task in view. (The sidebar's bottom bar isn't exposed to VoiceOver,
+/// so it isn't used.)
 private struct SidebarHeader: View {
     var body: some View {
         let account = AccountStore.shared
         let name = AppState.shared.home?.workspace.name ?? account.workspace?.name ?? "Taskeni"
         HStack(spacing: 10) {
-            WorkspaceTile(name: name, picture: account.workspacePicture, size: 30)
-            Text(name).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+            HStack(spacing: 10) {
+                WorkspaceTile(name: name, picture: account.workspacePicture, size: 30)
+                Text(name).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 4)
+            AccountButton()
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 }
 
