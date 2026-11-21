@@ -81,24 +81,39 @@ struct MyHomeCards: View {
 // MARK: - pieces
 
 /// The web's `card`: white, 8pt corners, hairline, 18×20 padding; stretches to its pair's height.
-private struct HomeCard<Content: View>: View {
+private struct HomeCard<Trailing: View, Content: View>: View {
     let title: String
     var note: String? = nil
     var info: String? = nil
-    var trailing: AnyView? = nil
+    @ViewBuilder let trailing: () -> Trailing
     @ViewBuilder let content: () -> Content
+
+    init(title: String, note: String? = nil, info: String? = nil,
+         @ViewBuilder trailing: @escaping () -> Trailing, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.note = note
+        self.info = info
+        self.trailing = trailing
+        self.content = content
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: title, note: note, info: info) { trailing ?? AnyView(EmptyView()) }
+            TKCardHead(title: title, note: note, info: info, trailing: trailing)
                 .padding(.bottom, 2)
             content()
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
+        .overlay { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle) }
         .tkShadow(.xs, fill: TK.surface, radius: TK.R.card)
+    }
+}
+
+extension HomeCard where Trailing == EmptyView {
+    init(title: String, note: String? = nil, info: String? = nil, @ViewBuilder content: @escaping () -> Content) {
+        self.init(title: title, note: note, info: info, trailing: { EmptyView() }, content: content)
     }
 }
 
@@ -293,7 +308,7 @@ private struct MyTaskSetSheet: View {
             } label: {
                 Circle()
                     .fill(done ? TK.success : TK.surface)
-                    .overlay(Circle().strokeBorder(done ? TK.success : TK.borderStrong, lineWidth: 1.5))
+                    .overlay { Circle().strokeBorder(done ? TK.success : TK.borderStrong, lineWidth: 1.5) }
                     .overlay { if done { TKIcon("check", size: 12, weight: 2).foregroundStyle(.white) } }
                     .frame(width: 20, height: 20)
                     .frame(width: 32, height: 32)
@@ -321,7 +336,7 @@ private struct MyTaskSetSheet: View {
                     if t.assigneeIds.isEmpty {
                         TKIcon("user", size: 11).foregroundStyle(TK.ink3)
                             .frame(width: 22, height: 22)
-                            .overlay(Circle().strokeBorder(TK.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
+                            .overlay { Circle().strokeBorder(TK.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [2, 2])) }
                             .accessibilityLabel("No one assigned")
                     } else {
                         People(ids: t.assigneeIds)
@@ -349,9 +364,12 @@ private struct WeekAheadCard: View {
         let peak = max(1, d.week.map(\.tasks.count).max() ?? 1)
         HomeCard(title: "My week ahead",
                  note: "Next 7 days",
-                 trailing: d.overdue.isEmpty ? nil : AnyView(
-                    TKButton("\(d.overdue.count) overdue", icon: "triangle-alert", variant: .subtle, size: .sm) { open = MyTaskSet(title: "Your overdue tasks", tasks: d.overdue) }
-                        .foregroundStyle(TK.danger))) {
+                 trailing: {
+                    if !d.overdue.isEmpty {
+                        TKButton("\(d.overdue.count) overdue", icon: "triangle-alert", variant: .subtle, size: .sm) { open = MyTaskSet(title: "Your overdue tasks", tasks: d.overdue) }
+                            .foregroundStyle(TK.danger)
+                    }
+                 }) {
             HStack(alignment: .bottom, spacing: 8) {
                 ForEach(Array(d.week.enumerated()), id: \.element.iso) { i, x in
                     Button {
@@ -391,8 +409,10 @@ private struct WaitingOnMeCard: View {
     var body: some View {
         let current = tab ?? (!d.blocking.isEmpty || d.review.isEmpty ? "blocking" : "review")
         HomeCard(title: "Waiting on me", info: "Work others can’t start until yours is done, and tasks waiting for your sign-off.",
-                 trailing: AnyView(TKSegmented(options: [("blocking", "Holding up \(d.blocking.count)"), ("review", "To sign off \(d.review.count)")],
-                                               selection: Binding(get: { current }, set: { tab = $0 }), size: .sm))) {
+                 trailing: {
+                    TKSegmented(options: [("blocking", "Holding up \(d.blocking.count)"), ("review", "To sign off \(d.review.count)")],
+                                selection: Binding(get: { current }, set: { tab = $0 }), size: .sm)
+                 }) {
             CardList {
                 if current == "blocking" {
                     ForEach(d.blocking) { x in
@@ -462,7 +482,7 @@ private struct TrackRecordCard: View {
         let period = TeamStore.periods.first { $0.days == store.days }?.label ?? "30 days"
         HomeCard(title: "My track record",
                  note: "Last \(period) · only you", info: "Your tasks due in this period: how many were finished on time, and what is overdue now.",
-                 trailing: AnyView(TKSegmented(options: TeamStore.periods.map { ($0.days, $0.label) }, selection: $store.days, size: .sm))) {
+                 trailing: { TKSegmented(options: TeamStore.periods.map { ($0.days, $0.label) }, selection: $store.days, size: .sm) }) {
             if let r = store.record {
                 let look = Band.look(r.band)
                 HStack(spacing: 16) {
@@ -718,7 +738,7 @@ struct HomeInboxCard: View {
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(TK.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.borderSubtle))
+        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.borderSubtle) }
     }
 
     static func groups(_ items: [NotificationItem]) -> [InboxView.Group] {

@@ -22,7 +22,7 @@ export function CommandSearch({
   return (
     <div style={{
       width: '100%', maxWidth: 520, background: 'var(--surface-default)',
-      border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-2xl)',
+      border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-3xl)',
       boxShadow: 'var(--shadow-dialog)', overflow: 'hidden', ...style,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px', height: 'var(--control-height-2xl)', borderBottom: '1px solid var(--border-subtle)' }}>

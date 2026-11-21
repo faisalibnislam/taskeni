@@ -127,7 +127,7 @@ struct WorkloadView: View {
             .padding(.horizontal, 8)
             .frame(width: 88, height: 48, alignment: .leading)
             .background(c.tasks.isEmpty ? Color.clear : (heavy ? Theme.yellowSoft : Theme.card), in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(heavy ? Theme.warning.opacity(0.6) : Theme.line))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(heavy ? Theme.warning.opacity(0.6) : Theme.line) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

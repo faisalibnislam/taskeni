@@ -49,7 +49,7 @@ struct BoardCard: View {
             .padding(12)
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(TK.borderSubtle))
+        .overlay { shape.strokeBorder(TK.borderSubtle) }
         .tkShadow(dragging ? .drag : .xs, fill: TK.surface, radius: TK.R.xl)
         .rotationEffect(.degrees(dragging ? -1.4 : 0))
         .opacity(task.id.hasPrefix("pending-") ? 0.6 : 1)

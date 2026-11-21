@@ -118,11 +118,9 @@ struct TKPressStyle: ButtonStyle {
         // `TK.ink` flips with the appearance, so the tint darkens in light mode and lightens in
         // dark mode (the fixed dark ink was invisible on dark surfaces).
         return configuration.label
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(TK.ink.opacity(pressed ? 0.06 : hovered ? 0.035 : 0))
-                    .allowsHitTesting(false)
-            )
+                    .allowsHitTesting(false) }
             .scaleEffect(scales && pressed ? TK.Motion.pressScale : 1)
             .animation(TK.Motion.press(pressed), value: pressed)
     }
@@ -238,7 +236,7 @@ struct PeopleStack: View {
             ForEach(ids.prefix(max), id: \.self) { id in
                 let p = TeamStore.shared.profile(id)
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: size)
-                    .overlay(Circle().strokeBorder(TK.surface, lineWidth: 1.5))
+                    .overlay { Circle().strokeBorder(TK.surface, lineWidth: 1.5) }
             }
             if ids.count > max {
                 Text("+\(ids.count - max)").font(TK.Font.caption).foregroundStyle(TK.ink2)

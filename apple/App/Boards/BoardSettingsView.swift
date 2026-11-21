@@ -19,7 +19,7 @@ struct BoardLookPicker: View {
                                     TKIcon("check", size: 15, weight: 2).foregroundStyle(TK.inkFixed)
                                 }
                             }
-                            .overlay(Circle().strokeBorder(TK.ink.opacity(color == c.key ? 0.7 : 0), lineWidth: 2).padding(-3))
+                            .overlay { Circle().strokeBorder(TK.ink.opacity(color == c.key ? 0.7 : 0), lineWidth: 2).padding(-3) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(c.key.capitalized)

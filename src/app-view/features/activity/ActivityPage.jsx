@@ -190,7 +190,7 @@ function Row({ app, row }) {
     <div data-ctx={'task:' + t.id} className="tkhcard" data-selected={app.state.ui.openTaskId === t.id ? '' : undefined}
       // The whole line opens the task at this update; its own buttons do their own thing.
       onClick={(ev) => { if (!ev.target.closest('button, a, input, textarea')) go(t, focusOf(e)); }}
-      style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 16px', border: '1px solid ' + (app.state.ui.openTaskId === t.id ? 'var(--text-primary)' : 'var(--border-subtle)'), borderRadius: 'var(--radius-2xl)', background: 'var(--surface-default)', cursor: 'pointer' }}>
+      style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 16px', border: '1px solid ' + (app.state.ui.openTaskId === t.id ? 'var(--text-primary)' : 'var(--border-subtle)'), borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', cursor: 'pointer' }}>
       <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="sm" />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', columnGap: 8, rowGap: 2, flexWrap: 'wrap', minWidth: 0 }}>

@@ -622,7 +622,7 @@ private struct GridCard: View {
                     .frame(width: cell, height: rowH)
                     .background {
                         RoundedRectangle(cornerRadius: 6, style: .continuous).fill(TK.page)
-                            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(TK.data[1].opacity(mix)))
+                            .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(TK.data[1].opacity(mix)) }
                     }
                     .overlay(alignment: .topTrailing) {
                         if overdue > 0 {

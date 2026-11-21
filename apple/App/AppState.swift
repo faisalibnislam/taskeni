@@ -79,6 +79,11 @@ final class AppState {
     }
     var inbox: NotificationsResponse? { didSet { syncDerived() } }
     private(set) var inboxError: String?
+    /// The Inbox comes in pages (newest first): the first on load and refresh, the next as the list
+    /// nears its end (`loadMoreInbox`). `inbox.next` is the cursor; nil when everything is loaded.
+    private(set) var isLoadingMoreInbox = false
+    private(set) var inboxMoreError: String?
+    static let inboxPageSize = 60
     private(set) var boardDetails: [String: BoardDetail] = [:] { didSet { rebuildLooks() } }
     /// Each task as last opened, while the app is open: a task opens on it at once, then refreshes.
     /// Keeps the 40 most recently added (each holds comments and activity).
@@ -253,6 +258,7 @@ final class AppState {
         homeError = nil
         boards = []
         inbox = nil
+        inboxMoreError = nil
         boardDetails = [:]
         taskDetailCache = [:]
         failedBoardAdds = [:]
@@ -348,15 +354,45 @@ final class AppState {
         #endif
         guard let api = session.api() else { return }
         let revision = dataRevision
+        // A refresh starts again from the newest, as many rows as were loaded (up to the server's
+        // page limit), so the list doesn't shrink under the reader.
+        let size = min(200, max(Self.inboxPageSize, inbox?.items.count ?? 0))
         do {
-            let response = try await api.notifications(limit: 400)
+            let response = try await api.notifications(pageSize: size, before: nil)
             guard revision == dataRevision else { return }
             inbox = response
             inboxError = nil
+            inboxMoreError = nil
             saveCache()
         } catch {
             guard revision == dataRevision else { return }
             inboxError = message(for: error)
+        }
+    }
+
+    /// The next page of the Inbox, added after the rows already loaded (once each, by id). The unread
+    /// count and reminders come with it, as on a refresh.
+    func loadMoreInbox() async {
+        guard !isDemoMode, !isLoadingMoreInbox, let cursor = inbox?.next, let api = session.api() else { return }
+        let revision = dataRevision
+        isLoadingMoreInbox = true
+        inboxMoreError = nil
+        defer { isLoadingMoreInbox = false }
+        do {
+            let page = try await api.notifications(pageSize: Self.inboxPageSize, before: cursor)
+            // A refresh or a workspace switch while this was loading replaced the list: drop the page.
+            guard revision == dataRevision, var box = inbox, box.next == cursor else { return }
+            var seen = Set(box.items.map(\.id))
+            box.items += page.items.filter { seen.insert($0.id).inserted }
+            box.unread = page.unread
+            box.reminders = page.reminders ?? box.reminders
+            box.next = page.next
+            inbox = box
+            inboxMoreError = nil
+            saveCache()
+        } catch {
+            guard revision == dataRevision else { return }
+            inboxMoreError = message(for: error)
         }
     }
 
@@ -503,6 +539,7 @@ final class AppState {
     /// Archiving marks read too. The unread count is what the Inbox shows: unread and not archived.
     func setInboxFlag(_ flag: InboxFlag, ids: [String]? = nil, all: Bool = false, value: Bool) {
         guard var box = inbox else { return }
+        let before = Self.loadedUnread(box)
         let want = Set(ids ?? [])
         for i in box.items.indices where all || want.contains(box.items[i].id) {
             switch flag {
@@ -513,7 +550,8 @@ final class AppState {
             case .bookmarked: box.items[i].bookmarked = value
             }
         }
-        box.unread = box.items.filter { !$0.read && !$0.isArchived }.count
+        // `all` reaches rows not loaded yet too (the server marks every row the Inbox shows).
+        box.unread = all && value && flag != .bookmarked ? 0 : max(0, box.unread + Self.loadedUnread(box) - before)
         // Archived cards leave the list and read ones change, with motion rather than a jump.
         tkWithAnimation(TK.Motion.normal) { inbox = box }
         let unread = box.unread
@@ -532,9 +570,10 @@ final class AppState {
     /// Several rows' flags back as they were (Undo after Archive all, Mark all read).
     func restoreInbox(_ rows: [NotificationItem]) {
         guard var box = inbox else { return }
+        let before = Self.loadedUnread(box)
         let by = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for i in box.items.indices { if let r = by[box.items[i].id] { box.items[i].read = r.read; box.items[i].archived = r.archived; box.items[i].bookmarked = r.bookmarked } }
-        box.unread = box.items.filter { !$0.read && !$0.isArchived }.count
+        box.unread = max(0, box.unread + Self.loadedUnread(box) - before)
         inbox = box
         let groups: [(InboxFlag, Bool)] = [(.read, true), (.read, false), (.archived, true), (.archived, false)]
         Task {
@@ -546,6 +585,12 @@ final class AppState {
             }
             await AppBadge.set(inbox?.unread ?? 0)
         }
+    }
+
+    /// Unread among the loaded rows. The server's count covers rows not loaded yet, so local changes
+    /// move it by the difference rather than recount it.
+    private static func loadedUnread(_ box: NotificationsResponse) -> Int {
+        box.items.reduce(0) { $0 + (!$1.read && !$1.isArchived ? 1 : 0) }
     }
 
     /// Like or unlike the comment an Inbox row is about (the thumbs-up, reaction "like").

@@ -303,12 +303,23 @@ export const taskDetail = internalQuery({
  * The Inbox (web: InboxPage.jsx), one round trip: what the Inbox shows (lib/inbox.ts) with read,
  * archived and bookmarked, each update's person, its task (board, list, due, people) and, for
  * comments and mentions, the comment it's about with its likes; plus my pending reminders.
+ *
+ * Paging (newer iOS and iPad builds): `pageSize` (default 60, at most 200) rows after the cursor `before`,
+ * the `_creationTime` of the last row of the previous page (rows come newest first), and `next`, the
+ * cursor for the page after this one (null at the end). Pages cover the same rows as the unread count
+ * and "Mark all read" (inboxRows), so every row in them can be changed. Without `pageSize` or
+ * `before` it's the older apps' one-shot list: the first `limit` rows (default 400, at most 600).
  */
 export const notifications = internalQuery({
-  args: { ...base, limit: v.optional(v.number()) },
+  args: { ...base, limit: v.optional(v.number()), pageSize: v.optional(v.number()), before: v.optional(v.number()) },
   handler: async (ctx, a) => {
     const s = await scopeFor(ctx, a.userId, a.tokenWs);
-    const rows = (await inboxRows(ctx, a.userId, s.wsId, s.boards)).slice(0, Math.min(600, a.limit ?? 400));
+    const all = await inboxRows(ctx, a.userId, s.wsId, s.boards);
+    const paged = a.pageSize !== undefined || a.before !== undefined;
+    const size = paged ? Math.max(1, Math.min(200, Math.floor(a.pageSize ?? 60))) : Math.max(0, Math.min(600, a.limit ?? 400));
+    const from = a.before === undefined ? 0 : all.findIndex((r) => r.n._creationTime < a.before!);
+    const rows = from < 0 ? [] : all.slice(from, from + size);
+    const next = from >= 0 && from + size < all.length && rows.length ? rows[rows.length - 1].n._creationTime : null;
     const comments = new Map<string, Doc<"comments">[]>();
     const lists = new Map<string, string>();
     const ids: string[] = [];
@@ -346,7 +357,7 @@ export const notifications = internalQuery({
     const reminders = (await ctx.db.query("inboxReminders").withIndex("by_user", (q) => q.eq("userId", a.userId)).take(200))
       .filter((r) => r.wsId === s.wsId)
       .map((r) => ({ id: r._id, task_id: r.taskId, at: r.at }));
-    return { unread: rows.filter(isUnread).length, items, reminders };
+    return { unread: all.filter(isUnread).length, items, reminders, next };
   },
 });
 

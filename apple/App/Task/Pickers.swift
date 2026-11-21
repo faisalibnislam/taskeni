@@ -295,7 +295,7 @@ struct DurationSheet: View {
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
                 .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+                .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border) }
             HStack(spacing: 8) {
                 Spacer()
                 TKButton("Cancel", variant: .subtle) { dismiss() }

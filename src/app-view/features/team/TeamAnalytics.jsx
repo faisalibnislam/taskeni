@@ -70,7 +70,7 @@ export function TeamAnalytics({ v }) {
                 ) : null}
               </div>
               {sec.empty ? (
-                <div style={{ padding: "20px", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px dashed var(--border-default)" }}>
+                <div style={{ padding: "20px", borderRadius: "var(--radius-3xl)", background: "var(--surface-default)", border: "1px dashed var(--border-default)" }}>
                   <DS.EmptyState icon={sec.emptyIcon} title={sec.emptyTitle} description={sec.emptyBody} />
                 </div>
               ) : null}

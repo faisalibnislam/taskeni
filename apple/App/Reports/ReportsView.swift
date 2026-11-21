@@ -155,7 +155,7 @@ struct ReportsView: View {
                     .padding(.horizontal, 24)
                     .frame(maxWidth: .infinity)
                     .background(Theme.card.opacity(0.5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.border, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+                    .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.border, style: StrokeStyle(lineWidth: 1, dash: [4, 4])) }
                 } else {
                     filters
                     content

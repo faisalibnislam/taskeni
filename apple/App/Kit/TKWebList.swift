@@ -9,8 +9,16 @@ import SwiftUI
 /// Use it like `List { Section { rows } header: { … } }`. A row that shouldn't sit in a white group
 /// (an empty state, a spinner) marks itself with `.tkListPlain()`.
 struct TKWebList<Content: View>: View {
-    @ViewBuilder let content: Content
+    /// The groups' corner: the web's list corner (7) by default; pass `TK.R.card` (8) for a list
+    /// whose groups are cards.
+    var radius: CGFloat
+    let content: Content
     @Environment(\.horizontalSizeClass) private var hSize
+
+    init(radius: CGFloat = TK.R.list, @ViewBuilder content: () -> Content) {
+        self.radius = radius
+        self.content = content()
+    }
 
     var body: some View {
         let margin: CGFloat = hSize == .regular ? 20 : TK.pagePad
@@ -23,7 +31,7 @@ struct TKWebList<Content: View>: View {
                         row.modifier(TKWebListRow(plain: row.containerValues.tkListPlain,
                                                   first: row.id == section.content.first?.id,
                                                   last: row.id == section.content.last?.id,
-                                                  margin: margin))
+                                                  margin: margin, radius: radius))
                     }
                 } header: {
                     // Headers line up with the rows' text, inside the group's margin.
@@ -49,6 +57,7 @@ private struct TKWebListRow: ViewModifier {
     let first: Bool
     let last: Bool
     let margin: CGFloat
+    let radius: CGFloat
     @Environment(\.displayScale) private var scale
 
     func body(content: Content) -> some View {
@@ -60,7 +69,7 @@ private struct TKWebListRow: ViewModifier {
     }
 
     private func grouped(_ content: Content) -> some View {
-        let r = TK.R.list
+        let r = radius
         return content
             .padding(.horizontal, margin)
             .listRowSeparator(.hidden)

@@ -122,11 +122,11 @@ struct Avatar: View {
             if let image, let ui = Self.decode(image) {
                 Image(platformImage: ui).resizable().scaledToFill().clipShape(shape)
                     // A faint edge so photos sit on any background (pure black or white at 10%).
-                    .overlay(shape.stroke(scheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.1), lineWidth: 1))
+                    .overlay { shape.stroke(scheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.1), lineWidth: 1) }
             } else {
                 // Sized to the circle, not to the text scale, so initials always fit.
                 Text(initials)
-                    .font(.custom(Geist.name(.medium), fixedSize: size * 0.38))
+                    .font(.custom(Geist.face(.medium), fixedSize: size * 0.38))
                     .foregroundStyle(Theme.inkFixed)
             }
         }
@@ -168,14 +168,14 @@ struct AvatarStack: View {
             ForEach(Array(names.prefix(3).enumerated()), id: \.offset) { _, name in
                 let p = people.first { $0.name == name }
                 Avatar(name: name, color: p?.color ?? toneFor(name), image: p?.avatar, size: size)
-                    .overlay(Circle().strokeBorder(Theme.card, lineWidth: 1.5))
+                    .overlay { Circle().strokeBorder(Theme.card, lineWidth: 1.5) }
             }
             if names.count > 3 {
                 Text("+\(names.count - 3)")
                     .font(TK.Font.of(size * 0.4, .medium, .caption2))
                     .foregroundStyle(Theme.ink2)
                     .frame(width: size, height: size)
-                    .background(Circle().fill(Theme.muted))
+                    .background { Circle().fill(Theme.muted) }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -423,7 +423,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .frame(minHeight: 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(configuration.isPressed ? TK.subtle : TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(configuration.isPressed ? TK.borderStrong : TK.border))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(configuration.isPressed ? TK.borderStrong : TK.border) }
             .foregroundStyle(TK.ink)
             .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
             .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
@@ -469,7 +469,7 @@ struct ToastView: View {
         .padding(.leading, 16)
         .padding(.trailing, 8)
         .padding(.vertical, 8)
-        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
+        .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle) }
         .tkShadow(.popover, fill: TK.surface, radius: TK.R.xl)
         .frame(maxWidth: 420)
         .padding(.horizontal, 16)

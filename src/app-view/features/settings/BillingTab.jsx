@@ -184,7 +184,7 @@ function Plans({ v, status }) {
           const current = s && s.plan === id && s.interval === interval;
           const trial = id === 'pro' && !s && status.trialAvailable;
           return (
-            <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', borderRadius: 'var(--radius-2xl)', border: '1px solid ' + (current ? 'var(--border-strong, var(--border-default))' : 'var(--border-subtle)'), background: 'var(--surface-subtle)', minWidth: 0 }}>
+            <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', borderRadius: 'var(--radius-3xl)', border: '1px solid ' + (current ? 'var(--border-strong, var(--border-default))' : 'var(--border-subtle)'), background: 'var(--surface-subtle)', minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span style={{ font: 'var(--weight-semibold) var(--text-lg)/1.2 var(--font-core)', color: 'var(--text-primary)' }}>{plan.name}</span>
                 {current ? <DS.Tag size="sm" tone="green">Current</DS.Tag> : null}

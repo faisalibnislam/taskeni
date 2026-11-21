@@ -288,7 +288,7 @@ struct BoardScreen: View {
                 .padding(.horizontal, 12)
                 .tkControlHeight(30, fixed: true)
                 .background(on.wrappedValue ? TK.accentSubtle : TK.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(on.wrappedValue ? TK.ink : TK.border))
+                .overlay { Capsule().strokeBorder(on.wrappedValue ? TK.ink : TK.border) }
                 .contentShape(Capsule())
         }
         .buttonStyle(TKPressStyle())
@@ -438,28 +438,40 @@ private struct BoardSkeleton: View {
     }
 }
 
-/// A soft light that sweeps across placeholders (still when Reduce Motion is on).
+/// A soft light that sweeps across placeholders: one sweep over the whole skeleton it's applied to
+/// (it lights only the skeleton's shapes), not an animation per placeholder. With Reduce Motion on
+/// the placeholders stay still, and no animation runs at all.
 struct Shimmer: ViewModifier {
-    @State private var phase: CGFloat = -1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .overlay {
                 if !reduceMotion {
-                    GeometryReader { geo in
-                        LinearGradient(colors: [.clear, Color.white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: geo.size.width * 0.6)
-                            .offset(x: phase * geo.size.width * 1.6)
-                            .blendMode(.plusLighter)
-                    }
-                    .mask(content)
-                    .allowsHitTesting(false)
+                    ShimmerSweep()
+                        .mask(content)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
-            .onAppear {
-                withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) { phase = 1 }
-            }
+    }
+}
+
+/// The light itself. Its own view, so the repeating animation lives (and stops) with it: it starts
+/// when the sweep appears and goes away with it when Reduce Motion is turned on.
+private struct ShimmerSweep: View {
+    @State private var phase: CGFloat = -1
+
+    var body: some View {
+        GeometryReader { geo in
+            LinearGradient(colors: [.clear, Color.white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: geo.size.width * 0.6)
+                .offset(x: phase * geo.size.width * 1.6)
+                .blendMode(.plusLighter)
+        }
+        .onAppear {
+            withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) { phase = 1 }
+        }
     }
 }
 
@@ -483,7 +495,7 @@ struct TKNameForm: View {
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
                 .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+                .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border) }
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 20)

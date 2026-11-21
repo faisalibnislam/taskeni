@@ -37,13 +37,13 @@ struct BoardsView: View {
                                 TKSkeleton(width: 160, height: 13)
                                 TKSkeleton(width: 220, height: 11)
                             }
-                            .tkCard(radius: TK.R.list)
+                            .tkCard(radius: TK.R.card)
                         }
                     } else {
                         TKEmptyState(icon: "layout-grid", title: "No boards yet", message: "Start from a template: lists and labels are ready in a moment.", actionTitle: "New board") {
                             creating = true
                         }
-                        .tkCard(padding: 0, radius: TK.R.list)
+                        .tkCard(padding: 0, radius: TK.R.card)
                     }
                 } else {
                     // The web's board directory: cards two or more across, one across on a phone.
@@ -152,10 +152,12 @@ struct BoardsView: View {
                 .foregroundStyle(TK.ink3)
                 .padding(.top, 12)
             }
-            .tkCard(radius: TK.R.list)
-            .contentShape(Rectangle())
+            // A card: 8pt corners, as the web's board directory (lists and tables keep 7). The press
+            // tint and the context menu's lifted preview follow the same corners.
+            .tkCard(radius: TK.R.card)
+            .contentShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
         }
-        .buttonStyle(TKPressStyle())
+        .buttonStyle(TKPressStyle(radius: TK.R.card))
         .accessibilityIdentifier("board.card.\(b.id)")
         .contextMenu {
             BoardMenu(boardId: b.id, starred: starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }

@@ -93,7 +93,7 @@ struct TKChip: View {
             // 44pt on iPhone, the same as the buttons, fields and segmented controls around it.
             .frame(minHeight: phone ? 44 : 30)
             .background(on ? TK.accent : TK.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(on ? TK.accent : TK.border))
+            .overlay { Capsule().strokeBorder(on ? TK.accent : TK.border) }
             .contentShape(Capsule())
         }
         .buttonStyle(TKPressStyle())

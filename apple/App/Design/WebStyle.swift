@@ -70,7 +70,7 @@ extension View {
     func webPanel(padding: CGFloat? = nil, fill: Color = Theme.card) -> some View {
         self
             .padding(padding ?? 0)
-            .overlay(RoundedRectangle(cornerRadius: Web.panel, style: .continuous).strokeBorder(Web.borderSubtle))
+            .overlay { RoundedRectangle(cornerRadius: Web.panel, style: .continuous).strokeBorder(Web.borderSubtle) }
             .tkShadow(.xs, fill: fill, radius: Web.panel)
     }
 }

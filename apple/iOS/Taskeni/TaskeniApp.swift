@@ -97,7 +97,6 @@ struct RootView: View {
         // Every form draws as the web's settings: white groups with its 8pt corner, on the page
         // (iOS 26's grouped forms have their own, much rounder sections). Links draw a chevron.
         .formStyle(WebFormStyle())
-        .tkTipLayer()
         // Light, dark or automatic, as chosen in Settings (shared with the web app). Set on the
         // window, so sheets and alerts follow it too.
         .onAppear { AccountStore.shared.applyAppearance() }
@@ -133,10 +132,9 @@ struct MainShell: View {
             }
             .overlay(alignment: .top) { ToastHost(state: state) }
             .dropDestination(for: String.self) { items, _ in
-                guard let text = items.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return false }
+                guard let text = items.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
                 state.quickAddDraft = String(text.prefix(300))
                 state.showQuickAdd = true
-                return true
             }
     }
 }

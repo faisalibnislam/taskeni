@@ -22,11 +22,10 @@ struct QuickAddView: View {
     /// A queued task to remove: it hasn't reached the server, so removing it loses it.
     @State private var pendingToRemove: PendingTask?
     @State private var boardLabels: [LabelTag] = []
-    /// The form's natural height and the room the scroll area got: the iPad dialog is as tall as
-    /// its content (it filled 620pt, leaving a blank band), and a hairline shows above the buttons
-    /// when the content runs under them (landscape with the keyboard up).
-    @State private var contentHeight: CGFloat = 0
-    @State private var visibleHeight: CGFloat = 0
+    /// The form scrolls (it's taller than its room): a hairline shows above the buttons on iPad
+    /// when the content runs under them (landscape with the keyboard up). Read from the scroll
+    /// view's geometry, written only when it flips.
+    @State private var scrolls = false
     @FocusState private var focused: Bool
 
     private var parsed: QuickAddResult {
@@ -42,7 +41,7 @@ struct QuickAddView: View {
 
     /// The form is taller than the room it has, so it scrolls under the buttons.
     /// iPad only: the phone's bottom sheet keeps its own layout.
-    private var overflows: Bool { hSize == .regular && visibleHeight > 0 && contentHeight > visibleHeight + 1 }
+    private var overflows: Bool { hSize == .regular && scrolls }
 
     private var header: some View {
         HStack(spacing: 8) {
@@ -101,8 +100,8 @@ struct QuickAddView: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 12)
                             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
-                            .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
+                            .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border) }
+                            .background { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1) }
                             .tkAnimation(TK.Motion.fast, value: focused)
                             .accessibilityLabel("New task")
                             .accessibilityIdentifier("quickAdd.field")
@@ -153,7 +152,7 @@ struct QuickAddView: View {
                             .padding(.horizontal, 12)
                             .tkControlHeight(40, fixed: !typeSize.isAccessibilitySize)
                             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(pickingBoard ? TK.focus : TK.border))
+                            .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(pickingBoard ? TK.focus : TK.border) }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -188,7 +187,7 @@ struct QuickAddView: View {
                             }
                             .scrollIndicators(.hidden)
                             .frame(maxHeight: 230)
-                            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
+                            .overlay { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle) }
                             .tkShadow(.popover, fill: TK.surface, radius: TK.R.card)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                         }
@@ -213,15 +212,18 @@ struct QuickAddView: View {
                 .padding(.bottom, 16)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollIndicators(.hidden)
             .accessibilityIdentifier("quickAdd.scroll")
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
             .contentShape(Rectangle())
-            .frame(maxHeight: hSize == .regular && contentHeight > 0 ? min(contentHeight, 490) : nil)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
+            .onScrollGeometryChange(for: Bool.self) { g in
+                g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom > g.containerSize.height + 1
+            } action: { _, value in scrolls = value }
+            // iPad: the dialog is as tall as its content (filling 620pt left a blank band), up to 490
+            // for the scroll area; the phone's bottom sheet keeps its own layout.
+            .modifier(HugsContentHeight(max: hSize == .regular ? 490 : nil))
             actions.padding(.horizontal, 20).padding(.bottom, 16)
                 .padding(.top, overflows ? 12 : 0)
                 .overlay(alignment: .top) {
@@ -353,5 +355,35 @@ struct QuickAddView: View {
                 self.error = state.message(for: error)
             }
         }
+    }
+}
+
+/// A scroll view as tall as its content, up to `max` and the room it's offered, then it scrolls.
+/// A layout rather than a measured height: the content's ideal height is asked for during layout,
+/// so no geometry → state → layout round trip. `max` nil passes the offer through unchanged.
+private struct HugsContentHeight: ViewModifier {
+    let max: CGFloat?
+    func body(content: Content) -> some View { HugHeightLayout(max: max) { content } }
+}
+
+private struct HugHeightLayout: Layout {
+    let max: CGFloat?
+
+    private func proposal(for proposal: ProposedViewSize, _ view: LayoutSubview) -> ProposedViewSize {
+        guard let max else { return proposal }
+        // A scroll view's ideal height (nil height offered) is its content's.
+        let ideal = view.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)).height
+        return ProposedViewSize(width: proposal.width, height: min(ideal, max, proposal.height ?? .infinity))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let view = subviews.first else { return .zero }
+        let p = self.proposal(for: proposal, view)
+        let size = view.sizeThatFits(p)
+        return max == nil ? size : CGSize(width: size.width, height: p.height ?? size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

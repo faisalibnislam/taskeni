@@ -13,6 +13,13 @@ struct BoardTimelineView: View {
     @ScaledMetric(relativeTo: .body) private var dayWidth: CGFloat = 34
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 46
     @ScaledMetric(relativeTo: .body) private var headerHeight: CGFloat = 50
+    /// The day number's box grows with its own (footnote) text, so two digits always fit: at a
+    /// fixed 24pt they shortened to "…" at the accessibility sizes.
+    @ScaledMetric(relativeTo: .footnote) private var dayChip: CGFloat = 24
+    /// The rows on screen, give or take a block (see `BoardRowWindow`).
+    @State private var window = BoardRowWindow.initial
+    /// The days scroll sideways; the view opens with today near the leading edge.
+    @State private var dayScroll = ScrollPosition(edge: .leading)
 
     private struct Row: Identifiable {
         let task: BoardTask
@@ -43,8 +50,8 @@ struct BoardTimelineView: View {
         } else {
             ScrollView(.vertical) {
                 HStack(alignment: .top, spacing: 0) {
-                    // Task names, fixed on the left.
-                    VStack(alignment: .leading, spacing: 0) {
+                    // Task names, fixed on the left, built as they scroll into view.
+                    LazyVStack(alignment: .leading, spacing: 0) {
                         Text("\(rows.count) task\(rows.count == 1 ? "" : "s")")
                             .font(TK.Font.label)
                             .foregroundStyle(TK.ink2)
@@ -76,33 +83,43 @@ struct BoardTimelineView: View {
                     .overlay(alignment: .trailing) { Rectangle().fill(TK.borderSubtle).frame(width: 1) }
                     .zIndex(1)
 
-                    ScrollViewReader { proxy in
-                        ScrollView(.horizontal) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                header(firstDay: firstDay, dayCount: dayCount, today: today)
-                                ZStack(alignment: .topLeading) {
-                                    grid(firstDay: firstDay, dayCount: dayCount, rows: rows.count)
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        ForEach(rows) { row in bar(row) }
-                                    }
-                                    if let t = DueText.days(from: firstDay, to: today) {
-                                        Rectangle()
-                                            .fill(TK.highlight)
-                                            .frame(width: 2, height: CGFloat(rows.count) * rowHeight)
-                                            .offset(x: CGFloat(t) * dayWidth + dayWidth / 2 - 1)
-                                            .accessibilityHidden(true)
-                                    }
+                    // The header and the bars scroll sideways together, in one scroll view.
+                    ScrollView(.horizontal) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            header(firstDay: firstDay, dayCount: dayCount, today: today)
+                            // Inside the sideways scroll view a lazy stack would build every bar
+                            // (that scroll view is as tall as all of them), so only the rows on
+                            // screen are built, and the grid is drawn behind just those.
+                            let shown = window.clamped(to: rows.indices)
+                            let shownTop = CGFloat(shown.lowerBound) * rowHeight
+                            ZStack(alignment: .topLeading) {
+                                grid(firstDay: firstDay, dayCount: dayCount, rows: shown.count)
+                                    .offset(y: shownTop)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    ForEach(rows[shown]) { row in bar(row) }
+                                }
+                                .offset(y: shownTop)
+                                if let t = DueText.days(from: firstDay, to: today) {
+                                    Rectangle()
+                                        .fill(TK.highlight)
+                                        .frame(width: 2, height: CGFloat(rows.count) * rowHeight)
+                                        .offset(x: CGFloat(t) * dayWidth + dayWidth / 2 - 1)
+                                        .accessibilityHidden(true)
                                 }
                             }
-                            .padding(.trailing, 16)
+                            .frame(width: CGFloat(dayCount) * dayWidth, height: CGFloat(rows.count) * rowHeight, alignment: .topLeading)
                         }
-                        .scrollIndicators(.hidden)
-                        .onAppear { proxy.scrollTo(DueText.add(-2, to: today), anchor: .leading) }
+                        .padding(.trailing, 16)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollPosition($dayScroll)
+                    .onAppear {
+                        if let t = DueText.days(from: firstDay, to: DueText.add(-2, to: today)) { dayScroll.scrollTo(x: CGFloat(max(0, t)) * dayWidth) }
                     }
                 }
                 .padding(.bottom, 8)
                 .clipShape(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle))
+                .overlay { RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle) }
                 .tkShadow(.xs, fill: TK.surface, radius: TK.R.xxl)
                 .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
                 .padding(.top, 4)
@@ -117,11 +134,16 @@ struct BoardTimelineView: View {
                 Color.clear.frame(height: 100)
             }
             .scrollIndicators(.hidden)
+            // The rows start under the panel's 4pt top inset and the header (with its 8pt foot).
+            .onScrollGeometryChange(for: Range<Int>.self) { geo in
+                BoardRowWindow.rows(in: geo.visibleRect, rowsTop: 4 + headerHeight + 8, rowHeight: rowHeight)
+            } action: { _, rows in window = rows }
         }
     }
 
     private func header(firstDay: String, dayCount: Int, today: String) -> some View {
-        HStack(spacing: 0) {
+        // Up to 400 days: built as they scroll into view.
+        LazyHStack(spacing: 0) {
             ForEach(0..<dayCount, id: \.self) { i in
                 let day = DueText.add(i, to: firstDay)
                 let date = DueText.date(day) ?? Date()
@@ -135,17 +157,19 @@ struct BoardTimelineView: View {
                     Text(String(Int(day.suffix(2)) ?? 0))
                         .font((day == today ? TK.Font.label : TK.Font.meta).monospacedDigit())
                         .foregroundStyle(day == today ? TK.onAccent : TK.ink3)
-                        .frame(width: 24, height: 24)
-                        .background(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).fill(day == today ? TK.accent : .clear))
+                        .lineLimit(1)
+                        // Last resort only: the box already grows with the text.
+                        .minimumScaleFactor(0.75)
+                        .frame(width: min(dayChip, dayWidth - 2), height: dayChip)
+                        .background { RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).fill(day == today ? TK.accent : .clear) }
                 }
                 .frame(width: dayWidth, height: headerHeight, alignment: .bottom)
                 .padding(.bottom, 8)
-                .id(day)
             }
         }
     }
 
-    /// Weekend shading and day lines behind the bars.
+    /// Weekend shading and day lines behind `rows` bars (the ones on screen).
     private func grid(firstDay: String, dayCount: Int, rows: Int) -> some View {
         let height = CGFloat(rows) * rowHeight
         let start = DueText.date(firstDay) ?? Date()
@@ -184,7 +208,7 @@ struct BoardTimelineView: View {
                 .padding(.horizontal, 8)
                 .frame(width: width, height: 30, alignment: .leading)
                 .background(fill.opacity(row.task.done ? 0.45 : 1), in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.inkFixed.opacity(0.1)))
+                .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.inkFixed.opacity(0.1)) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

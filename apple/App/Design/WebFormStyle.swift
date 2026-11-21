@@ -102,7 +102,7 @@ struct WebFieldStyle: TextFieldStyle {
             .padding(.horizontal, 12)
             .frame(minHeight: 40)
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border) }
     }
 }
 

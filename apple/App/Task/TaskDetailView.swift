@@ -685,7 +685,7 @@ struct TaskDetailView: View {
                         .font(TK.Font.bodySm).foregroundStyle(TK.ink3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
-                        .background(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                        .background { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) }
                 }
                 .buttonStyle(TKPressStyle())
             } else {
@@ -782,7 +782,7 @@ struct TaskDetailView: View {
             .padding(.trailing, 8)
             .frame(minHeight: 44)
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.focus))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.focus) }
         } else {
             TKButton("Add an item", icon: "plus", variant: .secondary, size: .sm) {
                 newItem = ""
@@ -872,7 +872,7 @@ struct TaskDetailView: View {
                         }
                         .padding(8)
                         .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.borderSubtle))
+                        .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.borderSubtle) }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(TKPressStyle())
@@ -1216,7 +1216,7 @@ private struct ChecklistItemSheet: View {
                 .padding(.vertical, 12)
                 .frame(minHeight: 44)
                 .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+                .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border) }
             TKButton("Delete", icon: "trash", variant: .destructiveSubtle) { confirmDelete = true }
                 .confirmationDialog("Delete this checklist item?", isPresented: $confirmDelete, titleVisibility: .visible) {
                     Button("Delete", role: .destructive, action: delete)

@@ -47,7 +47,7 @@ export function BoardGuide({ v }) {
   const save = () => { saveGuide(app, b, draft); setDraft(null); };
   return (
     <div style={{ padding: '4px var(--pad-page-x) 60px' }}>
-      <div style={{ maxWidth: 'var(--content-measure, 720px)', display: 'flex', flexDirection: 'column', gap: 20, padding: 24, borderRadius: 'var(--radius-2xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' }}>
+      <div style={{ maxWidth: 'var(--content-measure, 720px)', display: 'flex', flexDirection: 'column', gap: 20, padding: 24, borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <DS.Icon name="book-open" size={18} color="var(--text-tertiary)" />
           <h2 style={{ flex: 1, margin: 0, font: 'var(--type-title-sm, var(--type-label))', color: 'var(--text-primary)' }}>How this board works</h2>

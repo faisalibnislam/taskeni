@@ -46,6 +46,8 @@ struct TKButton: View {
             // Icons beside medium-weight labels draw a touch heavier, to match them.
             .environment(\.tkIconWeight, 1.75)
             .frame(maxWidth: fullWidth ? .infinity : nil)
+            // At least 44pt to touch, also where the system draws the bezel shorter (iPad).
+            .tkTouchTarget()
         }
         .modifier(TKSystemButton(variant: variant))
         .buttonBorderShape(.roundedRectangle(radius: TK.R.button(size)))
@@ -110,6 +112,8 @@ struct TKIconButton: View {
         Button(action: action) {
             TKIcon(icon, size: size == .sm ? 14 : size == .lg ? 18 : 16)
                 .frame(width: size == .sm ? 18 : 22, height: size == .sm ? 18 : 22)
+                // The whole 44pt frame below belongs to the button, not only its bezel.
+                .tkTouchTarget()
         }
         .modifier(style)
         .buttonBorderShape(.roundedRectangle(radius: TK.R.button(size)))
@@ -252,8 +256,8 @@ private struct TKFieldShell: ViewModifier {
         content
             .frame(minHeight: shown)
             .background(TK.surface, in: shape)
-            .overlay(shape.strokeBorder(focused ? TK.focus : TK.border))
-            .background(shape.stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
+            .overlay { shape.strokeBorder(focused ? TK.focus : TK.border) }
+            .background { shape.stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1) }
             .animation(TK.Motion.fast, value: focused)
     }
 }
@@ -387,7 +391,7 @@ struct TKComposerField: View {
                 .padding(.vertical, 12)
                 .frame(minHeight: 46)
                 .background(fill, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(focus.wrappedValue ? TK.focus : (fill == TK.page ? TK.borderSubtle : TK.border)))
+                .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(focus.wrappedValue ? TK.focus : (fill == TK.page ? TK.borderSubtle : TK.border)) }
                 .tkAnimation(TK.Motion.fast, value: focus.wrappedValue)
             Button(action: send) {
                 Group {
@@ -435,7 +439,7 @@ extension View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
-                .background(TK.surface.ignoresSafeArea())
+                .background { TK.surface.ignoresSafeArea() }
                 .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
         }
     }

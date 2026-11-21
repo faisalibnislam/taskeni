@@ -272,7 +272,7 @@ struct AssistantView: View {
                             .padding(.vertical, 12)
                             .frame(minHeight: TK.Phone.control)
                             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
+                            .overlay { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle) }
                         }
                         .buttonStyle(.plain)
                     }
@@ -578,7 +578,7 @@ private struct AnswerView: View {
                 }
             }
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.borderSubtle))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.borderSubtle) }
             Text("Nothing changes until you tap Apply. " + (notUndoable == 0 ? "One Undo reverts the whole batch." : notUndoable == chosen.count ? "Undo doesn’t cover these." : "One Undo reverts the rest of the batch."))
                 .font(TK.Font.meta)
                 .foregroundStyle(TK.ink3)

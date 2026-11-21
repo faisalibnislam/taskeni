@@ -22,10 +22,39 @@ extension View {
 
 /// Which swiped row is open. Only one is at a time, and leaving the page, switching tabs or
 /// scrolling closes it (`closeAll()`), so a row never stays open behind your back.
-@MainActor @Observable final class TKSwipeState {
+///
+/// Not observed itself: each row watches only its own `TKSwipeRow`, and opening one row asks just
+/// the row that was open to close, so only those two rows redraw (not every row on the page).
+@MainActor final class TKSwipeState {
     static let shared = TKSwipeState()
-    var open: UUID?
-    func closeAll() { if open != nil { open = nil } }
+    private weak var open: TKSwipeRow?
+
+    /// Closes the open row, if any. Cheap when none is (it runs on every scroll step).
+    func closeAll() {
+        guard let row = open else { return }
+        open = nil
+        row.requestClose()
+    }
+
+    /// `row` is being swiped: the row that was open, if another, closes.
+    fileprivate func opening(_ row: TKSwipeRow) {
+        guard open !== row else { return }
+        let previous = open
+        open = row
+        previous?.requestClose()
+    }
+
+    /// `row` is closed (or gone).
+    fileprivate func closed(_ row: TKSwipeRow) {
+        if open === row { open = nil }
+    }
+}
+
+/// One swipeable row's handle in `TKSwipeState`: the coordinator bumps `closeRequests` to close it,
+/// and only that row's body reads it.
+@MainActor @Observable fileprivate final class TKSwipeRow {
+    private(set) var closeRequests = 0
+    func requestClose() { closeRequests &+= 1 }
 }
 
 private struct TKSwipeModifier: ViewModifier {
@@ -37,7 +66,7 @@ private struct TKSwipeModifier: ViewModifier {
     @State private var settled: CGFloat = 0
     @State private var armed = false
     @State private var width: CGFloat = 0
-    @State private var id = UUID()
+    @State private var row = TKSwipeRow()
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     private let slot: CGFloat = 76
@@ -67,14 +96,15 @@ private struct TKSwipeModifier: ViewModifier {
             .accessibilityActions {
                 ForEach(leading + trailing) { a in Button(a.title, action: a.run) }
             }
-            .onChange(of: TKSwipeState.shared.open) { _, open in
-                if open != id, offset != 0 { close() }
+            // Another row opened, or the page scrolled or changed.
+            .onChange(of: row.closeRequests) {
+                if offset != 0 { close() }
             }
             .onDisappear {
                 settled = 0
                 offset = 0
                 armed = false
-                if TKSwipeState.shared.open == id { TKSwipeState.shared.open = nil }
+                TKSwipeState.shared.closed(row)
             }
     }
 
@@ -109,7 +139,7 @@ private struct TKSwipeModifier: ViewModifier {
     }
 
     private func changed(_ dx: CGFloat) {
-        if TKSwipeState.shared.open != id { TKSwipeState.shared.open = id }
+        TKSwipeState.shared.opening(row)
         var x = settled + dx
         if leading.isEmpty { x = min(x, 0) }
         if trailing.isEmpty { x = max(x, 0) }
@@ -138,12 +168,12 @@ private struct TKSwipeModifier: ViewModifier {
         else if x < -slot * 0.5, !trailing.isEmpty { open = -slot * CGFloat(trailing.count) }
         else { open = 0 }
         settled = open
-        if open == 0, TKSwipeState.shared.open == id { TKSwipeState.shared.open = nil }
+        if open == 0 { TKSwipeState.shared.closed(row) }
         withAnimation(reduce ? nil : TK.Motion.spring) { offset = open }
     }
 
     private func close() {
-        if TKSwipeState.shared.open == id { TKSwipeState.shared.open = nil }
+        TKSwipeState.shared.closed(row)
         settled = 0
         withAnimation(reduce ? nil : TK.Motion.spring) { offset = 0 }
     }

@@ -1,5 +1,10 @@
+import Observation
 import SwiftUI
+import Synchronization
 import TaskeniKit
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// The sage palette from the web app (src/styles/skin.css, tokens/tints.css), light and dark.
 enum Theme {
@@ -120,7 +125,7 @@ struct BoardTile: View {
         .foregroundStyle(Theme.inkFixed)
         .frame(width: size, height: size)
         .background(BoardTile.color(colorHex, id: id), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.inkFixed.opacity(0.1)))
+        .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.inkFixed.opacity(0.1)) }
         .accessibilityHidden(true)
     }
 
@@ -140,8 +145,48 @@ extension Font {
     /// Geist, the content typeface, at a size given in points at the default text size. It scales
     /// with Dynamic Type relative to `style`. Extensions don't bundle the font and fall back to the
     /// system font.
+    /// With Bold Text on, it draws one face heavier (see `TypeSettings`); a view whose body asks for
+    /// it is redrawn when that setting changes.
     static func geist(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom(Geist.name(TypeScale.weight(weight, at: size)), size: size, relativeTo: style)
+        .custom(Geist.name(TypeScale.weight(weight, at: size, bold: TypeSettings.shared.bold)), size: size, relativeTo: style)
+    }
+}
+
+/// Bold Text for Geist. SwiftUI applies the setting only to the system font, so Geist reads it here:
+/// `bold` follows the system setting, and reading it (through `Font.geist` in a view's body) makes
+/// that view depend on it, and on nothing else in here. Thread-safe: fonts may be made off the main
+/// thread (widgets).
+final class TypeSettings: Observable, Sendable {
+    static let shared = TypeSettings()
+
+    private let registrar = ObservationRegistrar()
+    private let storage: Mutex<Bool>
+
+    /// Whether Bold Text is on.
+    var bold: Bool {
+        get {
+            registrar.access(self, keyPath: \.bold)
+            return storage.withLock { $0 }
+        }
+        set {
+            guard newValue != storage.withLock({ $0 }) else { return }
+            registrar.withMutation(of: self, keyPath: \.bold) { storage.withLock { $0 = newValue } }
+        }
+    }
+
+    private init() {
+        #if canImport(UIKit)
+        storage = Mutex(Thread.isMainThread ? MainActor.assumeIsolated { UIAccessibility.isBoldTextEnabled } : false)
+        if !Thread.isMainThread {
+            Task { @MainActor in TypeSettings.shared.bold = UIAccessibility.isBoldTextEnabled }
+        }
+        // One observer for the life of the app (the object is never released).
+        _ = NotificationCenter.default.addObserver(forName: UIAccessibility.boldTextStatusDidChangeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { TypeSettings.shared.bold = UIAccessibility.isBoldTextEnabled }
+        }
+        #else
+        storage = Mutex(false)
+        #endif
     }
 }
 
@@ -151,18 +196,37 @@ enum TypeScale {
     static let icon: CGFloat = 1.1
 
     /// Geist's weights: two for text, regular and medium (semibold and heavier become medium),
-    /// and light only for titles and big numbers (20pt and up).
-    static func weight(_ w: Font.Weight, at size: CGFloat) -> Font.Weight {
+    /// and light only for titles and big numbers (20pt and up). With Bold Text (`bold`), one face
+    /// heavier than that.
+    static func weight(_ w: Font.Weight, at size: CGFloat, bold: Bool = false) -> Font.Weight {
+        let capped: Font.Weight
         switch w {
-        case .semibold, .bold, .heavy, .black: return .medium
-        case .ultraLight, .thin, .light: return size >= 20 ? .light : .regular
-        default: return w
+        case .semibold, .bold, .heavy, .black: capped = .medium
+        case .ultraLight, .thin, .light: capped = size >= 20 ? .light : .regular
+        default: capped = w
         }
+        return bold ? Geist.heavier(capped) : capped
     }
 }
 
 /// The bundled Geist faces (Light to SemiBold: the web never goes heavier than 600).
 enum Geist {
+    /// The face for `weight`, one heavier when Bold Text is on. For fonts made outside `Font.geist`.
+    static func face(_ weight: Font.Weight) -> String {
+        name(TypeSettings.shared.bold ? heavier(weight) : weight)
+    }
+
+    /// Bold Text's step up through the bundled faces: light to regular, regular to medium, medium to
+    /// semibold. Semibold stays (it is the heaviest).
+    static func heavier(_ weight: Font.Weight) -> Font.Weight {
+        switch weight {
+        case .ultraLight, .thin, .light: return .regular
+        case .medium: return .semibold
+        case .semibold, .bold, .heavy, .black: return .semibold
+        default: return .medium
+        }
+    }
+
     static func name(_ weight: Font.Weight) -> String {
         switch weight {
         case .ultraLight, .thin, .light: return "Geist-Light"
@@ -179,7 +243,7 @@ struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.line))
+            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.line) }
     }
 }
 

@@ -11,7 +11,7 @@ extension View {
     /// swipes are the system's.
     func tkPage() -> some View {
         self
-            .background(TK.page.ignoresSafeArea())
+            .background { TK.page.ignoresSafeArea() }
             .scrollContentBackground(.hidden)
     }
 }

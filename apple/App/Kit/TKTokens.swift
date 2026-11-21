@@ -137,6 +137,8 @@ enum TK {
     static let cardPad: CGFloat = 16
 
     // MARK: type (Phase 4: San Francisco for UI, Geist for content; all scale with Dynamic Type)
+    // The Geist styles are computed, not stored: each reads Bold Text (`TypeSettings`), so a view
+    // that uses one redraws a face heavier when the setting changes. The SF styles get it from the system.
     /// The app's one type scale, at Apple's text-style sizes on iPhone and iPad alike (34, 28, 22,
     /// 17, 15, 13, 12). UI text (rows, labels, buttons, metadata) is San Francisco through the system
     /// text styles, so it gets SF's optical sizes and tracking. Content keeps Geist: big headings,
@@ -149,21 +151,21 @@ enum TK {
 
         // Content: Geist.
         /// Big numbers (the gauge, metrics). Large Title.
-        static let display = of(34, .light, .largeTitle)
+        static var display: SwiftUI.Font { of(34, .light, .largeTitle) }
         /// Big figures and page heroes. Title 1.
-        static let displaySm = of(28, .light, .title)
+        static var displaySm: SwiftUI.Font { of(28, .light, .title) }
         /// Page and task titles drawn in the page. Title 1.
-        static let title = of(28, .light, .title)
+        static var title: SwiftUI.Font { of(28, .light, .title) }
         /// Stat figures in cards (counts, scores). Title 2.
-        static let number = of(22, .medium, .title2)
+        static var number: SwiftUI.Font { of(22, .medium, .title2) }
         /// Section heroes, names at the top of a page. Title 2.
-        static let heading = of(22, .regular, .title2)
+        static var heading: SwiftUI.Font { of(22, .regular, .title2) }
         /// A task's title in a list row. Body.
-        static let taskTitle = of(17, .regular, .body)
-        static let taskTitleMedium = of(17, .medium, .body)
+        static var taskTitle: SwiftUI.Font { of(17, .regular, .body) }
+        static var taskTitleMedium: SwiftUI.Font { of(17, .medium, .body) }
         /// A task's title on a card (board cards, Home's cards, subtasks). Subheadline.
-        static let taskTitleSm = of(15, .regular, .subheadline)
-        static let taskTitleSmMedium = of(15, .medium, .subheadline)
+        static var taskTitleSm: SwiftUI.Font { of(15, .regular, .subheadline) }
+        static var taskTitleSmMedium: SwiftUI.Font { of(15, .medium, .subheadline) }
 
         // UI: San Francisco text styles.
         /// Card titles and row titles that lead. Headline.
@@ -183,21 +185,21 @@ enum TK {
         static let captionRegular = SwiftUI.Font.caption
 
         /// A letter drawn into a shape (workspace tiles, initials): sized to the shape, not the text scale.
-        static func mark(_ size: CGFloat) -> SwiftUI.Font { .custom(Geist.name(.medium), fixedSize: size) }
+        static func mark(_ size: CGFloat) -> SwiftUI.Font { .custom(Geist.face(.medium), fixedSize: size) }
 
         // Older names, kept as aliases of the scale.
-        static let titleLg = title
-        static let h1 = displaySm
-        static let h2 = title
-        static let h3 = heading
+        static var titleLg: SwiftUI.Font { title }
+        static var h1: SwiftUI.Font { displaySm }
+        static var h2: SwiftUI.Font { title }
+        static var h3: SwiftUI.Font { heading }
         static let h4 = headline
         static let cardTitle = headline
         static let bodySm = secondary
         static let labelSm = label
         static let section = label
         static let chip = caption
-        static let metric = display
-        static let metricSm = displaySm
+        static var metric: SwiftUI.Font { display }
+        static var metricSm: SwiftUI.Font { displaySm }
     }
 
     // MARK: motion (tokens/motion.css): quick, damped, never bouncy
@@ -322,13 +324,21 @@ extension View {
         padding(inset).contentShape(Rectangle()).padding(-inset)
     }
 
+    /// Makes a control's touch area at least `side` square (44pt), centred on it, without changing its
+    /// size or layout. Put it on a Button's label so the area belongs to the button. A bordered
+    /// system button draws its bezel around the label, so this reaches past a bezel shorter than 44pt
+    /// (iPad's) by the difference only.
+    func tkTouchTarget(_ side: CGFloat = 44) -> some View {
+        background { Color.clear.frame(minWidth: side, minHeight: side).contentShape(Rectangle()) }
+    }
+
     /// A web card: white panel, hairline, optional padding. 8pt corners for cards and panels;
     /// pass `TK.R.list` (7) for lists and tables, as the web's DataTable and board lists.
     func tkCard(padding: CGFloat? = TK.cardPad, fill: Color = TK.surface, radius: CGFloat = TK.R.card) -> some View {
         self
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding ?? 0)
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(TK.borderSubtle))
+            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(TK.borderSubtle) }
             .tkShadow(.xs, fill: fill, radius: radius)
     }
 

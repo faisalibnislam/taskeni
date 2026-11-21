@@ -92,6 +92,9 @@ private struct BoardColumn: View {
         .contentShape(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
         // Dropping anywhere on the list but a card (its header, the gaps, an empty list) puts the
         // task at the end. Only the footer row used to take the drop.
+        // This one keeps the older drop API: its `isTargeted` drives the list's highlight, and the
+        // iOS 26 replacement can't follow a drag hovering over the list until iOS 27
+        // (`onDropSessionUpdated`); the app still supports iOS 26.1.
         .dropDestination(for: String.self) { ids, _ in
             guard let id = ids.first, store.tasks.contains(where: { $0.id == id && !$0.id.hasPrefix("pending-") }) else { return false }
             store.move(id, to: list.id, index: nil)
@@ -103,7 +106,7 @@ private struct BoardColumn: View {
         .overlay {
             if targeted {
                 RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).fill(TK.hero.opacity(0.55))
-                    .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.ink))
+                    .overlay { RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.ink) }
                     .allowsHitTesting(false)
             }
         }
@@ -147,10 +150,11 @@ private struct BoardColumn: View {
                         .draggable(task.id) {
                             BoardCard(task: task, store: store, dragging: true).frame(width: width - 24)
                         }
+                        // The iOS 26 drop (its action takes the drop session and returns nothing).
                         .dropDestination(for: String.self) { ids, _ in
-                            guard let id = ids.first, store.tasks.contains(where: { $0.id == id && !$0.id.hasPrefix("pending-") }) else { return false }
+                            guard let id = ids.first, store.tasks.contains(where: { $0.id == id && !$0.id.hasPrefix("pending-") }) else { return }
                             let siblings = store.tasks.filter { $0.listId == list.id && $0.id != id }.sorted { $0.order < $1.order }
-                            guard id != task.id, let target = siblings.firstIndex(where: { $0.id == task.id }) else { return false }
+                            guard id != task.id, let target = siblings.firstIndex(where: { $0.id == task.id }) else { return }
                             // The card takes the place of the one it's dropped on: before it when
                             // coming from above or another list, after it when coming from below
                             // within the list. Always "before" meant a card could never move down
@@ -160,7 +164,6 @@ private struct BoardColumn: View {
                             let to = all.firstIndex { $0.id == task.id }
                             let destination = (from != nil && to != nil && from! < to!) ? target + 1 : target
                             store.move(id, to: list.id, index: destination)
-                            return true
                         }
                     }
                     if tasks.isEmpty && !adding {
@@ -170,7 +173,7 @@ private struct BoardColumn: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 16)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                            .background { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) }
                     }
                 }
                 .padding(.horizontal, 12)
@@ -241,7 +244,7 @@ private struct BoardColumn: View {
                 }
             }
             .padding(12)
-            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.ink))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.ink) }
             .tkShadow(.sm, fill: TK.surface, radius: TK.R.xl)
             .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
         } else {
@@ -308,7 +311,7 @@ private struct AddListColumn: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(width: min(260, width * 0.8), alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            .background { RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) }
             .contentShape(Rectangle())
         }
         .buttonStyle(TKPressStyle())

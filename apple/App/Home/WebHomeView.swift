@@ -344,7 +344,7 @@ private struct YourTasksCard: View {
         .padding(.horizontal, 20)
         .padding(.top, 16)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.borderSubtle))
+        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Web.borderSubtle) }
     }
 
     private var emptyTitle: String {
@@ -581,7 +581,7 @@ private struct Ticket: View {
                         .foregroundStyle(Theme.ink)
                         .frame(width: 26, height: 26)
                         .background(Theme.card, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(Theme.ink.opacity(0.2)))
+                        .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(Theme.ink.opacity(0.2)) }
                         // A 44pt target around the 26pt square.
                         .tkHitArea(9)
                 }

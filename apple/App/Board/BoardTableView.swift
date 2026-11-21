@@ -8,6 +8,8 @@ struct BoardTableView: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var sort: Sort = .list
     @State private var sorting = false
+    /// The rows on screen, give or take a block (see `BoardRowWindow`).
+    @State private var window = BoardRowWindow.initial
 
     enum Sort: String, CaseIterable, Identifiable {
         case list = "List", due = "Due date", priority = "Priority", title = "Title", recent = "Newest"
@@ -27,7 +29,8 @@ struct BoardTableView: View {
         } else {
             ScrollView(.vertical) {
                 HStack(alignment: .top, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
+                    // The title column is built as it scrolls into view.
+                    LazyVStack(alignment: .leading, spacing: 0) {
                         Button { sorting = true } label: {
                             HStack(spacing: 4) {
                                 Text("Title").font(TK.Font.label)
@@ -76,11 +79,17 @@ struct BoardTableView: View {
                                 }
                             }
                             .background(TK.subtle)
-                            ForEach(rows) { task in
+                            // Inside the sideways scroll view a lazy stack would build every row
+                            // (that scroll view is as tall as all of them), so only the rows on
+                            // screen are built, between spacers that keep the full height.
+                            let shown = window.clamped(to: rows.indices)
+                            Color.clear.frame(height: CGFloat(shown.lowerBound) * rowHeight)
+                            ForEach(rows[shown]) { task in
                                 HStack(spacing: 0) { cells(task) }
                                     .frame(height: rowHeight)
                                     .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                             }
+                            Color.clear.frame(height: CGFloat(rows.count - shown.upperBound) * rowHeight)
                         }
                         .padding(.trailing, 16)
                     }
@@ -88,13 +97,17 @@ struct BoardTableView: View {
                 }
                 // As on the web: the table on a white panel.
                 .clipShape(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle))
+                .overlay { RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle) }
                 .tkShadow(.xs, fill: TK.surface, radius: TK.R.xxl)
                 .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
                 .padding(.top, 4)
                 .padding(.bottom, 120)
             }
             .scrollIndicators(.hidden)
+            // The rows start under the panel's 4pt top inset and the header.
+            .onScrollGeometryChange(for: Range<Int>.self) { geo in
+                BoardRowWindow.rows(in: geo.visibleRect, rowsTop: 4 + headerHeight, rowHeight: rowHeight)
+            } action: { _, rows in window = rows }
             .tkSheet(isPresented: $sorting, title: "Sort by") {
                 VStack(spacing: 0) {
                     ForEach(Sort.allCases) { o in
@@ -161,5 +174,24 @@ struct BoardTableView: View {
         case .title: return tasks.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
         case .recent: return tasks.sorted { $0.createdAt > $1.createdAt }
         }
+    }
+}
+
+/// The rows of a fixed-row-height table that are on screen, rounded out to blocks of `block` rows
+/// with a block to spare on each side. For rows that can't sit in a lazy stack: the cells of the
+/// table and the bars of the timeline scroll sideways inside the page's vertical scroll view, where
+/// a lazy stack is as tall as all its rows and so builds every one. Rounding to blocks means the
+/// view updates every `block` rows of scrolling, not on every frame.
+enum BoardRowWindow {
+    static let block = 12
+    static let initial = 0..<(block * 3)
+
+    static func rows(in visible: CGRect, rowsTop: CGFloat, rowHeight: CGFloat) -> Range<Int> {
+        guard rowHeight > 0, visible.height > 0 else { return initial }
+        let first = Int(((visible.minY - rowsTop) / rowHeight).rounded(.down))
+        let last = Int(((visible.maxY - rowsTop) / rowHeight).rounded(.up))
+        let lower = max(0, (first / block - 1) * block)
+        let upper = max(lower + block, (last / block + 2) * block)
+        return lower..<upper
     }
 }

@@ -70,7 +70,7 @@ struct BoardGlanceCard: View {
                         .foregroundStyle(Theme.danger)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(Theme.danger.opacity(0.12)))
+                        .background { Capsule().fill(Theme.danger.opacity(0.12)) }
                 } else if board.private {
                     TKIcon("lock", size: 12).foregroundStyle(Theme.ink3).accessibilityLabel("Private")
                 }

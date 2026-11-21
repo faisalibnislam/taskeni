@@ -469,7 +469,7 @@ struct TKStepper: View {
             .background {
                 RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous)
                     .fill(TK.surface)
-                    .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border))
+                    .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border) }
                     .frame(height: Self.pillHeight)
             }
         }

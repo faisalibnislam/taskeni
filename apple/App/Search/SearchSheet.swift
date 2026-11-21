@@ -90,7 +90,7 @@ struct SearchSheet: View {
             .padding(.horizontal, 12)
             .frame(height: 44)
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.field(height: 44), style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.field(height: 44), style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.field(height: 44), style: .continuous).strokeBorder(focused ? TK.focus : TK.border) }
             .tkAnimation(TK.Motion.fast, value: focused)
             TKIconButton(icon: "x", label: "Close search", variant: .secondary, size: .md) { dismiss() }
         }

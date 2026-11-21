@@ -81,7 +81,7 @@ struct DueTimePanel: View {
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(on ? TK.ink : TK.borderSubtle))
+                    .overlay { RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(on ? TK.ink : TK.borderSubtle) }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(TKPressStyle())

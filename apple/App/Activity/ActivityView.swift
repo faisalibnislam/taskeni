@@ -256,7 +256,7 @@ struct ActivityView: View {
             .padding(.horizontal, 8)
             .tkControlHeight(30)
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(TK.border))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(TK.border) }
         }
         .buttonStyle(TKPressStyle())
         .accessibilityLabel(which == "from" ? "From" : "To")
@@ -392,8 +392,8 @@ struct ActivityRowView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         // A list row in Activities (the list draws the white); its own card elsewhere.
-        .background { if !inList { RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).fill(TK.surface) } }
-        .overlay { if !inList { RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).strokeBorder(TK.borderSubtle) } }
+        .background { if !inList { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).fill(TK.surface) } }
+        .overlay { if !inList { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle) } }
         .contentShape(Rectangle())
         .onTapGesture { go(e) }
         .accessibilityElement(children: .combine)
