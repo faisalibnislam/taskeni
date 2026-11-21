@@ -80,7 +80,7 @@ struct ProfileSettingsView: View {
                 try await account.setAvatar(image)
             }
         }
-        .errorAlert($error)
+        .errorAlert($error, title: "Couldn't save the change")
     }
 
     /// Saves what changed (a blank name isn't saved; the field goes back to the saved one).

@@ -207,7 +207,7 @@ extension View {
     /// Inline navigation titles on iPhone/iPad; the Mac has no large titles.
     func inlineTitle() -> some View {
         #if os(iOS)
-        navigationBarTitleDisplayMode(.inline)
+        toolbarTitleDisplayMode(.inline)
         #else
         self
         #endif
@@ -215,7 +215,7 @@ extension View {
 
     func largeTitle() -> some View {
         #if os(iOS)
-        navigationBarTitleDisplayMode(.large)
+        toolbarTitleDisplayMode(.large)
         #else
         self
         #endif

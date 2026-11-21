@@ -304,12 +304,14 @@ struct WorkspacesView: View {
                             }
                             Spacer()
                             if working == ws.id { TKSpinner().foregroundStyle(TK.ink3) }
-                            else if ws.id == account.wsId { TKIcon("check", size: 14).foregroundStyle(Theme.ink).accessibilityLabel("Current workspace") }
+                            else if ws.id == account.wsId { TKIcon("check", size: 14).foregroundStyle(Theme.ink) }
                             else if let me = account.me { RoleTag(role: ws.roles?[me.id] ?? "member") }
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityValue(ws.id == account.wsId ? "Current workspace" : "")
+                    .accessibilityAddTraits(ws.id == account.wsId ? .isSelected : [])
                 }
             } header: {
                 Text("Your workspaces")

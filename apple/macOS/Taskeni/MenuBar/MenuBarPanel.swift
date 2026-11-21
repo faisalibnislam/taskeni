@@ -16,6 +16,10 @@ struct MenuBarPanel: View {
             case .inbox: return "Inbox"
             }
         }
+        /// 1–3, with ⌃⌘.
+        var shortcutKey: KeyEquivalent {
+            KeyEquivalent(Character(String((Tab.allCases.firstIndex(of: self) ?? 0) + 1)))
+        }
     }
 
     let model: AppModel
@@ -54,10 +58,10 @@ struct MenuBarPanel: View {
         .background(Color(nsColor: .windowBackgroundColor))
         .onExitCommand(perform: close)
         .background {
-            // ⌘1–⌘3 switch tabs.
-            ForEach(Array(Tab.allCases.enumerated()), id: \.element) { i, t in
+            // ⌃⌘1–⌃⌘3 switch tabs: the main menu has ⌘1–⌘5 (board views) and ⌥⌘1–⌥⌘9 (Go > boards).
+            ForEach(Tab.allCases) { t in
                 Button("") { tab = t }
-                    .keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: .command)
+                    .keyboardShortcut(t.shortcutKey, modifiers: [.command, .control])
                     .hidden()
             }
         }
@@ -78,6 +82,7 @@ struct MenuBarPanel: View {
                 .resizable()
                 .renderingMode(.template)
                 .frame(width: 16, height: 16)
+                .accessibilityHidden(true)
             Text("Taskeni").font(.system(size: 13, weight: .semibold))
             if let ws = model.workspaceName {
                 Text(ws)
@@ -101,6 +106,7 @@ struct MenuBarPanel: View {
                 .disabled(isLoading)
                 .keyboardShortcut("r", modifiers: .command)
                 .help("Refresh (⌘R)")
+                .accessibilityLabel(isLoading ? "Refreshing" : "Refresh")
             }
         }
         .padding(.horizontal, 16)
@@ -145,7 +151,8 @@ struct MenuBarPanel: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Settings and Quit")
+            .help("Settings and quit")
+            .accessibilityLabel("Settings and quit")
         }
         .font(.system(size: 12))
         .foregroundStyle(.secondary)
@@ -166,10 +173,14 @@ struct MenuBarPanel: View {
                                 .font(.system(size: 10, weight: .semibold).monospacedDigit())
                                 .padding(.horizontal, 4)
                                 .frame(minWidth: 16, minHeight: 16)
-                                .background(Capsule().fill(t == .today && openOverdue > 0 ? Color.red.opacity(0.18) : Color.primary.opacity(0.08)))
+                                .background {
+                                    Capsule().fill(t == .today && openOverdue > 0 ? Color.red.opacity(0.18) : Color.primary.opacity(0.08))
+                                }
                         }
                     }
-                    .font(.system(size: 12, weight: tab == t ? .semibold : .regular))
+                    // One weight for every tab, so labels don't change width; the thumb and the
+                    // text colour show the selection.
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(tab == t ? .primary : .secondary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 28)
@@ -183,11 +194,15 @@ struct MenuBarPanel: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("\(t.title) (⌘\((Tab.allCases.firstIndex(of: t) ?? 0) + 1))")
+                .help("\(t.title) (⌃⌘\(String(t.shortcutKey.character)))")
+                .accessibilityAddTraits(tab == t ? .isSelected : [])
             }
         }
+        // Track 5 - padding 2 = thumb 3: concentric corners.
         .padding(2)
-        .background(RoundedRectangle(cornerRadius: MacTheme.R.segmentTrack, style: .continuous).fill(Color.primary.opacity(0.06)))
+        .background {
+            RoundedRectangle(cornerRadius: MacTheme.R.segmentTrack, style: .continuous).fill(Color.primary.opacity(0.06))
+        }
         .animation(.easeOut(duration: 0.15), value: tab)
     }
 
@@ -257,7 +272,7 @@ struct MenuBarPanel: View {
                 }
             }
             .padding(.top, 4)
-            Button("Show All in Taskeni") { open(model.server.appURL(path: "/inbox")) }
+            Button("Show all in Taskeni") { open(model.server.appURL(path: "/inbox")) }
                 .buttonStyle(.link)
                 .font(.caption)
                 .frame(maxWidth: .infinity)
@@ -336,13 +351,14 @@ struct MenuBarPanel: View {
                 .renderingMode(.template)
                 .frame(width: 40, height: 40)
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Text("Link your Taskeni account").font(.system(size: 15, weight: .semibold))
             Text("Sign in to Taskeni in the main window. The menu bar, Shortcuts and the share extension then work too.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Link This Mac…") {
+            Button("Link this Mac…") {
                 close()
                 (NSApp.delegate as? AppDelegate)?.requestLink(nil)
             }
@@ -382,6 +398,8 @@ private struct TimerCard: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: MacTheme.R.banner, style: .continuous).fill(MacTheme.accentColor.opacity(0.14)))
+        .background {
+            RoundedRectangle(cornerRadius: MacTheme.R.banner, style: .continuous).fill(MacTheme.accentColor.opacity(0.14))
+        }
     }
 }

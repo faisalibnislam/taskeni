@@ -359,13 +359,15 @@ private struct SlackConfigView: View {
                         } label: {
                             HStack {
                                 Text(b.name).foregroundStyle(Theme.ink)
-                                if b.isPrivate { TKIcon("lock", size: 12).foregroundStyle(Theme.ink3).accessibilityLabel("Private") }
+                                if b.isPrivate { TKIcon("lock", size: 12, label: "Private").foregroundStyle(Theme.ink3) }
                                 Spacer()
-                                if boardIds.contains(b.id) { TKIcon("check", size: 14).foregroundStyle(Theme.ink).accessibilityLabel("Posted") }
+                                if boardIds.contains(b.id) { TKIcon("check", size: 14).foregroundStyle(Theme.ink) }
                             }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityValue(boardIds.contains(b.id) ? "Posted" : "")
+                        .accessibilityAddTraits(boardIds.contains(b.id) ? .isSelected : [])
                     }
                 }
             } header: {

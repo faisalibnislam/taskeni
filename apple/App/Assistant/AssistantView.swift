@@ -18,11 +18,14 @@ struct AssistantView: View {
     @State private var renaming = false
     @State private var newTitle = ""
     @State private var confirmDelete = false
-    @State private var chats = false
     @FocusState private var composerFocused: Bool
-    /// How far the chat is dragged left to show each message's time (as in Messages).
-    @State private var reveal: CGFloat = 0
+    /// How far the chat is dragged left to show each message's time (as in Messages). Kept in its
+    /// own object so only the offset and the times read it, not this whole conversation.
+    @State private var reveal = KeniReveal()
     private let timeRoom: CGFloat = 64
+
+    /// The Keni AI help article on what a request sends to the model provider.
+    private static let dataHelpURL = URL(string: "https://taskeni.app/help/ai/what-data-ai-helpers-send")!
 
     var body: some View {
         content
@@ -30,10 +33,13 @@ struct AssistantView: View {
             .tkPage()
             .safeAreaInset(edge: .top, spacing: 0) { header }
             .safeAreaInset(edge: .bottom, spacing: 0) { composer }
-            .tkSheet(isPresented: $renaming, title: "Rename chat") {
-                TKNameForm(placeholder: "Chat name", action: "Save", text: $newTitle) { Task { await store.rename(newTitle) } }
+            // An alert, not a second sheet over the Keni AI sheet.
+            .alert("Rename chat", isPresented: $renaming) {
+                TextField("Chat name", text: $newTitle)
+                Button("Cancel", role: .cancel) {}
+                Button("Save") { Task { await store.rename(newTitle) } }
+                    .disabled(newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .tkSheet(isPresented: $chats, title: "Chats") { chatList }
             .tkConfirm(isPresented: $confirmDelete, title: "Delete “\(store.current?.title ?? "this chat")”?",
                        message: "Its messages go too.", confirmTitle: "Delete chat", destructive: true) {
                 Task { await store.deleteCurrent() }
@@ -47,11 +53,11 @@ struct AssistantView: View {
 
     // MARK: header
 
-    /// The web's assistant panel head: the mark and the chat's name (tap to switch chats), new chat,
+    /// The web's assistant panel head: the mark and the chat's name (a menu of chats), new chat,
     /// and close.
     private var header: some View {
         HStack(spacing: 8) {
-            Button { chats = true } label: {
+            Menu { chatMenu } label: {
                 HStack(spacing: 8) {
                     KeniMark(size: 26)
                     Text(store.current?.title ?? "Keni AI")
@@ -63,6 +69,7 @@ struct AssistantView: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
+            .menuStyle(.button)
             .buttonStyle(.plain)
             .disabled(store.status?.configured != true || store.busy)
             .accessibilityLabel("\(store.current?.title ?? "New chat"), switch chats")
@@ -85,48 +92,41 @@ struct AssistantView: View {
         .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
     }
 
-    /// Recent chats, then rename and delete for the open one.
-    private var chatList: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                TKMenuRow(icon: "plus", title: "New chat") {
-                    chats = false
-                    Task { await store.open(nil) }
-                    composerFocused = true
-                }
-                if !store.threads.isEmpty {
-                    Text("Recent chats").font(TK.Font.label).foregroundStyle(TK.ink2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 4)
-                    ForEach(store.threads) { t in
-                        TKMenuRow(icon: "message-square", title: t.title, trailing: KeniTime.date(t.updatedAt).map(KeniTime.short), checked: t.id == store.threadId) {
-                            chats = false
-                            Task { await store.open(t.id) }
+    /// New chat, recent chats (the open one ticked), then rename and delete for the open one.
+    @ViewBuilder
+    private var chatMenu: some View {
+        Button("New chat", systemImage: "plus") {
+            Task { await store.open(nil) }
+            composerFocused = true
+        }
+        if !store.threads.isEmpty {
+            Section("Recent chats") {
+                ForEach(store.threads) { t in
+                    Button {
+                        Task { await store.open(t.id) }
+                    } label: {
+                        if t.id == store.threadId {
+                            Label(t.title, systemImage: "checkmark")
+                        } else {
+                            Text(t.title)
                         }
-                    }
-                    if store.threadsCursor != nil {
-                        TKMenuRow(icon: "chevron-down", title: "Show more chats") { Task { await store.loadThreads(more: true) } }
+                        if let when = KeniTime.date(t.updatedAt).map(KeniTime.short) { Text(when) }
                     }
                 }
-                if let current = store.current {
-                    Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.vertical, 8)
-                    TKMenuRow(icon: "pencil", title: "Rename this chat") {
-                        chats = false
-                        newTitle = current.title
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { renaming = true }
-                    }
-                    TKMenuRow(icon: "trash", title: "Delete this chat", danger: true) {
-                        chats = false
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { confirmDelete = true }
-                    }
+                if store.threadsCursor != nil {
+                    Button("Show more chats", systemImage: "chevron.down") { Task { await store.loadThreads(more: true) } }
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 16)
         }
-        .scrollIndicators(.hidden)
-        .frame(maxHeight: 520)
-        .fixedSize(horizontal: false, vertical: true)
+        if let current = store.current {
+            Section {
+                Button("Rename this chat", systemImage: "pencil") {
+                    newTitle = current.title
+                    renaming = true
+                }
+                Button("Delete this chat", systemImage: "trash", role: .destructive) { confirmDelete = true }
+            }
+        }
     }
 
     // MARK: conversation
@@ -159,26 +159,20 @@ struct AssistantView: View {
                     if isEmpty { emptyState }
                     ForEach(Array(store.messages.enumerated()), id: \.element.id) { i, m in
                         let at = KeniTime.date(m.createdAt)
-                        // A divider when the day changes: Today, Yesterday, Mon 28 Oct.
-                        if let at, i == 0 || !Calendar.current.isDate(at, inSameDayAs: KeniTime.date(store.messages[i - 1].createdAt) ?? at) {
-                            dayDivider(at)
-                        }
-                        Group {
-                            if m.isUser { UserBubble(text: m.text) } else { AnswerView(m: m, store: store) }
-                        }
-                        .offset(x: -reveal)
-                        .overlay(alignment: m.isUser ? .trailing : .topTrailing) {
-                            if let at, reveal > 0 {
-                                Text(KeniTime.time(at))
-                                    .font(TK.Font.meta).monospacedDigit()
-                                    .foregroundStyle(TK.ink3)
-                                    .fixedSize()
-                                    .offset(x: timeRoom + 8 - reveal)
-                                    .opacity(Double(reveal / timeRoom))
-                                    .accessibilityHidden(true)
+                        // One view per message: the day divider (when the day changes: Today,
+                        // Yesterday, Mon 28 Oct) and the message share a stack.
+                        VStack(alignment: .leading, spacing: 24) {
+                            if let at, i == 0 || !Calendar.current.isDate(at, inSameDayAs: KeniTime.date(store.messages[i - 1].createdAt) ?? at) {
+                                dayDivider(at)
                             }
+                            Group {
+                                if m.isUser { UserBubble(text: m.text) } else { AnswerView(m: m, store: store) }
+                            }
+                            .overlay(alignment: m.isUser ? .trailing : .topTrailing) {
+                                if let at { MessageTime(at: at, reveal: reveal, room: timeRoom) }
+                            }
+                            .accessibilityHint(at.map { "Sent \(KeniTime.day($0)), \(KeniTime.time($0))" } ?? "")
                         }
-                        .accessibilityHint(at.map { "Sent \(KeniTime.day($0)), \(KeniTime.time($0))" } ?? "")
                     }
                     if let q = store.pending {
                         UserBubble(text: q)
@@ -194,6 +188,8 @@ struct AssistantView: View {
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
+                // The whole transcript slides together; only this offset reads the drag.
+                .modifier(RevealOffset(reveal: reveal))
                 .padding(.horizontal, 16)
                 .padding(.vertical, 16)
                 .frame(maxWidth: 760)
@@ -201,9 +197,9 @@ struct AssistantView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             // Drag left to see when each message was sent; let go and the times slide away.
-            .gesture(TKSwipePan(changed: { dx in reveal = min(timeRoom, max(0, -dx) * 0.8) },
-                                ended: { _ in withAnimation(TK.Motion.spring) { reveal = 0 } },
-                                cancelled: { withAnimation(TK.Motion.spring) { reveal = 0 } }))
+            .gesture(TKSwipePan(changed: { [reveal, timeRoom] dx in reveal.x = min(timeRoom, max(0, -dx) * 0.8) },
+                                ended: { [reveal] _ in tkWithAnimation(TK.Motion.spring) { reveal.x = 0 } },
+                                cancelled: { [reveal] in tkWithAnimation(TK.Motion.spring) { reveal.x = 0 } }))
             .refreshable { await store.loadMessages() }
             .onChange(of: store.messages.last?.id) { _, _ in scrollDown(proxy) }
             .onChange(of: store.pending) { _, _ in scrollDown(proxy) }
@@ -230,7 +226,7 @@ struct AssistantView: View {
     private func scrollDown(_ proxy: ScrollViewProxy, animated: Bool = true) {
         guard !isEmpty else { return }
         DispatchQueue.main.async {
-            if animated { withAnimation(.snappy) { proxy.scrollTo("bottom", anchor: .bottom) } } else { proxy.scrollTo("bottom", anchor: .bottom) }
+            if animated { tkWithAnimation(TK.Motion.spring) { proxy.scrollTo("bottom", anchor: .bottom) } } else { proxy.scrollTo("bottom", anchor: .bottom) }
         }
     }
 
@@ -244,6 +240,22 @@ struct AssistantView: View {
                 .font(TK.Font.body)
                 .foregroundStyle(TK.ink2)
                 .fixedSize(horizontal: false, vertical: true)
+            // Where questions go: the HIG asks AI features to say what they send and store.
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Keni AI sends your question and the work it needs, only what you can see, to a third-party model provider.")
+                    .font(TK.Font.meta)
+                    .foregroundStyle(TK.ink3)
+                    .fixedSize(horizontal: false, vertical: true)
+                Link(destination: Self.dataHelpURL) {
+                    Text("How Keni AI uses your data")
+                        .font(TK.Font.meta.weight(.medium))
+                        .foregroundStyle(TK.ink2)
+                        .underline()
+                        .frame(minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityHint("Opens taskeni.app")
+            }
             if store.status?.ready == true {
                 VStack(spacing: 8) {
                     ForEach(KeniText.examples, id: \.self) { x in
@@ -305,7 +317,13 @@ struct AssistantView: View {
                             .padding(12)
                             .background(Tone.of("amber").bg, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                     } else {
-                        inputRow
+                        VStack(alignment: .leading, spacing: 8) {
+                            inputRow
+                            Text("Keni can get things wrong. Check before you apply.")
+                                .font(TK.Font.meta)
+                                .foregroundStyle(TK.ink3)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                        }
                     }
                 }
                 .padding(.horizontal, 16)
@@ -391,13 +409,46 @@ private struct UserBubble: View {
     }
 }
 
+/// The drag that shows message times, shared by the transcript's offset and each time label.
+@MainActor
+@Observable
+private final class KeniReveal {
+    var x: CGFloat = 0
+}
+
+/// Slides the transcript left by the drag (only this modifier re-runs while dragging).
+private struct RevealOffset: ViewModifier {
+    let reveal: KeniReveal
+    func body(content: Content) -> some View { content.offset(x: -reveal.x) }
+}
+
+/// A message's time, out past its trailing edge, fading in as the transcript slides left.
+private struct MessageTime: View {
+    let at: Date
+    let reveal: KeniReveal
+    let room: CGFloat
+    var body: some View {
+        if reveal.x > 0 {
+            Text(KeniTime.time(at))
+                .font(TK.Font.meta).monospacedDigit()
+                .foregroundStyle(TK.ink3)
+                .fixedSize()
+                .offset(x: room + 8)
+                .opacity(Double(reveal.x / room))
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 private struct ThinkingRow: View {
     @State private var on = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         HStack(spacing: 12) {
+            // A slow breath while Keni AI works; still under Reduce Motion.
             KeniMark(size: 26)
-                .scaleEffect(on ? 1.06 : 0.94)
-                .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: on)
+                .scaleEffect(reduceMotion ? 1 : on ? 1.06 : 0.94)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: on)
             Text("Looking through the work you can see…")
                 .font(TK.Font.bodySm)
                 .foregroundStyle(TK.ink3)
@@ -428,6 +479,10 @@ private struct AnswerView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            // Says who wrote it (the person's questions read "You asked: …").
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Keni: \(String(KeniText.markdown(m.text).characters))")
+            .accessibilityHidden(m.text.isEmpty)
             if !proposed.isEmpty { proposedCard(proposed) }
             if !done.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -498,25 +553,28 @@ private struct AnswerView: View {
                 ForEach(Array(proposed.enumerated()), id: \.element) { n, i in
                     let c = m.changes[i]
                     let on = chosen.contains(i)
-                    Button { store.toggle(m, i) } label: {
-                        HStack(alignment: .top, spacing: 12) {
-                            TKCheckbox(on: on).padding(.top, 1)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(c.line).font(TK.Font.bodySm).foregroundStyle(TK.ink).multilineTextAlignment(.leading)
-                                if let w = c.warn ?? (c.coversUndo ? nil : "Undo doesn’t cover this.") {
-                                    Text(w).font(TK.Font.meta).foregroundStyle(TK.ink3).multilineTextAlignment(.leading)
+                    // One view per change: the row and the divider under it.
+                    VStack(alignment: .leading, spacing: 0) {
+                        Button { store.toggle(m, i) } label: {
+                            HStack(alignment: .top, spacing: 12) {
+                                TKCheckbox(on: on).padding(.top, 1)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(c.line).font(TK.Font.bodySm).foregroundStyle(TK.ink).multilineTextAlignment(.leading)
+                                    if let w = c.warn ?? (c.coversUndo ? nil : "Undo doesn’t cover this.") {
+                                        Text(w).font(TK.Font.meta).foregroundStyle(TK.ink3).multilineTextAlignment(.leading)
+                                    }
                                 }
+                                Spacer(minLength: 0)
                             }
-                            Spacer(minLength: 0)
+                            .padding(.vertical, 12)
+                            .padding(.horizontal, 12)
+                            .contentShape(Rectangle())
                         }
-                        .padding(.vertical, 12)
-                        .padding(.horizontal, 12)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .disabled(applying)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        if n < proposed.count - 1 { Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 40) }
                     }
-                    .buttonStyle(.plain)
-                    .disabled(applying)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                    if n < proposed.count - 1 { Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 40) }
                 }
             }
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))

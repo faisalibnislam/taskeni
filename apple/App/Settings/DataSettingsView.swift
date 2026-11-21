@@ -39,7 +39,7 @@ struct DataSettingsView: View {
         #if os(iOS)
         .sheet(item: $file) { ShareSheet(items: [$0.url]).sheetDetents([.medium, .large]) }
         #endif
-        .errorAlert($error)
+        .errorAlert($error, title: "Couldn't export")
     }
 
     #if os(macOS)

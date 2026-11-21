@@ -5,8 +5,11 @@ import TaskeniKit
 /// New boards and each board's settings are made here too.
 struct BoardsView: View {
     @Environment(Router.self) private var router
-    @Bindable var state: AppState
+    let state: AppState
     @State private var creating = false
+    /// Stars set on tap, before the server confirms; cleared once Home has the new value.
+    @State private var starOverrides: [String: Bool] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var settingsFor: BoardSheetRef?
     @State private var showArchived = false
     @State private var error: String?
@@ -92,24 +95,37 @@ struct BoardsView: View {
     /// One board as the web shows it: tile and category, star and more; name and description;
     /// then the task counts.
     private func card(_ b: HomeData.BoardGlance) -> some View {
-        Button { router.openBoard(b.id) } label: {
+        let starred = starOverrides[b.id] ?? b.starred
+        return Button { router.openBoard(b.id) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 32)
                     if let cat = b.category { TKTag(text: cat, icon: "folder") }
-                    if b.private { TKIcon("lock", size: 13).foregroundStyle(TK.ink3).accessibilityLabel("Private") }
+                    if b.private { TKIcon("lock", size: 13, label: "Private").foregroundStyle(TK.ink3) }
                     Spacer()
-                    Button { run { try await admin.setStarred(b.id, !b.starred); await state.refreshHome() } } label: {
-                        TKIcon("star", size: 16, weight: 1.75)
-                            .foregroundStyle(b.starred ? TK.warning : TK.ink3)
-                            .background { if b.starred { StarFill().foregroundStyle(TK.warning) } }
-                            .frame(width: 32, height: 32)
-                            .tkHitArea(6)
+                    Button { toggleStar(b.id, to: !starred) } label: {
+                        // Outline and filled star crossfade (scale and blur) as the star flips.
+                        ZStack {
+                            if starred {
+                                ZStack {
+                                    StarFill()
+                                    TKIcon("star", size: 16, weight: 1.75)
+                                }
+                                .foregroundStyle(TK.warning)
+                                .transition(.tkGlyphSwap(reduceMotion: reduceMotion))
+                            } else {
+                                TKIcon("star", size: 16, weight: 1.75)
+                                    .foregroundStyle(TK.ink3)
+                                    .transition(.tkGlyphSwap(reduceMotion: reduceMotion))
+                            }
+                        }
+                        .frame(width: 32, height: 32)
+                        .tkHitArea(6)
                     }
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
-                    .accessibilityLabel(b.starred ? "Unstar \(b.name)" : "Star \(b.name)")
+                    .accessibilityLabel(starred ? "Unstar \(b.name)" : "Star \(b.name)")
                     Menu {
-                        BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
+                        BoardMenu(boardId: b.id, starred: starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
                     } label: {
                         TKIcon("ellipsis", size: 16).foregroundStyle(TK.ink2).frame(width: 32, height: 32).tkHitArea(6)
                     }
@@ -142,7 +158,7 @@ struct BoardsView: View {
         .buttonStyle(TKPressStyle())
         .accessibilityIdentifier("board.card.\(b.id)")
         .contextMenu {
-            BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
+            BoardMenu(boardId: b.id, starred: starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
         }
         .accessibilityElement(children: .contain)
     }
@@ -155,19 +171,38 @@ struct BoardsView: View {
         } else {
             VStack(spacing: 0) {
                 ForEach(admin.archivedBoards) { b in
-                    HStack(spacing: 12) {
-                        BoardTile(id: b.id, icon: b.icon ?? "columns-3", colorHex: BoardStyle.hex(nil, key: b.color, id: b.id), size: 28)
-                            .opacity(0.6)
-                        Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink2).lineLimit(1)
-                        Spacer()
-                        TKButton("Restore", variant: .secondary, size: .sm) { run { try await admin.setArchived(b.id, false) } }
+                    // One view per board: the row and the divider under it.
+                    VStack(spacing: 0) {
+                        HStack(spacing: 12) {
+                            BoardTile(id: b.id, icon: b.icon ?? "columns-3", colorHex: BoardStyle.hex(nil, key: b.color, id: b.id), size: 28)
+                                .opacity(0.6)
+                            Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink2).lineLimit(1)
+                            Spacer()
+                            TKButton("Restore", variant: .secondary, size: .sm) { run { try await admin.setArchived(b.id, false) } }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        if b.id != admin.archivedBoards.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    if b.id != admin.archivedBoards.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                 }
             }
             .tkCard(padding: 0, radius: TK.R.list)
+        }
+    }
+
+    /// Flips the star at once, then saves it; a failed save puts the star back.
+    private func toggleStar(_ id: String, to on: Bool) {
+        withAnimation(.tkGlyphSwap) { starOverrides[id] = on }
+        Task {
+            do {
+                try await admin.setStarred(id, on)
+                await state.refreshHome()
+                // A later tap may have flipped it again; leave that one in place.
+                if starOverrides[id] == on { starOverrides[id] = nil }
+            } catch {
+                if starOverrides[id] == on { withAnimation(.tkGlyphSwap) { starOverrides[id] = nil } }
+                self.error = errorText(error)
+            }
         }
     }
 

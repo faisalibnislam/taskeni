@@ -96,7 +96,8 @@ private struct TKSwipeModifier: ViewModifier {
                         .foregroundStyle(a.ink)
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(a.fill, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+                        // Concentric with the card they sit in, 4pt inside it (a 7pt card gets 3pt tiles).
+                        .background(a.fill, in: RoundedRectangle(cornerRadius: radius > 0 ? max(TK.R.xs, radius - 4) : TK.R.xl, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }

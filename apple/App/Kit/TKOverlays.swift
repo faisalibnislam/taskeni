@@ -13,24 +13,34 @@ private struct TKNativeSheet<Body: View>: View {
     var tall = false
     @ViewBuilder let content: () -> Body
     @Environment(\.horizontalSizeClass) private var hSize
+    /// The content has unsaved typing (`tkSheetDirty`): closing asks first, and the sheet can't be
+    /// swiped away.
+    @State private var dirty = false
+    @State private var confirmDiscard = false
 
     var body: some View {
         NavigationStack {
             content()
                 .environment(\.tkDismiss, TKDismissAction(close))
+                .onPreferenceChange(TKSheetDirtyKey.self) { dirty = $0 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .navigationTitle(title ?? "")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar(title == nil ? .hidden : .automatic, for: .navigationBar)
+                .toolbarTitleDisplayMode(.inline)
+                .toolbarVisibility(title == nil ? .hidden : .automatic, for: .navigationBar)
                 .toolbar {
                     if title != nil {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button(role: .close, action: close)
+                            Button(role: .close) { if dirty { confirmDiscard = true } else { close() } }
                                 .accessibilityLabel("Close")
+                                .confirmationDialog("Discard changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                                    Button("Discard changes", role: .destructive, action: close)
+                                    Button("Keep editing", role: .cancel) {}
+                                }
                         }
                     }
                 }
         }
+        .interactiveDismissDisabled(dirty)
         .presentationDetents(hSize == .regular ? [] : tall ? [.large] : [.medium, .large])
         .presentationDragIndicator(tall || hSize == .regular ? .hidden : .visible)
         // iPad: a form sheet sized to its content, not a strip across a wide screen.
@@ -98,14 +108,31 @@ extension View {
     }
 }
 
+/// Whether a sheet's content has unsaved typing.
+struct TKSheetDirtyKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+extension View {
+    /// Marks a sheet's content as having unsaved changes: its close button asks before discarding
+    /// them, and a swipe down doesn't close it.
+    func tkSheetDirty(_ dirty: Bool) -> some View { preference(key: TKSheetDirtyKey.self, value: dirty) }
+}
+
 /// The closing action of the sheet a view is in.
-struct TKDismissAction {
+///
+/// Equal to any other: a sheet's body makes a new closure on every pass, but every one of them
+/// closes the same sheet, so readers (each row of a picker) shouldn't redraw because of it.
+struct TKDismissAction: Equatable {
     let run: () -> Void
     init(_ run: @escaping () -> Void) { self.run = run }
     func callAsFunction() { run() }
+    static func == (_: TKDismissAction, _: TKDismissAction) -> Bool { true }
 }
 
 extension EnvironmentValues {
+    // A no-op outside a sheet; every value compares equal, so the default being rebuilt is harmless.
     @Entry var tkDismiss = TKDismissAction {}
 }
 
@@ -249,8 +276,9 @@ struct TKDatePicker: View {
                 ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { i in
                     Text(["M", "T", "W", "T", "F", "S", "S"][i]).font(TK.Font.meta).foregroundStyle(TK.ink3).frame(height: 24).accessibilityHidden(true)
                 }
-                ForEach(days.indices, id: \.self) { i in
-                    if let iso = days[i] { cell(iso) } else { Color.clear.frame(height: 40) }
+                // Keyed by date (blanks by their place), so a new month's days are new cells.
+                ForEach(days.enumerated().map { (id: $0.element ?? "blank-\($0.offset)", day: $0.element) }, id: \.id) { item in
+                    if let iso = item.day { cell(iso) } else { Color.clear.frame(height: 40) }
                 }
             }
         }

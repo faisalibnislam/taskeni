@@ -4,7 +4,7 @@ import UserNotifications
 
 /// Account, workspace, notifications, appearance, data, help, and (hidden) server and token settings.
 struct SettingsView: View {
-    @Bindable var state: AppState
+    let state: AppState
     var isSheet = false
     /// iPad's App tab: appearance, quick add, help and sign out (the other pages are tabs there).
     var appOnly = false
@@ -205,7 +205,7 @@ struct SettingsView: View {
             SecureField("tk_…", text: $tokenInput)
                 .noAutocapitalization()
                 .autocorrectionDisabled()
-            Button("Save Token") {
+            Button("Save token") {
                 do {
                     try state.saveManualToken(tokenInput)
                     tokenInput = ""

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import TaskeniKit
 
 /// The page for a route pushed onto a tab's stack.
@@ -8,7 +9,8 @@ struct RouteView: View {
     var body: some View {
         switch route {
         case .task(let key): TaskDetailView(key: key, state: state).tkZoomDestination(key)
-        case .board(let id): BoardScreen(boardId: id, state: state)
+        // Keyed by board, so another board gets its own store (the store is seeded once per view).
+        case .board(let id): BoardScreen(boardId: id, state: state).id(id)
         case .myTasks: MyTasksView(state: state)
         case .person(let id): TeamPersonView(userId: id)
         case .section(let page): WorkspacePage(section: page, state: state)
@@ -26,7 +28,14 @@ struct ToastHost: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .id(toast.id)
                     .task(id: toast.id) {
-                        try? await Task.sleep(for: .seconds(toast.undo == nil ? 2.6 : 4.5))
+                        // Said aloud with VoiceOver, which otherwise misses a toast entirely.
+                        AccessibilityNotification.Announcement(toast.undoTitle.map { "\(toast.text). \($0) available." } ?? toast.text).post()
+                        // Errors stay until dismissed. Undo stays longer with VoiceOver, so it can
+                        // be reached in time.
+                        guard !toast.isError else { return }
+                        let voiceOver = UIAccessibility.isVoiceOverRunning
+                        let seconds: Double = toast.undo == nil ? (voiceOver ? 5 : 2.6) : (voiceOver ? 12 : 4.5)
+                        try? await Task.sleep(for: .seconds(seconds))
                         if state.toast?.id == toast.id { tkWithAnimation(TK.Motion.fadeOut) { state.toast = nil } }
                     }
             }

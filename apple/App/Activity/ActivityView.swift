@@ -73,7 +73,9 @@ struct ActivityView: View {
 
     var body: some View {
         let b = base
-        let searched = words.isEmpty ? b : b.filter { e in let h = hay(e); return words.allSatisfy { h.contains($0) } }
+        let words = self.words
+        let names = boardNames
+        let searched = words.isEmpty ? b : b.filter { e in let h = hay(e, names); return words.allSatisfy { h.contains($0) } }
         let counts = Dictionary(grouping: searched, by: \.kind).mapValues(\.count)
         let list = kinds.isEmpty ? searched : searched.filter { kinds.contains($0.kind) }
         let days = ActivityStore.days(list)
@@ -129,7 +131,7 @@ struct ActivityView: View {
         .task { await store.loadStatus() }
         .onChange(of: kinds) { _, _ in limit = 60 }
         .tkSheet(isPresented: $showFilters, title: "Filters") {
-            PeopleBoardFilterSheet(person: $person, board: $board,
+            PeopleBoardFilterSheet(unreadOnly: .constant(false), showsUnread: false, person: $person, board: $board,
                                    people: AccountStore.shared.members.map { Person(id: $0.id, name: $0.name, color: $0.color ?? "gray", avatar: $0.avatar) },
                                    boards: (state.home?.boards ?? []).map { ($0.id, $0.name) },
                                    peopleTitle: "Person", anyone: "Everyone")
@@ -144,11 +146,14 @@ struct ActivityView: View {
 
     private struct PickDay: Identifiable { let id: String }
 
-    private func hay(_ e: ActivityStore.Entry) -> String {
-        [e.task.title, e.task.key, boardName(e.task.boardId), ActivityStore.name(e.userId), e.changeText].joined(separator: " ").lowercased()
+    private func hay(_ e: ActivityStore.Entry, _ names: [String: String]) -> String {
+        [e.task.title, e.task.key, names[e.task.boardId] ?? "", ActivityStore.name(e.userId), e.changeText].joined(separator: " ").lowercased()
     }
 
-    private func boardName(_ id: String) -> String { state.home?.boards.first { $0.id == id }?.name ?? "" }
+    /// Board names by id, built once per render rather than searched for each entry.
+    private var boardNames: [String: String] {
+        Dictionary((state.home?.boards ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+    }
 
     /// Show rows up to the limit, keeping whole days' summaries.
     private func shown(_ days: [ActivityStore.Day]) -> [ActivityStore.Day] {
@@ -186,7 +191,7 @@ struct ActivityView: View {
     }
 
     private var scopeText: String {
-        [person == "all" ? "Everyone" : ActivityStore.name(person), board == "all" ? "All boards" : boardName(board),
+        [person == "all" ? "Everyone" : ActivityStore.name(person), board == "all" ? "All boards" : (boardNames[board] ?? ""),
          ["all": "all tasks", "mine": "only my tasks", "following": "only tasks I follow"][scope] ?? "",
          kinds.isEmpty ? "" : "kinds: " + Self.kindsList.filter { kinds.contains($0.id) }.map(\.label).joined(separator: ", "),
          words.isEmpty ? "" : "search: " + query.trimmingCharacters(in: .whitespaces)].filter { !$0.isEmpty }.joined(separator: " · ")
@@ -219,7 +224,7 @@ struct ActivityView: View {
                     .accessibilityValue(sheetCount > 0 ? "\(sheetCount) on" : "Off")
             }
             // One row of kinds that scrolls sideways, as in the Inbox.
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(Self.kindsList.filter { (counts[$0.id] ?? 0) > 0 || kinds.contains($0.id) }, id: \.id) { k in
                         TKChip(label: k.label, icon: k.icon, count: counts[k.id] ?? 0, on: kinds.contains(k.id)) {
@@ -234,6 +239,7 @@ struct ActivityView: View {
                 }
                 .padding(.vertical, 2)
             }
+            .scrollIndicators(.hidden)
             .scrollClipDisabled()
             .tkEdgeFade()
         }
@@ -283,8 +289,7 @@ struct ActivityView: View {
                 Text("Nothing stands out in these updates.").font(TK.Font.bodySm).foregroundStyle(TK.ink)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(r.points.indices, id: \.self) { i in
-                        let p = r.points[i]
+                    ForEach(r.points, id: \.text) { p in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text("•").foregroundStyle(TK.ink2)
                             VStack(alignment: .leading, spacing: 4) {
@@ -392,7 +397,12 @@ struct ActivityRowView: View {
         .contentShape(Rectangle())
         .onTapGesture { go(e) }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { go(e) }
         .accessibilityAction(named: "Open the task") { go(e) }
+        // A hardware keyboard opens it too (Full Keyboard Access, iPad keyboards).
+        .focusable()
+        .onKeyPress(.return) { go(e); return .handled }
     }
 
     private func title(_ t: ActivityStore.TaskStub) -> some View {

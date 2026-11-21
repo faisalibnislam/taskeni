@@ -9,6 +9,8 @@ struct TaskActions: ViewModifier {
     let task: TaskSummary
     @Bindable var state: AppState
     var swipes = true
+    /// The corner of the card the swipes sit in (0 for a plain row).
+    var radius: CGFloat = 0
     @Environment(\.openWindow) private var openWindow
     @Environment(\.supportsMultipleWindows) private var multipleWindows
     @Environment(\.horizontalSizeClass) private var hSize
@@ -38,7 +40,7 @@ struct TaskActions: ViewModifier {
                     Button(task.done ? "Reopen" : "Done", systemImage: task.done ? "arrow.uturn.backward" : "checkmark") {
                         Haptics.success(); state.toggleDone(task)
                     }
-                    .tint(task.done ? TK.stateWarning : TK.stateSuccess)
+                    .tint(task.done ? TK.swipeLater : TK.swipeDone)
                 }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -46,11 +48,11 @@ struct TaskActions: ViewModifier {
                     Button("Next week", systemImage: "calendar") {
                         Haptics.tap(); state.reschedule(task, to: DueText.nextWeek(from: state.today))
                     }
-                    .tint(TK.stateInfo)
+                    .tint(TK.swipeInfo)
                     Button("Tomorrow", systemImage: "sun.max") {
                         Haptics.tap(); state.reschedule(task, to: DueText.add(1, to: state.today))
                     }
-                    .tint(TK.stateWarning)
+                    .tint(TK.swipeLater)
                 }
             }
     }
@@ -70,7 +72,8 @@ struct TaskActions: ViewModifier {
                     },
                 ],
                 // Moving a date is easy to do by accident: a long swipe left only opens the tiles.
-                fullTrailing: false)
+                fullTrailing: false,
+                radius: radius)
     }
 
     @ViewBuilder
@@ -109,7 +112,9 @@ struct TaskActions: ViewModifier {
 }
 
 extension View {
-    func taskActions(_ task: TaskSummary, state: AppState, swipes: Bool = true) -> some View { modifier(TaskActions(task: task, state: state, swipes: swipes)) }
+    func taskActions(_ task: TaskSummary, state: AppState, swipes: Bool = true, radius: CGFloat = 0) -> some View {
+        modifier(TaskActions(task: task, state: state, swipes: swipes, radius: radius))
+    }
 }
 
 extension EnvironmentValues {

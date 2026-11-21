@@ -53,7 +53,7 @@ struct StatCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value ?? 0) \(label)")
         .accessibilityAddTraits(.isButton)
-        .animation(.snappy, value: value)
+        .tkAnimation(TK.Motion.spring, value: value)
     }
 }
 
@@ -107,7 +107,7 @@ struct BoardGlanceCard: View {
 struct PressableCardStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
             .opacity(configuration.isPressed ? 0.9 : 1)
             .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
     }

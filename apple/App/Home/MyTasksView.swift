@@ -49,6 +49,7 @@ struct MyTasksView: View {
     }
 
     var body: some View {
+        let groups = self.groups
         // A system list: one web-style group (TKWebList) per due group, white rows on the sage page, with
         // native swipe actions and press-and-hold menus on the rows.
         TKWebList {

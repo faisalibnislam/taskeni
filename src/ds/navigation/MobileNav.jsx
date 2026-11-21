@@ -5,7 +5,7 @@ import { Icon } from '../icon/Icon.jsx';
 export function MobileNav({ items = [], active, onSelect, style = {} }) {
   return (
     <nav style={{
-      display: 'flex', alignItems: 'center', gap: 2, padding: 8,
+      display: 'flex', alignItems: 'center', gap: 2, padding: 4,
       borderRadius: 'var(--radius-3xl)',
       background: 'var(--surface-default)',
       border: '1px solid color-mix(in srgb, var(--surface-default) 60%, transparent)',
@@ -22,7 +22,7 @@ export function MobileNav({ items = [], active, onSelect, style = {} }) {
             onClick={() => onSelect && onSelect(it.id)}
             style={{
               position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              width: 46, height: 40, border: 'none', borderRadius: 'var(--radius-xl)',
+              width: 46, height: 40, border: 'none', borderRadius: 'var(--radius-md)',
               background: on ? 'var(--surface-inverse)' : 'transparent',
               color: on ? 'var(--text-inverse)' : 'var(--text-secondary)',
               cursor: 'pointer', transition: 'var(--transition-control)',

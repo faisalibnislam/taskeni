@@ -109,6 +109,8 @@ struct Avatar: View {
         return s.isEmpty ? "?" : s.uppercased()
     }
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         // Callers that only know a name (task assignees) still get the person's picture and colour.
         let known = image == nil ? AppState.shared.lookPerson(named: name) : nil
@@ -119,6 +121,8 @@ struct Avatar: View {
             shape.fill(tone.solid)
             if let image, let ui = Self.decode(image) {
                 Image(platformImage: ui).resizable().scaledToFill().clipShape(shape)
+                    // A faint edge so photos sit on any background (pure black or white at 10%).
+                    .overlay(shape.stroke(scheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.1), lineWidth: 1))
             } else {
                 // Sized to the circle, not to the text scale, so initials always fit.
                 Text(initials)
@@ -132,7 +136,10 @@ struct Avatar: View {
 
     /// Photos arrive as data URLs; each is decoded (and on iPhone/iPad shrunk) once, then reused.
     private static func decode(_ dataURL: String) -> PlatformImage? {
-        let key = dataURL as NSString
+        // A short key (length and the URL's two ends), not the whole URL: photos are tens of
+        // kilobytes of base64, and hashing them all on every draw added up across rows.
+        let utf8 = dataURL.utf8
+        let key = "\(utf8.count):\(String(decoding: utf8.prefix(48), as: UTF8.self)):\(String(decoding: utf8.suffix(48), as: UTF8.self))" as NSString
         if let hit = cache.object(forKey: key) { return hit }
         guard dataURL.hasPrefix("data:"), let comma = dataURL.firstIndex(of: ","),
               let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])),
@@ -224,6 +231,7 @@ struct DueChip: View {
             Text(DueText.label(due, today: today) + (DueText.time(time).map { " " + $0 } ?? ""))
         }
         .font(TK.Font.caption)
+        .environment(\.tkIconWeight, 1.75)
         .foregroundStyle(fg)
         .padding(.horizontal, 8)
         .frame(minHeight: 18)
@@ -237,9 +245,18 @@ struct DueChip: View {
 /// DS.PriorityBadge variant flag, no label: the flag in the priority colour on its tint.
 struct PriorityFlag: View {
     let priority: String
+    /// Priority isn't told by colour alone: "Differentiate without colour" adds its marks
+    /// (!!, !, or the first letter) beside the flag.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var noColor
     var body: some View {
         if priority != "none" {
-            TKIcon("flag", size: 12, weight: 1.75)
+            HStack(spacing: 2) {
+                TKIcon("flag", size: 12, weight: 1.75)
+                if noColor {
+                    Text(priority == "urgent" ? "!!" : priority == "high" ? "!" : String(priority.prefix(1)).uppercased())
+                        .font(TK.Font.caption)
+                }
+            }
                 .foregroundStyle(TK.priority(priority).dot)
                 .padding(.horizontal, 4)
                 .frame(height: 18)
@@ -267,17 +284,14 @@ struct CheckCircle: View {
     let done: Bool
     var size: CGFloat = 24
     let action: () -> Void
-    @State private var pop = false
 
     var body: some View {
+        // No pop on each toggle (a frequent action): the check's own fade is the cue.
         Button {
             Haptics.success()
-            tkWithAnimation(TK.Motion.fast) { pop = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) { tkWithAnimation(TK.Motion.normal) { pop = false } }
             action()
         } label: {
             TKCheckbox(on: done)
-                .scaleEffect(pop ? 1.12 : 1)
                 .frame(width: max(size, 24), height: max(size, 24))
                 .contentShape(Rectangle().inset(by: -10))
         }
@@ -447,7 +461,7 @@ struct ToastView: View {
                 TKButton(title, variant: .secondary, size: .sm) { undo(); dismiss() }
             }
             Button(action: dismiss) {
-                TKIcon("x", size: 14).foregroundStyle(TK.ink3).frame(width: 32, height: 32).contentShape(Rectangle())
+                TKIcon("x", size: 14).foregroundStyle(TK.ink3).frame(width: 32, height: 32).tkHitArea(6)
             }
             .buttonStyle(TKRowPressStyle(radius: TK.R.md))
             .accessibilityLabel("Dismiss")
@@ -459,7 +473,8 @@ struct ToastView: View {
         .tkShadow(.popover, fill: TK.surface, radius: TK.R.xl)
         .frame(maxWidth: 420)
         .padding(.horizontal, 16)
-        .accessibilityElement(children: .combine)
+        // Undo and Dismiss stay separate controls for VoiceOver.
+        .accessibilityElement(children: .contain)
     }
 }
 

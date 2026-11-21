@@ -20,11 +20,16 @@ struct TaskeniApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: .taskeniShowQuickAdd)) { _ in
                     if state.isLinked { state.showQuickAdd = true }
                 }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                    state.trimMemory()
+                }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task {
-                    await state.refreshAll()
+                    // Home's refresh sends the offline queue too; when the refresh is skipped
+                    // (it ran moments ago), the queue is still sent.
+                    await state.refreshAll(automatic: true)
                     await state.flushQueue()
                 }
             }
@@ -53,16 +58,17 @@ struct TaskeniCommands: Commands {
     let state: AppState
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Task") { state.showQuickAdd = true }
+            Button("New task") { state.showQuickAdd = true }
                 .keyboardShortcut("n", modifiers: .command)
                 .disabled(!state.isLinked)
         }
         CommandMenu("Go") {
+            // The tabs, in the tab bar's order, then Search.
             Button("Home") { state.router.go(.home) }.keyboardShortcut("1", modifiers: .command)
-            Button("Inbox") { state.router.go(.inbox) }.keyboardShortcut("2", modifiers: .command)
-            Button("Search") { state.router.openWebPath("/search") }.keyboardShortcut("f", modifiers: .command)
-            Button("Quick Find") { state.router.openWebPath("/search") }.keyboardShortcut("k", modifiers: .command)
+            Button("My tasks") { state.router.go(.myTasks) }.keyboardShortcut("2", modifiers: .command)
             Button("Boards") { state.router.go(.boards) }.keyboardShortcut("3", modifiers: .command)
+            Button("Inbox") { state.router.go(.inbox) }.keyboardShortcut("4", modifiers: .command)
+            Button("Search") { state.router.openWebPath("/search") }.keyboardShortcut("f", modifiers: .command)
             Button { state.showAssistant = true } label: { KeniLabel(title: "Ask Keni AI") }.keyboardShortcut("k", modifiers: [.command, .shift])
                 .disabled(!state.isLinked)
             Divider()

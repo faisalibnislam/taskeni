@@ -17,13 +17,12 @@ struct TaskDetailView: View {
     @State private var board: BoardDetail?
     @State private var error: String?
     @State private var title = ""
+    @State private var pendingRemoval: PendingRemoval?
     @State private var saving = false
     @State private var savedTitle = ""
     @State private var pendingTitle: String?
     @State private var editTask: Task<Void, Never>?
     @State private var editCount = 0
-    @State private var comment = ""
-    @State private var sendingComment = false
     @State private var sheet: Sheet?
     @State private var managingLabels = false
     /// A downloaded file shown in Quick Look.
@@ -38,7 +37,6 @@ struct TaskDetailView: View {
     /// Set by a press-and-hold, so the tap that ends it doesn't also tick the item.
     @FocusState private var itemFocused: Bool
     @FocusState private var titleFocused: Bool
-    @FocusState private var commentFocused: Bool
     /// Time entries on this task, newest first.
     @State private var entries: [TimerStore.Entry] = []
     @State private var timerBusy = false
@@ -174,6 +172,15 @@ struct TaskDetailView: View {
                                save: { if let i = editingItem { editItem(i, text: editText) } },
                                delete: { if let i = editingItem { editItem(i, remove: true) } })
         }
+        // Deletes that can't be undone ask first.
+        .tkConfirm(isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
+                   title: pendingRemoval?.title ?? "", message: "This can't be undone.",
+                   confirmTitle: "Delete", destructive: true) { pendingRemoval?.run() }
+    }
+
+    private struct PendingRemoval {
+        let title: String
+        let run: () -> Void
     }
 
     private func sheetBinding(_ s: Sheet) -> Binding<Bool> {
@@ -240,7 +247,7 @@ struct TaskDetailView: View {
                     if !d.activity.isEmpty { activity(d).taskSection() }
                 }
             }
-            .coordinateSpace(name: "taskPage")
+            .coordinateSpace(.named("taskPage"))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("task.card")
             .padding(.horizontal, hSize == .regular ? 32 : 12)
@@ -310,11 +317,14 @@ struct TaskDetailView: View {
                     }
                     Text(d.board).lineLimit(1).underline(true, color: TK.ink3.opacity(0.35))
                 }
+                // A 44pt-tall target without changing the line's height (and no overlap sideways).
+                .padding(.vertical, 14).contentShape(Rectangle()).padding(.vertical, -14)
             }
             .accessibilityLabel("Open \(d.board)")
             TKIcon("chevron-right", size: 12).foregroundStyle(TK.ink3)
             Button { router.openBoard(d.boardId) } label: {
                 Text(d.list.isEmpty ? "List" : d.list).lineLimit(1).underline(true, color: TK.ink3.opacity(0.35))
+                    .padding(.vertical, 14).contentShape(Rectangle()).padding(.vertical, -14)
             }
             .accessibilityLabel("\(d.list), open \(d.board)")
             Spacer(minLength: 0)
@@ -345,7 +355,7 @@ struct TaskDetailView: View {
     /// The web's action row: Mark complete (ink) or Reopen, and Copy link.
     private func statusRow(_ d: TaskDetail) -> some View {
         FlowLayout(spacing: 8, lineSpacing: 8) {
-            TKButton(d.done ? "Reopen task" : "Mark complete", icon: d.done ? "repeat" : "circle-check", variant: d.done ? .secondary : .primary) {
+            TKButton(d.done ? "Mark not done" : "Mark done", icon: d.done ? "repeat" : "circle-check", variant: d.done ? .secondary : .primary) {
                 Haptics.success()
                 var e = TaskEdit()
                 e.done = .set(!d.done)
@@ -406,9 +416,8 @@ struct TaskDetailView: View {
                         HStack(spacing: 8) {
                             if timerBusy { TKSpinner(size: 14) } else { TKIcon("clock", size: 14) }
                             if let started {
-                                TimelineView(.periodic(from: started, by: 1)) { ctx in
-                                    Text("Stop · " + Self.clock(ctx.date.timeIntervalSince(started))).monospacedDigit()
-                                }
+                                // The system ticks the elapsed time (no SwiftUI update every second).
+                                Text("Stop · \(Text(timerInterval: started...Date.distantFuture, countsDown: false))").monospacedDigit()
                             } else {
                                 Text("Timer")
                             }
@@ -442,8 +451,10 @@ struct TaskDetailView: View {
                                 .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
                             Spacer()
                             if e.mine && d.canEdit {
-                                TKIconButton(icon: "x", label: "Remove \(TimerStore.format(e.minutes)) entry", variant: .subtle, size: .sm) { removeEntry(e, d) }
-                                    .frame(minWidth: 32, minHeight: 32)
+                                TKIconButton(icon: "x", label: "Remove \(TimerStore.format(e.minutes)) entry", variant: .subtle, size: .sm) {
+                                    pendingRemoval = PendingRemoval(title: "Delete this time entry?") { removeEntry(e, d) }
+                                }
+                                    .frame(minWidth: 44, minHeight: 44)
                             }
                         }
                         .frame(minHeight: 34)
@@ -459,11 +470,6 @@ struct TaskDetailView: View {
     }
 
     /// 0:42, 12:05, 1:03:20.
-    private static func clock(_ seconds: TimeInterval) -> String {
-        let s = max(0, Int(seconds))
-        let h = s / 3600, m = s % 3600 / 60, sec = s % 60
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%d:%02d", m, sec)
-    }
 
     private func toggleTimer(_ d: TaskDetail, running: Bool) {
         timerBusy = true
@@ -731,10 +737,13 @@ struct TaskDetailView: View {
                                 editText = item.text
                                 editingItem = item
                             }
-                            Button("Delete", systemImage: "trash", role: .destructive) { editItem(item, remove: true) }
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                pendingRemoval = PendingRemoval(title: "Delete this checklist item?") { editItem(item, remove: true) }
+                            }
                         }
                     }
-                    .accessibilityAddTraits(item.done ? .isSelected : [])
+                    // A checklist item reads as a checkbox: checked or not.
+                    .accessibilityValue(item.done ? "Checked" : "Unchecked")
                 }
             }
             .padding(.horizontal, -8)
@@ -855,7 +864,7 @@ struct TaskDetailView: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(f.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(1)
                                 if let size = f.size {
-                                    Text(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)).font(TK.Font.meta).foregroundStyle(TK.ink3)
+                                    Text(Int64(size), format: .byteCount(style: .file)).font(TK.Font.meta).foregroundStyle(TK.ink3)
                                 }
                             }
                             Spacer()
@@ -912,15 +921,17 @@ struct TaskDetailView: View {
                     TKSectionTitle(text: "History")
                     Spacer()
                 }
-                .frame(minHeight: 32)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityValue(showHistory ? "Expanded" : "Collapsed")
             if showHistory {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(Array(d.activity.enumerated()), id: \.offset) { _, a in
+                    // Keyed by each entry, not its position: new activity is added at the top.
+                    ForEach(d.activity, id: \.stableID) { a in
                         HStack(alignment: .firstTextBaseline) {
-                            Text("\(Text(a.who).fontWeight(.medium).foregroundColor(TK.ink)) \(a.text)").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
+                            Text("\(Text(a.who).fontWeight(.medium).foregroundStyle(TK.ink)) \(a.text)").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
                             Spacer()
                             Text(a.date, format: .relative(presentation: .named)).font(TK.Font.meta).foregroundStyle(TK.ink3)
                         }
@@ -933,12 +944,10 @@ struct TaskDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The web's comment composer, pinned above the keyboard: a field and an ink send button.
+    /// The web's comment composer, pinned above the keyboard: a field and an ink send button. Its
+    /// own view, so typing a comment redraws only the composer, not the whole task page.
     private func composer(_ d: TaskDetail) -> some View {
-        TKComposerField(placeholder: "Add a comment…", text: $comment, focus: $commentFocused,
-                        busy: sendingComment, sendLabel: "Send comment", fill: hSize == .regular ? TK.surface : TK.page) { send(d) }
-            .tkComposerBar(wide: hSize == .regular)
-            .accessibilityIdentifier("task.composer")
+        TaskCommentComposer(state: state, taskKey: d.key, wide: hSize == .regular) { await load() }
     }
 
     private func addItem(to checklist: String?, _ d: TaskDetail) {
@@ -1100,23 +1109,6 @@ struct TaskDetailView: View {
         }
     }
 
-    private func send(_ d: TaskDetail) {
-        let body = comment.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty else { return }
-        sendingComment = true
-        Task {
-            defer { sendingComment = false }
-            do {
-                _ = try await state.session.requireAPI().addComment(d.key, body: body)
-                comment = ""
-                commentFocused = false
-                Haptics.success()
-                await load()
-            } catch {
-                state.toast = ToastMessage(text: state.message(for: error), isError: true)
-            }
-        }
-    }
 
     private func timeText(_ d: TaskDetail) -> String {
         func fmt(_ m: Double) -> String {
@@ -1208,6 +1200,8 @@ private struct ChecklistItemSheet: View {
     let delete: () -> Void
     @Environment(\.tkDismiss) private var dismiss
     @FocusState private var focused: Bool
+    @State private var original: String?
+    @State private var confirmDelete = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -1223,17 +1217,25 @@ private struct ChecklistItemSheet: View {
                 .frame(minHeight: 44)
                 .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
-            HStack(spacing: 12) {
-                TKButton("Delete", icon: "trash", variant: .destructiveSubtle) { delete() }
-                Spacer()
-                TKButton("Save", variant: .primary) { save() }
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
+            TKButton("Delete", icon: "trash", variant: .destructiveSubtle) { confirmDelete = true }
+                .confirmationDialog("Delete this checklist item?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button("Delete", role: .destructive, action: delete)
+                    Button("Cancel", role: .cancel) {}
+                } message: { Text("This can't be undone.") }
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .padding(.bottom, 20)
-        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
+        .onAppear { original = text; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
+        .tkSheetDirty(original != nil && text != original)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save", action: save)
+                    .buttonStyle(.borderedProminent)
+                    .tint(TK.accent)
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
     }
 }
 
@@ -1243,5 +1245,47 @@ private extension View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+    }
+}
+
+extension TaskDetail.Activity {
+    /// A stable identity for the entry: its id, or when and who wrote it.
+    var stableID: String { id ?? "\(at)-\(who)-\(text)" }
+}
+
+/// The task page's comment box (see `composer`).
+private struct TaskCommentComposer: View {
+    let state: AppState
+    let taskKey: String
+    let wide: Bool
+    let sent: () async -> Void
+    @State private var comment = ""
+    @State private var sending = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TKComposerField(placeholder: "Add a comment…", text: $comment, focus: $focused,
+                        busy: sending, sendLabel: "Send comment", fill: wide ? TK.surface : TK.page) { send() }
+            .tkComposerBar(wide: wide)
+            .accessibilityIdentifier("task.composer")
+    }
+
+    private func send() {
+        let body = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        sending = true
+        Task {
+            defer { sending = false }
+            do {
+                _ = try await state.session.requireAPI().addComment(taskKey, body: body)
+                comment = ""
+                focused = false
+                Haptics.success()
+                await sent()
+            } catch {
+                // Kept until dismissed: an error that vanishes on a timer is easy to miss.
+                state.toast = ToastMessage(text: state.message(for: error), isError: true)
+            }
+        }
     }
 }

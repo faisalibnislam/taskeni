@@ -8,9 +8,11 @@ struct BoardTimelineView: View {
     let store: BoardStore
     @Environment(\.horizontalSizeClass) private var hSize
 
-    private let dayWidth: CGFloat = 34
-    private let rowHeight: CGFloat = 46
-    private let headerHeight: CGFloat = 50
+    // Rows, day columns and the header grow with the text size, so a task's two lines and the
+    // day numbers fit at the largest sizes (fixed, they overlapped).
+    @ScaledMetric(relativeTo: .body) private var dayWidth: CGFloat = 34
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 46
+    @ScaledMetric(relativeTo: .body) private var headerHeight: CGFloat = 50
 
     private struct Row: Identifiable {
         let task: BoardTask

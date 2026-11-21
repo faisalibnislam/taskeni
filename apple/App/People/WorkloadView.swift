@@ -95,8 +95,9 @@ struct WorkloadView: View {
                     }
                     .frame(width: 160, alignment: .leading)
                     cell(r.overdue, person: r.person, label: "overdue")
-                    ForEach(Array(r.weeks.enumerated()), id: \.offset) { i, c in
-                        cell(c, person: r.person, label: i == 0 ? "this week" : "week of " + Self.short(weeks[i]))
+                    // Keyed by the week's start date, which outlives a refresh of the counts.
+                    ForEach(Array(zip(weeks, r.weeks)), id: \.0) { week, c in
+                        cell(c, person: r.person, label: week == weeks.first ? "this week" : "week of " + Self.short(week))
                     }
                     cell(r.later, person: r.person, label: "later")
                     cell(r.noDate, person: r.person, label: "no due date")
@@ -125,8 +126,8 @@ struct WorkloadView: View {
             }
             .padding(.horizontal, 8)
             .frame(width: 88, height: 48, alignment: .leading)
-            .background(c.tasks.isEmpty ? Color.clear : (heavy ? Theme.yellowSoft : Theme.card), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(heavy ? Theme.warning.opacity(0.6) : Theme.line))
+            .background(c.tasks.isEmpty ? Color.clear : (heavy ? Theme.yellowSoft : Theme.card), in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(heavy ? Theme.warning.opacity(0.6) : Theme.line))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

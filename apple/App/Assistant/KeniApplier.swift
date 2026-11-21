@@ -719,15 +719,25 @@ final class KeniApplier {
 
     /// "2026-10-23" → "Friday, October 23" (like the web app's fmtLong).
     static func longDate(_ iso: String) -> String {
+        guard let d = isoDay.date(from: iso) else { return iso }
+        return longDay.string(from: d)
+    }
+
+    // Built once: a DateFormatter is costly to make, and is safe to share for reading.
+    private static let isoDay: DateFormatter = {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone(identifier: "UTC")
         f.dateFormat = "yyyy-MM-dd"
-        guard let d = f.date(from: iso) else { return iso }
-        let out = DateFormatter()
-        out.timeZone = TimeZone(identifier: "UTC")
-        out.locale = Locale(identifier: "en_US")
-        out.dateFormat = "EEEE, MMMM d"
-        return out.string(from: d)
-    }
+        return f
+    }()
+
+    private static let longDay: DateFormatter = {
+        let f = DateFormatter()
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.locale = Locale(identifier: "en_US")
+        f.dateFormat = "EEEE, MMMM d"
+        return f
+    }()
 }

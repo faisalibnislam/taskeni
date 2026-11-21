@@ -12,7 +12,7 @@ import TaskeniKit
 struct TeamView: View {
     @Environment(Router.self) private var router
     @Environment(\.horizontalSizeClass) private var hSize
-    @State private var store = TeamStore.shared
+    @Bindable private var store = TeamStore.shared
     @State private var pickingBoards = false
 
     var body: some View {
@@ -193,7 +193,7 @@ private struct BriefingCard: View {
             }
             let points = store.briefing?.points ?? []
             if points.isEmpty { Text("Nothing stands out right now.").font(TK.Font.bodySm).foregroundStyle(TK.ink) }
-            ForEach(points, id: \.self) { p in
+            ForEach(points, id: \.text) { p in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("•").font(TK.Font.bodySm).foregroundStyle(TK.ink)
                     VStack(alignment: .leading, spacing: 4) {
@@ -632,7 +632,7 @@ private struct GridCard: View {
                         }
                     }
             }
-            .buttonStyle(TKPressStyle())
+            .buttonStyle(TKPressStyle(radius: 6))
         }
     }
 }
@@ -659,6 +659,7 @@ private struct BoardsTableCard: View {
                     .font(TK.Font.label)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 28)
+                    .tkHitArea(8)
                 }
                 .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.md))
                 .accessibilityLabel("Sort boards")

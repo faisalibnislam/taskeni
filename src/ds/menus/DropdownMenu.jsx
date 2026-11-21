@@ -41,7 +41,7 @@ export function DropdownMenu({
         style={{
             overflowY: 'auto', padding: 4,
             background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)',
+            borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-popover)',
           }}
       >
           {items.map((it, i) => it.separator ? (

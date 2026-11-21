@@ -23,7 +23,7 @@ export function SegmentedControl({
       role="tablist"
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 2, padding: 2,
-        background: 'var(--surface-muted)', borderRadius: 'var(--radius-lg)',
+        background: 'var(--surface-muted)', borderRadius: size === 'sm' ? 'var(--radius-lg)' : 'var(--radius-xl)', // concentric: item + 2px padding
         width: fullWidth ? '100%' : undefined, opacity: disabled ? 0.5 : 1, ...style,
       }}
     >

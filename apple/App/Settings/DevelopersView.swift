@@ -100,7 +100,7 @@ struct DevelopersView: View {
                 if connections.isEmpty {
                     Text("No agents connected yet.").foregroundStyle(Theme.ink3)
                 }
-                ForEach(connections, id: \.self) { c in
+                ForEach(connections, id: \.["id"].string) { c in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c["name"].string ?? (c["kind"].string == "apiKey" ? "API key" : "Agent")).foregroundStyle(Theme.ink)
@@ -130,7 +130,7 @@ struct DevelopersView: View {
             if let tokens {
                 let personal = tokens.filter { !Self.isDevice($0) }
                 if personal.isEmpty { Text("No tokens yet.").foregroundStyle(Theme.ink3) }
-                ForEach(personal, id: \.self) { t in
+                ForEach(personal, id: \.["id"].string) { t in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(t["name"].string ?? "API token").foregroundStyle(Theme.ink)
@@ -164,7 +164,7 @@ struct DevelopersView: View {
         let list = (tokens ?? []).filter(Self.isDevice)
         if !list.isEmpty {
             Section {
-                ForEach(list, id: \.self) { t in
+                ForEach(list, id: \.["id"].string) { t in
                     HStack {
                         TKIcon("monitor", size: 16)
                             .foregroundStyle(TK.ink2)
@@ -202,7 +202,7 @@ struct DevelopersView: View {
             } else if let hooks {
                 let list = hooks["hooks"].array
                 if list.isEmpty { Text("No webhooks yet.").foregroundStyle(Theme.ink3) }
-                ForEach(list, id: \.self) { h in
+                ForEach(list, id: \.["id"].string) { h in
                     NavigationLink {
                         WebhookDetailView(hookId: h["id"].string ?? "", events: hooks["events"].array.compactMap(\.string)) { await load() }
                     } label: {
@@ -567,7 +567,7 @@ private struct WebhookDetailView: View {
                 Section("Recent deliveries") {
                     let deliveries = hook["deliveries"].array
                     if deliveries.isEmpty { Text("None yet. Send a test to check your endpoint.").foregroundStyle(Theme.ink3) }
-                    ForEach(deliveries, id: \.self) { d in
+                    ForEach(deliveries, id: \.["id"].string) { d in
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 8) {
                                 IntegrationTag(text: d["status"].string ?? "", tone: ["ok": "green", "pending": "amber", "failed": "danger"][d["status"].string ?? ""] ?? "gray")

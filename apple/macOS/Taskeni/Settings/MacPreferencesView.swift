@@ -1,3 +1,4 @@
+import AppKit
 import ServiceManagement
 import SwiftUI
 import TaskeniKit
@@ -6,17 +7,40 @@ import TaskeniKit
 struct MacPreferencesView: View {
     let model: AppModel
 
+    /// The developer Server tab, hidden like the iPhone app's: shown in debug builds, when a
+    /// non-production server is in use (so you can switch back), or when Settings opens with ⌥ held.
+    @State private var showsServer = Self.serverTabByDefault
+
+    private static var serverTabByDefault: Bool {
+        #if DEBUG
+        return true
+        #else
+        return Preferences().serverMode != .production || NSEvent.modifierFlags.contains(.option)
+        #endif
+    }
+
     var body: some View {
         TabView {
-            AccountTab(model: model)
-                .tabItem { Label("Account", systemImage: "person.crop.circle") }
-            GeneralTab(model: model)
-                .tabItem { Label("General", systemImage: "gearshape") }
-            ServerTab(model: model)
-                .tabItem { Label("Server", systemImage: "server.rack") }
+            Tab("Account", systemImage: "person.crop.circle") {
+                AccountTab(model: model)
+            }
+            Tab("General", systemImage: "gearshape") {
+                GeneralTab(model: model)
+            }
+            if showsServer {
+                Tab("Server", systemImage: "server.rack") {
+                    ServerTab(model: model)
+                }
+            }
         }
         .frame(width: 520)
         .padding(20)
+        // The Settings window is reused: check ⌥ each time it comes forward.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            guard !showsServer, NSEvent.modifierFlags.contains(.option),
+                  (note.object as? NSWindow)?.contentViewController is NSHostingController<MacPreferencesView> else { return }
+            showsServer = true
+        }
     }
 }
 
@@ -29,6 +53,7 @@ private struct AccountTab: View {
     @State private var isError = false
     @State private var testing = false
     @State private var showAdvanced = false
+    @State private var confirmUnlink = false
 
     var body: some View {
         Form {
@@ -45,23 +70,22 @@ private struct AccountTab: View {
                         Button {
                             testConnection()
                         } label: {
-                            if testing { ProgressView().controlSize(.small) } else { Text("Test Connection") }
+                            if testing { ProgressView().controlSize(.small) } else { Text("Test connection") }
                         }
                         .disabled(testing)
                         Spacer()
-                        Button("Unlink This Mac…", role: .destructive) {
-                            Task {
-                                await model.unlink(revoke: true)
-                                (NSApp.delegate as? AppDelegate)?.installUserScripts()
-                                message = "Unlinked. The token was revoked."
-                                isError = false
+                        Button("Unlink this Mac…", role: .destructive) { confirmUnlink = true }
+                            .confirmationDialog("Unlink this Mac?", isPresented: $confirmUnlink) {
+                                Button("Unlink", role: .destructive, action: unlink)
+                                Button("Cancel", role: .cancel) {}
+                            } message: {
+                                Text("This Mac's device token is revoked. The menu bar, Shortcuts and the share extension stop working until you link again.")
                             }
-                        }
                     }
                 } else {
                     Text("Sign in to Taskeni in the main window; this Mac connects to your account by itself.")
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Link This Mac…") {
+                    Button("Link this Mac…") {
                         (NSApp.delegate as? AppDelegate)?.requestLink(nil)
                     }
                     .buttonStyle(.borderedProminent)
@@ -111,6 +135,15 @@ private struct AccountTab: View {
         }
         .formStyle(.grouped)
         .task { if model.hasToken && model.boards.isEmpty { await model.refreshBoards() } }
+    }
+
+    private func unlink() {
+        Task {
+            await model.unlink(revoke: true)
+            (NSApp.delegate as? AppDelegate)?.installUserScripts()
+            message = "Unlinked. The token was revoked."
+            isError = false
+        }
     }
 
     private func save() {
@@ -214,7 +247,7 @@ private struct GeneralTab: View {
                         model.prefs.summaryLastSent = nil
                         (NSApp.delegate as? AppDelegate)?.summary?.reschedule()
                     }
-                Button("Send a Summary Now") {
+                Button("Send a summary now") {
                     Task { await (NSApp.delegate as? AppDelegate)?.summary?.send(force: true) }
                 }
                 .disabled(!model.hasToken)

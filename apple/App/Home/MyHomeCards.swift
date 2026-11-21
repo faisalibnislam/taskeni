@@ -267,12 +267,29 @@ private struct MyTaskSetSheet: View {
         .background(danger ? TK.dangerSubtle : TK.muted, in: Capsule())
     }
 
+    /// Marks a task done or not, with Undo, and puts it back (saying so) if the change fails.
+    private func setDone(_ t: MyHomeData.TaskRow, _ value: Bool) {
+        let app = AppState.shared
+        done[t.id] = value
+        Task {
+            do {
+                guard let api = app.session.api() else { return }
+                _ = try await api.setDone(t.key, value)
+                app.toast = ToastMessage(text: value ? "Completed \(t.key)" : "Reopened \(t.key)", undoTitle: "Undo",
+                                         undo: { setDone(t, !value) })
+                await app.refreshHome()
+            } catch {
+                done[t.id] = !value
+                app.toast = ToastMessage(text: app.message(for: error), isError: true)
+            }
+        }
+    }
+
     private func line(_ t: MyHomeData.TaskRow, done: Bool, today: String) -> some View {
         HStack(spacing: 12) {
             Button {
                 Haptics.tap()
-                self.done[t.id] = !done
-                Task { _ = try? await AppState.shared.session.api()?.setDone(t.key, !done); await AppState.shared.refreshHome() }
+                setDone(t, !done)
             } label: {
                 Circle()
                     .fill(done ? TK.success : TK.surface)
@@ -280,6 +297,7 @@ private struct MyTaskSetSheet: View {
                     .overlay { if done { TKIcon("check", size: 12, weight: 2).foregroundStyle(.white) } }
                     .frame(width: 20, height: 20)
                     .frame(width: 32, height: 32)
+                    .tkHitArea(6)
                     .tkHitArea(6)
             }
             .buttonStyle(.plain)

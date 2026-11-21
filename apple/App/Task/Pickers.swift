@@ -48,9 +48,16 @@ struct DueDateSheet: View {
 /// Assignees: people who can see the board. Each tap adds or removes someone straight away.
 struct PeoplePickerSheet: View {
     let people: [Person]
-    @State var selected: Set<String>
+    /// Seeded once from the task when the sheet opens; each tap saves.
+    @State private var selected: Set<String>
     let onSave: (Set<String>) -> Void
     @State private var query = ""
+
+    init(people: [Person], selected: Set<String>, onSave: @escaping (Set<String>) -> Void) {
+        self.people = people
+        self.onSave = onSave
+        _selected = State(initialValue: selected)
+    }
 
     private var shown: [Person] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -100,9 +107,18 @@ struct PeoplePickerSheet: View {
 struct LabelPickerSheet: View {
     let labels: [LabelTag]
     var boardId: String? = nil
-    @State var selected: Set<String>
+    /// Seeded once from the task when the sheet opens; each tap saves.
+    @State private var selected: Set<String>
     var manage: (() -> Void)? = nil
     let onSave: (Set<String>) -> Void
+
+    init(labels: [LabelTag], boardId: String? = nil, selected: Set<String>, manage: (() -> Void)? = nil, onSave: @escaping (Set<String>) -> Void) {
+        self.labels = labels
+        self.boardId = boardId
+        self.manage = manage
+        self.onSave = onSave
+        _selected = State(initialValue: selected)
+    }
     @State private var made: [LabelTag] = []
     @State private var newName = ""
     @State private var creating = false
@@ -220,25 +236,38 @@ struct LabelPickerSheet: View {
 
 /// DS.EditableDescription on a phone: the text area, a Markdown hint, Cancel and Save.
 struct DescriptionEditorSheet: View {
-    @State var text: String
+    /// A draft seeded once from the task's description.
+    @State private var text: String
+    private let original: String
     let onSave: (String) -> Void
     @Environment(\.tkDismiss) private var dismiss
+
+    init(text: String, onSave: @escaping (String) -> Void) {
+        original = text
+        self.onSave = onSave
+        _text = State(initialValue: text)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             TKTextArea(placeholder: "Add a description. What does done look like? Markdown works.", text: $text, minLines: 6)
             Text("Markdown works: **bold**, *italic*, lists, links.").font(TK.Font.meta).foregroundStyle(TK.ink3)
-            HStack(spacing: 8) {
-                Spacer()
-                TKButton("Cancel", variant: .subtle) { dismiss() }
-                TKButton("Save", variant: .primary) {
-                    dismiss()
-                    onSave(text)
-                }
-            }
+            // Save is the bar's confirm action; the close button asks before discarding typing.
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 20)
+        .tkSheetDirty(text != original)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") {
+                    dismiss()
+                    onSave(text)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(TK.accent)
+                .disabled(text == original)
+            }
+        }
     }
 }
 

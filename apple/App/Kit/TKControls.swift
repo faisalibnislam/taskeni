@@ -38,10 +38,13 @@ struct TKButton: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if loading { ProgressView().controlSize(.small) } else if let icon { TKIcon(icon, size: iconSize) }
-                if !title.isEmpty { Text(title).lineLimit(1) }
+                // Fixed-width digits, so counts in titles ("Archive all (3)") don't jiggle.
+                if !title.isEmpty { Text(title).lineLimit(1).monospacedDigit() }
                 if let iconRight, !loading { TKIcon(iconRight, size: iconSize) }
             }
             .font(size == .sm ? .subheadline.weight(.medium) : .body.weight(.medium))
+            // Icons beside medium-weight labels draw a touch heavier, to match them.
+            .environment(\.tkIconWeight, 1.75)
             .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .modifier(TKSystemButton(variant: variant))
@@ -182,6 +185,7 @@ struct TKSegmented<Value: Hashable>: View {
                             .minimumScaleFactor(0.85)
                     }
                     .foregroundStyle(on ? TK.ink : TK.ink2)
+                    .environment(\.tkIconWeight, 1.75)
                     .padding(.horizontal, phone ? 6 : sm ? 8 : 12)
                     .frame(maxWidth: fullWidth || phone ? .infinity : nil, minHeight: phone ? 40 : sm ? 28 : 32)
                     .background {
@@ -199,7 +203,7 @@ struct TKSegmented<Value: Hashable>: View {
             }
         }
         .padding(2)
-        .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.segmentTrack, style: .continuous))
+        .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.segmentTrack(sm ? .sm : .md), style: .continuous))
         .accessibilityElement(children: .contain)
         .onChange(of: selection) { _, v in
             if thumbAt != v { tkWithAnimation(TK.Motion.normal) { thumbAt = v } }
@@ -326,7 +330,7 @@ struct TKCheckbox: View {
                 Image(systemName: "checkmark")
                     .font(.system(size: box * 0.6, weight: .bold))
                     .foregroundStyle(TK.onAccent)
-                    .transition(.scale.combined(with: .opacity))
+                    .transition(.tkIconSwap)
             }
         }
         .frame(width: box, height: box)
@@ -434,5 +438,23 @@ extension View {
                 .background(TK.surface.ignoresSafeArea())
                 .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
         }
+    }
+}
+
+extension AnyTransition {
+    /// An icon changing state: in from a quarter size, faded and blurred (out the same way).
+    static var tkIconSwap: AnyTransition {
+        .modifier(active: TKIconSwapEffect(on: false), identity: TKIconSwapEffect(on: true))
+    }
+}
+
+private struct TKIconSwapEffect: ViewModifier {
+    let on: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(on || reduceMotion ? 1 : 0.25)
+            .opacity(on ? 1 : 0)
+            .blur(radius: on || reduceMotion ? 0 : 4)
     }
 }

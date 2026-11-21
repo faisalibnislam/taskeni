@@ -215,7 +215,7 @@ private struct BoardColumn: View {
     private var addRow: some View {
         if adding {
             VStack(alignment: .leading, spacing: 8) {
-                TextField("", text: $newTitle, prompt: Text("Task title, then press Return").foregroundStyle(TK.placeholder), axis: .vertical)
+                TextField("", text: $newTitle, prompt: Text("Task title").foregroundStyle(TK.placeholder), axis: .vertical)
                     .font(TK.Font.bodySm)
                     .foregroundStyle(TK.ink)
                     .lineLimit(2...4)

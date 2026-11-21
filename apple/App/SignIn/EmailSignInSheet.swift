@@ -144,7 +144,7 @@ struct EmailSignInSheet: View {
 
     private func switchTo(_ m: Mode) {
         flow.error = nil
-        withAnimation(.snappy) { mode = m }
+        tkWithAnimation(TK.Motion.normal) { mode = m }
         focus = m == .signUp ? .name : .email
     }
 

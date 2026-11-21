@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 import TaskeniKit
 
@@ -5,10 +6,11 @@ import TaskeniKit
 /// (`SignInFlow`): Apple, Google, email and password. Signing in may ask for the two-step code and
 /// which workspace to open; someone new names their first workspace.
 struct WelcomeView: View {
-    @Bindable var state: AppState
+    let state: AppState
     @State private var flow = SignInFlow()
     @State private var email: EmailMode?
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.colorScheme) private var colorScheme
 
     enum EmailMode: String, Identifiable {
         case signIn, signUp
@@ -50,22 +52,7 @@ struct WelcomeView: View {
         // Signing in is always in reach, whatever the screen size.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 12) {
-                Button {
-                    Haptics.tap()
-                    Task {
-                        #if os(iOS)
-                        await flow.apple()
-                        #else
-                        await flow.oauth("apple")
-                        #endif
-                    }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "apple.logo").font(TK.Font.headline).accessibilityHidden(true)
-                        Text("Continue with Apple")
-                    }
-                }
-                .buttonStyle(AppleButtonStyle())
+                appleButton
                 Button {
                     Haptics.tap()
                     Task { await flow.oauth("google") }
@@ -84,7 +71,8 @@ struct WelcomeView: View {
                 }
                 .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                 Button { email = .signUp } label: {
-                    (Text("New to Taskeni? ").foregroundStyle(Theme.ink2) + Text("Create an account").foregroundStyle(Theme.ink).fontWeight(.medium))
+                    Text("New to Taskeni? \(Text("Create an account").foregroundStyle(Theme.ink).fontWeight(.medium))")
+                        .foregroundStyle(Theme.ink2)
                         .font(TK.Font.body)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
@@ -118,6 +106,44 @@ struct WelcomeView: View {
         .animation(.easeInOut(duration: 0.25), value: flow.provider)
         .tkAlert(Binding(get: { email == nil ? flow.error : nil }, set: { if $0 == nil { flow.error = nil } }), title: "Couldn't sign in")
         .onChange(of: state.isLinked) { _, linked in if linked { email = nil } }
+    }
+
+    /// Apple's own Sign in with Apple button (App Review requires Apple's button, not a copy of
+    /// its logo). On iOS it runs Apple's sheet itself and hands the credential to `SignInFlow`.
+    /// The Mac signs in with Apple through the web (`oauth("apple")`), so there the same button
+    /// is drawn under a plain button that starts that flow.
+    @ViewBuilder
+    private var appleButton: some View {
+        let style: SignInWithAppleButton.Style = colorScheme == .dark ? .white : .black
+        #if os(iOS)
+        SignInWithAppleButton(.continue) { request in
+            Haptics.tap()
+            flow.prepareApple(request)
+        } onCompletion: { result in
+            let credential = AppleIDSheet.Credential(result)
+            Task { await flow.completeApple(credential) }
+        }
+        .signInWithAppleButtonStyle(style)
+        .frame(height: 50)
+        .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+        // Rebuilt when the appearance flips, so the style follows it.
+        .id(colorScheme)
+        #else
+        Button {
+            Haptics.tap()
+            Task { await flow.oauth("apple") }
+        } label: {
+            SignInWithAppleButton(.continue, onRequest: { _ in }, onCompletion: { _ in })
+                .signInWithAppleButtonStyle(style)
+                .frame(height: 50)
+                .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .id(colorScheme)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Continue with Apple")
+        #endif
     }
 
     private func feature(_ icon: String, tone: String, _ title: String, _ body: String) -> some View {
@@ -163,26 +189,7 @@ struct GoogleButtonStyle: ButtonStyle {
                 .strokeBorder(dark ? Color(red: 0.557, green: 0.569, blue: 0.561) : Color(red: 0.455, green: 0.467, blue: 0.459), lineWidth: 1))
             .foregroundStyle(dark ? Color(red: 0.89, green: 0.89, blue: 0.89) : Color(red: 0.122, green: 0.122, blue: 0.122))
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
-    }
-}
-
-/// Apple's sign-in button: black with white text (white with black text in dark mode), the same
-/// size as the app's other buttons.
-struct AppleButtonStyle: ButtonStyle {
-    @Environment(\.colorScheme) private var scheme
-    func makeBody(configuration: Configuration) -> some View {
-        let dark = scheme == .dark
-        configuration.label
-            .font(TK.Font.headline)
-            .padding(.horizontal, 24)
-            .frame(minHeight: 50)
-            .frame(maxWidth: .infinity)
-            .background(dark ? Color.white : Color.black, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .foregroundStyle(dark ? Color.black : Color.white)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
             .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
     }
 }
@@ -195,14 +202,16 @@ struct SigningInView: View {
     let finishing: Bool
     let onCancel: (() -> Void)?
     @State private var pulse = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
             VStack(spacing: 24) {
+                // A slow breath while waiting; still under Reduce Motion (the spinner shows progress).
                 BrandMark(size: 64)
-                    .scaleEffect(pulse ? 1.04 : 0.96)
-                    .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+                    .scaleEffect(reduceMotion ? 1 : pulse ? 1.04 : 0.96)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
                 VStack(spacing: 8) {
                     Text(finishing ? "Signing you in" : provider == "apple" ? "Continuing with Apple" : "Continuing with Google")
                         .font(TK.Font.heading)

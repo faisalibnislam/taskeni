@@ -6,10 +6,11 @@ import SwiftUI
 /// default "System" theme.
 enum MacTheme {
     /// The web's corner radii (skin.css overrides tokens/radii.css), so the menu bar's native views
-    /// match the web app inside the window: menu items 4, segmented track 5 and thumb 4, inputs 6,
-    /// banners and toasts 6, cards 8.
+    /// match the web app inside the window: menu items 4, segmented track 5, inputs 6, banners and
+    /// toasts 6, cards 8. The thumb is 3: the track's 5 less its 2pt padding, so the corners are
+    /// concentric.
     enum R {
-        static let menuItem: CGFloat = 4, segmentTrack: CGFloat = 5, segmentThumb: CGFloat = 4
+        static let menuItem: CGFloat = 4, segmentTrack: CGFloat = 5, segmentThumb: CGFloat = 3
         static let field: CGFloat = 6, banner: CGFloat = 6, card: CGFloat = 8, boardDot: CGFloat = 2
     }
 

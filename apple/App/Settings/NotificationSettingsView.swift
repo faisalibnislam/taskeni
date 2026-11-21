@@ -4,7 +4,7 @@ import UserNotifications
 
 /// Push on this device, and which kinds of notifications you get at all (shared with the web app).
 struct NotificationSettingsView: View {
-    @Bindable var state: AppState
+    let state: AppState
     private var account: AccountStore { AccountStore.shared }
     @State private var push = Preferences().notificationsEnabled
     @State private var status: UNAuthorizationStatus = .notDetermined
@@ -67,7 +67,7 @@ struct NotificationSettingsView: View {
             }
         }
         .settingsPage("Notifications")
-        .errorAlert($error)
+        .errorAlert($error, title: "Couldn't save the change")
         .task { await refreshStatus() }
     }
 

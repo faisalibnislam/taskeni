@@ -9,6 +9,15 @@ enum TK {
     private static func ca(_ light: UInt32, _ la: CGFloat, _ dark: UInt32, _ da: CGFloat) -> Color {
         Color(platform: .dynamic(light: PlatformColor(hex: light, alpha: la), dark: PlatformColor(hex: dark, alpha: da)))
     }
+    /// With Increase Contrast values (hex, or hex and alpha).
+    private static func c(_ light: UInt32, _ dark: UInt32, hc lightHC: UInt32, _ darkHC: UInt32) -> Color {
+        Color(platform: .dynamic(light: PlatformColor(hex: light), dark: PlatformColor(hex: dark),
+                                 lightHC: PlatformColor(hex: lightHC), darkHC: PlatformColor(hex: darkHC)))
+    }
+    private static func ca(_ light: UInt32, _ la: CGFloat, _ dark: UInt32, _ da: CGFloat, hc lha: CGFloat, _ dha: CGFloat) -> Color {
+        Color(platform: .dynamic(light: PlatformColor(hex: light, alpha: la), dark: PlatformColor(hex: dark, alpha: da),
+                                 lightHC: PlatformColor(hex: light, alpha: lha), darkHC: PlatformColor(hex: dark, alpha: dha)))
+    }
 
     // MARK: surfaces
     static let page = c(0xEEF0EE, 0x121514)
@@ -37,25 +46,33 @@ enum TK {
     // MARK: text
     static let ink = c(0x1E2120, 0xEEF2EF)
     static let ink2 = c(0x4F5652, 0xBFC6C1)
-    static let ink3 = c(0x5B635E, 0xA3ABA6)
-    static let placeholder = c(0x6F7772, 0x8E9691)
+    static let ink3 = c(0x5B635E, 0xA3ABA6, hc: 0x444A46, 0xC4CBC6)
+    static let placeholder = c(0x6F7772, 0x8E9691, hc: 0x4F5652, 0xB4BBB6)
     static let disabled = c(0xA3ABA6, 0x5E6662)
     static let onAccent = c(0xFFFFFF, 0x121514)           // --text-inverse
     static let danger = c(0xA23F28, 0xF2AE97)
     static let success = c(0x4F6A2E, 0xB5D38C)
     static let warning = c(0x7A5A12, 0xE3C987)
     static let info = c(0x36707A, 0x9FD0D5)
-    /// Unread counts and dots: #A23F28 in both themes (white text on it is 6.4:1).
+    /// Unread counts (white text on it is 6.4:1): #A23F28 in both themes.
     static let unread = Color(platform: PlatformColor(hex: 0xA23F28))
+    /// The unread dot, with no text on it: lighter in dark mode so it shows on dark surfaces
+    /// (#A23F28 was 2.6:1 on #1A1E1C; #F2AE97 is 9:1).
+    static let unreadDot = c(0xA23F28, 0xF2AE97)
+    /// Swipe-action fills under the system's white labels: dark enough in both themes (5:1 and up).
+    static let swipeDone = Color(platform: PlatformColor(hex: 0x4F6A2E))
+    static let swipeLater = Color(platform: PlatformColor(hex: 0x7A5A12))
+    static let swipeInfo = Color(platform: PlatformColor(hex: 0x36707A))
     /// The pale amber wash on what an opened task was opened for (the web's --amber-50 tk-target).
     static let flash = c(0xF8F1DF, 0x3A3018)
     static let highlight = c(0xCF7656, 0xE3A58C)          // terracotta: never carries text in light mode
     static let sage500 = c(0x7D857F, 0x7F8782)
 
     // MARK: borders
-    static let borderSubtle = ca(0x1E2120, 0.08, 0xEEF2EF, 0.08)
-    static let border = ca(0x1E2120, 0.17, 0xEEF2EF, 0.15)
-    static let borderStrong = ca(0x1E2120, 0.28, 0xEEF2EF, 0.26)
+    // Increase Contrast makes hairlines and field outlines clearly visible.
+    static let borderSubtle = ca(0x1E2120, 0.08, 0xEEF2EF, 0.08, hc: 0.30, 0.30)
+    static let border = ca(0x1E2120, 0.17, 0xEEF2EF, 0.15, hc: 0.45, 0.45)
+    static let borderStrong = ca(0x1E2120, 0.28, 0xEEF2EF, 0.26, hc: 0.60, 0.60)
     static let focus = c(0x1E2120, 0xE3A58C)
     static let focusRing = ca(0xCF7656, 0.45, 0xE3A58C, 0.45)
 
@@ -92,8 +109,9 @@ enum TK {
         static func button(_ size: TKSize) -> CGFloat { size == .sm ? md : size == .lg ? xl : lg }
         /// A field by its height (Input md 36pt: 5; lg 44pt and up: 6).
         static func field(height: CGFloat) -> CGFloat { height >= 40 ? xl : lg }
-        /// Segmented control: the track 5, the thumb 4 (3 when small).
-        static let segmentTrack = lg
+        /// Segmented control, concentric (thumb + its 2pt padding): track 6 with a 4pt thumb, 5 and 3
+        /// when small. The web's SegmentedControl uses the same pairs.
+        static func segmentTrack(_ size: TKSize) -> CGFloat { size == .sm ? lg : xl }
         static func segmentThumb(_ size: TKSize) -> CGFloat { size == .sm ? sm : md }
         /// Checkbox (2 small, 3 regular), menu item 4, tooltip 4, popover and toast 6.
         static let checkbox = sm, menuItem = md, tooltip = md, popover = xl
@@ -191,10 +209,11 @@ enum TK {
         static let fadeOut = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.14)
         /// Finger-driven moves (sheets, swipes, page changes): a critically damped spring.
         static let spring = Animation.spring(response: 0.32, dampingFraction: 1)
-        static let pressScale: CGFloat = 0.97
-        /// Press feedback: in at once on touch-down, back out on a lively spring on release.
+        static let pressScale: CGFloat = 0.96
+        /// Press feedback: in at once on touch-down, back out on a damped spring on release (never
+        /// bouncy, like the rest of the motion).
         static func press(_ down: Bool) -> Animation {
-            down ? .timingCurve(0.2, 0.8, 0.3, 1, duration: 0.05) : .spring(response: 0.3, dampingFraction: 0.62)
+            down ? .timingCurve(0.2, 0.8, 0.3, 1, duration: 0.05) : spring
         }
     }
 }

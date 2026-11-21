@@ -58,10 +58,11 @@ struct SettingsStats: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(items.indices, id: \.self) { i in
+            // Labels are unique within a group (members, invited, boards…), so they key the cells.
+            ForEach(items, id: \.label) { item in
                 VStack(spacing: 2) {
-                    Text("\(items[i].value)").font(TK.Font.heading).monospacedDigit().foregroundStyle(TK.ink)
-                    Text(items[i].label).font(TK.Font.meta).foregroundStyle(TK.ink2).lineLimit(1).minimumScaleFactor(0.85)
+                    Text("\(item.value)").font(TK.Font.heading).monospacedDigit().foregroundStyle(TK.ink)
+                    Text(item.label).font(TK.Font.meta).foregroundStyle(TK.ink2).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .combine)
@@ -98,9 +99,10 @@ struct SettingsPage: ViewModifier {
 extension View {
     func settingsPage(_ title: String) -> some View { modifier(SettingsPage(title: title)) }
 
-    /// Shows a thrown error's message in an alert.
-    func errorAlert(_ message: Binding<String?>) -> some View {
-        tkAlert(message)
+    /// Shows a thrown error's message in an alert. Pass a `title` naming what failed when the page
+    /// has one kind of action ("Couldn't save the change"); the default covers mixed pages.
+    func errorAlert(_ message: Binding<String?>, title: String = "Something went wrong") -> some View {
+        tkAlert(message, title: title)
     }
 }
 
@@ -115,32 +117,46 @@ struct TimeZonePicker: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
-    private static let all = TimeZone.knownTimeZoneIdentifiers.sorted()
+    /// One zone's row text, built once: ~600 zones, each with a localized name.
+    private struct Zone {
+        let id: String
+        let label: String
+        let offset: String
+    }
+
+    /// Built on first use and kept: filtering then only compares prebuilt strings.
+    private static let all: [Zone] = TimeZone.knownTimeZoneIdentifiers.sorted().map {
+        Zone(id: $0, label: label($0), offset: offset($0))
+    }
 
     var body: some View {
-        let shown = query.isEmpty ? Self.all : Self.all.filter { Self.label($0).localizedCaseInsensitiveContains(query) }
+        let shown = query.isEmpty ? Self.all : Self.all.filter { $0.label.localizedCaseInsensitiveContains(query) }
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(shown, id: \.self) { id in
-                    Button {
-                        Haptics.select()
-                        selection = id
-                        dismiss()
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(Self.label(id)).font(TK.Font.body).foregroundStyle(TK.ink)
-                                Text(Self.offset(id)).font(TK.Font.meta).foregroundStyle(TK.ink3)
+                ForEach(shown, id: \.id) { zone in
+                    let selected = zone.id == selection
+                    VStack(spacing: 0) {
+                        Button {
+                            Haptics.select()
+                            selection = zone.id
+                            dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(zone.label).font(TK.Font.body).foregroundStyle(TK.ink)
+                                    Text(zone.offset).font(TK.Font.meta).foregroundStyle(TK.ink3)
+                                }
+                                Spacer()
+                                if selected { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
                             }
-                            Spacer()
-                            if id == selection { TKIcon("check", size: 16).foregroundStyle(TK.ink).accessibilityLabel("Selected") }
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 52)
+                            .contentShape(Rectangle())
                         }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 52)
-                        .contentShape(Rectangle())
+                        .buttonStyle(TKRowPressStyle(radius: 0))
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 16)
                     }
-                    .buttonStyle(TKRowPressStyle(radius: 0))
-                    Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 16)
                 }
             }
             .tkCard(padding: 0)
@@ -248,13 +264,27 @@ struct WorkspaceTile: View {
 
     /// Decoded once per picture: the tile sits in the top bar of every page.
     static func decode(_ dataURL: String) -> PlatformImage? {
-        if let hit = cache.object(forKey: dataURL as NSString) { return hit }
+        let key = cacheKey(dataURL)
+        if let hit = cache.object(forKey: key) { return hit }
         guard dataURL.hasPrefix("data:"), let comma = dataURL.firstIndex(of: ","),
-              let image = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])).flatMap(PlatformImage.init(data:)) else { return nil }
-        cache.setObject(image, forKey: dataURL as NSString)
+              let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])),
+              let image = PlatformImage(data: data) else { return nil }
+        cache.setObject(image, forKey: key, cost: data.count)
         return image
     }
-    nonisolated(unsafe) private static let cache = NSCache<NSString, PlatformImage>()
+
+    /// A short key for a picture: the URL's byte length, its hash and its tail, instead of the
+    /// whole base64 string (tens of kilobytes) held a second time as the key.
+    private static func cacheKey(_ dataURL: String) -> NSString {
+        "\(dataURL.utf8.count):\(dataURL.hashValue):\(dataURL.suffix(24))" as NSString
+    }
+
+    nonisolated(unsafe) private static let cache: NSCache<NSString, PlatformImage> = {
+        let cache = NSCache<NSString, PlatformImage>()
+        cache.countLimit = 64
+        cache.totalCostLimit = 8 * 1024 * 1024
+        return cache
+    }()
 }
 
 extension Date {
@@ -371,7 +401,7 @@ struct TKDisclosure<Content: View>: View {
                     Spacer()
                     TKIcon("chevron-down", size: 14).foregroundStyle(TK.ink3).rotationEffect(.degrees(open ? 180 : 0))
                 }
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -435,8 +465,13 @@ struct TKStepper: View {
                 Rectangle().fill(TK.border).frame(width: 1, height: 20)
                 step("plus", 1, enabled: value < range.upperBound)
             }
-            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border))
+            // The pill stays 34pt tall; each half's tap area is the full 44pt row.
+            .background {
+                RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous)
+                    .fill(TK.surface)
+                    .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border))
+                    .frame(height: Self.pillHeight)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
@@ -455,10 +490,26 @@ struct TKStepper: View {
                 if icon == "minus-sign" { Rectangle().frame(width: 12, height: 1.5) } else { TKIcon("plus", size: 15) }
             }
             .foregroundStyle(enabled ? TK.ink : TK.disabled)
-            .frame(width: 40, height: 34)
+            .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(TKRowPressStyle(radius: TK.R.md))
+        .buttonStyle(StepPressStyle(height: Self.pillHeight))
         .disabled(!enabled)
+    }
+
+    private static let pillHeight: CGFloat = 34
+}
+
+/// The stepper half's pressed fill, drawn only inside the 34pt pill though the button is 44pt.
+private struct StepPressStyle: ButtonStyle {
+    let height: CGFloat
+    func makeBody(configuration: Configuration) -> some View {
+        TKHover { hovered in
+            configuration.label.background {
+                RoundedRectangle(cornerRadius: TK.R.md, style: .continuous)
+                    .fill(configuration.isPressed || hovered ? TK.hover : .clear)
+                    .frame(height: height)
+            }
+        }
     }
 }

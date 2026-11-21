@@ -76,7 +76,32 @@ final class SignInFlow {
         }
     }
 
-    /// Apple's own sheet (Face ID, Hide My Email).
+    /// The raw nonce for the request Apple's button is sending (its hash goes in the request).
+    private var appleNonce: String?
+
+    /// Apple's own button (iOS) is about to show Apple's sheet: asks for the name and email and
+    /// signs the request with a fresh nonce.
+    func prepareApple(_ request: ASAuthorizationAppleIDRequest) {
+        let raw = Self.nonce()
+        appleNonce = raw
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = Self.sha256(raw)
+        provider = "apple"
+    }
+
+    /// Apple's sheet closed: signs in with its identity token, or does nothing if it was cancelled.
+    func completeApple(_ credential: AppleIDSheet.Credential?) async {
+        let raw = appleNonce
+        appleNonce = nil
+        defer { provider = nil }
+        guard let raw else { return }
+        await run {
+            guard let credential else { throw NativeAuth.Failure.cancelled }
+            return try await self.auth.appleNative(identityToken: credential.token, rawNonce: raw, name: credential.name)
+        }
+    }
+
+    /// Apple's own sheet (Face ID, Hide My Email), opened from a custom control.
     func apple() async {
         provider = "apple"
         defer { provider = nil }
@@ -218,7 +243,24 @@ final class SystemSignInSheet: NSObject, ASWebAuthenticationPresentationContextP
 @MainActor
 final class AppleIDSheet: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
     static let shared = AppleIDSheet()
-    struct Credential { let token: String; let name: String? }
+    struct Credential {
+        let token: String
+        let name: String?
+
+        /// The token and name from an authorization, or nil if it failed, was cancelled, or
+        /// came without a token.
+        init?(_ authorization: ASAuthorization?) {
+            guard let credential = authorization?.credential as? ASAuthorizationAppleIDCredential,
+                  let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else { return nil }
+            self.token = token
+            self.name = credential.fullName.map { PersonNameComponentsFormatter.localizedString(from: $0, style: .default) }
+        }
+
+        init?(_ result: Result<ASAuthorization, any Error>) {
+            guard case .success(let authorization) = result else { return nil }
+            self.init(authorization)
+        }
+    }
 
     private var controller: ASAuthorizationController?
     private var done: CheckedContinuation<Credential?, Never>?
@@ -245,10 +287,8 @@ final class AppleIDSheet: NSObject, ASAuthorizationControllerDelegate, ASAuthori
     }
 
     nonisolated func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
-        let credential = authorization.credential as? ASAuthorizationAppleIDCredential
-        let token = credential?.identityToken.flatMap { String(data: $0, encoding: .utf8) }
-        let name = credential?.fullName.map { PersonNameComponentsFormatter.localizedString(from: $0, style: .default) }
-        MainActor.assumeIsolated { finish(token.map { Credential(token: $0, name: name) }) }
+        let credential = Credential(authorization)
+        MainActor.assumeIsolated { finish(credential) }
     }
 
     nonisolated func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: any Error) {

@@ -67,7 +67,7 @@ export function MemberPicker({
       </button>
       <Floating ref={panel} anchorRef={trigger} open={isOpen} onClose={() => setOpen(false)} width={244} style={{
           background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)', overflow: 'hidden',
+          borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-popover)', overflow: 'hidden',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px', height: 'var(--control-height-lg)', borderBottom: '1px solid var(--border-subtle)' }}>
             <Icon name="search" size={14} color="var(--text-tertiary)" />

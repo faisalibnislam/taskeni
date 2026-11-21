@@ -15,12 +15,24 @@ extension PlatformColor {
         self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
     }
 
-    /// A colour that follows light and dark mode.
-    static func dynamic(light: PlatformColor, dark: PlatformColor) -> PlatformColor {
+    /// A colour that follows light and dark mode, with optional stronger values for Increase
+    /// Contrast.
+    static func dynamic(light: PlatformColor, dark: PlatformColor, lightHC: PlatformColor? = nil, darkHC: PlatformColor? = nil) -> PlatformColor {
         #if os(iOS)
-        UIColor { $0.userInterfaceStyle == .dark ? dark : light }
+        UIColor { t in
+            let high = t.accessibilityContrast == .high
+            if t.userInterfaceStyle == .dark { return high ? (darkHC ?? dark) : dark }
+            return high ? (lightHC ?? light) : light
+        }
         #else
-        NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light }
+        NSColor(name: nil) { a in
+            switch a.bestMatch(from: [.darkAqua, .aqua, .accessibilityHighContrastDarkAqua, .accessibilityHighContrastAqua]) {
+            case .accessibilityHighContrastDarkAqua: darkHC ?? dark
+            case .accessibilityHighContrastAqua: lightHC ?? light
+            case .darkAqua: dark
+            default: light
+            }
+        }
         #endif
     }
 }

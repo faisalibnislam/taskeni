@@ -19,8 +19,7 @@ struct TKTabs<Value: Hashable>: View {
         let shown = lineAt ?? selection
         ScrollView(.horizontal) {
             HStack(spacing: 2) {
-                ForEach(items.indices, id: \.self) { i in
-                    let it = items[i]
+                ForEach(items, id: \.value) { it in
                     let on = it.value == shown
                     Button {
                         guard it.value != selection else { return }
@@ -88,6 +87,7 @@ struct TKChip: View {
                 if let count { Text("\(count)").monospacedDigit().opacity(0.75) }
             }
             .font(phone ? TK.Font.bodyMedium : TK.Font.labelSm)
+            .environment(\.tkIconWeight, 1.75)
             .foregroundStyle(on ? TK.onAccent : TK.ink)
             .padding(.horizontal, phone ? 14 : 10)
             // 44pt on iPhone, the same as the buttons, fields and segmented controls around it.
@@ -124,7 +124,7 @@ struct TKSwitch: View {
                     }
                 Text(label).font(TK.Font.label).foregroundStyle(TK.ink)
             }
-            .frame(minHeight: 32)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

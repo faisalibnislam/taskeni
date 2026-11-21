@@ -19,6 +19,8 @@ struct QuickAddView: View {
     @State private var keepOpen = false
     @State private var error: String?
     @State private var legacyToSend: PendingTask?
+    /// A queued task to remove: it hasn't reached the server, so removing it loses it.
+    @State private var pendingToRemove: PendingTask?
     @State private var boardLabels: [LabelTag] = []
     /// The form's natural height and the room the scroll area got: the iPad dialog is as tall as
     /// its content (it filled 620pt, leaving a blank band), and a hairline shows above the buttons
@@ -69,7 +71,19 @@ struct QuickAddView: View {
         }
     }
 
+    /// Chips keyed by what they say (kind and value, numbered when repeated), not by position:
+    /// typing before a token moves it without making it a different chip.
+    private static func chips(_ tokens: [QuickAddToken]) -> [(id: String, token: QuickAddToken)] {
+        var seen: [String: Int] = [:]
+        return tokens.map { t in
+            let base = t.kind.rawValue + ":" + t.value
+            seen[base, default: 0] += 1
+            return (seen[base]! == 1 ? base : base + "#\(seen[base]!)", t)
+        }
+    }
+
     var body: some View {
+        let parsed = self.parsed
         VStack(spacing: 0) {
             header.padding(.horizontal, 20).padding(.top, 20)
                 .zIndex(1)
@@ -94,7 +108,8 @@ struct QuickAddView: View {
                             .accessibilityIdentifier("quickAdd.field")
                         if !parsed.tokens.isEmpty {
                             FlowLayout {
-                                ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
+                                ForEach(Self.chips(parsed.tokens), id: \.id) { chip in
+                                    let token = chip.token
                                     HStack(spacing: 4) {
                                         TKIcon(icon(token.kind), size: 12)
                                         Text(token.display)
@@ -115,7 +130,9 @@ struct QuickAddView: View {
                                 .foregroundStyle(TK.ink3)
                         }
                     }
-                    .tkAnimation(TK.Motion.normal, value: parsed.tokens.count)
+                    // The chips row appearing fades (above); the field's layout doesn't animate on
+                    // every keystroke.
+                    .tkAnimation(TK.Motion.normal, value: parsed.tokens.isEmpty)
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Board").font(TK.Font.label).foregroundStyle(TK.ink2)
@@ -171,8 +188,8 @@ struct QuickAddView: View {
                             }
                             .scrollIndicators(.hidden)
                             .frame(maxHeight: 230)
-                            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
-                            .tkShadow(.popover, fill: TK.surface, radius: TK.R.xl)
+                            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
+                            .tkShadow(.popover, fill: TK.surface, radius: TK.R.card)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                         }
                     }
@@ -231,6 +248,12 @@ struct QuickAddView: View {
             guard !Task.isCancelled else { return }
             boardLabels = labels
         }
+        .alert("Remove this task?", isPresented: Binding(get: { pendingToRemove != nil }, set: { if !$0 { pendingToRemove = nil } }), presenting: pendingToRemove) { item in
+            Button("Remove", role: .destructive) { Task { await state.removePending(item.id) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("It hasn't been sent yet, so it will be lost.")
+        }
         .alert("Send this saved task?", isPresented: Binding(get: { legacyToSend != nil }, set: { if !$0 { legacyToSend = nil } }), presenting: legacyToSend) { item in
             Button("Send") { Task { await state.recoverLegacyPending(item.id) } }
             Button("Cancel", role: .cancel) {}
@@ -263,10 +286,10 @@ struct QuickAddView: View {
                             .frame(minWidth: 44, minHeight: 44)
                     } else if item.failure != nil {
                         TKIconButton(icon: "repeat", label: "Try again", variant: .subtle, size: .sm) { Task { await state.retryPending(item.id) } }
-                            .frame(minWidth: 32, minHeight: 32)
+                            .frame(minWidth: 44, minHeight: 44)
                     }
-                    TKIconButton(icon: "trash", label: "Remove", variant: .destructive, size: .sm) { Task { await state.removePending(item.id) } }
-                        .frame(minWidth: 32, minHeight: 32)
+                    TKIconButton(icon: "trash", label: "Remove", variant: .destructive, size: .sm) { pendingToRemove = item }
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .padding(12)
                 .tkRow()

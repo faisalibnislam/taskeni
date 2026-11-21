@@ -67,7 +67,7 @@ final class AppState {
     @ObservationIgnored private(set) var dataRevision = 0
 
     // MARK: data
-    private(set) var home: HomeData?
+    private(set) var home: HomeData? { didSet { syncDerived(); rebuildLooks() } }
     private(set) var homeError: String?
     private(set) var isLoadingHome = false
     private(set) var boards: [Board] = []
@@ -77,16 +77,34 @@ final class AppState {
         failedBoardAdds[board] = drafts
         saveCache()
     }
-    var inbox: NotificationsResponse?
+    var inbox: NotificationsResponse? { didSet { syncDerived() } }
     private(set) var inboxError: String?
-    private(set) var boardDetails: [String: BoardDetail] = [:]
+    private(set) var boardDetails: [String: BoardDetail] = [:] { didSet { rebuildLooks() } }
     /// Each task as last opened, while the app is open: a task opens on it at once, then refreshes.
-    @ObservationIgnored var taskDetailCache: [String: TaskDetail] = [:]
-    private(set) var people: [Person] = []
+    /// Keeps the 40 most recently added (each holds comments and activity).
+    @ObservationIgnored var taskDetailCache: [String: TaskDetail] = [:] {
+        didSet {
+            taskDetailOrder.removeAll { taskDetailCache[$0] == nil }
+            for key in taskDetailCache.keys where !taskDetailOrder.contains(key) { taskDetailOrder.append(key) }
+            while taskDetailOrder.count > 40 { taskDetailCache.removeValue(forKey: taskDetailOrder.removeFirst()) }
+        }
+    }
+    @ObservationIgnored private var taskDetailOrder: [String] = []
+    private(set) var people: [Person] = [] { didSet { rebuildLooks() } }
     private(set) var pending: [PendingTask] = []
     private(set) var isOnline = true
 
-    var today: String { home?.today ?? QuickAdd.today() }
+    /// Today and the unread count are kept as values, not derived on each read: every card and row
+    /// reads `today`, and deriving it from `home` made them all depend on the whole of `home`.
+    private(set) var today: String = QuickAdd.today()
+    private(set) var unread = 0
+
+    private func syncDerived() {
+        let t = home?.today ?? QuickAdd.today()
+        if t != today { today = t }
+        let u = inbox?.unread ?? home?.unread ?? 0
+        if u != unread { unread = u }
+    }
     private var isDemoMode: Bool {
         #if DEBUG
         return isDemo
@@ -94,7 +112,6 @@ final class AppState {
         return false
         #endif
     }
-    var unread: Int { inbox?.unread ?? home?.unread ?? 0 }
 
     var defaultBoardID: String? {
         didSet {
@@ -256,15 +273,25 @@ final class AppState {
         router.activityPath = []
         MyHomeStore.shared.reset()
         ActivityStore.shared.reset()
+        KeniStore.resetCaches()
     }
 
     // MARK: - loading
 
-    func refreshAll() async {
+    @ObservationIgnored private var lastAutomaticRefresh: Date?
+
+    /// Reloads everything. `automatic` refreshes (the app coming forward, coming back online) are
+    /// skipped within 30 seconds of the last one: the scene turns active again after Control
+    /// Center, alerts and Face ID, and each refresh is six requests.
+    func refreshAll(automatic: Bool = false) async {
         #if DEBUG
         if isDemo { return }
         #endif
         guard isLinked else { return }
+        if automatic {
+            if let last = lastAutomaticRefresh, Date().timeIntervalSince(last) < 30 { return }
+            lastAutomaticRefresh = Date()
+        }
         async let h: Void = refreshHome()
         async let b: Void = refreshBoards()
         async let n: Void = refreshInbox()
@@ -345,16 +372,32 @@ final class AppState {
         return boardDetails[id]
     }
 
+    struct PersonLook: Equatable { let avatar: String?; let color: String? }
+    /// Pictures and colours by name, rebuilt when people, boards or you change (avatars look
+    /// themselves up by name in every row).
+    private(set) var personLooks: [String: PersonLook] = [:]
+
+    private func rebuildLooks() {
+        var looks: [String: PersonLook] = [:]
+        for d in boardDetails.values {
+            for p in d.people where looks[p.name] == nil { looks[p.name] = PersonLook(avatar: p.avatar, color: p.color) }
+        }
+        for p in people { looks[p.name] = PersonLook(avatar: p.avatar, color: p.color) }
+        if let me = home?.me { looks[me.name] = PersonLook(avatar: me.avatar ?? AccountStore.shared.me?.avatar, color: me.color) }
+        if looks != personLooks { personLooks = looks }
+    }
+
     /// A person's picture and colour from their name, for places that only know the name (task
     /// assignees): you, then the workspace's people, then the people on boards already loaded.
     func lookPerson(named name: String) -> (avatar: String?, color: String?)? {
-        guard !name.isEmpty else { return nil }
-        if let me = home?.me, me.name == name { return (me.avatar ?? AccountStore.shared.me?.avatar, me.color) }
-        if let p = people.first(where: { $0.name == name }) { return (p.avatar, p.color) }
-        for d in boardDetails.values {
-            if let p = d.people.first(where: { $0.name == name }) { return (p.avatar, p.color) }
-        }
-        return nil
+        guard !name.isEmpty, let look = personLooks[name] else { return nil }
+        return (look.avatar, look.color)
+    }
+
+    /// Lets go of what can be fetched again (memory warning).
+    func trimMemory() {
+        guard !isDemoMode else { return }
+        taskDetailCache = [:]
     }
 
     func loadPeople() async {
@@ -661,7 +704,7 @@ final class AppState {
     private func setOnline(_ online: Bool) {
         let cameOnline = online && !isOnline
         isOnline = online
-        if cameOnline { Task { await flushQueue(); await refreshAll() } }
+        if cameOnline { Task { await flushQueue(); await refreshAll(automatic: true) } }
     }
 
     // MARK: - routing
@@ -693,9 +736,16 @@ final class AppState {
 
     // MARK: - widgets
 
+    @ObservationIgnored private var lastWidgetTasks: [TaskSummary]?
+
+    /// Saves what the widgets show and reloads them only when it changed (each reload spends the
+    /// widget's refresh budget, and the widget reads this snapshot rather than fetching again).
     private func publishWidgets() {
         guard let h = home else { return }
-        SharedStore.saveSnapshot(WidgetSnapshot(today: h.today, tasks: h.overdue + h.dueToday, appURL: server.appURL))
+        let tasks = h.overdue + h.dueToday
+        SharedStore.saveSnapshot(WidgetSnapshot(today: h.today, tasks: tasks, appURL: server.appURL))
+        guard tasks != lastWidgetTasks else { return }
+        lastWidgetTasks = tasks
         WidgetCenter.shared.reloadTimelines(ofKind: "DueToday")
     }
 
@@ -710,12 +760,17 @@ final class AppState {
         var apiBase: URL?
     }
 
-    private var cacheURL: URL? {
-        guard let key = session.cacheKey else { return nil }
+    private static let cacheDir: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Cache", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("\(key).json")
+        return dir
+    }()
+
+    private var cacheURL: URL? {
+        guard let key = session.cacheKey else { return nil }
+        return Self.cacheDir.appendingPathComponent("\(key).json")
     }
+    @ObservationIgnored private var cacheWrite: Task<Void, Never>?
 
     private func loadCache() {
         guard isLinked, let url = cacheURL, let data = try? Data(contentsOf: url),
@@ -724,10 +779,27 @@ final class AppState {
         inbox = c.inbox
         boards = c.boards ?? []
         failedBoardAdds = c.failedBoardAdds ?? [:]
+        syncDerived()
+        rebuildLooks()
     }
 
+    /// Saves the snapshot in the background, half a second after the last change (refreshes come
+    /// in bursts), off the main thread.
+    private func saveCache() {
+        guard let url = cacheURL else { return }
+        let snapshot = Cache(home: home, inbox: inbox, boards: boards, failedBoardAdds: failedBoardAdds, apiBase: server.apiURL)
+        cacheWrite?.cancel()
+        cacheWrite = Task.detached(priority: .utility) {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, let data = try? JSONEncoder().encode(snapshot) else { return }
+            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+    }
+
+    /// Saves the snapshot now, for when the caller must know it's on disk (recovered drafts).
     @discardableResult
-    private func saveCache() -> Bool {
+    private func saveCacheNow() -> Bool {
+        cacheWrite?.cancel()
         guard let url = cacheURL, let data = try? JSONEncoder().encode(Cache(home: home, inbox: inbox, boards: boards, failedBoardAdds: failedBoardAdds, apiBase: server.apiURL)) else { return false }
         do {
             try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
@@ -764,7 +836,7 @@ final class AppState {
             }
             recovered.append(file)
         }
-        guard !recovered.isEmpty, saveCache() else { return }
+        guard !recovered.isEmpty, saveCacheNow() else { return }
         for file in recovered { try? FileManager.default.removeItem(at: file) }
     }
 

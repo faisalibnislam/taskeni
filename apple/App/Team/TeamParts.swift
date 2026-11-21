@@ -103,16 +103,28 @@ struct TeamPersonRow: View {
 }
 
 /// Rows shrink a touch and darken when pressed (the web's hover on rows).
+/// `radius` matches the label's own corner (0 for square rows); full-width rows pass
+/// `scales: false`, since shrinking an edge-to-edge row pulls it off the screen edges.
 struct TKPressStyle: ButtonStyle {
+    var radius: CGFloat = TK.R.xxl
+    var scales = true
+
     func makeBody(configuration: Configuration) -> some View {
         TKHover { hovered in body(configuration, hovered: hovered) }
     }
 
     private func body(_ configuration: Configuration, hovered: Bool) -> some View {
-        configuration.label
-            .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).fill(TK.inkFixed.opacity(configuration.isPressed ? 0.05 : hovered ? 0.03 : 0)).allowsHitTesting(false))
-            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+        let pressed = configuration.isPressed
+        // `TK.ink` flips with the appearance, so the tint darkens in light mode and lightens in
+        // dark mode (the fixed dark ink was invisible on dark surfaces).
+        return configuration.label
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(TK.ink.opacity(pressed ? 0.06 : hovered ? 0.035 : 0))
+                    .allowsHitTesting(false)
+            )
+            .scaleEffect(scales && pressed ? TK.Motion.pressScale : 1)
+            .animation(TK.Motion.press(pressed), value: pressed)
     }
 }
 

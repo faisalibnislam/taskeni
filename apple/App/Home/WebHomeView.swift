@@ -134,9 +134,9 @@ private struct GlanceCard: View {
                     Gauge(done: done, total: total)
                         .frame(maxWidth: 320)
                     HStack {
-                        Text("▾ \(done) done")
+                        Text("▾ \(done) done").monospacedDigit()
                         Spacer()
-                        Text("▴ \(max(0, total - done)) open")
+                        Text("▴ \(max(0, total - done)) open").monospacedDigit()
                     }
                     .font(TK.Font.secondary)
                     .padding(.horizontal, 4)
@@ -174,12 +174,12 @@ private struct GlanceCard: View {
                     WebChip(text: label)
                 }
                 Spacer(minLength: 4)
-                Text(value.map { "\($0) \($0 == 1 ? "task" : "tasks")" } ?? "– tasks")
+                Text(value.map { "\($0) \($0 == 1 ? "task" : "tasks")" } ?? "– tasks").monospacedDigit()
                     .font(TK.Font.body)
             }
             .foregroundStyle(Theme.ink)
             .padding(12)
-            .background(Web.heroWell, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(Web.heroWell, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableCardStyle())
@@ -193,6 +193,7 @@ private struct Gauge: View {
     let done: Int
     let total: Int
 
+    @State private var settled = false
     private var pct: Double { total > 0 ? Double(done) / Double(total) : 0 }
 
     var body: some View {
@@ -211,12 +212,15 @@ private struct Gauge: View {
                         .contentTransition(.numericText())
                     Text("\(done) of \(total) done")
                         .font(TK.Font.body)
+                        .monospacedDigit()
                 }
                 .position(x: geo.size.width / 2, y: geo.size.height * 0.4 + 34 * k)
             }
         }
         .aspectRatio(240 / 164, contentMode: .fit)
-        .animation(.snappy, value: done)
+        // Later changes sweep the arc; the first value (Home opening) appears as it is.
+        .tkAnimation(settled ? TK.Motion.spring : .linear(duration: 0), value: done)
+        .task { try? await Task.sleep(for: .milliseconds(600)); settled = true }
     }
 
     private func polar(_ t: Double, _ k: CGFloat) -> CGPoint {
@@ -411,11 +415,11 @@ private struct YourTasksCard: View {
         VStack(spacing: 8) {
             ZStack(alignment: .top) {
                 if n > 2 {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(DueLook(at(2), today: state.today).fill).opacity(0.7)
+                    RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).fill(DueLook(at(2), today: state.today).fill).opacity(0.7)
                         .frame(height: 200).padding(.horizontal, 28)
                 }
                 if n > 1 {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(DueLook(at(1), today: state.today).fill)
+                    RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).fill(DueLook(at(1), today: state.today).fill)
                         .frame(height: 200).padding(.horizontal, 16).padding(.top, 12)
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -474,7 +478,7 @@ private struct YourTasksCard: View {
                 .frame(height: 204)
                 // The shadow comes from the card's shape alone, so flipping doesn't re-render its content off-screen.
                 .background {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(look.fill)
+                    RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).fill(look.fill)
                         .shadow(color: Color(hex: 0x1B1A14).opacity(0.1), radius: 12, y: 10)
                 }
                 .rotation3DEffect(.degrees(turn), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.5)
@@ -493,7 +497,7 @@ private struct YourTasksCard: View {
             VStack(spacing: 8) {
                 // The next two, round the deck.
                 ForEach(Array((0..<min(2, n - 1)).map { k in ((i + 1 + k) % n, at(k + 1)) }), id: \.1.id) { j, t in
-                    Button { withAnimation(.snappy) { index = j } } label: {
+                    Button { tkWithAnimation(TK.Motion.spring) { index = j } } label: {
                         HStack(spacing: 12) {
                             Circle().fill(DueLook(t, today: state.today).ink).frame(width: 8, height: 8)
                             Text(t.title).font(TK.Font.taskTitleSm).foregroundStyle(Theme.ink).lineLimit(2)
@@ -513,7 +517,7 @@ private struct YourTasksCard: View {
     }
 
     private func step(_ icon: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button { withAnimation(.snappy) { action() } } label: {
+        Button { tkWithAnimation(TK.Motion.spring) { action() } } label: {
             TKIcon(icon, size: 15)
                 .foregroundStyle(Web.onPastel)
                 .frame(width: 28, height: 28)
@@ -534,6 +538,9 @@ private struct Ticket: View {
     @Bindable var state: AppState
     @Environment(Router.self) private var router
 
+    /// The date strip grows with the text size, as its day and month do.
+    @ScaledMetric(relativeTo: .title3) private var stripWidth: CGFloat = 58
+
     var body: some View {
         let look = DueLook(task, today: today)
         let parts = task.dueDate.map { DueLook.short($0).split(separator: " ").map(String.init) }
@@ -544,14 +551,14 @@ private struct Ticket: View {
                     // date), flush with the ticket's left edge and clipped by its corner, as on the web.
                     VStack(spacing: 1) {
                         if let parts, parts.count > 1 {
-                            Text(parts[1]).font(.custom(Geist.name(.medium), fixedSize: 21)).monospacedDigit().tracking(-0.6)
-                            Text(parts[0]).font(.custom(Geist.name(.medium), fixedSize: 11)).textCase(.uppercase).tracking(0.4)
+                            Text(parts[1]).font(.geist(size: 21, weight: .medium, relativeTo: .title3)).monospacedDigit().tracking(-0.6)
+                            Text(parts[0]).font(.geist(size: 11, weight: .medium, relativeTo: .caption2)).textCase(.uppercase).tracking(0.4)
                         } else {
                             TKIcon("calendar", size: 18).opacity(0.55)
                         }
                     }
                     .foregroundStyle(Web.onPastel)
-                    .frame(width: 58)
+                    .frame(width: stripWidth)
                     .frame(maxHeight: .infinity)
                     .background(look.fill)
                     .accessibilityElement(children: .ignore)
@@ -573,8 +580,10 @@ private struct Ticket: View {
                     TKIcon("check", size: 13)
                         .foregroundStyle(Theme.ink)
                         .frame(width: 26, height: 26)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.ink.opacity(0.2)))
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(Theme.ink.opacity(0.2)))
+                        // A 44pt target around the 26pt square.
+                        .tkHitArea(9)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Mark done")
@@ -586,8 +595,8 @@ private struct Ticket: View {
         }
         .frame(minHeight: 66)
         .background(Web.row)
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .taskActions(task, state: state)
+        .clipShape(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous))
+        .taskActions(task, state: state, radius: TK.R.xxl)
     }
 }
 

@@ -99,7 +99,7 @@ function MenuList({ items, x, y, onChoose, onBack, depth, autoFocus }) {
           zIndex: 2147483000 + depth, minWidth: 200, maxWidth: 320, maxHeight: `calc(100vh - ${MARGIN * 2}px)`, overflowY: 'auto',
           padding: 4, outline: 'none',
           background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)',
+          borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-popover)',
         }}
       >
         {items.map((it, i) => it.separator ? (

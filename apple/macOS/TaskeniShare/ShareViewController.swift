@@ -170,7 +170,7 @@ struct ShareView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Image(systemName: "checklist")
+                Image(systemName: "checklist").accessibilityHidden(true)
                 Text("Add to Taskeni").font(.headline)
                 Spacer()
                 Text(model.boardName.map { "Board: \($0)" } ?? "Default board")
@@ -200,13 +200,13 @@ struct ShareView: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { model.cancel() }
                     .keyboardShortcut(.cancelAction)
-                Button("Add Task") { model.send() }
+                Button("Add task") { model.send() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.title.trimmingCharacters(in: .whitespaces).isEmpty || model.isSending || !model.loaded)
             }
         }
         .padding(16)
         .frame(width: 440, height: 260)
-        .onAppear { titleFocused = true }
+        .defaultFocus($titleFocused, true)
     }
 }

@@ -213,6 +213,7 @@ struct TKTag: View {
             Text(text).lineLimit(1)
         }
         .font(TK.Font.labelSm)
+        .environment(\.tkIconWeight, 1.75)
         .foregroundStyle(ink)
         .padding(.horizontal, 8)
         .frame(minHeight: 20)
@@ -251,6 +252,7 @@ struct TKDueBadge: View {
             Text(label).lineLimit(1)
         }
         .font(small ? TK.Font.caption : TK.Font.label)
+        .environment(\.tkIconWeight, 1.75)
         .foregroundStyle(fg)
         .padding(.horizontal, status == "later" ? 0 : 7)
         .frame(minHeight: small ? 18 : 22)

@@ -59,7 +59,7 @@ struct ImportView: View {
                 .sheetDetents([.medium, .large])
                 .presentationCornerRadius(TK.R.dialog)
         }
-        .errorAlert($error)
+        .errorAlert($error, title: "Couldn't import")
     }
 
     private struct PlanRef: Identifiable {

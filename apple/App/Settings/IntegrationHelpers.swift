@@ -8,6 +8,7 @@ struct IntegrationCopyRow: View {
     let value: String
     var monospaced = true
     @State private var copied = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -17,14 +18,26 @@ struct IntegrationCopyRow: View {
                 Button {
                     Clipboard.copy(value)
                     Haptics.success()
-                    withAnimation(.snappy) { copied = true }
+                    withAnimation(.tkGlyphSwap) { copied = true }
                     Task {
                         try? await Task.sleep(for: .seconds(1.6))
-                        withAnimation(.snappy) { copied = false }
+                        withAnimation(.tkGlyphSwap) { copied = false }
                     }
                 } label: {
-                    TKLabel(copied ? "Copied" : "Copy", icon: copied ? "check" : "copy")
-                        .font(TK.Font.secondaryMedium)
+                    HStack(spacing: 8) {
+                        // The copy glyph gives way to a check, and back, instead of a hard cut.
+                        ZStack {
+                            if copied {
+                                TKIcon(TKIconLibrary.lucide("check", fallback: "circle"), size: 15)
+                                    .transition(.tkGlyphSwap(reduceMotion: reduceMotion))
+                            } else {
+                                TKIcon(TKIconLibrary.lucide("copy", fallback: "circle"), size: 15)
+                                    .transition(.tkGlyphSwap(reduceMotion: reduceMotion))
+                            }
+                        }
+                        Text(copied ? "Copied" : "Copy")
+                    }
+                    .font(TK.Font.secondaryMedium)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(copied ? "Copied" : "Copy \(label)")
@@ -39,13 +52,34 @@ struct IntegrationCopyRow: View {
     }
 }
 
+extension Animation {
+    /// A glyph swapping for another (copy → check, star → filled star): quick, no bounce.
+    static let tkGlyphSwap = Animation.spring(duration: 0.3, bounce: 0)
+}
+
+extension AnyTransition {
+    /// The incoming glyph grows from a quarter size out of a blur while the old one shrinks into
+    /// it. Reduce Motion keeps only the crossfade.
+    static func tkGlyphSwap(reduceMotion: Bool) -> AnyTransition {
+        if reduceMotion { return .opacity }
+        return .scale(scale: 0.25)
+            .combined(with: .opacity)
+            .combined(with: .modifier(active: GlyphBlur(radius: 4), identity: GlyphBlur(radius: 0)))
+    }
+}
+
+private struct GlyphBlur: ViewModifier {
+    let radius: CGFloat
+    func body(content: Content) -> some View { content.blur(radius: radius) }
+}
+
 /// Numbered setup steps.
 struct IntegrationSteps: View {
     let steps: [String]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
+            ForEach(Array(steps.enumerated()), id: \.element) { i, step in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("\(i + 1).").font(TK.Font.secondaryMedium.monospacedDigit()).foregroundStyle(Theme.ink3)
                     Text(.init(step)).font(TK.Font.secondary).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)

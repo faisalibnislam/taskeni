@@ -132,7 +132,7 @@ struct MembersView: View {
                     RoleTag(role: role)
                     TKIcon("chevron-down", size: 13).foregroundStyle(TK.ink3)
                 }
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

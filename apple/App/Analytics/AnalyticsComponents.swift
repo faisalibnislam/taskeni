@@ -110,14 +110,15 @@ struct ShareRow: View {
 
 /// The thin stacked bar at the top of a share tile.
 struct StackedBar: View {
-    let parts: [(Int, Color)]
+    /// Each part: a unique key (its label), its count and its colour.
+    let parts: [(key: String, count: Int, color: Color)]
 
     var body: some View {
-        let total = max(1, parts.reduce(0) { $0 + $1.0 })
+        let total = max(1, parts.reduce(0) { $0 + $1.count })
         GeometryReader { geo in
             HStack(spacing: 2) {
-                ForEach(parts.indices.filter { parts[$0].0 > 0 }, id: \.self) { i in
-                    parts[i].1.frame(width: max(3, (geo.size.width - CGFloat(parts.count * 2)) * CGFloat(parts[i].0) / CGFloat(total)))
+                ForEach(parts.filter { $0.count > 0 }, id: \.key) { part in
+                    part.color.frame(width: max(3, (geo.size.width - CGFloat(parts.count * 2)) * CGFloat(part.count) / CGFloat(total)))
                 }
             }
         }

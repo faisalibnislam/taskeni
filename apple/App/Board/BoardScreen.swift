@@ -14,11 +14,14 @@ struct BoardScreen: View {
     @State private var descOpen = false
     @State private var showFilters = false
     @State private var sharing = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var searchFocused: Bool
 
     init(boardId: String, state: AppState) {
         self.boardId = boardId
         self.state = state
+        // A one-time seed: SwiftUI keeps the first store for this view's life (RouteView keys the
+        // screen by board id, so a different board is a different view).
         _store = State(initialValue: BoardStore(boardId: boardId, state: state))
     }
 
@@ -153,8 +156,21 @@ struct BoardScreen: View {
                         }
                     }
                 }
-                // iPhone: the switcher spans the row (it fits); wider screens keep it compact.
-                if compact {
+                // iPhone: the switcher spans the row (it fits); wider screens keep it compact. At the
+                // accessibility text sizes five segments can't fit: a "View: Board" menu instead.
+                if typeSize.isAccessibilitySize {
+                    Menu {
+                        Picker("View", selection: Binding(get: { store.view }, set: { switchView($0) })) {
+                            ForEach(BoardViewKind.webOrder) { Text($0.label).tag($0) }
+                        }
+                    } label: {
+                        Text("View: \(store.view.label)").font(TK.Font.secondaryMedium)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.roundedRectangle(radius: TK.R.button(.md)))
+                    .tint(TK.ink)
+                    .padding(.top, 2)
+                } else if compact {
                     TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
                                 selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
                         .padding(.top, 2)
@@ -320,7 +336,7 @@ struct BoardScreen: View {
             .padding(.horizontal, 8)
             .frame(height: 22)
             .background(t.bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
-            .frame(minHeight: 36)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -468,16 +484,20 @@ struct TKNameForm: View {
                 .frame(minHeight: 44)
                 .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
-            HStack {
-                Spacer()
-                TKButton("Cancel", variant: .subtle) { dismiss() }
-                TKButton(action, variant: .primary) { submit() }
-                    .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 20)
         .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
+        .tkSheetDirty(!text.trimmingCharacters(in: .whitespaces).isEmpty)
+        // The action is the bar's confirm button; the close button asks before discarding typing.
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(action, action: submit)
+                    .buttonStyle(.borderedProminent)
+                    .tint(TK.accent)
+                    .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
     }
 
     private func submit() {
