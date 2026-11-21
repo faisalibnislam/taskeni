@@ -7,13 +7,15 @@ import TaskeniKit
 struct BoardTableView: View {
     let store: BoardStore
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sort: BoardSort = .list
     @State private var reversed = false
 
     var body: some View {
         let rows = sortedRows
         Group {
-            if hSize == .regular {
+            // Accessibility sizes get the stacked list on iPad too: ten columns can't hold that type.
+            if hSize == .regular, !typeSize.isAccessibilitySize {
                 BoardWideTable(store: store, rows: rows, sort: $sort, reversed: $reversed)
             } else {
                 compact(rows)
