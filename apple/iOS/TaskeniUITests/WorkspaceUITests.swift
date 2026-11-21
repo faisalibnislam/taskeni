@@ -127,13 +127,16 @@ final class WorkspaceUITests: XCTestCase {
         for mode in ["light", "dark"] {
             for size in ["default", "ax"] {
                 for screen in ["keni", "team", "person", "reports", "activity", "analytics"] {
+                    let file = URL(fileURLWithPath: dir).appendingPathComponent("\(screen)-\(device)-\(mode)-\(size).png")
+                    // Resumable: a run that was cut short picks up where it stopped.
+                    if env["WORKSPACE_SHOTS_RESUME"] != nil, FileManager.default.fileExists(atPath: file.path) { continue }
                     var extra: [String] = []
                     if mode == "dark" { extra += UITest.dark }
                     if size == "ax" { extra += UITest.largeText }
                     let app = UITest.launch(screen, landscape: UITest.isPad, extra: extra)
                     Thread.sleep(forTimeInterval: 4)
                     let png = XCUIScreen.main.screenshot().pngRepresentation
-                    try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(screen)-\(device)-\(mode)-\(size).png"))
+                    try png.write(to: file)
                     app.terminate()
                 }
             }
