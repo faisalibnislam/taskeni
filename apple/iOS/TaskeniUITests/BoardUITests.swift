@@ -144,7 +144,8 @@ final class BoardUITests: XCTestCase {
                             save("boardsettings-rule")
                             app.buttons["Cancel"].firstMatch.tap()
                         }
-                        app.navigationBars.buttons.element(boundBy: 0).tap()
+                        let back = app.navigationBars.buttons["BackButton"]
+                        (back.exists ? back : app.navigationBars.buttons["Board Settings"].firstMatch).tap()
                         sleep(1)
                     }
                 default: break
