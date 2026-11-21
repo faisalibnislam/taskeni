@@ -149,7 +149,7 @@ The web's sage palette with light, dark and Increase Contrast values. Use roles,
 | `.groupedPage()`, `.cellBackground()`, `.card()`, `CardHeader`, `EmptyState`, `OfflineNotice`, `ToastOverlay` | Components/Surfaces.swift | |
 | `PeoplePickerSheet`, `LabelPickerSheet`, `DatePickerSheet`, `BoardMenu` | Components/Pickers.swift | |
 | `MarkdownText` | Components/MarkdownText.swift | |
-| `TaskeniSwitchStyle` | Components/Surfaces.swift | Switches on `Palette.toggle` (ink; olive in dark mode, where the near-white tint hid the white knob). Applied to every `Toggle` (sheets don't inherit a toggle style from the window) |
+| `TaskeniSwitchStyle` | Components/Surfaces.swift | Switches on `Palette.toggle` (ink; olive in dark mode, where the near-white tint hid the white knob). Put on each `Toggle`, never on a container: menu pickers draw their options as toggles, and a container-wide style disabled them |
 | `.buttonStyle(.prominent)`, `.prominentGlass` | Components/Surfaces.swift | Use instead of `.borderedProminent`/`.glassProminent`: the label takes `Palette.onAccent`, so it stays readable on the near-white dark-mode tint |
 
 ## Demo data and launch arguments (Debug)
