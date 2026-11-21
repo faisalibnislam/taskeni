@@ -55,7 +55,7 @@ final class AppState {
     var quickAddBoardID: String? { get { router.quickAddBoardID } set { router.quickAddBoardID = newValue } }
     var showSettings: Bool { get { router.showSettings } set { router.showSettings = newValue } }
     var showAssistant: Bool { get { router.showAssistant } set { router.showAssistant = newValue } }
-    var usesSidebar: Bool { get { router.usesSidebar } set { router.usesSidebar = newValue } }
+    var wide: Bool { get { router.wide } set { router.wide = newValue } }
     var toast: ToastMessage?
 
     // MARK: account

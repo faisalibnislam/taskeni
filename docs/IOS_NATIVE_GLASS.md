@@ -24,6 +24,7 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
 | Accent | Taskeni ink for tint everywhere: toggles, selection, links, the selected tab. |
 | Task page | Native grouped sections: the title on top, grouped rows for Assignees, Priority, Labels, dates, List and Time, then sections for the description, checklist and comments. |
 | Reviews | Screenshots after each phase, then wait for the owner's look. |
+| iPad navigation (2026-11-21) | "iPad should have bottom bar too": the iPhone's bottom tab bar on iPad, in both orientations, replacing the sidebar. |
 
 ## Phase 1: Navigation
 
@@ -169,3 +170,10 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
 - **Icons:** Lucide icons are drawn 10% over their web size on both devices (`TypeScale.icon`), as they sit next to 17pt text now; before, only the iPhone's were.
 - **Largest text (AX-L), iPhone:** Home's notification card now wraps its title and both buttons in full ("Turn on", "Not now"), where Phase 1 truncated them.
 - **Known, not changed:** the board Timeline's task column (172pt on iPhone, fixed 46pt rows) truncates longer titles, as it did before; it doesn't grow with Dynamic Type. The iPad screenshot tour's landscape captures come out sideways and cropped to a portrait frame (an XCUITest limit), so review iPad from the portrait captures.
+
+### After Phase 4: the bottom tab bar on iPad (2026-11-21)
+
+- **The owner asked for the bottom bar on iPad too**, and chose it over keeping the sidebar in landscape. iPad now navigates as iPhone does: Home, My tasks, Boards, Inbox and Search in a bottom tab bar in both orientations; a board opens inside Boards with a back button; Team, Activities, Reports, Members and Settings are pushed from the account menu.
+- **How:** iPadOS has no bottom placement for a regular-width tab bar (it draws one at the top, or a sidebar). `AppShell` gives the `TabView` the compact width class, so it takes its iPhone layout, and gives each tab's `NavigationStack` the real width class back, so pages keep their iPad layouts (Home's two columns, the board's wider header). Keni's inspector and the sheets sit outside the override, so Keni is still an inspector beside the page on iPad. The style is `.tabBarOnly`.
+- **Removed:** the iPad sidebar (the board tabs grouped by Starred and category, the Workspace section), its board context menu and board-settings sheet (both still on All boards), `wideAtLaunch`/`defaultAdaptableTabBarPlacement`, the board's iPad title row in its own bar (the name is the navigation bar's inline title on both devices), `Router.usesSidebar`, and the iPad's tabbed Settings page (`WebSettingsTabs`): Settings is the native grouped form on iPad too, pushed from the account menu. `Router.wide` now says only that pages should take their wider layouts; `go(.board(id))` opens the board inside Boards, and workspace pages are always pushed.
+- **Tests:** `IPadLayoutUITests.testTabBarSitsAtTheBottom` (portrait and landscape); the page-text helpers now leave out the tab bar instead of a sidebar column; the router unit tests check boards and workspace pages open the same way on both devices. `TaskeniUITests`' tab-bar flows no longer skip on iPad (they still need a local backend token).

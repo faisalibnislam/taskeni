@@ -17,8 +17,6 @@ final class TaskeniUITests: XCTestCase {
         continueAfterFailure = false
         token = ProcessInfo.processInfo.environment["TASKENI_TOKEN"]
         try XCTSkipIf(token == nil || token.isEmpty, "Set TEST_RUNNER_TASKENI_TOKEN to run against the local backend.")
-        // These flows drive the phone's tab bar; iPad shows a sidebar instead.
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Phone navigation; run on an iPhone simulator.")
         app = XCUIApplication()
         app.launchArguments = ["--server", "local", "--token", token]
     }

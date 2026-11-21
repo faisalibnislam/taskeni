@@ -1,7 +1,7 @@
 import XCTest
 
 /// iPhone behaviours from the 2026-11-19 overhaul, on the sample data (`--demo-data`), with
-/// screenshots kept as evidence. They skip on iPad (the sidebar layout pushes no Settings).
+/// screenshots kept as evidence. They skip on iPad (they check the phone's sizes).
 @MainActor
 final class PhonePolishUITests: XCTestCase {
     private var app: XCUIApplication!

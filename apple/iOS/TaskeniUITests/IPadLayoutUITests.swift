@@ -116,6 +116,10 @@ final class IPadLayoutUITests: XCTestCase {
     /// A focused settings field sits clear of the keyboard, not half behind it.
     func testSettingsFieldClearsKeyboardInLandscape() throws {
         launch(section: "settings", landscape: true)
+        // Settings is the native grouped form, as on iPhone; Job title is on the profile page.
+        let profile = app.buttons["settings.profile"].firstMatch
+        XCTAssertTrue(profile.waitForExistence(timeout: 10), "No profile row in Settings")
+        profile.tap()
         let field = app.textFields["Design lead"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "No Job title field in Settings")
         field.tap()
@@ -183,7 +187,7 @@ final class IPadLayoutUITests: XCTestCase {
     }
 
     /// Task page, landscape: the comment field lines up with the task card (it ran from the
-    /// sidebar's edge), and the sidebar runs down to the screen's foot.
+    /// old sidebar's edge).
     func testTaskCommentFieldAlignsWithTheCard() throws {
         launch(section: "task", landscape: true)
         let card = element("task.card")
@@ -194,10 +198,6 @@ final class IPadLayoutUITests: XCTestCase {
         let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == 'Add a comment…' OR label == 'Add a comment…'")).firstMatch
         XCTAssertTrue(field.exists, "No comment field")
         XCTAssertEqual(field.frame.minX, card.frame.minX, accuracy: 20, "The comment field should start where the task card does: \(field.frame) vs \(card.frame)")
-        let sidebar = element("sidebar")
-        if sidebar.exists {
-            XCTAssertGreaterThan(sidebar.frame.maxY, app.windows.firstMatch.frame.maxY - 20, "The sidebar stops short of the screen's foot")
-        }
     }
 
     /// Accessibility text sizes: the task's property labels stay whole words (they broke as
@@ -216,6 +216,25 @@ final class IPadLayoutUITests: XCTestCase {
         XCTAssertLessThan(label.frame.height, 44, "The label wrapped: \(label.frame)")
     }
 
+    // MARK: Tab bar
+
+    /// iPad uses the bottom tab bar, as iPhone does, in both orientations (iPadOS would put it at the
+    /// top, or a sidebar). Boards open inside Boards, with a back button.
+    func testTabBarSitsAtTheBottom() throws {
+        for landscape in [false, true] {
+            launch(section: "home", landscape: landscape)
+            let bar = app.tabBars.firstMatch
+            XCTAssertTrue(bar.waitForExistence(timeout: 10), "No tab bar")
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThan(bar.frame.minY, window.height * 0.8, "The tab bar should sit at the bottom: \(bar.frame) in \(window)")
+            for tab in ["Home", "My tasks", "Boards", "Inbox", "Search"] {
+                XCTAssertTrue(bar.buttons[tab].exists, "No \(tab) tab")
+            }
+            snap("Tab bar, \(landscape ? "landscape" : "portrait")")
+            app.terminate()
+        }
+    }
+
     // MARK: helpers
 
     private func launch(section: String, landscape: Bool, extra: [String] = []) {
@@ -223,24 +242,26 @@ final class IPadLayoutUITests: XCTestCase {
         app.launchArguments = ["--demo-data", "--section", section] + extra
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        // The sidebar layout needs the regular width; a narrow window shows the phone's tabs.
         if landscape { XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height) }
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
-    /// The one static text with this label in the page (not the sidebar or the top bar).
+    /// The one static text with this label in the page (not the navigation bar or the tab bar).
     private func pageText(_ label: String) throws -> XCUIElement {
         return try XCTUnwrap(app.staticTexts.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
-            .first { $0.exists && $0.frame.minX > 270 && $0.frame.minY > 110 }, "No “\(label)” in the page")
+            .first { inPage($0) }, "No “\(label)” in the page")
     }
 
-    /// Static texts with this label in the page: right of the sidebar and below the top bar (whose
-    /// search button reads "Search" in portrait).
+    /// Static texts with this label in the page: below the navigation bar and above the bottom tab
+    /// bar (whose Search tab reads "Search").
     private func pageTexts(_ label: String) -> Int {
-        let sidebarEdge: CGFloat = 270, topBarEdge: CGFloat = 110
-        return app.staticTexts.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
-            .filter { $0.exists && $0.frame.minX > sidebarEdge && $0.frame.minY > topBarEdge }.count
+        app.staticTexts.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.filter { inPage($0) }.count
+    }
+
+    private func inPage(_ e: XCUIElement) -> Bool {
+        let tabBarTop = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.windows.firstMatch.frame.maxY
+        return e.exists && e.frame.minY > 110 && e.frame.maxY < tabBarTop
     }
 
     private func waitForKeyboard() throws -> XCUIElement {

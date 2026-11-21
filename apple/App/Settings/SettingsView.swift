@@ -157,6 +157,7 @@ struct SettingsView: View {
                 }
                 .padding(.vertical, 8)
             }
+            .accessibilityIdentifier("settings.profile")
         }
     }
 
@@ -220,53 +221,6 @@ struct SettingsView: View {
             Text("Paste a token (advanced)")
         } footer: {
             Text("A personal access token from Taskeni → Settings → API and agents. Signing in is easier.")
-        }
-    }
-}
-
-/// Settings on iPad, as on the web: one page with tabs (Account, This workspace, Plan & billing,
-/// All workspaces, Notifications, Data, Integrations, API and agents), each showing its page.
-struct WebSettingsTabs: View {
-    @Bindable var state: AppState
-    @AppStorage("settingsTab") private var tab = "account"
-    private var account: AccountStore { AccountStore.shared }
-
-    private var tabs: [(id: String, title: String, badge: Int)] {
-        [("account", "Account", 0), ("security", "Sign-in and security", 0), ("notifications", "Notifications", 0),
-         ("workspace", "This workspace", 0), ("plan", "Plan & billing", 0), ("workspaces", "All workspaces", account.myInvitations.count),
-         ("integrations", "Integrations", 0), ("api", "API and agents", 0), ("data", "Data", 0), ("app", "App", 0)]
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Your profile, workspaces, notifications, data, and connected apps.")
-                .font(TK.Font.secondary)
-                .foregroundStyle(Theme.ink2)
-                .padding(.horizontal, 32)
-            TKTabs(items: tabs.map { .init(value: $0.id, label: $0.title, count: $0.badge) }, selection: $tab, inset: 22)
-                .padding(.top, 12)
-            page
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .padding(.top, 8)
-                .id(tab)
-        }
-        .background(Theme.background)
-        .task { await account.load() }
-    }
-
-    @ViewBuilder
-    private var page: some View {
-        switch tab {
-        case "security": SecuritySettingsView()
-        case "notifications": NotificationSettingsView(state: state)
-        case "workspace": WorkspaceSettingsView()
-        case "plan": PlanView()
-        case "workspaces": WorkspacesView()
-        case "integrations": IntegrationsView()
-        case "api": DevelopersView()
-        case "data": DataSettingsView()
-        case "app": SettingsView(state: state, appOnly: true)
-        default: ProfileSettingsView()
         }
     }
 }

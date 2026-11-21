@@ -304,7 +304,7 @@ struct BoardSettingsView: View {
     private func leaveBoard() {
         let app = AppState.shared
         dismiss()
-        if router.usesSidebar { router.section = .boards } else { router.boardsPath = [] }
+        router.boardsPath = []
     }
 
     private func run(_ work: @escaping () async throws -> Void) {

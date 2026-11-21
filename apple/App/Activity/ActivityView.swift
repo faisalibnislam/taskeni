@@ -215,7 +215,7 @@ struct ActivityView: View {
             HStack(spacing: 8) {
                 TKSearchField(placeholder: "Search", text: $query)
                 TKButton(sheetCount > 0 ? "Filter · \(sheetCount)" : "Filter", icon: "funnel", variant: .secondary,
-                         size: router.usesSidebar ? .md : .lg) { showFilters = true }
+                         size: router.wide ? .md : .lg) { showFilters = true }
                     .fixedSize()
                     .accessibilityValue(sheetCount > 0 ? "\(sheetCount) on" : "Off")
             }

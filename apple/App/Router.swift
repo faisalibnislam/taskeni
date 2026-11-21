@@ -24,20 +24,20 @@ final class Router {
     var quickAddDraft: String?
     /// Board to preselect in quick add (opened from a board screen).
     var quickAddBoardID: String?
-    /// Settings as a sheet (iPhone and narrow iPad windows; the sidebar shows it as a section).
+    /// A request to open Settings (the shell pushes it inside the current tab).
     var showSettings = false
-    /// Search from the phone's top bar, as a sheet (the sidebar has a Search section instead).
+    /// A request to open Search (the shell selects the Search tab).
     var showSearch = false
     /// The Keni AI assistant, as a sheet.
     var showAssistant = false
     /// A question to open the assistant with ("Catch me up"), used once.
     var assistantQuestion: String?
-    /// True while a sidebar layout is showing (iPad, Mac): boards are sidebar sections there.
-    var usesSidebar = false
+    /// Regular width (iPad): pages use their wider layouts. Navigation is the same on iPhone and
+    /// iPad: a bottom tab bar, boards inside Boards, workspace pages pushed inside the current tab.
+    var wide = false
 
-    init(section: AppSection = .home, sidebar: Bool = false) {
+    init(section: AppSection = .home) {
         self.section = section
-        usesSidebar = sidebar
     }
 
     func reset() {
@@ -99,7 +99,7 @@ final class Router {
         }
     }
 
-    /// Workspace pages: sidebar tabs on iPad, pushed inside the current tab on iPhone.
+    /// Workspace pages: pushed inside the current tab, from the account menu.
     static func isWorkspacePage(_ s: AppSection) -> Bool {
         switch s {
         case .settings, .team, .activity, .reports, .analytics, .members: return true
@@ -135,13 +135,13 @@ final class Router {
         }
     }
 
-    /// Picks a sidebar section and starts it at its first page (as the web's navigation does).
-    /// On iPhone a workspace page is pushed inside the current tab instead (Team analytics is
-    /// always pushed: it's opened from Team).
+    /// Picks a tab and starts it at its first page (as the web's navigation does). A workspace
+    /// page is pushed inside the current tab instead, and a board opens inside Boards.
     func go(_ to: AppSection) {
         showSettings = false
         showSearch = false
-        if Self.isWorkspacePage(to), !usesSidebar || to == .analytics {
+        if case .board(let id) = to { openBoard(id); return }
+        if Self.isWorkspacePage(to) {
             if Self.isWorkspacePage(section) { section = .home }
             if currentPath.last != .section(to) { currentPath.append(.section(to)) }
             return
@@ -161,7 +161,6 @@ final class Router {
 
     /// My tasks, as its own section.
     func openMyTasks() {
-        // A sidebar tab on iPad, a tab-bar item on iPhone.
         myTasksPath = []
         section = .myTasks
     }
@@ -169,24 +168,14 @@ final class Router {
     /// A person's 1:1 page on the Team page.
     func openPerson(_ id: String) {
         showQuickAdd = false
-        if !usesSidebar {
-            if currentPath.last != .person(id) { currentPath.append(.person(id)) }
-            return
-        }
-        if section != .team { section = .team; teamPath = [] }
-        if teamPath.last != .person(id) { teamPath.append(.person(id)) }
+        if currentPath.last != .person(id) { currentPath.append(.person(id)) }
     }
 
     func openBoard(_ id: String) {
         showQuickAdd = false
-        if usesSidebar {
-            // A different board must not inherit the previous board's task stack.
-            boardsPath = []
-            section = .board(id)
-        } else {
-            section = .boards
-            boardsPath = [.board(id)]
-        }
+        // A different board must not inherit the previous board's task stack.
+        section = .boards
+        boardsPath = [.board(id)]
     }
 }
 

@@ -78,7 +78,7 @@ struct SearchView: View {
         .onSubmit(of: .search) { remember(query) }
         .tkPage()
         .tkRootToolbar()
-        .onAppear { if router.usesSidebar { focused = true } }
+        .onAppear { if router.wide { focused = true } }
         .task(id: query) {
             let requested = query.trimmingCharacters(in: .whitespacesAndNewlines)
             results = []

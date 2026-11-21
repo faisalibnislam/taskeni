@@ -99,18 +99,17 @@ struct RootView: View {
     }
 }
 
-/// The app's shell: one system TabView (iPhone tab bar, iPad sidebar), with Quick add, toasts and
-/// drop-to-capture over it.
+/// The app's shell: one system TabView (a bottom tab bar on iPhone and iPad), with Quick add,
+/// toasts and drop-to-capture over it.
 struct MainShell: View {
     @Bindable var state: AppState
     @Environment(\.horizontalSizeClass) private var hSize
 
-    /// Board tabs and workspace pages are sidebar tabs on iPad only. In compact width a board
-    /// opens inside Boards and a workspace page is pushed onto Home. Also at launch (a link to a
-    /// board opened on iPhone stayed on All boards, as only a later size change moved it).
+    /// Pages take their wider layouts in regular width. Navigation is the same everywhere: a board
+    /// opens inside Boards and a workspace page is pushed onto Home, also when a link or launch
+    /// argument selected one as a section.
     private func adapt(to size: UserInterfaceSizeClass?) {
-        state.usesSidebar = size == .regular
-        guard size != .regular else { return }
+        state.wide = size == .regular
         if case .board(let id) = state.section { state.section = .boards; state.boardsPath = [.board(id)] }
         if Router.isWorkspacePage(state.section) {
             let page = state.section

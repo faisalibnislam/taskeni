@@ -184,8 +184,8 @@ struct InboxView: View {
         // The title is in the navigation bar. iPad: the actions at the trailing side; iPhone: both
         // sharing a row at full size.
         HStack(spacing: 8) {
-            if router.usesSidebar { Spacer(minLength: 8) }
-            actions(gs, unreadCount: unreadCount, fill: !router.usesSidebar)
+            if router.wide { Spacer(minLength: 8) }
+            actions(gs, unreadCount: unreadCount, fill: !router.wide)
         }
         .padding(.bottom, 16)
     }
@@ -205,7 +205,7 @@ struct InboxView: View {
             HStack(spacing: 8) {
                 TKSearchField(placeholder: "Search", text: $query)
                 TKButton(sheetCount > 0 ? "Filter · \(sheetCount)" : "Filter", icon: "funnel", variant: .secondary,
-                         size: router.usesSidebar ? .md : .lg) { showFilters = true }
+                         size: router.wide ? .md : .lg) { showFilters = true }
                     .fixedSize()
                     .accessibilityValue(sheetCount > 0 ? "\(sheetCount) on" : "Off")
             }

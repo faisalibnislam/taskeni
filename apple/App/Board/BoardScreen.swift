@@ -34,8 +34,6 @@ struct BoardScreen: View {
             .navigationSubtitle(store.detail?.private == true ? "Private board" : "")
             .toolbarTitleDisplayMode(.inline)
             .toolbar { boardToolbar }
-            // iPad: the name heads the board's own bar instead (see `LeadingBoardTitle`).
-            .modifier(LeadingBoardTitle(on: !compact, name: name))
             // The board's bar scrolls nothing itself; the lists scroll under it and fade at its edge.
             .tkHeaderBar {
                 VStack(alignment: .leading, spacing: 0) {
@@ -111,7 +109,7 @@ struct BoardScreen: View {
         }
     }
 
-    private var compact: Bool { !router.usesSidebar }
+    private var compact: Bool { !router.wide }
 
     /// Typing a new task into a list: the header folds to its title row, so the lists keep room
     /// above the keyboard. A fixed rule, not a measurement: measuring the room left fed back into
@@ -124,14 +122,6 @@ struct BoardScreen: View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             // The title, star, More and New task are in the navigation bar. While typing a new
             // task this bar folds away (see `composing`).
-            if !compact {
-                Text(name)
-                    .font(.largeTitle)
-                    .foregroundStyle(TK.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .accessibilityAddTraits(.isHeader)
-            }
             if !composing {
                 if let d = store.detail {
                     let chip = TKTag(text: d.private ? "Private" : "Workspace visible", fill: d.private ? TK.muted : TK.successSubtle,
@@ -579,11 +569,3 @@ struct BoardFilterSheet: View {
 /// iPad: the board's name heads the board's own bar (as a large title would), in place of the
 /// navigation bar's centred title: the iPad tab bar takes the bar's centre, the leading side was too
 /// narrow ("M…"), and a collapsing large title tracked a list's scroll view and drew faded.
-private struct LeadingBoardTitle: ViewModifier {
-    let on: Bool
-    let name: String
-
-    func body(content: Content) -> some View {
-        if on { content.toolbar(removing: .title) } else { content }
-    }
-}

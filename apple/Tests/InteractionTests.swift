@@ -63,12 +63,12 @@ final class InteractionTests: XCTestCase {
         return store
     }
 
-    func testOpeningAnotherSidebarBoardClearsOldTask() {
-        let router = Router(section: .board("old"), sidebar: true)
-        router.boardsPath = [.task("TSK-1")]
+    func testOpeningAnotherBoardClearsOldTask() {
+        let router = Router(section: .boards)
+        router.boardsPath = [.board("old"), .task("TSK-1")]
         router.openBoard("new")
-        XCTAssertEqual(router.section, .board("new"))
-        XCTAssertTrue(router.boardsPath.isEmpty)
+        XCTAssertEqual(router.section, .boards)
+        XCTAssertEqual(router.boardsPath, [.board("new")])
     }
 
     func testLegacyDraftRecoveryRequiresMatchingUserAndWorkspace() throws {
@@ -157,18 +157,18 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(router.section, .search)
     }
 
-    /// On iPhone, workspace pages are pushed inside the current tab; on iPad they're sidebar tabs.
-    func testWorkspacePagesPushOnPhoneAndSelectOnPad() {
+    /// Workspace pages are pushed inside the current tab, on iPhone and iPad alike.
+    func testWorkspacePagesPushInsideTheCurrentTab() {
         let phone = Router(section: .inbox)
         phone.go(.settings)
         XCTAssertEqual(phone.section, .inbox)
         XCTAssertEqual(phone.inboxPath, [.section(.settings)])
         phone.go(.settings)
         XCTAssertEqual(phone.inboxPath, [.section(.settings)], "Settings shouldn't be pushed twice")
-        let pad = Router(section: .inbox, sidebar: true)
-        pad.go(.settings)
-        XCTAssertEqual(pad.section, .settings)
-        XCTAssertTrue(pad.inboxPath.isEmpty)
+        let link = Router(section: .home)
+        link.go(.board("b1"))
+        XCTAssertEqual(link.section, .boards)
+        XCTAssertEqual(link.boardsPath, [.board("b1")])
     }
 
     /// My tasks keeps its own stack: a task opened there doesn't land on Home's.
