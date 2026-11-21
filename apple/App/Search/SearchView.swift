@@ -18,8 +18,8 @@ struct SearchView: View {
     @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
-        // A system list: Recent, Boards and Tasks as inset-grouped sections.
-        List {
+        // A system list: Recent, Boards and Tasks as web-style group (TKWebList)s.
+        TKWebList {
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
                     if !recents.isEmpty {
                         panel("Recent") {
@@ -63,10 +63,9 @@ struct SearchView: View {
                         }
                     }
                 } else if searching {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 32).listRowBackground(Color.clear)
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 32).tkListPlain()
                 }
         }
-        .listStyle(.insetGrouped)
         .environment(\.tkInList, true)
         .tkBarScroll()
         .scrollDismissesKeyboard(.interactively)

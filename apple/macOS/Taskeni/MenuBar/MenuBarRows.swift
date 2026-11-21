@@ -48,7 +48,7 @@ struct MenuTaskRow: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 8).fill(hovering ? Color.primary.opacity(0.06) : .clear))
+        .background(RoundedRectangle(cornerRadius: MacTheme.R.menuItem, style: .continuous).fill(hovering ? Color.primary.opacity(0.06) : .clear))
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture { open(model.webURL(for: task)) }
@@ -227,7 +227,7 @@ struct MenuInboxRow: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 8).fill(hovering ? Color.primary.opacity(0.06) : .clear))
+        .background(RoundedRectangle(cornerRadius: MacTheme.R.menuItem, style: .continuous).fill(hovering ? Color.primary.opacity(0.06) : .clear))
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture(perform: open)

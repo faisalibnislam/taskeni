@@ -84,8 +84,7 @@ struct SettingsPage: ViewModifier {
         // keyboard's edge, which left a row's lower half behind it.
         if pushed || hSize != .regular {
             content
-                .formStyle(.grouped)
-                .environment(\.tkNativeRows, true)
+                .formStyle(WebFormStyle())
                 .safeAreaPadding(.bottom, 24)
                 .tkPage()
                 .navigationTitle(title)
@@ -243,7 +242,7 @@ struct WorkspaceTile: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TK.R.tile(size), style: .continuous))
         .accessibilityHidden(true)
     }
 
@@ -405,14 +404,13 @@ extension View {
 /// How `tkPageCover` presents its page.
 private struct TKPageSheet: ViewModifier {
     func body(content: Content) -> some View {
-        // A system sheet with a native grouped form on the sage page; the system draws its corners
-        // and glass edge.
+        // A system sheet with the web's form on the sage page, and the web's dialog corner.
         content
-            .formStyle(.grouped)
-            .environment(\.tkNativeRows, true)
+            .formStyle(WebFormStyle())
             .background(TK.page.ignoresSafeArea())
             .presentationDetents([.large])
             .presentationSizing(.form)
+            .presentationCornerRadius(TK.R.dialog)
     }
 }
 

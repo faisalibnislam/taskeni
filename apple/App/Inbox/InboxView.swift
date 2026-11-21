@@ -102,8 +102,8 @@ struct InboxView: View {
         let gs = groups
         let unreadCount = gs.reduce(0) { $0 + $1.items.filter { !$0.read }.count }
         // A system list: the actions, tabs and filters head it; each task's updates are one
-        // inset-grouped section, with native swipe actions.
-        List {
+        // web-style group (TKWebList), with native swipe actions.
+        TKWebList {
             Section {} header: {
                 VStack(alignment: .leading, spacing: 0) {
                     header(gs, unreadCount: unreadCount)
@@ -116,9 +116,9 @@ struct InboxView: View {
                 .padding(.horizontal, -16)
             }
             if state.inbox == nil && state.inboxError == nil {
-                Section { skeleton }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                Section { skeleton }.tkListPlain().listRowInsets(EdgeInsets())
             } else if gs.isEmpty {
-                Section { empty }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                Section { empty }.tkListPlain().listRowInsets(EdgeInsets())
             } else {
                 ForEach(gs.prefix(limit)) { g in
                     Section {
@@ -132,7 +132,7 @@ struct InboxView: View {
                         TKButton("Show more", variant: .secondary, size: .sm) { limit += 40 }
                             .frame(maxWidth: .infinity)
                     }
-                    .listRowBackground(Color.clear)
+                    .tkListPlain()
                 }
             }
             if let error = state.inboxError {
@@ -143,10 +143,9 @@ struct InboxView: View {
                     }
                     .foregroundStyle(TK.danger)
                 }
-                .listRowBackground(Color.clear)
+                .tkListPlain()
             }
         }
-        .listStyle(.insetGrouped)
         .listSectionSpacing(12)
         .environment(\.tkInList, true)
         // A readable width on iPad.
@@ -640,7 +639,7 @@ struct InboxIcon: View {
             TKIcon(icon, size: 18)
                 .foregroundStyle(on ? TK.ink : TK.ink2)
                 .frame(width: 40, height: 32)
-                .background(on ? TK.hero : .clear, in: RoundedRectangle(cornerRadius: TK.R.control, style: .continuous))
+                .background(on ? TK.hero : .clear, in: RoundedRectangle(cornerRadius: TK.R.button(.md), style: .continuous))
                 .frame(maxWidth: .infinity, minHeight: TK.Phone.control)
                 .contentShape(Rectangle())
         }

@@ -159,6 +159,7 @@
 		F67B470B2D71BBFAB1297E39 /* BoardAutomationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A817602F26C788DB3527972 /* BoardAutomationsView.swift */; };
 		F8F8B609BAB49C2B394BAFF3 /* BoardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC9A15FB04CDB2B59A0A09C9 /* BoardsView.swift */; };
 		FBCFB7456312ABD82BD49412 /* TaskeniShare-iOS.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 168C80AC176BAC9B686423B7 /* TaskeniShare-iOS.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FBD411DFE5C8DA33E36C98C8 /* TKWebList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B3E91F7C741A1921AA1EF5B /* TKWebList.swift */; };
 		FE50FAC15C135AFFEFE40D29 /* WindowButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB3FA90E8BD9BA7C4A290C72 /* WindowButtons.swift */; };
 		FE9A4BB2700F3F7582D9408A /* PlatformColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECD160E61C343ED9E01D4D7C /* PlatformColors.swift */; };
 		FEBA252F9766319742E2C8EF /* Geist-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6742415DF494A9C32A08B89C /* Geist-SemiBold.ttf */; };
@@ -276,6 +277,7 @@
 		41903D6FCF3C4F1ACE9DCB6B /* TimerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerStore.swift; sourceTree = "<group>"; };
 		4238C8943E5385BD79D49B12 /* DueDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DueDay.swift; sourceTree = "<group>"; };
 		443A5A4E31EEAB362AFA9DFC /* TaskeniApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskeniApp.swift; sourceTree = "<group>"; };
+		4B3E91F7C741A1921AA1EF5B /* TKWebList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TKWebList.swift; sourceTree = "<group>"; };
 		4B6AD298DD7166793EC9CAEF /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		4BEA6BD42EF41C7256835842 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		4C611ABF1C4E354E7BE85B4E /* TKSwipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TKSwipe.swift; sourceTree = "<group>"; };
@@ -686,6 +688,7 @@
 				794BCA62B5D40701C978966F /* TKShell.swift */,
 				4C611ABF1C4E354E7BE85B4E /* TKSwipe.swift */,
 				AC056F974A5971BDFC745412 /* TKTokens.swift */,
+				4B3E91F7C741A1921AA1EF5B /* TKWebList.swift */,
 			);
 			path = Kit;
 			sourceTree = "<group>";
@@ -1410,6 +1413,7 @@
 				93CDD829F3C56D9D6179F074 /* TKShell.swift in Sources */,
 				BADEDB22E49A9AFC2F443F83 /* TKSwipe.swift in Sources */,
 				B3885AC569970B910B1C48FF /* TKTokens.swift in Sources */,
+				FBD411DFE5C8DA33E36C98C8 /* TKWebList.swift in Sources */,
 				BD3D1AABEC5858D2315BA634 /* TaskActions.swift in Sources */,
 				ECCBA1F4CCCDA829044E5518 /* TaskDetailView.swift in Sources */,
 				0DFCA72BAE34C73C60D6A2F2 /* TaskeniApp.swift in Sources */,

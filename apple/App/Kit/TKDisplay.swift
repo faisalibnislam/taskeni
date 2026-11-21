@@ -182,7 +182,7 @@ struct TKTipLayer: ViewModifier {
                             .frame(width: width - 28, alignment: .leading)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
-                            .tkShadow(.popover, fill: TK.inverse, radius: TK.R.control)
+                            .tkShadow(.popover, fill: TK.inverse, radius: TK.R.tooltip)
                             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
                             .offset(x: x, y: y)
                             .onTapGesture { tips.close() }

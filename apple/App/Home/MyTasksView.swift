@@ -49,9 +49,9 @@ struct MyTasksView: View {
     }
 
     var body: some View {
-        // A system list: one inset-grouped section per due group, white rows on the sage page, with
+        // A system list: one web-style group (TKWebList) per due group, white rows on the sage page, with
         // native swipe actions and press-and-hold menus on the rows.
-        List {
+        TKWebList {
             // The chip, filters and counts head the list (a section header isn't clipped to a row's
             // rounded corners).
             Section {} header: {
@@ -97,7 +97,6 @@ struct MyTasksView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
         .environment(\.tkInList, true)
         .tkBarScroll()
         .refreshable { await state.refreshHome() }

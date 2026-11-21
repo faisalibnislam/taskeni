@@ -74,9 +74,9 @@ struct QuickAddBar: View {
         .padding(.leading, 12)
         .padding(.trailing, 4)
         .frame(height: 40)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .controlBackgroundColor).opacity(0.7)))
+        .background(RoundedRectangle(cornerRadius: MacTheme.R.field, style: .continuous).fill(Color(nsColor: .controlBackgroundColor).opacity(0.7)))
         .overlay(
-            RoundedRectangle(cornerRadius: 10)
+            RoundedRectangle(cornerRadius: MacTheme.R.field, style: .continuous)
                 .strokeBorder(fieldFocused ? MacTheme.accentColor.opacity(0.8) : Color.primary.opacity(0.1), lineWidth: 1)
         )
         .animation(.easeOut(duration: 0.15), value: fieldFocused)
@@ -222,9 +222,9 @@ struct BoardDot: View {
     init(hex: String?, id: String) { self.hex = BoardStyle.hex(hex, id: id) }
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 2.5)
+        RoundedRectangle(cornerRadius: MacTheme.R.boardDot, style: .continuous)
             .fill(Color(hex: hex))
-            .overlay(RoundedRectangle(cornerRadius: 2.5).strokeBorder(Color.black.opacity(0.15), lineWidth: 0.5))
+            .overlay(RoundedRectangle(cornerRadius: MacTheme.R.boardDot, style: .continuous).strokeBorder(Color.black.opacity(0.15), lineWidth: 0.5))
             .frame(width: 8, height: 8)
     }
 }

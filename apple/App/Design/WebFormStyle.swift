@@ -138,6 +138,7 @@ struct WebPicker<Value: Hashable, Content: View, Label: View>: View {
     @ViewBuilder let content: () -> Content
     @ViewBuilder let label: () -> Label
     @Environment(\.tkFilterPicker) private var filter
+    @Environment(\.inWebForm) private var formRow
     private var inWebForm: Bool { !filter }
 
     init(selection: Binding<Value>, @ViewBuilder content: @escaping () -> Content, @ViewBuilder label: @escaping () -> Label) {
@@ -149,7 +150,18 @@ struct WebPicker<Value: Hashable, Content: View, Label: View>: View {
     /// In a form: the system menu picker row ("Appearance … Light ⌃⌄"). As a filter: a bordered
     /// button reading "Board: All boards" that opens the same menu.
     var body: some View {
-        if inWebForm {
+        if inWebForm && formRow {
+            // A web form row: the label on the left, the menu on the right (outside a system
+            // Form a menu picker shows only its value).
+            LabeledContent {
+                Picker(selection: selection, content: content, label: label)
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .tint(TK.ink2)
+            } label: {
+                label()
+            }
+        } else if inWebForm {
             Picker(selection: selection, content: content, label: label)
                 .pickerStyle(.menu)
         } else {

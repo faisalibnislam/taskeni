@@ -57,6 +57,7 @@ struct ImportView: View {
         .sheet(item: Binding(get: { plan.map(PlanRef.init) }, set: { if $0 == nil { plan = nil } })) { ref in
             NavigationStack { preview(ref.plan) }
                 .sheetDetents([.medium, .large])
+                .presentationCornerRadius(TK.R.dialog)
         }
         .errorAlert($error)
     }

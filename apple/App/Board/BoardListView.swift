@@ -58,8 +58,8 @@ struct BoardListView: View {
                                 }
                                 addRow(list)
                             }
-                            .tkCard(padding: 0)
-                            .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                            .tkCard(padding: 0, radius: TK.R.list)
+                            .clipShape(RoundedRectangle(cornerRadius: TK.R.list, style: .continuous))
                         }
                     }
                 }

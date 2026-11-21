@@ -67,7 +67,7 @@ struct AppShell: View {
             keni.inspectorColumnWidth(min: 340, ideal: 400, max: 480)
         }
         .sheet(isPresented: Binding(get: { !regular && router.showAssistant }, set: { router.showAssistant = $0 })) {
-            keni
+            keni.presentationCornerRadius(TK.R.dialog)
         }
         .onChange(of: router.showAssistant) { _, on in if !on { router.assistantQuestion = nil } }
         // Settings and Search used to be sheets; asking for them now opens the page or the tab.

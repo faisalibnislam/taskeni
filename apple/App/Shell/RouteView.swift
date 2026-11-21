@@ -43,8 +43,8 @@ struct WorkspacePage: View {
 
     var body: some View {
         switch section {
-        // A native grouped form on iPhone (its pages too, see `SettingsPage`).
-        case .settings: SettingsView(state: state).formStyle(.grouped).environment(\.tkNativeRows, true)
+        // The web's settings form (its pages too, see `SettingsPage`).
+        case .settings: SettingsView(state: state)
         case .team: TeamView()
         case .activity: ActivityView(state: state)
         case .reports: ReportsView()

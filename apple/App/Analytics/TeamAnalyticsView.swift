@@ -49,11 +49,13 @@ struct TeamAnalyticsView: View {
             AnalyticsTaskList(set: set, boards: Dictionary(store.boards.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }), today: AppState.shared.today) { key in
                 router.openTask(key)
             }
+            .presentationCornerRadius(TK.R.dialog)
         }
         .sheet(item: $person) { p in
             PersonScorecardView(person: p, analytics: store.snapshot(scope: scope, today: AppState.shared.today)) { key in
                 router.openTask(key)
             }
+            .presentationCornerRadius(TK.R.dialog)
         }
         .tkSheet(isPresented: $pickingScope, title: "Boards") {
             TeamBoardPicker(selection: Binding(get: { scope }, set: { scopeRaw = $0.sorted().joined(separator: ",") }))

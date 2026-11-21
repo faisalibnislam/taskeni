@@ -34,13 +34,13 @@ struct BoardsView: View {
                                 TKSkeleton(width: 160, height: 13)
                                 TKSkeleton(width: 220, height: 11)
                             }
-                            .tkCard()
+                            .tkCard(radius: TK.R.list)
                         }
                     } else {
                         TKEmptyState(icon: "layout-grid", title: "No boards yet", message: "Start from a template: lists and labels are ready in a moment.", actionTitle: "New board") {
                             creating = true
                         }
-                        .tkCard(padding: 0)
+                        .tkCard(padding: 0, radius: TK.R.list)
                     }
                 } else {
                     // The web's board directory: cards two or more across, one across on a phone.
@@ -136,7 +136,7 @@ struct BoardsView: View {
                 .foregroundStyle(TK.ink3)
                 .padding(.top, 12)
             }
-            .tkCard()
+            .tkCard(radius: TK.R.list)
             .contentShape(Rectangle())
         }
         .buttonStyle(TKPressStyle())
@@ -151,7 +151,7 @@ struct BoardsView: View {
     private var archived: some View {
         if admin.archivedBoards.isEmpty {
             TKEmptyState(icon: "inbox", title: "No archived boards", message: "Boards you archive wait here, and can be restored at any time.")
-                .tkCard(padding: 0)
+                .tkCard(padding: 0, radius: TK.R.list)
         } else {
             VStack(spacing: 0) {
                 ForEach(admin.archivedBoards) { b in
@@ -167,7 +167,7 @@ struct BoardsView: View {
                     if b.id != admin.archivedBoards.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                 }
             }
-            .tkCard(padding: 0)
+            .tkCard(padding: 0, radius: TK.R.list)
         }
     }
 

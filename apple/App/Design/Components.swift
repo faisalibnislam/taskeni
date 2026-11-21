@@ -114,7 +114,7 @@ struct Avatar: View {
         let known = image == nil ? AppState.shared.lookPerson(named: name) : nil
         let image = image ?? known?.avatar
         let tone = Tone.of(known?.color ?? color)
-        let shape = square ? AnyShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)) : AnyShape(Circle())
+        let shape = square ? AnyShape(RoundedRectangle(cornerRadius: TK.R.tile(size), style: .continuous)) : AnyShape(Circle())
         ZStack {
             shape.fill(tone.solid)
             if let image, let ui = Self.decode(image) {

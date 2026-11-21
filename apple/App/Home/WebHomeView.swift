@@ -453,7 +453,7 @@ private struct YourTasksCard: View {
                             .font(TK.Font.label)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: hSize == .compact ? TK.Phone.control : 36)
-                            .background(Web.onPastel, in: RoundedRectangle(cornerRadius: hSize == .compact ? TK.R.control : 6, style: .continuous))
+                            .background(Web.onPastel, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                         }
                         .buttonStyle(PressableCardStyle())
                         Button { router.openTask(cur.key) } label: {
@@ -462,7 +462,7 @@ private struct YourTasksCard: View {
                                 .foregroundStyle(Web.onPastel)
                                 .padding(.horizontal, 16)
                                 .frame(minHeight: hSize == .compact ? TK.Phone.control : 36)
-                                .background(Web.pastelWell, in: RoundedRectangle(cornerRadius: hSize == .compact ? TK.R.control : 6, style: .continuous))
+                                .background(Web.pastelWell, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                         }
                         .buttonStyle(PressableCardStyle())
                     }
@@ -540,7 +540,8 @@ private struct Ticket: View {
         HStack(spacing: 0) {
             Button { router.openTask(task.key) } label: {
                 HStack(spacing: 0) {
-                    // A calendar tile in the task's due colour: day over month, or a quiet icon with no date.
+                    // The date strip in the task's due colour (day over month, or a quiet icon with no
+                    // date), flush with the ticket's left edge and clipped by its corner, as on the web.
                     VStack(spacing: 1) {
                         if let parts, parts.count > 1 {
                             Text(parts[1]).font(.custom(Geist.name(.medium), fixedSize: 21)).monospacedDigit().tracking(-0.6)
@@ -550,9 +551,9 @@ private struct Ticket: View {
                         }
                     }
                     .foregroundStyle(Web.onPastel)
-                    .frame(width: 50, height: 50)
-                    .background(look.fill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    .padding(.leading, 8)
+                    .frame(width: 58)
+                    .frame(maxHeight: .infinity)
+                    .background(look.fill)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(task.dueDate.map { "Due " + DueLook.short($0) } ?? "No due date")
                     VStack(alignment: .leading, spacing: 4) {

@@ -96,7 +96,7 @@ private struct TKSwipeModifier: ViewModifier {
                         .foregroundStyle(a.ink)
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(a.fill, in: RoundedRectangle(cornerRadius: TK.R.control, style: .continuous))
+                        .background(a.fill, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }

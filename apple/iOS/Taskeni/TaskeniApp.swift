@@ -88,10 +88,9 @@ struct RootView: View {
         // Taskeni ink is the app's accent: toggles, selection, links, the selected tab.
         .tint(TK.accent)
         .font(TK.Font.body)
-        // Every form is a native grouped form (on the sage page where the page sets it); links in
-        // them draw the system chevron.
-        .formStyle(.grouped)
-        .environment(\.tkNativeRows, true)
+        // Every form draws as the web's settings: white groups with its 8pt corner, on the page
+        // (iOS 26's grouped forms have their own, much rounder sections). Links draw a chevron.
+        .formStyle(WebFormStyle())
         .tkTipLayer()
         // Light, dark or automatic, as chosen in Settings (shared with the web app). Set on the
         // window, so sheets and alerts follow it too.

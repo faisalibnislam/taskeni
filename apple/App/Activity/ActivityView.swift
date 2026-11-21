@@ -79,7 +79,7 @@ struct ActivityView: View {
         let days = ActivityStore.days(list)
         // A system list: the summary, range and filters head it; each day is an inset-grouped
         // section of updates.
-        List {
+        TKWebList {
             Section {} header: {
                 VStack(alignment: .leading, spacing: 0) {
                     header(list)
@@ -114,10 +114,9 @@ struct ActivityView: View {
                     TKButton("Show more", variant: .secondary, size: .sm) { limit += 60 }
                         .frame(maxWidth: .infinity)
                 }
-                .listRowBackground(Color.clear)
+                .tkListPlain()
             }
         }
-        .listStyle(.insetGrouped)
         .environment(\.tkInList, true)
         .frame(maxWidth: 960)
         .frame(maxWidth: .infinity)

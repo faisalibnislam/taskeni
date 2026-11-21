@@ -24,6 +24,7 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
 | Accent | Taskeni ink for tint everywhere: toggles, selection, links, the selected tab. |
 | Task page | Native grouped sections: the title on top, grouped rows for Assignees, Priority, Labels, dates, List and Time, then sections for the description, checklist and comments. |
 | Reviews | Screenshots after each phase, then wait for the owner's look. |
+| Corners (2026-11-21) | "Match the rounded corner from web app in all platform, roundness consistency is important": every corner takes the web component's radius, overriding the system's shapes wherever SwiftUI allows. |
 | iPad navigation (2026-11-21) | "iPad should have bottom bar too": the iPhone's bottom tab bar on iPad, in both orientations, replacing the sidebar. |
 
 ## Phase 1: Navigation
@@ -177,3 +178,20 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
 - **How:** iPadOS has no bottom placement for a regular-width tab bar (it draws one at the top, or a sidebar). `AppShell` gives the `TabView` the compact width class, so it takes its iPhone layout, and gives each tab's `NavigationStack` the real width class back, so pages keep their iPad layouts (Home's two columns, the board's wider header). Keni's inspector and the sheets sit outside the override, so Keni is still an inspector beside the page on iPad. The style is `.tabBarOnly`.
 - **Removed:** the iPad sidebar (the board tabs grouped by Starred and category, the Workspace section), its board context menu and board-settings sheet (both still on All boards), `wideAtLaunch`/`defaultAdaptableTabBarPlacement`, the board's iPad title row in its own bar (the name is the navigation bar's inline title on both devices), `Router.usesSidebar`, and the iPad's tabbed Settings page (`WebSettingsTabs`): Settings is the native grouped form on iPad too, pushed from the account menu. `Router.wide` now says only that pages should take their wider layouts; `go(.board(id))` opens the board inside Boards, and workspace pages are always pushed.
 - **Tests:** `IPadLayoutUITests.testTabBarSitsAtTheBottom` (portrait and landscape); the page-text helpers now leave out the tab bar instead of a sidebar column; the router unit tests check boards and workspace pages open the same way on both devices. `TaskeniUITests`' tab-bar flows no longer skip on iPad (they still need a local backend token).
+
+### Corner radii match the web (2026-11-21)
+
+- **The web's real scale is skin.css's, not tokens/radii.css:** xs 2, sm 3, md 4, lg 5, xl 6, 2xl 7, 3xl/4xl/pill 8 (skin.css loads later and redefines the variables; the size comments in radii.css are out of date). `TK.R` already had that scale; it now also names each component's radius (`TK.R.button(size)`, `field(height:)`, `segmentTrack`/`segmentThumb`, `checkbox`, `menuItem`, `tooltip`, `popover`, `list`, `dialog`, `tile(size)`), and the iPhone-only 10pt control corner is gone. Corners are the same on iPhone and iPad; only touch sizes differ.
+- **System shapes overridden:**
+  - Buttons and icon buttons keep the system styles with `.buttonBorderShape(.roundedRectangle(radius:))`: 4 / 5 / 6 by size (iOS 26 drew capsules and circles).
+  - The segmented control is drawn again (`TKSegmented`, track 5, thumb 4 or 3); the system one is a capsule.
+  - The search field is 6, not a capsule; fields are 5 at 36pt and 6 at 44pt on both devices.
+  - The checkbox is the web's rounded square (3), not a check circle.
+  - Sheets use `presentationCornerRadius(8)`, the web's dialog corner (`tkSheet`, `tkPanel`, `tkPageCover`, Keni, sign-in, analytics, import).
+  - Lists: `TKWebList` (`App/Kit/TKWebList.swift`) replaces the inset-grouped `List` in My tasks, Inbox, Activities and Search. It is still a system `List` (`.grouped`, so cells don't clip), with each section drawn as a white group with the web's list corner (7) in the rows' backgrounds, hairlines inset to the text; swipe actions, context menus and pull to refresh stay. Rows that sit on the page mark themselves `.tkListPlain()`.
+  - Forms: every `Form` uses `WebFormStyle` again (white groups with the web's settings corner, 8), app-wide and in sheets; menu pickers in it show their label on the left (`WebPicker` as a `LabeledContent`).
+- **Other corners brought to the web's:** task page sections 24 → 8; comment box and send button 23 / circle → 5; Home's date tile is a flush 58pt strip clipped by the ticket's 7, as on the web; list and table containers and Boards tiles 8 → 7; tooltips 10 → 4; menu rows 5 → 4; date-picker cells 5 → 4; attachment row 6 → 5 and icon 5 → 4; Keni's question bubble 8 → 6, proposed changes 8 → 5, link box 5 → 4; workspace tiles and square avatars use the web's min(5, size / 4); the toolbar account avatar is a rounded square, as the web's account button; the share extension's button 14 → 6.
+- **Mac:** the menu bar's native views use `MacTheme.R`: rows 8 → 4, tab switcher track 8 → 5 and thumb 6 → 4, quick add field 10 → 6, timer banner 10 → 6, board dot 2.5 → 2; the window's error page button 10 → 6. The window itself is the web app.
+- **Web:** `InfoTip` used an undefined `--radius-full`; it's `--radius-md` now.
+- **Still the system's (no way to set a radius without dropping the system control):** the tab bar, toolbar buttons (Liquid Glass), `Menu` and context menus, alerts, the share sheet, and the Mac's windows and popovers.
+- **Web inconsistencies left as they are (the web is the reference):** cards and panels are 8 in some places and 7 (`--radius-2xl`) in others; "pill" is 8px in the tokens but 999px (a true capsule) on filter chips; generated screens hard-code px values; the Home focus deck is 10.

@@ -100,7 +100,7 @@ final class BrowserDelegate: NSObject, WKNavigationDelegate, WKUIDelegate, WKDow
           div { max-width: 420px; text-align:center; padding: 24px }
           h1 { font-size: 20px; margin: 0 0 8px }
           p { color: var(--muted); line-height: 1.5 }
-          button { background: var(--btn); color: var(--on-btn); border:0; border-radius: 10px; padding: 9px 16px; font: 600 14px -apple-system; cursor:pointer }
+          button { background: var(--btn); color: var(--on-btn); border:0; border-radius: 6px; padding: 9px 16px; font: 600 14px -apple-system; cursor:pointer }
         </style>
         <div><h1>Couldn't open Taskeni</h1><p>\(message.replacingOccurrences(of: "<", with: "&lt;"))</p>
         <button onclick="location.href=\(String(reflecting: model.server.appURL.absoluteString))">Try again</button></div>

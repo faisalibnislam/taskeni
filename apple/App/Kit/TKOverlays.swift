@@ -35,6 +35,8 @@ private struct TKNativeSheet<Body: View>: View {
         .presentationDragIndicator(tall || hSize == .regular ? .hidden : .visible)
         // iPad: a form sheet sized to its content, not a strip across a wide screen.
         .presentationSizing(.form.fitted(horizontal: false, vertical: true))
+        // The web's dialog corner (8), not iOS 26's.
+        .presentationCornerRadius(TK.R.dialog)
     }
 }
 
@@ -64,6 +66,7 @@ extension View {
                 .presentationDetents(centered ? [] : [.medium, .large])
                 .presentationDragIndicator(centered ? .hidden : .visible)
                 .presentationSizing(.form.fitted(horizontal: false, vertical: true))
+                .presentationCornerRadius(TK.R.dialog)
         }
     }
 
@@ -142,9 +145,9 @@ struct TKMenuRow: View {
     }
 }
 
-/// Pressed rows darken like the web's hovered menu items.
+/// Pressed rows darken like the web's hovered menu items (corner 4, the web's menu item).
 struct TKRowPressStyle: ButtonStyle {
-    var radius: CGFloat = TK.R.lg
+    var radius: CGFloat = TK.R.menuItem
     func makeBody(configuration: Configuration) -> some View {
         TKHover { hovered in
             configuration.label
@@ -267,8 +270,8 @@ struct TKDatePicker: View {
                 .font((on ? TK.Font.bodyMedium : TK.Font.body)).monospacedDigit()
                 .foregroundStyle(on ? TK.onAccent : TK.ink)
                 .frame(maxWidth: .infinity, minHeight: 40)
-                .background(on ? TK.accent : .clear, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-                .overlay { if isToday && !on { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.highlight, lineWidth: 1.5) } }
+                .background(on ? TK.accent : .clear, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                .overlay { if isToday && !on { RoundedRectangle(cornerRadius: TK.R.md, style: .continuous).strokeBorder(TK.highlight, lineWidth: 1.5) } }
                 .contentShape(Rectangle())
         }
         .buttonStyle(TKRowPressStyle())

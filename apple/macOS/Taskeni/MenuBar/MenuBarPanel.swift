@@ -175,7 +175,7 @@ struct MenuBarPanel: View {
                     .frame(height: 28)
                     .background {
                         if tab == t {
-                            RoundedRectangle(cornerRadius: 6)
+                            RoundedRectangle(cornerRadius: MacTheme.R.segmentThumb, style: .continuous)
                                 .fill(Color(nsColor: .controlBackgroundColor))
                                 .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
                         }
@@ -187,7 +187,7 @@ struct MenuBarPanel: View {
             }
         }
         .padding(2)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: MacTheme.R.segmentTrack, style: .continuous).fill(Color.primary.opacity(0.06)))
         .animation(.easeOut(duration: 0.15), value: tab)
     }
 
@@ -382,6 +382,6 @@ private struct TimerCard: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 10).fill(MacTheme.accentColor.opacity(0.14)))
+        .background(RoundedRectangle(cornerRadius: MacTheme.R.banner, style: .continuous).fill(MacTheme.accentColor.opacity(0.14)))
     }
 }

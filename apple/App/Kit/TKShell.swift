@@ -69,7 +69,7 @@ private struct TKRootToolbar: ViewModifier {
                             Button("Reports", systemImage: "chart.bar") { router.go(.reports) }
                             Button("Members", systemImage: "person.3") { router.go(.members) }
                         } label: {
-                            Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 32)
+                            Avatar(name: me?.name ?? state.linkInfo?.userName ?? "You", color: me?.color ?? "peach", image: me?.avatar, size: 32, square: true)
                         }
                         .accessibilityLabel("Account and settings")
                         .accessibilityIdentifier("topbar.account")

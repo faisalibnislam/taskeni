@@ -101,11 +101,11 @@ struct WelcomeView: View {
             .disabled(flow.busy)
         }
         .sheet(item: $email) { mode in
-            EmailSignInSheet(flow: flow, startAs: mode)
+            EmailSignInSheet(flow: flow, startAs: mode).presentationCornerRadius(TK.R.dialog)
         }
         // Two-step code, choosing or naming the workspace (after Google or Apple, too).
         .sheet(isPresented: Binding(get: { email == nil && flow.needsMore }, set: { if !$0 { flow.reset() } })) {
-            NavigationStack { SignInNextStep(flow: flow) }
+            NavigationStack { SignInNextStep(flow: flow) }.presentationCornerRadius(TK.R.dialog)
         }
         .overlay {
             if let provider = flow.provider {

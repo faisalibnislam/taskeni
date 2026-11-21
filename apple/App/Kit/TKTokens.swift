@@ -81,19 +81,34 @@ enum TK {
         }
     }
 
-    // MARK: radii (skin.css: tighter than the stock scale)
+    // MARK: radii: the web's, on every device (skin.css overrides tokens/radii.css)
+    /// The web renders xs 2, sm 3, md 4, lg 5, xl 6, 2xl 7, 3xl/4xl/pill 8. Each component takes the
+    /// web component's radius, on iPhone and iPad alike: corners match the web, whatever the size.
     enum R {
         static let xs: CGFloat = 2, sm: CGFloat = 3, md: CGFloat = 4, lg: CGFloat = 5, xl: CGFloat = 6
         static let xxl: CGFloat = 7, card: CGFloat = 8
-        /// iPhone controls (buttons, icon buttons, fields, segmented tracks) share one corner.
-        static let control: CGFloat = 10
+
+        /// Buttons and icon buttons (ds/buttons: sm 4, md 5, lg 6).
+        static func button(_ size: TKSize) -> CGFloat { size == .sm ? md : size == .lg ? xl : lg }
+        /// A field by its height (Input md 36pt: 5; lg 44pt and up: 6).
+        static func field(height: CGFloat) -> CGFloat { height >= 40 ? xl : lg }
+        /// Segmented control: the track 5, the thumb 4 (3 when small).
+        static let segmentTrack = lg
+        static func segmentThumb(_ size: TKSize) -> CGFloat { size == .sm ? sm : md }
+        /// Checkbox (2 small, 3 regular), menu item 4, tooltip 4, popover and toast 6.
+        static let checkbox = sm, menuItem = md, tooltip = md, popover = xl
+        /// Lists and tables (DataTable, board List, My tasks, Search results): 7. Cards, panels,
+        /// dialogs, sheets and settings sections: 8.
+        static let list = xxl, dialog = card
+        /// Workspace tiles and square avatars: the web's wsTile, min(5, size / 4).
+        static func tile(_ size: CGFloat) -> CGFloat { min(lg, (size / 4).rounded()) }
     }
 
-    /// The iPhone button scale (iPad and the Mac keep the web's sizes):
-    /// - Primary (ink), Secondary (white, hairline), Keni (yellow), Destructive: 44pt tall, radius 10.
+    /// The iPhone touch sizes (iPad and the Mac keep the web's sizes; corners are the web's on both):
+    /// - Primary (ink), Secondary (white, hairline), Keni (yellow), Destructive: 44pt tall.
     /// - Quiet (subtle): no box until pressed; icon-only ones draw 36pt inside a 44pt touch area.
     /// - Icon buttons follow the same tiers: bordered ones are 44×44, quiet ones 36×36.
-    /// - Chips and filter pills: 44pt capsules. Fields and segmented controls: 44pt, radius 10.
+    /// - Chips and filter pills: 44pt capsules (the web's filter chips are capsules too).
     enum Phone {
         static let control: CGFloat = 44
         static let quietIcon: CGFloat = 36
@@ -288,13 +303,14 @@ extension View {
         padding(inset).contentShape(Rectangle()).padding(-inset)
     }
 
-    /// A web card: white panel, 8pt corners, hairline, optional padding.
-    func tkCard(padding: CGFloat? = TK.cardPad, fill: Color = TK.surface) -> some View {
+    /// A web card: white panel, hairline, optional padding. 8pt corners for cards and panels;
+    /// pass `TK.R.list` (7) for lists and tables, as the web's DataTable and board lists.
+    func tkCard(padding: CGFloat? = TK.cardPad, fill: Color = TK.surface, radius: CGFloat = TK.R.card) -> some View {
         self
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding ?? 0)
-            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
-            .tkShadow(.xs, fill: fill, radius: TK.R.card)
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(TK.borderSubtle))
+            .tkShadow(.xs, fill: fill, radius: radius)
     }
 
     /// A row inside a card (--tk-row fill, 6–7pt corners).

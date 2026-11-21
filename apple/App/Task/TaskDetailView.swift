@@ -851,7 +851,7 @@ struct TaskDetailView: View {
                             TKIcon(icon(for: f.mime), size: 16)
                                 .foregroundStyle(TK.ink2)
                                 .frame(width: 34, height: 34)
-                                .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                                .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(f.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(1)
                                 if let size = f.size {
@@ -862,8 +862,8 @@ struct TaskDetailView: View {
                             if opening == f.id { TKSpinner(size: 14).foregroundStyle(TK.ink3) }
                         }
                         .padding(8)
-                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
+                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.borderSubtle))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(TKPressStyle())
@@ -1238,10 +1238,10 @@ private struct ChecklistItemSheet: View {
 }
 
 private extension View {
-    /// One section of the task page, in the system's inset-grouped look.
+    /// One section of the task page: white, with the web's card corner (8).
     func taskSection() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(TK.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
     }
 }

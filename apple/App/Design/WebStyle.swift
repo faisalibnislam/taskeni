@@ -92,7 +92,8 @@ struct WebButtonStyle: ButtonStyle {
         let pressed = configuration.isPressed
         let p = pressed || hovered
         let height = hSize == .compact && kind != .subtle ? max(self.height, TK.Phone.control) : self.height
-        let radius = hSize == .compact && kind != .subtle ? TK.R.control : height <= 30 ? TK.R.md : height <= 36 ? TK.R.lg : TK.R.xl
+        // The web's corner for the height it's drawn at (Button sm 4, md 5, lg 6), on every device.
+        let radius = height <= 30 ? TK.R.md : height <= 36 ? TK.R.lg : TK.R.xl
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return configuration.label
             .font(height <= 32 ? TK.Font.secondaryMedium : TK.Font.bodyMedium)

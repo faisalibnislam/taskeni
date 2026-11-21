@@ -6,9 +6,10 @@ import SwiftUI
 enum TKVariant { case primary, secondary, subtle, destructive, destructiveSubtle, keni }
 enum TKSize { case sm, md, lg }
 
-/// A button in the system's styles (iOS 26 capsules): primary is prominent in Taskeni ink,
-/// secondary bordered, subtle borderless, Keni AI in Keni yellow, destructive in red. Sizes map to
-/// control sizes. The icon stays a Lucide glyph (content); the label is the system font.
+/// A button in the system's styles with the web's corners (not iOS 26's capsules): primary is
+/// prominent in Taskeni ink, secondary bordered, subtle borderless, Keni AI in Keni yellow,
+/// destructive in red. Sizes map to control sizes and to the web's radii (4, 5, 6). The icon stays a
+/// Lucide glyph (content); the label is the system font.
 struct TKButton: View {
     let title: String
     var icon: String? = nil
@@ -44,6 +45,7 @@ struct TKButton: View {
             .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .modifier(TKSystemButton(variant: variant))
+        .buttonBorderShape(.roundedRectangle(radius: TK.R.button(size)))
         // iPhone keeps touch-sized buttons: small ones use the regular size there.
         .controlSize(size == .lg ? .large : size == .sm && hSize != .compact ? .small : .regular)
         .disabled(loading)
@@ -76,7 +78,7 @@ struct TKSystemButton: ViewModifier {
     }
 }
 
-/// The old drawn fills, for the few labels that still use it directly; now the system styles.
+/// The system styles for a custom label, with the web's corner (5 by default).
 struct TKButtonStyle: PrimitiveButtonStyle {
     var variant: TKVariant = .secondary
     var radius: CGFloat = TK.R.lg
@@ -84,10 +86,12 @@ struct TKButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) { configuration.label }
             .modifier(TKSystemButton(variant: variant))
+            .buttonBorderShape(.roundedRectangle(radius: radius))
     }
 }
 
-/// A round icon button in the system's styles, with an optional count badge.
+/// An icon button in the system's styles with the web's corners (4, 5, 6 by size, as the web's
+/// IconButton), with an optional count badge.
 struct TKIconButton: View {
     enum Variant { case secondary, subtle, primary, inverse, destructive, keni }
     let icon: String
@@ -105,7 +109,7 @@ struct TKIconButton: View {
                 .frame(width: size == .sm ? 18 : 22, height: size == .sm ? 18 : 22)
         }
         .modifier(style)
-        .buttonBorderShape(.circle)
+        .buttonBorderShape(.roundedRectangle(radius: TK.R.button(size)))
         .controlSize(size == .sm ? .small : .regular)
         .overlay(alignment: .topTrailing) {
             if let badge, badge > 0 {
@@ -114,7 +118,7 @@ struct TKIconButton: View {
                     .foregroundStyle(TK.onAccent)
                     .padding(.horizontal, 4)
                     .frame(minWidth: 17, minHeight: 17)
-                    .background(TK.accent, in: Capsule())
+                    .background(TK.accent, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
                     .offset(x: 4, y: -4)
                     .accessibilityHidden(true)
             }
@@ -138,27 +142,96 @@ struct TKIconButton: View {
     }
 }
 
-/// A native segmented control. On iPhone it spans its row; elsewhere it hugs its labels unless
-/// `fullWidth`. (Option icons are dropped: system segments show a label or an image, not both.)
+/// DS.SegmentedControl, drawn so its corners are the web's (the track 5, the thumb 4; 3 small):
+/// the system's segmented control is a capsule on iOS 26. On iPhone it's 44pt tall and spans its row;
+/// elsewhere it hugs its labels unless `fullWidth`.
 struct TKSegmented<Value: Hashable>: View {
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
     var size: TKSize = .md
     var fullWidth = false
+    /// Optional icon names, one per option, drawn before the label (Home's Cards / List).
     var icons: [String] = []
+    @Namespace private var thumb
+    /// Where the thumb sits. Only the thumb animates; `selection` changes without animation, so the
+    /// content that depends on it (often a whole card or page) swaps in one frame instead of
+    /// re-laying out under the animation, which dropped frames.
+    @State private var thumbAt: Value?
     @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
-        let fill = fullWidth || hSize == .compact
-        Picker("", selection: $selection) {
-            ForEach(options.indices, id: \.self) { i in
-                Text(options[i].label).tag(options[i].value)
+        let phone = hSize == .compact
+        let sm = size == .sm && !phone
+        let shown = thumbAt ?? selection
+        TKSegmentRow(fill: fullWidth || phone) {
+            // Keyed by each option's value, not its position.
+            ForEach(Array(options.enumerated()), id: \.element.value) { i, o in
+                let on = o.value == shown
+                Button {
+                    guard o.value != selection else { return }
+                    tkWithAnimation(TK.Motion.normal) { thumbAt = o.value }
+                    var t = Transaction()
+                    t.disablesAnimations = true
+                    withTransaction(t) { selection = o.value }
+                } label: {
+                    HStack(spacing: 8) {
+                        if i < icons.count { TKIcon(icons[i], size: 13) }
+                        Text(o.label)
+                            .font(sm ? TK.Font.label : TK.Font.secondaryMedium)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
+                    .foregroundStyle(on ? TK.ink : TK.ink2)
+                    .padding(.horizontal, phone ? 6 : sm ? 8 : 12)
+                    .frame(maxWidth: fullWidth || phone ? .infinity : nil, minHeight: phone ? 40 : sm ? 28 : 32)
+                    .background {
+                        if on {
+                            Color.clear
+                                .tkShadow(.sm, fill: TK.surface, radius: TK.R.segmentThumb(sm ? .sm : .md))
+                                .matchedGeometryEffect(id: "thumb", in: thumb)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(o.label)
+                .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .controlSize(size == .sm && hSize != .compact ? .small : .regular)
-        .fixedSize(horizontal: !fill, vertical: false)
+        .padding(2)
+        .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.segmentTrack, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .onChange(of: selection) { _, v in
+            if thumbAt != v { tkWithAnimation(TK.Motion.normal) { thumbAt = v } }
+        }
+    }
+}
+
+/// Lays segments side by side. Filling a row, each gets its natural width plus an equal share of
+/// the spare room (shrinking evenly when there is none), so no label is squeezed for another's sake.
+private struct TKSegmentRow: Layout {
+    var fill: Bool
+    var spacing: CGFloat = 2
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
+        let natural = ideal.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, subviews.count - 1))
+        let h = ideal.map(\.height).max() ?? 0
+        let w = fill ? (proposal.width ?? natural) : min(natural, proposal.width ?? natural)
+        return CGSize(width: w, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
+        let gaps = spacing * CGFloat(subviews.count - 1)
+        let extra = (bounds.width - gaps - ideal.reduce(0, +)) / CGFloat(subviews.count)
+        var x = bounds.minX
+        for (i, v) in subviews.enumerated() {
+            let w = max(0, ideal[i] + extra)
+            v.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: w, height: bounds.height))
+            x += w + spacing
+        }
     }
 }
 
@@ -169,9 +242,11 @@ private struct TKFieldShell: ViewModifier {
     var radius: CGFloat = TK.R.lg
     @Environment(\.horizontalSizeClass) private var hSize
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: hSize == .compact && height != nil ? TK.R.control : radius, style: .continuous)
+        let shown = height.map { hSize == .compact ? max($0, 44) : $0 }
+        // The web's Input corner for the height it's drawn at (5 at 36pt, 6 at 44pt).
+        let shape = RoundedRectangle(cornerRadius: shown.map { TK.R.field(height: $0) } ?? radius, style: .continuous)
         content
-            .frame(minHeight: height.map { hSize == .compact ? max($0, 44) : $0 })
+            .frame(minHeight: shown)
             .background(TK.surface, in: shape)
             .overlay(shape.strokeBorder(focused ? TK.focus : TK.border))
             .background(shape.stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
@@ -179,8 +254,8 @@ private struct TKFieldShell: ViewModifier {
     }
 }
 
-/// A search field in the system's look: a filled capsule, magnifier, text, and a clear button once
-/// there's text.
+/// A search field in the system's look (filled, magnifier, a clear button once there's text) with
+/// the web's SearchField corner, 6 at this height, rather than a capsule.
 struct TKSearchField: View {
     let placeholder: String
     @Binding var text: String
@@ -203,8 +278,8 @@ struct TKSearchField: View {
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 40)
-        .background(.fill.tertiary, in: Capsule())
-        .contentShape(Capsule())
+        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: TK.R.field(height: 40), style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: TK.R.field(height: 40), style: .continuous))
         .onTapGesture { focused = true }
     }
 }
@@ -237,22 +312,34 @@ struct TKTextArea: View {
     }
 }
 
-/// A check circle, as in Reminders: an outline when off, filled ink with a check when on.
+/// DS.Checkbox: a rounded square with the web's corner (3), outlined when off, filled ink with a
+/// check when on.
 struct TKCheckbox: View {
     let on: Bool
+    @ScaledMetric(relativeTo: .body) private var box: CGFloat = 20
     var body: some View {
-        Image(systemName: on ? "checkmark.circle.fill" : "circle")
-            .font(.title3)
-            .foregroundStyle(on ? TK.accent : TK.ink3)
-            .contentTransition(.symbolEffect(.replace))
-            .frame(width: 24, height: 24)
-            .accessibilityHidden(true)
+        let shape = RoundedRectangle(cornerRadius: TK.R.checkbox, style: .continuous)
+        ZStack {
+            shape.fill(on ? TK.accent : TK.surface)
+            shape.strokeBorder(on ? TK.accent : TK.ink3, lineWidth: 1.5)
+            if on {
+                Image(systemName: "checkmark")
+                    .font(.system(size: box * 0.6, weight: .bold))
+                    .foregroundStyle(TK.onAccent)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .frame(width: box, height: box)
+        .frame(width: 24, height: 24)
+        .animation(TK.Motion.fast, value: on)
+        .accessibilityHidden(true)
     }
 }
 
 
-/// The message box pinned at the bottom of a screen (task comments, Keni AI): a soft rounded field
-/// and a round send button of the same height, muted until there's something to send. Put it on a
+/// The message box pinned at the bottom of a screen (task comments, Keni AI): a field with the web's
+/// comment-box corner (5) and a send button of the same height and corner, muted until there's
+/// something to send. Put it on a
 /// `TKComposerBar` (white, hairline above, running under the home indicator).
 /// Whether a bottom composer (comments, Keni AI) has the keyboard. It has its own hide button
 /// then, so the app's floating one stays away from its Send button.
@@ -295,8 +382,8 @@ struct TKComposerField: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(minHeight: 46)
-                .background(fill, in: RoundedRectangle(cornerRadius: 23, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 23, style: .continuous).strokeBorder(focus.wrappedValue ? TK.focus : (fill == TK.page ? TK.borderSubtle : TK.border)))
+                .background(fill, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(focus.wrappedValue ? TK.focus : (fill == TK.page ? TK.borderSubtle : TK.border)))
                 .tkAnimation(TK.Motion.fast, value: focus.wrappedValue)
             Button(action: send) {
                 Group {
@@ -304,7 +391,7 @@ struct TKComposerField: View {
                 }
                 .foregroundStyle(empty && !busy ? TK.ink3 : TK.onAccent)
                 .frame(width: 46, height: 46)
-                .background(empty && !busy ? TK.muted : TK.accent, in: Circle())
+                .background(empty && !busy ? TK.muted : TK.accent, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
                 .tkAnimation(TK.Motion.fast, value: empty)
             }
             .buttonStyle(TKPressStyle())

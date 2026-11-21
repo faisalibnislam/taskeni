@@ -231,7 +231,8 @@ struct ShareView: View {
                         .font(.body.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
-                        .background(Theme.action, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        // The web's large button corner (6).
+                        .background(Theme.action, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         .foregroundStyle(Theme.onAction)
                     }
                     .buttonStyle(.plain)

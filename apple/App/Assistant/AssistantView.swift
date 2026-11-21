@@ -385,7 +385,7 @@ private struct UserBubble: View {
                 .textSelection(.enabled)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+                .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
                 .accessibilityLabel("You asked: \(text)")
         }
     }
@@ -460,7 +460,7 @@ private struct AnswerView: View {
                         .textSelection(.enabled)
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                        .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
                     Button {
                         Clipboard.copy(l.url)
                         AppState.shared.toast = ToastMessage(text: "Link copied", icon: "link")
@@ -519,8 +519,8 @@ private struct AnswerView: View {
                     if n < proposed.count - 1 { Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 40) }
                 }
             }
-            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.borderSubtle))
             Text("Nothing changes until you tap Apply. " + (notUndoable == 0 ? "One Undo reverts the whole batch." : notUndoable == chosen.count ? "Undo doesn’t cover these." : "One Undo reverts the rest of the batch."))
                 .font(TK.Font.meta)
                 .foregroundStyle(TK.ink3)

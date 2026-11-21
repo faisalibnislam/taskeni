@@ -105,7 +105,7 @@ struct BoardCalendarView: View {
             .padding(.horizontal, 8)
             .padding(.bottom, 8)
         }
-        .tkCard(padding: 0)
+        .tkCard(padding: 0, radius: TK.R.list)
     }
 
     private func dayCell(_ day: String, tasks: [BoardTask]) -> some View {
@@ -159,7 +159,7 @@ struct BoardCalendarView: View {
                     .foregroundStyle(TK.ink3)
                     .padding(.horizontal, 16)
                     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                    .tkCard(padding: 0)
+                    .tkCard(padding: 0, radius: TK.R.list)
             } else {
                 taskPanel(tasks.sorted { ($0.dueTime ?? "99") < ($1.dueTime ?? "99") })
             }
@@ -201,8 +201,8 @@ struct BoardCalendarView: View {
                 if task.id != tasks.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
             }
         }
-        .tkCard(padding: 0)
-        .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+        .tkCard(padding: 0, radius: TK.R.list)
+        .clipShape(RoundedRectangle(cornerRadius: TK.R.list, style: .continuous))
     }
 
     private func shift(_ months: Int) {
