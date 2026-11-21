@@ -210,6 +210,32 @@ Known limits: in demo mode a card added on a board stays faded ("saving") becaus
 reload doesn't refresh demo data; board settings use the full width on iPad; the minimal Dynamic
 Island and StandBy weren't captured.
 
-## Verified
+## Verified (2026-11-21, commit `d48d826`)
 
-Filled in below with the final test and screenshot runs.
+Builds (Xcode 27.2, iOS 27.2 SDK, deployment iOS 26.1): `Taskeni-iOS` (which embeds `TaskeniWidgets`
+and `TaskeniShare-iOS`) and `Taskeni-macOS`, no errors and no Swift warnings in the app.
+
+Tests, on fresh simulators created for this work (Rebuild iPhone 17 Pro, Rebuild iPad Air 11):
+
+| Suite | iPhone 17 Pro | iPad Air 11 |
+| --- | --- | --- |
+| Unit tests (`Taskeni-iOSTests`) | 13 passed | 13 passed |
+| UI tests (`Taskeni-iOSUITests`) | 60 run, 55 passed, 5 skipped | 60 run, 50 passed, 10 skipped |
+| `swift test` in `apple/TaskeniKit` | 82 passed | |
+
+Skipped tests are the opt-in screenshot tests (`TEST_RUNNER_TASKENI_TOUR`, `…_TASK_SHOTS`,
+`…_BOARD_SHOTS_DIR`, `…_WORKSPACE_SHOTS`), the iPad-only sidebar test on iPhone, and the iPhone-only
+tests (Home's Workspace rows, the extension tests, which drive SpringBoard and Safari) on iPad.
+UI test classes: Shell, Home, Inbox, Task, Board, Workspace, Settings, Extensions, ScreenTour.
+
+Screenshot set: 276 screens (32 on iPhone, 37 on iPad including portrait) × light/dark × default/
+largest accessibility text size, taken with `apple/scripts/ios-screenshot-tour.sh` on a fresh iPhone
+17 Pro and an iPad Pro 13 (landscape with the sidebar; portrait with the top tab bar), reviewed as
+contact sheets and sent to the owner. Problems found in review and fixed: prominent buttons and
+switches unreadable in dark mode, task row details stacking, the iPad sidebar laid over the page in
+portrait, and the sidebar's bottom bar being invisible to VoiceOver.
+
+Not verified: VoiceOver walked by hand (labels and actions were checked in code and through the UI
+tests' accessibility queries), a real device, a signed-in account against production (all screens
+were checked on the sample data; the engine and its server calls are unchanged), StandBy and the
+minimal Dynamic Island.
