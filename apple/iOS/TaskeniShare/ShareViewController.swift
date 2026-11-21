@@ -162,20 +162,24 @@ final class ShareModel {
 
     func send() {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard canAdd, let board = boardID, let api = session.api() else { return }
-        isSending = true
-        error = nil
-        let description = details.isEmpty ? nil : details
+        guard canAdd, let board = boardID else { return }
         #if DEBUG
         if isDemo {
+            isSending = true
             Task {
                 try? await Task.sleep(for: .milliseconds(500))
                 isSending = false
                 addedKey = "TSK-58"
+                try? await Task.sleep(for: .seconds(2))
+                finish()
             }
             return
         }
         #endif
+        guard let api = session.api() else { return }
+        isSending = true
+        error = nil
+        let description = details.isEmpty ? nil : details
         Task {
             defer { isSending = false }
             do {
@@ -361,6 +365,7 @@ struct ShareComposeView: View {
         .scrollDismissesKeyboard(.interactively)
         .onAppear { titleFocused = true }
         .onSubmit { titleFocused = false }
+        .onChange(of: model.addedKey) { titleFocused = false }
         .motionFree(animation: model.addedKey)
     }
 }

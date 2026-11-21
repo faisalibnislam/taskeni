@@ -51,21 +51,16 @@ final class ExtensionsUITests: XCTestCase {
     }
 
     /// Adds every Home Screen widget (large, medium, small Due Today and Quick Add) from the
-    /// gallery, then shows them with sample data, empty, stale and signed out. Leaves them on the
-    /// Home Screen.
+    /// gallery, then shows them with sample data, empty, stale and signed out. Run it on a fresh
+    /// simulator (`xcrun simctl erase`), or with TEST_RUNNER_TASKENI_WIDGETS_ADDED=1 once they're
+    /// there.
     func testWidgetsOnHomeScreen() throws {
         UITest.launch("widgets")
         sleep(2)
         XCUIDevice.shared.press(.home)
         sleep(1)
-        // Already added by an earlier run? They sit on the second page.
-        springboard.swipeLeft()
-        sleep(2)
-        let added = springboard.staticTexts["Due Today"].exists || springboard.otherElements["Due Today"].exists
-            || springboard.staticTexts["Sign In to Taskeni"].exists
-        XCUIDevice.shared.press(.home)
-        sleep(1)
-        if !added {
+        // TEST_RUNNER_TASKENI_WIDGETS_ADDED=1: the widgets are already on the Home Screen.
+        if ProcessInfo.processInfo.environment["TASKENI_WIDGETS_ADDED"] == nil {
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 1.6)
             UITest.wait(springboard.buttons["Edit"])
             // Gallery pages: Due Today small, medium, large; Quick Add.
@@ -89,16 +84,79 @@ final class ExtensionsUITests: XCTestCase {
     }
 
     /// Shares a page from Safari to Taskeni: the compose sheet with the page's title and link, the
-    /// due menu and the board picker, then Add (the Debug `share-demo` flag adds nothing).
+    /// due menu and the board picker, then Add (the Debug `share-demo` flag adds nothing). Then the
+    /// signed-out sheet.
     func testShareSheetFromSafari() throws {
         UITest.launch("share-demo")
         sleep(1)
+        let safari = openShareSheetInSafari()
+        let title = UITest.wait(safari.textViews["share.title"].exists ? safari.textViews["share.title"] : safari.textFields["share.title"], timeout: 10)
+        XCTAssertTrue((title.value as? String)?.contains("Example Domain") == true, "The page title is the task name")
+        UITest.snap("share-compose", in: self)
+
+        safari.buttons["share.due"].tap()
+        UITest.wait(safari.buttons["Tomorrow"]).tap()
+        sleep(1)
+        safari.buttons["share.board"].tap()
+        UITest.wait(safari.buttons["Website"]).tap()
+        sleep(1)
+        UITest.snap("share-compose-filled", in: self)
+
+        UITest.wait(safari.buttons["share.add"]).tap()
+        let added = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Added TSK-58'")).firstMatch
+        UITest.wait(added, timeout: 3)
+        UITest.snap("share-added", in: self)
+        // The sheet closes by itself once the task is added.
+        let closed = NSPredicate(format: "exists == false")
+        expectation(for: closed, evaluatedWith: safari.buttons["share.add"])
+        waitForExpectations(timeout: 6)
+
+        // Signed out: the real state without the demo flag.
+        UITest.launch("share-signed-out")
+        sleep(1)
+        let again = openShareSheetInSafari()
+        UITest.wait(again.staticTexts["Sign In to Taskeni"], timeout: 10)
+        UITest.snap("share-signed-out", in: self)
+        again.buttons["share.cancel"].tap()
+    }
+
+    /// Opens example.com in Safari and picks Taskeni in its share sheet.
+    private func openShareSheetInSafari() -> XCUIApplication {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.open(URL(string: "https://example.com")!)
-        UITest.wait(safari.wait(for: .runningForeground, timeout: 10) ? safari.windows.firstMatch : safari.windows.firstMatch)
+        _ = safari.wait(for: .runningForeground, timeout: 10)
         sleep(4)
-        print("SAFARI:\n\(safari.debugDescription)")
-        UITest.snap("explore-safari", in: self)
+        UITest.wait(safari.buttons["MoreMenuButton"]).tap()
+        UITest.wait(safari.buttons["Share"]).tap()
+        UITest.wait(safari.cells["Taskeni"].firstMatch).tap()
+        sleep(2)
+        return safari
+    }
+
+    /// The widgets in the Home Screen's Tinted and Clear looks (accented rendering), then back to
+    /// Default. Needs the widgets on the Home Screen (`testWidgetsOnHomeScreen`).
+    func testWidgetsTintedAndClear() throws {
+        UITest.launch("widgets")
+        sleep(1)
+        for look in ["Tinted", "Clear", "Default"] {
+            setHomeScreenLook(look)
+            if look != "Default" { showHomePages("look-\(look.lowercased())") }
+        }
+    }
+
+    private func setHomeScreenLook(_ look: String) {
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 1.6)
+        UITest.wait(springboard.buttons["Edit"]).tap()
+        UITest.wait(springboard.buttons["Customize"]).tap()
+        UITest.wait(springboard.buttons[look]).tap()
+        sleep(2)
+        // Close the sheet and leave editing.
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        sleep(1)
+        XCUIDevice.shared.press(.home)
+        sleep(1)
     }
 
     // MARK: helpers

@@ -80,7 +80,7 @@ struct WidgetDueStatus {
 }
 
 /// The interactive completion ring: ticks the task off through `WidgetCompleteTaskIntent`
-/// (optimistic in the shared snapshot, then the server). A 32pt hit area around a 20pt ring.
+/// (optimistic in the shared snapshot, then the server). A 32 x 30pt hit area around a 20pt ring (rows are 30pt).
 struct WidgetCompleteButton: View {
     let task: TaskSummary
 
@@ -89,7 +89,7 @@ struct WidgetCompleteButton: View {
             Circle()
                 .strokeBorder(Palette.tertiary, lineWidth: 1.5)
                 .frame(width: 20, height: 20)
-                .frame(width: 32, height: 32)
+                .frame(width: 32, height: 30)
                 .contentShape(Rectangle())
                 .widgetAccentable()
         }

@@ -216,7 +216,6 @@ private struct WidgetDueList: View {
             WidgetIcon("calendar", size: 15)
                 .foregroundStyle(Palette.highlight)
                 .widgetAccentable()
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
             Text("Due Today")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.ink)
@@ -228,7 +227,7 @@ private struct WidgetDueList: View {
             }
             Spacer(minLength: 4)
             Text("\(count)")
-                .font(.bigNumber(.title2))
+                .font(.bigNumber(.title3))
                 .monospacedDigit()
                 .foregroundStyle(Palette.ink)
                 .widgetAccentable()
@@ -261,11 +260,13 @@ private struct WidgetDueList: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// "4 More" (large only: the medium header's count already says how many) and the stale note.
     @ViewBuilder
     private func footer(hidden: Int) -> some View {
-        if hidden > 0 || stale {
+        let showsMore = hidden > 0 && showsBoard
+        if showsMore || stale {
             HStack(spacing: 8) {
-                if hidden > 0 {
+                if showsMore {
                     Text("\(hidden) More")
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(Palette.secondary)
@@ -315,7 +316,7 @@ private struct WidgetDueRow: View {
                             .lineLimit(1)
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .accessibilityElement(children: .ignore)
