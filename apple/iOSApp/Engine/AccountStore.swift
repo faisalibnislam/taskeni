@@ -534,4 +534,27 @@ final class AccountStore {
         let parts = s.lowercased().split { !$0.isLetter && !$0.isNumber }
         return parts.isEmpty ? "workspace" : parts.joined(separator: "-")
     }
+
+    #if DEBUG
+    /// Sample account for `--demo-data` (Settings screenshots and UI tests). Never touches a server.
+    func loadDemo(me: Profile, users: [String: Profile], workspaces: [Workspace], myInvitations: [Invitation], account: Account,
+                  prefs: [String: JSONValue], invitations: [Invitation], boardCount: Int, privateBoardCount: Int, billing: JSONValue?, ai: JSONValue?) {
+        self.me = me
+        self.users = users
+        self.workspaces = workspaces
+        self.myInvitations = myInvitations
+        self.account = account
+        self.prefs = prefs
+        self.invitations = invitations
+        self.boardCount = boardCount
+        self.privateBoardCount = privateBoardCount
+        self.billing = billing
+        self.ai = ai
+        loaded = true
+        loadError = nil
+    }
+
+    /// Demo only: changes a preference on the device without saving it anywhere.
+    func setDemoPref(_ key: String, _ value: JSONValue) { prefs[key] = value }
+    #endif
 }
