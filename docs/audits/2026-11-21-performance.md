@@ -93,7 +93,10 @@ No leaks or retain cycles. The findings were repeated work, unbounded growth and
 - **iPad Air 11":** the suite passes, 33 tests including the tour.
 - **Mac app and widgets:** they build.
 - **Swift package:** 82 tests pass.
-- **iPhone 17:** the suite passes except `testQuickAddAtLargestAccessibilityTextSize`, which is flaky. It failed 2 of 5 runs on the commit before this pass (`cba92a7`) and 1 of 5 after it. In the failing runs, the X is tapped while the sheet is still moving after the keyboard drops. That points to the test's timing around the sheet transition, not to this pass.
+- **iPhone 17:** the suite passes. `testQuickAddAtLargestAccessibilityTextSize` was flaky before this pass: it failed 2 of 5 runs on `cba92a7`.
+  - **The cause:** the test's upward swipes, which reveal Cancel, also dragged the sheet to its taller detent and dropped the keyboard. That move starts a beat after the gesture. The old "still" check (two equal frames of the button 0.25 s apart) passed before the move began, so the tap on the X landed on the text field.
+  - **The fix:** `waitUntilStill(_:sheet:)` now waits until the button, the sheet's scroll view and the keyboard have stayed the same for three samples in a row (0.6 s).
+  - **Result:** 8 of 8 runs pass at the largest text size, and 2 of 2 in landscape.
 - **Found while checking that test:** the Quick add hysteresis first compared against the iPad's 490pt cap even on iPhone, which would have left the hairline stuck on at the largest text sizes. It now compares against the room the form actually has.
 
 ## Not done, and why

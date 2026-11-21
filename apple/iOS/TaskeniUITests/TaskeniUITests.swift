@@ -305,14 +305,23 @@ final class LocalInteractionUITests: XCTestCase {
         checkQuickAddFits(landscape: true)
     }
 
-    /// The dialog settles above the keyboard after typing; a tap at a stale position lands on the
-    /// keyboard or the scrim. Waits until the element stops moving (two equal frames 0.25s apart).
-    static func waitUntilStill(_ e: XCUIElement) {
-        var last = e.frame
-        for _ in 0..<12 {
-            Thread.sleep(forTimeInterval: 0.25)
-            let now = e.frame
-            if now == last { return }
+    /// The dialog settles above the keyboard after typing, and a swipe on its form can also drag the
+    /// sheet to a taller detent or drop the keyboard; those moves start a beat after the gesture.
+    /// A tap at a stale position lands on the keyboard, the field or the scrim. Waits until the
+    /// element, the sheet's scroll view (when given) and the keyboard have all stayed the same for
+    /// three samples in a row (0.6s), up to 6s.
+    static func waitUntilStill(_ e: XCUIElement, sheet: XCUIElement? = nil) {
+        let app = XCUIApplication()
+        func sample() -> [String] {
+            [String(describing: e.frame), String(describing: sheet?.frame ?? .zero), String(app.keyboards.firstMatch.exists)]
+        }
+        var last = sample()
+        var steady = 0
+        for _ in 0..<30 {
+            Thread.sleep(forTimeInterval: 0.2)
+            let now = sample()
+            steady = now == last ? steady + 1 : 0
+            if steady >= 3 { return }
             last = now
         }
     }
@@ -353,7 +362,7 @@ final class LocalInteractionUITests: XCTestCase {
             // The dialog settles above the keyboard after typing; a tap at a stale position lands on
             // a key (it typed an "r"). Wait until it stops moving.
             let target = attempt == 1 ? app.buttons["quickAdd.close"] : cancel
-            Self.waitUntilStill(target)
+            Self.waitUntilStill(target, sheet: scroll)
             target.tap()
             let dismissed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["quickAdd.cancel"])], timeout: 5) == .completed
             if !dismissed {
