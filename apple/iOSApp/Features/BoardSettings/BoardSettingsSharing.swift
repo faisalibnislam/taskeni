@@ -106,7 +106,7 @@ struct BoardSettingsShareLinksPage: View {
                     Text("Show Assignee Names")
                     Text("First names only.").font(.footnote).foregroundStyle(Palette.secondary)
                 }
-            }
+            }.toggleStyle(TaskeniSwitchStyle())
             Button(action: create) {
                 HStack {
                     Label("Create Link", lucide: "link")
@@ -252,7 +252,7 @@ struct BoardSettingsFormPage: View {
                             Text("Accept Requests")
                             Text("Turning it off closes the link straight away.").font(.footnote).foregroundStyle(Palette.secondary)
                         }
-                    }
+                    }.toggleStyle(TaskeniSwitchStyle())
                 } footer: {
                     Text("Anyone with the link can send a request; each becomes a task.")
                 }
@@ -276,7 +276,7 @@ struct BoardSettingsFormPage: View {
                     ForEach(askable) { f in
                         Toggle(f.name, isOn: Binding(get: { fieldIds.contains(f.id) }, set: { on in
                             if on { fieldIds.append(f.id) } else { fieldIds.removeAll { $0 == f.id } }
-                        }))
+                        })).toggleStyle(TaskeniSwitchStyle())
                     }
                 }
                 .cellBackground()

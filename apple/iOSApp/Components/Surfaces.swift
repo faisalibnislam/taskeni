@@ -205,3 +205,15 @@ extension PrimitiveButtonStyle where Self == ProminentGlassButtonStyle {
     /// Use instead of `.glassProminent`.
     static var prominentGlass: ProminentGlassButtonStyle { ProminentGlassButtonStyle() }
 }
+
+// MARK: - Switches
+
+/// The system switch on `Palette.toggle`, so its knob stays visible in dark mode. Set once on the
+/// window (`RootView`); every `Toggle` below it, sheets included, uses it.
+struct TaskeniSwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Toggle(configuration)
+            .toggleStyle(.switch)
+            .tint(Palette.toggle)
+    }
+}

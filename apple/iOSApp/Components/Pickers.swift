@@ -193,7 +193,7 @@ struct DatePickerSheet: View {
                     DatePicker(title, selection: $date, displayedComponents: .date)
                         .datePickerStyle(.graphical)
                     if allowsTime {
-                        Toggle("Time", isOn: $hasTime.animation(Motion.standard))
+                        Toggle("Time", isOn: $hasTime.animation(Motion.standard)).toggleStyle(TaskeniSwitchStyle())
                         if hasTime {
                             DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
                         }

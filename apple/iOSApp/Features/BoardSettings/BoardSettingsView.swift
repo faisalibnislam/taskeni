@@ -110,7 +110,7 @@ struct BoardSettingsView: View {
                 }
                 Toggle(isOn: Binding(get: { model.isStarred(boardId) }, set: { BoardsStars.shared.set(boardId, $0) })) {
                     BoardSettingsLabel("Starred", icon: "star")
-                }
+                }.toggleStyle(TaskeniSwitchStyle())
             } footer: {
                 Text(visibility == "private" ? "Only people added, plus owners and admins." : "Everyone in the workspace.")
             }

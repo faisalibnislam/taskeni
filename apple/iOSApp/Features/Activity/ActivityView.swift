@@ -174,7 +174,7 @@ struct ActivityView: View {
                     ForEach(Self.kindsList, id: \.id) { k in
                         Toggle(isOn: Binding(get: { kinds.contains(k.id) }, set: { on in if on { kinds.insert(k.id) } else { kinds.remove(k.id) } })) {
                             Label { Text(verbatim: "\(String(localized: k.label)) (\(counts[k.id] ?? 0))") } icon: { Image(lucide: k.icon) }
-                        }
+                        }.toggleStyle(TaskeniSwitchStyle())
                     }
                 }
                 if filtered {

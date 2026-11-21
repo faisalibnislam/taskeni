@@ -12,7 +12,7 @@ struct InboxFiltersSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Toggle(isOn: $filters.unreadOnly) { Label("Unread Only", lucide: "eye") }
+                    Toggle(isOn: $filters.unreadOnly) { Label("Unread Only", lucide: "eye") }.toggleStyle(TaskeniSwitchStyle())
                         .accessibilityIdentifier("inbox.filters.unread")
                 }
                 .cellBackground()

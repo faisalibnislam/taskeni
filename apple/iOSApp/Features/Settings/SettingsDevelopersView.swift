@@ -516,7 +516,7 @@ private struct SettingsAddWebhookSheet: View {
                     .cellBackground()
                     Section("Events") {
                         ForEach(events, id: \.self) { e in
-                            Toggle(e, isOn: Binding(get: { picked.contains(e) }, set: { on in if on { picked.insert(e) } else { picked.remove(e) } }))
+                            Toggle(e, isOn: Binding(get: { picked.contains(e) }, set: { on in if on { picked.insert(e) } else { picked.remove(e) } })).toggleStyle(TaskeniSwitchStyle())
                                 .font(.body.monospaced())
                         }
                     }
@@ -583,7 +583,7 @@ private struct SettingsWebhookDetailView: View {
             Section {
                 SettingsCopyRow(label: String(localized: "URL"), value: h["url"].string ?? "")
                 LabeledContent("Signing Secret", value: h["secretHint"].string ?? "")
-                Toggle("Active", isOn: Binding(get: { h["active"].bool ?? false }, set: { update(["active": .bool($0)]) }))
+                Toggle("Active", isOn: Binding(get: { h["active"].bool ?? false }, set: { update(["active": .bool($0)]) })).toggleStyle(TaskeniSwitchStyle())
             }
             .cellBackground()
             Section("Events") {
@@ -597,7 +597,7 @@ private struct SettingsWebhookDetailView: View {
                             return
                         }
                         update(["events": .array(events.filter(next.contains).map { .string($0) })])
-                    }))
+                    })).toggleStyle(TaskeniSwitchStyle())
                     .font(.body.monospaced())
                 }
             }

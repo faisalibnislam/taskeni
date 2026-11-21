@@ -29,7 +29,7 @@ struct SettingsNotificationsView: View {
             Section {
                 Toggle(isOn: Binding(get: { pushOn }, set: { setPush($0) })) {
                     SettingsTwoLine(String(localized: "Push Notifications"), detail: nil)
-                }
+                }.toggleStyle(TaskeniSwitchStyle())
                 .accessibilityIdentifier("settings.notifications.push")
                 if status == .denied {
                     Button { Platform.openNotificationSettings() } label: {
@@ -47,7 +47,7 @@ struct SettingsNotificationsView: View {
                 ForEach(Self.kinds) { k in
                     Toggle(isOn: Binding(get: { account.notify[k.id] ?? true }, set: { setNotify(k.id, $0) })) {
                         SettingsTwoLine(k.title, detail: k.detail)
-                    }
+                    }.toggleStyle(TaskeniSwitchStyle())
                     .accessibilityIdentifier("settings.notify.\(k.id)")
                 }
             } header: {

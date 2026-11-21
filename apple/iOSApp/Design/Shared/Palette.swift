@@ -52,6 +52,9 @@ enum Palette {
     // MARK: accents
     /// The tint: toggles, selection, links, prominent buttons.
     static let accent = c(0x1E2120, 0xEEF2EF)
+    /// A switch's "on" track: ink in light mode; in dark mode the palette's olive (`success`'s light
+    /// value), because the near-white tint would hide the switch's white knob.
+    static let toggle = c(0x1E2120, 0x4F6A2E)
     /// Text and glyphs on `accent`.
     static let onAccent = c(0xFFFFFF, 0x121514)
     /// Terracotta. Fills, bars and dots; dark ink on it is 4.9:1, never white text.

@@ -151,7 +151,7 @@ struct SettingsIntegrationsView: View {
                     connected(String(localized: "Webhook connected"), detail: String(localized: "Since \(SettingsDates.relative(gh["connectedAt"].double))"))
                     Toggle(isOn: Binding(get: { gh["autoComplete"].bool ?? false }, set: { setAutoComplete($0) })) {
                         SettingsTwoLine(String(localized: "Complete Tasks When a Linked PR Merges"), detail: String(localized: "Moves the task to the completion list."))
-                    }
+                    }.toggleStyle(TaskeniSwitchStyle())
                     .disabled(!account.canManage || working != nil)
                     if let url = gh["webhookUrl"].string { SettingsCopyRow(label: String(localized: "Payload URL"), value: url) }
                     if account.canManage {
@@ -317,7 +317,7 @@ private struct SettingsSlackConfigView: View {
                 ForEach(events, id: \.self) { e in
                     Toggle(Self.labels[e] ?? e, isOn: Binding(get: { chosen.contains(e) }, set: { on in
                         if on { chosen.insert(e) } else { chosen.remove(e) }
-                    }))
+                    })).toggleStyle(TaskeniSwitchStyle())
                 }
             }
             .cellBackground()
@@ -325,7 +325,7 @@ private struct SettingsSlackConfigView: View {
                 Toggle("All Boards Everyone Can See", isOn: Binding(get: { allBoards }, set: { on in
                     allBoards = on
                     if !on, boardIds.isEmpty { boardIds = Set(boards.filter { !$0.isPrivate }.map(\.id)) }
-                }))
+                })).toggleStyle(TaskeniSwitchStyle())
                 if !allBoards {
                     ForEach(boards) { b in
                         Button {

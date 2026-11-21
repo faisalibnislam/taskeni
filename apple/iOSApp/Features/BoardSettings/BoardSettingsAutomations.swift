@@ -327,7 +327,7 @@ private struct BoardSettingsRuleRow: View {
             .accessibilityHint("Edits the rule")
             Toggle(isOn: Binding(get: { rule.enabled }, set: toggle)) {
                 Text(rule.name)
-            }
+            }.toggleStyle(TaskeniSwitchStyle())
             .labelsHidden()
             .accessibilityLabel(String(localized: "\(rule.name.isEmpty ? String(localized: "Untitled rule") : rule.name) on"))
         }
@@ -417,7 +417,7 @@ private struct BoardSettingsRuleEditor: View {
                     .cellBackground()
                 }
                 Section {
-                    Toggle("On", isOn: $rule.enabled)
+                    Toggle("On", isOn: $rule.enabled).toggleStyle(TaskeniSwitchStyle())
                 } footer: {
                     Text(rule.describe(facts))
                 }

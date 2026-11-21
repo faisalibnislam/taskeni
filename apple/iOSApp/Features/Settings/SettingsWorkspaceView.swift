@@ -131,7 +131,7 @@ struct SettingsWorkspaceView: View {
 
             if let ai = account.ai, ai["configured"].bool == true {
                 Section {
-                    Toggle("Keni AI for Everyone", isOn: Binding(get: { ai["enabled"].bool ?? false }, set: { setAI($0) }))
+                    Toggle("Keni AI for Everyone", isOn: Binding(get: { ai["enabled"].bool ?? false }, set: { setAI($0) })).toggleStyle(TaskeniSwitchStyle())
                         .disabled(!account.canManage)
                 } header: {
                     Text("Keni AI")

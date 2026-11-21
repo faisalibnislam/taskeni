@@ -11,10 +11,10 @@ struct BoardFilterSheet: View {
         NavigationStack {
             Form {
                 Section("Quick") {
-                    Toggle(isOn: $store.mine) { Label("Assigned to Me", lucide: "user") }
+                    Toggle(isOn: $store.mine) { Label("Assigned to Me", lucide: "user") }.toggleStyle(TaskeniSwitchStyle())
                         .accessibilityIdentifier("board.filter.mine")
-                    Toggle(isOn: $store.dueThisWeek) { Label("Due This Week", lucide: "calendar-days") }
-                    Toggle(isOn: $store.hideDone) { Label("Hide Done", lucide: "circle-check") }
+                    Toggle(isOn: $store.dueThisWeek) { Label("Due This Week", lucide: "calendar-days") }.toggleStyle(TaskeniSwitchStyle())
+                    Toggle(isOn: $store.hideDone) { Label("Hide Done", lucide: "circle-check") }.toggleStyle(TaskeniSwitchStyle())
                 }
                 .cellBackground()
                 if let people = store.detail?.people, !people.isEmpty {

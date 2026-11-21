@@ -18,6 +18,7 @@ struct RootView: View {
         .motion(Motion.standard, value: state.isLinked)
         // Taskeni ink is the tint: toggles, selection, links, the selected tab.
         .tint(Palette.accent)
+        .toggleStyle(TaskeniSwitchStyle())
         // Light, dark or automatic, as chosen in Settings (shared with the web), on the window so
         // sheets and alerts follow it.
         .onAppear { AccountStore.shared.applyAppearance() }
@@ -134,10 +135,12 @@ struct MainView: View {
         .onChange(of: router.showAssistant) { _, on in if !on { router.assistantQuestion = nil } }
         .sheet(isPresented: $router.showQuickAdd, onDismiss: { router.quickAddListID = nil }) {
             QuickAddView()
+                .toggleStyle(TaskeniSwitchStyle())
                 .navigationTransition(.zoom(sourceID: router.sheetSource ?? "quickAdd", in: sheetZoom))
         }
         .sheet(isPresented: $router.showSettings, onDismiss: { router.settingsPage = .root }) {
             SettingsView(start: router.settingsPage)
+                .toggleStyle(TaskeniSwitchStyle())
                 .presentationSizing(.page)
         }
         .environment(\.sheetZoom, sheetZoom)
@@ -168,6 +171,7 @@ struct MainView: View {
 
     private var keni: some View {
         KeniView(question: state.router.assistantQuestion)
+            .toggleStyle(TaskeniSwitchStyle())
     }
 }
 

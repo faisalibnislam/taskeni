@@ -90,7 +90,7 @@ struct QuickAddView: View {
                     .accessibilityLabel("Board")
                     .accessibilityValue(boardName)
                     .accessibilityIdentifier("quickAdd.board")
-                    Toggle("Add Another After This One", isOn: $keepOpen)
+                    Toggle("Add Another After This One", isOn: $keepOpen).toggleStyle(TaskeniSwitchStyle())
                         .accessibilityIdentifier("quickAdd.keepOpen")
                 }
                 .cellBackground()

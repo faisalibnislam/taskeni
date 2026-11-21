@@ -48,7 +48,7 @@ struct BoardTableView: View {
                         Picker("Sort By", selection: $sort) {
                             ForEach(BoardSort.allCases) { s in Text(s.title).tag(s) }
                         }
-                        Toggle("Reverse Order", isOn: $reversed)
+                        Toggle("Reverse Order", isOn: $reversed).toggleStyle(TaskeniSwitchStyle())
                     } label: {
                         Label(String(localized: "Sorted by \(sort.title)"), lucide: "arrow-up-down")
                             .font(.subheadline.weight(.medium))
