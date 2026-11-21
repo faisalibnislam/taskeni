@@ -291,7 +291,7 @@ struct ShareComposeView: View {
                     Label {
                         Text(link.host() ?? link.absoluteString)
                             .foregroundStyle(Palette.secondary)
-                            .lineLimit(1)
+                            .lineLimit(2)
                     } icon: {
                         Image(lucide: "link")
                             .foregroundStyle(Tone.of("blue").ink)

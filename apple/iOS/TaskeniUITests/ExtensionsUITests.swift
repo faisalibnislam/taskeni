@@ -126,9 +126,24 @@ final class ExtensionsUITests: XCTestCase {
         safari.open(URL(string: "https://example.com")!)
         _ = safari.wait(for: .runningForeground, timeout: 10)
         sleep(4)
-        UITest.wait(safari.buttons["MoreMenuButton"]).tap()
-        UITest.wait(safari.buttons["Share"]).tap()
-        UITest.wait(safari.cells["Taskeni"].firstMatch).tap()
+        // Large text sizes put Share in the toolbar; otherwise it's in the page menu.
+        let direct = safari.buttons.matching(NSPredicate(format: "identifier == 'ShareButton' OR label == 'Share'")).firstMatch
+        if direct.exists, direct.isHittable { direct.tap() } else {
+            UITest.wait(safari.buttons["MoreMenuButton"]).tap()
+            UITest.wait(safari.buttons["Share"]).tap()
+        }
+        // The app row scrolls sideways at large text sizes.
+        let taskeni = safari.cells["Taskeni"].firstMatch
+        for _ in 0..<4 where !(taskeni.exists && taskeni.isHittable) {
+            let row = safari.cells.matching(identifier: "shareCell").firstMatch
+            guard row.waitForExistence(timeout: 3) else { break }
+            let y = row.frame.midY / safari.frame.height
+            safari.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: y))
+                .press(forDuration: 0.01, thenDragTo: safari.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: y)),
+                       withVelocity: .fast, thenHoldForDuration: 0)
+            sleep(1)
+        }
+        UITest.wait(taskeni).tap()
         sleep(2)
         return safari
     }
@@ -157,6 +172,75 @@ final class ExtensionsUITests: XCTestCase {
         sleep(1)
         XCUIDevice.shared.press(.home)
         sleep(1)
+    }
+
+    /// Adds the Lock Screen widgets (Due and Overdue rectangular and circular, Quick Add, and the
+    /// inline one above the clock) and shows them with the sample data. Adds them on every run unless
+    /// TEST_RUNNER_TASKENI_WIDGETS_ADDED=1.
+    func testLockScreenWidgets() throws {
+        UITest.launch("widgets")
+        sleep(1)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(1)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        // TEST_RUNNER_TASKENI_WIDGETS_ADDED=1: they're already on the Lock Screen.
+        if ProcessInfo.processInfo.environment["TASKENI_WIDGETS_ADDED"] == nil {
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 2)
+            UITest.wait(springboard.buttons["Customize"]).tap()
+            sleep(4)
+
+            // The widget row under the clock.
+            UITest.wait(springboard.buttons["grouped-widgets-reticle-view"].firstMatch).tap()
+            sleep(3)
+            let cell = springboard.cells["Taskeni"].firstMatch
+            if !cell.isHittable { springboard.cells["News"].firstMatch.swipeUp(); sleep(1) }
+            cell.tap()
+            sleep(2)
+            let due = springboard.buttons.matching(NSPredicate(format: "label == 'Taskeni, Due and Overdue'"))
+            UITest.wait(due.element(boundBy: 1)).tap()
+            sleep(1)
+            due.element(boundBy: 0).tap()
+            sleep(1)
+            let quickAdd = springboard.buttons["Taskeni, Quick Add"]
+            if !quickAdd.isHittable { due.element(boundBy: 0).swipeLeft(); sleep(1) }
+            if quickAdd.isHittable { quickAdd.tap(); sleep(1) }
+            springboard.buttons["close"].tap()
+            sleep(2)
+
+            // The inline widget above the clock.
+            let inlineSlot = springboard.buttons["inline-widget-reticle-view"].firstMatch
+            if inlineSlot.waitForExistence(timeout: 3), inlineSlot.isHittable { inlineSlot.tap() } else {
+                springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.09)).tap()
+            }
+            sleep(3)
+            let inlineCell = springboard.cells["Taskeni"].firstMatch
+            UITest.snap("lock-screen-inline-gallery", in: self)
+            if !inlineCell.isHittable, springboard.cells["News"].firstMatch.isHittable {
+                springboard.cells["News"].firstMatch.swipeUp()
+                sleep(1)
+            }
+            if inlineCell.isHittable {
+                inlineCell.tap()
+                sleep(2)
+                springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Taskeni, Due and Overdue'")).firstMatch.tap()
+                sleep(1)
+            }
+            if springboard.buttons["close"].exists { springboard.buttons["close"].tap(); sleep(1) }
+            UITest.snap("lock-screen-editing", in: self)
+            springboard.buttons["editing-done"].tap()
+            sleep(3)
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+        }
+
+        // Show it: lock and wake.
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(1)
+        XCUIDevice.shared.press(.home)
+        sleep(3)
+        UITest.snap("lock-screen-widgets", in: self)
+        unlock()
     }
 
     // MARK: helpers

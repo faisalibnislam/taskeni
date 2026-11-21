@@ -288,7 +288,7 @@ private struct WidgetDueRow: View {
     var body: some View {
         let status = WidgetDueStatus(task, today: today)
         HStack(spacing: 2) {
-            // The ring's 32pt hit area reaches 6pt into the margin, so the ring lines up with the
+            // The ring's 32pt-wide hit area reaches 6pt into the margin, so the ring lines up with the
             // header's text.
             WidgetCompleteButton(task: task)
                 .padding(.leading, -6)

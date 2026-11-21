@@ -49,7 +49,7 @@ struct WidgetQuickAddView: View {
                     .font(.caption)
                     .foregroundStyle(fullColor ? Palette.inkFixed.opacity(0.72) : Palette.secondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .widgetURL(DeepLink.quickAdd.url)
