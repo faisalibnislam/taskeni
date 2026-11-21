@@ -135,7 +135,7 @@ enum Geist {
     #if canImport(UIKit)
     /// A UIKit Geist font for a text style, scaled for the current Dynamic Type size and Bold Text
     /// (navigation bar titles). Falls back to the system font where Geist isn't bundled.
-    static func uiFont(_ style: UIFont.TextStyle, weight: Font.Weight, traits: UITraitCollection? = nil) -> UIFont {
+    @MainActor static func uiFont(_ style: UIFont.TextStyle, weight: Font.Weight, traits: UITraitCollection? = nil) -> UIFont {
         let bold = UIAccessibility.isBoldTextEnabled
         let base = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
         let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize

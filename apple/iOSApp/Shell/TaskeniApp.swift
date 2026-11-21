@@ -86,6 +86,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         GeistTitlesAppearance.install()
+        // The Live Activity's Stop button (StopTimerIntent) stops the running timer.
+        TimerStopObserver.install()
         // Dragging a list puts the keyboard away.
         UIScrollView.appearance().keyboardDismissMode = .interactive
         // Foundation sets up Markdown on first use (~40ms); do it now, off the main thread.
