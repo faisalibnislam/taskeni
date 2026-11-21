@@ -191,7 +191,7 @@ struct AnalyticsTaskList: View {
                     .foregroundStyle(t.done ? Theme.success : Theme.ink3)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(t.title).font(TK.Font.body).foregroundStyle(Theme.ink).lineLimit(2)
+                    Text(t.title).font(TK.Font.taskTitle).foregroundStyle(Theme.ink).lineLimit(2)
                         .strikethrough(t.done, color: Theme.ink3)
                     HStack(spacing: 8) {
                         Text("\(t.key) · \(boards[t.boardId]?.name ?? "Board")").foregroundStyle(Theme.ink3)

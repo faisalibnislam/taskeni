@@ -137,77 +137,26 @@ extension Font {
         geist(size: size, weight: weight, relativeTo: .largeTitle)
     }
 
-    /// Geist, the web app's typeface, at the web's sizes for each text style (src/styles/skin.css:
-    /// 15px card titles, 14px body, 12–13px meta, light 24–30px titles). Scales with Dynamic Type.
-    /// Extensions don't bundle the font and fall back to the system font.
-    static func geist(_ style: Font.TextStyle) -> Font {
-        switch style {
-        case .largeTitle: return geist(size: 30, weight: .light, relativeTo: style)
-        case .title: return geist(size: 28, weight: .light, relativeTo: style)
-        case .title2: return geist(size: 24, weight: .light, relativeTo: style)
-        case .title3: return geist(size: 20, relativeTo: style)
-        case .headline: return geist(size: 15, weight: .medium, relativeTo: style)
-        case .body: return geist(size: 15, relativeTo: style)
-        case .callout: return geist(size: 14, relativeTo: style)
-        case .subheadline: return geist(size: 14, relativeTo: style)
-        case .footnote: return geist(size: 13, relativeTo: style)
-        case .caption: return geist(size: 12, relativeTo: style)
-        case .caption2: return geist(size: 11, relativeTo: style)
-        @unknown default: return geist(size: 15, relativeTo: style)
-        }
-    }
-
+    /// Geist, the content typeface, at a size given in points at the default text size. It scales
+    /// with Dynamic Type relative to `style`. Extensions don't bundle the font and fall back to the
+    /// system font.
     static func geist(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        let size = TypeScale.scaled(size)
-        return .custom(Geist.name(TypeScale.weight(weight, at: size)), size: size, relativeTo: style)
+        .custom(Geist.name(TypeScale.weight(weight, at: size)), size: size, relativeTo: style)
     }
 }
 
-/// A size multiplier on top of Dynamic Type: 1.2 on iPhone (set at launch), 1 on iPad and in extensions.
-/// Icons grow half as much, so they stay in proportion inside their fixed-size buttons.
 enum TypeScale {
-    nonisolated(unsafe) static var factor: CGFloat = 1
-    static var icon: CGFloat { 1 + (factor - 1) / 2 }
+    /// Lucide icons sit beside text at Apple's sizes (17pt body), a step up from the web's 14–15pt,
+    /// so they're drawn 10% over their web size. Icons inside fixed-size buttons stay in proportion.
+    static let icon: CGFloat = 1.1
 
-    /// On iPhone every text snaps to one fixed scale (by the size it was designed at, the web's):
-    /// page title 28 · heading 22 · card title 17 · body 16 · row title 15 · meta 13 · caption 12.
-    /// Display sizes (26pt and up, like the gauge's percentage) stay as they are. iPad: unchanged.
-    /// Two weights for text: semibold and heavier become medium, and light is kept for titles
-    /// and big numbers only (20pt and up).
+    /// Geist's weights: two for text, regular and medium (semibold and heavier become medium),
+    /// and light only for titles and big numbers (20pt and up).
     static func weight(_ w: Font.Weight, at size: CGFloat) -> Font.Weight {
         switch w {
         case .semibold, .bold, .heavy, .black: return .medium
         case .ultraLight, .thin, .light: return size >= 20 ? .light : .regular
         default: return w
-        }
-    }
-
-    static func scaled(_ size: CGFloat) -> CGFloat {
-        // iPad and extensions: the web's sizes, snapped to its scale.
-        guard factor > 1 else {
-            switch size {
-            case 26...: return size      // display
-            case 22..<26: return 24      // page titles
-            case 18..<22: return 20      // headings
-            case 15..<18: return 15      // card titles
-            case 14..<15: return 14      // body
-            case 12.5..<14: return 13    // secondary
-            case 11.5..<12.5: return 12  // labels, meta
-            default: return 11           // captions, badges
-            }
-        }
-        // One step per role, as the system's text styles (Title 1, Title 2, Headline, Callout,
-        // Subheadline, Footnote, Caption): meta and labels used to share 15pt with row titles,
-        // one point under body, so a task's details read as loud as its title.
-        switch size {
-        case 26...: return size          // display
-        case 22..<26: return 28          // page titles
-        case 18..<22: return 22          // headings (sheet and section titles)
-        case 15..<18: return 17          // card titles, emphasised lines
-        case 14..<15: return 16          // body
-        case 12.5..<14: return 15        // row titles, secondary text
-        case 11.5..<12.5: return 13      // meta, labels, chips
-        default: return 12               // captions, badges
         }
     }
 }
@@ -222,14 +171,6 @@ enum Geist {
         default: return "Geist-Regular"
         }
     }
-
-    #if os(iOS)
-    static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: UIFont.TextStyle = .body) -> UIFont {
-        let sized = TypeScale.scaled(size)
-        let base = UIFont(name: name(TypeScale.weight(weight, at: sized)), size: sized) ?? .systemFont(ofSize: sized)
-        return UIFontMetrics(forTextStyle: style).scaledFont(for: base)
-    }
-    #endif
 }
 
 /// Card surface used across native screens.

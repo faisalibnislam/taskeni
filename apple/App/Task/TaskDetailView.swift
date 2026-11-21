@@ -818,7 +818,7 @@ struct TaskDetailView: View {
                     NavigationLink(value: Route.task(r.key)) {
                         HStack(spacing: 12) {
                             TKCheckbox(on: r.done == true)
-                            Text(r.title).font(TK.Font.bodySm).foregroundStyle(r.done == true ? TK.ink3 : TK.ink)
+                            Text(r.title).font(TK.Font.taskTitleSm).foregroundStyle(r.done == true ? TK.ink3 : TK.ink)
                                 .strikethrough(r.done == true, color: TK.ink3).lineLimit(2)
                             Spacer()
                             if keys { Text(r.key).font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink3) }

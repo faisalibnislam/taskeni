@@ -252,7 +252,7 @@ struct QuickAddView: View {
                         .foregroundStyle(item.failure == nil ? TK.ink3 : TK.danger)
                         .padding(.top, 2)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title).font(TK.Font.bodySm).foregroundStyle(TK.ink)
+                        Text(item.title).font(TK.Font.taskTitleSm).foregroundStyle(TK.ink)
                         Text(item.owner == nil ? "Saved by an older version. Confirm the account before sending." : (item.failure ?? "\(item.boardName ?? "Board") · sends when you're online"))
                             .font(TK.Font.meta)
                             .foregroundStyle(item.failure == nil ? TK.ink3 : TK.danger)

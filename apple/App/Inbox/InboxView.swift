@@ -360,7 +360,7 @@ struct InboxCard: View {
             BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 24)
             VStack(alignment: .leading, spacing: 3) {
                 Text(t.title)
-                    .font(TK.Font.headline)
+                    .font(TK.Font.taskTitleMedium)
                     .foregroundStyle(t.done ? TK.ink3 : TK.ink)
                     .strikethrough(t.done, color: TK.ink3)
                     .lineLimit(2)

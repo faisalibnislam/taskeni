@@ -226,7 +226,7 @@ private struct OpenedCell: View {
                         NavigationLink(value: Route.task(t.key)) {
                             HStack(spacing: 8) {
                                 Text(t.key).font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink3)
-                                Text(t.title).foregroundStyle(TK.ink).lineLimit(2)
+                                Text(t.title).font(TK.Font.taskTitleSm).foregroundStyle(TK.ink).lineLimit(2)
                                 Spacer(minLength: 4)
                                 if let e = t.estimate, e > 0 { Text(WorkloadView.hours(e)).font(TK.Font.meta).foregroundStyle(TK.ink3) }
                             }

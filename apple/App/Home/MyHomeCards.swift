@@ -120,7 +120,7 @@ private struct HomeTaskRow<Right: View>: View {
         Button { router.openTask(t.key, focus: focus) } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
+                    Text(t.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(TK.ink).lineLimit(2)
                     Text(detail).font(TK.Font.meta).foregroundStyle(tone).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -288,7 +288,7 @@ private struct MyTaskSetSheet: View {
             Button { dismiss(); router.openTask(t.key) } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(done ? TK.ink3 : TK.ink).lineLimit(2)
+                        Text(t.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(done ? TK.ink3 : TK.ink).lineLimit(2)
                         HStack(spacing: 8) {
                             BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 14)
                             Text([t.board, t.list, t.key].filter { !$0.isEmpty }.joined(separator: " · ")).lineLimit(1)
@@ -674,7 +674,7 @@ struct HomeInboxCard: View {
                         Button { open(g) } label: {
                             VStack(alignment: .leading, spacing: 8) {
                                 if let t = g.task {
-                                    Text(t.title).font((g.unread ? TK.Font.secondaryMedium : TK.Font.secondaryMedium)).foregroundStyle(TK.ink).lineLimit(2)
+                                    Text(t.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(TK.ink).lineLimit(2)
                                 }
                                 InboxUpdate(state: state, n: n, task: g.task, compact: true) { open(g) }
                             }

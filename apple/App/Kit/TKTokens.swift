@@ -103,39 +103,51 @@ enum TK {
     static let pagePad: CGFloat = 16          // --pad-page-x-mobile
     static let cardPad: CGFloat = 16
 
-    // MARK: type (font shorthands of tokens/typography.css and skin.css; scale with Dynamic Type)
-    /// The app's one type scale. Every text uses one of these named styles; sizes are the iPad/web
-    /// sizes, and on iPhone they snap to the larger phone scale (TypeScale). Two weights for text,
-    /// regular and medium; light only for titles and big numbers. Sentence case everywhere.
+    // MARK: type (Phase 4: San Francisco for UI, Geist for content; all scale with Dynamic Type)
+    /// The app's one type scale, at Apple's text-style sizes on iPhone and iPad alike (34, 28, 22,
+    /// 17, 15, 13, 12). UI text (rows, labels, buttons, metadata) is San Francisco through the system
+    /// text styles, so it gets SF's optical sizes and tracking. Content keeps Geist: big headings,
+    /// numbers and task titles. Sentence case everywhere.
     enum Font {
-        /// For the kit's own building blocks only; screens use the named styles below.
+        /// Geist at a given size, for the kit's own building blocks only; screens use the named styles below.
         static func of(_ size: CGFloat, _ weight: SwiftUI.Font.Weight = .regular, _ style: SwiftUI.Font.TextStyle = .body) -> SwiftUI.Font {
             .geist(size: size, weight: weight, relativeTo: style)
         }
-        /// Big numbers (the gauge, metrics).
-        static let display = of(44, .light, .largeTitle)
-        static let displaySm = of(30, .light, .title)
-        /// Page titles.
-        static let title = of(24, .light, .title2)
-        /// Stat figures in cards (counts, scores).
-        static let number = of(24, .medium, .title2)
-        /// Sheet titles, section heroes.
-        static let heading = of(20, .regular, .title3)
-        /// Card titles and row titles that lead.
-        static let headline = of(15, .medium, .headline)
-        /// Running text, task titles, fields.
-        static let body = of(14, .regular, .body)
-        static let bodyMedium = of(14, .medium, .body)
-        /// Second lines, descriptions.
-        static let secondary = of(13, .regular, .subheadline)
-        static let secondaryMedium = of(13, .medium, .subheadline)
-        /// Section labels, small buttons, field labels.
-        static let label = of(12, .medium, .footnote)
-        /// Metadata: dates, counts, board · due.
-        static let meta = of(12, .regular, .caption)
-        /// Badges, chips, keys.
-        static let caption = of(11, .medium, .caption2)
-        static let captionRegular = of(11, .regular, .caption2)
+
+        // Content: Geist.
+        /// Big numbers (the gauge, metrics). Large Title.
+        static let display = of(34, .light, .largeTitle)
+        /// Big figures and page heroes. Title 1.
+        static let displaySm = of(28, .light, .title)
+        /// Page and task titles drawn in the page. Title 1.
+        static let title = of(28, .light, .title)
+        /// Stat figures in cards (counts, scores). Title 2.
+        static let number = of(22, .medium, .title2)
+        /// Section heroes, names at the top of a page. Title 2.
+        static let heading = of(22, .regular, .title2)
+        /// A task's title in a list row. Body.
+        static let taskTitle = of(17, .regular, .body)
+        static let taskTitleMedium = of(17, .medium, .body)
+        /// A task's title on a card (board cards, Home's cards, subtasks). Subheadline.
+        static let taskTitleSm = of(15, .regular, .subheadline)
+        static let taskTitleSmMedium = of(15, .medium, .subheadline)
+
+        // UI: San Francisco text styles.
+        /// Card titles and row titles that lead. Headline.
+        static let headline = SwiftUI.Font.headline
+        /// Running text, row titles, fields. Body.
+        static let body = SwiftUI.Font.body
+        static let bodyMedium = SwiftUI.Font.body.weight(.medium)
+        /// Second lines, descriptions. Subheadline.
+        static let secondary = SwiftUI.Font.subheadline
+        static let secondaryMedium = SwiftUI.Font.subheadline.weight(.medium)
+        /// Section labels, small buttons, field labels. Footnote.
+        static let label = SwiftUI.Font.footnote.weight(.medium)
+        /// Metadata: dates, counts, board · due. Footnote.
+        static let meta = SwiftUI.Font.footnote
+        /// Badges, chips, keys. Caption 1 (Caption 2 is left to the system's tab bar).
+        static let caption = SwiftUI.Font.caption.weight(.medium)
+        static let captionRegular = SwiftUI.Font.caption
 
         /// A letter drawn into a shape (workspace tiles, initials): sized to the shape, not the text scale.
         static func mark(_ size: CGFloat) -> SwiftUI.Font { .custom(Geist.name(.medium), fixedSize: size) }

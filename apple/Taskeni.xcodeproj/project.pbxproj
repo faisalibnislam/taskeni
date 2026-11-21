@@ -44,7 +44,6 @@
 		2D626F767AC56150985A1F47 /* SearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18C1A5058DD260B64F4980C3 /* SearchSheet.swift */; };
 		2DF7BE473FCDD9DC1BE0740B /* Geist-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BA5AF3450184D94E1A665FCC /* Geist-Light.ttf */; };
 		2F406B6E6ACFB2A6816C4E75 /* HotKeyRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108A9E99334EAE9265AEF55A /* HotKeyRecorder.swift */; };
-		36B1581B50B49C7322346404 /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C318D9FE5C495319A8387E84 /* Appearance.swift */; };
 		393E90FA7C6E94DE50E3BBA0 /* DevelopersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FE5A2C1BB40A30708B55B7B /* DevelopersView.swift */; };
 		3C5815FE588ECBB695A1A7F9 /* BoardTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A482A320815F206EE50DE548 /* BoardTimelineView.swift */; };
 		3EA16463F8DBC704027B84DF /* TKDuePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2E8F14DF4020CC53E03BFAE /* TKDuePanel.swift */; };
@@ -344,7 +343,6 @@
 		BD53CC80C84A395EDF180B21 /* KeniApplier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeniApplier.swift; sourceTree = "<group>"; };
 		C07944192A2B0DD021F948BF /* TaskActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskActions.swift; sourceTree = "<group>"; };
 		C2E8F14DF4020CC53E03BFAE /* TKDuePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TKDuePanel.swift; sourceTree = "<group>"; };
-		C318D9FE5C495319A8387E84 /* Appearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Appearance.swift; sourceTree = "<group>"; };
 		C480EADDC6CF65F83B4F7382 /* WebStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebStyle.swift; sourceTree = "<group>"; };
 		C4EA13A87B4AE3A3D18C733D /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		C7C3D3146B6D6A0E7C65B600 /* BrowserDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserDelegate.swift; sourceTree = "<group>"; };
@@ -523,7 +521,6 @@
 			children = (
 				301C59DB7DCCF48A2CCF2DBF /* Resources */,
 				0A7B76C8E6A03EE02D217A94 /* Support */,
-				C318D9FE5C495319A8387E84 /* Appearance.swift */,
 				928DC95D9F696239E71136F8 /* Info.plist */,
 				443A5A4E31EEAB362AFA9DFC /* TaskeniApp.swift */,
 			);
@@ -1355,7 +1352,6 @@
 				BEE41DED312DEEC05B6792DE /* AnalyticsTeamCards.swift in Sources */,
 				C27E6AFA1B45E870BDBDA719 /* AppShell.swift in Sources */,
 				F381BDC8A6539473F87A8D79 /* AppState.swift in Sources */,
-				36B1581B50B49C7322346404 /* Appearance.swift in Sources */,
 				CF5167F00604575F831FBAE4 /* AssistantView.swift in Sources */,
 				6D380C6B28BA6BD779784B13 /* BoardAdmin.swift in Sources */,
 				F67B470B2D71BBFAB1297E39 /* BoardAutomationsView.swift in Sources */,

@@ -302,7 +302,7 @@ struct TaskRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(task.title)
-                        .font(TK.Font.body)
+                        .font(TK.Font.taskTitle)
                         .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
                         .strikethrough(task.done, color: Theme.ink3)
                         .lineLimit(3)

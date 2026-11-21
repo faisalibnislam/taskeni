@@ -81,7 +81,8 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
 
 - **Phase 1:** done (`2fbcd13`).
 - **Phase 2:** done (`d5ef1e1`).
-- **Phase 3:** built and run on both simulators (2026-11-20); screenshots to the owner before Phase 4.
+- **Phase 3:** done (`2a24941`).
+- **Phase 4:** built and run on both simulators (2026-11-21); screenshots to the owner.
 
 ### Phase 1 as built
 
@@ -139,3 +140,30 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
 - **Task page:** grouped sections in the inset-grouped look (white, 24pt corners, on the sage page): the title, the details with Mark complete and Copy link, the description, each checklist, time, links, files, comments and activity. It keeps its scroll view rather than a `List`, so jumping to a comment and the page's measurements still work.
 - **Settings pages** keep 24pt clear at the end, so a focused field isn't left at the keyboard's edge (native forms scroll it only that far).
 - **Not in Phase 3:** the Inbox tabs (Activity, Bookmarks, @Mentioned) and Quick add's header are still drawn; type is Phase 4.
+
+### Phase 4 as built
+
+- **One scale on both devices, at Apple's text-style sizes** (`TK.Font` in `App/Kit/TKTokens.swift`). The iPhone's 1.2× factor and the iPad's web sizes (`TypeScale.factor`, `TypeScale.scaled`) are gone, so iPhone and iPad text is the same size at the same Dynamic Type setting, as in system apps. Every style scales with Dynamic Type.
+- **UI is San Francisco**, through the system text styles (so it gets SF's optical sizes and tracking):
+
+  | Token | Text style | Default size |
+  | --- | --- | --- |
+  | `headline` | Headline | 17 semibold |
+  | `body`, `bodyMedium` | Body | 17 |
+  | `secondary`, `secondaryMedium` | Subheadline | 15 |
+  | `label` (medium), `meta` | Footnote | 13 |
+  | `caption` (medium), `captionRegular` | Caption 1 | 12 |
+
+  Caption 2 (11pt) is left to the system's tab bar.
+- **Content stays Geist**, at Apple's sizes and relative to the matching text style:
+
+  | Token | Use | Size, relative to |
+  | --- | --- | --- |
+  | `display` | big numbers | 34 light, Large Title |
+  | `displaySm`, `title` | figures, page and task titles | 28 light, Title 1 |
+  | `heading`, `number` | names and section heroes, stat figures | 22, Title 2 |
+  | `taskTitle`, `taskTitleMedium` | a task in a list row (My tasks, Search, Inbox, Trash, Analytics, `TaskRow`) | 17, Body |
+  | `taskTitleSm`, `taskTitleSmMedium` | a task on a card (board cards and the List/Table views, Home's and Team's cards, Activities, subtasks, Quick add, Workload) | 15, Subheadline |
+
+- **Bars and tabs use system text.** `iOS/Taskeni/Appearance.swift`, which put Geist into navigation titles, large titles, tab bar items, segmented controls, search fields and bar buttons, is deleted.
+- **Icons:** Lucide icons are drawn 10% over their web size on both devices (`TypeScale.icon`), as they sit next to 17pt text now; before, only the iPhone's were.

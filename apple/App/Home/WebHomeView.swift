@@ -496,7 +496,7 @@ private struct YourTasksCard: View {
                     Button { withAnimation(.snappy) { index = j } } label: {
                         HStack(spacing: 12) {
                             Circle().fill(DueLook(t, today: state.today).ink).frame(width: 8, height: 8)
-                            Text(t.title).font(TK.Font.secondary).foregroundStyle(Theme.ink).lineLimit(2)
+                            Text(t.title).font(TK.Font.taskTitleSm).foregroundStyle(Theme.ink).lineLimit(2)
                             Spacer(minLength: 4)
                             WebChip(text: t.dueDate.map(DueLook.short) ?? "No date", color: Theme.ink2)
                         }
@@ -556,7 +556,7 @@ private struct Ticket: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(task.dueDate.map { "Due " + DueLook.short($0) } ?? "No due date")
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(task.title).font(TK.Font.secondaryMedium).foregroundStyle(Theme.ink).lineLimit(2)
+                        Text(task.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(Theme.ink).lineLimit(2)
                         WebChip(text: "\(task.board) · \(look.chip)", color: Theme.ink2).lineLimit(2)
                     }
                     .padding(.horizontal, 12)

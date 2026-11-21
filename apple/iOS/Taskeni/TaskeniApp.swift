@@ -9,12 +9,6 @@ struct TaskeniApp: App {
     @Environment(\.scenePhase) private var scenePhase
     private let state = AppState.shared
 
-    init() {
-        // iPhone text runs 20% larger than the web's sizes; iPad keeps them. Set before any view
-        // reads a font (TK.Font's shorthands are created on first use).
-        TypeScale.factor = UIDevice.current.userInterfaceIdiom == .phone ? 1.2 : 1
-    }
-
     var body: some Scene {
         WindowGroup {
             RootView(state: state)
@@ -150,7 +144,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        Appearance.apply()
         KeyboardDismiss.install()
         // Foundation sets up its Markdown and attributed-text support on first use (~40ms on the
         // main thread, measured opening the first task). Do it now, off the main thread.

@@ -397,7 +397,7 @@ struct ActivityRowView: View {
     }
 
     private func title(_ t: ActivityStore.TaskStub) -> some View {
-        Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
+        Text(t.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(TK.ink).lineLimit(2)
     }
 
     private func meta(_ t: ActivityStore.TaskStub) -> some View {

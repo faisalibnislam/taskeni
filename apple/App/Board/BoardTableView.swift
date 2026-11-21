@@ -45,7 +45,7 @@ struct BoardTableView: View {
                                 HStack(spacing: 12) {
                                     CheckCircle(done: task.done, size: 24) { store.setDone(task.id, !task.done) }
                                     Text(task.title)
-                                        .font(TK.Font.bodySm)
+                                        .font(TK.Font.taskTitleSm)
                                         .foregroundStyle(task.done ? TK.ink3 : TK.ink)
                                         .strikethrough(task.done, color: TK.ink3)
                                         .lineLimit(2)

@@ -262,7 +262,7 @@ struct MyTaskRow: View {
                     .accessibilityLabel("\(task.priority.capitalized) priority")
             }
             Text(task.title)
-                .font(TK.Font.secondary)
+                .font(TK.Font.taskTitle)
                 .foregroundStyle(task.done ? TK.ink3 : TK.ink)
                 .strikethrough(task.done, color: TK.ink3)
                 .lineLimit(dense ? 1 : 2)

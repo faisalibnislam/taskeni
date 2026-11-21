@@ -56,7 +56,7 @@ struct TrashView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(t.key).font(TK.Font.meta.monospacedDigit()).foregroundStyle(TK.ink3)
-                Text(t.title).foregroundStyle(TK.ink).lineLimit(2)
+                Text(t.title).font(TK.Font.taskTitle).foregroundStyle(TK.ink).lineLimit(2)
             }
             Text([t.board, "Deleted by \(t.deletedBy.isEmpty ? "someone" : t.deletedBy) on \(Self.day(t.deletedAt))", "Deleted forever on \(Self.day(t.purgeAt))"].joined(separator: " · "))
                 .font(TK.Font.meta)

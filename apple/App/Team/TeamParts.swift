@@ -130,7 +130,7 @@ struct TeamTaskLine<Trailing: View>: View {
         HStack(spacing: 8) {
             Button { router.openTask(task.key) } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(task.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
+                    Text(task.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(TK.ink).lineLimit(2)
                     HStack(spacing: 8) {
                         Text(detail ?? [task.key, store.boardName(task.boardId), task.list].filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(TK.Font.meta).foregroundStyle(detailTone).lineLimit(1)
@@ -191,7 +191,7 @@ struct TaskSetList: View {
                     } label: {
                         HStack(spacing: 8) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
+                                Text(t.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(TK.ink).lineLimit(2)
                                 Text([t.key, TeamStore.shared.boardName(t.boardId), t.list].filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
                             }

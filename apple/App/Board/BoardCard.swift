@@ -30,7 +30,7 @@ struct BoardCard: View {
                     .padding(.bottom, 8)
                 }
                 Text(task.title)
-                    .font(TK.Font.secondary)
+                    .font(TK.Font.taskTitleSm)
                     .lineSpacing(2.5)
                     .foregroundStyle(task.done ? TK.ink3 : TK.ink)
                     .strikethrough(task.done, color: TK.ink3)
