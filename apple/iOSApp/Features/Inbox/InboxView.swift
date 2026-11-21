@@ -211,7 +211,7 @@ struct InboxView: View {
         if state.inbox == nil {
             if let error = state.inboxError {
                 EmptyState(String(localized: "Couldn't load your Inbox"), icon: "cloud-off", message: error) {
-                    Button("Try Again") { Task { await state.refreshInbox() } }.buttonStyle(.borderedProminent)
+                    Button("Try Again") { Task { await state.refreshInbox() } }.buttonStyle(.prominent)
                 .foregroundStyle(Palette.onAccent)
                 }
             } else {
@@ -342,7 +342,7 @@ private struct InboxTabStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         if selected {
             Button(role: configuration.role, action: configuration.trigger) { configuration.label }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.prominent)
                 .foregroundStyle(Palette.onAccent)
                 .buttonBorderShape(.capsule)
                 .frame(minHeight: Metrics.touch)

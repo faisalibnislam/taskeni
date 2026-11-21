@@ -403,7 +403,7 @@ struct SettingsWorkspacesView: View {
             .accessibilityElement(children: .combine)
             HStack(spacing: 10) {
                 Button("Join") { run(inv.id) { try await account.accept(inv) } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.prominent)
                 Button("Decline") { run(inv.id) { try await account.decline(inv) } }
                     .buttonStyle(.bordered)
                 if working == inv.id { ProgressView() }

@@ -44,7 +44,7 @@ struct TaskDescriptionEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save(text); dismiss() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.prominent)
                         .disabled(!dirty)
                         .accessibilityIdentifier("task.description.save")
                 }
@@ -107,7 +107,7 @@ struct TaskDurationSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(kind == .log ? "Log Time" : "Save", action: finish)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.prominent)
                         .disabled(!canSave)
                 }
             }
@@ -165,7 +165,7 @@ struct TaskChecklistItemEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save(clean); dismiss() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.prominent)
                         .disabled(clean.isEmpty || clean == item.text)
                 }
             }

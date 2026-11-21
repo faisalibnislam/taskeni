@@ -235,7 +235,7 @@ private struct InboxReplyBox: View {
                 } label: {
                     Text(sending ? String(localized: "Posting…") : String(localized: "Post Reply"))
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.prominent)
                 .foregroundStyle(Palette.onAccent)
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sending)
                 .accessibilityIdentifier("inbox.reply.post")

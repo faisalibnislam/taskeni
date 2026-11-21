@@ -71,12 +71,15 @@ struct TaskRowContent: View {
     }
 
     @ViewBuilder private var details: some View {
-        let parts = ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { detailItems }
-            VStack(alignment: .leading, spacing: 3) { detailItems }
-        }
         if due?.kind != Optional.some(.none) || priority != "none" || board != nil || checklist != nil || !labels.isEmpty || (typeSize.isAccessibilitySize && !assignees.isEmpty) {
-            parts
+            if typeSize.isAccessibilitySize {
+                // Stacked at accessibility sizes, so nothing truncates.
+                VStack(alignment: .leading, spacing: 3) { detailItems }
+            } else {
+                // One line: the fixed details keep their width, the board name truncates last.
+                HStack(spacing: 10) { detailItems }
+                    .lineLimit(1)
+            }
         }
     }
 
@@ -84,17 +87,19 @@ struct TaskRowContent: View {
         if let due { DueBadge(status: due) }
         PriorityFlag(priority: priority)
         if let checklist { ProgressTag(done: checklist.done, total: checklist.total) }
-        if let board, !board.isEmpty {
-            Text(board)
-                .font(.footnote)
-                .foregroundStyle(Palette.secondary)
-                .lineLimit(1)
-        }
         if let first = labels.first {
             LabelChip(name: first.name, tone: first.tone)
             if labels.count > 1 {
                 Text("+\(labels.count - 1)").font(.caption).foregroundStyle(Palette.secondary)
             }
+        }
+        if let board, !board.isEmpty {
+            Text(board)
+                .font(.footnote)
+                .foregroundStyle(Palette.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .layoutPriority(-1)
         }
         if typeSize.isAccessibilitySize, !assignees.isEmpty {
             Text(assignees.formatted(.list(type: .and))).font(.footnote).foregroundStyle(Palette.secondary)

@@ -139,7 +139,7 @@ struct SignInEmailSheet: View {
                     }
                     .frame(minHeight: 36)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.prominent)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .disabled(!canSubmit)

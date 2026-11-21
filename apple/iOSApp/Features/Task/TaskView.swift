@@ -41,7 +41,7 @@ struct TaskView: View {
             } else if let error = model.error {
                 EmptyState(String(localized: "Couldn't Open \(key)"), icon: "triangle-alert", message: error) {
                     Button("Try Again") { Task { await model.load() } }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.prominent)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Palette.background)

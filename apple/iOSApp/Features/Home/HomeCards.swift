@@ -197,7 +197,7 @@ struct HomeNotificationsCard: View {
         } label: {
             Text("Turn On").frame(minWidth: 88)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.prominent)
                 .foregroundStyle(Palette.onAccent)
         .controlSize(.large)
         Button {

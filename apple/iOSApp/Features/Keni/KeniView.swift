@@ -121,7 +121,7 @@ struct KeniView: View {
                                           : "Keni AI is off for this workspace. While it's off, nothing from this workspace is sent anywhere. An owner or admin can turn it on.")
                     if status.canManage {
                         Button { Task { await store.turnOn() } } label: { Text("Turn On Keni AI").frame(minHeight: 32) }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.prominent)
                     }
                 }
                 .font(.subheadline)
@@ -488,7 +488,7 @@ private struct KeniProposed: View {
             }
             .frame(minHeight: 32)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.prominent)
         .disabled(chosen == 0 || applying)
         .accessibilityIdentifier("keni.apply")
     }

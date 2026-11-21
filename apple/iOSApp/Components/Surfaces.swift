@@ -173,3 +173,35 @@ private struct ToastCapsule: View {
         .accessibilityElement(children: .contain)
     }
 }
+
+// MARK: - Prominent buttons
+
+/// The system's prominent button with the label in `Palette.onAccent`: the tint is ink (near-black
+/// in light mode, near-white in dark mode), so the system's white label would vanish in dark mode.
+/// Works with any palette tint that inverts the same way (`Palette.danger`).
+struct ProminentButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(configuration)
+            .buttonStyle(.borderedProminent)
+            .foregroundStyle(Palette.onAccent)
+    }
+}
+
+/// The glass prominent button (floating controls), with the same label colour.
+struct ProminentGlassButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(configuration)
+            .buttonStyle(.glassProminent)
+            .foregroundStyle(Palette.onAccent)
+    }
+}
+
+extension PrimitiveButtonStyle where Self == ProminentButtonStyle {
+    /// Use instead of `.borderedProminent`.
+    static var prominent: ProminentButtonStyle { ProminentButtonStyle() }
+}
+
+extension PrimitiveButtonStyle where Self == ProminentGlassButtonStyle {
+    /// Use instead of `.glassProminent`.
+    static var prominentGlass: ProminentGlassButtonStyle { ProminentGlassButtonStyle() }
+}

@@ -258,7 +258,7 @@ private struct PersonNotesCard: View {
                 } label: {
                     Text("Add Note").frame(minHeight: 32)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.prominent)
                 .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || saving)
                 .accessibilityIdentifier("person.addNote")
             }
@@ -305,7 +305,7 @@ private struct PersonNotesCard: View {
                     Spacer()
                     Button("Cancel") { editing = nil }.buttonStyle(.bordered)
                     Button("Save") { Task { await save(n) } }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.prominent)
                         .disabled(editText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || saving)
                 }
             } else {

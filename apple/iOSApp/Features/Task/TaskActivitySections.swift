@@ -363,7 +363,7 @@ struct TaskCommentComposer: View {
                         }
                         .frame(width: 30, height: 30)
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.prominentGlass)
                     .buttonBorderShape(.circle)
                     .tint(Palette.accent)
                     .disabled(sending)
