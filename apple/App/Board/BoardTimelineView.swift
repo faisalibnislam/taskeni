@@ -52,7 +52,7 @@ struct BoardTimelineView: View {
                             NavigationLink(value: Route.task(row.task.key.isEmpty ? row.task.id : row.task.key)) {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(row.task.title)
-                                        .font(TK.Font.secondaryMedium)
+                                        .font(TK.Font.taskTitleSmMedium)
                                         .foregroundStyle(row.task.done ? TK.ink3 : TK.ink)
                                         .strikethrough(row.task.done, color: TK.ink3)
                                         .lineLimit(1)

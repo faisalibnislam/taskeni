@@ -48,7 +48,7 @@ struct BoardScreen: View {
                                     HStack(spacing: 12) {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text("Not saved · \(store.listName(draft.listId))").font(TK.Font.label).foregroundStyle(TK.danger)
-                                            Text(draft.title).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(2)
+                                            Text(draft.title).font(TK.Font.taskTitleSm).foregroundStyle(TK.ink).lineLimit(2)
                                         }
                                         Spacer()
                                         TKButton("Retry", variant: .secondary, size: .sm) { store.retryAdd(draft) }

@@ -82,7 +82,7 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
 - **Phase 1:** done (`2fbcd13`).
 - **Phase 2:** done (`d5ef1e1`).
 - **Phase 3:** done (`2a24941`).
-- **Phase 4:** built and run on both simulators (2026-11-21); screenshots to the owner.
+- **Phase 4:** built and run on both simulators (2026-11-21); screenshots sent to the owner.
 
 ### Phase 1 as built
 
@@ -163,7 +163,9 @@ Approved by the owner on 2026-11-20. Work happens on branch `ios-polish`, on top
   | `displaySm`, `title` | figures, page and task titles | 28 light, Title 1 |
   | `heading`, `number` | names and section heroes, stat figures | 22, Title 2 |
   | `taskTitle`, `taskTitleMedium` | a task in a list row (My tasks, Search, Inbox, Trash, Analytics, `TaskRow`) | 17, Body |
-  | `taskTitleSm`, `taskTitleSmMedium` | a task on a card (board cards and the List/Table views, Home's and Team's cards, Activities, subtasks, Quick add, Workload) | 15, Subheadline |
+  | `taskTitleSm`, `taskTitleSmMedium` | a task on a card (board cards, the List, Table and Timeline views and the board composer, Home's and Team's cards, Activities, subtasks, Quick add, Workload) | 15, Subheadline |
 
 - **Bars and tabs use system text.** `iOS/Taskeni/Appearance.swift`, which put Geist into navigation titles, large titles, tab bar items, segmented controls, search fields and bar buttons, is deleted.
 - **Icons:** Lucide icons are drawn 10% over their web size on both devices (`TypeScale.icon`), as they sit next to 17pt text now; before, only the iPhone's were.
+- **Largest text (AX-L), iPhone:** Home's notification card now wraps its title and both buttons in full ("Turn on", "Not now"), where Phase 1 truncated them.
+- **Known, not changed:** the board Timeline's task column (172pt on iPhone, fixed 46pt rows) truncates longer titles, as it did before; it doesn't grow with Dynamic Type. The iPad screenshot tour's landscape captures come out sideways and cropped to a portrait frame (an XCUITest limit), so review iPad from the portrait captures.
