@@ -1,6 +1,6 @@
 # Liquid Glass motion and interaction pass (2026-11-21)
 
-Branch `claude/glass-motion-dc0419`, cut from `ios-polish` at `6a880ac`. Scope: every animation, transition and press, hover, drag and selection response in the native apps in `apple/` (iPhone and iPad app, Mac menu bar panel and quick add). Skills used: `liquid-glass-motion`, `apple-motion-feel`, `swiftui-animation`, `swiftui-expert-skill`.
+Branch `claude/glass-motion-dc0419`, cut from `ios-polish` at `6a880ac` and rebased onto `1039991` (dark-mode primary labels, `tkListRowFill`). Scope: every animation, transition and press, hover, drag and selection response in the native apps in `apple/` (iPhone and iPad app, Mac menu bar panel and quick add). Skills used: `liquid-glass-motion`, `apple-motion-feel`, `swiftui-animation`, `swiftui-expert-skill`.
 
 Owner's rules kept: press scale 0.96 with a damped release, no bouncy springs, icon swaps cross-fade with scale 0.25→1, opacity and blur 4→0, no animation on first appearance, the web's corners, SF for UI and Geist for content, system controls left as they are, 44pt targets. Deployment targets iOS 26.1 and macOS 26; every API used below exists there (most since iOS 17 / macOS 14), so nothing needed an `#available` gate.
 
@@ -94,7 +94,9 @@ Severity: **H** visibly wrong or against an owner's rule, **M** inconsistent or 
 ## Verification
 
 - **Builds:** `Taskeni-iOS`, `Taskeni-macOS` and `TaskeniWidgets` build (Debug). `xcodegen` was run for the new `Shared/TKMotion.swift`.
-- **Tests:** RESULTS_PLACEHOLDER
+- **Tests** (rebased onto `ios-polish` `1039991`, fresh simulators "Motion iPhone 17" and "Motion iPad Air 11", iOS 27.2, screenshot tour on):
+  - iPhone 17: 12 unit tests passed; 33 UI tests with 0 failures (18 skipped: the backend flows need a local token, and the iPad-only layout tests don't run on a phone).
+  - iPad Air 11": 12 unit tests passed; 33 UI tests with 0 failures (11 skipped: the backend flows, and the keyboard tests on this Mac).
 - **APIs checked against the iOS 27.2 SDK interfaces for the iOS 26.1 / macOS 26 targets:** `ToolbarContent.matchedTransitionSource(id:in:)` (iOS 26.0), `navigationTransition(.zoom(sourceID:in:))` (iOS 18), `Animation.interpolatingSpring(duration:bounce:initialVelocity:)` (iOS 17), `View.animation(_:body:)` (iOS 17 / macOS 14), `withAnimation(_:completionCriteria:_:completion:)` (iOS 17), `visualEffect` (iOS 17), `UIView.animate(springDuration:bounce:…)` (iOS 17). No `#available` gates needed.
 - **Seen on the simulator (iPhone 17, iOS 27.2, demo data), recorded with `simctl io recordVideo` and checked frame by frame:**
   - Quick add grows out of the + button: the button lifts off at about 0.06 s and becomes the sheet by about 0.2 s. On close it shrinks back.
