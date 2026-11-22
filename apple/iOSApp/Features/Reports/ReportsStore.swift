@@ -39,7 +39,13 @@ final class ReportsStore {
 
     private var now = Date().timeIntervalSince1970 * 1000
     private var request = 0
-    private var isDemo: Bool { AppState.shared.isDemo }
+    private var isDemo: Bool {
+        #if DEBUG
+        AppState.shared.isDemo
+        #else
+        false
+        #endif
+    }
 
     /// Pro and Business include reports.
     static var planIncludesReports: Bool {

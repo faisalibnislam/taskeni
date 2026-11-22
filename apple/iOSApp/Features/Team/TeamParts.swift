@@ -385,7 +385,13 @@ struct TeamPersonButton: View {
 /// The Team page's edits. On the sample data (`--demo-data`) they only say what would happen.
 @MainActor
 enum TeamActions {
-    static var isDemo: Bool { AppState.shared.isDemo }
+    static var isDemo: Bool {
+        #if DEBUG
+        AppState.shared.isDemo
+        #else
+        false
+        #endif
+    }
 
     static func nudge(_ t: TeamScreen.TaskRow) {
         if isDemo {
