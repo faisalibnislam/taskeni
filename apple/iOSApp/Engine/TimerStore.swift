@@ -53,8 +53,9 @@ final class TimerStore {
 
     /// A task's time entries, newest first.
     func entries(_ keyOrId: String) async throws -> [Entry] {
-        try await rawLogs(keyOrId).map { l in
-            Entry(id: l["id"].string ?? "", userId: l["user_id"].string ?? "", userName: l["user_name"].string ?? "Someone",
+        try await rawLogs(keyOrId).enumerated().map { i, l in
+            // An entry with no id gets one from its place, so rows stay distinct.
+            Entry(id: l["id"].string ?? "missing-\(i)", userId: l["user_id"].string ?? "", userName: l["user_name"].string ?? "Someone",
                   minutes: l["minutes"].int ?? 0, at: Date(ms: l["at"].double ?? 0), mine: l["mine"].bool ?? false)
         }
     }
@@ -127,12 +128,13 @@ final class TimerStore {
     static func parse(_ text: String) -> Int {
         let s = text.trimmingCharacters(in: .whitespaces).lowercased()
         guard !s.isEmpty else { return 0 }
-        if let n = Double(s) { return Int(n.rounded()) }
+        if let n = Double(s) { return n.rounded().safeInt.map { max(0, min($0, 100_000)) } ?? 0 }
         var total = 0
         if let r = s.range(of: #"(\d+(?:\.\d+)?)\s*h"#, options: .regularExpression),
-           let n = Double(s[r].filter { $0.isNumber || $0 == "." }) { total += Int((n * 60).rounded()) }
+           let n = Double(s[r].filter { $0.isNumber || $0 == "." }) { total += (n * 60).rounded().safeInt.map { min($0, 100_000) } ?? 0 }
         if let r = s.range(of: #"(\d+)\s*m"#, options: .regularExpression),
-           let n = Int(s[r].filter(\.isNumber)) { total += n }
+           let n = Int(s[r].filter(\.isNumber)) { total += min(n, 100_000) }
+        total = min(total, 100_000)
         return total
     }
 

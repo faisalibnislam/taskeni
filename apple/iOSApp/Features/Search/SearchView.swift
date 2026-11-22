@@ -113,7 +113,7 @@ struct SearchView: View {
     @ViewBuilder private var results: some View {
         if case .done(let q, let tasks) = phase, q == trimmed, !tasks.isEmpty {
             Section {
-                ForEach(tasks) { t in
+                ForEach(tasks.uniquedByID()) { t in
                     TaskRow(task: t)
                 }
                 .cellBackground()

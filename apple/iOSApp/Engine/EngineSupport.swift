@@ -194,7 +194,8 @@ enum Platform {
     static func keyWindow() -> UIWindow {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         if let key = scenes.flatMap(\.windows).first(where: \.isKeyWindow) { return key }
-        guard let scene = scenes.first else { preconditionFailure("No window scene for the sign-in sheet") }
+        // No scene (a background launch or a scene closing): a detached window rather than a crash.
+        guard let scene = scenes.first else { return UIWindow(frame: .zero) }
         return UIWindow(windowScene: scene)
     }
     /// A VoiceOver announcement.

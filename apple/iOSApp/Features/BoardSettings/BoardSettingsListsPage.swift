@@ -25,7 +25,7 @@ struct BoardSettingsListsPage: View {
                                 Icon("circle-check", size: 17, label: String(localized: "Completes tasks")).foregroundStyle(Palette.success)
                             }
                             Spacer(minLength: 8)
-                            if let w = l.wipLimit { Text("Limit \(Int(w))").font(.subheadline).foregroundStyle(Palette.secondary) }
+                            if let w = l.wipLimit { Text("Limit \(w.safeInt ?? 0)").font(.subheadline).foregroundStyle(Palette.secondary) }
                             Image(lucide: "chevron-right", size: 16).foregroundStyle(Palette.tertiary).accessibilityHidden(true)
                         }
                         .contentShape(Rectangle())
@@ -155,7 +155,7 @@ private struct BoardSettingsListSheet: View {
             .onAppear {
                 name = list.name
                 limitOn = list.wipLimit != nil
-                limit = Int(list.wipLimit ?? 5)
+                limit = (list.wipLimit ?? 5).safeInt.map { max(0, min($0, 999)) } ?? 5
                 completes = model.board(list.boardId)?.completionListId == list.id
             }
             .boardSettingsError($error)

@@ -297,12 +297,13 @@ enum TaskeniImport {
                 return ["id": .string(id), "name": l["name"], "tone": .string(l["tone"].string ?? "gray")]
             }
             let tasks: [[String: JSONValue]] = tasksIn
-                .filter { $0["boardId"].string == srcId && $0["archived"].bool != true && listMap[$0["listId"].string ?? ""] != nil }
+                .filter { $0["boardId"].string == srcId && $0["archived"].bool != true && $0["listId"].string.flatMap { listMap[$0] } != nil }
                 .sorted { ($0["order"].double ?? 0) < ($1["order"].double ?? 0) }
-                .map { t in
+                .compactMap { t in
+                    guard let listId = t["listId"].string.flatMap({ listMap[$0] }) else { return nil }
                     let done = t["done"].bool ?? false
                     return [
-                        "boardId": .string(nid), "listId": .string(listMap[t["listId"].string!]!), "order": .number(t["order"].double ?? 0),
+                        "boardId": .string(nid), "listId": .string(listId), "order": .number(t["order"].double ?? 0),
                         "title": .string(t["title"].string ?? "Untitled task"), "description": .string(t["description"].string ?? ""),
                         "assigneeIds": [], "priority": .string(t["priority"].string ?? "none"),
                         "labelIds": .array(t["labelIds"].array.compactMap { $0.string.flatMap { labelMap[$0] } }.map { .string($0) }),

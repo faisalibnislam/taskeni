@@ -151,7 +151,7 @@ final class AccountStore {
     var isOwner: Bool { myRole == "owner" }
 
     var members: [Profile] {
-        (workspace?.memberIds ?? []).compactMap { users[$0] }
+        (workspace?.memberIds ?? []).compactMap { users[$0] }.uniquedByID()
             .sorted { (rank($0.id), $0.name.lowercased()) < (rank($1.id), $1.name.lowercased()) }
     }
 
@@ -497,9 +497,9 @@ final class AccountStore {
         async let tasksQ = client.query("app:workspaceTasks", args)
         async let commentsQ = client.query("app:workspaceComments", args)
         async let notesQ = client.query("app:myNotifications")
-        let boards = Dictionary(uniqueKeysWithValues: try await core["boards"].array.compactMap { b in b["id"].string.map { ($0, b["name"]) } })
+        let boards = Dictionary(try await core["boards"].array.compactMap { b in b["id"].string.map { ($0, b["name"]) } }, uniquingKeysWith: { a, _ in a })
         let tasks = try await tasksQ.array
-        let keys = Dictionary(uniqueKeysWithValues: tasks.compactMap { t in t["id"].string.map { ($0, t["key"]) } })
+        let keys = Dictionary(tasks.compactMap { t in t["id"].string.map { ($0, t["key"]) } }, uniquingKeysWith: { a, _ in a })
         let out: JSONValue = [
             "exportedAt": .string(ISO8601DateFormatter().string(from: Date())),
             "profile": (try? JSONValue(encoding: me)) ?? .null,

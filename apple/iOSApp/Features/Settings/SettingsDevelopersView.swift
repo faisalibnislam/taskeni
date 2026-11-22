@@ -85,7 +85,7 @@ struct SettingsDevelopersView: View {
                 if connections.isEmpty {
                     Text("No agents connected yet.").foregroundStyle(Palette.secondary)
                 }
-                ForEach(connections, id: \.["id"].string) { c in
+                ForEach(connections, id: \.rowID) { c in
                     let name = c["name"].string ?? (c["kind"].string == "apiKey" ? String(localized: "API key") : String(localized: "Agent"))
                     let write = c["scopes"].array.contains("tasks:write")
                     HStack {
@@ -123,7 +123,7 @@ struct SettingsDevelopersView: View {
             if let tokens {
                 let personal = tokens.filter { !Self.isDevice($0) }
                 if personal.isEmpty { Text("No tokens yet.").foregroundStyle(Palette.secondary) }
-                ForEach(personal, id: \.["id"].string) { t in
+                ForEach(personal, id: \.rowID) { t in
                     let name = t["name"].string ?? String(localized: "API token")
                     let write = t["scope"].string == "write"
                     HStack {
@@ -179,7 +179,7 @@ struct SettingsDevelopersView: View {
         let list = (tokens ?? []).filter(Self.isDevice)
         if !list.isEmpty {
             Section {
-                ForEach(list, id: \.["id"].string) { t in
+                ForEach(list, id: \.rowID) { t in
                     let name = (t["name"].string ?? String(localized: "Device")).components(separatedBy: " · ").first ?? String(localized: "Device")
                     let mine = isThisDevice(t)
                     HStack(spacing: 12) {
@@ -220,7 +220,7 @@ struct SettingsDevelopersView: View {
                 Text("Ask an owner or admin to set up webhooks.").foregroundStyle(Palette.secondary)
             } else if let hooks {
                 let list = hooks["hooks"].array
-                ForEach(list, id: \.["id"].string) { h in
+                ForEach(list, id: \.rowID) { h in
                     NavigationLink {
                         SettingsWebhookDetailView(hookId: h["id"].string ?? "", events: hooks["events"].array.compactMap(\.string), initial: h) { await load() }
                     } label: {
@@ -612,7 +612,7 @@ private struct SettingsWebhookDetailView: View {
                 if deliveries.isEmpty {
                     Text("None yet. Send a test to check your endpoint.").foregroundStyle(Palette.secondary)
                 }
-                ForEach(deliveries, id: \.["id"].string) { d in
+                ForEach(deliveries, id: \.rowID) { d in
                     let status = d["status"].string ?? ""
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {

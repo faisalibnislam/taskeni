@@ -18,8 +18,8 @@ struct TaskTimeSection: View {
     let remove: (TimerStore.Entry) -> Void
 
     var body: some View {
-        let tracked = Int(detail.trackedMinutes.rounded())
-        let estimate = detail.estimateMinutes.map { Int($0.rounded()) }
+        let tracked = detail.trackedMinutes.rounded().safeInt ?? 0
+        let estimate = detail.estimateMinutes.flatMap { $0.rounded().safeInt }
         let over = estimate.map { $0 > 0 && tracked > $0 } ?? false
         Section {
             VStack(alignment: .leading, spacing: 8) {
@@ -50,7 +50,7 @@ struct TaskTimeSection: View {
                             TaskLabel("Stop Timer", icon: "square-stop")
                             Spacer()
                             // The system ticks the elapsed time (no page update every second).
-                            Text(timerInterval: started...Date.distantFuture, countsDown: false)
+                            Text(timerInterval: min(started, .now)...Date.distantFuture, countsDown: false)
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.highlight)
                         } else {
@@ -124,7 +124,7 @@ struct TaskRefsSection: View {
         if !refs.isEmpty {
             let done = refs.count(where: { $0.done == true })
             Section {
-                ForEach(refs) { r in
+                ForEach(refs.uniquedByID()) { r in
                     NavigationLink(value: Route.task(r.key.isEmpty ? r.id : r.key)) {
                         HStack(spacing: 12) {
                             Icon(r.done == true ? "square-check" : "square", size: 20)

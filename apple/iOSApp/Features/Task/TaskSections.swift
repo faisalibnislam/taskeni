@@ -190,7 +190,7 @@ struct TaskPropertiesSection: View {
                 open(.estimate)
             } value: {
                 if let e = detail.estimateMinutes {
-                    Text(TimerStore.format(Int(e.rounded()))).monospacedDigit().foregroundStyle(Palette.secondary)
+                    Text(TimerStore.format(e.rounded().safeInt ?? 0)).monospacedDigit().foregroundStyle(Palette.secondary)
                 } else {
                     TaskPlaceholder(String(localized: "None"))
                 }

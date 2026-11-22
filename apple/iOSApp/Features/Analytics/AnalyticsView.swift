@@ -26,7 +26,9 @@ struct AnalyticsCards: View {
     private var model: AnalyticsModel { .shared }
 
     var body: some View {
-        Group {
+        // One container, so the sheets below are attached once. On a Group inside the page's
+        // LazyVStack every card got its own copy, and a recycled card closed an open sheet.
+        VStack(alignment: .leading, spacing: 16) {
             if let d = model.derived {
                 if showsScope { AnalyticsScopeBar() }
                 AnalyticsBoardsCard(d: d, show: show)
@@ -655,7 +657,7 @@ private struct AnalyticsSignalsCard: View {
             if rows.isEmpty { Text("Everyone has answered their mentions.").font(.subheadline).foregroundStyle(Palette.secondary) }
             ForEach(rows, id: \.id) { r in
                 let oldest = r.mentions.first.map { (Date().timeIntervalSince1970 * 1000 - $0.at) / AClock.day } ?? 0
-                Button { show(String(localized: "Waiting on \(r.name)"), r.mentions.map(\.task)) } label: {
+                Button { show(String(localized: "Waiting on \(r.name)"), r.mentions.map(\.task).uniquedByID()) } label: {
                     HStack(spacing: 8) {
                         Avatar(name: r.name, size: 24)
                         VStack(alignment: .leading, spacing: 0) {

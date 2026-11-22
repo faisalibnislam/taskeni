@@ -1,3 +1,4 @@
+import Synchronization
 import AuthenticationServices
 import CryptoKit
 import Observation
@@ -220,15 +221,18 @@ final class SystemSignInSheet: NSObject, ASWebAuthenticationPresentationContextP
     func run(_ url: URL) async -> URL? {
         session?.cancel()
         return await withCheckedContinuation { (done: CheckedContinuation<URL?, Never>) in
-            let s = ASWebAuthenticationSession(url: url, callback: .customScheme(OAuthHandoff.callbackScheme)) { callback, _ in
-                done.resume(returning: callback)
+            // Resumed once: the completion and a failed start() can both report, and a second
+            // resume traps.
+            let once = ResumeOnce(done)
+            let s = ASWebAuthenticationSession(url: url, callback: .customScheme(OAuthHandoff.callbackScheme)) { @Sendable callback, _ in
+                once.resume(callback)
             }
             s.presentationContextProvider = self
             s.prefersEphemeralWebBrowserSession = false
             session = s
             if !s.start() {
                 session = nil
-                done.resume(returning: nil)
+                once.resume(nil)
             }
         }
     }
@@ -297,5 +301,14 @@ final class AppleIDSheet: NSObject, ASAuthorizationControllerDelegate, ASAuthori
 
     nonisolated func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
         MainActor.assumeIsolated { Platform.keyWindow() }
+    }
+}
+
+/// Resumes a continuation at most once, from any thread.
+private final class ResumeOnce: Sendable {
+    private let state: Mutex<CheckedContinuation<URL?, Never>?>
+    init(_ c: CheckedContinuation<URL?, Never>) { state = Mutex(c) }
+    func resume(_ value: URL?) {
+        state.withLock { c in c.take() }?.resume(returning: value)
     }
 }

@@ -31,7 +31,7 @@ struct SettingsPlanView: View {
                         if let used = ai["used"].double, let allowance = ai["allowance"].double, allowance > 0 {
                             VStack(alignment: .leading, spacing: 8) {
                                 LabeledContent("Credits This Month") {
-                                    Text("\(Int(used.rounded())) of \(Int(allowance))").monospacedDigit()
+                                    Text("\(used.rounded().safeInt ?? 0) of \(allowance.safeInt ?? 0)").monospacedDigit()
                                 }
                                 ProgressView(value: min(used / allowance, 1))
                                     .tint(used >= allowance ? Palette.danger : Palette.success)
@@ -39,7 +39,7 @@ struct SettingsPlanView: View {
                             }
                         }
                         if let topup = ai["topup"].double, topup > 0 {
-                            LabeledContent("Extra Credits", value: "\(Int(topup))")
+                            LabeledContent("Extra Credits", value: "\(topup.safeInt ?? 0)")
                         }
                         if ai["exhausted"].bool == true {
                             Text("Out of credits until next month.").foregroundStyle(Palette.danger)

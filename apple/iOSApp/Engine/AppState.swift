@@ -184,7 +184,7 @@ final class AppState {
         server = s.server
         defaultBoardID = s.prefs.defaultBoardID
         refreshLinkState()
-        monitor.pathUpdateHandler = { path in
+        monitor.pathUpdateHandler = { @Sendable path in
             let online = path.status == .satisfied
             Task { @MainActor in AppState.shared.setOnline(online) }
         }
@@ -397,7 +397,7 @@ final class AppState {
         guard let api = session.api() else { return }
         let revision = dataRevision
         if let r = try? await api.boards(), revision == dataRevision {
-            boards = r.boards
+            boards = r.boards.uniquedByID()
             if defaultBoardID == nil || !r.boards.contains(where: { $0.id == defaultBoardID }) {
                 defaultBoardID = r.boards.first?.id
             }
@@ -937,7 +937,7 @@ final class AppState {
               let c = try? JSONDecoder().decode(Cache.self, from: data) else { return }
         home = c.home
         replaceInbox(c.inbox)
-        boards = c.boards ?? []
+        boards = (c.boards ?? []).uniquedByID()
         failedBoardAdds = c.failedBoardAdds ?? [:]
         syncDerived()
         rebuildLooks()

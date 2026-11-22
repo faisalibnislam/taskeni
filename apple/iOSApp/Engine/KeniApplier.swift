@@ -711,7 +711,7 @@ final class KeniApplier {
     // MARK: - text
 
     static func mins(_ m: Double) -> String {
-        let m = Int(m.rounded())
+        let m = m.rounded().safeInt ?? 0
         if m == 0 { return "0m" }
         let h = m / 60, r = m % 60
         return (h > 0 ? "\(h)h" : "") + (h > 0 && r > 0 ? " " : "") + (r > 0 ? "\(r)m" : "")

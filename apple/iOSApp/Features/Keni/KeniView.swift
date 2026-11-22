@@ -228,10 +228,13 @@ private struct KeniConversation: View {
                             }
                             .buttonStyle(.borderless)
                         }
-                        ForEach(Array(store.messages.enumerated()), id: \.element.id) { i, m in
+                        // Each row carries the day of the message before it, so no row reads the
+                        // store by index: New Chat empties the list while SwiftUI is still updating
+                        // the old rows, and `messages[i - 1]` then went out of range (a crash).
+                        ForEach(KeniRow.rows(store.messages)) { row in
+                            let m = row.message
                             let day = KeniTime.date(m.createdAt).map(KeniTime.day)
-                            let before = i > 0 ? KeniTime.date(store.messages[i - 1].createdAt).map(KeniTime.day) : nil
-                            if let day, day != before {
+                            if let day, day != row.dayBefore {
                                 Text(day).font(.footnote.weight(.semibold)).foregroundStyle(Palette.secondary)
                                     .frame(maxWidth: .infinity).padding(.top, 4)
                                     .accessibilityAddTraits(.isHeader)
@@ -560,10 +563,28 @@ final class KeniNetwork {
     @ObservationIgnored private let monitor = NWPathMonitor()
 
     private init() {
-        monitor.pathUpdateHandler = { path in
+        monitor.pathUpdateHandler = { @Sendable path in
             let ok = path.status == .satisfied
             Task { @MainActor in KeniNetwork.shared.online = ok }
         }
         monitor.start(queue: DispatchQueue(label: "app.taskeni.keni.network"))
+    }
+}
+
+/// A message with the day of the one before it (nil for the first).
+private struct KeniRow: Identifiable {
+    let message: KeniMessage
+    let dayBefore: String?
+    var id: KeniMessage.ID { message.id }
+
+    static func rows(_ messages: [KeniMessage]) -> [KeniRow] {
+        var out: [KeniRow] = []
+        var seen = Set<KeniMessage.ID>()
+        var previous: String?
+        for m in messages where seen.insert(m.id).inserted {
+            out.append(KeniRow(message: m, dayBefore: previous))
+            previous = KeniTime.date(m.createdAt).map(KeniTime.day)
+        }
+        return out
     }
 }

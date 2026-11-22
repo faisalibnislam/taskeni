@@ -182,7 +182,7 @@ private struct LiveActivityElapsed: View {
 
     var body: some View {
         // A timer text takes the width of its longest value; align it where it sits.
-        Text(timerInterval: startedAt...Date.distantFuture, countsDown: false)
+        Text(timerInterval: min(startedAt, .now)...Date.distantFuture, countsDown: false)
             .monospacedDigit()
             .multilineTextAlignment(alignment)
             .lineLimit(1)

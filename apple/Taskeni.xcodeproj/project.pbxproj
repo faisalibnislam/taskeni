@@ -62,6 +62,7 @@
 		3CD77373742648B203921EC2 /* SignInEmailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 070F2ACC6DBA468D30E85818 /* SignInEmailSheet.swift */; };
 		3F28FB908CE17974E88AF601 /* KeniModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78490F210F81FADBA350F772 /* KeniModels.swift */; };
 		3F5567A310014106D7B1ACAD /* BoardTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27023C2EF3ACDCD3508483A /* BoardTimeline.swift */; };
+		3F6741903826B3DE79887144 /* StressUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 156239867DBA296EBA252023 /* StressUITests.swift */; };
 		400C418020CAD7AF99945888 /* InteractionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0FD60ABF817029BE8575966 /* InteractionTests.swift */; };
 		42AD731BDB0410D38C22E89D /* HomeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C381DF720CF562E411CD95AD /* HomeUITests.swift */; };
 		47272923662CB5B936FF2A1D /* Router.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0DF33412C8ADCA7286AC8D7 /* Router.swift */; };
@@ -294,6 +295,7 @@
 		131A633556A903246B9C7483 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		141A2703E5E0FE173CD360B5 /* Icons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Icons.swift; sourceTree = "<group>"; };
 		14C4067F42DF581F1F02A4AF /* KeniApplier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeniApplier.swift; sourceTree = "<group>"; };
+		156239867DBA296EBA252023 /* StressUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressUITests.swift; sourceTree = "<group>"; };
 		1601023FB1909F114EC2719B /* WebBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebBridge.swift; sourceTree = "<group>"; };
 		168C80AC176BAC9B686423B7 /* TaskeniShare-iOS.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = "TaskeniShare-iOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		172CA0C36F51D611164872E5 /* ActivityDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityDemo.swift; sourceTree = "<group>"; };
@@ -550,6 +552,7 @@
 				F1DF73BFB504FCFF951BAE52 /* ScreenTourUITests.swift */,
 				E48D228F304274E6D7F219D6 /* SettingsUITests.swift */,
 				7706B85DBC8EC1056794AD9B /* ShellUITests.swift */,
+				156239867DBA296EBA252023 /* StressUITests.swift */,
 				23B1DD0DA1DED729212BE601 /* TaskUITests.swift */,
 				3CF9F85147FE1BB5C9391D5D /* UITestSupport.swift */,
 				63201117F93DC26154F03144 /* WorkspaceUITests.swift */,
@@ -1623,6 +1626,7 @@
 				2257ADB9B8FF92E90C248071 /* ScreenTourUITests.swift in Sources */,
 				9A515091B6B1F200642F248D /* SettingsUITests.swift in Sources */,
 				4DF8BF2A38D42CCFE79010FD /* ShellUITests.swift in Sources */,
+				3F6741903826B3DE79887144 /* StressUITests.swift in Sources */,
 				22F344F5A182AC4BEF68C58E /* TaskUITests.swift in Sources */,
 				137583C686F393A3D6CF1BBB /* UITestSupport.swift in Sources */,
 				F640D5AF05B86439A601E7BB /* WorkspaceUITests.swift in Sources */,

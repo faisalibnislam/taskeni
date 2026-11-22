@@ -281,7 +281,7 @@ struct TaskView: View {
             case .log:
                 TaskDurationSheet(kind: .log, initial: "") { model.logTime($0) }
             case .estimate:
-                TaskDurationSheet(kind: .estimate, initial: d.estimateMinutes.map { TimerStore.format(Int($0.rounded())) } ?? "") { model.setEstimate($0) }
+                TaskDurationSheet(kind: .estimate, initial: d.estimateMinutes.flatMap { $0.rounded().safeInt }.map { TimerStore.format($0) } ?? "") { model.setEstimate($0) }
             case .item(let item):
                 TaskChecklistItemEditor(item: item, save: { model.edit(item, text: $0) }, delete: { model.edit(item, remove: true) })
             }
