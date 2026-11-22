@@ -308,6 +308,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-22 — The stress walk found a real crash: Keni AI's New Chat (and any clear of the conversation) trapped at `KeniView.swift:233`, where a stale row index read `store.messages[i - 1]` out of range (3 crash reports on the iPhone simulator). Fixed in the working tree: each row carries the previous message's day. The every-screen pass at `--demo-scale 1500` passed on iPhone. Not committed yet.
 - 2026-11-22 — Crash fixes from two code reviews applied in the working tree (uncommitted until the stress runs pass; they compile). The changes:
   - a safe `Double.safeInt` and `uniquedByID()` in TaskeniKit, with `JSONValue.int` made trap-free;
   - Log Time / Estimate parsing no longer traps on `inf`, `nan` or huge numbers (the one confirmed crash);
