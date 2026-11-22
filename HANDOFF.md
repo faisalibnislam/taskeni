@@ -308,6 +308,13 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-22 — Crash fixes from two code reviews applied in the working tree (uncommitted until the stress runs pass; they compile). The changes:
+  - a safe `Double.safeInt` and `uniquedByID()` in TaskeniKit, with `JSONValue.int` made trap-free;
+  - Log Time / Estimate parsing no longer traps on `inf`, `nan` or huge numbers (the one confirmed crash);
+  - boards are de-duplicated before they become iPad sidebar tabs, and members, search results, blocked-by refs, the Analytics "Waiting on" list, time entries without ids and id-less developer rows get unique ids;
+  - the sign-in continuation is resumed only once, and there is no `preconditionFailure` when no window scene exists;
+  - export uses `uniquingKeysWith`, the import force unwrap is gone, and Quick Add's date and time display has bounds checks;
+  - timer ranges are clamped, the Analytics sheets are attached once, and NWPathMonitor and ASWebAuthenticationSession handlers are marked `@Sendable`.
 - 2026-11-22 — Owner picked the native rebuild (this branch) over `main`'s iOS app. Build 385 crashes on their iPhone and iPad (at launch, on some screens, at random, after sign-in); no crash logs were collected (the owner chose to reproduce instead). Crash hunt in progress: the Release build launches signed out on the simulator; `StressUITests` added (uncommitted; opt-in with `TEST_RUNNER_TASKENI_STRESS=1`: every screen at `--demo-scale 1500`, plus a seeded random walk); code reviews for threading and data-driven crashes running.
 - 2026-11-22 — iOS 1.2.06 build 385 (the native rebuild, from `claude/ios-rebuild-5e4c0f` at the commit after `f592691`, not merged into `main`) archived, validated and uploaded to TestFlight on the owner's request ("release to testflight"); delivery `b6f80328-11a3-4067-868a-4c699a39772d`. No version change. The first attempt failed on a Release-only compile error (Reports/Team read the Debug-only `AppState.isDemo`), fixed before the upload. Adding testers and submitting stay with the owner (the API key has the Developer role).
 
