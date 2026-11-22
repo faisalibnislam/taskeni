@@ -2,20 +2,7 @@
 
 > Read this first if you are a Claude (or any agent) picking this project up, on this Mac or another one. Then read CLAUDE.md / AGENTS.md. Keep this file current: after every change to the project, update "Current state", "Next steps" and "Change log", and commit it.
 
-Last updated: 2026-11-20 · Written on: Faisal's MacBook Pro M5
-
-## 0. Taking over? Start here (2026-11-20)
-
-Two lines of work are in flight, each on its own branch with its own notes. Neither is on `main` or deployed.
-
-| Work | Branch / where | State | Waiting on the owner for |
-| --- | --- | --- | --- |
-| **Marketing site revamp** | `mac-menu-bar-revamp`, this checkout. Commit `1920fbc`, plus HANDOFF commits. | Done and reviewed by the owner in the browser. Committed, **not pushed** past `fa66792`. | A yes to push and merge into `main`. Merging into `main` deploys the site and the Convex backend. Also the App Store link for `APP_STORE_URL`. |
-| **iPhone/iPad overhaul + native iOS 26 Liquid Glass chrome** | `ios-polish`, worktree `../taskeni-ios-polish` (this Mac only). | Bug-fix pass done. Liquid Glass Phases 1–3 are committed (`2fbcd13`, `d5ef1e1`, `2a24941`; head `7c7599e`), and all iPhone and iPad UI tests pass on the simulators. **Branch never pushed.** | Its look at the Phase 3 screenshots, then a go for Phase 4 (type: system font for UI, Geist for content). Also a yes before any TestFlight upload. |
-
-- **The `ios-polish` branch has its own HANDOFF.md, which is the up-to-date record for the iOS work.** Read it, together with `docs/IOS_NATIVE_GLASS.md` (the plan, the owner's decisions, and what each phase built), from that branch: `git show ios-polish:HANDOFF.md`, `git show ios-polish:docs/IOS_NATIVE_GLASS.md`. The iOS notes in this file are only a summary.
-- **On another Mac:** both branches must be pushed first, or they don't exist there. `ios-polish` lives only in this Mac's worktree, and `1920fbc` is local. Ask the owner before pushing. Pushing a branch other than `main` doesn't deploy (Vercel ignores it), but the owner hasn't yet approved pushing these commits. **Owner, 2026-11-20: the handoff is for this Mac only; don't push either branch until asked.**
-- **The Claude session that ran the iOS work** is "Review and release app-quality fixes to TestFlight". It's on this Mac, idle, and asked the owner whether to start Phase 4. To take over instead of it, work in `../taskeni-ios-polish` (or a fresh clone of `ios-polish`). Don't work in this checkout: two writers on `apple/` will collide.
+Last updated: 2026-11-22 · Written on: Faisal's MacBook Pro M5
 
 ## 1. What this is
 
@@ -37,7 +24,7 @@ Taskeni is task management for cross-functional teams of 3 to 50 people (develop
 ## 2. Where it lives
 
 - **GitHub:** https://github.com/faisalibnislam/taskeni (remote `origin`). Default branch `main`.
-- **Current branch on this Mac:** `mac-menu-bar-revamp`: `main` (`5eb9f82`) plus the marketing site revamp and HANDOFF commits (see §9). The iOS work is on `ios-polish` in the worktree `../taskeni-ios-polish`.
+- **Current branch on this Mac:** `mac-menu-bar-revamp`: today's `main` (`aecca57`, with the iPhone/iPad overhaul) merged in, plus the marketing site revamp (`1920fbc`), which is committed but **not pushed and not on `main`**. The owner said on 2026-11-20 not to push it until asked.
 - **Path on this Mac:** `/Volumes/Corsair/Github External/Airly Studio External/taskeni`, on the external Corsair drive. It is also reachable as `~/Documents/GitHub/Airly Studio/taskeni`, because `~/Documents/GitHub/Airly Studio` is a symlink to `/Volumes/Corsair/Github External/Airly Studio External`.
 - **On a new Mac:** `git clone https://github.com/faisalibnislam/taskeni.git`. The Corsair drive is not needed.
 - **Related:**
@@ -232,58 +219,29 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - Site copy follows `docs/site-brief.md` and `docs/marketing/brand-review.md`: plain and specific, no invented social proof. Prices come from `src/shared/plans.ts`.
 - Global conventions (from the user's global CLAUDE.md): team `7K32QQ2FX8`, automatic signing, minimum OS 26, ask before any App Store Connect upload or submission.
 
-## 9. Current state (as of 2026-11-20)
+## 9. Current state (as of 2026-11-19)
 
 **Git**
 
-- Branch `mac-menu-bar-revamp` is `main` (`5eb9f82`, 2026-11-16) plus:
-  - HANDOFF.md commits: `origin/mac-menu-bar-revamp` is at `fa66792`, and the later ones are local;
-  - **`1920fbc`, the marketing site revamp (2026-11-18 to 11-19), committed but not pushed and not on `main`.** It changes 41 files.
-- Branch `ios-polish` (worktree `../taskeni-ios-polish`, **local only, never pushed**) is `2b5d560` plus the iPhone/iPad overhaul. In order:
-  - bug fixes: `68482d1`, `5046f87`, `75a00c6`, `d01434f` (audit), `24f8cf0`;
-  - Liquid Glass Phase 1, native navigation (`2fbcd13`);
-  - Phase 2, system sheets, alerts and menus (`d5ef1e1`);
-  - Phase 3, native controls, system lists and swipes, the task page as grouped sections (`2a24941`);
-  - its own HANDOFF commits (head `7c7599e`).
-  See §0 and that branch's HANDOFF.md.
-- There are **no unpushed commits on `main`**, and production still runs 1.2.06's site.
-- **What the revamp changes:**
-  - Every site page uses a card layout: a grey frame, sections as cards 20px apart, a floating nav card and a black footer card with the call to action.
-  - The home page's product pictures are coded HTML in the app's real styles (`src/site/landing/home/AppScreens.jsx`, `screens.css`; no screenshots): the hero board with an iPhone, a pinned tour that scrolls sideways, Keni AI docked in the app (`KeniCard.jsx`), requests with real Slack, GitHub, Claude and Cursor logos, and an iPad, iPhone and Mac line-up.
-  - Pricing comes from `src/shared/plans.ts` with a yearly/monthly switch.
-  - The sample people use `public/brand/people/{amara,dana,jun,marco,omar,priya}.jpg` (from the owner's in-house avatar set); `person-1…5.jpg` were deleted.
-  - The demo sample workspace (`src/app-view/demo/snapshot.json`) gained labels and more tasks, and `/demo?at=<path>` opens one screen.
-  - The copy spec is `docs/marketing/landing-copy-v3.md`. Checks before the commit: typecheck, lint (0 errors), 882 tests and `next build` all passed.
-- Untracked and not meant for git: `.claude/homepage-full.jpg` and `.claude/phase{1,2,3}-screens/` (review screenshots; the iOS session's copies), and `.serena/`.
+- Branch `mac-menu-bar-revamp`, which is the same commit as `main` and `origin/main` (`5eb9f82`, 2026-11-16). There are **no unpushed commits on `main`**.
+- **37 uncommitted changes, all a marketing home page revamp ("landing copy v3", 2026-11-18). They exist only on this Mac:**
+  - 26 modified files under `src/site/**`, `src/app/(site)/**` and `src/app-view/demo/` (home page, nav, footer, pricing, download, help, CSS).
+  - 5 **staged** deletions of `public/brand/people/person-1…5.jpg`, replaced by untracked `public/brand/people/{amara,dana,jun,marco,omar,priya}.jpg`.
+  - Untracked: `src/site/landing/home/AppScreens.jsx`, `KeniCard.jsx`, `screens.css`, `docs/marketing/landing-copy-v3.md` (the copy spec) and `.claude/homepage-full.jpg` (a screenshot).
+  - About 941 insertions and 807 deletions.
 - **Local branches:**
   - `main`: tracks origin.
-  - `mac-menu-bar-revamp`: the marketing site revamp (see above). Pushed up to the HANDOFF commits; `1920fbc` is local only.
+  - `mac-menu-bar-revamp`: local only, no unique commits.
   - `claude/trusting-thompson-436960` and `claude/zealous-mendel-033222`: pushed, both equal to `main`.
   - `powerup-features`: pushed. It was already squash-merged into `main` as `123d740`. It has 11 commits not on `main` by hash, but its content is in `main`.
-- **Worktrees:** `.claude/worktrees/powerup-features`, which is clean, and `../taskeni-ios-polish` (branch `ios-polish`), where the iPhone and iPad overhaul happens. No stashes.
+- **Worktree:** `.claude/worktrees/powerup-features`, which is clean. No stashes.
 - **Tags** `v1.2.03`–`v1.2.06` are local; whether they are on the remote is unverified.
 
 **What works.** Release 1.2.06 is live on the web (Vercel production), on the Mac (notarized DMG with the Sparkle feed) and on TestFlight (internal). The release checks passed: web tests 882 passed, typecheck and build passed, Swift package 82 tests, Mac tests 4.
 
 **Half-done or unverified**
 
-- The marketing site revamp is committed on `mac-menu-bar-revamp` (`1920fbc`) but not pushed, merged or deployed. The owner reviewed it section by section in the browser.
-- **iPhone and iPad overhaul (started 2026-11-19).** The owner reports the native apps are buggy and unpolished:
-  - the board is finicky;
-  - there's no swipe-back in Settings;
-  - the Settings top bar is cut off;
-  - there's no animation;
-  - type sizes and hierarchy are inconsistent.
-  It was handed to the Claude session "Review and release app-quality fixes to TestFlight", which works in the worktree `../taskeni-ios-polish` (branch `ios-polish`).
-  - First came a bug-fix pass: board drag, swipe-back, top bars, sheets, motion and type. The audit is on that branch in `docs/audits/`.
-  - On 2026-11-20 the owner approved moving the iPhone and iPad apps to iOS 26's native chrome (Liquid Glass), following the Folevi iOS rebuild. The rule: system chrome, Taskeni content; glass only on navigation and controls, never on cards or rows; Taskeni's colours kept.
-  - Owner's decisions: as native as possible, keeping our colours. San Francisco for UI and Geist for content. SF Symbols in system chrome and Lucide inside pages. System Lists for My tasks, Inbox, Search, Activities, Members and Settings, with Home cards and board columns staying custom. Taskeni ink as the tint, Keni yellow for AI.
-  - Phases 1–3 are done (see the table in §0). **Phase 4 (type) waits for the owner's look at the Phase 3 screenshots.**
-  - Known gaps (in `docs/IOS_NATIVE_GLASS.md`):
-    - the bottom search field (search-role tab) didn't engage on the 27.2 simulator;
-    - Inbox tabs and Quick add's header are still drawn;
-    - Reduce Transparency, Reduce Motion and an Instruments pass are not run yet;
-    - nothing from this branch is on TestFlight yet.
+- The landing page v3 revamp is uncommitted and not reviewed.
 - iOS is not submitted to the App Store, and `APP_STORE_URL` is not set.
 - Not verified on iPad: Split View, Slide Over and Stage Manager. Dark mode and VoiceOver are not verified either.
 - Sparkle's in-app update from an installed copy was not run end to end.
@@ -307,27 +265,30 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-1. **Ship the marketing site revamp** when the owner says so: push `mac-menu-bar-revamp` and merge it into `main`. Pushing to `main` deploys the site and the Convex backend. Open follow-ups:
-   - Set `APP_STORE_URL` in `src/site/ui.tsx`.
-   - Add real customer quotes once they exist.
-   - Replace the ChatGPT tile with a real logo if one is added to `BrandIcon.jsx`.
-   - The `/features/[slug]` pages show a Next.js dev warning about reading URL data outside Suspense. It predates this work.
-2. **iPhone and iPad overhaul** (see §0 and Current state), on branch `ios-polish`:
-   1. Get the owner's look at the Phase 3 screenshots.
-   2. Phase 4, type: system text styles with Dynamic Type for UI, Geist snapped to Apple's sizes for content.
-   3. The accessibility and performance checks still open.
-   4. Push the branch and merge it into `main` (this touches only `apple/`, but the merge still deploys whatever else is on `main`).
-   5. A TestFlight build, only with the owner's yes.
-   Follow `docs/IOS_NATIVE_GLASS.md` on that branch.
-3. **Mac menu bar revamp.** Guess: the branch name `mac-menu-bar-revamp` suggests this was the next planned piece of work, but there are no commits or notes for it yet. Ask the user.
-4. **iOS App Store.** External TestFlight is READY_FOR_BETA_SUBMISSION but not submitted, and so is the App Store release. The user does both; ask before any upload.
-5. **Fill the verification gaps** from the 2026-11-16 audit: iPad multitasking windows, dark mode, VoiceOver, iPhone landscape, and an end-to-end Sparkle update.
-6. **Mac App Store channel.** The global convention says every Mac app gets both a Mac App Store build (sandboxed, no Sparkle) and a direct download. Taskeni ships direct-download only. Confirm with the user whether a sandboxed MAS configuration is wanted.
-7. **Bundle-ID convention gap.** Taskeni uses `app.taskeni.mac` and `app.taskeni.ios`, while the global convention is `app.<appname>.<AppName>` (e.g. `app.taskeni.Taskeni`). The root `app.taskeni`, App Group `group.app.taskeni` and team 7K32QQ2FX8 already conform. Renaming would reset settings, keychain items and privacy permissions, and on the App Store it would create a new app. Ask before changing; probably leave it as is.
-8. **Roadmap items** still open in `docs/strategy.md` and the README's "Known limits": Google sign-in, a GitHub App instead of a repo webhook, and an email-to-task outside-domain allow-list.
-9. **Housekeeping:** delete the merged `powerup-features` branch and worktree, and the stale `claude/*` branches, but only with the user's OK.
+0. **iPhone/iPad overhaul (branch `ios-polish`, worktree `../taskeni-ios-polish`).** First pass done; everything on the branch was pushed and merged into `main` on 2026-11-21 (`31baa2f`, deployed to production). Read `docs/audits/2026-11-19-ios-overhaul.md` for what was fixed and the "Still open" list (board settings as a push, one token per text role, spacing and colour tokens, 44pt hit targets, segmented/tab crossfades, launch-time first tap, optimistic card identity). Simulators (fresh, one at a time): iPhone 17 and iPad Air 11" suites pass on `24f8cf0`. Not yet run on the owner's iPad. 
+   - **Liquid Glass / native chrome (approved 2026-11-20), plan and status in `docs/IOS_NATIVE_GLASS.md`.** Phase 1 (system `TabView` shell in `App/Shell/AppShell.swift`, system navigation bars and toolbars, Settings pushed as a native form, Keni as an inspector) is committed on `ios-polish` (`2fbcd13`, not pushed). Suites green on fresh simulators: iPhone 17 12 unit + 10 UI; iPad Air 11" 12 unit + 16 UI (keyboard tests skip on this Mac). Screenshots were sent; the owner said "Start Phase 2". **Phase 2 (system sheets, alerts, menus and context menus) is committed** (see the doc's "Phase 2 as built"; suites green on both simulators). The owner said "Start Phase 3". **Phase 3 (native controls, system Lists, native swipes, task page as grouped sections) is committed**; see the doc's "Phase 3 as built". The owner said "Start iOS Phase 4". **Phase 4 (type: San Francisco text styles for UI, Geist for content, one scale at Apple's sizes on both devices) is committed**; see the doc's "Phase 4 as built". Suites green on both simulators. Screenshots taken on 2026-11-21 after a Mac restart (the simulator runtime had stopped loading) and sent; 23 of them are in the main checkout's `.claude/phase4-screens/`. The owner then asked for the bottom tab bar on iPad too (done, committed) and for corner radii to match the web on every platform (done, committed). Then an end-to-end pass (SwiftUI expert, HIG, interface polish, memory, energy and Swift performance) was done on 2026-11-21 and committed: `docs/audits/2026-11-21-end-to-end.md` lists every change, what was kept and why, and what's left. The leftovers were then handled the same day (its "Leftovers, second pass" section; Inbox paging adds a server change that deploys with the next push to main). Then a Liquid Glass motion pass on branch `claude/glass-motion-dc0419` (merged into `ios-polish` as `703ddb8` and `cba92a7`; both simulator suites green): one shared motion token set for iPhone, iPad and Mac (`apple/Shared/TKMotion.swift`), Quick add and Keni AI growing out of their toolbar buttons, velocity-aware swipe rows, spring-driven selection thumbs (and a sliding thumb in the Mac panel), Reduce Motion substitutes instead of cuts; `docs/audits/2026-11-21-glass-motion.md` lists every finding, fix and what was kept. Then an end-to-end iOS performance pass (`f9f5a54`, `docs/audits/2026-11-21-performance.md`) and a fix for the flaky Quick add UI test (`31baa2f`). On the owner's go-ahead, `ios-polish` was pushed and fast-forwarded into `main` on 2026-11-21; Vercel deployed the web app and the Convex backend (Inbox paging endpoint included). TestFlight and the Mac DMG were not built from it. The owner's answers for "as native as possible, keeping our colours" (iPhone/iPad only, SF for UI with Geist for content, Lucide kept in content, native Lists, system button styles tinted ink, ink accent, task page as grouped sections, screenshots after each phase) are in the doc's "Owner's decisions" table.
+
+1. **Ship the marketing site revamp** when the owner says so. It is committed on `mac-menu-bar-revamp` as `1920fbc` and up to date with `main` as of 2026-11-22. Shipping means pushing the branch and merging it into `main`, which deploys the site and the Convex backend. The revamp includes:
+   - a card layout on every site page and a black footer with the call to action;
+   - coded, animated app screens on the home page (`src/site/landing/home/`), with a pinned sideways tour, Keni AI docked in the app, real service logos and real avatar photos;
+   - the iPad, iPhone and Mac line-up, and the pricing section.
+   Before shipping, re-check the site in the browser, because `main` changed the web's corner radii on 2026-11-21. Then set `APP_STORE_URL` in `src/site/ui.tsx` and add real customer quotes once they exist.
+2. **Mac menu bar revamp.** Guess: the branch name `mac-menu-bar-revamp` suggests this was the next planned piece of work, but there are no commits or notes for it yet. Ask the user.
+3. **iOS App Store.** External TestFlight is READY_FOR_BETA_SUBMISSION but not submitted, and so is the App Store release. The user does both; ask before any upload.
+4. **Fill the verification gaps** from the 2026-11-16 audit: iPad multitasking windows, dark mode, VoiceOver, iPhone landscape, and an end-to-end Sparkle update.
+5. **Mac App Store channel.** The global convention says every Mac app gets both a Mac App Store build (sandboxed, no Sparkle) and a direct download. Taskeni ships direct-download only. Confirm with the user whether a sandboxed MAS configuration is wanted.
+6. **Bundle-ID convention gap.** Taskeni uses `app.taskeni.mac` and `app.taskeni.ios`, while the global convention is `app.<appname>.<AppName>` (e.g. `app.taskeni.Taskeni`). The root `app.taskeni`, App Group `group.app.taskeni` and team 7K32QQ2FX8 already conform. Renaming would reset settings, keychain items and privacy permissions, and on the App Store it would create a new app. Ask before changing; probably leave it as is.
+7. **Roadmap items** still open in `docs/strategy.md` and the README's "Known limits": Google sign-in, a GitHub App instead of a repo webhook, and an email-to-task outside-domain allow-list.
+8. **Housekeeping:** delete the merged `powerup-features` branch and worktree, and the stale `claude/*` branches, but only with the user's OK.
 
 ## 11. Gotchas
+
+- **UI tests and the simulator's orientation.** A failed landscape test can leave the simulator turned; the next portrait tests then fail at odd coordinates. Reboot the simulator (`xcrun simctl shutdown/boot`) before a clean run, and don't run the iPhone and iPad suites in parallel on this Mac (timing flakes).
+- **iPad inspector opens by itself** when the `sidebarAdaptable` sidebar shows and writes `true` into its binding. Keni's binding in `AppShell` ignores `true` from the system; keep it that way.
+- **Home at accessibility text sizes:** its two-column row never finished measuring at those sizes (the iPad hung at launch). Keep the one-column branch for `isAccessibilitySize` in `WebHomeView`.
+- **No state writes from `.onGeometryChange` inside the `TabView`** (Axiom `26-ref`: it breaks the search tab); Home reads width with a `GeometryReader`. The Search tab must stay the TabView's last tab.
+- **Keep Keni's `.inspector` on the `TabView`,** not inside the tabs' `NavigationStack`s: there every push crashed on iPhone (`NavigationColumnState.boundPathChange`).
+- **XCUITest can't drive** iOS 26's page-wide back swipe (`interactiveContentPopGestureRecognizer`) or a SwiftUI context menu on a `.draggable` card; check those by hand in the simulator.
 
 - **The repo lives on an external drive.** If `/Volumes/Corsair` isn't mounted, `~/Documents/GitHub/Airly Studio/taskeni` is a dead symlink.
 - **Use `TMPDIR=/tmp` for `npx convex dev`.** The local backend runs Node actions (Web Push) through a Unix socket under `$TMPDIR`, and long macOS temp paths exceed the socket limit. Pushes then fail with a generic 500.
@@ -344,13 +305,21 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
-- 2026-11-20 — Owner: hand off on this Mac only; neither branch is to be pushed for now.
-- 2026-11-20 — Handoff brought up to date for another Claude to take over: §0 table of the two branches; the iOS Liquid Glass Phases 1–3 on `ios-polish`, with Phase 4 waiting for the owner.
-- 2026-11-20 — The native iOS 26 (Liquid Glass) plan approved and sent to the iOS session. Phases 1–3 were built and committed on `ios-polish` (`2fbcd13`, `d5ef1e1`, `2a24941`).
+- 2026-11-22 — Synced this Mac: local `main` fast-forwarded to `origin/main` (`aecca57`), and `main` merged into `mac-menu-bar-revamp` (the only conflict was HANDOFF.md). The site revamp `1920fbc` is still unpushed.
+- 2026-11-21 — `ios-polish` pushed and merged into `main` (fast-forward to `31baa2f`) on the owner's go-ahead; production deploy READY on taskeni.app. Checks before the push: 885 web tests, typecheck, lint (0 errors), production build, 296 Convex tests, both simulator suites. No version change and no TestFlight or Mac release.
+- 2026-11-21 — End-to-end iOS performance pass: memory, energy, Swift and SwiftUI audits; Inbox and Home derive once per change, Inbox paging capped at 3 automatic pages, board Table and Timeline rows cached and windowed (Timeline grid draws only visible days), task-page geometry no longer redraws the page, memoised Geist fonts and due dates, capped board details and Inbox, old cache files pruned, fewer widget writes. `--demo-scale N` (Debug) for profiling long lists. `docs/audits/2026-11-21-performance.md`.
+- 2026-11-21 — Liquid Glass motion pass (branch `claude/glass-motion-dc0419`): shared `TKMotion` tokens (iOS `TK.Motion`, Mac `MacTheme.Motion`), toolbar → sheet zoom for Quick add and Keni AI, swipe release with the finger's velocity and decay projection, spring thumbs and knob, one press modifier with a Reduce Motion dim, scoped row highlights and repeating animations, info-tip open/close, toast with one animation source, Mac panel sliding tab thumb. See `docs/audits/2026-11-21-glass-motion.md`.
+- 2026-11-21 — Leftovers from the end-to-end pass: Bold Text for Geist, lazy board rows, Timeline day numbers at large sizes, swipe and info-tip rework, 44pt hit areas, Quick add layout, iOS 26 drop API, all soft-deprecated overlay/background calls, Inbox paging (`GET /api/v1/notifications?page_size=&before=`, not deployed), cards at 8 on web and apps. See "Leftovers, second pass" in `docs/audits/2026-11-21-end-to-end.md`.
+- 2026-11-21 — End-to-end pass: six audits (SwiftUI, HIG, polish, memory, energy, Swift performance) and the fixes on iPhone, iPad, Mac native views, widgets, Live Activity and share extensions; web concentric corners. `docs/audits/2026-11-21-end-to-end.md`. Tests green on both simulators; simulator profiling clean.
+- 2026-11-21 — Corner radii match the web on iPhone, iPad, Mac menu bar and the share extension (buttons, fields, segmented, checkbox, sheets, lists via `TKWebList`, forms via `WebFormStyle`); web `InfoTip` radius fixed. See "Corner radii match the web" in `docs/IOS_NATIVE_GLASS.md`.
+- 2026-11-21 — iPad gets the bottom tab bar (owner's request), replacing the sidebar; workspace pages pushed as on iPhone; Settings is the native form on iPad too. See "After Phase 4" in `docs/IOS_NATIVE_GLASS.md`. Tests green on both simulators.
+- 2026-11-21 — Phase 4 committed on `ios-polish`: San Francisco text styles for UI, Geist for headings, numbers and task titles, Apple's sizes on iPhone and iPad, `Appearance.swift` deleted; tests green. Then the Timeline's titles and the board composer's draft in Geist; screenshots sent.
+- 2026-11-20 — Phase 3 committed on `ios-polish`: native controls, system lists with native swipes, task page as grouped sections; tests green.
+- 2026-11-20 — Phase 2 committed on `ios-polish`: system sheets, alerts, menus and context menus; tests green.
+- 2026-11-20 — Phase 1 committed on `ios-polish` (`2fbcd13`): TabView shell, system bars and toolbars, old shell deleted; push crash, iPad large-text hang, Team link and board-title fixes; tests updated and green.
+- 2026-11-20 — iPhone/iPad Phase 1 of native iOS 26 chrome on `ios-polish`: system TabView shell (tab bar / iPad sidebar), system nav bars and toolbars, old custom shell deleted. Plan and status: `docs/IOS_NATIVE_GLASS.md`.
+- 2026-11-20 — iPhone/iPad overhaul, first pass on branch `ios-polish` (board composer, back swipe, Settings sheet and top bars, type scale, motion, board drag and menus; `PhonePolishUITests`). Audit: `docs/audits/2026-11-19-ios-overhaul.md`.
 
-- 2026-11-19 — Marketing site revamp committed on `mac-menu-bar-revamp` as `1920fbc` (not pushed or deployed).
-- 2026-11-19 — iPhone and iPad overhaul handed to the "Review and release app-quality fixes to TestFlight" session (worktree `../taskeni-ios-polish`, branch `ios-polish`).
-- 2026-11-19 — Marketing site revamp continued (uncommitted): card layout on every page, coded app screens, new pricing, black footer with the call to action.
 - 2026-11-19 — Handoff created.
 - 2026-11-18 — Landing page v3 work started (uncommitted on this Mac).
 - 2026-11-16 — 1.2.06 released: web, Mac (notarized DMG with Sparkle) and TestFlight build 313.

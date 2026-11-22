@@ -48,7 +48,7 @@ struct PersonScorecardView: View {
                         if card.updates.isEmpty {
                             Text("No updates on their tasks yet.").font(TK.Font.body).foregroundStyle(Theme.ink2)
                         }
-                        ForEach(Array(card.updates.enumerated()), id: \.offset) { _, u in
+                        ForEach(card.updates, id: \.id) { u in
                             Button {
                                 dismiss()
                                 open(u.task.key)

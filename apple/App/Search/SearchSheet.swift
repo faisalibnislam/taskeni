@@ -89,8 +89,8 @@ struct SearchSheet: View {
             }
             .padding(.horizontal, 12)
             .frame(height: 44)
-            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.control, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.control, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.field(height: 44), style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.field(height: 44), style: .continuous).strokeBorder(focused ? TK.focus : TK.border) }
             .tkAnimation(TK.Motion.fast, value: focused)
             TKIconButton(icon: "x", label: "Close search", variant: .secondary, size: .md) { dismiss() }
         }
@@ -195,8 +195,8 @@ struct SearchSheet: View {
             .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
-        .buttonStyle(TKRowPressStyle(radius: TK.R.card))
-        .tkCard(padding: 0)
+        .buttonStyle(TKRowPressStyle(radius: TK.R.list))
+        .tkCard(padding: 0, radius: TK.R.list)
     }
 
     // MARK: matching
@@ -295,8 +295,8 @@ struct SearchSheet: View {
                     }
                 }
             }
-            .tkCard(padding: 0)
-            .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+            .tkCard(padding: 0, radius: TK.R.list)
+            .clipShape(RoundedRectangle(cornerRadius: TK.R.list, style: .continuous))
         }
     }
 

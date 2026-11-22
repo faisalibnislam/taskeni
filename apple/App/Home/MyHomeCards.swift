@@ -81,24 +81,39 @@ struct MyHomeCards: View {
 // MARK: - pieces
 
 /// The web's `card`: white, 8pt corners, hairline, 18×20 padding; stretches to its pair's height.
-private struct HomeCard<Content: View>: View {
+private struct HomeCard<Trailing: View, Content: View>: View {
     let title: String
     var note: String? = nil
     var info: String? = nil
-    var trailing: AnyView? = nil
+    @ViewBuilder let trailing: () -> Trailing
     @ViewBuilder let content: () -> Content
+
+    init(title: String, note: String? = nil, info: String? = nil,
+         @ViewBuilder trailing: @escaping () -> Trailing, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.note = note
+        self.info = info
+        self.trailing = trailing
+        self.content = content
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TKCardHead(title: title, note: note, info: info) { trailing ?? AnyView(EmptyView()) }
+            TKCardHead(title: title, note: note, info: info, trailing: trailing)
                 .padding(.bottom, 2)
             content()
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .overlay(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle))
+        .overlay { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle) }
         .tkShadow(.xs, fill: TK.surface, radius: TK.R.card)
+    }
+}
+
+extension HomeCard where Trailing == EmptyView {
+    init(title: String, note: String? = nil, info: String? = nil, @ViewBuilder content: @escaping () -> Content) {
+        self.init(title: title, note: note, info: info, trailing: { EmptyView() }, content: content)
     }
 }
 
@@ -120,7 +135,7 @@ private struct HomeTaskRow<Right: View>: View {
         Button { router.openTask(t.key, focus: focus) } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
+                    Text(t.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(TK.ink).lineLimit(2)
                     Text(detail).font(TK.Font.meta).foregroundStyle(tone).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -267,19 +282,37 @@ private struct MyTaskSetSheet: View {
         .background(danger ? TK.dangerSubtle : TK.muted, in: Capsule())
     }
 
+    /// Marks a task done or not, with Undo, and puts it back (saying so) if the change fails.
+    private func setDone(_ t: MyHomeData.TaskRow, _ value: Bool) {
+        let app = AppState.shared
+        done[t.id] = value
+        Task {
+            do {
+                guard let api = app.session.api() else { return }
+                _ = try await api.setDone(t.key, value)
+                app.toast = ToastMessage(text: value ? "Completed \(t.key)" : "Reopened \(t.key)", undoTitle: "Undo",
+                                         undo: { setDone(t, !value) })
+                await app.refreshHome()
+            } catch {
+                done[t.id] = !value
+                app.toast = ToastMessage(text: app.message(for: error), isError: true)
+            }
+        }
+    }
+
     private func line(_ t: MyHomeData.TaskRow, done: Bool, today: String) -> some View {
         HStack(spacing: 12) {
             Button {
                 Haptics.tap()
-                self.done[t.id] = !done
-                Task { _ = try? await AppState.shared.session.api()?.setDone(t.key, !done); await AppState.shared.refreshHome() }
+                setDone(t, !done)
             } label: {
                 Circle()
                     .fill(done ? TK.success : TK.surface)
-                    .overlay(Circle().strokeBorder(done ? TK.success : TK.borderStrong, lineWidth: 1.5))
+                    .overlay { Circle().strokeBorder(done ? TK.success : TK.borderStrong, lineWidth: 1.5) }
                     .overlay { if done { TKIcon("check", size: 12, weight: 2).foregroundStyle(.white) } }
                     .frame(width: 20, height: 20)
                     .frame(width: 32, height: 32)
+                    .tkHitArea(6)
                     .tkHitArea(6)
             }
             .buttonStyle(.plain)
@@ -288,7 +321,7 @@ private struct MyTaskSetSheet: View {
             Button { dismiss(); router.openTask(t.key) } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(done ? TK.ink3 : TK.ink).lineLimit(2)
+                        Text(t.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(done ? TK.ink3 : TK.ink).lineLimit(2)
                         HStack(spacing: 8) {
                             BoardTile(id: t.boardId, icon: t.boardIcon, colorHex: t.boardColorHex, size: 14)
                             Text([t.board, t.list, t.key].filter { !$0.isEmpty }.joined(separator: " · ")).lineLimit(1)
@@ -303,7 +336,7 @@ private struct MyTaskSetSheet: View {
                     if t.assigneeIds.isEmpty {
                         TKIcon("user", size: 11).foregroundStyle(TK.ink3)
                             .frame(width: 22, height: 22)
-                            .overlay(Circle().strokeBorder(TK.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
+                            .overlay { Circle().strokeBorder(TK.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [2, 2])) }
                             .accessibilityLabel("No one assigned")
                     } else {
                         People(ids: t.assigneeIds)
@@ -331,9 +364,12 @@ private struct WeekAheadCard: View {
         let peak = max(1, d.week.map(\.tasks.count).max() ?? 1)
         HomeCard(title: "My week ahead",
                  note: "Next 7 days",
-                 trailing: d.overdue.isEmpty ? nil : AnyView(
-                    TKButton("\(d.overdue.count) overdue", icon: "triangle-alert", variant: .subtle, size: .sm) { open = MyTaskSet(title: "Your overdue tasks", tasks: d.overdue) }
-                        .foregroundStyle(TK.danger))) {
+                 trailing: {
+                    if !d.overdue.isEmpty {
+                        TKButton("\(d.overdue.count) overdue", icon: "triangle-alert", variant: .subtle, size: .sm) { open = MyTaskSet(title: "Your overdue tasks", tasks: d.overdue) }
+                            .foregroundStyle(TK.danger)
+                    }
+                 }) {
             HStack(alignment: .bottom, spacing: 8) {
                 ForEach(Array(d.week.enumerated()), id: \.element.iso) { i, x in
                     Button {
@@ -373,8 +409,10 @@ private struct WaitingOnMeCard: View {
     var body: some View {
         let current = tab ?? (!d.blocking.isEmpty || d.review.isEmpty ? "blocking" : "review")
         HomeCard(title: "Waiting on me", info: "Work others can’t start until yours is done, and tasks waiting for your sign-off.",
-                 trailing: AnyView(TKSegmented(options: [("blocking", "Holding up \(d.blocking.count)"), ("review", "To sign off \(d.review.count)")],
-                                               selection: Binding(get: { current }, set: { tab = $0 }), size: .sm))) {
+                 trailing: {
+                    TKSegmented(options: [("blocking", "Holding up \(d.blocking.count)"), ("review", "To sign off \(d.review.count)")],
+                                selection: Binding(get: { current }, set: { tab = $0 }), size: .sm)
+                 }) {
             CardList {
                 if current == "blocking" {
                     ForEach(d.blocking) { x in
@@ -444,7 +482,7 @@ private struct TrackRecordCard: View {
         let period = TeamStore.periods.first { $0.days == store.days }?.label ?? "30 days"
         HomeCard(title: "My track record",
                  note: "Last \(period) · only you", info: "Your tasks due in this period: how many were finished on time, and what is overdue now.",
-                 trailing: AnyView(TKSegmented(options: TeamStore.periods.map { ($0.days, $0.label) }, selection: $store.days, size: .sm))) {
+                 trailing: { TKSegmented(options: TeamStore.periods.map { ($0.days, $0.label) }, selection: $store.days, size: .sm) }) {
             if let r = store.record {
                 let look = Band.look(r.band)
                 HStack(spacing: 16) {
@@ -634,8 +672,9 @@ struct HomeInboxCard: View {
     @Bindable var state: AppState
 
     var body: some View {
-        let groups = Self.groups(state.inbox?.items ?? [])
-        let unread = groups.filter(\.unread).count
+        // Grouped and sorted once per Inbox change, in the app state (not on each render).
+        let digest = state.homeInbox
+        let unread = digest.unread
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 WebSectionTitle(text: "Inbox").lineLimit(1)
@@ -653,9 +692,9 @@ struct HomeInboxCard: View {
             }
             .frame(minHeight: 30)
             .padding(.bottom, 16)
-            if state.inbox == nil {
+            if !digest.loaded {
                 ForEach(0..<3, id: \.self) { _ in TKSkeleton(height: 58, radius: 7).padding(.bottom, 8) }
-            } else if groups.isEmpty {
+            } else if digest.count == 0 {
                 // As on the web: a soft success tile and one line, centred.
                 VStack(spacing: 12) {
                     TKIcon("circle-check", size: 24)
@@ -669,12 +708,12 @@ struct HomeInboxCard: View {
                 .padding(.bottom, hSize == .compact ? 12 : 28)
             } else {
                 VStack(spacing: 8) {
-                    ForEach(groups.prefix(5)) { g in
+                    ForEach(digest.top) { g in
                         let n = g.items.first { !$0.read } ?? g.items[0]
                         Button { open(g) } label: {
                             VStack(alignment: .leading, spacing: 8) {
                                 if let t = g.task {
-                                    Text(t.title).font((g.unread ? TK.Font.secondaryMedium : TK.Font.secondaryMedium)).foregroundStyle(TK.ink).lineLimit(2)
+                                    Text(t.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(TK.ink).lineLimit(2)
                                 }
                                 InboxUpdate(state: state, n: n, task: g.task, compact: true) { open(g) }
                             }
@@ -686,9 +725,9 @@ struct HomeInboxCard: View {
                         }
                         .buttonStyle(TKPressStyle())
                     }
-                    if groups.count > 5 {
+                    if digest.count > 5 {
                         Button { router.go(.inbox) } label: {
-                            Text("\(groups.count - 5) more in your inbox").font(TK.Font.meta).foregroundStyle(TK.ink2).padding(.vertical, 4)
+                            Text("\(digest.count - 5) more in your inbox").font(TK.Font.meta).foregroundStyle(TK.ink2).padding(.vertical, 4)
                         }
                         .buttonStyle(.plain)
                     }
@@ -700,20 +739,7 @@ struct HomeInboxCard: View {
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(TK.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.borderSubtle))
-    }
-
-    static func groups(_ items: [NotificationItem]) -> [InboxView.Group] {
-        var order: [String] = []
-        var by: [String: InboxView.Group] = [:]
-        for n in items where !n.isArchived {
-            let key = n.task?.id ?? n.id
-            if by[key] == nil { order.append(key); by[key] = InboxView.Group(id: key, task: n.task, items: []) }
-            by[key]!.items.append(n)
-        }
-        var out = order.compactMap { by[$0] }
-        for i in out.indices { out[i].items.sort { $0.at > $1.at } }
-        return out.sorted { a, b in a.unread != b.unread ? a.unread : a.items[0].at > b.items[0].at }
+        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TK.borderSubtle) }
     }
 
     private func open(_ g: InboxView.Group) {

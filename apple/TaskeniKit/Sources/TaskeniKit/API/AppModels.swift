@@ -367,10 +367,14 @@ public struct NotificationsResponse: Codable, Sendable, Equatable {
     public var unread: Int
     public var items: [NotificationItem]
     public var reminders: [InboxReminder]?
-    public init(unread: Int, items: [NotificationItem], reminders: [InboxReminder]? = nil) {
+    /// The cursor for the page after this one (pass it as `before`), nil at the end of the Inbox or
+    /// from a server without paging.
+    public var next: Double?
+    public init(unread: Int, items: [NotificationItem], reminders: [InboxReminder]? = nil, next: Double? = nil) {
         self.unread = unread
         self.items = items
         self.reminders = reminders
+        self.next = next
     }
 }
 
@@ -542,6 +546,14 @@ extension Endpoint {
         Endpoint(method: "GET", path: ["notifications"], query: limit.map { [URLQueryItem(name: "limit", value: String($0))] } ?? [], body: nil)
     }
 
+    /// A page of the Inbox: `pageSize` rows (the server allows 1...200) after the cursor `before`
+    /// (the last page's `next`; nil for the first page).
+    public static func notifications(pageSize: Int, before: Double?) -> Endpoint {
+        var query = [URLQueryItem(name: "page_size", value: String(pageSize))]
+        if let before { query.append(URLQueryItem(name: "before", value: String(before))) }
+        return Endpoint(method: "GET", path: ["notifications"], query: query, body: nil)
+    }
+
     public static func markRead(ids: [String]? = nil, all: Bool = false, read: Bool = true) throws -> Endpoint {
         struct Body: Encodable { var ids: [String]?; var all: Bool; var read: Bool }
         return Endpoint(method: "POST", path: ["notifications", "read"], query: [], body: try JSONCoding.encoder.encode(Body(ids: ids, all: all, read: read)))
@@ -614,6 +626,7 @@ extension TaskeniAPI {
     public func home() async throws -> HomeData { try await send(.home) }
     public func people() async throws -> [Person] { try await send(.people, as: PeopleResponse.self).people }
     public func notifications(limit: Int? = nil) async throws -> NotificationsResponse { try await send(.notifications(limit: limit)) }
+    public func notifications(pageSize: Int, before: Double?) async throws -> NotificationsResponse { try await send(.notifications(pageSize: pageSize, before: before)) }
     @discardableResult
     public func markRead(ids: [String]? = nil, all: Bool = false, read: Bool = true) async throws -> ChangedResponse {
         try await send(try .markRead(ids: ids, all: all, read: read))

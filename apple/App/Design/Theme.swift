@@ -1,5 +1,10 @@
+import Observation
 import SwiftUI
+import Synchronization
 import TaskeniKit
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// The sage palette from the web app (src/styles/skin.css, tokens/tints.css), light and dark.
 enum Theme {
@@ -120,7 +125,7 @@ struct BoardTile: View {
         .foregroundStyle(Theme.inkFixed)
         .frame(width: size, height: size)
         .background(BoardTile.color(colorHex, id: id), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.inkFixed.opacity(0.1)))
+        .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.inkFixed.opacity(0.1)) }
         .accessibilityHidden(true)
     }
 
@@ -137,80 +142,123 @@ extension Font {
         geist(size: size, weight: weight, relativeTo: .largeTitle)
     }
 
-    /// Geist, the web app's typeface, at the web's sizes for each text style (src/styles/skin.css:
-    /// 15px card titles, 14px body, 12–13px meta, light 24–30px titles). Scales with Dynamic Type.
-    /// Extensions don't bundle the font and fall back to the system font.
-    static func geist(_ style: Font.TextStyle) -> Font {
-        switch style {
-        case .largeTitle: return geist(size: 30, weight: .light, relativeTo: style)
-        case .title: return geist(size: 28, weight: .light, relativeTo: style)
-        case .title2: return geist(size: 24, weight: .light, relativeTo: style)
-        case .title3: return geist(size: 20, relativeTo: style)
-        case .headline: return geist(size: 15, weight: .medium, relativeTo: style)
-        case .body: return geist(size: 15, relativeTo: style)
-        case .callout: return geist(size: 14, relativeTo: style)
-        case .subheadline: return geist(size: 14, relativeTo: style)
-        case .footnote: return geist(size: 13, relativeTo: style)
-        case .caption: return geist(size: 12, relativeTo: style)
-        case .caption2: return geist(size: 11, relativeTo: style)
-        @unknown default: return geist(size: 15, relativeTo: style)
-        }
-    }
-
+    /// Geist, the content typeface, at a size given in points at the default text size. It scales
+    /// with Dynamic Type relative to `style`. Extensions don't bundle the font and fall back to the
+    /// system font.
+    /// With Bold Text on, it draws one face heavier (see `TypeSettings`); a view whose body asks for
+    /// it is redrawn when that setting changes.
     static func geist(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        let size = TypeScale.scaled(size)
-        return .custom(Geist.name(TypeScale.weight(weight, at: size)), size: size, relativeTo: style)
+        // Read through the observable every time (the view tracks Bold Text), then look up the face.
+        GeistMemo.font(GeistMemo.Key(size: size, weight: weight, style: style, bold: TypeSettings.shared.bold))
     }
 }
 
-/// A size multiplier on top of Dynamic Type: 1.2 on iPhone (set at launch), 1 on iPad and in extensions.
-/// Icons grow half as much, so they stay in proportion inside their fixed-size buttons.
-enum TypeScale {
-    nonisolated(unsafe) static var factor: CGFloat = 1
-    static var icon: CGFloat { 1 + (factor - 1) / 2 }
+/// `Font.geist`'s fonts, made once per size, weight, text style and Bold Text: token fonts are
+/// asked for by every text view on every body pass. Locked: widgets may make fonts off the main
+/// thread. The token set is small; the bound only guards against unexpected sizes.
+private enum GeistMemo {
+    struct Key: Hashable, Sendable {
+        let size: CGFloat
+        let weight: Font.Weight
+        let style: Font.TextStyle
+        let bold: Bool
+    }
 
-    /// On iPhone every text snaps to one fixed scale (by the size it was designed at, the web's):
-    /// page title 28 · heading 22 · card title 17 · body 16 · meta 15 · caption 13 (the floor).
-    /// Display sizes (26pt and up, like the gauge's percentage) stay as they are. iPad: unchanged.
-    /// Two weights for text: semibold and heavier become medium, and light is kept for titles
-    /// and big numbers only (20pt and up).
-    static func weight(_ w: Font.Weight, at size: CGFloat) -> Font.Weight {
-        switch w {
-        case .semibold, .bold, .heavy, .black: return .medium
-        case .ultraLight, .thin, .light: return size >= 20 ? .light : .regular
-        default: return w
+    private static let table = Mutex<[Key: Font]>([:])
+
+    static func font(_ key: Key) -> Font {
+        if let font = table.withLock({ $0[key] }) { return font }
+        let font = Font.custom(Geist.name(TypeScale.weight(key.weight, at: key.size, bold: key.bold)), size: key.size, relativeTo: key.style)
+        table.withLock {
+            if $0.count >= 512 { $0.removeAll(keepingCapacity: true) }
+            $0[key] = font
+        }
+        return font
+    }
+}
+
+/// Bold Text for Geist. SwiftUI applies the setting only to the system font, so Geist reads it here:
+/// `bold` follows the system setting, and reading it (through `Font.geist` in a view's body) makes
+/// that view depend on it, and on nothing else in here. Thread-safe: fonts may be made off the main
+/// thread (widgets).
+final class TypeSettings: Observable, Sendable {
+    static let shared = TypeSettings()
+
+    private let registrar = ObservationRegistrar()
+    private let storage: Mutex<Bool>
+
+    /// Whether Bold Text is on.
+    var bold: Bool {
+        get {
+            registrar.access(self, keyPath: \.bold)
+            return storage.withLock { $0 }
+        }
+        set {
+            guard newValue != storage.withLock({ $0 }) else { return }
+            registrar.withMutation(of: self, keyPath: \.bold) { storage.withLock { $0 = newValue } }
         }
     }
 
-    static func scaled(_ size: CGFloat) -> CGFloat {
-        // iPad and extensions: the web's sizes, snapped to its scale.
-        guard factor > 1 else {
-            switch size {
-            case 26...: return size      // display
-            case 22..<26: return 24      // page titles
-            case 18..<22: return 20      // headings
-            case 15..<18: return 15      // card titles
-            case 14..<15: return 14      // body
-            case 12.5..<14: return 13    // secondary
-            case 11.5..<12.5: return 12  // labels, meta
-            default: return 11           // captions, badges
-            }
+    private init() {
+        #if canImport(UIKit)
+        storage = Mutex(Thread.isMainThread ? MainActor.assumeIsolated { UIAccessibility.isBoldTextEnabled } : false)
+        if !Thread.isMainThread {
+            Task { @MainActor in TypeSettings.shared.bold = UIAccessibility.isBoldTextEnabled }
         }
-        switch size {
-        case 26...: return size          // display
-        case 22..<26: return 28          // page titles
-        case 18..<22: return 22          // headings (sheet and section titles)
-        case 15..<18: return 17          // card titles, emphasised lines
-        case 14..<15: return 16          // body
-        case 11.5..<14: return 15        // meta, labels, chips
-        default: return 13               // captions, badges
+        // One observer for the life of the app (the object is never released).
+        _ = NotificationCenter.default.addObserver(forName: UIAccessibility.boldTextStatusDidChangeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { TypeSettings.shared.bold = UIAccessibility.isBoldTextEnabled }
         }
+        #else
+        storage = Mutex(false)
+        #endif
+    }
+}
+
+enum TypeScale {
+    /// Lucide icons sit beside text at Apple's sizes (17pt body), a step up from the web's 14–15pt,
+    /// so they're drawn 10% over their web size. Icons inside fixed-size buttons stay in proportion.
+    static let icon: CGFloat = 1.1
+
+    /// Geist's weights: two for text, regular and medium (semibold and heavier become medium),
+    /// and light only for titles and big numbers (20pt and up). With Bold Text (`bold`), one face
+    /// heavier than that.
+    static func weight(_ w: Font.Weight, at size: CGFloat, bold: Bool = false) -> Font.Weight {
+        let capped: Font.Weight
+        switch w {
+        case .semibold, .bold, .heavy, .black: capped = .medium
+        case .ultraLight, .thin, .light: capped = size >= 20 ? .light : .regular
+        default: capped = w
+        }
+        return bold ? Geist.heavier(capped) : capped
     }
 }
 
 /// The bundled Geist faces (Light to SemiBold: the web never goes heavier than 600).
 enum Geist {
-    static func name(_ weight: Font.Weight) -> String {
+    /// The face for `weight`, one heavier when Bold Text is on. For fonts made outside `Font.geist`.
+    static func face(_ weight: Font.Weight) -> String {
+        name(TypeSettings.shared.bold ? heavier(weight) : weight)
+    }
+
+    /// Bold Text's step up through the bundled faces: light to regular, regular to medium, medium to
+    /// semibold. Semibold stays (it is the heaviest).
+    static func heavier(_ weight: Font.Weight) -> Font.Weight {
+        switch weight {
+        case .ultraLight, .thin, .light: return .regular
+        case .medium: return .semibold
+        case .semibold, .bold, .heavy, .black: return .semibold
+        default: return .medium
+        }
+    }
+
+    /// The face's PostScript name, looked up once per weight.
+    static func name(_ weight: Font.Weight) -> String { names[weight] ?? resolve(weight) }
+
+    private static let names: [Font.Weight: String] = Dictionary(uniqueKeysWithValues:
+        [Font.Weight.ultraLight, .thin, .light, .regular, .medium, .semibold, .bold, .heavy, .black].map { ($0, resolve($0)) })
+
+    private static func resolve(_ weight: Font.Weight) -> String {
         switch weight {
         case .ultraLight, .thin, .light: return "Geist-Light"
         case .medium: return "Geist-Medium"
@@ -218,14 +266,6 @@ enum Geist {
         default: return "Geist-Regular"
         }
     }
-
-    #if os(iOS)
-    static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: UIFont.TextStyle = .body) -> UIFont {
-        let sized = TypeScale.scaled(size)
-        let base = UIFont(name: name(TypeScale.weight(weight, at: sized)), size: sized) ?? .systemFont(ofSize: sized)
-        return UIFontMetrics(forTextStyle: style).scaledFont(for: base)
-    }
-    #endif
 }
 
 /// Card surface used across native screens.
@@ -234,7 +274,7 @@ struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.line))
+            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.line) }
     }
 }
 

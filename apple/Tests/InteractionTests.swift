@@ -63,12 +63,12 @@ final class InteractionTests: XCTestCase {
         return store
     }
 
-    func testOpeningAnotherSidebarBoardClearsOldTask() {
-        let router = Router(section: .board("old"), sidebar: true)
-        router.boardsPath = [.task("TSK-1")]
+    func testOpeningAnotherBoardClearsOldTask() {
+        let router = Router(section: .boards)
+        router.boardsPath = [.board("old"), .task("TSK-1")]
         router.openBoard("new")
-        XCTAssertEqual(router.section, .board("new"))
-        XCTAssertTrue(router.boardsPath.isEmpty)
+        XCTAssertEqual(router.section, .boards)
+        XCTAssertEqual(router.boardsPath, [.board("new")])
     }
 
     func testLegacyDraftRecoveryRequiresMatchingUserAndWorkspace() throws {
@@ -149,11 +149,34 @@ final class InteractionTests: XCTestCase {
         XCTAssertNil(state.prefs.defaultBoardName)
     }
 
-    func testCompactSearchUsesSheetAndKeepsCurrentPage() {
+    /// Search is a tab on iPhone too (iOS 26 `Tab(role: .search)`), so a search link selects it.
+    func testCompactSearchOpensTheSearchTab() {
         let router = Router(section: .boards)
         router.openWebPath("/search")
-        XCTAssertTrue(router.showSearch)
-        XCTAssertEqual(router.section, .boards)
+        XCTAssertFalse(router.showSearch)
+        XCTAssertEqual(router.section, .search)
+    }
+
+    /// Workspace pages are pushed inside the current tab, on iPhone and iPad alike.
+    func testWorkspacePagesPushInsideTheCurrentTab() {
+        let phone = Router(section: .inbox)
+        phone.go(.settings)
+        XCTAssertEqual(phone.section, .inbox)
+        XCTAssertEqual(phone.inboxPath, [.section(.settings)])
+        phone.go(.settings)
+        XCTAssertEqual(phone.inboxPath, [.section(.settings)], "Settings shouldn't be pushed twice")
+        let link = Router(section: .home)
+        link.go(.board("b1"))
+        XCTAssertEqual(link.section, .boards)
+        XCTAssertEqual(link.boardsPath, [.board("b1")])
+    }
+
+    /// My tasks keeps its own stack: a task opened there doesn't land on Home's.
+    func testMyTasksHasItsOwnPath() {
+        let router = Router(section: .myTasks)
+        router.openTask("TSK-1")
+        XCTAssertEqual(router.myTasksPath, [.task("TSK-1")])
+        XCTAssertTrue(router.homePath.isEmpty)
     }
 
     func testBoardExcludesSubtasks() async throws {

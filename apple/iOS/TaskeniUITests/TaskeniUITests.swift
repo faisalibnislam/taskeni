@@ -5,8 +5,8 @@ import XCTest
 /// Run with the token in the runner's environment:
 ///   TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -scheme Taskeni-iOS -destination …
 /// Without it, the tests skip. Each test makes the task it needs through the API and tidies up after.
-/// Controls are found by accessibility identifiers (tab.*, task.*, board.*, search.field, nav.back,
-/// settings.signOut), so the tests don't depend on the look.
+/// Controls are found by accessibility identifiers (task.*, board.*, topbar.*, settings.signOut), the
+/// system tab bar's buttons and the navigation bar's back button.
 @MainActor
 final class TaskeniUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -17,8 +17,6 @@ final class TaskeniUITests: XCTestCase {
         continueAfterFailure = false
         token = ProcessInfo.processInfo.environment["TASKENI_TOKEN"]
         try XCTSkipIf(token == nil || token.isEmpty, "Set TEST_RUNNER_TASKENI_TOKEN to run against the local backend.")
-        // These flows drive the phone's tab bar; iPad shows a sidebar instead.
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Phone navigation; run on an iPhone simulator.")
         app = XCUIApplication()
         app.launchArguments = ["--server", "local", "--token", token]
     }
@@ -33,8 +31,8 @@ final class TaskeniUITests: XCTestCase {
         XCTAssertTrue(scrollTo(row), "\(key) isn't in My tasks")
         row.tap()
         XCTAssertTrue(app.descendants(matching: .any)["task.title"].waitForExistence(timeout: 8), "The task page didn't open")
-        XCTAssertFalse(tab("myTasks").isHittable, "The bar should step aside on the task page")
-        app.descendants(matching: .any)["nav.back"].tap()
+        XCTAssertFalse(tab("myTasks").isHittable, "The tab bar should step aside on the task page")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(tab("myTasks").waitForExistence(timeout: 5))
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Back didn't return to My tasks")
     }
@@ -90,13 +88,10 @@ final class TaskeniUITests: XCTestCase {
     func testSearchFindsTasks() throws {
         let (_, title) = try makeTask("UI search")
         app.launch()
-        let more = tab("settings")
-        XCTAssertTrue(more.waitForExistence(timeout: 15))
-        more.tap()
-        // Every tab page stays alive with its own top bar: use the Search button on screen.
-        let search = try onScreen(app.buttons.matching(identifier: "topbar.search"))
+        let search = tab("search")
+        XCTAssertTrue(search.waitForExistence(timeout: 15))
         search.tap()
-        let field = app.descendants(matching: .any)["search.field"]
+        let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText(title)
@@ -111,13 +106,14 @@ final class TaskeniUITests: XCTestCase {
         inbox.tap()
         XCTAssertTrue(app.staticTexts["Inbox"].waitForExistence(timeout: 5))
         tab("home").tap()
-        // Pages stay alive between tabs, each with its own top bar: tap the one on screen.
-        let account = try onScreen(app.buttons.matching(identifier: "Account and settings"))
+        // Tabs stay alive, each with its own toolbar: tap the account menu on screen.
+        let account = try onScreen(app.buttons.matching(identifier: "topbar.account"))
         account.tap()
-        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 5))
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         XCTAssertTrue(scrollTo(app.buttons["settings.signOut"]), "No Sign out in Settings")
-        app.buttons["Close settings"].tap()
-        XCTAssertTrue(tab("home").waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Home"].waitForExistence(timeout: 5))
     }
 
     // MARK: helpers
@@ -129,7 +125,11 @@ final class TaskeniUITests: XCTestCase {
         return try XCTUnwrap(hit, "Nothing on screen matches \(query)")
     }
 
-    private func tab(_ id: String) -> XCUIElement { app.buttons["tab.\(id)"] }
+    /// A tab bar button, by its label.
+    private func tab(_ id: String) -> XCUIElement {
+        let labels = ["home": "Home", "myTasks": "My tasks", "boards": "Boards", "inbox": "Inbox", "search": "Search"]
+        return app.tabBars.buttons[labels[id] ?? id].firstMatch
+    }
 
     private func openMyTasks() throws {
         let t = tab("myTasks")
@@ -305,14 +305,23 @@ final class LocalInteractionUITests: XCTestCase {
         checkQuickAddFits(landscape: true)
     }
 
-    /// The dialog settles above the keyboard after typing; a tap at a stale position lands on the
-    /// keyboard or the scrim. Waits until the element stops moving (two equal frames 0.25s apart).
-    static func waitUntilStill(_ e: XCUIElement) {
-        var last = e.frame
-        for _ in 0..<12 {
-            Thread.sleep(forTimeInterval: 0.25)
-            let now = e.frame
-            if now == last { return }
+    /// The dialog settles above the keyboard after typing, and a swipe on its form can also drag the
+    /// sheet to a taller detent or drop the keyboard; those moves start a beat after the gesture.
+    /// A tap at a stale position lands on the keyboard, the field or the scrim. Waits until the
+    /// element, the sheet's scroll view (when given) and the keyboard have all stayed the same for
+    /// three samples in a row (0.6s), up to 6s.
+    static func waitUntilStill(_ e: XCUIElement, sheet: XCUIElement? = nil) {
+        let app = XCUIApplication()
+        func sample() -> [String] {
+            [String(describing: e.frame), String(describing: sheet?.frame ?? .zero), String(app.keyboards.firstMatch.exists)]
+        }
+        var last = sample()
+        var steady = 0
+        for _ in 0..<30 {
+            Thread.sleep(forTimeInterval: 0.2)
+            let now = sample()
+            steady = now == last ? steady + 1 : 0
+            if steady >= 3 { return }
             last = now
         }
     }
@@ -353,7 +362,7 @@ final class LocalInteractionUITests: XCTestCase {
             // The dialog settles above the keyboard after typing; a tap at a stale position lands on
             // a key (it typed an "r"). Wait until it stops moving.
             let target = attempt == 1 ? app.buttons["quickAdd.close"] : cancel
-            Self.waitUntilStill(target)
+            Self.waitUntilStill(target, sheet: scroll)
             target.tap()
             let dismissed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["quickAdd.cancel"])], timeout: 5) == .completed
             if !dismissed {

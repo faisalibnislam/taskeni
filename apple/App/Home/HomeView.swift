@@ -53,7 +53,7 @@ struct StatCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value ?? 0) \(label)")
         .accessibilityAddTraits(.isButton)
-        .animation(.snappy, value: value)
+        .tkAnimation(TK.Motion.spring, value: value)
     }
 }
 
@@ -70,7 +70,7 @@ struct BoardGlanceCard: View {
                         .foregroundStyle(Theme.danger)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(Theme.danger.opacity(0.12)))
+                        .background { Capsule().fill(Theme.danger.opacity(0.12)) }
                 } else if board.private {
                     TKIcon("lock", size: 12).foregroundStyle(Theme.ink3).accessibilityLabel("Private")
                 }
@@ -107,9 +107,8 @@ struct BoardGlanceCard: View {
 struct PressableCardStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.9 : 1)
-            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+            .tkPressEffect(configuration.isPressed)
     }
 }
 

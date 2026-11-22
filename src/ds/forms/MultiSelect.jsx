@@ -46,7 +46,7 @@ export function MultiSelect({
         onClick={() => !disabled && setOpen(!open)}
         style={{
           display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4,
-          minHeight: 'var(--control-height-lg)', padding: selected.length ? '4px 8px 4px 5px' : '0 8px 0 12px',
+          minHeight: 'var(--control-height-lg)', padding: selected.length ? '3px 8px 3px 3px' : '0 8px 0 12px',
           borderRadius: 'var(--radius-lg)', background: disabled ? 'var(--surface-muted)' : 'var(--surface-default)',
           border: '1px solid ' + (open ? 'var(--border-accent)' : 'var(--border-default)'),
           boxShadow: open ? 'var(--focus-ring)' : 'var(--shadow-xs)',
@@ -61,7 +61,7 @@ export function MultiSelect({
             return (
               <span key={v} style={{
                 display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 4px 3px 8px',
-                borderRadius: 'var(--radius-md)', background: 'var(--surface-muted)',
+                borderRadius: 'var(--radius-xs)', background: 'var(--surface-muted)',
                 font: 'var(--type-label-sm)', color: 'var(--text-primary)',
               }}>
                 {o.board ? <BoardIcon board={o.board} size="xs" /> : o.color ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: o.color }} /> : null}

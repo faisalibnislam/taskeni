@@ -26,14 +26,18 @@ struct QuickAddBar: View {
     private var board: Board? { model.boards.first { $0.id == boardID } }
 
     var body: some View {
+        // Parse once per render.
+        let parsed = self.parsed
         VStack(alignment: .leading, spacing: 8) {
             field
-            if !parsed.tokens.isEmpty { chips }
+            if !parsed.tokens.isEmpty { chips(parsed.tokens) }
             status
         }
+        // First appearance; later openings of the (reused) popover ask through `focus`, once the
+        // popover window is key.
+        .defaultFocus($fieldFocused, true)
         .onAppear {
             if boardID == nil { boardID = model.defaultBoardID }
-            fieldFocused = true
         }
         .onChange(of: model.sessionRevision) { _, _ in
             dismissCreated?.cancel()
@@ -60,6 +64,8 @@ struct QuickAddBar: View {
                 }
             }
             .frame(width: 16, height: 16)
+            // Decorative: the field itself is labelled "New task".
+            .accessibilityHidden(true)
 
             TextField("Add a task", text: $text, prompt: Text("Add a task — “Call Sam tomorrow”"))
                 .textFieldStyle(.plain)
@@ -72,15 +78,23 @@ struct QuickAddBar: View {
             boardPicker
         }
         .padding(.leading, 12)
-        .padding(.trailing, 4)
+        .padding(.trailing, Self.pickerInset)
         .frame(height: 40)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .controlBackgroundColor).opacity(0.7)))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
+        .background {
+            RoundedRectangle(cornerRadius: MacTheme.R.field, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.7))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: MacTheme.R.field, style: .continuous)
                 .strokeBorder(fieldFocused ? MacTheme.accentColor.opacity(0.8) : Color.primary.opacity(0.1), lineWidth: 1)
-        )
-        .animation(.easeOut(duration: 0.15), value: fieldFocused)
+        }
+        .animation(MacTheme.Motion.fast, value: fieldFocused)
     }
+
+    /// The board picker sits 4pt inside the 40pt field on every side it touches, so its corner is
+    /// concentric with the field's: 6 - 4 = 2.
+    private static let pickerInset: CGFloat = 4
+    private static let pickerShape = RoundedRectangle(cornerRadius: MacTheme.R.field - pickerInset, style: .continuous)
 
     private var boardPicker: some View {
         Menu {
@@ -112,10 +126,10 @@ struct QuickAddBar: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 8)
-            .frame(height: 24)
+            .frame(height: 40 - 2 * Self.pickerInset)
             .frame(maxWidth: 140)
-            .background(Capsule().fill(Color.primary.opacity(0.06)))
-            .contentShape(Capsule())
+            .background { Self.pickerShape.fill(Color.primary.opacity(0.06)) }
+            .contentShape(Self.pickerShape)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -124,20 +138,22 @@ struct QuickAddBar: View {
         .help("Board for new tasks")
     }
 
-    private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+    private func chips(_ tokens: [QuickAddToken]) -> some View {
+        ScrollView(.horizontal) {
             HStack(spacing: 4) {
-                ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
+                // A token keeps its identity while you type more of it (same start and kind).
+                ForEach(tokens, id: \.chipID) { token in
                     Label(token.display, systemImage: icon(for: token.kind))
                         .font(.caption)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Capsule().fill(MacTheme.accentColor.opacity(0.18)))
+                        .background { Capsule().fill(MacTheme.accentColor.opacity(0.18)) }
                         .help(token.kind == .repeat ? "Repeat rules can't be set from quick add — the first date is used." : token.kind.rawValue.capitalized)
                 }
             }
             .padding(.horizontal, 4)
         }
+        .scrollIndicators(.hidden)
     }
 
     @ViewBuilder private var status: some View {
@@ -198,12 +214,12 @@ struct QuickAddBar: View {
                 retryKey = nil
                 text = ""
                 fieldFocused = true
-                withAnimation { created = outcome }
+                tkWithAnimation(MacTheme.Motion.normal) { created = outcome }
                 dismissCreated?.cancel()
                 dismissCreated = Task {
                     try? await Task.sleep(for: .seconds(6))
                     guard !Task.isCancelled else { return }
-                    withAnimation { created = nil }
+                    tkWithAnimation(MacTheme.Motion.fadeOut) { created = nil }
                 }
                 await model.refreshTasks()
             } catch {
@@ -222,11 +238,19 @@ struct BoardDot: View {
     init(hex: String?, id: String) { self.hex = BoardStyle.hex(hex, id: id) }
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 2.5)
+        RoundedRectangle(cornerRadius: MacTheme.R.boardDot, style: .continuous)
             .fill(Color(hex: hex))
-            .overlay(RoundedRectangle(cornerRadius: 2.5).strokeBorder(Color.black.opacity(0.15), lineWidth: 0.5))
+            .overlay {
+                RoundedRectangle(cornerRadius: MacTheme.R.boardDot, style: .continuous)
+                    .strokeBorder(Color.black.opacity(0.15), lineWidth: 0.5)
+            }
             .frame(width: 8, height: 8)
     }
+}
+
+private extension QuickAddToken {
+    /// Stable chip identity: two tokens never start at the same offset.
+    var chipID: String { "\(start)-\(kind.rawValue)" }
 }
 
 extension Color {

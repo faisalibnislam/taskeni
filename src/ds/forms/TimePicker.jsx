@@ -24,7 +24,7 @@ export function TimePicker({ value, step = 30, from = '8:00 AM', to = '8:00 PM',
   return (
     <div style={{
       width: 148, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
-      borderRadius: 'var(--radius-xl)', boxShadow: 'var(--shadow-popover)', overflow: 'hidden', ...style,
+      borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-popover)', overflow: 'hidden', ...style,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid var(--border-subtle)' }}>
         <Icon name="clock" size={14} color="var(--text-tertiary)" />

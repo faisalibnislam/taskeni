@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UIKit
 import TaskeniKit
 
 /// The five ways to look at a board, as in the web app.
@@ -83,24 +84,30 @@ final class BoardStore {
         if pendingEdits.isEmpty { Task { await load(quietly: true) } }
     }
 
-    private(set) var detail: BoardDetail?
-    private(set) var tasks: [BoardTask] = []
+    private(set) var detail: BoardDetail? {
+        didSet {
+            peopleById = Dictionary((detail?.people ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            labelsById = Dictionary((detail?.labels ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            listNames = Dictionary((detail?.lists ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        }
+    }
+    private(set) var tasks: [BoardTask] = [] { didSet { refilter() } }
     private(set) var error: String?
     private(set) var loading = false
 
     var view: BoardViewKind {
         didSet { UserDefaults.standard.set(view.rawValue, forKey: "boardView.\(boardId)") }
     }
-    var search = ""
+    var search = "" { didSet { if search != oldValue { refilter() } } }
     /// A list's Add task field has the keyboard: the board's header steps aside if the lists
     /// would otherwise have no room above the keyboard (iPad in landscape).
     var composingInList = false
-    var mine = false
-    var dueThisWeek = false
-    var hideDone = false
-    var labelFilter: Set<String> = []
-    var peopleFilter: Set<String> = []
-    var priorityFilter: Set<String> = []
+    var mine = false { didSet { if mine != oldValue { refilter() } } }
+    var dueThisWeek = false { didSet { if dueThisWeek != oldValue { refilter() } } }
+    var hideDone = false { didSet { if hideDone != oldValue { refilter() } } }
+    var labelFilter: Set<String> = [] { didSet { if labelFilter != oldValue { refilter() } } }
+    var peopleFilter: Set<String> = [] { didSet { if peopleFilter != oldValue { refilter() } } }
+    var priorityFilter: Set<String> = [] { didSet { if priorityFilter != oldValue { refilter() } } }
 
     init(boardId: String, state: AppState, api: TaskeniAPI? = nil) {
         self.boardId = boardId
@@ -118,16 +125,19 @@ final class BoardStore {
     var completionListId: String? { detail?.completionListId }
     var canEdit: Bool { true }
 
-    private var peopleById: [String: Person] { Dictionary((detail?.people ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
-    private var labelsById: [String: LabelTag] { Dictionary((detail?.labels ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
+    // Lookups and the filtered tasks are kept, not recomputed per call: every card asks for its
+    // people and labels, and every column for its tasks, on each render.
+    @ObservationIgnored private var peopleById: [String: Person] = [:]
+    @ObservationIgnored private var labelsById: [String: LabelTag] = [:]
+    @ObservationIgnored private var listNames: [String: String] = [:]
 
     func people(_ ids: [String]) -> [Person] { ids.compactMap { peopleById[$0] } }
     func labels(_ ids: [String]) -> [LabelTag] { ids.compactMap { labelsById[$0] } }
-    func listName(_ id: String) -> String { lists.first { $0.id == id }?.name ?? "" }
+    func listName(_ id: String) -> String { listNames[id] ?? "" }
 
     var filtersActive: Bool { mine || dueThisWeek || hideDone || !labelFilter.isEmpty || !peopleFilter.isEmpty || !priorityFilter.isEmpty }
     var activeFilterCount: Int {
-        [mine, dueThisWeek, hideDone].filter { $0 }.count + labelFilter.count + peopleFilter.count + priorityFilter.count
+        (mine ? 1 : 0) + (dueThisWeek ? 1 : 0) + (hideDone ? 1 : 0) + labelFilter.count + peopleFilter.count + priorityFilter.count
     }
 
     func clearFilters() {
@@ -135,8 +145,49 @@ final class BoardStore {
         labelFilter = []; peopleFilter = []; priorityFilter = []
     }
 
-    /// The tasks every view shows: filtered and searched.
-    var visibleTasks: [BoardTask] {
+    /// The tasks every view shows: filtered and searched. Kept up to date as tasks, the search and
+    /// the filters change, with each list's tasks in order.
+    private(set) var visibleTasks: [BoardTask] = []
+    @ObservationIgnored private var byList: [String: [BoardTask]] = [:]
+
+    /// Bumped whenever `visibleTasks` changes: the key of the Table's and Timeline's derived rows.
+    @ObservationIgnored private var visibleRevision = 0
+
+    private func refilter() {
+        let visible = filtered()
+        byList = Dictionary(grouping: visible, by: \.listId).mapValues { $0.sorted { $0.order < $1.order } }
+        if visible != visibleTasks {
+            visibleTasks = visible
+            visibleRevision += 1
+        }
+    }
+
+    // The Table's sorted rows and the Timeline's bars, derived from `visibleTasks` once per change
+    // instead of on every render (a render also follows each 12-row step of the scroll).
+    @ObservationIgnored private var tableCache: (sort: BoardTableView.Sort, revision: Int, lists: [String], rows: [BoardTask])?
+    @ObservationIgnored private var timelineCache: (revision: Int, today: String, value: BoardTimeline)?
+
+    /// The visible tasks in the Table's order.
+    func tableRows(sortedBy sort: BoardTableView.Sort) -> [BoardTask] {
+        let tasks = visibleTasks // read for observation
+        let listIds = lists.map(\.id)
+        if let c = tableCache, c.sort == sort, c.revision == visibleRevision, c.lists == listIds { return c.rows }
+        let rows = sort.sorted(tasks, listOrder: listIds)
+        tableCache = (sort, visibleRevision, listIds, rows)
+        return rows
+    }
+
+    /// The visible tasks laid out as Timeline bars.
+    func timeline() -> BoardTimeline {
+        let tasks = visibleTasks // read for observation
+        let today = today
+        if let c = timelineCache, c.revision == visibleRevision, c.today == today { return c.value }
+        let value = BoardTimeline(tasks: tasks, today: today)
+        timelineCache = (visibleRevision, today, value)
+        return value
+    }
+
+    private func filtered() -> [BoardTask] {
         let q = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let weekEnd = DueText.add(7, to: today)
         return tasks.filter { t in
@@ -152,22 +203,26 @@ final class BoardStore {
     }
 
     func tasks(in listId: String) -> [BoardTask] {
-        visibleTasks.filter { $0.listId == listId }.sorted { $0.order < $1.order }
+        // Reads `visibleTasks` so a column re-renders when its tasks change.
+        _ = visibleTasks.count
+        return byList[listId] ?? []
     }
 
     // MARK: loading
 
-    func load(quietly: Bool = false) async {
-        guard sessionRevision == state.webRevision, pendingEdits.isEmpty else { return }
+    /// Loads the board. Returns false when the request failed.
+    @discardableResult
+    func load(quietly: Bool = false) async -> Bool {
+        guard sessionRevision == state.webRevision, pendingEdits.isEmpty else { return true }
         #if DEBUG
         // `--demo-data`: the sample board, with no server.
         if state.isDemo, let d = state.boardDetails[boardId] {
             if detail == nil { detail = d; tasks = state.demoBoardTasks(boardId) }
             error = nil
-            return
+            return true
         }
         #endif
-        guard let api else { error = "This device isn't signed in."; return }
+        guard let api else { error = "This device isn't signed in."; return false }
         loadRevision += 1
         let request = loadRevision
         let revision = editRevision
@@ -180,7 +235,7 @@ final class BoardStore {
             let d = try await api.boardDetail(boardId, tasks: true)
             guard sessionRevision == state.webRevision, request == loadRevision, revision == editRevision, pendingEdits.isEmpty, !Task.isCancelled else {
                 if request == loadRevision { loading = false }
-                return
+                return true
             }
             // The live poll usually finds nothing new; don't rebuild the board for that.
             if d != detail { detail = d }
@@ -189,17 +244,29 @@ final class BoardStore {
             error = nil
         } catch {
             if request == loadRevision, !Task.isCancelled, detail == nil { self.error = state.message(for: error) }
+            if request == loadRevision { loading = false }
+            return false
         }
         if request == loadRevision { loading = false }
+        return true
     }
 
+    /// Live refresh while the board is on screen: every 20 seconds, stretching to 40 and then 60
+    /// while nothing changes (and after a failure), back to 20 on any change. It waits while the
+    /// app isn't active or the device is offline, rather than fetching the whole board for nothing.
     func startLiveUpdates() {
         poller?.cancel()
         poller = Task { [weak self] in
+            var interval: Double = 20
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(20))
+                try? await Task.sleep(for: .seconds(interval))
                 guard let self, !Task.isCancelled else { return }
-                await self.load(quietly: true)
+                guard self.state.isOnline, UIApplication.shared.applicationState == .active else { continue }
+                let before = (self.detail, self.tasks)
+                let failed = await self.load(quietly: true) == false
+                let changed = before.0 != self.detail || before.1 != self.tasks
+                interval = changed ? 20 : min(60, interval + 20)
+                if failed { interval = 60 }
             }
         }
     }
@@ -227,7 +294,7 @@ final class BoardStore {
         siblings.insert(t, at: at)
         var next = tasks.filter { $0.listId != listId && $0.id != taskId }
         for (n, var s) in siblings.enumerated() { s.order = Double(n); next.append(s) }
-        withAnimation(.snappy) { tasks = next }
+        tkWithAnimation(TK.Motion.spring) { tasks = next }
         Haptics.select()
         let key = t.key
         Task {
@@ -237,7 +304,7 @@ final class BoardStore {
                 try await api.moveTask(key, list: listId, index: at)
                 if fromList != listId && listId == completionListId { Haptics.success() }
             } catch {
-                withAnimation(.snappy) {
+                tkWithAnimation(TK.Motion.spring) {
                     if let current = tasks.firstIndex(where: { $0.id == taskId }) { tasks[current] = before }
                 }
                 fail("Couldn't move \(key)", error)
@@ -249,7 +316,7 @@ final class BoardStore {
         guard !taskId.hasPrefix("pending-"), let i = tasks.firstIndex(where: { $0.id == taskId }), !pendingEdits.contains(taskId) else { return }
         let before = tasks[i]
         guard tasks[i].done != done, beginEdit(taskId) else { return }
-        tasks[i].done = done
+        tkWithAnimation(TK.Motion.normal) { tasks[i].done = done }
         if done { Haptics.success() } else { Haptics.tap() }
         let key = tasks[i].key
         Task {
@@ -260,7 +327,7 @@ final class BoardStore {
                 // finishEdit refreshes once every pending write has settled.
                 await state.refreshHome()
             } catch {
-                withAnimation(.snappy) {
+                tkWithAnimation(TK.Motion.spring) {
                     if let current = tasks.firstIndex(where: { $0.id == taskId }) { tasks[current] = before }
                 }
                 fail("Couldn't update \(key)", error)
@@ -284,7 +351,7 @@ final class BoardStore {
                              order: Double(tasks(in: listId).count), priority: priority, dueDate: due ?? draft.dueDate, dueTime: draft.dueTime,
                              assigneeIds: draft.assigneeIds, labelIds: draft.labelIds)
         guard beginEdit(temp.id) else { return }
-        withAnimation(.snappy) { tasks.append(temp) }
+        tkWithAnimation(TK.Motion.spring) { tasks.append(temp) }
         Haptics.tap()
         Task {
             defer { finishEdit(temp.id) }
@@ -295,7 +362,7 @@ final class BoardStore {
                                                      labels: labelNames.isEmpty ? nil : labelNames, clientKey: clientKey))
                 await state.refreshHome()
             } catch {
-                withAnimation(.snappy) { tasks.removeAll { $0.id == temp.id } }
+                tkWithAnimation(TK.Motion.spring) { tasks.removeAll { $0.id == temp.id } }
                 failedAdds.append(FailedAdd(title: text, listId: listId, due: due, clientKey: clientKey))
                 fail("Couldn't add the task. Your draft is kept on this board", error)
             }

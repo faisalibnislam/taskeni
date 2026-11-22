@@ -12,19 +12,18 @@ struct TKTabs<Value: Hashable>: View {
     /// Leading and trailing room inside the scrolling row (pages with wider margins than 16).
     var inset: CGFloat = 0
     @Namespace private var line
-    /// As in TKSegmented (same motion): only the underline animates; the page below swaps at once.
+    /// As in TKSegmented (same spring): only the underline animates; the page below swaps at once.
     @State private var lineAt: Value?
 
     var body: some View {
         let shown = lineAt ?? selection
         ScrollView(.horizontal) {
             HStack(spacing: 2) {
-                ForEach(items.indices, id: \.self) { i in
-                    let it = items[i]
+                ForEach(items, id: \.value) { it in
                     let on = it.value == shown
                     Button {
                         guard it.value != selection else { return }
-                        tkWithAnimation(TK.Motion.normal) { lineAt = it.value }
+                        tkWithAnimation(TK.Motion.spring) { lineAt = it.value }
                         var t = Transaction()
                         t.disablesAnimations = true
                         withTransaction(t) { selection = it.value }
@@ -63,7 +62,7 @@ struct TKTabs<Value: Hashable>: View {
         .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1).allowsHitTesting(false) }
         .tkEdgeFade()
         .onChange(of: selection) { _, v in
-            if lineAt != v { tkWithAnimation(TK.Motion.normal) { lineAt = v } }
+            if lineAt != v { tkWithAnimation(TK.Motion.spring) { lineAt = v } }
         }
     }
 }
@@ -88,12 +87,13 @@ struct TKChip: View {
                 if let count { Text("\(count)").monospacedDigit().opacity(0.75) }
             }
             .font(phone ? TK.Font.bodyMedium : TK.Font.labelSm)
+            .environment(\.tkIconWeight, 1.75)
             .foregroundStyle(on ? TK.onAccent : TK.ink)
             .padding(.horizontal, phone ? 14 : 10)
             // 44pt on iPhone, the same as the buttons, fields and segmented controls around it.
             .frame(minHeight: phone ? 44 : 30)
             .background(on ? TK.accent : TK.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(on ? TK.accent : TK.border))
+            .overlay { Capsule().strokeBorder(on ? TK.accent : TK.border) }
             .contentShape(Capsule())
         }
         .buttonStyle(TKPressStyle())
@@ -112,7 +112,7 @@ struct TKSwitch: View {
         let shown = knob ?? on
         Button {
             Haptics.select()
-            tkWithAnimation(TK.Motion.fast) { knob = !on }
+            tkWithAnimation(TK.Motion.spring) { knob = !on }
             on.toggle()
         } label: {
             HStack(spacing: 8) {
@@ -124,7 +124,7 @@ struct TKSwitch: View {
                     }
                 Text(label).font(TK.Font.label).foregroundStyle(TK.ink)
             }
-            .frame(minHeight: 32)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

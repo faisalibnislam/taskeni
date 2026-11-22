@@ -177,7 +177,8 @@ struct ShareView: View {
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(Tone.of("blue").fg)
                                     .frame(width: 24, height: 24)
-                                    .background(Tone.of("blue").bg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                    // A 24pt tile: the web's tile corner, min(5, size / 4).
+                                    .background(Tone.of("blue").bg, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                                 Text(link.host() ?? link.absoluteString)
                                     .font(.footnote.weight(.medium))
                                     .foregroundStyle(Theme.ink2)
@@ -191,29 +192,31 @@ struct ShareView: View {
                         }
                     }
                     .padding(16)
-                    .card(radius: 20)
+                    .card(radius: 8)
 
                     VStack(alignment: .leading, spacing: 8) {
                         label("Due")
-                        ScrollView(.horizontal, showsIndicators: false) {
+                        ScrollView(.horizontal) {
                             HStack(spacing: 8) {
                                 ForEach(ShareModel.Due.allCases) { d in
                                     chip(d.rawValue, icon: d.icon, on: model.due == d) { model.due = d }
                                 }
                             }
                         }
+                        .scrollIndicators(.hidden)
                     }
 
                     if model.boards.count > 1 {
                         VStack(alignment: .leading, spacing: 8) {
                             label("Board")
-                            ScrollView(.horizontal, showsIndicators: false) {
+                            ScrollView(.horizontal) {
                                 HStack(spacing: 8) {
                                     ForEach(model.boards) { b in
                                         chip(b.name, icon: b.private ? "lock.fill" : nil, on: b.id == model.boardID, board: b) { model.boardID = b.id }
                                     }
                                 }
                             }
+                            .scrollIndicators(.hidden)
                         }
                     }
 
@@ -222,28 +225,37 @@ struct ShareView: View {
                             .font(.subheadline)
                             .foregroundStyle(model.isError ? Theme.danger : Theme.success)
                     }
-
-                    Button(action: model.send) {
-                        HStack {
-                            if model.isSending { ProgressView().tint(Theme.onAction) }
-                            Text(model.isSending ? "Adding…" : "Add to \(model.boardName)")
-                        }
-                        .font(.body.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(Theme.action, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .foregroundStyle(Theme.onAction)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!canAdd)
-                    .opacity(canAdd ? 1 : 0.5)
                 }
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
+            // The primary action stays put above the keyboard / home indicator while the
+            // content scrolls.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Button(action: model.send) {
+                    HStack {
+                        if model.isSending { ProgressView().tint(Theme.onAction) }
+                        Text(model.isSending ? "Adding…" : "Add to \(model.boardName)")
+                            .lineLimit(1)
+                    }
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 50)
+                    // The web's large button corner (6).
+                    .background(Theme.action, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .foregroundStyle(Theme.onAction)
+                }
+                .buttonStyle(.plain)
+                .disabled(!canAdd)
+                .opacity(canAdd ? 1 : 0.5)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
+                .background(Theme.background)
+            }
             .background(Theme.background)
             .navigationTitle("Add to Taskeni")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: model.cancel) }
             }
@@ -253,8 +265,11 @@ struct ShareView: View {
     }
 
     private func label(_ text: String) -> some View {
-        Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2).textCase(.uppercase).tracking(0.6)
+        // Sentence case, like the app's section labels.
+        Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink2).accessibilityAddTraits(.isHeader)
     }
+
+    private var chipShape: RoundedRectangle { RoundedRectangle(cornerRadius: 6, style: .continuous) }
 
     private func chip(_ title: String, icon: String?, on: Bool, board: Board? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -268,11 +283,14 @@ struct ShareView: View {
                 if board != nil, let icon { Image(systemName: icon).font(.caption) }
             }
             .font(.subheadline.weight(.medium))
-            .padding(.horizontal, 14)
-            .frame(height: 36)
-            .background(on ? Theme.action : Theme.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+            // 44pt touch height; 12pt sides match the 12pt above and below a 20pt board tile.
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            // The web's large button corner (6), like the Add button.
+            .background(on ? Theme.action : Theme.card, in: chipShape)
+            .overlay { chipShape.strokeBorder(on ? .clear : Theme.line) }
             .foregroundStyle(on ? Theme.onAction : Theme.ink)
+            .contentShape(chipShape)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

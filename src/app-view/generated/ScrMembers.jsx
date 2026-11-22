@@ -56,7 +56,7 @@ export default function ScrMembers({ v }) {
                   Invitations
                 </h2>
                 {v.team?.noInvites ? (
-                  <div style={{ padding: "20px", borderRadius: "var(--radius-2xl)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
+                  <div style={{ padding: "20px", borderRadius: "var(--radius-3xl)", border: "1px dashed var(--border-default)", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
                     No invitations yet. Invite people by email and they show here until they join.
                   </div>
                 ) : null}

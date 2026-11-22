@@ -4,7 +4,7 @@ import UserNotifications
 
 /// Account, workspace, notifications, appearance, data, help, and (hidden) server and token settings.
 struct SettingsView: View {
-    @Bindable var state: AppState
+    let state: AppState
     var isSheet = false
     /// iPad's App tab: appearance, quick add, help and sign out (the other pages are tabs there).
     var appOnly = false
@@ -20,6 +20,7 @@ struct SettingsView: View {
     @State private var tokenInput = ""
     @State private var tokenMessage: String?
     @State private var versionTaps = 0
+    @Environment(\.tkNativeRows) private var nativeRows
 
     private var account: AccountStore { AccountStore.shared }
 
@@ -111,28 +112,13 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
                     .onTapGesture {
                         versionTaps += 1
-                        if versionTaps >= 5 { withAnimation { showAdvanced = true } }
+                        if versionTaps >= 5 { tkWithAnimation(TK.Motion.normal) { showAdvanced = true } }
                     }
                     .accessibilityAction(named: "Show advanced settings") { showAdvanced = true }
             }
         }
         .tkPage()
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if isSheet {
-                HStack(alignment: .center) {
-                    Text("Settings")
-                        .tkPageTitle()
-                        .foregroundStyle(TK.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    TKIconButton(icon: "x", label: "Close settings", variant: .secondary, size: .md) { dismiss() }
-                }
-                .padding(.horizontal, TK.pagePad)
-                .padding(.top, 8)
-                .padding(.bottom, 4)
-                .background(TK.page)
-            }
-        }
+        .navigationTitle("Settings")
         .tkConfirm(isPresented: $confirmSignOut, title: "Sign out of Taskeni on this device?",
                    message: "Unsent changes stay on this device.",
                    confirmTitle: "Sign out", destructive: true) {
@@ -143,7 +129,9 @@ struct SettingsView: View {
         }
         .errorAlert($error)
         .task { await account.load() }
-        .refreshable { await account.load() }
+        // In the iPhone sheet a pull down closes Settings, as it does in any sheet; a refresh there
+        // caught the pull and the sheet couldn't be swiped away. (It loads when it opens.)
+        .modifier(RefreshUnlessSheet(isSheet: isSheet) { await account.load() })
     }
 
     private var profile: some View {
@@ -165,10 +153,11 @@ struct SettingsView: View {
                         }
                     }
                     Spacer()
-                    TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3)
+                    if !nativeRows { TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3) }
                 }
                 .padding(.vertical, 8)
             }
+            .accessibilityIdentifier("settings.profile")
         }
     }
 
@@ -216,7 +205,7 @@ struct SettingsView: View {
             SecureField("tk_…", text: $tokenInput)
                 .noAutocapitalization()
                 .autocorrectionDisabled()
-            Button("Save Token") {
+            Button("Save token") {
                 do {
                     try state.saveManualToken(tokenInput)
                     tokenInput = ""
@@ -236,54 +225,15 @@ struct SettingsView: View {
     }
 }
 
-/// Settings on iPad, as on the web: one page with tabs (Account, This workspace, Plan & billing,
-/// All workspaces, Notifications, Data, Integrations, API and agents), each showing its page.
-struct WebSettingsTabs: View {
-    @Bindable var state: AppState
-    @AppStorage("settingsTab") private var tab = "account"
-    private var account: AccountStore { AccountStore.shared }
-
-    private var tabs: [(id: String, title: String, badge: Int)] {
-        [("account", "Account", 0), ("security", "Sign-in and security", 0), ("notifications", "Notifications", 0),
-         ("workspace", "This workspace", 0), ("plan", "Plan & billing", 0), ("workspaces", "All workspaces", account.myInvitations.count),
-         ("integrations", "Integrations", 0), ("api", "API and agents", 0), ("data", "Data", 0), ("app", "App", 0)]
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Your profile, workspaces, notifications, data, and connected apps.")
-                .font(TK.Font.secondary)
-                .foregroundStyle(Theme.ink2)
-                .padding(.horizontal, 32)
-            TKTabs(items: tabs.map { .init(value: $0.id, label: $0.title, count: $0.badge) }, selection: $tab, inset: 22)
-                .padding(.top, 12)
-            page
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .padding(.top, 8)
-                .id(tab)
-        }
-        .background(Theme.background)
-        .task { await account.load() }
-    }
-
-    @ViewBuilder
-    private var page: some View {
-        switch tab {
-        case "security": SecuritySettingsView()
-        case "notifications": NotificationSettingsView(state: state)
-        case "workspace": WorkspaceSettingsView()
-        case "plan": PlanView()
-        case "workspaces": WorkspacesView()
-        case "integrations": IntegrationsView()
-        case "api": DevelopersView()
-        case "data": DataSettingsView()
-        case "app": SettingsView(state: state, appOnly: true)
-        default: ProfileSettingsView()
-        }
-    }
-}
-
 extension Notification.Name {
     /// Ask web views to send `requestLink` to the web app.
     static let taskeniRequestLink = Notification.Name("app.taskeni.requestLink")
+}
+
+private struct RefreshUnlessSheet: ViewModifier {
+    let isSheet: Bool
+    let action: @Sendable () async -> Void
+    func body(content: Content) -> some View {
+        if isSheet { content } else { content.refreshable { await action() } }
+    }
 }

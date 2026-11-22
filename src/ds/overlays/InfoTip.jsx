@@ -12,7 +12,7 @@ export function InfoTip({ content, label = 'More info', side = 'bottom' }) {
       onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button type="button" aria-label={label} aria-expanded={open}
         onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
-        style={{ display: 'inline-flex', padding: 2, margin: -2, border: 'none', background: 'transparent', color: 'var(--text-tertiary)', cursor: 'help', borderRadius: 'var(--radius-full)' }}>
+        style={{ display: 'inline-flex', padding: 2, margin: -2, border: 'none', background: 'transparent', color: 'var(--text-tertiary)', cursor: 'help', borderRadius: 'var(--radius-md)' }}>
         <Icon name="info" size={14} color="currentColor" />
       </button>
       <span role="tooltip" style={{

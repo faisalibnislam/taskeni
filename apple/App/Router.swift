@@ -9,6 +9,7 @@ import SwiftUI
 final class Router {
     var section: AppSection = .home
     var homePath: [Route] = []
+    var myTasksPath: [Route] = []
     var boardsPath: [Route] = []
     var inboxPath: [Route] = []
     var searchPath: [Route] = []
@@ -20,27 +21,31 @@ final class Router {
     /// activity entry ("a-<id>"), Assignees ("tf-assignees") or Due date ("tf-due"). Read once.
     var taskFocus: [String: String] = [:]
     var showQuickAdd = false
+    /// The toolbar button Quick add or Keni AI was opened from (`TKSheetZoom.id`), so the sheet grows
+    /// out of it and shrinks back into it. Nil when opened any other way; cleared once the sheet is gone.
+    var sheetSource: String?
     var quickAddDraft: String?
     /// Board to preselect in quick add (opened from a board screen).
     var quickAddBoardID: String?
-    /// Settings as a sheet (iPhone and narrow iPad windows; the sidebar shows it as a section).
+    /// A request to open Settings (the shell pushes it inside the current tab).
     var showSettings = false
-    /// Search from the phone's top bar, as a sheet (the sidebar has a Search section instead).
+    /// A request to open Search (the shell selects the Search tab).
     var showSearch = false
     /// The Keni AI assistant, as a sheet.
     var showAssistant = false
     /// A question to open the assistant with ("Catch me up"), used once.
     var assistantQuestion: String?
-    /// True while a sidebar layout is showing (iPad, Mac): boards are sidebar sections there.
-    var usesSidebar = false
+    /// Regular width (iPad): pages use their wider layouts. Navigation is the same on iPhone and
+    /// iPad: a bottom tab bar, boards inside Boards, workspace pages pushed inside the current tab.
+    var wide = false
 
-    init(section: AppSection = .home, sidebar: Bool = false) {
+    init(section: AppSection = .home) {
         self.section = section
-        usesSidebar = sidebar
     }
 
     func reset() {
         homePath = []
+        myTasksPath = []
         boardsPath = []
         inboxPath = []
         searchPath = []
@@ -60,20 +65,20 @@ final class Router {
         switch parts.first {
         case "inbox": section = .inbox
         case "my": openMyTasks()
-        case "search": if usesSidebar { section = .search } else { showSearch = true }
-        case "reports": section = .reports
+        case "search": go(.search)
+        case "reports": go(.reports)
         case "activity": go(.activity)
         case "team":
-            section = .team
             let tabs = ["today", "boards", "insights"]
-            if parts.count >= 2, tabs.contains(parts[1]) { teamTab = parts[1]; teamPath = [] }
-            else { teamPath = parts.count >= 2 ? [.person(parts[1])] : [] }
-        case "boards": section = .boards; boardsPath = []
-        case "members": section = .members
+            let person = parts.count >= 2 && !tabs.contains(parts[1]) ? parts[1] : nil
+            if parts.count >= 2, tabs.contains(parts[1]) { teamTab = parts[1] }
+            go(.team)
+            if let person { openPerson(person) }
+        case "boards": go(.boards)
+        case "members": go(.members)
         case "new": showQuickAdd = true
         case "keni": showAssistant = true
-        case "settings":
-            if usesSidebar { section = .settings } else { showSettings = true }
+        case "settings": go(.settings)
         default:
             section = .home
             homePath = []
@@ -84,7 +89,8 @@ final class Router {
         showQuickAdd = false
         if let focus, !focus.isEmpty { taskFocus[key] = focus }
         switch section {
-        case .home, .myTasks: homePath.append(.task(key))
+        case .home: homePath.append(.task(key))
+        case .myTasks: myTasksPath.append(.task(key))
         case .boards, .board: boardsPath.append(.task(key))
         case .inbox: inboxPath.append(.task(key))
         case .search: searchPath.append(.task(key))
@@ -96,10 +102,56 @@ final class Router {
         }
     }
 
-    /// Picks a sidebar section and starts it at its first page (as the web's navigation does).
+    /// Workspace pages: pushed inside the current tab, from the account menu.
+    static func isWorkspacePage(_ s: AppSection) -> Bool {
+        switch s {
+        case .settings, .team, .activity, .reports, .analytics, .members: return true
+        default: return false
+        }
+    }
+
+    /// The stack of the tab that's showing (iPhone pushes pages onto it).
+    var currentPath: [Route] {
+        get {
+            switch section {
+            case .home: homePath
+            case .myTasks: myTasksPath
+            case .boards, .board: boardsPath
+            case .inbox: inboxPath
+            case .search: searchPath
+            case .team: teamPath
+            case .activity: activityPath
+            default: homePath
+            }
+        }
+        set {
+            switch section {
+            case .home: homePath = newValue
+            case .myTasks: myTasksPath = newValue
+            case .boards, .board: boardsPath = newValue
+            case .inbox: inboxPath = newValue
+            case .search: searchPath = newValue
+            case .team: teamPath = newValue
+            case .activity: activityPath = newValue
+            default: homePath = newValue
+            }
+        }
+    }
+
+    /// Picks a tab and starts it at its first page (as the web's navigation does). A workspace
+    /// page is pushed inside the current tab instead, and a board opens inside Boards.
     func go(_ to: AppSection) {
+        showSettings = false
+        showSearch = false
+        if case .board(let id) = to { openBoard(id); return }
+        if Self.isWorkspacePage(to) {
+            if Self.isWorkspacePage(section) { section = .home }
+            if currentPath.last != .section(to) { currentPath.append(.section(to)) }
+            return
+        }
         switch to {
-        case .home, .myTasks: homePath = []
+        case .home: homePath = []
+        case .myTasks: myTasksPath = []
         case .boards, .board: boardsPath = []
         case .inbox: inboxPath = []
         case .search: searchPath = []
@@ -112,28 +164,21 @@ final class Router {
 
     /// My tasks, as its own section.
     func openMyTasks() {
-        // A sidebar section on iPad, a bottom-nav item on iPhone.
-        homePath = []
+        myTasksPath = []
         section = .myTasks
     }
 
     /// A person's 1:1 page on the Team page.
     func openPerson(_ id: String) {
         showQuickAdd = false
-        if section != .team { section = .team; teamPath = [] }
-        if teamPath.last != .person(id) { teamPath.append(.person(id)) }
+        if currentPath.last != .person(id) { currentPath.append(.person(id)) }
     }
 
     func openBoard(_ id: String) {
         showQuickAdd = false
-        if usesSidebar {
-            // A different board must not inherit the previous board's task stack.
-            boardsPath = []
-            section = .board(id)
-        } else {
-            section = .boards
-            boardsPath = [.board(id)]
-        }
+        // A different board must not inherit the previous board's task stack.
+        section = .boards
+        boardsPath = [.board(id)]
     }
 }
 

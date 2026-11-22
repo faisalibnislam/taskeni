@@ -24,7 +24,7 @@ export function PermissionMessage({ title = 'You don’t have access to this boa
       display: 'flex', gap: 16,
       ...(layout === 'page'
         ? { flexDirection: 'column', alignItems: 'center', padding: '52px 24px' }
-        : { alignItems: 'flex-start', padding: 20, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-2xl)', boxShadow: 'var(--shadow-xs)' }),
+        : { alignItems: 'flex-start', padding: 20, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-xs)' }),
       ...style,
     }}>{inner}</div>
   );

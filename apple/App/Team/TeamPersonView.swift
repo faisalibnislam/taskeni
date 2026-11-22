@@ -8,12 +8,11 @@ struct TeamPersonView: View {
     let userId: String
     @Environment(Router.self) private var router
     @Environment(\.horizontalSizeClass) private var hSize
-    @State private var store = TeamStore.shared
+    @Bindable private var store = TeamStore.shared
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                TKBackButton(title: "Team monitoring")
                 if let s = store.screen {
                     if !s.manager || store.person(userId) == nil {
                         TKEmptyState(icon: "users", title: store.person(userId) == nil && s.manager ? "This person isn't on the workspace" : "Only owners and admins can open 1:1 pages",
@@ -46,6 +45,8 @@ struct TeamPersonView: View {
             .frame(maxWidth: 1360)
             .frame(maxWidth: .infinity)
         }
+        .navigationTitle(store.profile(userId).name)
+        .toolbarTitleDisplayMode(.inline)
         .tkPage()
         .refreshable { await store.load() }
         .task { await store.load(force: false) }
@@ -149,8 +150,12 @@ private struct StandupPanel: View {
             Text(label).font(TK.Font.meta).foregroundStyle(TK.ink3)
             if tasks.isEmpty { Text(none).font(TK.Font.meta).foregroundStyle(TK.ink3) }
             ForEach(tasks.prefix(5)) { t in
-                Button(t.title) { router.openTask(t.key) }.font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(2).buttonStyle(.plain)
-                    .frame(minHeight: 28)
+                Button { router.openTask(t.key) } label: {
+                    Text(t.title).lineLimit(2)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .font(TK.Font.bodySm).foregroundStyle(TK.ink).buttonStyle(.plain)
             }
             if tasks.count > 5 { Text("+\(tasks.count - 5) more").font(TK.Font.meta).foregroundStyle(TK.ink3) }
         }
@@ -232,7 +237,7 @@ private struct ByBoardCard: View {
                         TKBar(fraction: Double(n) / Double(peak), color: TK.data[1])
                         Text("\(n)").font(TK.Font.labelSm).monospacedDigit().foregroundStyle(TK.ink).frame(width: 28, alignment: .trailing)
                     }
-                    .frame(minHeight: 36)
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

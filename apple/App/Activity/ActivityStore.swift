@@ -80,7 +80,7 @@ final class ActivityStore {
 
     func load(from: Double, to: Double, force: Bool = false) async {
         // Opened straight from a link at launch, the workspace may still be loading: wait for it.
-        for _ in 0..<40 where AccountStore.shared.wsId == nil || client() == nil { try? await Task.sleep(for: .milliseconds(250)) }
+        await AccountStore.shared.waitForWorkspace()
         guard let wsId = AccountStore.shared.wsId, let c = client() else { return }
         let key = "\(wsId)|\(from)|\(to)"
         if !force, key == loadedKey { return }
@@ -120,7 +120,7 @@ final class ActivityStore {
     }
 
     func loadStatus() async {
-        for _ in 0..<40 where AccountStore.shared.wsId == nil { try? await Task.sleep(for: .milliseconds(250)) }
+        await AccountStore.shared.waitForWorkspace()
         guard let wsId = AccountStore.shared.wsId, let c = client() else { return }
         let hour = (Date().timeIntervalSince1970 * 1000 / 3600e3).rounded(.down) * 3600e3
         if let s = try? await c.query("ai:status", ["wsId": .string(wsId), "now": .number(hour)]) {
@@ -159,9 +159,18 @@ final class ActivityStore {
 
     // MARK: parsing (ActivityPage.jsx → parse)
 
+    /// The parser's patterns, compiled once (a year of activity is thousands of rows).
+    private static var compiled: [String: NSRegularExpression] = [:]
+    private static func regex(_ pattern: String) -> NSRegularExpression? {
+        if let re = compiled[pattern] { return re }
+        let re = try? NSRegularExpression(pattern: pattern)
+        compiled[pattern] = re
+        return re
+    }
+
     static func parse(id: String, at: Double, userId: String, task: TaskStub, text s: String) -> Entry {
         func m(_ pattern: String) -> [String]? {
-            guard let re = try? NSRegularExpression(pattern: pattern),
+            guard let re = regex(pattern),
                   let r = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
             return (0..<r.numberOfRanges).map { i in Range(r.range(at: i), in: s).map { String(s[$0]) } ?? "" }
         }
@@ -203,5 +212,30 @@ final class ActivityStore {
             if e.kind != "comment" { open[key] = days[di].rows.count - 1 }
         }
         return days
+    }
+}
+
+extension AccountStore {
+    /// Waits, up to 10 seconds, for the workspace to be known (a page opened from a link at
+    /// launch). Watches the value rather than checking it on a timer.
+    func waitForWorkspace() async {
+        guard wsId == nil else { return }
+        let found = Task { @MainActor [weak self] in
+            guard let self else { return }
+            for await id in Observations({ @MainActor in self.wsId }) where id != nil { break }
+        }
+        let timeout = Task {
+            try? await Task.sleep(for: .seconds(10))
+            found.cancel()
+        }
+        // Cancelling the caller ends both (unstructured tasks don't inherit it), so neither holds
+        // the store until the timeout.
+        await withTaskCancellationHandler {
+            await found.value
+        } onCancel: {
+            found.cancel()
+            timeout.cancel()
+        }
+        timeout.cancel()
     }
 }

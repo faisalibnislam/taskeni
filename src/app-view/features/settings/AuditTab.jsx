@@ -38,7 +38,7 @@ export function AuditTab({ v }) {
   if (!plan.features.auditLog) {
     return (
       <Section title="Audit log" description={DESCRIPTION}>
-        <div style={{ padding: '28px 16px', borderRadius: 'var(--radius-2xl)', border: '1px dashed var(--border-default)' }}>
+        <div style={{ padding: '28px 16px', borderRadius: 'var(--radius-3xl)', border: '1px dashed var(--border-default)' }}>
           <DS.EmptyState
             icon="eye"
             title="The audit log is part of Business"

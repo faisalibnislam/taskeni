@@ -103,16 +103,25 @@ struct TeamPersonRow: View {
 }
 
 /// Rows shrink a touch and darken when pressed (the web's hover on rows).
+/// `radius` matches the label's own corner (0 for square rows); full-width rows pass
+/// `scales: false`, since shrinking an edge-to-edge row pulls it off the screen edges.
 struct TKPressStyle: ButtonStyle {
+    var radius: CGFloat = TK.R.xxl
+    var scales = true
+
     func makeBody(configuration: Configuration) -> some View {
         TKHover { hovered in body(configuration, hovered: hovered) }
     }
 
     private func body(_ configuration: Configuration, hovered: Bool) -> some View {
-        configuration.label
-            .overlay(RoundedRectangle(cornerRadius: TK.R.xxl, style: .continuous).fill(TK.inkFixed.opacity(configuration.isPressed ? 0.05 : hovered ? 0.03 : 0)).allowsHitTesting(false))
-            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+        let pressed = configuration.isPressed
+        // `TK.ink` flips with the appearance, so the tint darkens in light mode and lightens in
+        // dark mode (the fixed dark ink was invisible on dark surfaces).
+        return configuration.label
+            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(TK.ink.opacity(pressed ? 0.06 : hovered ? 0.035 : 0))
+                    .allowsHitTesting(false) }
+            .tkPressEffect(pressed, scales: scales)
     }
 }
 
@@ -130,7 +139,7 @@ struct TeamTaskLine<Trailing: View>: View {
         HStack(spacing: 8) {
             Button { router.openTask(task.key) } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(task.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
+                    Text(task.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(TK.ink).lineLimit(2)
                     HStack(spacing: 8) {
                         Text(detail ?? [task.key, store.boardName(task.boardId), task.list].filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(TK.Font.meta).foregroundStyle(detailTone).lineLimit(1)
@@ -191,7 +200,7 @@ struct TaskSetList: View {
                     } label: {
                         HStack(spacing: 8) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(t.title).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(2)
+                                Text(t.title).font(TK.Font.taskTitleSmMedium).foregroundStyle(TK.ink).lineLimit(2)
                                 Text([t.key, TeamStore.shared.boardName(t.boardId), t.list].filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
                             }
@@ -226,7 +235,7 @@ struct PeopleStack: View {
             ForEach(ids.prefix(max), id: \.self) { id in
                 let p = TeamStore.shared.profile(id)
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: size)
-                    .overlay(Circle().strokeBorder(TK.surface, lineWidth: 1.5))
+                    .overlay { Circle().strokeBorder(TK.surface, lineWidth: 1.5) }
             }
             if ids.count > max {
                 Text("+\(ids.count - max)").font(TK.Font.caption).foregroundStyle(TK.ink2)

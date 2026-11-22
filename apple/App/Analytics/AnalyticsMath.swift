@@ -448,7 +448,8 @@ struct TeamAnalytics {
         }
         let stats: [Stat]
         let weeks: [Int]
-        let updates: [(text: String, task: T, at: Double)]
+        /// `id` is the task, time and text together: stable across reloads, unlike a row's position.
+        let updates: [(id: String, text: String, task: T, at: Double)]
     }
 
     func scorecard(_ personId: String) -> Scorecard {
@@ -477,7 +478,7 @@ struct TeamAnalytics {
         ]
         let weeks = weekWindows.map { w in tasks.filter { t in t.done && t.assigneeIds.contains(personId) && (t.completedAt.map { $0 > w.lo && $0 <= w.hi } ?? false) }.count }
         let mine = tasks.filter { $0.assigneeIds.contains(personId) }
-        let updates = mine.flatMap { t in (actsByTask[t.id] ?? []).filter { $0.userId == personId }.map { (text: $0.text, task: t, at: $0.at) } }
+        let updates = mine.flatMap { t in (actsByTask[t.id] ?? []).filter { $0.userId == personId }.map { (id: "\(t.id)|\($0.at)|\($0.text)", text: $0.text, task: t, at: $0.at) } }
             .sorted { $0.at > $1.at }
         return Scorecard(stats: stats, weeks: weeks, updates: Array(updates.prefix(6)))
     }

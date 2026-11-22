@@ -17,7 +17,7 @@ export default function ScrHome({ v }) {
                         </span>
                         <CatchUpButton v={v} />
                       </div>
-                      <button type="button" onClick={v.charts?.gauge?.onOpen} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", padding: "12px 12px 12px", border: "none", borderRadius: "7px", background: "transparent", color: "var(--text-primary)", cursor: "pointer", textAlign: "center" }}>
+                      <button type="button" onClick={v.charts?.gauge?.onOpen} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", padding: "12px 12px 12px", border: "none", borderRadius: "4px", background: "transparent", color: "var(--text-primary)", cursor: "pointer", textAlign: "center" }}>
                         <span style={{ font: "var(--type-chip)", textTransform: "uppercase", background: "color-mix(in srgb, var(--surface-default) 40%, transparent)", borderRadius: "4px", padding: "4px 8px" }}>
                           Assigned to you
                         </span>
@@ -55,7 +55,7 @@ export default function ScrHome({ v }) {
                       <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "auto" }}>
                         {(v.home?.stats || []).map((st, i0) => (
                           <Fragment key={st != null && typeof st === 'object' && (st.id ?? st.key) != null ? String(st.id ?? st.key) + ':' + i0 : i0}>
-                            <button type="button" onClick={st.onOpen} title={st.hint} style={{ minWidth: "0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "12px", border: "none", borderRadius: "7px", background: "color-mix(in srgb, var(--surface-default) 40%, transparent)", color: "var(--text-primary)", textAlign: "left", cursor: "pointer" }} className={"tkh4"}>
+                            <button type="button" onClick={st.onOpen} title={st.hint} style={{ minWidth: "0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "12px", border: "none", borderRadius: "4px", background: "color-mix(in srgb, var(--surface-default) 40%, transparent)", color: "var(--text-primary)", textAlign: "left", cursor: "pointer" }} className={"tkh4"}>
                               <span style={{ flex: "1 1 auto", minWidth: "0", display: "flex", alignItems: "center", gap: "8px", font: "var(--type-chip)", textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                 <DS.Icon name={st.icon} size={13} color="currentColor" />
                                 {st.label}
@@ -77,7 +77,7 @@ export default function ScrHome({ v }) {
                         <div role="tablist" aria-label="Task view" style={{ display: "flex", gap: "2px", padding: "2px", borderRadius: "6px", background: "var(--surface-page)" }}>
                           {(v.due?.views || []).map((v, i0) => (
                             <Fragment key={v != null && typeof v === 'object' && (v.id ?? v.key) != null ? String(v.id ?? v.key) + ':' + i0 : i0}>
-                              <button type="button" role="tab" aria-selected={v.on} onClick={v.onClick} title={v.label} style={{ height: "26px", display: "inline-flex", alignItems: "center", gap: "8px", padding: "0 8px", border: "none", borderRadius: "5px", background: v.bg, color: v.fg, cursor: "pointer", font: "var(--type-chip)", textTransform: "uppercase" }}>
+                              <button type="button" role="tab" aria-selected={v.on} onClick={v.onClick} title={v.label} style={{ height: "26px", display: "inline-flex", alignItems: "center", gap: "8px", padding: "0 8px", border: "none", borderRadius: "4px", background: v.bg, color: v.fg, cursor: "pointer", font: "var(--type-chip)", textTransform: "uppercase" }}>
                                 <DS.Icon name={v.icon} size={13} color="currentColor" />
                                 {v.label}
                               </button>
@@ -99,12 +99,12 @@ export default function ScrHome({ v }) {
                           {/* Breathing room above the stack and below the front card. */}
                           <div style={{ position: "relative", flex: "0 0 auto", height: "228px", perspective: "900px", marginTop: "8px", marginBottom: "12px" }}>
                             {v.due?.focus?.back2 ? (
-                              <div style={{ position: "absolute", left: "28px", right: "28px", top: "0", height: "200px", borderRadius: "10px", background: v.due?.focus?.back2, opacity: ".7" }} />
+                              <div style={{ position: "absolute", left: "28px", right: "28px", top: "0", height: "200px", borderRadius: "8px", background: v.due?.focus?.back2, opacity: ".7" }} />
                             ) : null}
                             {v.due?.focus?.back1 ? (
-                              <div style={{ position: "absolute", left: "14px", right: "14px", top: "12px", height: "200px", borderRadius: "10px", background: v.due?.focus?.back1 }} />
+                              <div style={{ position: "absolute", left: "14px", right: "14px", top: "12px", height: "200px", borderRadius: "8px", background: v.due?.focus?.back1 }} />
                             ) : null}
-                            <div data-ctx={v.due?.focus?.ctx} className={v.due?.focus?.anim} style={{ position: "absolute", left: "0", right: "0", top: "24px", bottom: "0", boxSizing: "border-box", display: "flex", flexDirection: "column", padding: "16px 16px 16px 16px", borderRadius: "10px", background: v.due?.focus?.fill, color: "#1B1A14", boxShadow: "0 10px 24px rgba(27,26,20,.1)" }}>
+                            <div data-ctx={v.due?.focus?.ctx} className={v.due?.focus?.anim} style={{ position: "absolute", left: "0", right: "0", top: "24px", bottom: "0", boxSizing: "border-box", display: "flex", flexDirection: "column", padding: "16px 16px 16px 16px", borderRadius: "8px", background: v.due?.focus?.fill, color: "#1B1A14", boxShadow: "0 10px 24px rgba(27,26,20,.1)" }}>
                               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                                 <span style={{ font: "var(--type-chip)", textTransform: "uppercase", background: "rgba(255,255,255,.55)", padding: "4px 8px", borderRadius: "4px" }}>
                                   {v.due?.focus?.chip}

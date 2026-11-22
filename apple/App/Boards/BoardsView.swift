@@ -5,12 +5,14 @@ import TaskeniKit
 /// New boards and each board's settings are made here too.
 struct BoardsView: View {
     @Environment(Router.self) private var router
-    @Bindable var state: AppState
+    let state: AppState
     @State private var creating = false
+    /// Stars set on tap, before the server confirms; cleared once Home has the new value.
+    @State private var starOverrides: [String: Bool] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var settingsFor: BoardSheetRef?
     @State private var showArchived = false
     @State private var error: String?
-    @State private var menuFor: HomeData.BoardGlance?
     private var admin: BoardAdmin { BoardAdmin.shared }
 
     private var boards: [HomeData.BoardGlance] {
@@ -35,13 +37,13 @@ struct BoardsView: View {
                                 TKSkeleton(width: 160, height: 13)
                                 TKSkeleton(width: 220, height: 11)
                             }
-                            .tkCard()
+                            .tkCard(radius: TK.R.card)
                         }
                     } else {
                         TKEmptyState(icon: "layout-grid", title: "No boards yet", message: "Start from a template: lists and labels are ready in a moment.", actionTitle: "New board") {
                             creating = true
                         }
-                        .tkCard(padding: 0)
+                        .tkCard(padding: 0, radius: TK.R.card)
                     }
                 } else {
                     // The web's board directory: cards two or more across, one across on a phone.
@@ -60,16 +62,14 @@ struct BoardsView: View {
             await state.refreshAll()
             await admin.load()
         }
+        .navigationTitle("Boards")
         .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
+        .tkRootToolbar()
         .tkPageCover(isPresented: $creating) {
             NewBoardSheet { id in router.openBoard(id) }
         }
         .tkPageCover(item: $settingsFor) { ref in
             NavigationStack { BoardSettingsView(boardId: ref.id) }
-        }
-        .tkSheet(item: $menuFor, title: { $0.name }) { b in
-            BoardMenu(boardId: b.id, starred: b.starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
         }
         .errorAlert($error)
         .task { await admin.load() }
@@ -81,10 +81,6 @@ struct BoardsView: View {
             // New board beside the title; Active / Archived on its own row (full width on iPhone).
             // At accessibility text sizes New board goes under the title ("All board / s" beside it).
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
-                Text("All boards")
-                    .tkPageTitle()
-                    .foregroundStyle(TK.ink)
-                    .accessibilityAddTraits(.isHeader)
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 if AccountStore.shared.myRole != "guest" {
                     TKButton("New board", icon: "plus", variant: .primary, size: hSize == .regular ? .sm : .lg) { creating = true }
@@ -99,26 +95,40 @@ struct BoardsView: View {
     /// One board as the web shows it: tile and category, star and more; name and description;
     /// then the task counts.
     private func card(_ b: HomeData.BoardGlance) -> some View {
-        Button { if menuFor == nil { router.openBoard(b.id) } } label: {
+        let starred = starOverrides[b.id] ?? b.starred
+        return Button { router.openBoard(b.id) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     BoardTile(id: b.id, icon: b.icon, colorHex: b.colorHex, size: 32)
                     if let cat = b.category { TKTag(text: cat, icon: "folder") }
-                    if b.private { TKIcon("lock", size: 13).foregroundStyle(TK.ink3).accessibilityLabel("Private") }
+                    if b.private { TKIcon("lock", size: 13, label: "Private").foregroundStyle(TK.ink3) }
                     Spacer()
-                    Button { run { try await admin.setStarred(b.id, !b.starred); await state.refreshHome() } } label: {
-                        TKIcon("star", size: 16, weight: 1.75)
-                            .foregroundStyle(b.starred ? TK.warning : TK.ink3)
-                            .background { if b.starred { StarFill().foregroundStyle(TK.warning) } }
-                            .frame(width: 32, height: 32)
-                            .tkHitArea(6)
+                    Button { toggleStar(b.id, to: !starred) } label: {
+                        // Outline and filled star crossfade (scale and blur) as the star flips.
+                        ZStack {
+                            if starred {
+                                ZStack {
+                                    StarFill()
+                                    TKIcon("star", size: 16, weight: 1.75)
+                                }
+                                .foregroundStyle(TK.warning)
+                                .transition(.tkGlyphSwap(reduceMotion: reduceMotion))
+                            } else {
+                                TKIcon("star", size: 16, weight: 1.75)
+                                    .foregroundStyle(TK.ink3)
+                                    .transition(.tkGlyphSwap(reduceMotion: reduceMotion))
+                            }
+                        }
+                        .frame(width: 32, height: 32)
+                        .tkHitArea(6)
                     }
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
-                    .accessibilityLabel(b.starred ? "Unstar \(b.name)" : "Star \(b.name)")
-                    Button { menuFor = b } label: {
+                    .accessibilityLabel(starred ? "Unstar \(b.name)" : "Star \(b.name)")
+                    Menu {
+                        BoardMenu(boardId: b.id, starred: starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
+                    } label: {
                         TKIcon("ellipsis", size: 16).foregroundStyle(TK.ink2).frame(width: 32, height: 32).tkHitArea(6)
                     }
-                    .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .accessibilityLabel("More for \(b.name)")
                 }
                 Text(b.name)
@@ -142,37 +152,59 @@ struct BoardsView: View {
                 .foregroundStyle(TK.ink3)
                 .padding(.top, 12)
             }
-            .tkCard()
-            .contentShape(Rectangle())
+            // A card: 8pt corners, as the web's board directory (lists and tables keep 7). The press
+            // tint and the context menu's lifted preview follow the same corners.
+            .tkCard(radius: TK.R.card)
+            .contentShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
         }
-        .buttonStyle(TKPressStyle())
+        .buttonStyle(TKPressStyle(radius: TK.R.card))
         .accessibilityIdentifier("board.card.\(b.id)")
-        .onMenuGesture(minimumDuration: 0.4) { menuFor = b }
+        .contextMenu {
+            BoardMenu(boardId: b.id, starred: starred, state: state) { settingsFor = BoardSheetRef(id: b.id) }
+        }
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "More") { menuFor = b }
     }
 
     @ViewBuilder
     private var archived: some View {
         if admin.archivedBoards.isEmpty {
             TKEmptyState(icon: "inbox", title: "No archived boards", message: "Boards you archive wait here, and can be restored at any time.")
-                .tkCard(padding: 0)
+                .tkCard(padding: 0, radius: TK.R.list)
         } else {
             VStack(spacing: 0) {
                 ForEach(admin.archivedBoards) { b in
-                    HStack(spacing: 12) {
-                        BoardTile(id: b.id, icon: b.icon ?? "columns-3", colorHex: BoardStyle.hex(nil, key: b.color, id: b.id), size: 28)
-                            .opacity(0.6)
-                        Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink2).lineLimit(1)
-                        Spacer()
-                        TKButton("Restore", variant: .secondary, size: .sm) { run { try await admin.setArchived(b.id, false) } }
+                    // One view per board: the row and the divider under it.
+                    VStack(spacing: 0) {
+                        HStack(spacing: 12) {
+                            BoardTile(id: b.id, icon: b.icon ?? "columns-3", colorHex: BoardStyle.hex(nil, key: b.color, id: b.id), size: 28)
+                                .opacity(0.6)
+                            Text(b.name).font(TK.Font.body).foregroundStyle(TK.ink2).lineLimit(1)
+                            Spacer()
+                            TKButton("Restore", variant: .secondary, size: .sm) { run { try await admin.setArchived(b.id, false) } }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        if b.id != admin.archivedBoards.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    if b.id != admin.archivedBoards.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                 }
             }
-            .tkCard(padding: 0)
+            .tkCard(padding: 0, radius: TK.R.list)
+        }
+    }
+
+    /// Flips the star at once, then saves it; a failed save puts the star back.
+    private func toggleStar(_ id: String, to on: Bool) {
+        tkWithAnimation(.tkGlyphSwap) { starOverrides[id] = on }
+        Task {
+            do {
+                try await admin.setStarred(id, on)
+                await state.refreshHome()
+                // A later tap may have flipped it again; leave that one in place.
+                if starOverrides[id] == on { starOverrides[id] = nil }
+            } catch {
+                if starOverrides[id] == on { tkWithAnimation(.tkGlyphSwap) { starOverrides[id] = nil } }
+                self.error = errorText(error)
+            }
         }
     }
 
@@ -190,28 +222,24 @@ struct BoardSheetRef: Identifiable, Hashable {
 /// A board's actions (the Boards list's more button and long press, and the iPad sidebar).
 struct BoardMenu: View {
     @Environment(Router.self) private var router
-    @Environment(\.tkDismiss) private var dismiss
     let boardId: String
     let starred: Bool
     let state: AppState
     let openSettings: () -> Void
 
+    /// A board's actions as system menu items (its More menu and press-and-hold menu).
     var body: some View {
-        VStack(spacing: 0) {
-            TKMenuRow(icon: "layout-grid", title: "Open") { dismiss(); router.openBoard(boardId) }
-            TKMenuRow(icon: "star", title: starred ? "Unstar" : "Star") {
-                dismiss()
-                Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
-            }
-            TKMenuRow(icon: "sliders-horizontal", title: "Board settings") { dismiss(); openSettings() }
-            TKMenuRow(icon: "link", title: "Copy link") {
-                dismiss()
+        Button("Open", systemImage: "rectangle.split.3x1") { router.openBoard(boardId) }
+        Button(starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star") {
+            Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
+        }
+        Section {
+            Button("Board settings", systemImage: "slider.horizontal.3", action: openSettings)
+            Button("Copy link", systemImage: "link") {
                 Clipboard.copy(state.server.appURL(path: "/b/\(boardId)"))
                 state.toast = ToastMessage(text: "Link copied", icon: "link")
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
     }
 }
 

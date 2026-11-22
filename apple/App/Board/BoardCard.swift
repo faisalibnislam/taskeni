@@ -30,7 +30,7 @@ struct BoardCard: View {
                     .padding(.bottom, 8)
                 }
                 Text(task.title)
-                    .font(TK.Font.secondary)
+                    .font(TK.Font.taskTitleSm)
                     .lineSpacing(2.5)
                     .foregroundStyle(task.done ? TK.ink3 : TK.ink)
                     .strikethrough(task.done, color: TK.ink3)
@@ -49,7 +49,7 @@ struct BoardCard: View {
             .padding(12)
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(TK.borderSubtle))
+        .overlay { shape.strokeBorder(TK.borderSubtle) }
         .tkShadow(dragging ? .drag : .xs, fill: TK.surface, radius: TK.R.xl)
         .rotationEffect(.degrees(dragging ? -1.4 : 0))
         .opacity(task.id.hasPrefix("pending-") ? 0.6 : 1)
@@ -92,47 +92,38 @@ struct CardMeta: View {
     }
 }
 
-/// A task's actions anywhere on the board, as the web's card menu (a custom sheet of rows).
-struct BoardTaskMenu: View {
+/// A task's actions anywhere on the board, as system menu items: Mark done, Move to a list,
+/// Copy link and Share.
+struct BoardTaskMenuItems: View {
     let task: BoardTask
     let store: BoardStore
-    @Environment(\.tkDismiss) private var dismiss
-    @State private var moving = false
-    @State private var sharing = false
+    let share: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            if moving {
-                ForEach(store.lists) { list in
-                    TKMenuRow(icon: list.id == store.completionListId ? "circle-check" : "columns-3", title: list.name, checked: list.id == task.listId) {
-                        dismiss()
-                        if list.id != task.listId { store.move(task.id, to: list.id, index: nil) }
-                    }
+        Button(task.done ? "Mark not done" : "Mark done", systemImage: task.done ? "arrow.uturn.backward.circle" : "checkmark.circle") {
+            store.setDone(task.id, !task.done)
+        }
+        Menu("Move to", systemImage: "arrow.right") {
+            ForEach(store.lists) { list in
+                Button {
+                    if list.id != task.listId { store.move(task.id, to: list.id, index: nil) }
+                } label: {
+                    if list.id == task.listId { Label(list.name, systemImage: "checkmark") } else { Text(list.name) }
                 }
-            } else {
-                TKMenuRow(icon: task.done ? "repeat" : "circle-check", title: task.done ? "Mark not done" : "Mark done") {
-                    dismiss()
-                    store.setDone(task.id, !task.done)
-                }
-                TKMenuRow(icon: "arrow-right", title: "Move to", detail: store.listName(task.listId)) {
-                    tkWithAnimation(TK.Motion.normal) { moving = true }
-                }
-                TKMenuRow(icon: "link", title: "Copy link") {
-                    dismiss()
-                    Clipboard.copy(store.taskURL(task))
-                    AppState.shared.toast = ToastMessage(text: "Link copied", icon: "link")
-                }
-                TKMenuRow(icon: "share-2", title: "Share") { sharing = true }
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
-        .sheet(isPresented: $sharing) { ShareSheet(items: [store.taskURL(task)]).presentationDetents([.medium, .large]) }
+        Section {
+            Button("Copy link", systemImage: "link") {
+                Clipboard.copy(store.taskURL(task))
+                AppState.shared.toast = ToastMessage(text: "Link copied", icon: "link")
+            }
+            Button("Share…", systemImage: "square.and.arrow.up", action: share)
+        }
     }
 }
 
 extension View {
-    /// Press and hold for the task's actions (the web's card menu), in a custom sheet.
+    /// Press and hold for the task's actions (a system context menu).
     func boardTaskMenu(_ task: BoardTask, store: BoardStore) -> some View {
         modifier(BoardTaskMenuHost(task: task, store: store))
     }
@@ -141,12 +132,11 @@ extension View {
 private struct BoardTaskMenuHost: ViewModifier {
     let task: BoardTask
     let store: BoardStore
-    @State private var open = false
+    @State private var sharing = false
 
     func body(content: Content) -> some View {
         content
-            .onMenuGesture { open = true }
-            .accessibilityAction(named: "Actions") { open = true }
-            .tkSheet(isPresented: $open, title: task.title) { BoardTaskMenu(task: task, store: store) }
+            .contextMenu { BoardTaskMenuItems(task: task, store: store) { sharing = true } }
+            .sheet(isPresented: $sharing) { ShareSheet(items: [store.taskURL(task)]).presentationDetents([.medium, .large]) }
     }
 }

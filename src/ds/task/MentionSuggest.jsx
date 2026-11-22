@@ -7,7 +7,7 @@ export function MentionSuggest({ query = '', people = [], activeIndex = 0, onPic
   return (
     <div role="listbox" style={{
       width: 260, padding: 4, background: 'var(--surface-default)',
-      border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xl)',
+      border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-3xl)',
       boxShadow: 'var(--shadow-popover)', ...style,
     }}>
       {list.length === 0 ? (

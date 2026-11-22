@@ -30,7 +30,8 @@ import { briefingFacts } from "./mobile";
  *   GET    /api/v1/home/mine?today=YYYY-MM-DD&offset=min  Home's cards about my own work (week, new, waiting, done, time, boards, following)
  *   GET    /api/v1/boards/:board             lists, labels, people who can see it, counts
  *   GET    /api/v1/people
- *   GET    /api/v1/notifications             the Inbox: updates (read/archived/bookmarked, comment, task) and my reminders
+ *   GET    /api/v1/notifications             the Inbox: updates (read/archived/bookmarked, comment, task) and my reminders;
+ *                                             ?page_size=&before= pages it (`next` is the cursor for the next page)
  *   POST   /api/v1/notifications/read        { ids?, all?, read? }
  *   POST   /api/v1/notifications/archive     { ids?, all?, archived? }  archive (also marks read) or move back
  *   POST   /api/v1/notifications/bookmark    { ids, bookmarked? }
@@ -188,7 +189,11 @@ export const handle = httpAction(async (ctx, req) => {
       }));
     }
     if (req.method === "GET" && a === "people" && !b) return json(await ctx.runQuery(internal.mobile.people, app));
-    if (req.method === "GET" && a === "notifications" && !b) return json(await ctx.runQuery(internal.mobile.notifications, { ...app, limit: Number(url.searchParams.get("limit")) || undefined }));
+    if (req.method === "GET" && a === "notifications" && !b) {
+      // ?page_size=&before= pages the Inbox (newer apps); ?limit= alone is the older apps' one-shot list.
+      const num = (k: string) => { const n = Number(url.searchParams.get(k)); return url.searchParams.has(k) && Number.isFinite(n) && n > 0 ? n : undefined; };
+      return json(await ctx.runQuery(internal.mobile.notifications, { ...app, limit: num("limit"), pageSize: num("page_size"), before: num("before") }));
+    }
     if (req.method === "POST" && a === "notifications" && (b === "read" || b === "archive" || b === "bookmark") && !c) {
       const p = await body(req);
       const field = b === "read" ? "read" : b === "archive" ? "archived" : "bookmarked";

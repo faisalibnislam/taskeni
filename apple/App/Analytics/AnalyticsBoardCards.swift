@@ -62,12 +62,15 @@ struct BoardsGlanceCard: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array((showAll ? rows : Array(rows.prefix(12))).enumerated()), id: \.element.id) { i, row in
-                        if i > 0 { Divider().overlay(Theme.line) }
-                        BoardGlanceRow(row: row, scale: scale) { openBoard(row.board.id) }
+                        // One view per row: its divider and the row together.
+                        VStack(spacing: 0) {
+                            if i > 0 { Divider().overlay(Theme.line) }
+                            BoardGlanceRow(row: row, scale: scale) { openBoard(row.board.id) }
+                        }
                     }
                 }
                 if rows.count > 12 {
-                    Button(showAll ? "Show fewer" : "View all \(rows.count) boards") { withAnimation(.snappy) { showAll.toggle() } }
+                    Button(showAll ? "Show fewer" : "View all \(rows.count) boards") { tkWithAnimation(TK.Motion.normal) { showAll.toggle() } }
                         .font(TK.Font.bodyMedium)
                         .foregroundStyle(Theme.ink)
                 }
@@ -198,7 +201,7 @@ struct TeamOverviewCard: View {
                 Text(caption).font(TK.Font.secondary).foregroundStyle(Theme.ink2)
             }
             .accessibilityElement(children: .combine)
-            StackedBar(parts: rows.map { ($0.1.count, $0.2) })
+            StackedBar(parts: rows.map { (key: $0.0, count: $0.1.count, color: $0.2) })
             ForEach(rows, id: \.0) { r in
                 ShareRow(label: r.0, count: r.1.count, total: total, tone: r.2) { show(r.0, r.1) }
             }

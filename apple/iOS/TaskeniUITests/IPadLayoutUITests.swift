@@ -73,8 +73,11 @@ final class IPadLayoutUITests: XCTestCase {
         // The board opens in the view last used on it: switch to the lists.
         let boardView = app.buttons["Board"].firstMatch
         if boardView.waitForExistence(timeout: 8) { boardView.tap() }
-        let add = app.buttons.matching(NSPredicate(format: "label == 'Add task'")).firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 10), "The sample board didn't open")
+        let adds = app.buttons.matching(NSPredicate(format: "label == 'Add task'"))
+        XCTAssertTrue(adds.firstMatch.waitForExistence(timeout: 10), "The sample board didn't open")
+        // Every list has one; take the first list's, on screen.
+        let w = app.windows.firstMatch.frame
+        let add = try XCTUnwrap(adds.allElementsBoundByIndex.filter { $0.exists && w.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }.min { $0.frame.minX < $1.frame.minX }, "No Add task on screen")
         snap("Board, \(landscape ? "landscape" : "portrait")")
         add.tap()
         let field = element("board.newTask")
@@ -92,26 +95,20 @@ final class IPadLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Filter"].waitForExistence(timeout: 5), "The board header didn't come back")
     }
 
-    /// Beside the sidebar in portrait the board's name and New task stay whole (they read
-    /// "Conten…" and "Ne…").
+    /// The board's name is the navigation bar's title and New task a toolbar button, in both
+    /// orientations (in portrait they used to squeeze to "Conten…" and "Ne…").
     func testBoardHeaderInPortraitKeepsTheNameAndActions() throws {
-        // The name's and New task's full widths, from landscape, where they have room.
-        launch(section: "board", landscape: true)
-        XCTAssertTrue(app.buttons["Filter"].waitForExistence(timeout: 10), "The sample board didn't open")
-        let title = try pageText("Marketing")
-        let newTask = app.buttons["New task"].firstMatch
-        let fullTitle = title.frame.width, fullButton = newTask.frame.width
-        XCUIDevice.shared.orientation = .portrait
-        Thread.sleep(forTimeInterval: 1)
-        snap("Board header, portrait")
-        let portraitTitle = try pageText("Marketing")
-        XCTAssertTrue(newTask.isHittable)
-        // "Marketi…" is a little narrower than the whole name.
-        XCTAssertGreaterThanOrEqual(portraitTitle.frame.width, fullTitle - 2, "The board's name is cut short: \(portraitTitle.frame.width) of \(fullTitle)pt")
-        // New task is either whole or an icon button, never a squeezed "New…".
-        let w = newTask.frame.width
-        XCTAssertTrue(w >= fullButton - 1 || w <= 48, "New task is squeezed: \(w) of \(fullButton)pt")
-        XCTAssertLessThanOrEqual(portraitTitle.frame.maxX, newTask.frame.minX, "The board's name runs into its buttons")
+        for landscape in [true, false] {
+            launch(section: "board", landscape: landscape)
+            XCTAssertTrue(app.buttons["Filter"].waitForExistence(timeout: 10), "The sample board didn't open")
+            Thread.sleep(forTimeInterval: 0.6)
+            snap("Board header, \(landscape ? "landscape" : "portrait")")
+            XCTAssertTrue(app.navigationBars["Marketing"].exists || app.staticTexts["Marketing"].firstMatch.exists, "The board's name isn't in the bar")
+            let newTask = app.buttons["board.newTaskButton"].firstMatch
+            let more = app.buttons["More"].firstMatch
+            XCTAssertTrue(newTask.isHittable || more.isHittable, "New task (or the bar's overflow) should be reachable")
+            app.terminate()
+        }
     }
 
     // MARK: Settings
@@ -119,6 +116,10 @@ final class IPadLayoutUITests: XCTestCase {
     /// A focused settings field sits clear of the keyboard, not half behind it.
     func testSettingsFieldClearsKeyboardInLandscape() throws {
         launch(section: "settings", landscape: true)
+        // Settings is the native grouped form, as on iPhone; Job title is on the profile page.
+        let profile = app.buttons["settings.profile"].firstMatch
+        XCTAssertTrue(profile.waitForExistence(timeout: 10), "No profile row in Settings")
+        profile.tap()
         let field = app.textFields["Design lead"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "No Job title field in Settings")
         field.tap()
@@ -131,17 +132,20 @@ final class IPadLayoutUITests: XCTestCase {
 
     // MARK: Titles
 
-    /// Search and Reports name the page once (the sidebar layout added a second title).
+    /// Search and Reports name the page once: the navigation bar's title, with no second title
+    /// drawn in the page under it (the old sidebar layout drew one).
     func testSearchAndReportsShowTheirTitleOnce() throws {
-        launch(section: "search", landscape: false)
-        XCTAssertTrue(element("search.field").waitForExistence(timeout: 10) || app.textFields.firstMatch.waitForExistence(timeout: 5))
-        snap("Search")
-        XCTAssertEqual(pageTexts("Search"), 1, "Search shows its title more than once")
-        app.buttons["Reports"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Reports"].firstMatch.waitForExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 0.5)
-        snap("Reports")
-        XCTAssertEqual(pageTexts("Reports"), 1, "Reports shows its title more than once")
+        for (section, title) in [("search", "Search"), ("reports", "Reports")] {
+            launch(section: section, landscape: false)
+            let bar = app.navigationBars[title]
+            XCTAssertTrue(bar.waitForExistence(timeout: 10), "\(title) has no navigation bar title")
+            Thread.sleep(forTimeInterval: 0.5)
+            snap(title)
+            let below = app.staticTexts.matching(NSPredicate(format: "label == %@", title)).allElementsBoundByIndex
+                .filter { $0.exists && $0.frame.minY > bar.frame.maxY + 4 && !bar.frame.contains($0.frame) }
+            XCTAssertEqual(below.count, 0, "\(title) draws its title again in the page")
+            app.terminate()
+        }
     }
 
     // MARK: Reported on the real iPad (2026-11-16)
@@ -176,13 +180,14 @@ final class IPadLayoutUITests: XCTestCase {
         snap("Team › Boards sheet")
         let title = app.staticTexts.matching(NSPredicate(format: "label == 'Boards'")).allElementsBoundByIndex.filter { $0.frame.maxY < field.frame.minY }.max { $0.frame.minY < $1.frame.minY }
         let titleBottom = try XCTUnwrap(title, "No sheet title above the search field").frame.maxY
-        XCTAssertLessThan(field.frame.minY - titleBottom, 40, "Blank space between the sheet's title and its search field")
+        // The title is the system sheet's navigation bar now; its own spacing sits a little over 40pt.
+        XCTAssertLessThan(field.frame.minY - titleBottom, 56, "Blank space between the sheet's title and its search field")
         let window = app.windows.firstMatch.frame
         XCTAssertLessThan(field.frame.width, window.width * 0.8, "The sheet should be a card, not the window's width")
     }
 
     /// Task page, landscape: the comment field lines up with the task card (it ran from the
-    /// sidebar's edge), and the sidebar runs down to the screen's foot.
+    /// old sidebar's edge).
     func testTaskCommentFieldAlignsWithTheCard() throws {
         launch(section: "task", landscape: true)
         let card = element("task.card")
@@ -193,10 +198,6 @@ final class IPadLayoutUITests: XCTestCase {
         let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == 'Add a comment…' OR label == 'Add a comment…'")).firstMatch
         XCTAssertTrue(field.exists, "No comment field")
         XCTAssertEqual(field.frame.minX, card.frame.minX, accuracy: 20, "The comment field should start where the task card does: \(field.frame) vs \(card.frame)")
-        let sidebar = element("sidebar")
-        if sidebar.exists {
-            XCTAssertGreaterThan(sidebar.frame.maxY, app.windows.firstMatch.frame.maxY - 20, "The sidebar stops short of the screen's foot")
-        }
     }
 
     /// Accessibility text sizes: the task's property labels stay whole words (they broke as
@@ -215,6 +216,25 @@ final class IPadLayoutUITests: XCTestCase {
         XCTAssertLessThan(label.frame.height, 44, "The label wrapped: \(label.frame)")
     }
 
+    // MARK: Tab bar
+
+    /// iPad uses the bottom tab bar, as iPhone does, in both orientations (iPadOS would put it at the
+    /// top, or a sidebar). Boards open inside Boards, with a back button.
+    func testTabBarSitsAtTheBottom() throws {
+        for landscape in [false, true] {
+            launch(section: "home", landscape: landscape)
+            let bar = app.tabBars.firstMatch
+            XCTAssertTrue(bar.waitForExistence(timeout: 10), "No tab bar")
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThan(bar.frame.minY, window.height * 0.8, "The tab bar should sit at the bottom: \(bar.frame) in \(window)")
+            for tab in ["Home", "My tasks", "Boards", "Inbox", "Search"] {
+                XCTAssertTrue(bar.buttons[tab].exists, "No \(tab) tab")
+            }
+            snap("Tab bar, \(landscape ? "landscape" : "portrait")")
+            app.terminate()
+        }
+    }
+
     // MARK: helpers
 
     private func launch(section: String, landscape: Bool, extra: [String] = []) {
@@ -222,24 +242,26 @@ final class IPadLayoutUITests: XCTestCase {
         app.launchArguments = ["--demo-data", "--section", section] + extra
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        // The sidebar layout needs the regular width; a narrow window shows the phone's tabs.
         if landscape { XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height) }
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
-    /// The one static text with this label in the page (not the sidebar or the top bar).
+    /// The one static text with this label in the page (not the navigation bar or the tab bar).
     private func pageText(_ label: String) throws -> XCUIElement {
         return try XCTUnwrap(app.staticTexts.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
-            .first { $0.exists && $0.frame.minX > 270 && $0.frame.minY > 110 }, "No “\(label)” in the page")
+            .first { inPage($0) }, "No “\(label)” in the page")
     }
 
-    /// Static texts with this label in the page: right of the sidebar and below the top bar (whose
-    /// search button reads "Search" in portrait).
+    /// Static texts with this label in the page: below the navigation bar and above the bottom tab
+    /// bar (whose Search tab reads "Search").
     private func pageTexts(_ label: String) -> Int {
-        let sidebarEdge: CGFloat = 270, topBarEdge: CGFloat = 110
-        return app.staticTexts.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
-            .filter { $0.exists && $0.frame.minX > sidebarEdge && $0.frame.minY > topBarEdge }.count
+        app.staticTexts.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.filter { inPage($0) }.count
+    }
+
+    private func inPage(_ e: XCUIElement) -> Bool {
+        let tabBarTop = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.windows.firstMatch.frame.maxY
+        return e.exists && e.frame.minY > 110 && e.frame.maxY < tabBarTop
     }
 
     private func waitForKeyboard() throws -> XCUIElement {

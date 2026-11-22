@@ -1,4 +1,5 @@
 import SwiftUI
+import Synchronization
 import TaskeniKit
 import UserNotifications
 
@@ -37,7 +38,23 @@ enum DueText {
         return f
     }()
 
-    static func date(_ s: String?) -> Date? { s.flatMap { iso.date(from: $0) } }
+    /// Parses "yyyy-MM-dd" (UTC midnight). Memoized: due badges ask for the same few days on every
+    /// body pass. Bounded, and cleared when full.
+    static func date(_ s: String?) -> Date? {
+        guard let s else { return nil }
+        if let hit = parsed.withLock({ $0[s] }) { return hit }
+        let d = iso.date(from: s)
+        parsed.withLock {
+            if $0.count >= 1_000 { $0.removeAll(keepingCapacity: true) }
+            $0[s] = d
+        }
+        return d
+    }
+    private static let parsed = Mutex<[String: Date?]>([:])
+    private static let enUS = Locale(identifier: "en_US")
+    private static let weekdayStyle = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(enUS)
+    private static let dayStyle = Date.FormatStyle.dateTime.month(.abbreviated).day().locale(enUS)
+    private static let dayYearStyle = Date.FormatStyle.dateTime.month(.abbreviated).day().year().locale(enUS)
     static func string(_ d: Date) -> String { iso.string(from: d) }
     /// The calendar day of `d` on this device ("today" here, not in UTC).
     static func local(_ d: Date) -> String {
@@ -56,12 +73,10 @@ enum DueText {
         case 0: return "Today"
         case 1: return "Tomorrow"
         case -1: return "Yesterday"
-        case 2...6: return date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "en_US")))
+        case 2...6: return date.formatted(weekdayStyle)
         default:
             let sameYear = due.prefix(4) == today.prefix(4)
-            var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
-            if !sameYear { style = style.year() }
-            return date.formatted(style.locale(Locale(identifier: "en_US")))
+            return date.formatted(sameYear ? dayStyle : dayYearStyle)
         }
     }
 
@@ -109,20 +124,24 @@ struct Avatar: View {
         return s.isEmpty ? "?" : s.uppercased()
     }
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         // Callers that only know a name (task assignees) still get the person's picture and colour.
         let known = image == nil ? AppState.shared.lookPerson(named: name) : nil
         let image = image ?? known?.avatar
         let tone = Tone.of(known?.color ?? color)
-        let shape = square ? AnyShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)) : AnyShape(Circle())
+        let shape = square ? AnyShape(RoundedRectangle(cornerRadius: TK.R.tile(size), style: .continuous)) : AnyShape(Circle())
         ZStack {
             shape.fill(tone.solid)
             if let image, let ui = Self.decode(image) {
                 Image(platformImage: ui).resizable().scaledToFill().clipShape(shape)
+                    // A faint edge so photos sit on any background (pure black or white at 10%).
+                    .overlay { shape.stroke(scheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.1), lineWidth: 1) }
             } else {
                 // Sized to the circle, not to the text scale, so initials always fit.
                 Text(initials)
-                    .font(.custom(Geist.name(.medium), fixedSize: size * 0.38))
+                    .font(.custom(Geist.face(.medium), fixedSize: size * 0.38))
                     .foregroundStyle(Theme.inkFixed)
             }
         }
@@ -132,7 +151,10 @@ struct Avatar: View {
 
     /// Photos arrive as data URLs; each is decoded (and on iPhone/iPad shrunk) once, then reused.
     private static func decode(_ dataURL: String) -> PlatformImage? {
-        let key = dataURL as NSString
+        // A short key (length and the URL's two ends), not the whole URL: photos are tens of
+        // kilobytes of base64, and hashing them all on every draw added up across rows.
+        let utf8 = dataURL.utf8
+        let key = "\(utf8.count):\(String(decoding: utf8.prefix(48), as: UTF8.self)):\(String(decoding: utf8.suffix(48), as: UTF8.self))" as NSString
         if let hit = cache.object(forKey: key) { return hit }
         guard dataURL.hasPrefix("data:"), let comma = dataURL.firstIndex(of: ","),
               let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])),
@@ -161,14 +183,14 @@ struct AvatarStack: View {
             ForEach(Array(names.prefix(3).enumerated()), id: \.offset) { _, name in
                 let p = people.first { $0.name == name }
                 Avatar(name: name, color: p?.color ?? toneFor(name), image: p?.avatar, size: size)
-                    .overlay(Circle().strokeBorder(Theme.card, lineWidth: 1.5))
+                    .overlay { Circle().strokeBorder(Theme.card, lineWidth: 1.5) }
             }
             if names.count > 3 {
                 Text("+\(names.count - 3)")
                     .font(TK.Font.of(size * 0.4, .medium, .caption2))
                     .foregroundStyle(Theme.ink2)
                     .frame(width: size, height: size)
-                    .background(Circle().fill(Theme.muted))
+                    .background { Circle().fill(Theme.muted) }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -224,6 +246,7 @@ struct DueChip: View {
             Text(DueText.label(due, today: today) + (DueText.time(time).map { " " + $0 } ?? ""))
         }
         .font(TK.Font.caption)
+        .environment(\.tkIconWeight, 1.75)
         .foregroundStyle(fg)
         .padding(.horizontal, 8)
         .frame(minHeight: 18)
@@ -237,9 +260,18 @@ struct DueChip: View {
 /// DS.PriorityBadge variant flag, no label: the flag in the priority colour on its tint.
 struct PriorityFlag: View {
     let priority: String
+    /// Priority isn't told by colour alone: "Differentiate without colour" adds its marks
+    /// (!!, !, or the first letter) beside the flag.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var noColor
     var body: some View {
         if priority != "none" {
-            TKIcon("flag", size: 12, weight: 1.75)
+            HStack(spacing: 2) {
+                TKIcon("flag", size: 12, weight: 1.75)
+                if noColor {
+                    Text(priority == "urgent" ? "!!" : priority == "high" ? "!" : String(priority.prefix(1)).uppercased())
+                        .font(TK.Font.caption)
+                }
+            }
                 .foregroundStyle(TK.priority(priority).dot)
                 .padding(.horizontal, 4)
                 .frame(height: 18)
@@ -267,17 +299,14 @@ struct CheckCircle: View {
     let done: Bool
     var size: CGFloat = 24
     let action: () -> Void
-    @State private var pop = false
 
     var body: some View {
+        // No pop on each toggle (a frequent action): the check's own fade is the cue.
         Button {
             Haptics.success()
-            tkWithAnimation(TK.Motion.fast) { pop = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) { tkWithAnimation(TK.Motion.normal) { pop = false } }
             action()
         } label: {
             TKCheckbox(on: done)
-                .scaleEffect(pop ? 1.12 : 1)
                 .frame(width: max(size, 24), height: max(size, 24))
                 .contentShape(Rectangle().inset(by: -10))
         }
@@ -302,7 +331,7 @@ struct TaskRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(task.title)
-                        .font(TK.Font.body)
+                        .font(TK.Font.taskTitle)
                         .foregroundStyle(task.done ? Theme.ink3 : Theme.ink)
                         .strikethrough(task.done, color: Theme.ink3)
                         .lineLimit(3)
@@ -394,8 +423,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(configuration.isPressed ? TK.accentPressed : TK.accent, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
             .foregroundStyle(TK.onAccent)
-            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+            .tkPressEffect(configuration.isPressed)
     }
 }
 
@@ -409,10 +437,9 @@ struct SecondaryButtonStyle: ButtonStyle {
             .frame(minHeight: 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(configuration.isPressed ? TK.subtle : TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(configuration.isPressed ? TK.borderStrong : TK.border))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(configuration.isPressed ? TK.borderStrong : TK.border) }
             .foregroundStyle(TK.ink)
-            .scaleEffect(configuration.isPressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+            .tkPressEffect(configuration.isPressed)
     }
 }
 
@@ -447,7 +474,7 @@ struct ToastView: View {
                 TKButton(title, variant: .secondary, size: .sm) { undo(); dismiss() }
             }
             Button(action: dismiss) {
-                TKIcon("x", size: 14).foregroundStyle(TK.ink3).frame(width: 32, height: 32).contentShape(Rectangle())
+                TKIcon("x", size: 14).foregroundStyle(TK.ink3).frame(width: 32, height: 32).tkHitArea(6)
             }
             .buttonStyle(TKRowPressStyle(radius: TK.R.md))
             .accessibilityLabel("Dismiss")
@@ -455,11 +482,12 @@ struct ToastView: View {
         .padding(.leading, 16)
         .padding(.trailing, 8)
         .padding(.vertical, 8)
-        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
+        .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle) }
         .tkShadow(.popover, fill: TK.surface, radius: TK.R.xl)
         .frame(maxWidth: 420)
         .padding(.horizontal, 16)
-        .accessibilityElement(children: .combine)
+        // Undo and Dismiss stay separate controls for VoiceOver.
+        .accessibilityElement(children: .contain)
     }
 }
 

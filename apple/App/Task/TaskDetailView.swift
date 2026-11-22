@@ -17,13 +17,12 @@ struct TaskDetailView: View {
     @State private var board: BoardDetail?
     @State private var error: String?
     @State private var title = ""
+    @State private var pendingRemoval: PendingRemoval?
     @State private var saving = false
     @State private var savedTitle = ""
     @State private var pendingTitle: String?
     @State private var editTask: Task<Void, Never>?
     @State private var editCount = 0
-    @State private var comment = ""
-    @State private var sendingComment = false
     @State private var sheet: Sheet?
     @State private var managingLabels = false
     /// A downloaded file shown in Quick Look.
@@ -36,10 +35,8 @@ struct TaskDetailView: View {
     @State private var editingItem: TaskDetail.Checklist.Item?
     @State private var editText = ""
     /// Set by a press-and-hold, so the tap that ends it doesn't also tick the item.
-    @State private var heldItem: String?
     @FocusState private var itemFocused: Bool
     @FocusState private var titleFocused: Bool
-    @FocusState private var commentFocused: Bool
     /// Time entries on this task, newest first.
     @State private var entries: [TimerStore.Entry] = []
     @State private var timerBusy = false
@@ -65,8 +62,9 @@ struct TaskDetailView: View {
     @State private var flashOn = false
     /// The pending focus, and where each focusable part sits in the page (recorded as it lays out).
     @State private var pendingFocus: String?
-    @State private var focusYs: [String: CGFloat] = [:]
-    @State private var viewportH: CGFloat = 0
+    /// Positions and the viewport height, read only in `focus`: kept out of observation so layout
+    /// (keyboard, interactive dismissal, rows settling) doesn't re-run the page body.
+    @State private var geometry = FocusGeometry()
     @State private var position = ScrollPosition()
     /// The page below the description is built a moment after the top (measured: building the
     /// whole page at once held the push back by ~70ms). The slide runs on its own once it starts.
@@ -87,7 +85,16 @@ struct TaskDetailView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .tkPage()
-        .safeAreaInset(edge: .top, spacing: 0) { topBar }
+        .navigationTitle(detail?.key ?? key)
+        .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            if saving { ToolbarItem(placement: .topBarTrailing) { ProgressView() } }
+            if detail != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("More", systemImage: "ellipsis") { if let d = detail { moreMenu(d) } }
+                }
+            }
+        }
         .hidesTabBar()
         .task { await load() }
         .onDisappear { if let detail { saveTitle(detail) } }
@@ -154,9 +161,6 @@ struct TaskDetailView: View {
         .tkSheet(isPresented: sheetBinding(.list), title: "Move to list") {
             if let d = detail { listMenu(d) }
         }
-        .tkSheet(isPresented: sheetBinding(.more), title: detail.map { $0.parent == nil ? $0.key : $0.title }) {
-            if let d = detail { moreMenu(d) }
-        }
         .tkSheet(isPresented: Binding(get: { duration != nil }, set: { if !$0 { duration = nil } }),
                  title: duration == .estimate ? "Estimate" : "Log time") {
             DurationSheet(estimate: duration == .estimate, text: $durationText) { saveDuration() }
@@ -169,34 +173,19 @@ struct TaskDetailView: View {
                                save: { if let i = editingItem { editItem(i, text: editText) } },
                                delete: { if let i = editingItem { editItem(i, remove: true) } })
         }
+        // Deletes that can't be undone ask first.
+        .tkConfirm(isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
+                   title: pendingRemoval?.title ?? "", message: "This can't be undone.",
+                   confirmTitle: "Delete", destructive: true) { pendingRemoval?.run() }
+    }
+
+    private struct PendingRemoval {
+        let title: String
+        let run: () -> Void
     }
 
     private func sheetBinding(_ s: Sheet) -> Binding<Bool> {
         Binding(get: { sheet == s }, set: { if !$0, sheet == s { sheet = nil } else if $0 { sheet = s } })
-    }
-
-    /// The web's drawer head on a phone: back, the board › list crumb, and the task's menu.
-    private var topBar: some View {
-        HStack(spacing: 8) {
-            TKBackButton(title: "Back")
-            Spacer(minLength: 8)
-            if saving { TKSpinner(size: 14).foregroundStyle(TK.ink3) }
-            if detail != nil {
-                TKIconButton(icon: "ellipsis", label: "More", variant: .subtle, size: .md) { sheet = .more }
-            }
-        }
-        .padding(.horizontal, hSize == .regular ? 24 : TK.pagePad)
-        .padding(.leading, 0)
-        .frame(minHeight: 44)
-        .background(TK.page)
-        // The page fades out under the bar instead of being cut off at its edge (the task card's
-        // buttons showed as a sliced dark strip under Back).
-        .overlay(alignment: .bottom) {
-            LinearGradient(colors: [TK.page, TK.page.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 16)
-                .offset(y: 16)
-                .allowsHitTesting(false)
-        }
     }
 
     private var loading: some View {
@@ -222,7 +211,9 @@ struct TaskDetailView: View {
 
     private func content(_ d: TaskDetail) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            // Grouped sections in the system's inset-grouped look (white, large corners, on the sage
+            // page), as in Reminders' details: the title, the details, then each part of the task.
+            VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 0) {
                     breadcrumb(d)
                     titleField(d).padding(.top, 8)
@@ -233,31 +224,31 @@ struct TaskDetailView: View {
                             }
                             Text("\(by) created this on \(Date(timeIntervalSince1970: at / 1000).formatted(date: .abbreviated, time: .omitted))")
                         }
-                        .font(TK.Font.meta)
+                        .font(.footnote)
                         .foregroundStyle(TK.ink3)
                         .padding(.top, 12)
                     }
                 }
-                properties(d)
-                statusRow(d)
-                divider
-                if !d.description.isEmpty || d.canEdit { descriptionCard(d) }
+                .taskSection()
+                VStack(alignment: .leading, spacing: 16) {
+                    properties(d)
+                    statusRow(d)
+                }
+                .taskSection()
+                if !d.description.isEmpty || d.canEdit { descriptionCard(d).taskSection() }
                 if restShown {
-                    ForEach(d.checklists) { checklist($0, d) }
-                    if d.checklists.isEmpty && d.canEdit { newChecklist(d) }
-                    if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d) }
-                    if !d.blockedBy.isEmpty { refs("Blocked by", icon: "circle-alert", d.blockedBy) }
-                    if !d.subtasks.isEmpty { refs("Subtasks", icon: "list", d.subtasks, keys: false, progress: true) }
-                    if let p = d.parent { refs("Part of", icon: "arrow-up-right", [p], keys: false) }
-                    if !d.files.isEmpty { files(d) }
-                    divider
-                    comments(d)
-                    if !d.activity.isEmpty { activity(d) }
+                    ForEach(d.checklists) { checklist($0, d).taskSection() }
+                    if d.checklists.isEmpty && d.canEdit { newChecklist(d).taskSection() }
+                    if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil { timeCard(d).taskSection() }
+                    if !d.blockedBy.isEmpty { refs("Blocked by", icon: "circle-alert", d.blockedBy).taskSection() }
+                    if !d.subtasks.isEmpty { refs("Subtasks", icon: "list", d.subtasks, keys: false, progress: true).taskSection() }
+                    if let p = d.parent { refs("Part of", icon: "arrow-up-right", [p], keys: false).taskSection() }
+                    if !d.files.isEmpty { files(d).taskSection() }
+                    comments(d).taskSection()
+                    if !d.activity.isEmpty { activity(d).taskSection() }
                 }
             }
-            .padding(hSize == .regular ? 28 : 18)
-            .coordinateSpace(name: "taskPage")
-            .tkCard(padding: 0)
+            .coordinateSpace(.named("taskPage"))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("task.card")
             .padding(.horizontal, hSize == .regular ? 32 : 12)
@@ -271,7 +262,7 @@ struct TaskDetailView: View {
         .refreshable { await load() }
         .safeAreaInset(edge: .bottom, spacing: 0) { composer(d) }
         .scrollPosition($position)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportH = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [geometry] in geometry.viewportH = $0 }
         .task(id: d.id) { await focus(d) }
         .onAppear { if !restShown { DispatchQueue.main.async { restShown = true } } }
     }
@@ -287,10 +278,11 @@ struct TaskDetailView: View {
         // Wait for the push to settle and the target to lay out, then bring it to the middle.
         for _ in 0..<20 {
             try? await Task.sleep(for: .milliseconds(100))
-            if focusYs[f] != nil { break }
+            if geometry.ys[f] != nil { break }
         }
         try? await Task.sleep(for: .milliseconds(250))
-        if let y = focusYs[f] {
+        if let y = geometry.ys[f] {
+            let viewportH = geometry.viewportH
             tkWithAnimation(TK.Motion.normal) { position.scrollTo(y: max(0, y - viewportH / 2 + 60)) }
         }
         flashId = f
@@ -310,8 +302,8 @@ struct TaskDetailView: View {
             .padding(-8)
             .opacity(flashId == id && flashOn ? 1 : 0)
             .allowsHitTesting(false)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("taskPage")).midY } action: { y in
-                focusYs[id] = y
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("taskPage")).midY } action: { [geometry] y in
+                geometry.ys[id] = y
             }
     }
 
@@ -327,11 +319,14 @@ struct TaskDetailView: View {
                     }
                     Text(d.board).lineLimit(1).underline(true, color: TK.ink3.opacity(0.35))
                 }
+                // A 44pt-tall target without changing the line's height (and no overlap sideways).
+                .padding(.vertical, 14).contentShape(Rectangle()).padding(.vertical, -14)
             }
             .accessibilityLabel("Open \(d.board)")
             TKIcon("chevron-right", size: 12).foregroundStyle(TK.ink3)
             Button { router.openBoard(d.boardId) } label: {
                 Text(d.list.isEmpty ? "List" : d.list).lineLimit(1).underline(true, color: TK.ink3.opacity(0.35))
+                    .padding(.vertical, 14).contentShape(Rectangle()).padding(.vertical, -14)
             }
             .accessibilityLabel("\(d.list), open \(d.board)")
             Spacer(minLength: 0)
@@ -362,7 +357,7 @@ struct TaskDetailView: View {
     /// The web's action row: Mark complete (ink) or Reopen, and Copy link.
     private func statusRow(_ d: TaskDetail) -> some View {
         FlowLayout(spacing: 8, lineSpacing: 8) {
-            TKButton(d.done ? "Reopen task" : "Mark complete", icon: d.done ? "repeat" : "circle-check", variant: d.done ? .secondary : .primary) {
+            TKButton(d.done ? "Mark not done" : "Mark done", icon: d.done ? "repeat" : "circle-check", variant: d.done ? .secondary : .primary) {
                 Haptics.success()
                 var e = TaskEdit()
                 e.done = .set(!d.done)
@@ -423,9 +418,8 @@ struct TaskDetailView: View {
                         HStack(spacing: 8) {
                             if timerBusy { TKSpinner(size: 14) } else { TKIcon("clock", size: 14) }
                             if let started {
-                                TimelineView(.periodic(from: started, by: 1)) { ctx in
-                                    Text("Stop · " + Self.clock(ctx.date.timeIntervalSince(started))).monospacedDigit()
-                                }
+                                // The system ticks the elapsed time (no SwiftUI update every second).
+                                Text("Stop · \(Text(timerInterval: started...Date.distantFuture, countsDown: false))").monospacedDigit()
                             } else {
                                 Text("Timer")
                             }
@@ -459,8 +453,10 @@ struct TaskDetailView: View {
                                 .font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(1)
                             Spacer()
                             if e.mine && d.canEdit {
-                                TKIconButton(icon: "x", label: "Remove \(TimerStore.format(e.minutes)) entry", variant: .subtle, size: .sm) { removeEntry(e, d) }
-                                    .frame(minWidth: 32, minHeight: 32)
+                                TKIconButton(icon: "x", label: "Remove \(TimerStore.format(e.minutes)) entry", variant: .subtle, size: .sm) {
+                                    pendingRemoval = PendingRemoval(title: "Delete this time entry?") { removeEntry(e, d) }
+                                }
+                                    .frame(minWidth: 44, minHeight: 44)
                             }
                         }
                         .frame(minHeight: 34)
@@ -476,11 +472,6 @@ struct TaskDetailView: View {
     }
 
     /// 0:42, 12:05, 1:03:20.
-    private static func clock(_ seconds: TimeInterval) -> String {
-        let s = max(0, Int(seconds))
-        let h = s / 3600, m = s % 3600 / 60, sec = s % 60
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%d:%02d", m, sec)
-    }
 
     private func toggleTimer(_ d: TaskDetail, running: Bool) {
         timerBusy = true
@@ -664,24 +655,19 @@ struct TaskDetailView: View {
         .padding(.bottom, 16)
     }
 
-    private func moreMenu(_ d: TaskDetail) -> some View {
-        VStack(spacing: 0) {
-            TKMenuRow(icon: "columns-3", title: "Open on board") { sheet = nil; router.openBoard(d.boardId) }
-            if multipleWindows {
-                TKMenuRow(icon: "maximize-2", title: "Open in new window") { sheet = nil; openWindow(value: d.key) }
-            }
-            TKMenuRow(icon: "link", title: "Copy link") {
-                sheet = nil
+    /// The task's More menu (a system menu from the bar).
+    @ViewBuilder private func moreMenu(_ d: TaskDetail) -> some View {
+        Button("Open on board", systemImage: "rectangle.split.3x1") { router.openBoard(d.boardId) }
+        if multipleWindows {
+            Button("Open in new window", systemImage: "macwindow.badge.plus") { openWindow(value: d.key) }
+        }
+        Section {
+            Button("Copy link", systemImage: "link") {
                 Clipboard.copy(state.taskURL(d.boardId, d.id))
                 state.toast = ToastMessage(text: "Link copied", icon: "link")
             }
-            TKMenuRow(icon: "share-2", title: "Share") {
-                sheet = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { sharing = true }
-            }
+            Button("Share…", systemImage: "square.and.arrow.up") { sharing = true }
         }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
     }
 
     // MARK: sections
@@ -701,7 +687,7 @@ struct TaskDetailView: View {
                         .font(TK.Font.bodySm).foregroundStyle(TK.ink3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
-                        .background(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                        .background { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) }
                 }
                 .buttonStyle(TKPressStyle())
             } else {
@@ -730,7 +716,6 @@ struct TaskDetailView: View {
             VStack(spacing: 0) {
                 ForEach(c.items) { item in
                     Button {
-                        if heldItem == item.id { heldItem = nil; return }
                         toggle(item, in: c, d)
                     } label: {
                         HStack(alignment: .top, spacing: 12) {
@@ -747,15 +732,20 @@ struct TaskDetailView: View {
                     }
                     .buttonStyle(TKRowPressStyle(radius: TK.R.md))
                     .disabled(!d.canEdit)
-                    // Press and hold (or the accessibility action) to rename or delete the item.
-                    .onMenuGesture {
-                        guard d.canEdit else { return }
-                        heldItem = item.id
-                        editText = item.text
-                        editingItem = item
+                    // Press and hold to rename or delete the item.
+                    .contextMenu {
+                        if d.canEdit {
+                            Button("Rename", systemImage: "pencil") {
+                                editText = item.text
+                                editingItem = item
+                            }
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                pendingRemoval = PendingRemoval(title: "Delete this checklist item?") { editItem(item, remove: true) }
+                            }
+                        }
                     }
-                    .accessibilityAction(named: "Rename or delete") { editText = item.text; editingItem = item }
-                    .accessibilityAddTraits(item.done ? .isSelected : [])
+                    // A checklist item reads as a checkbox: checked or not.
+                    .accessibilityValue(item.done ? "Checked" : "Unchecked")
                 }
             }
             .padding(.horizontal, -8)
@@ -794,7 +784,7 @@ struct TaskDetailView: View {
             .padding(.trailing, 8)
             .frame(minHeight: 44)
             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.focus))
+            .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.focus) }
         } else {
             TKButton("Add an item", icon: "plus", variant: .secondary, size: .sm) {
                 newItem = ""
@@ -839,7 +829,7 @@ struct TaskDetailView: View {
                     NavigationLink(value: Route.task(r.key)) {
                         HStack(spacing: 12) {
                             TKCheckbox(on: r.done == true)
-                            Text(r.title).font(TK.Font.bodySm).foregroundStyle(r.done == true ? TK.ink3 : TK.ink)
+                            Text(r.title).font(TK.Font.taskTitleSm).foregroundStyle(r.done == true ? TK.ink3 : TK.ink)
                                 .strikethrough(r.done == true, color: TK.ink3).lineLimit(2)
                             Spacer()
                             if keys { Text(r.key).font(TK.Font.meta).monospacedDigit().foregroundStyle(TK.ink3) }
@@ -872,19 +862,19 @@ struct TaskDetailView: View {
                             TKIcon(icon(for: f.mime), size: 16)
                                 .foregroundStyle(TK.ink2)
                                 .frame(width: 34, height: 34)
-                                .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                                .background(TK.muted, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(f.name).font(TK.Font.secondaryMedium).foregroundStyle(TK.ink).lineLimit(1)
                                 if let size = f.size {
-                                    Text(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)).font(TK.Font.meta).foregroundStyle(TK.ink3)
+                                    Text(Int64(size), format: .byteCount(style: .file)).font(TK.Font.meta).foregroundStyle(TK.ink3)
                                 }
                             }
                             Spacer()
                             if opening == f.id { TKSpinner(size: 14).foregroundStyle(TK.ink3) }
                         }
                         .padding(8)
-                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
+                        .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
+                        .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.borderSubtle) }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(TKPressStyle())
@@ -933,15 +923,17 @@ struct TaskDetailView: View {
                     TKSectionTitle(text: "History")
                     Spacer()
                 }
-                .frame(minHeight: 32)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityValue(showHistory ? "Expanded" : "Collapsed")
             if showHistory {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(Array(d.activity.enumerated()), id: \.offset) { _, a in
+                    // Keyed by each entry, not its position: new activity is added at the top.
+                    ForEach(d.activity, id: \.stableID) { a in
                         HStack(alignment: .firstTextBaseline) {
-                            Text("\(Text(a.who).fontWeight(.medium).foregroundColor(TK.ink)) \(a.text)").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
+                            Text("\(Text(a.who).fontWeight(.medium).foregroundStyle(TK.ink)) \(a.text)").font(TK.Font.bodySm).foregroundStyle(TK.ink2)
                             Spacer()
                             Text(a.date, format: .relative(presentation: .named)).font(TK.Font.meta).foregroundStyle(TK.ink3)
                         }
@@ -954,12 +946,10 @@ struct TaskDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The web's comment composer, pinned above the keyboard: a field and an ink send button.
+    /// The web's comment composer, pinned above the keyboard: a field and an ink send button. Its
+    /// own view, so typing a comment redraws only the composer, not the whole task page.
     private func composer(_ d: TaskDetail) -> some View {
-        TKComposerField(placeholder: "Add a comment…", text: $comment, focus: $commentFocused,
-                        busy: sendingComment, sendLabel: "Send comment", fill: hSize == .regular ? TK.surface : TK.page) { send(d) }
-            .tkComposerBar(wide: hSize == .regular)
-            .accessibilityIdentifier("task.composer")
+        TaskCommentComposer(state: state, taskKey: d.key, wide: hSize == .regular) { await load() }
     }
 
     private func addItem(to checklist: String?, _ d: TaskDetail) {
@@ -1121,23 +1111,6 @@ struct TaskDetailView: View {
         }
     }
 
-    private func send(_ d: TaskDetail) {
-        let body = comment.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty else { return }
-        sendingComment = true
-        Task {
-            defer { sendingComment = false }
-            do {
-                _ = try await state.session.requireAPI().addComment(d.key, body: body)
-                comment = ""
-                commentFocused = false
-                Haptics.success()
-                await load()
-            } catch {
-                state.toast = ToastMessage(text: state.message(for: error), isError: true)
-            }
-        }
-    }
 
     private func timeText(_ d: TaskDetail) -> String {
         func fmt(_ m: Double) -> String {
@@ -1155,6 +1128,15 @@ struct TaskDetailView: View {
         if m.hasPrefix("video/") { return "monitor" }
         return "file-text"
     }
+}
+
+/// Where the task page's focusable parts sit and how tall its viewport is. A plain class, not
+/// observable: written from geometry readers every layout pass, read only by `focus`, so writing it
+/// never invalidates a body.
+@MainActor
+private final class FocusGeometry {
+    var viewportH: CGFloat = 0
+    var ys: [String: CGFloat] = [:]
 }
 
 /// Markdown from Taskeni (comments, descriptions), rendered with the system's Markdown support.
@@ -1200,8 +1182,9 @@ struct PropertyPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         TKHover { hovered in
             configuration.label
-                .background(configuration.isPressed || hovered ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
-                .animation(TK.Motion.press(configuration.isPressed), value: configuration.isPressed)
+                .animation(TK.Motion.highlight(configuration.isPressed)) {
+                    $0.background(configuration.isPressed || hovered ? TK.hover : .clear, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
+                }
         }
     }
 }
@@ -1229,6 +1212,8 @@ private struct ChecklistItemSheet: View {
     let delete: () -> Void
     @Environment(\.tkDismiss) private var dismiss
     @FocusState private var focused: Bool
+    @State private var original: String?
+    @State private var confirmDelete = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -1243,17 +1228,77 @@ private struct ChecklistItemSheet: View {
                 .padding(.vertical, 12)
                 .frame(minHeight: 44)
                 .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
-            HStack(spacing: 12) {
-                TKButton("Delete", icon: "trash", variant: .destructiveSubtle) { delete() }
-                Spacer()
-                TKButton("Save", variant: .primary) { save() }
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
+                .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border) }
+            TKButton("Delete", icon: "trash", variant: .destructiveSubtle) { confirmDelete = true }
+                .confirmationDialog("Delete this checklist item?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button("Delete", role: .destructive, action: delete)
+                    Button("Cancel", role: .cancel) {}
+                } message: { Text("This can't be undone.") }
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .padding(.bottom, 20)
-        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
+        .onAppear { original = text; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
+        .tkSheetDirty(original != nil && text != original)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save", action: save)
+                    .buttonStyle(.borderedProminent)
+                    .tint(TK.accent)
+                    .foregroundStyle(TK.onAccent)
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+    }
+}
+
+private extension View {
+    /// One section of the task page: white, with the web's card corner (8).
+    func taskSection() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+    }
+}
+
+extension TaskDetail.Activity {
+    /// A stable identity for the entry: its id, or when and who wrote it.
+    var stableID: String { id ?? "\(at)-\(who)-\(text)" }
+}
+
+/// The task page's comment box (see `composer`).
+private struct TaskCommentComposer: View {
+    let state: AppState
+    let taskKey: String
+    let wide: Bool
+    let sent: () async -> Void
+    @State private var comment = ""
+    @State private var sending = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TKComposerField(placeholder: "Add a comment…", text: $comment, focus: $focused,
+                        busy: sending, sendLabel: "Send comment", fill: wide ? TK.surface : TK.page) { send() }
+            .tkComposerBar(wide: wide)
+            .accessibilityIdentifier("task.composer")
+    }
+
+    private func send() {
+        let body = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        sending = true
+        Task {
+            defer { sending = false }
+            do {
+                _ = try await state.session.requireAPI().addComment(taskKey, body: body)
+                comment = ""
+                focused = false
+                Haptics.success()
+                await sent()
+            } catch {
+                // Kept until dismissed: an error that vanishes on a timer is easy to miss.
+                state.toast = ToastMessage(text: state.message(for: error), isError: true)
+            }
+        }
     }
 }

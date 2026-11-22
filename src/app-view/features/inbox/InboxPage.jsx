@@ -225,7 +225,7 @@ function Card({ app, g, tab, reminder, onRemind, onArchive, selected }) {
         if (e.key === 'u' || e.key === 'U') { e.preventDefault(); toggleRead(); }
       }}
       // Read cards: the same white at 75% opacity, so the page shows through a little (the text stays solid).
-      style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 16px', borderRadius: 'var(--radius-2xl)', background: unread ? 'var(--surface-default)' : 'color-mix(in srgb, var(--surface-default) 75%, transparent)', border: '1px solid ' + (selected ? 'var(--text-primary)' : 'var(--border-subtle)'), boxShadow: 'var(--shadow-xs)', outlineOffset: 2, cursor: 'pointer' }}>
+      style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 16px', borderRadius: 'var(--radius-3xl)', background: unread ? 'var(--surface-default)' : 'color-mix(in srgb, var(--surface-default) 75%, transparent)', border: '1px solid ' + (selected ? 'var(--text-primary)' : 'var(--border-subtle)'), boxShadow: 'var(--shadow-xs)', outlineOffset: 2, cursor: 'pointer' }}>
       {t ? (
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           {board ? <DS.BoardIcon board={board} size="sm" /> : null}

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // The web's display pieces (src/ds/feedback, metadata, people): spinner, skeleton, empty state,
 // tags, due-date badge, section titles.
@@ -10,12 +11,16 @@ struct TKSpinner: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
+        // The endless turn is scoped to the rotation: started from `withAnimation` in `onAppear`, it
+        // also swept along whatever else moved in that moment (a sheet settling), forever.
         TKIcon("loader-circle", size: size, weight: 1.75)
-            .rotationEffect(.degrees(turning ? 360 : 0))
-            .onAppear {
-                guard !reduce else { return }
-                withAnimation(.linear(duration: 0.4).repeatForever(autoreverses: false)) { turning = true }
+            .animation(reduce ? nil : .linear(duration: 0.4).repeatForever(autoreverses: false)) {
+                $0.rotationEffect(.degrees(turning ? 360 : 0))
             }
+            .onAppear { if !reduce { turning = true } }
+            // Reduce Motion turned on mid-spin stops it (unanimated, so the endless turn ends), and
+            // turned off starts it.
+            .onChange(of: reduce) { _, still in turning = !still }
             .accessibilityLabel("Loading")
     }
 }
@@ -32,11 +37,10 @@ struct TKSkeleton: View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(TK.muted)
             .frame(width: width, height: height)
-            .opacity(dim ? 0.55 : 1)
-            .onAppear {
-                guard !reduce else { return }
-                withAnimation(.easeInOut(duration: 0.8).repeatForever()) { dim = true }
-            }
+            // Scoped to the opacity, as in TKSpinner.
+            .animation(reduce ? nil : .easeInOut(duration: 0.8).repeatForever()) { $0.opacity(dim ? 0.55 : 1) }
+            .onAppear { if !reduce { dim = true } }
+            .onChange(of: reduce) { _, still in dim = !still }
             .accessibilityHidden(true)
     }
 }
@@ -122,14 +126,16 @@ extension TKCardHead where Trailing == EmptyView {
 }
 
 /// A quiet ⓘ that shows a short explanation in a dark rounded card when tapped (the web's DS.InfoTip).
-/// The card is drawn by `TKTipLayer` at the root, above everything, so no card or list clips it.
+/// The card is presented over the whole window (so no card, list or sheet clips it) and placed
+/// from the ⓘ's own view when it opens: under it, or above it when there's no room, kept 16pt
+/// inside the edges. A tap anywhere (or VoiceOver's escape) closes it.
 struct TKInfoTip: View {
     let text: String
-    @State private var frame: CGRect = .zero
+    @State private var shown = false
 
     var body: some View {
         Button {
-            TKTipCenter.shared.toggle(text, below: frame)
+            shown.toggle()
         } label: {
             TKIcon("info", size: 14)
                 .foregroundStyle(TK.ink3)
@@ -138,66 +144,184 @@ struct TKInfoTip: View {
         }
         .buttonStyle(.plain)
         .frame(width: 18, height: 18)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+        .background { TKTipAnchor(text: text, isPresented: $shown) }
         .accessibilityLabel("More info")
         .accessibilityHint(text)
     }
 }
 
-/// The one tooltip on screen, if any.
-@Observable @MainActor
-final class TKTipCenter {
-    static let shared = TKTipCenter()
-    var text: String?
-    var anchor: CGRect = .zero
+/// The tooltip card (DS.InfoTip's): inverse fill, the web's tooltip corner, popover shadow.
+private struct TKTipCard: View {
+    let text: String
+    let width: CGFloat
 
-    func toggle(_ text: String, below anchor: CGRect) {
-        if self.text == text, self.anchor == anchor { close(); return }
-        tkWithAnimation(TK.Motion.fast) { self.text = text; self.anchor = anchor }
+    var body: some View {
+        Text(text)
+            .font(TK.Font.bodySm)
+            .foregroundStyle(TK.page)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: max(0, width - 32), alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .tkShadow(.popover, fill: TK.inverse, radius: TK.R.tooltip)
+            .accessibilityAddTraits(.isStaticText)
     }
-    func close() { tkWithAnimation(TK.Motion.fast) { text = nil } }
 }
 
-/// Put once at the root: draws the open tooltip under its ⓘ, kept 16pt inside the screen edges;
-/// a tap anywhere closes it.
-struct TKTipLayer: ViewModifier {
-    @State private var tips = TKTipCenter.shared
-    @State private var size: CGSize = .zero
+/// An empty view behind the ⓘ: the tip is placed from it, in its own window's coordinates, only
+/// while the tip is open (nothing follows the ⓘ as the page scrolls).
+private struct TKTipAnchor: UIViewRepresentable {
+    let text: String
+    @Binding var isPresented: Bool
 
-    func body(content: Content) -> some View {
-        content.overlay {
-            if let text = tips.text {
-                GeometryReader { g in
-                    let screen = g.frame(in: .global)
-                    let width = min(280, screen.width - 32)
-                    let x = min(max(tips.anchor.midX - width / 2, screen.minX + 16), screen.maxX - 16 - width) - screen.minX
-                    let below = tips.anchor.maxY + 8 - screen.minY
-                    let y = below + size.height > g.size.height - 16 ? tips.anchor.minY - 8 - size.height - screen.minY : below
-                    ZStack(alignment: .topLeading) {
-                        Color.clear.contentShape(Rectangle()).onTapGesture { tips.close() }
-                        Text(text)
-                            .font(TK.Font.bodySm)
-                            .foregroundStyle(TK.page)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(width: width - 28, alignment: .leading)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
-                            .tkShadow(.popover, fill: TK.inverse, radius: TK.R.control)
-                            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-                            .offset(x: x, y: y)
-                            .onTapGesture { tips.close() }
-                            .transition(.opacity)
-                            .accessibilityAddTraits(.isStaticText)
-                    }
-                }
-                .ignoresSafeArea()
+    final class Coordinator {
+        weak var tip: TKTipController?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        view.isAccessibilityElement = false
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        let coordinator = context.coordinator
+        if isPresented, coordinator.tip == nil {
+            guard var host = sequence(first: view as UIResponder, next: { $0.next }).first(where: { $0 is UIViewController }) as? UIViewController
+            else { return }
+            while let shown = host.presentedViewController, !shown.isBeingDismissed { host = shown }
+            let binding = $isPresented
+            let tip = TKTipController(text: text, anchor: view) { binding.wrappedValue = false }
+            coordinator.tip = tip
+            // Not during the view update, and only if the tip is still wanted by then (closed in the
+            // meantime, it would otherwise flash up, or stay up with nothing left to close it).
+            Task { @MainActor in
+                guard coordinator.tip === tip, !tip.isClosing else { return }
+                host.present(tip, animated: false)
             }
+        } else if !isPresented, let tip = coordinator.tip {
+            coordinator.tip = nil
+            tip.close()
+        }
+    }
+
+    static func dismantleUIView(_ view: UIView, coordinator: Coordinator) {
+        coordinator.tip?.close()
+    }
+}
+
+/// Presents the card over the window, without the system's chrome (a popover would add its own
+/// corners, shadow and arrow). It opens out of the ⓘ (a fade and a small scale toward it, on a
+/// critically damped spring) and fades away from wherever it is when closed, so closing it mid-open
+/// doesn't jump. With Reduce Motion it only fades.
+private final class TKTipController: UIViewController {
+    private let text: String
+    private weak var anchor: UIView?
+    private let onClose: () -> Void
+    private var host: UIHostingController<TKTipCard>?
+    private var closing = false
+    var isClosing: Bool { closing }
+
+    init(text: String, anchor: UIView, onClose: @escaping () -> Void) {
+        self.text = text
+        self.anchor = anchor
+        self.onClose = onClose
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .overFullScreen
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let bounds = view.bounds
+        let width = min(280, bounds.width - 32)
+        let host = self.host ?? makeHost(width: width)
+        host.rootView = TKTipCard(text: text, width: width)
+        let size = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+        let anchorRect = anchor.map { $0.convert($0.bounds, to: view) } ?? CGRect(x: bounds.midX, y: bounds.midY, width: 0, height: 0)
+        let x = min(max(anchorRect.midX - size.width / 2, 16), bounds.maxX - 16 - size.width)
+        let below = anchorRect.maxY + 8
+        let y = below + size.height > bounds.maxY - 16 ? anchorRect.minY - 8 - size.height : below
+        // Bounds and centre rather than the frame, which is undefined while a transform runs.
+        host.view.bounds = CGRect(origin: .zero, size: size)
+        host.view.center = CGPoint(x: x + size.width / 2, y: y + size.height / 2)
+        // The point the card grows from: the ⓘ, relative to the card's centre.
+        origin = CGPoint(x: min(max(anchorRect.midX, x), x + size.width) - host.view.center.x,
+                         y: (y > anchorRect.midY ? y : y + size.height) - host.view.center.y)
+    }
+
+    /// Where the card grows from, relative to its centre (set in layout).
+    private var origin = CGPoint.zero
+
+    /// The card shrunk to `scale` about `origin` (the ⓘ's side).
+    private func shrunk(_ scale: CGFloat) -> CGAffineTransform {
+        CGAffineTransform(translationX: origin.x * (1 - scale), y: origin.y * (1 - scale)).scaledBy(x: scale, y: scale)
+    }
+
+    private func makeHost(width: CGFloat) -> UIHostingController<TKTipCard> {
+        let host = UIHostingController(rootView: TKTipCard(text: text, width: width))
+        host.view.backgroundColor = .clear
+        host.view.alpha = 0
+        host.view.accessibilityViewIsModal = true
+        addChild(host)
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+        self.host = host
+        return host
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // Closed before it finished appearing (the ⓘ went away).
+        if closing { presentingViewController?.dismiss(animated: false); return }
+        guard let card = host?.view else { return }
+        let still = UIAccessibility.isReduceMotionEnabled
+        if !still { card.transform = shrunk(0.94) }
+        // TK.Motion.spring's feel (0.32, no bounce); the fade alone with Reduce Motion.
+        UIView.animate(springDuration: still ? 0.14 : 0.32, bounce: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+            card.alpha = 1
+            card.transform = .identity
+        }
+        UIAccessibility.post(notification: .screenChanged, argument: card)
+    }
+
+    @objc private func tapped() { close() }
+
+    override func accessibilityPerformEscape() -> Bool {
+        close()
+        return true
+    }
+
+    /// Fades out, dismisses, and tells the ⓘ. Safe to call more than once.
+    func close() {
+        guard !closing else { return }
+        closing = true
+        onClose()
+        // From wherever the opening got to (TK.Motion.fadeOut's length), with a slight shrink back
+        // toward the ⓘ unless Reduce Motion is on.
+        let still = UIAccessibility.isReduceMotionEnabled
+        UIView.animate(withDuration: 0.14, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+            self.host?.view.alpha = 0
+            if !still { self.host?.view.transform = self.shrunk(0.97) }
+        } completion: { _ in
+            self.presentingViewController?.dismiss(animated: false)
         }
     }
 }
 
 extension View {
-    func tkTipLayer() -> some View { modifier(TKTipLayer()) }
+    /// No longer needed: an info tip presents its own card. Kept so existing call sites build.
+    func tkTipLayer() -> some View { self }
 }
 
 /// DS.Tag: a small tinted chip.
@@ -213,6 +337,7 @@ struct TKTag: View {
             Text(text).lineLimit(1)
         }
         .font(TK.Font.labelSm)
+        .environment(\.tkIconWeight, 1.75)
         .foregroundStyle(ink)
         .padding(.horizontal, 8)
         .frame(minHeight: 20)
@@ -251,6 +376,7 @@ struct TKDueBadge: View {
             Text(label).lineLimit(1)
         }
         .font(small ? TK.Font.caption : TK.Font.label)
+        .environment(\.tkIconWeight, 1.75)
         .foregroundStyle(fg)
         .padding(.horizontal, status == "later" ? 0 : 7)
         .frame(minHeight: small ? 18 : 22)

@@ -63,6 +63,55 @@ final class KeniStore {
     private static var statusCache: [String: KeniStatus] = [:]
     private static var threadsCache: [String: [KeniThread]] = [:]
     private static var messagesCache: [String: [KeniMessage]] = [:]
+    /// Thread ids in `messagesCache`, least recently stored first, so it keeps only the newest.
+    private static var messagesOrder: [String] = []
+    private static let messagesCacheLimit = 20
+
+    private static func cacheMessages(_ messages: [KeniMessage], for threadId: String) {
+        messagesCache[threadId] = messages
+        messagesOrder.removeAll { $0 == threadId }
+        messagesOrder.append(threadId)
+        while messagesOrder.count > messagesCacheLimit {
+            messagesCache[messagesOrder.removeFirst()] = nil
+        }
+    }
+
+    /// Forgets every cached status, chat list, chat and unsent question (on signing out, so the
+    /// next account doesn't open on the last one's chats).
+    static func resetCaches() {
+        statusCache = [:]
+        threadsCache = [:]
+        messagesCache = [:]
+        messagesOrder = []
+        drafts = [:]
+    }
+
+    /// Waits up to 10 seconds for the workspace (opened from a link at launch, it may still be
+    /// loading), waking when it's known instead of checking on a timer.
+    private func waitForWorkspace() async {
+        guard wsId == nil else { return }
+        let found = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let ids = Observations { @MainActor in self.wsId }
+            for await id in ids {
+                if id != nil { break }
+            }
+        }
+        // Gives up after 10 seconds (cancelling ends the observation).
+        let timeout = Task {
+            try? await Task.sleep(for: .seconds(10))
+            found.cancel()
+        }
+        // Cancelling the caller ends both (unstructured tasks don't inherit it), so neither holds
+        // the store until the timeout.
+        await withTaskCancellationHandler {
+            await found.value
+        } onCancel: {
+            found.cancel()
+            timeout.cancel()
+        }
+        timeout.cancel()
+    }
 
     func start() async {
         syncDraft()
@@ -83,8 +132,7 @@ final class KeniStore {
     }
 
     func loadStatus() async {
-        // Opened straight from a link at launch, the workspace may still be loading: wait for it.
-        for _ in 0..<40 where wsId == nil { try? await Task.sleep(for: .milliseconds(250)) }
+        await waitForWorkspace()
         guard let wsId else {
             statusError = "Couldn't find your workspace. Check your connection and try again."
             return
@@ -117,7 +165,7 @@ final class KeniStore {
               threadId == self.threadId else { return }
         let page = r["page"].array.compactMap(KeniMessage.init).reversed()
         messages = earlier ? Array(page) + messages : Array(page)
-        Self.messagesCache[threadId] = messages
+        Self.cacheMessages(messages, for: threadId)
         if !earlier || messagesCursor != nil { messagesCursor = r["isDone"].bool == true ? nil : r["continueCursor"].string }
     }
 

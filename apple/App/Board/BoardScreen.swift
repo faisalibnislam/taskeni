@@ -11,19 +11,17 @@ struct BoardScreen: View {
     @State private var addingList = false
     @State private var listName = ""
     @State private var showSettings = false
-    @State private var showMore = false
     @State private var descOpen = false
     @State private var showFilters = false
     @State private var sharing = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @FocusState private var searchFocused: Bool
-    /// The page's height with the header, and the header's own: with the keyboard up in landscape
-    /// the header took all but a sliver, so a list's Add task field sat behind the keyboard.
-    @State private var pageHeight: CGFloat = 0
-    @State private var headerHeight: CGFloat = 0
 
     init(boardId: String, state: AppState) {
         self.boardId = boardId
         self.state = state
+        // A one-time seed: SwiftUI keeps the first store for this view's life (RouteView keys the
+        // screen by board id, so a different board is a different view).
         _store = State(initialValue: BoardStore(boardId: boardId, state: state))
     }
 
@@ -35,14 +33,15 @@ struct BoardScreen: View {
             // Every state (loading, error, the views) fills the screen from the top.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .tkPage()
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .navigationTitle(name)
+            .navigationSubtitle(store.detail?.private == true ? "Private board" : "")
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar { boardToolbar }
+            // The board's bar scrolls nothing itself; the lists scroll under it and fade at its edge.
+            .tkHeaderBar {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !headerStepsAside {
-                        header
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                    }
-                    if store.filtersActive && !headerStepsAside { activeFilters }
+                    header
+                    if store.filtersActive && !composing { activeFilters }
                     if !store.failedAdds.isEmpty {
                         ScrollView {
                             VStack(spacing: 8) {
@@ -50,7 +49,7 @@ struct BoardScreen: View {
                                     HStack(spacing: 12) {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text("Not saved · \(store.listName(draft.listId))").font(TK.Font.label).foregroundStyle(TK.danger)
-                                            Text(draft.title).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(2)
+                                            Text(draft.title).font(TK.Font.taskTitleSm).foregroundStyle(TK.ink).lineLimit(2)
                                         }
                                         Spacer()
                                         TKButton("Retry", variant: .secondary, size: .sm) { store.retryAdd(draft) }
@@ -63,15 +62,11 @@ struct BoardScreen: View {
                         .padding(.horizontal, TK.pagePad)
                     }
                 }
-                .background(TK.page)
             }
-            .tkAnimation(TK.Motion.normal, value: headerStepsAside)
-            // Measured with the header inset included, so it doesn't change when the header goes.
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
+            .tkAnimation(TK.Motion.normal, value: composing)
             .tkSheet(isPresented: $addingList, title: "New list") {
                 TKNameForm(placeholder: "List name", action: "Add list", text: $listName) { store.addList(listName) }
             }
-            .tkSheet(isPresented: $showMore, title: name) { moreMenu }
             .tkSheet(isPresented: $showFilters, title: "Filters") { BoardFilterSheet(store: store) }
             .sheet(isPresented: $sharing) { ShareSheet(items: [store.webURL]).presentationDetents([.medium, .large]) }
             .task { await store.load() }
@@ -117,136 +112,126 @@ struct BoardScreen: View {
         }
     }
 
-    private var compact: Bool { !router.usesSidebar }
+    private var compact: Bool { !router.wide }
 
-    /// Typing a new task into a list while the keyboard leaves the lists less than about two cards
-    /// of room: the header goes until the field loses focus, so the field and its buttons show.
-    private var headerStepsAside: Bool {
-        store.view == .board && store.composingInList && headerHeight > 0 && pageHeight - headerHeight < 280
-    }
+    /// Typing a new task into a list: the header folds to its title row, so the lists keep room
+    /// above the keyboard. A fixed rule, not a measurement: measuring the room left fed back into
+    /// the layout and made the board jump while the keyboard came and went.
+    private var composing: Bool { store.view == .board && store.composingInList }
 
-    /// The web's board header: back, tile, title and star; more and New task; the visibility chip
-    /// and description; then the views, search, Filter and the quick filters.
+    /// The board's own bar under the navigation bar: the visibility chip and description, then the
+    /// views, search, Filter and the quick filters.
     private var header: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
-            if compact { TKBackButton(title: router.section == .boards ? "All boards" : router.section == .home ? "Home" : "Back") }
-            HStack(alignment: .center, spacing: 12) {
-                BoardTile(id: boardId, icon: store.detail?.icon ?? glance?.icon, colorHex: store.detail?.colorHex ?? glance?.colorHex, size: compact ? 32 : 36)
-                Text(name)
-                    .tkPageTitle()
-                    .foregroundStyle(TK.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .accessibilityAddTraits(.isHeader)
-                starButton
-                Spacer(minLength: 4)
-                if compact {
-                    // More and New task sit together as a pair (the kit sizes them: 44pt squares on iPhone).
-                    HStack(spacing: 8) {
-                        TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
-                        TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
-                            .accessibilityIdentifier("board.newTaskButton")
-                    }
-                } else {
-                    // A narrow iPad window (portrait, beside the sidebar) cut the board's name to a
-                    // few letters and the buttons to "Invi…" and "Ne…": the people go first, then
-                    // Invite's label, so the name keeps its room.
-                    ViewThatFits(in: .horizontal) {
-                        boardActions(people: true, labels: true)
-                        boardActions(people: false, labels: true)
-                        boardActions(people: false, labels: false)
-                    }
-                    .layoutPriority(-1)
-                }
-            }
-            if let d = store.detail {
-                let chip = TKTag(text: d.private ? "Private" : "Workspace visible", fill: d.private ? TK.muted : TK.successSubtle,
-                                 ink: d.private ? TK.ink2 : TK.success, icon: d.private ? "lock" : "users")
-                if compact {
-                    // A phone: the chip, then the description on its own lines below it — two lines,
-                    // and a tap shows all of it (links in it open).
-                    VStack(alignment: .leading, spacing: 8) {
-                        chip.fixedSize()
+            // The title, star, More and New task are in the navigation bar. While typing a new
+            // task this bar folds away (see `composing`).
+            if !composing {
+                if let d = store.detail {
+                    let chip = TKTag(text: d.private ? "Private" : "Workspace visible", fill: d.private ? TK.muted : TK.successSubtle,
+                                     ink: d.private ? TK.ink2 : TK.success, icon: d.private ? "lock" : "users")
+                    if compact {
+                        // A phone: no visibility chip (a private board shows its lock by the title,
+                        // and the board's settings say who sees it); the description in two lines,
+                        // a tap shows all of it (links in it open). The header stacked seven rows,
+                        // about 330pt, before the first card.
                         if !d.description.isEmpty {
-                            Button { tkWithAnimation(TK.Motion.normal) { descOpen.toggle() } } label: {
-                                Text(.init(d.description))
-                                    .font(TK.Font.bodySm)
-                                    .foregroundStyle(TK.ink2)
-                                    .tint(TK.ink)
-                                    .multilineTextAlignment(.leading)
-                                    .lineLimit(descOpen ? nil : 2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(descOpen ? "Shows less" : "Shows the whole description")
+                                Button { tkWithAnimation(TK.Motion.normal) { descOpen.toggle() } } label: {
+                                    Text(.init(d.description))
+                                        .font(TK.Font.bodySm)
+                                        .foregroundStyle(TK.ink2)
+                                        .tint(TK.ink)
+                                        .multilineTextAlignment(.leading)
+                                        .lineLimit(descOpen ? nil : 2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityHint(descOpen ? "Shows less" : "Shows the whole description")
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            chip
+                            if !d.description.isEmpty { Text(d.description).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1) }
                         }
                     }
-                } else {
-                    HStack(spacing: 8) {
-                        chip
-                        if !d.description.isEmpty { Text(d.description).font(TK.Font.bodySm).foregroundStyle(TK.ink).lineLimit(1) }
-                    }
                 }
-            }
-            // iPhone: the switcher spans the row (it fits); wider screens keep it compact.
-            if compact {
-                TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
-                            selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
+                // iPhone: the switcher spans the row (it fits); wider screens keep it compact. At the
+                // accessibility text sizes five segments can't fit: a "View: Board" menu instead.
+                if typeSize.isAccessibilitySize {
+                    Menu {
+                        Picker("View", selection: Binding(get: { store.view }, set: { switchView($0) })) {
+                            ForEach(BoardViewKind.webOrder) { Text($0.label).tag($0) }
+                        }
+                    } label: {
+                        Text("View: \(store.view.label)").font(TK.Font.secondaryMedium)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.roundedRectangle(radius: TK.R.button(.md)))
+                    .tint(TK.ink)
                     .padding(.top, 2)
-            } else {
-                ScrollView(.horizontal) {
+                } else if compact {
                     TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
                                 selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
-                        .padding(.vertical, 2)
+                        .padding(.top, 2)
+                } else {
+                    ScrollView(.horizontal) {
+                        TKSegmented(options: BoardViewKind.webOrder.map { ($0, $0.label) },
+                                    selection: Binding(get: { store.view }, set: { switchView($0) }), size: .sm)
+                            .padding(.vertical, 2)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .padding(.top, 2)
+                    .tkEdgeFade()
                 }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                .padding(.top, 2)
-                .tkEdgeFade()
-            }
-            HStack(spacing: 8) {
-                TKSearchField(placeholder: "Search this board", text: $store.search)
-                    .frame(maxWidth: compact ? .infinity : 240)
-                filterButton
-            }
-            ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    quick("Mine", on: $store.mine)
-                    quick("Due this week", on: $store.dueThisWeek)
-                    quick("Hide done", on: $store.hideDone)
+                    TKSearchField(placeholder: "Search this board", text: $store.search)
+                        .frame(maxWidth: compact ? .infinity : 240)
+                    filterButton
                 }
-                .padding(.vertical, 1)
+                // The quick filters are in Filter on a phone (the same toggles, under Quick).
+                if !compact {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            quick("Mine", on: $store.mine)
+                            quick("Due this week", on: $store.dueThisWeek)
+                            quick("Hide done", on: $store.hideDone)
+                        }
+                        .padding(.vertical, 1)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .tkEdgeFade()
+                }
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .tkEdgeFade()
         }
         .padding(.horizontal, compact ? TK.pagePad : 32)
-        .padding(.top, compact ? 0 : 20)
+        .padding(.top, 4)
         .padding(.bottom, 8)
     }
 
-    /// Invite, More and New task for iPad, with the board's people when there's room.
-    private func boardActions(people showsPeople: Bool, labels: Bool) -> some View {
-        HStack(spacing: 12) {
-            if let people = store.detail?.people, !people.isEmpty {
-                if showsPeople { AvatarStack(names: people.map(\.name), people: people, size: 28) }
-                if labels {
-                    TKButton("Invite", icon: "users", variant: .secondary, size: .sm) { showSettings = true }
-                } else {
-                    TKIconButton(icon: "users", label: "Invite", variant: .secondary, size: .md) { showSettings = true }
-                }
+    /// Star, Invite (iPad), More and New task in the navigation bar.
+    @ToolbarContentBuilder private var boardToolbar: some ToolbarContent {
+        let starred = glance?.starred == true
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(starred ? "Unstar board" : "Star board", systemImage: starred ? "star.fill" : "star") {
+                Haptics.tap()
+                Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
             }
-            TKIconButton(icon: "ellipsis", label: "More", variant: .secondary, size: .md) { showMore = true }
-            if labels {
-                TKButton("New task", icon: "plus", variant: .primary, size: .sm) { newTask() }
-            } else {
-                TKIconButton(icon: "plus", label: "New task", variant: .primary, size: .md) { newTask() }
+            .tint(starred ? TK.warning : nil)
+        }
+        if !compact, let people = store.detail?.people, !people.isEmpty {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Invite", systemImage: "person.badge.plus") { showSettings = true }
             }
         }
-        .fixedSize()
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Menu("More", systemImage: "ellipsis") { moreMenu }
+            Button("New task", systemImage: "plus") { newTask() }
+                .accessibilityIdentifier("board.newTaskButton")
+        }
     }
 
     private var starButton: some View {
@@ -255,11 +240,23 @@ struct BoardScreen: View {
             Haptics.tap()
             Task { try? await BoardAdmin.shared.setStarred(boardId, !starred); await state.refreshHome() }
         } label: {
-            TKIcon("star", size: 19, weight: 1.75)
-                .foregroundStyle(starred ? TK.warning : TK.ink3)
-                .background { if starred { StarFill().foregroundStyle(TK.warning).scaleEffect(19 / 16) } }
-                .frame(width: 32, height: 32)
-                .tkHitArea(6)
+            // Outline and filled star cross-fade as on All boards (scale and blur), when the
+            // star's state comes back from the server.
+            ZStack {
+                if starred {
+                    TKIcon("star", size: 19, weight: 1.75)
+                        .background { StarFill().scaleEffect(19 / 16) }
+                        .foregroundStyle(TK.warning)
+                        .transition(.tkIconSwap)
+                } else {
+                    TKIcon("star", size: 19, weight: 1.75)
+                        .foregroundStyle(TK.ink3)
+                        .transition(.tkIconSwap)
+                }
+            }
+            .tkAnimation(TK.Motion.glyph, value: starred)
+            .frame(width: 32, height: 32)
+            .tkHitArea(6)
         }
         .buttonStyle(TKRowPressStyle(radius: TK.R.md))
         .accessibilityLabel(starred ? "Unstar board" : "Star board")
@@ -271,34 +268,25 @@ struct BoardScreen: View {
     }
 
     /// The board's more menu, as custom rows.
-    private var moreMenu: some View {
-        VStack(spacing: 0) {
-            TKMenuRow(icon: "plus", title: "New list") {
-                showMore = false
-                listName = ""
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { addingList = true }
-            }
-            TKMenuRow(icon: "link", title: "Copy link") {
-                showMore = false
+    /// The board's More menu (a system menu from the bar).
+    @ViewBuilder private var moreMenu: some View {
+        Button("New list", systemImage: "plus") {
+            listName = ""
+            addingList = true
+        }
+        Section {
+            Button("Copy link", systemImage: "link") {
                 Clipboard.copy(store.webURL)
                 state.toast = ToastMessage(text: "Link copied", icon: "link")
             }
-            TKMenuRow(icon: "share-2", title: "Share") {
-                showMore = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { sharing = true }
-            }
-            TKMenuRow(icon: "users", title: "Invite people") {
-                showMore = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showSettings = true }
-            }
-            TKMenuRow(icon: "sliders-horizontal", title: "Board settings") {
-                showMore = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showSettings = true }
-            }
+            Button("Share…", systemImage: "square.and.arrow.up") { sharing = true }
         }
-        .padding(.horizontal, 8)
-        .padding(.bottom, 16)
+        Section {
+            Button("Invite people", systemImage: "person.badge.plus") { showSettings = true }
+            Button("Board settings", systemImage: "slider.horizontal.3") { showSettings = true }
+        }
     }
+
 
     /// The web's quick filter pills (Mine, Due this week, Hide done): white with a border; on, the
     /// accent tint with an ink border.
@@ -312,7 +300,7 @@ struct BoardScreen: View {
                 .padding(.horizontal, 12)
                 .tkControlHeight(30, fixed: true)
                 .background(on.wrappedValue ? TK.accentSubtle : TK.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(on.wrappedValue ? TK.ink : TK.border))
+                .overlay { Capsule().strokeBorder(on.wrappedValue ? TK.ink : TK.border) }
                 .contentShape(Capsule())
         }
         .buttonStyle(TKPressStyle())
@@ -360,7 +348,7 @@ struct BoardScreen: View {
             .padding(.horizontal, 8)
             .frame(height: 22)
             .background(t.bg, in: RoundedRectangle(cornerRadius: TK.R.md, style: .continuous))
-            .frame(minHeight: 36)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -462,28 +450,41 @@ private struct BoardSkeleton: View {
     }
 }
 
-/// A soft light that sweeps across placeholders (still when Reduce Motion is on).
+/// A soft light that sweeps across placeholders: one sweep over the whole skeleton it's applied to
+/// (it lights only the skeleton's shapes), not an animation per placeholder. With Reduce Motion on
+/// the placeholders stay still, and no animation runs at all.
 struct Shimmer: ViewModifier {
-    @State private var phase: CGFloat = -1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .overlay {
                 if !reduceMotion {
-                    GeometryReader { geo in
-                        LinearGradient(colors: [.clear, Color.white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: geo.size.width * 0.6)
-                            .offset(x: phase * geo.size.width * 1.6)
-                            .blendMode(.plusLighter)
-                    }
-                    .mask(content)
-                    .allowsHitTesting(false)
+                    ShimmerSweep()
+                        .mask(content)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
-            .onAppear {
-                withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) { phase = 1 }
-            }
+    }
+}
+
+/// The light itself. Its own view, so the repeating animation lives (and stops) with it: it starts
+/// when the sweep appears and goes away with it when Reduce Motion is turned on.
+private struct ShimmerSweep: View {
+    @State private var phase: CGFloat = -1
+
+    var body: some View {
+        GeometryReader { geo in
+            LinearGradient(colors: [.clear, Color.white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: geo.size.width * 0.6)
+                // Scoped to the sweep's offset (as TKSpinner), so nothing else joins the endless loop.
+                .animation(.linear(duration: 1.3).repeatForever(autoreverses: false)) {
+                    $0.offset(x: phase * geo.size.width * 1.6)
+                }
+                .blendMode(.plusLighter)
+        }
+        .onAppear { phase = 1 }
     }
 }
 
@@ -507,17 +508,22 @@ struct TKNameForm: View {
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
                 .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
-            HStack {
-                Spacer()
-                TKButton("Cancel", variant: .subtle) { dismiss() }
-                TKButton(action, variant: .primary) { submit() }
-                    .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
+                .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border) }
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 20)
         .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { focused = true } }
+        .tkSheetDirty(!text.trimmingCharacters(in: .whitespaces).isEmpty)
+        // The action is the bar's confirm button; the close button asks before discarding typing.
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(action, action: submit)
+                    .buttonStyle(.borderedProminent)
+                    .tint(TK.accent)
+                    .foregroundStyle(TK.onAccent)
+                    .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
     }
 
     private func submit() {
@@ -605,3 +611,7 @@ struct BoardFilterSheet: View {
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }
+
+/// iPad: the board's name heads the board's own bar (as a large title would), in place of the
+/// navigation bar's centred title: the iPad tab bar takes the bar's centre, the leading side was too
+/// narrow ("M…"), and a collapsing large title tracked a list's scroll view and drew faded.

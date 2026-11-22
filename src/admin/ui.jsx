@@ -100,7 +100,7 @@ export function Page({ title, subtitle, actions, children, back }) {
 
 export function Card({ title, description, actions, children, padded = true, style }) {
   return (
-    <section style={{ borderRadius: 'var(--radius-2xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)', minWidth: 0, ...style }}>
+    <section style={{ borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)', minWidth: 0, ...style }}>
       {title || actions ? (
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', padding: '16px 18px 0' }}>
           <div style={{ flex: '1 1 220px', minWidth: 0 }}>

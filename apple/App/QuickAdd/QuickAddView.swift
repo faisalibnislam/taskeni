@@ -19,12 +19,15 @@ struct QuickAddView: View {
     @State private var keepOpen = false
     @State private var error: String?
     @State private var legacyToSend: PendingTask?
+    /// A queued task to remove: it hasn't reached the server, so removing it loses it.
+    @State private var pendingToRemove: PendingTask?
     @State private var boardLabels: [LabelTag] = []
-    /// The form's natural height and the room the scroll area got: the iPad dialog is as tall as
-    /// its content (it filled 620pt, leaving a blank band), and a hairline shows above the buttons
-    /// when the content runs under them (landscape with the keyboard up).
-    @State private var contentHeight: CGFloat = 0
-    @State private var visibleHeight: CGFloat = 0
+    /// The form scrolls (it's taller than its room): a hairline shows above the buttons on iPad
+    /// when the content runs under them (landscape with the keyboard up). Read from the scroll
+    /// view's geometry, written only when it flips.
+    @State private var scrolls = false
+    /// The iPad dialog's cap on the form's height (see `HugsContentHeight`).
+    private static let formCap: CGFloat = 490
     @FocusState private var focused: Bool
 
     private var parsed: QuickAddResult {
@@ -40,7 +43,7 @@ struct QuickAddView: View {
 
     /// The form is taller than the room it has, so it scrolls under the buttons.
     /// iPad only: the phone's bottom sheet keeps its own layout.
-    private var overflows: Bool { hSize == .regular && visibleHeight > 0 && contentHeight > visibleHeight + 1 }
+    private var overflows: Bool { hSize == .regular && scrolls }
 
     private var header: some View {
         HStack(spacing: 8) {
@@ -69,10 +72,22 @@ struct QuickAddView: View {
         }
     }
 
+    /// Chips keyed by what they say (kind and value, numbered when repeated), not by position:
+    /// typing before a token moves it without making it a different chip.
+    private static func chips(_ tokens: [QuickAddToken]) -> [(id: String, token: QuickAddToken)] {
+        var seen: [String: Int] = [:]
+        return tokens.map { t in
+            let base = t.kind.rawValue + ":" + t.value
+            seen[base, default: 0] += 1
+            return (seen[base]! == 1 ? base : base + "#\(seen[base]!)", t)
+        }
+    }
+
     var body: some View {
+        let parsed = self.parsed
         VStack(spacing: 0) {
             header.padding(.horizontal, 20).padding(.top, 20)
-                .background(TK.surface).zIndex(1)
+                .zIndex(1)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -87,14 +102,15 @@ struct QuickAddView: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 12)
                             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border))
-                            .background(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1))
+                            .overlay { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(focused ? TK.focus : TK.border) }
+                            .background { RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).stroke(TK.focusRing, lineWidth: focused ? 6 : 0).padding(-1) }
                             .tkAnimation(TK.Motion.fast, value: focused)
                             .accessibilityLabel("New task")
                             .accessibilityIdentifier("quickAdd.field")
                         if !parsed.tokens.isEmpty {
                             FlowLayout {
-                                ForEach(Array(parsed.tokens.enumerated()), id: \.offset) { _, token in
+                                ForEach(Self.chips(parsed.tokens), id: \.id) { chip in
+                                    let token = chip.token
                                     HStack(spacing: 4) {
                                         TKIcon(icon(token.kind), size: 12)
                                         Text(token.display)
@@ -115,7 +131,9 @@ struct QuickAddView: View {
                                 .foregroundStyle(TK.ink3)
                         }
                     }
-                    .tkAnimation(TK.Motion.normal, value: parsed.tokens.count)
+                    // The chips row appearing fades (above); the field's layout doesn't animate on
+                    // every keystroke.
+                    .tkAnimation(TK.Motion.normal, value: parsed.tokens.isEmpty)
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Board").font(TK.Font.label).foregroundStyle(TK.ink2)
@@ -136,7 +154,7 @@ struct QuickAddView: View {
                             .padding(.horizontal, 12)
                             .tkControlHeight(40, fixed: !typeSize.isAccessibilitySize)
                             .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(pickingBoard ? TK.focus : TK.border))
+                            .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(pickingBoard ? TK.focus : TK.border) }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -171,9 +189,9 @@ struct QuickAddView: View {
                             }
                             .scrollIndicators(.hidden)
                             .frame(maxHeight: 230)
-                            .overlay(RoundedRectangle(cornerRadius: TK.R.xl, style: .continuous).strokeBorder(TK.borderSubtle))
-                            .tkShadow(.popover, fill: TK.surface, radius: TK.R.xl)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .overlay { RoundedRectangle(cornerRadius: TK.R.card, style: .continuous).strokeBorder(TK.borderSubtle) }
+                            .tkShadow(.popover, fill: TK.surface, radius: TK.R.card)
+                            .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                         }
                     }
 
@@ -196,18 +214,32 @@ struct QuickAddView: View {
                 .padding(.bottom, 16)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollIndicators(.hidden)
             .accessibilityIdentifier("quickAdd.scroll")
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
             .contentShape(Rectangle())
-            .frame(maxHeight: hSize == .regular && contentHeight > 0 ? min(contentHeight, 490) : nil)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
+            // With hysteresis: turning it on gives the buttons 12pt more, which takes 12pt from the
+            // room the form has, so content within 12pt of the room could flip it back and forth.
+            // On once it overflows; off only once it fits with at least 16pt to spare. Measured
+            // against the room itself, so the iPhone sheet (no cap) behaves as the iPad dialog does.
+            .onScrollGeometryChange(for: QuickAddFit.self) { g in
+                let content = g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom
+                if content > g.containerSize.height + 1 { return .overflows }
+                return content < g.containerSize.height - 16 ? .fits : .between
+            } action: { _, fit in
+                switch fit {
+                case .overflows: if !scrolls { scrolls = true }
+                case .fits: if scrolls { scrolls = false }
+                case .between: break
+                }
+            }
+            // iPad: the dialog is as tall as its content (filling 620pt left a blank band), up to 490
+            // for the scroll area; the phone's bottom sheet keeps its own layout.
+            .modifier(HugsContentHeight(max: hSize == .regular ? Self.formCap : nil))
             actions.padding(.horizontal, 20).padding(.bottom, 16)
                 .padding(.top, overflows ? 12 : 0)
-                .background(TK.surface)
                 .overlay(alignment: .top) {
                     if overflows { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
                 }
@@ -232,6 +264,12 @@ struct QuickAddView: View {
             guard !Task.isCancelled else { return }
             boardLabels = labels
         }
+        .alert("Remove this task?", isPresented: Binding(get: { pendingToRemove != nil }, set: { if !$0 { pendingToRemove = nil } }), presenting: pendingToRemove) { item in
+            Button("Remove", role: .destructive) { Task { await state.removePending(item.id) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("It hasn't been sent yet, so it will be lost.")
+        }
         .alert("Send this saved task?", isPresented: Binding(get: { legacyToSend != nil }, set: { if !$0 { legacyToSend = nil } }), presenting: legacyToSend) { item in
             Button("Send") { Task { await state.recoverLegacyPending(item.id) } }
             Button("Cancel", role: .cancel) {}
@@ -253,7 +291,7 @@ struct QuickAddView: View {
                         .foregroundStyle(item.failure == nil ? TK.ink3 : TK.danger)
                         .padding(.top, 2)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title).font(TK.Font.bodySm).foregroundStyle(TK.ink)
+                        Text(item.title).font(TK.Font.taskTitleSm).foregroundStyle(TK.ink)
                         Text(item.owner == nil ? "Saved by an older version. Confirm the account before sending." : (item.failure ?? "\(item.boardName ?? "Board") · sends when you're online"))
                             .font(TK.Font.meta)
                             .foregroundStyle(item.failure == nil ? TK.ink3 : TK.danger)
@@ -264,10 +302,10 @@ struct QuickAddView: View {
                             .frame(minWidth: 44, minHeight: 44)
                     } else if item.failure != nil {
                         TKIconButton(icon: "repeat", label: "Try again", variant: .subtle, size: .sm) { Task { await state.retryPending(item.id) } }
-                            .frame(minWidth: 32, minHeight: 32)
+                            .frame(minWidth: 44, minHeight: 44)
                     }
-                    TKIconButton(icon: "trash", label: "Remove", variant: .destructive, size: .sm) { Task { await state.removePending(item.id) } }
-                        .frame(minWidth: 32, minHeight: 32)
+                    TKIconButton(icon: "trash", label: "Remove", variant: .destructive, size: .sm) { pendingToRemove = item }
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .padding(12)
                 .tkRow()
@@ -331,5 +369,41 @@ struct QuickAddView: View {
                 self.error = state.message(for: error)
             }
         }
+    }
+}
+
+/// How the Quick Add form sits in its scroll view: overflowing, fitting with room to spare, or in
+/// the band between (where the hairline keeps whatever it was).
+private enum QuickAddFit: Equatable {
+    case overflows, between, fits
+}
+
+/// A scroll view as tall as its content, up to `max` and the room it's offered, then it scrolls.
+/// A layout rather than a measured height: the content's ideal height is asked for during layout,
+/// so no geometry → state → layout round trip. `max` nil passes the offer through unchanged.
+private struct HugsContentHeight: ViewModifier {
+    let max: CGFloat?
+    func body(content: Content) -> some View { HugHeightLayout(max: max) { content } }
+}
+
+private struct HugHeightLayout: Layout {
+    let max: CGFloat?
+
+    private func proposal(for proposal: ProposedViewSize, _ view: LayoutSubview) -> ProposedViewSize {
+        guard let max else { return proposal }
+        // A scroll view's ideal height (nil height offered) is its content's.
+        let ideal = view.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)).height
+        return ProposedViewSize(width: proposal.width, height: min(ideal, max, proposal.height ?? .infinity))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let view = subviews.first else { return .zero }
+        let p = self.proposal(for: proposal, view)
+        let size = view.sizeThatFits(p)
+        return max == nil ? size : CGSize(width: size.width, height: p.height ?? size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

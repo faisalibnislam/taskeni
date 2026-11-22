@@ -70,7 +70,7 @@ extension View {
     func webPanel(padding: CGFloat? = nil, fill: Color = Theme.card) -> some View {
         self
             .padding(padding ?? 0)
-            .overlay(RoundedRectangle(cornerRadius: Web.panel, style: .continuous).strokeBorder(Web.borderSubtle))
+            .overlay { RoundedRectangle(cornerRadius: Web.panel, style: .continuous).strokeBorder(Web.borderSubtle) }
             .tkShadow(.xs, fill: fill, radius: Web.panel)
     }
 }
@@ -92,7 +92,8 @@ struct WebButtonStyle: ButtonStyle {
         let pressed = configuration.isPressed
         let p = pressed || hovered
         let height = hSize == .compact && kind != .subtle ? max(self.height, TK.Phone.control) : self.height
-        let radius = hSize == .compact && kind != .subtle ? TK.R.control : height <= 30 ? TK.R.md : height <= 36 ? TK.R.lg : TK.R.xl
+        // The web's corner for the height it's drawn at (Button sm 4, md 5, lg 6), on every device.
+        let radius = height <= 30 ? TK.R.md : height <= 36 ? TK.R.lg : TK.R.xl
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return configuration.label
             .font(height <= 32 ? TK.Font.secondaryMedium : TK.Font.bodyMedium)
@@ -109,8 +110,7 @@ struct WebButtonStyle: ButtonStyle {
                 }
             }
             .contentShape(shape)
-            .scaleEffect(pressed ? TK.Motion.pressScale : 1)
-            .animation(TK.Motion.press(pressed), value: pressed)
+            .tkPressEffect(pressed)
     }
 
     private func foreground(_ p: Bool) -> Color {
@@ -160,49 +160,3 @@ struct WebChipLabel: View {
     }
 }
 
-extension View {
-    /// A page in the iPad sidebar layout, titled as on the web: a light 30pt title at the top of the
-    /// page instead of the navigation bar's title. `keepsBar` keeps the bar for the page's own
-    /// buttons (Members › Invite); otherwise the bar goes, as the top bar has what's needed.
-    func webPageTitle(_ title: String, keepsBar: Bool = false) -> some View {
-        modifier(WebPageTitle(title: title, keepsBar: keepsBar))
-    }
-
-    /// The same page chrome for a page that draws its own title (Search, Reports): adding one here
-    /// showed the title twice on iPad.
-    func webPageChrome() -> some View {
-        modifier(WebPageTitle(title: nil, keepsBar: false))
-    }
-}
-
-private struct WebPageTitle: ViewModifier {
-    let title: String?
-    let keepsBar: Bool
-    @Environment(Router.self) private var router
-
-    func body(content: Content) -> some View {
-        if router.usesSidebar {
-            content
-                .toolbarTitleDisplayMode(.inline)
-                .toolbar(removing: .title)
-                .toolbar(keepsBar ? .automatic : .hidden, for: .navigationBar)
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    if let title {
-                        HStack {
-                            Text(title)
-                                .tkPageTitle()
-                                .foregroundStyle(Theme.ink)
-                                .accessibilityAddTraits(.isHeader)
-                            Spacer()
-                        }
-                        .padding(.horizontal, 32)
-                        .padding(.top, keepsBar ? 4 : 20)
-                        .padding(.bottom, 8)
-                        .background(Theme.background)
-                    }
-                }
-        } else {
-            content
-        }
-    }
-}

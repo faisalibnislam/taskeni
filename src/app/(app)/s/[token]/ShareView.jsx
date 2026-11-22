@@ -130,7 +130,7 @@ export default function ShareView({ token }) {
 
       <div style={{ flex: 1, minHeight: 0, padding: '6px clamp(16px, 4vw, 32px) 24px' }}>
         {view === 'guide' && data.guide ? (
-          <div style={{ maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 20, padding: 24, borderRadius: 'var(--radius-2xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)' }}>
+          <div style={{ maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 20, padding: 24, borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)' }}>
             <h2 style={{ margin: 0, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>How this board works</h2>
             <Markdown text={data.guide.text} />
             <GuideLegend legend={data.guide.legend} />

@@ -10,9 +10,12 @@ struct SettingsLabel: View {
     var value: String? = nil
     /// The trailing glyph: a chevron for pages, an arrow for links out, none inside pickers.
     var accessory: String? = "chevron-right"
+    @Environment(\.tkNativeRows) private var nativeRows
 
     var body: some View {
         let t = Tone.of(tone)
+        // In a native grouped form the navigation link draws its own chevron.
+        let accessory = nativeRows && accessory == "chevron-right" ? nil : accessory
         HStack(spacing: 12) {
             TKIcon(TKIconLibrary.lucide(icon, fallback: "settings"), size: 16)
                 .foregroundStyle(t.fg)
@@ -27,17 +30,23 @@ struct SettingsLabel: View {
     }
 }
 
+extension EnvironmentValues {
+    /// True inside a native grouped form (iPhone Settings), where links draw their own chevron.
+    @Entry var tkNativeRows = false
+}
+
 /// A row that opens another page: its title, an optional value, and a chevron.
 struct SettingsNavRow: View {
     let title: String
     var value: String? = nil
+    @Environment(\.tkNativeRows) private var nativeRows
 
     var body: some View {
         HStack(spacing: 8) {
             Text(title).foregroundStyle(TK.ink)
             Spacer(minLength: 8)
             if let value { Text(value).foregroundStyle(TK.ink2).lineLimit(1) }
-            TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true)
+            if !nativeRows { TKIcon("chevron-right", size: 14).foregroundStyle(TK.ink3).accessibilityHidden(true) }
         }
         .contentShape(Rectangle())
     }
@@ -49,10 +58,11 @@ struct SettingsStats: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(items.indices, id: \.self) { i in
+            // Labels are unique within a group (members, invited, boards…), so they key the cells.
+            ForEach(items, id: \.label) { item in
                 VStack(spacing: 2) {
-                    Text("\(items[i].value)").font(TK.Font.heading).monospacedDigit().foregroundStyle(TK.ink)
-                    Text(items[i].label).font(TK.Font.meta).foregroundStyle(TK.ink2).lineLimit(1).minimumScaleFactor(0.85)
+                    Text("\(item.value)").font(TK.Font.heading).monospacedDigit().foregroundStyle(TK.ink)
+                    Text(item.label).font(TK.Font.meta).foregroundStyle(TK.ink2).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .combine)
@@ -62,50 +72,37 @@ struct SettingsStats: View {
     }
 }
 
-/// A settings page: no system navigation bar. Pushed pages get back and the title; on a phone, a
-/// section's own page (Members) gets the top bar and the title; sheets get the title. iPad's
-/// Settings tabs already name the page, so nothing is added there.
+/// A settings page under the system navigation bar. Pushed pages (and every page on a phone) get
+/// their title in the bar, with the system back button and back swipe. iPad's Settings tabs
+/// already name the page, so nothing is added there.
 struct SettingsPage: ViewModifier {
     let title: String
     @Environment(\.isPresented) private var pushed
     @Environment(\.horizontalSizeClass) private var hSize
-    @Environment(\.tkSettingsSection) private var sectionRoot
 
     func body(content: Content) -> some View {
-        let showsHeader = pushed || hSize != .regular
-        content
-            .tkPage()
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if showsHeader {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if pushed { TKBackButton(title: "Back") }
-                        Text(title)
-                            .tkPageTitle()
-                            .foregroundStyle(TK.ink)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    .padding(.horizontal, hSize == .regular ? 32 : TK.pagePad)
-                    .padding(.top, pushed ? 4 : 12)
-                    .padding(.bottom, 4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(TK.page)
-                }
-            }
-            .tkTopBar(if: sectionRoot && !pushed && hSize != .regular)
+        // Part of the page's end stays clear: the system scrolls a focused field only to the
+        // keyboard's edge, which left a row's lower half behind it.
+        if pushed || hSize != .regular {
+            content
+                .formStyle(WebFormStyle())
+                .safeAreaPadding(.bottom, 24)
+                .tkPage()
+                .navigationTitle(title)
+                .toolbarTitleDisplayMode(pushed ? .inline : .automatic)
+        } else {
+            content.safeAreaPadding(.bottom, 24).tkPage()
+        }
     }
-}
-
-extension EnvironmentValues {
-    /// True on a page shown as an app section (Members from More), not inside Settings.
-    @Entry var tkSettingsSection = false
 }
 
 extension View {
     func settingsPage(_ title: String) -> some View { modifier(SettingsPage(title: title)) }
 
-    /// Shows a thrown error's message in an alert.
-    func errorAlert(_ message: Binding<String?>) -> some View {
-        tkAlert(message)
+    /// Shows a thrown error's message in an alert. Pass a `title` naming what failed when the page
+    /// has one kind of action ("Couldn't save the change"); the default covers mixed pages.
+    func errorAlert(_ message: Binding<String?>, title: String = "Something went wrong") -> some View {
+        tkAlert(message, title: title)
     }
 }
 
@@ -120,32 +117,46 @@ struct TimeZonePicker: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
-    private static let all = TimeZone.knownTimeZoneIdentifiers.sorted()
+    /// One zone's row text, built once: ~600 zones, each with a localized name.
+    private struct Zone {
+        let id: String
+        let label: String
+        let offset: String
+    }
+
+    /// Built on first use and kept: filtering then only compares prebuilt strings.
+    private static let all: [Zone] = TimeZone.knownTimeZoneIdentifiers.sorted().map {
+        Zone(id: $0, label: label($0), offset: offset($0))
+    }
 
     var body: some View {
-        let shown = query.isEmpty ? Self.all : Self.all.filter { Self.label($0).localizedCaseInsensitiveContains(query) }
+        let shown = query.isEmpty ? Self.all : Self.all.filter { $0.label.localizedCaseInsensitiveContains(query) }
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(shown, id: \.self) { id in
-                    Button {
-                        Haptics.select()
-                        selection = id
-                        dismiss()
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(Self.label(id)).font(TK.Font.body).foregroundStyle(TK.ink)
-                                Text(Self.offset(id)).font(TK.Font.meta).foregroundStyle(TK.ink3)
+                ForEach(shown, id: \.id) { zone in
+                    let selected = zone.id == selection
+                    VStack(spacing: 0) {
+                        Button {
+                            Haptics.select()
+                            selection = zone.id
+                            dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(zone.label).font(TK.Font.body).foregroundStyle(TK.ink)
+                                    Text(zone.offset).font(TK.Font.meta).foregroundStyle(TK.ink3)
+                                }
+                                Spacer()
+                                if selected { TKIcon("check", size: 16).foregroundStyle(TK.ink) }
                             }
-                            Spacer()
-                            if id == selection { TKIcon("check", size: 16).foregroundStyle(TK.ink).accessibilityLabel("Selected") }
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 52)
+                            .contentShape(Rectangle())
                         }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 52)
-                        .contentShape(Rectangle())
+                        .buttonStyle(TKRowPressStyle(radius: 0))
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 16)
                     }
-                    .buttonStyle(TKRowPressStyle(radius: 0))
-                    Rectangle().fill(TK.borderSubtle).frame(height: 1).padding(.leading, 16)
                 }
             }
             .tkCard(padding: 0)
@@ -153,11 +164,10 @@ struct TimeZonePicker: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .tkHeaderBar {
             TKSearchField(placeholder: "City or region", text: $query)
                 .padding(.horizontal, TK.pagePad)
                 .padding(.vertical, 8)
-                .background(TK.page)
         }
         .settingsPage(title)
     }
@@ -248,19 +258,33 @@ struct WorkspaceTile: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: TK.R.tile(size), style: .continuous))
         .accessibilityHidden(true)
     }
 
     /// Decoded once per picture: the tile sits in the top bar of every page.
     static func decode(_ dataURL: String) -> PlatformImage? {
-        if let hit = cache.object(forKey: dataURL as NSString) { return hit }
+        let key = cacheKey(dataURL)
+        if let hit = cache.object(forKey: key) { return hit }
         guard dataURL.hasPrefix("data:"), let comma = dataURL.firstIndex(of: ","),
-              let image = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])).flatMap(PlatformImage.init(data:)) else { return nil }
-        cache.setObject(image, forKey: dataURL as NSString)
+              let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...])),
+              let image = PlatformImage(data: data) else { return nil }
+        cache.setObject(image, forKey: key, cost: data.count)
         return image
     }
-    nonisolated(unsafe) private static let cache = NSCache<NSString, PlatformImage>()
+
+    /// A short key for a picture: the URL's byte length, its hash and its tail, instead of the
+    /// whole base64 string (tens of kilobytes) held a second time as the key.
+    private static func cacheKey(_ dataURL: String) -> NSString {
+        "\(dataURL.utf8.count):\(dataURL.hashValue):\(dataURL.suffix(24))" as NSString
+    }
+
+    nonisolated(unsafe) private static let cache: NSCache<NSString, PlatformImage> = {
+        let cache = NSCache<NSString, PlatformImage>()
+        cache.countLimit = 64
+        cache.totalCostLimit = 8 * 1024 * 1024
+        return cache
+    }()
 }
 
 extension Date {
@@ -270,13 +294,13 @@ extension Date {
 /// Where a page action sits and how it looks: Cancel quiet on the left, the main action ink.
 enum SettingsActionKind { case cancellationAction, confirmationAction, primaryAction }
 
-/// One action in a page's header. `hidesUntilEnabled` keeps a Save out of sight until there's
-/// something to save, instead of a greyed-out button sitting there.
-struct SettingsAction<Content: View>: View {
+/// One action in a page's navigation bar: Cancel in the cancellation slot, the main action in the
+/// confirmation slot, styled by the system. `hidesUntilEnabled` keeps a Save out of sight until
+/// there's something to save, instead of a greyed-out button sitting there.
+struct SettingsAction<Content: View>: ToolbarContent {
     let kind: SettingsActionKind
     var hidesUntilEnabled = false
     @ViewBuilder let content: () -> Content
-    @Environment(\.isEnabled) private var enabled
 
     init(_ kind: SettingsActionKind, hidesUntilEnabled: Bool = false, @ViewBuilder content: @escaping () -> Content) {
         self.kind = kind
@@ -284,9 +308,28 @@ struct SettingsAction<Content: View>: View {
         self.content = content
     }
 
+    var body: some ToolbarContent {
+        ToolbarItem(placement: placement) {
+            HidesWhenDisabled(on: hidesUntilEnabled, content: content)
+        }
+    }
+
+    private var placement: ToolbarItemPlacement {
+        switch kind {
+        case .cancellationAction: .cancellationAction
+        case .confirmationAction: .confirmationAction
+        case .primaryAction: .primaryAction
+        }
+    }
+}
+
+/// A Save that only shows once it can be used.
+private struct HidesWhenDisabled<C: View>: View {
+    let on: Bool
+    @ViewBuilder let content: () -> C
+    @Environment(\.isEnabled) private var enabled
     var body: some View {
-        content()
-            .buttonStyle(SettingsActionStyle(primary: kind != .cancellationAction, hidesWhenDisabled: hidesUntilEnabled))
+        content().opacity(on && !enabled ? 0 : 1)
     }
 }
 
@@ -317,47 +360,18 @@ struct SettingsActionStyle: ButtonStyle {
             // Header buttons keep a 44pt target around the smaller pill.
             .frame(minHeight: 44)
             .contentShape(Rectangle())
-            .scaleEffect(pressed ? TK.Motion.pressScale : 1)
+            .tkPressEffect(pressed)
             .opacity(hidden ? 0 : enabled ? 1 : 0.45)
             .allowsHitTesting(!hidden)
             .accessibilityHidden(hidden)
-            .animation(TK.Motion.press(pressed), value: pressed)
-            .animation(TK.Motion.normal, value: hidden)
+            .tkAnimation(TK.Motion.normal, value: hidden)
     }
 }
 
 extension View {
-    /// The page's actions in its header, on the right of the back row: Cancel as plain text, the
-    /// main action as a small ink button. Where a page has no header (the iPad's Settings tabs),
-    /// they sit in a bar at the foot instead.
-    func settingsActions<A: View>(@ViewBuilder _ actions: () -> A) -> some View {
-        modifier(SettingsActionsHost(actions: actions()))
-    }
-}
-
-private struct SettingsActionsHost<A: View>: ViewModifier {
-    let actions: A
-    @Environment(\.isPresented) private var pushed
-    @Environment(\.horizontalSizeClass) private var hSize
-
-    func body(content: Content) -> some View {
-        // Matches SettingsPage: a header shows when pushed, and always on a phone.
-        if pushed || hSize != .regular {
-            content.overlay(alignment: .topTrailing) {
-                HStack(spacing: 4) { actions }
-                    .environment(\.settingsActionsInHeader, true)
-                    .frame(minHeight: 44)
-                    .padding(.top, pushed ? 4 : 12)
-                    .padding(.trailing, hSize == .regular ? 32 : TK.pagePad)
-            }
-        } else {
-            // No bar: the actions float at the bottom right, so a hidden Save leaves nothing behind.
-            content.overlay(alignment: .bottomTrailing) {
-                HStack(spacing: 8) { actions }
-                    .padding(.trailing, 32)
-                    .padding(.bottom, 16)
-            }
-        }
+    /// The page's actions in its navigation bar (see `SettingsAction`).
+    func settingsActions<A: ToolbarContent>(@ToolbarContentBuilder _ actions: () -> A) -> some View {
+        toolbar { actions() }
     }
 }
 
@@ -386,7 +400,7 @@ struct TKDisclosure<Content: View>: View {
                     Spacer()
                     TKIcon("chevron-down", size: 14).foregroundStyle(TK.ink3).rotationEffect(.degrees(open ? 180 : 0))
                 }
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -399,16 +413,33 @@ struct TKDisclosure<Content: View>: View {
 extension View {
     /// A settings form (invite, create a token, change password) as its own full page over this
     /// one, in the web form style, instead of an iOS card sheet.
+    /// A form or page of its own over the current one: a full-height sheet on iPhone, a form sheet
+    /// on iPad. It used to be a full-screen cover, which can't be swiped away and on iPad filled
+    /// the screen for a three-field form; with its Back button it looked like a pushed page that
+    /// ignored the back swipe.
     func tkPageCover<C: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> C) -> some View {
-        fullScreenCover(isPresented: isPresented) {
-            content().formStyle(WebFormStyle()).background(TK.page.ignoresSafeArea())
+        sheet(isPresented: isPresented) {
+            content().modifier(TKPageSheet())
         }
     }
 
     func tkPageCover<Item: Identifiable, C: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> C) -> some View {
-        fullScreenCover(item: item) { value in
-            content(value).formStyle(WebFormStyle()).background(TK.page.ignoresSafeArea())
+        sheet(item: item) { value in
+            content(value).modifier(TKPageSheet())
         }
+    }
+}
+
+/// How `tkPageCover` presents its page.
+private struct TKPageSheet: ViewModifier {
+    func body(content: Content) -> some View {
+        // A system sheet with the web's form on the sage page, and the web's dialog corner.
+        content
+            .formStyle(WebFormStyle())
+            .background(TK.page.ignoresSafeArea())
+            .presentationDetents([.large])
+            .presentationSizing(.form)
+            .presentationCornerRadius(TK.R.dialog)
     }
 }
 
@@ -433,8 +464,13 @@ struct TKStepper: View {
                 Rectangle().fill(TK.border).frame(width: 1, height: 20)
                 step("plus", 1, enabled: value < range.upperBound)
             }
-            .background(TK.surface, in: RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border))
+            // The pill stays 34pt tall; each half's tap area is the full 44pt row.
+            .background {
+                RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous)
+                    .fill(TK.surface)
+                    .overlay { RoundedRectangle(cornerRadius: TK.R.lg, style: .continuous).strokeBorder(TK.border) }
+                    .frame(height: Self.pillHeight)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
@@ -453,10 +489,28 @@ struct TKStepper: View {
                 if icon == "minus-sign" { Rectangle().frame(width: 12, height: 1.5) } else { TKIcon("plus", size: 15) }
             }
             .foregroundStyle(enabled ? TK.ink : TK.disabled)
-            .frame(width: 40, height: 34)
+            .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(TKRowPressStyle(radius: TK.R.md))
+        .buttonStyle(StepPressStyle(height: Self.pillHeight))
         .disabled(!enabled)
+    }
+
+    private static let pillHeight: CGFloat = 34
+}
+
+/// The stepper half's pressed fill, drawn only inside the 34pt pill though the button is 44pt.
+private struct StepPressStyle: ButtonStyle {
+    let height: CGFloat
+    func makeBody(configuration: Configuration) -> some View {
+        TKHover { hovered in
+            configuration.label.animation(TK.Motion.highlight(configuration.isPressed)) {
+                $0.background {
+                    RoundedRectangle(cornerRadius: TK.R.md, style: .continuous)
+                        .fill(configuration.isPressed || hovered ? TK.hover : .clear)
+                        .frame(height: height)
+                }
+            }
+        }
     }
 }

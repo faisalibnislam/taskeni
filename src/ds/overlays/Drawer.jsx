@@ -19,7 +19,7 @@ export function Drawer({ open = false, onClose, title, subtitle, children, foote
       display: 'flex', flexDirection: 'column', width: inline ? '100%' : width, maxWidth: '100%',
       height: inline ? '100%' : '100dvh', background: 'var(--surface-default)',
       borderLeft: inline ? 'none' : '1px solid var(--border-subtle)',
-      borderRadius: inline ? 'var(--radius-2xl)' : 0,
+      borderRadius: inline ? 'var(--radius-3xl)' : 0,
       boxShadow: inline ? 'var(--shadow-card)' : 'var(--shadow-dialog)', overflow: 'hidden', ...style,
     }}>
       <header style={{ display: 'flex', alignItems: title ? 'flex-start' : 'center', gap: 12, padding: title ? '18px 18px 14px 22px' : '12px 18px 12px 22px', borderBottom: '1px solid var(--border-subtle)' }}>

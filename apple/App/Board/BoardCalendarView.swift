@@ -98,14 +98,15 @@ struct BoardCalendarView: View {
             .padding(.top, 12)
             .padding(.bottom, 8)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
-                ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                    if let day { dayCell(day, tasks: byDay[day] ?? []) } else { Color.clear.frame(height: 52) }
+                // Keyed by date (blanks by their place), so a new month's days are new cells.
+                ForEach(days.enumerated().map { (id: $0.element ?? "blank-\($0.offset)", day: $0.element) }, id: \.id) { item in
+                    if let day = item.day { dayCell(day, tasks: byDay[day] ?? []) } else { Color.clear.frame(height: 52) }
                 }
             }
             .padding(.horizontal, 8)
             .padding(.bottom, 8)
         }
-        .tkCard(padding: 0)
+        .tkCard(padding: 0, radius: TK.R.list)
     }
 
     private func dayCell(_ day: String, tasks: [BoardTask]) -> some View {
@@ -129,9 +130,14 @@ struct BoardCalendarView: View {
                     }
                 HStack(spacing: 3) {
                     ForEach(0..<min(tasks.count, 3), id: \.self) { i in
-                        Circle()
-                            .fill(overdue ? TK.danger : tasks[i].done ? TK.disabled : TK.highlight)
-                            .frame(width: 5, height: 5)
+                        // Overdue days use a different shape too, not only red.
+                        if overdue {
+                            Image(systemName: "triangle.fill").font(.system(size: 6)).foregroundStyle(TK.danger)
+                        } else {
+                            Circle()
+                                .fill(tasks[i].done ? TK.disabled : TK.highlight)
+                                .frame(width: 5, height: 5)
+                        }
                     }
                 }
                 .frame(height: 5)
@@ -140,7 +146,7 @@ struct BoardCalendarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(DueText.label(day, today: store.today)), \(tasks.count) task\(tasks.count == 1 ? "" : "s")")
+        .accessibilityLabel("\(DueText.label(day, today: store.today)), \(tasks.count) task\(tasks.count == 1 ? "" : "s")\(overdue ? ", overdue" : "")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -159,7 +165,7 @@ struct BoardCalendarView: View {
                     .foregroundStyle(TK.ink3)
                     .padding(.horizontal, 16)
                     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                    .tkCard(padding: 0)
+                    .tkCard(padding: 0, radius: TK.R.list)
             } else {
                 taskPanel(tasks.sorted { ($0.dueTime ?? "99") < ($1.dueTime ?? "99") })
             }
@@ -201,8 +207,8 @@ struct BoardCalendarView: View {
                 if task.id != tasks.last?.id { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
             }
         }
-        .tkCard(padding: 0)
-        .clipShape(RoundedRectangle(cornerRadius: TK.R.card, style: .continuous))
+        .tkCard(padding: 0, radius: TK.R.list)
+        .clipShape(RoundedRectangle(cornerRadius: TK.R.list, style: .continuous))
     }
 
     private func shift(_ months: Int) {

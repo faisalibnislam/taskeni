@@ -395,12 +395,15 @@ struct PeopleLoadCard: View {
             }
             VStack(spacing: 0) {
                 ForEach(Array((showAll || !query.isEmpty ? rows : Array(rows.prefix(5))).enumerated()), id: \.element.id) { i, r in
-                    if i > 0 { Divider().overlay(Theme.line) }
-                    row(r, maxBar: maxBar)
+                    // One view per row: its divider and the row together.
+                    VStack(spacing: 0) {
+                        if i > 0 { Divider().overlay(Theme.line) }
+                        row(r, maxBar: maxBar)
+                    }
                 }
             }
             if rows.count > 5 && query.isEmpty {
-                Button(showAll ? "Show fewer" : "View all \(rows.count) people") { withAnimation(.snappy) { showAll.toggle() } }
+                Button(showAll ? "Show fewer" : "View all \(rows.count) people") { tkWithAnimation(TK.Motion.normal) { showAll.toggle() } }
                     .font(TK.Font.bodyMedium).foregroundStyle(Theme.ink)
             }
             HStack(spacing: 16) {
@@ -428,7 +431,7 @@ struct PeopleLoadCard: View {
                     }
                     GeometryReader { geo in
                         let w = geo.size.width * CGFloat(r.open.count + r.done.count) / CGFloat(maxBar)
-                        StackedBar(parts: [(r.overdue.count, Theme.danger), (r.open.count - r.overdue.count, Theme.info), (r.done.count, Theme.success)])
+                        StackedBar(parts: [("overdue", r.overdue.count, Theme.danger), ("open", r.open.count - r.overdue.count, Theme.info), ("done", r.done.count, Theme.success)])
                             .frame(width: max(10, w))
                     }
                     .frame(height: 10)

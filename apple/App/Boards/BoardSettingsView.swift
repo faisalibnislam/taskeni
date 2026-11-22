@@ -19,7 +19,7 @@ struct BoardLookPicker: View {
                                     TKIcon("check", size: 15, weight: 2).foregroundStyle(TK.inkFixed)
                                 }
                             }
-                            .overlay(Circle().strokeBorder(TK.ink.opacity(color == c.key ? 0.7 : 0), lineWidth: 2).padding(-3))
+                            .overlay { Circle().strokeBorder(TK.ink.opacity(color == c.key ? 0.7 : 0), lineWidth: 2).padding(-3) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(c.key.capitalized)
@@ -142,11 +142,12 @@ private struct TemplatePicker: View {
                             Text(t.lists.joined(separator: " · ")).font(TK.Font.meta).foregroundStyle(TK.ink3).lineLimit(2)
                         }
                         Spacer()
-                        if selection == t.id { TKIcon("check", size: 15).foregroundStyle(TK.ink).accessibilityLabel("Selected") }
+                        if selection == t.id { TKIcon("check", size: 15).foregroundStyle(TK.ink) }
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(selection == t.id ? .isSelected : [])
                 .accessibilityHint(t.detail)
             }
           }
@@ -304,7 +305,7 @@ struct BoardSettingsView: View {
     private func leaveBoard() {
         let app = AppState.shared
         dismiss()
-        if router.usesSidebar { router.section = .boards } else { router.boardsPath = [] }
+        router.boardsPath = []
     }
 
     private func run(_ work: @escaping () async throws -> Void) {
@@ -351,7 +352,7 @@ struct BoardListsView: View {
                         HStack {
                             Text(l.name).foregroundStyle(TK.ink)
                             if board?.completionListId == l.id {
-                                TKIcon("circle-check", size: 15).foregroundStyle(TK.success).accessibilityLabel("Completes tasks")
+                                TKIcon("circle-check", size: 15).foregroundStyle(TK.success)
                             }
                             Spacer()
                             if let w = l.wipLimit { Text("Limit \(Int(w))").font(TK.Font.meta).foregroundStyle(TK.ink3) }
@@ -360,6 +361,7 @@ struct BoardListsView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityValue(board?.completionListId == l.id ? "Completes tasks" : "")
                     }
                 }
                 Button { newName = ""; adding = true } label: { TKLabel("Add list", icon: "plus").foregroundStyle(TK.ink) }
@@ -543,12 +545,13 @@ private struct LabelEditSheet: View {
                             HStack {
                                 LabelChip(name: name.isEmpty ? t.name : name, tone: t.key)
                                 Spacer()
-                                if tone == t.key { TKIcon("check", size: 15).foregroundStyle(TK.ink).accessibilityLabel("Selected") }
+                                if tone == t.key { TKIcon("check", size: 15).foregroundStyle(TK.ink) }
                             }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(t.name)
+                        .accessibilityAddTraits(tone == t.key ? .isSelected : [])
                     }
                 }
             }
@@ -604,11 +607,13 @@ struct BoardPeopleView: View {
                             Avatar(name: p.name, color: p.color ?? "gray", image: p.avatar, size: 32)
                             Text(p.name).foregroundStyle(TK.ink)
                             Spacer()
-                            if ids.contains(p.id) { TKIcon("check", size: 15).foregroundStyle(TK.ink).accessibilityLabel("On this board") }
+                            if ids.contains(p.id) { TKIcon("check", size: 15).foregroundStyle(TK.ink) }
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityValue(ids.contains(p.id) ? "On this board" : "")
+                    .accessibilityAddTraits(ids.contains(p.id) ? .isSelected : [])
                 }
             } footer: {
                 Text("Owners and admins always see it.")

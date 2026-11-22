@@ -12,7 +12,7 @@ import TaskeniKit
 struct TeamView: View {
     @Environment(Router.self) private var router
     @Environment(\.horizontalSizeClass) private var hSize
-    @State private var store = TeamStore.shared
+    @Bindable private var store = TeamStore.shared
     @State private var pickingBoards = false
 
     var body: some View {
@@ -29,8 +29,9 @@ struct TeamView: View {
             .frame(maxWidth: 1360)
             .frame(maxWidth: .infinity)
         }
+        .navigationTitle("Team monitoring")
         .tkPage()
-        .tkTopBar(if: !router.usesSidebar)
+        .tkRootToolbar()
         .refreshable { await store.load() }
         .task(id: AccountStore.shared.wsId) { await store.load(force: false) }
         .tkSheet(isPresented: $pickingBoards, title: "Boards") {
@@ -42,7 +43,6 @@ struct TeamView: View {
         VStack(alignment: .leading, spacing: 12) {
             // As on the web: Brief me right after the title.
             HStack(spacing: 12) {
-                Text("Team monitoring").tkPageTitle().foregroundStyle(TK.ink).accessibilityAddTraits(.isHeader)
                 if hSize != .regular { Spacer(minLength: 8) }  // iPhone: the button at the far right
                 if store.screen?.manager != false, store.screen?.aiOn == true {
                     TKButton("Brief me", icon: "keni-ai", variant: .keni, size: .sm, loading: store.briefingBusy) {
@@ -193,7 +193,7 @@ private struct BriefingCard: View {
             }
             let points = store.briefing?.points ?? []
             if points.isEmpty { Text("Nothing stands out right now.").font(TK.Font.bodySm).foregroundStyle(TK.ink) }
-            ForEach(points, id: \.self) { p in
+            ForEach(points, id: \.text) { p in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("•").font(TK.Font.bodySm).foregroundStyle(TK.ink)
                     VStack(alignment: .leading, spacing: 4) {
@@ -622,7 +622,7 @@ private struct GridCard: View {
                     .frame(width: cell, height: rowH)
                     .background {
                         RoundedRectangle(cornerRadius: 6, style: .continuous).fill(TK.page)
-                            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(TK.data[1].opacity(mix)))
+                            .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(TK.data[1].opacity(mix)) }
                     }
                     .overlay(alignment: .topTrailing) {
                         if overdue > 0 {
@@ -632,7 +632,7 @@ private struct GridCard: View {
                         }
                     }
             }
-            .buttonStyle(TKPressStyle())
+            .buttonStyle(TKPressStyle(radius: 6))
         }
     }
 }
@@ -659,6 +659,7 @@ private struct BoardsTableCard: View {
                     .font(TK.Font.label)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 28)
+                    .tkHitArea(8)
                 }
                 .buttonStyle(TKButtonStyle(variant: .secondary, radius: TK.R.md))
                 .accessibilityLabel("Sort boards")
