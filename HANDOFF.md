@@ -305,6 +305,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-22 — `mac-menu-bar-revamp` was pushed with commit `cb2cd43`, which added 90 MB of iOS review screenshots. On the owner's OK, that commit was dropped and the branch force-pushed. The screenshots stay on this Mac in `.claude/*-screens/`, which `.gitignore` now ignores. The branch, including the site revamp, is on GitHub but not merged into `main` or deployed.
 - 2026-11-22 — Synced this Mac: local `main` fast-forwarded to `origin/main` (`aecca57`), and `main` merged into `mac-menu-bar-revamp` (the only conflict was HANDOFF.md). The site revamp `1920fbc` is still unpushed.
 - 2026-11-21 — `ios-polish` pushed and merged into `main` (fast-forward to `31baa2f`) on the owner's go-ahead; production deploy READY on taskeni.app. Checks before the push: 885 web tests, typecheck, lint (0 errors), production build, 296 Convex tests, both simulator suites. No version change and no TestFlight or Mac release.
 - 2026-11-21 — End-to-end iOS performance pass: memory, energy, Swift and SwiftUI audits; Inbox and Home derive once per change, Inbox paging capped at 3 automatic pages, board Table and Timeline rows cached and windowed (Timeline grid draws only visible days), task-page geometry no longer redraws the page, memoised Geist fonts and due dates, capped board details and Inbox, old cache files pruned, fewer widget writes. `--demo-scale N` (Debug) for profiling long lists. `docs/audits/2026-11-21-performance.md`.
