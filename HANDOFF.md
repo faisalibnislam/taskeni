@@ -265,7 +265,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-000. **Fix build 385's crashes (in progress, 2026-11-22).** The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
+000. **Fix build 385's crashes (fixes committed `ea3666b`, 2026-11-22).** The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
 00. **Native rebuild of the iPhone/iPad UI (branch `claude/ios-rebuild-5e4c0f`, worktree `.claude/worktrees/ios-rebuild-5e4c0f`), done and committed locally, not pushed or merged.** Read `docs/IOS_REBUILD.md` (owner's decisions, design system, navigation map, parity notes, what was verified). Next: the owner reviews the screenshot set and the app (TestFlight only with the owner's go-ahead), (build 385 is on TestFlight), then decides on merging into `main` (a push to `main` deploys the web too, though this branch changes no web or Convex code).
 
@@ -308,6 +308,13 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-22 — Crash fixes and `StressUITests` committed (`ea3666b`). Results:
+  - every-screen stress at scale passed on iPhone 17 and iPad Air 11";
+  - three 700-step random walks passed (iPhone seeds 7 and 23, iPad seed 11) after the Keni fix;
+  - full suites: iPad 63 passed / 0 failed; iPhone 67 passed / 1 failed;
+  - the one failure is `ExtensionsUITests.testLockScreenWidgets`. It drives SpringBoard's Lock Screen widget gallery, which couldn't find the system "News" row, so it depends on the simulator's state, not app code;
+  - TaskeniKit 82 tests passed, and the Mac app builds.
+  Next: a TestFlight build (owner said to upload once the tests pass).
 - 2026-11-22 — The stress walk found a real crash: Keni AI's New Chat (and any clear of the conversation) trapped at `KeniView.swift:233`, where a stale row index read `store.messages[i - 1]` out of range (3 crash reports on the iPhone simulator). Fixed in the working tree: each row carries the previous message's day. The every-screen pass at `--demo-scale 1500` passed on iPhone. Not committed yet.
 - 2026-11-22 — Crash fixes from two code reviews applied in the working tree (uncommitted until the stress runs pass; they compile). The changes:
   - a safe `Double.safeInt` and `uniquedByID()` in TaskeniKit, with `JSONValue.int` made trap-free;
