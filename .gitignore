@@ -88,3 +88,8 @@ xcuserdata/
 # Local Claude Code worktrees
 .claude/worktrees/
 graphify-out/
+
+# Review screenshots taken by Claude sessions (large; kept on this Mac only)
+.claude/*-screens/
+.claude/*.jpg
+.claude/*.png
