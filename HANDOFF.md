@@ -308,6 +308,24 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-22 — Liquid Glass motion pass in progress (owner's request; installed skills: liquid-glass, liquid-glass-motion, apple-motion-feel, swiftui-expert-skill, swiftui-animation and the tucarmd pack). Audits are done for iOS (10 findings) and Mac (8 findings). Fixes are being made in the working tree, uncommitted until they build and the suites pass.
+  - iOS:
+    - one success haptic on completing a task;
+    - a morphing glass send button in the comment composer;
+    - per-button Quick Add zoom sources;
+    - a materializing toast, with Reduce Motion respected;
+    - animated Quick Add chips;
+    - a Reduce-Motion-aware `Binding.motion`;
+    - a press token and iPad pointer hover;
+    - a directional calendar month change;
+    - phase-animated pulses.
+  - Mac:
+    - Quick add no longer jolts the panel;
+    - one persistent tab thumb;
+    - animated timer card, rows and done state;
+    - window Fill respects Reduce Motion;
+    - Increase Contrast fills;
+    - timer tolerances.
 - 2026-11-22 — iOS 1.2.06 build 391 (the native rebuild with the crash fixes, from `1aed051`) archived, validated and uploaded to TestFlight on the owner's go-ahead ("once tests pass, upload a new TestFlight build"); delivery `df5f6d57-750e-434e-8a03-58b6bd431be8`. No version change. Build 385's archive is kept in `apple/build/testflight-385/` for symbolicating its crash reports.
 - 2026-11-22 — Crash fixes and `StressUITests` committed (`ea3666b`). Results:
   - every-screen stress at scale passed on iPhone 17 and iPad Air 11";
