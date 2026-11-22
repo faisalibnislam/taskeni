@@ -265,7 +265,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-000. **Fix build 385's crashes (fixes committed `ea3666b`, 2026-11-22).** The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
+000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
 00. **Native rebuild of the iPhone/iPad UI (branch `claude/ios-rebuild-5e4c0f`, worktree `.claude/worktrees/ios-rebuild-5e4c0f`), done and committed locally, not pushed or merged.** Read `docs/IOS_REBUILD.md` (owner's decisions, design system, navigation map, parity notes, what was verified). Next: the owner reviews the screenshot set and the app (TestFlight only with the owner's go-ahead), (build 385 is on TestFlight), then decides on merging into `main` (a push to `main` deploys the web too, though this branch changes no web or Convex code).
 
@@ -308,6 +308,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-22 — iOS 1.2.06 build 391 (the native rebuild with the crash fixes, from `1aed051`) archived, validated and uploaded to TestFlight on the owner's go-ahead ("once tests pass, upload a new TestFlight build"); delivery `df5f6d57-750e-434e-8a03-58b6bd431be8`. No version change. Build 385's archive is kept in `apple/build/testflight-385/` for symbolicating its crash reports.
 - 2026-11-22 — Crash fixes and `StressUITests` committed (`ea3666b`). Results:
   - every-screen stress at scale passed on iPhone 17 and iPad Air 11";
   - three 700-step random walks passed (iPhone seeds 7 and 23, iPad seed 11) after the Keni fix;
