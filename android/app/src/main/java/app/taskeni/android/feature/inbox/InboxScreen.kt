@@ -2,7 +2,6 @@ package app.taskeni.android.feature.inbox
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +14,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -197,9 +196,9 @@ fun InboxContent(state: InboxUiState, actions: InboxActions, onOpenTask: (String
                                 style = MaterialTheme.typography.titleSmall,
                                 color = colors.secondary,
                                 modifier = Modifier
+                                    .readable()
                                     .fillMaxWidth()
                                     .background(colors.page)
-                                    .readable()
                                     .padding(horizontal = Metrics.gutter + 4.dp, vertical = 10.dp)
                                     .semantics { heading() },
                             )
@@ -256,11 +255,22 @@ fun InboxContent(state: InboxUiState, actions: InboxActions, onOpenTask: (String
 @Composable
 private fun InboxTabs(selected: InboxTab, counts: Map<InboxTab, Int>, onSelect: (InboxTab) -> Unit, modifier: Modifier = Modifier) {
     val colors = TaskeniTheme.colors
-    Row(
-        modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Metrics.gutter, vertical = 4.dp),
+    // A row that keeps the selected tab in view (Archive is off-screen on phones).
+    val row = rememberLazyListState(initialFirstVisibleItemIndex = (selected.ordinal - 1).coerceAtLeast(0))
+    LaunchedEffect(selected) {
+        val visible = row.layoutInfo.visibleItemsInfo
+        val item = visible.firstOrNull { it.index == selected.ordinal }
+        if (item == null || item.offset < 0 || item.offset + item.size > row.layoutInfo.viewportEndOffset) {
+            row.animateScrollToItem((selected.ordinal - 1).coerceAtLeast(0))
+        }
+    }
+    LazyRow(
+        modifier,
+        state = row,
+        contentPadding = PaddingValues(horizontal = Metrics.gutter, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        InboxTab.entries.forEach { t ->
+        items(InboxTab.entries, key = { it.name }) { t ->
             val on = t == selected
             val n = counts[t] ?: 0
             FilterChip(
