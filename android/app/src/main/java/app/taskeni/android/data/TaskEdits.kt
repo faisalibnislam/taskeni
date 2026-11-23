@@ -79,6 +79,7 @@ object TaskEdits {
             week = week.map { d -> d.copy(tasks = d.tasks.edit()) },
             overdue = overdue.edit(),
             review = review.edit(),
+            done = done.copy(tasks = done.tasks.edit()),
             blocking = blocking.map { b -> b.copy(task = if (b.task.id == id) b.task.applying(p) else b.task, waiting = b.waiting.edit()) },
         )
     }
