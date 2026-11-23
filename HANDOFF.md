@@ -310,6 +310,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Mac native: Liquid Glass and motion audit (liquid-glass, liquid-glass-motion) fixed: no fades on glass, no materials on content, `safeAreaBar` for the comment and filter bars, every animation through `Motion`. HIG audit still running.
 - 2026-11-24 — Mac native: ⌘O opens the selected Inbox card's task when the panel shows none.
 - 2026-11-24 — Mac native: the one failing Mac UI test (`InboxUITests.testTabsChipsAndFilters`) fails only because another app's crash dialog ("Folevi Dev quit unexpectedly") covers the window's right edge on this Mac; not an app bug.
 - 2026-11-24 — Mac native: full Mac suite on the merged branch 217/218; the failure was the notification prompt covering the Inbox window, so `--demo-data` no longer asks for notification permission.
