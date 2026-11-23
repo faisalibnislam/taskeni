@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -142,8 +143,6 @@ fun SearchContent(
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
-    LaunchedEffect(autoFocus) { if (autoFocus) runCatching { focus.requestFocus() } }
-
     Scaffold(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = colors.page,
@@ -157,7 +156,9 @@ fun SearchContent(
                         onSubmit = onSubmit,
                         onEscape = { if (state.query.isNotEmpty()) actions.setQuery("") else focusManager.clearFocus() },
                         onDown = { focusManager.moveFocus(FocusDirection.Down) },
-                        modifier = Modifier.readable().fillMaxWidth().padding(horizontal = Metrics.gutter).padding(bottom = 8.dp).focusRequester(focus),
+                        modifier = Modifier.readable().fillMaxWidth().padding(horizontal = Metrics.gutter).padding(bottom = 8.dp),
+                        focus = focus,
+                        autoFocus = autoFocus,
                     )
                 }
             }
@@ -183,9 +184,18 @@ private fun SearchField(
     onSubmit: () -> Unit,
     onEscape: () -> Unit,
     onDown: () -> Unit,
+    focus: FocusRequester,
+    autoFocus: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = TaskeniTheme.colors
+    // On wide windows and with a keyboard the field takes focus when the tab opens (iOS on iPad).
+    LaunchedEffect(autoFocus) {
+        if (autoFocus) {
+            withFrameNanos { }
+            runCatching { focus.requestFocus() }
+        }
+    }
     Surface(shape = SearchBarDefaults.inputFieldShape, color = colors.surface, modifier = modifier) {
         SearchBarDefaults.InputField(
             query = query,
@@ -193,7 +203,7 @@ private fun SearchField(
             onSearch = { onSubmit() },
             expanded = false,
             onExpandedChange = {},
-            modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
                     Key.Enter, Key.NumPadEnter -> { onSubmit(); true }
