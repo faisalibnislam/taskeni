@@ -131,7 +131,7 @@ enum BoardOrder: String, CaseIterable, Identifiable {
 // MARK: - Custom fields
 
 /// A board's custom field (`board.fields`): text, number, select, date, checkbox, URL or formula.
-struct BoardField: Codable, Equatable, Hashable, Identifiable {
+struct BoardViewField: Codable, Equatable, Hashable, Identifiable {
     var id: String
     var name: String
     var type: String
@@ -140,6 +140,12 @@ struct BoardField: Codable, Equatable, Hashable, Identifiable {
 
     init(id: String, name: String, type: String, options: [String]? = nil, formula: String? = nil) {
         self.id = id; self.name = name; self.type = type; self.options = options; self.formula = formula
+    }
+
+    /// The web stores a formula in `expr` (`src/shared/numbers.ts`).
+    enum CodingKeys: String, CodingKey {
+        case id, name, type, options
+        case formula = "expr"
     }
 
     var isNumeric: Bool { type == "number" || type == "formula" }
@@ -229,8 +235,8 @@ struct Lane: Identifiable, Equatable, Hashable {
 struct LaneBoard {
     var memberIds: [String]
     var labels: [LabelTag]
-    var fields: [BoardField]
-    var selectFields: [BoardField] { fields.filter { $0.type == "select" } }
+    var fields: [BoardViewField]
+    var selectFields: [BoardViewField] { fields.filter { $0.type == "select" } }
 }
 
 enum Lanes {
@@ -349,7 +355,7 @@ enum BoardGuideText {
 // MARK: - Recurrence (src/shared/core.ts)
 
 /// A recurring series' rule (`series.rule`).
-struct RecurrenceRule: Codable, Equatable, Hashable {
+struct BoardRecurrenceRule: Codable, Equatable, Hashable {
     struct End: Codable, Equatable, Hashable { var type: String; var date: String?; var count: Int? }
     var freq: String
     var interval: Int?
@@ -366,7 +372,7 @@ struct BoardSeries: Codable, Equatable, Identifiable, Hashable {
     var id: String
     var boardId: String
     var listId: String?
-    var rule: RecurrenceRule
+    var rule: BoardRecurrenceRule
     var title: String
     var paused: Bool
     var ended: Bool
@@ -406,7 +412,7 @@ enum Recurrence {
     }
 
     /// The rule's dates in order (the web's enumerateOccurrences).
-    static func occurrences(_ rule: RecurrenceRule, until: String? = nil, max: Int = 600) -> [String] {
+    static func occurrences(_ rule: BoardRecurrenceRule, until: String? = nil, max: Int = 600) -> [String] {
         var res: [String] = []
         let end = rule.end ?? .init(type: "never")
         func stop(_ iso: String) -> Bool { end.type == "on" && end.date.map { iso > $0 } == true }
@@ -487,7 +493,7 @@ enum BoardCalendarMath {
 
 // MARK: - CSV (src/shared/csv.ts)
 
-enum BoardCSV {
+enum BoardViewCSV {
     static func escape(_ s: String) -> String {
         s.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" || $0 == "\r" }) ? "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : s
     }

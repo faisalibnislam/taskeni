@@ -83,7 +83,7 @@ struct BoardTableMode: View {
             .width(min: 70, ideal: 110)
             .customizationID("updated")
             .defaultVisibility(.hidden)
-        TableColumnForEach(model.extras.fields) { (f: BoardField) in
+        TableColumnForEach(model.extras.fields) { (f: BoardViewField) in
             TableColumn(f.name) { (t: BoardTask) in BoardTableCell(model: model, task: t, column: .field(f)) }
                 .width(min: 60, ideal: 110)
                 .customizationID("field.\(f.id)")
@@ -183,7 +183,7 @@ extension BoardTask {
 
 /// One table cell, drawn by column.
 private struct BoardTableCell: View {
-    enum Column { case title, key, list, assignees, due, start, priority, labels, checklist, votes, updated, field(BoardField) }
+    enum Column { case title, key, list, assignees, due, start, priority, labels, checklist, votes, updated, field(BoardViewField) }
     let model: BoardModel
     let task: BoardTask
     let column: Column

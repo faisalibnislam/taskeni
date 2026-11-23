@@ -729,7 +729,7 @@ final class BoardModel {
         var header = ["Key", "Title", "List", "Done", "Priority", "Due date", "Due time", "Start date", "Assignees", "Labels", "Checklist", "Created"]
         header += extras.fields.map(\.name)
         if extras.votesOn { header.append("Votes") }
-        var lines = [BoardCSV.line(header)]
+        var lines = [BoardViewCSV.line(header)]
         for t in sortedRows {
             var row = [t.key, t.title, store.listName(t.listId), t.done ? "yes" : "no", t.priority == "none" ? "" : t.priority,
                        t.dueDate ?? "", t.dueTime ?? "", t.startDate ?? "",
@@ -738,14 +738,14 @@ final class BoardModel {
                        t.createdAt > 0 ? DueText.local(Date(timeIntervalSince1970: t.createdAt / 1000)) : ""]
             row += extras.fields.map { $0.text(extras.tasks[t.id]?.custom[$0.id]) }
             if extras.votesOn { row.append(String(extras.voteCount(t.id))) }
-            lines.append(BoardCSV.line(row))
+            lines.append(BoardViewCSV.line(row))
         }
         return lines.joined(separator: "\r\n") + "\r\n"
     }
 
     /// Adds a task per CSV row, matching lists, people and labels by name. Returns how many.
     func importCSV(_ text: String) async -> Int {
-        let rows = BoardCSV.importRows(text)
+        let rows = BoardViewCSV.importRows(text)
         guard !rows.isEmpty else {
             state.toast = ToastMessage(text: String(localized: "No tasks found. The file needs a Title column."), isError: true)
             return 0

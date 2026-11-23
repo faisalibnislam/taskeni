@@ -35,7 +35,7 @@ final class BoardExtras {
     }
 
     let boardId: String
-    private(set) var fields: [BoardField] = []
+    private(set) var fields: [BoardViewField] = []
     private(set) var savedFilters: [SavedBoardFilter] = []
     private(set) var guide = ""
     private(set) var votesOn = false
@@ -73,7 +73,7 @@ final class BoardExtras {
 
     func extra(_ id: String) -> TaskExtra? { tasks[id] }
     func voteCount(_ id: String) -> Int { votes[id] ?? 0 }
-    func field(_ id: String) -> BoardField? { fields.first { $0.id == id } }
+    func field(_ id: String) -> BoardViewField? { fields.first { $0.id == id } }
 
     // MARK: loading
 
@@ -114,7 +114,7 @@ final class BoardExtras {
 
     private func readCore(_ core: JSONValue) {
         guard let b = core["boards"].array.first(where: { $0["id"].string == boardId }) else { return }
-        fields = (try? b["fields"].decode([BoardField].self)) ?? []
+        fields = (try? b["fields"].decode([BoardViewField].self)) ?? []
         savedFilters = (try? b["savedFilters"].decode([SavedBoardFilter].self)) ?? []
         guide = b["guide"].string ?? ""
         votesOn = b["votes"].bool ?? false
@@ -137,7 +137,7 @@ final class BoardExtras {
         listMeta = meta
         archivedLists = archived
         series = core["series"].array.filter { $0["boardId"].string == boardId }.compactMap { s in
-            guard let id = s["id"].string, let rule = try? s["rule"].decode(RecurrenceRule.self) else { return nil }
+            guard let id = s["id"].string, let rule = try? s["rule"].decode(BoardRecurrenceRule.self) else { return nil }
             return BoardSeries(id: id, boardId: boardId, listId: s["listId"].string, rule: rule, title: s["template"]["title"].string ?? String(localized: "Recurring task"),
                                paused: s["paused"].bool ?? false, ended: s["ended"].bool ?? false, skipped: s["skipped"].array.compactMap(\.string),
                                generated: Set(s["generated"].object.keys))
@@ -349,9 +349,9 @@ final class BoardExtras {
     private func loadDemo() {
         let b = boardId
         fields = [
-            BoardField(id: "f_points", name: "Points", type: "number"),
-            BoardField(id: "f_stage", name: "Stage", type: "select", options: ["Draft", "Review", "Final"]),
-            BoardField(id: "f_link", name: "Brief", type: "url"),
+            BoardViewField(id: "f_points", name: "Points", type: "number"),
+            BoardViewField(id: "f_stage", name: "Stage", type: "select", options: ["Draft", "Review", "Final"]),
+            BoardViewField(id: "f_link", name: "Brief", type: "url"),
         ]
         let custom: [String: [String: JSONValue]] = [
             "TSK-30": ["f_points": .number(3), "f_stage": .string("Draft")],
@@ -381,7 +381,7 @@ final class BoardExtras {
         listMeta = ["l2": ListMeta(wipLimit: 4)]
         categories = state.home?.categories ?? []
         let today = QuickAdd.today()
-        series = [BoardSeries(id: "s_news", boardId: b, listId: "l1", rule: RecurrenceRule(freq: "weekly", weekdays: [Recurrence.weekday(today), (Recurrence.weekday(today) + 3) % 7], startDate: DueText.add(-14, to: today)),
+        series = [BoardSeries(id: "s_news", boardId: b, listId: "l1", rule: BoardRecurrenceRule(freq: "weekly", weekdays: [Recurrence.weekday(today), (Recurrence.weekday(today) + 3) % 7], startDate: DueText.add(-14, to: today)),
                               title: "Send the weekly newsletter", paused: false, ended: false, skipped: [], generated: [])]
         archivedTasks = [ArchivedTask(id: "\(b)-TSK-4", key: "TSK-4", title: "Old launch checklist", listId: "l1")]
         loaded = true
