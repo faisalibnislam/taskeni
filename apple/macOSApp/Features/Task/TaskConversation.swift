@@ -285,8 +285,6 @@ struct TaskComposer: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
         .onChange(of: store.quote) { _, q in
             guard let q else { return }
             text = q + text
@@ -446,7 +444,7 @@ struct TaskKeniSection: View {
         }
         Task {
             try? await Task.sleep(for: .milliseconds(900))
-            withAnimation(Motion.highlightFade) { if store.flash?.hasSuffix(ref) == true { store.flash = nil } }
+            Motion.perform(Motion.highlightFade) { if store.flash?.hasSuffix(ref) == true { store.flash = nil } }
         }
     }
 }

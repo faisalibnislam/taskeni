@@ -47,7 +47,7 @@ struct BoardFilterPopover: View {
         .toggleStyle(.checkbox)
         .frame(width: 320)
         .frame(maxHeight: 520)
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaBar(edge: .bottom) {
             HStack {
                 Button("Clear All") { model.filters = BoardFilterSpec() }
                     .disabled(model.filters.isEmpty)
@@ -56,7 +56,6 @@ struct BoardFilterPopover: View {
                     .disabled(model.filters.isEmpty && model.search.isEmpty)
             }
             .padding(12)
-            .background(.bar)
         }
         .accessibilityIdentifier("board.filterPopover")
     }
@@ -81,9 +80,9 @@ struct BoardBulkBar: View {
         // The animation lives outside the conditional so removal animates too. The glass bar
         // slides up from the edge (never a fade on glass); with Reduce Motion it simply appears.
         ZStack {
-            if shown { bar.transition(.move(edge: .bottom)) }
+            if shown { bar.transition(reduceMotion ? .identity : .move(edge: .bottom)) }
         }
-        .animation(reduceMotion ? nil : Motion.standard, value: shown)
+        .motion(Motion.standard, value: shown)
     }
 
     @ViewBuilder private var bar: some View {

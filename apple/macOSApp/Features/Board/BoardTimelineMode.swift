@@ -73,7 +73,7 @@ struct BoardTimelineMode: View {
 
     private func header(_ tl: BoardTimeline, visible: Range<Int>, width: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            Rectangle().fill(.bar).frame(width: width, height: headerHeight)
+            Rectangle().fill(Palette.page).frame(width: width, height: headerHeight)
             ForEach(Array(visible), id: \.self) { i in
                 let day = DueText.add(i, to: tl.firstDay)
                 let num = Int(day.suffix(2)) ?? 0
@@ -95,7 +95,7 @@ struct BoardTimelineMode: View {
                 .font(.headline)
                 .padding(.horizontal, 12)
                 .frame(width: nameWidth, height: headerHeight, alignment: .leading)
-                .background(.bar)
+                .background(Palette.page)
                 .modifier(PinnedLeading())
                 .accessibilityAddTraits(.isHeader)
         }

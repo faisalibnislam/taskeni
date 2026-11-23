@@ -124,7 +124,11 @@ struct TaskScreen: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
                     .background(Palette.accent.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay { Label("Drop to Attach", lucide: "paperclip").font(.headline).padding(10).background(.regularMaterial, in: Capsule()) }
+                    .overlay {
+                        Label("Drop to Attach", lucide: "paperclip").font(.headline).padding(10)
+                            .glassEffect(.regular, in: Capsule())
+                            .glassEffectTransition(.materialize)
+                    }
                     .padding(6)
                     .allowsHitTesting(false)
             }
@@ -171,7 +175,8 @@ struct TaskScreen: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .accessibilityIdentifier(layout == .panel ? "task.panel" : "task.page")
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // A bar over the scrolling page: the system's scroll edge effect, no material.
+            .safeAreaBar(edge: .bottom, spacing: 0) {
             if store.canEdit { TaskComposer(store: store, task: t) }
         }
     }
@@ -232,7 +237,7 @@ struct TaskScreen: View {
         store.scrollTarget = f
         store.flash = f
         try? await Task.sleep(for: .milliseconds(700))
-        withAnimation(Motion.highlightFade) { if store.flash == f { store.flash = nil } }
+        Motion.perform(Motion.highlightFade) { if store.flash == f { store.flash = nil } }
     }
 }
 

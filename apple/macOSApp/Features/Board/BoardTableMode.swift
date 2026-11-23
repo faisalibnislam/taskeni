@@ -112,7 +112,8 @@ struct BoardTableMode: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .background(.bar)
+                .background(Palette.raised)
+                .overlay(alignment: .top) { Divider() }
             }
         }
     }

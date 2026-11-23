@@ -129,7 +129,8 @@ struct ToastOverlay: View {
                     ToastCapsule(toast: toast) { state.toast = nil }
                         .glassEffectTransition(.materialize)
                         .padding(16)
-                        .transition(reduce ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                        // Glass never fades: `.materialize` brings it in and out; it also rises unless Reduce Motion.
+                        .transition(reduce ? .identity : .move(edge: .bottom))
                         .id(toast.id)
                         .task(id: toast.id) {
                             AccessibilityNotification.Announcement(toast.undoTitle.map { "\(toast.text). \($0) available." } ?? toast.text).post()
