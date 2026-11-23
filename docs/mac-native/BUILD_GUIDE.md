@@ -23,6 +23,26 @@ read this guide, your area's inventory and the code it names.
 
   The deployment target is macOS 26.0. Gate anything newer with `#available`. Never invent an API.
 
+## Design skills (the owner's instruction, 2026-11-23)
+
+The owner asked for these four skills on iOS and the Mac. Read them before you build and check your
+screens against them before you report:
+
+- **apple-design** (Apple's HIG): `~/…/ClaudeCode/skills/apple-design/SKILL.md`. Run its five lenses
+  on your screens with `designing-for-macos.md`, `windows.md`, `the-menu-bar.md`, `sidebars.md`,
+  `toolbars.md`, `keyboards.md` and the component pages you use.
+- **axiom:axiom-design**: its `skills/hig.md` and `skills/liquid-glass.md` (Axiom plugin).
+- **liquid-glass**: `~/…/ClaudeCode/skills/liquid-glass/SKILL.md`, always with
+  `references/availability-and-sdk27.md` and `references/appkit-and-mac-windows.md`.
+- **liquid-glass-motion**: `~/…/ClaudeCode/skills/liquid-glass-motion/SKILL.md` and
+  `references/reduce-motion.md` for any animation.
+
+`~/…/ClaudeCode` is `~/Library/Application Support/RepliClaude/Data/A303D597-308D-4EFD-82F9-D4881194B215/ClaudeCode`.
+In short: glass only on the functional layer (the system toolbar, sidebar, sheets and popovers
+already have it), never on content; no fades on glass; every animation has a Reduce Motion
+answer; every command is in the menu bar; Title Case for buttons and menu items. List what the
+skills flagged and what you fixed in your report.
+
 ## Code layout
 
 | Path | What |
