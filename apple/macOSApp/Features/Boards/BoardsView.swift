@@ -89,6 +89,10 @@ struct BoardsView: View {
         .sheet(isPresented: $showNew) {
             NewBoardSheet { id in router.openBoard(id) }
         }
+        // File › New Board…
+        .onChange(of: NewBoardRequest.shared.pending, initial: true) {
+            if NewBoardRequest.shared.take(for: router), canCreate { showNew = true }
+        }
         .task { if !admin.loaded { await admin.load() } }
     }
 

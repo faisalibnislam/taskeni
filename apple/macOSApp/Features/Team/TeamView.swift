@@ -25,13 +25,12 @@ struct TeamView: View {
                     if store.screen?.manager == true, store.screen?.aiOn == true { TeamBriefButton() }
                 }
             }
-            .refreshShortcut { await TeamActions.load(force: true) }
             .task(id: AccountStore.shared.wsId) { await TeamActions.load(force: false) }
             .workspaceActions(WorkspaceActions(
                 refresh: { Task { await TeamActions.load(force: true) } },
                 brief: store.screen?.manager == true && store.screen?.aiOn == true ? { Task { await TeamActions.brief() } } : nil,
                 boards: { showScope = true },
-                tabs: store.screen?.manager == true ? TeamView.tabs.map { t in (title: String(localized: "Show \(t.title)"), run: { Motion.perform { router.teamTab = t.id } }) } : []))
+                tab: store.screen?.manager == true ? tab : nil))
             #if DEBUG
             // `--team-tab today|boards|insights` (with `--demo-data`): opens a tab for screenshots.
             .onAppear {

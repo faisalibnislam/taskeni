@@ -27,6 +27,12 @@ struct BoardCommands: Commands {
             Toggle("Show Snoozed Tasks", isOn: Binding(get: { model?.showSnoozed ?? false }, set: { model?.showSnoozed = $0 })).disabled(!on)
             Toggle("Show Older Completed Tasks", isOn: Binding(get: { model?.showOlder ?? false }, set: { model?.showOlder = $0 })).disabled(!on)
             Button("Clear Filters") { model?.clearFilters() }.disabled(!(model?.filtersActive ?? false))
+            Menu("Saved Filters") {
+                if let model {
+                    ForEach(model.extras.savedFilters) { f in Button(f.name) { model.apply(f) } }
+                }
+            }
+            .disabled(model?.extras.savedFilters.isEmpty ?? true)
             Button("Save Current Filter…") { model?.sheet = .saveFilter }.disabled(!on)
             Menu("Sort By") {
                 ForEach(BoardOrder.allCases.filter { $0 != .votes || (model?.extras.votesOn ?? false) }) { o in
@@ -46,7 +52,15 @@ struct BoardCommands: Commands {
             Button("Select All Tasks") { model?.selectAll() }.disabled(!on)
             Button("Clear Selection") { model?.clearSelection() }.disabled(model?.selection.isEmpty ?? true)
             let targets = model?.targets ?? []
+            let allDone = !targets.isEmpty && targets.allSatisfy { model?.task($0)?.done == true }
             Group {
+                // ⌘↩ is Task › Mark Done (the task in the panel); this one acts on every selected task.
+                Button(allDone ? "Mark Not Done" : "Mark Done") { model?.setDone(targets, !allDone) }
+                Menu("Priority") {
+                    ForEach(Palette.priorities, id: \.self) { p in
+                        Button(Palette.priority(p).label) { model?.setPriority(targets, p) }
+                    }
+                }
                 Button("Assign to Me") { model?.assignToMe(targets) }
                 Button("Set Due Date…") { model?.sheet = .due(targets) }
                 Button("Labels…") { model?.sheet = .labels(targets) }
@@ -67,6 +81,11 @@ struct BoardCommands: Commands {
             Button("Export as JSON…") { if let model { BoardFiles.exportJSON(model) } }.disabled(!on)
             Button("Import CSV…") { if let model { BoardFiles.importCSV(model) } }.disabled(!on)
             Divider()
+            let starred = model.map { BoardsStars.shared.isStarred($0.boardId, default: $0.glance?.starred ?? false) } ?? false
+            Button(starred ? "Unstar Board" : "Star Board") {
+                if let model { BoardsStars.shared.set(model.boardId, !starred) }
+            }
+            .disabled(!on)
             Button("Board Settings") {
                 guard let model else { return }
                 let router = model.state.router

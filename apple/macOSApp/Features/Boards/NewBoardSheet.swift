@@ -144,3 +144,27 @@ struct NewBoardSheet: View {
         }
     }
 }
+
+/// File › New Board…: asks a window's Boards page to show its New Board sheet. The command goes
+/// to Boards first, so the request waits here until that window's page is on screen to take it.
+@MainActor
+@Observable
+final class NewBoardRequest {
+    static let shared = NewBoardRequest()
+    /// The router of the window that asked.
+    private(set) var pending: ObjectIdentifier?
+
+    static var allowed: Bool { AppState.shared.isLinked && AccountStore.shared.myRole != "guest" }
+
+    func open(in router: Router) {
+        router.go(.boards)
+        pending = ObjectIdentifier(router)
+    }
+
+    /// True once, for the window that asked.
+    func take(for router: Router) -> Bool {
+        guard pending == ObjectIdentifier(router) else { return false }
+        pending = nil
+        return true
+    }
+}

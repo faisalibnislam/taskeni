@@ -1,7 +1,7 @@
 import SwiftUI
 import TaskeniKit
 
-/// View-menu items for a page: My Tasks' sort and filters, Home's Your Tasks as cards or a list.
+/// View-menu items for a page: My Tasks' sort and filters (board, priority), Home's Your Tasks as cards or a list.
 /// Pages also show these in their toolbars and the ⌘K palette; the menu bar carries every command
 /// and keeps the same items, disabled where they don't apply (HIG, `the-menu-bar.md`). Stored in
 /// the same defaults as the pages.
@@ -20,6 +20,15 @@ struct SectionCommands: Commands {
             Divider()
             Picker("Sort My Tasks By", selection: $myTasksSort) {
                 ForEach(MyTasksModel.Sort.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .disabled(!onMyTasks)
+            Picker("Show My Tasks From Board", selection: $myTasksBoard) {
+                Text("All Boards").tag("")
+                let boards = AppState.shared.home?.boards ?? []
+                if !boards.isEmpty {
+                    Divider()
+                    ForEach(boards) { b in Text(b.name).tag(b.id) }
+                }
             }
             .disabled(!onMyTasks)
             Picker("Show My Tasks With Priority", selection: $myTasksPriority) {

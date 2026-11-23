@@ -117,13 +117,21 @@ struct ActivityView: View {
         .navigationTitle("Activity")
         .navigationSubtitle(summaryText(list.count))
         .toolbar { toolbar(list: list, counts: counts) }
-        .refreshShortcut { await load(force: true) }
         .task(id: "\(s.from)|\(s.to)") { await load(force: false) }
         .task { await loadStatus() }
         .onChange(of: query) { limit = 60 }
         .workspaceActions(WorkspaceActions(
             refresh: { Task { await load(force: true) } },
-            summarise: store.keniOn && !list.isEmpty && !store.recapBusy ? { Task { await summarise(list) } } : nil))
+            summarise: store.keniOn && !list.isEmpty && !store.recapBusy ? { Task { await summarise(list) } } : nil,
+            period: WorkspaceFilter([(id: "month", title: String(localized: "This Month")), (id: "year", title: String(localized: "This Year")),
+                                     (id: "custom", title: String(localized: "Custom"))], selection: $range),
+            show: WorkspaceFilter([(id: "all", title: String(localized: "All Tasks")), (id: "mine", title: String(localized: "My Tasks")),
+                                   (id: "following", title: String(localized: "Tasks I Follow"))], selection: $scope),
+            person: WorkspaceFilter([(id: "all", title: String(localized: "Everyone"))] + AccountStore.shared.members.map { (id: $0.id, title: $0.name) },
+                                    selection: $person),
+            board: WorkspaceFilter([(id: "all", title: String(localized: "All Boards"))] + AppState.shared.boards.map { (id: $0.id, title: $0.name) },
+                                   selection: $board),
+            clearFilters: filtered ? { clear() } : nil))
     }
 
     // MARK: header and toolbar

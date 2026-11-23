@@ -22,7 +22,6 @@ struct PersonView: View {
                 BoardScopeButton(boards: BoardScopeButton.workspaceBoards, selected: store.boards, includesPeriod: true, open: $showScope) { TeamActions.setBoards($0) }
             }
         }
-        .refreshShortcut { await TeamActions.load(force: true) }
         .task { await TeamActions.load(force: false) }
         .workspaceActions(WorkspaceActions(refresh: { Task { await TeamActions.load(force: true) } }, boards: { showScope = true }))
     }

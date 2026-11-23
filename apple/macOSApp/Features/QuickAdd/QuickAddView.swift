@@ -253,7 +253,8 @@ struct QuickAddView: View {
                 } else {
                     // ⌘Return: add, and stay open for the next task.
                     Button("Add and Keep Open") { add(keepOpen: true) }
-                        .keyboardShortcut(.return, modifiers: .command)
+                        // Only while the task field has focus: ⌘↩ elsewhere is Task › Mark Done.
+                        .keyboardShortcut(focused ? KeyboardShortcut(.return, modifiers: .command) : nil)
                         .disabled(!canAdd)
                         .help("Add this task and start another (⌘↩)")
                     Button("Add Task") { add(keepOpen: keepOpen) }

@@ -825,18 +825,3 @@ enum TeamActions {
     }
 }
 
-
-// MARK: - Refresh
-
-extension View {
-    /// ⇧⌘R reloads the page, without a toolbar button (pages with full toolbars).
-    func refreshShortcut(_ action: @escaping () async -> Void) -> some View {
-        background {
-            Button("Refresh") { Task { await action() } }
-                .keyboardShortcut("r", modifiers: [.command, .shift])
-                .opacity(0)
-                .frame(width: 0, height: 0)
-                .accessibilityHidden(true)
-        }
-    }
-}

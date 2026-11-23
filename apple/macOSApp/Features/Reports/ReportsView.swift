@@ -59,7 +59,6 @@ struct ReportsView: View {
                 }
             }
         }
-        .refreshShortcut { await store.refresh() }
         .task { await store.start() }
         .workspaceActions(WorkspaceActions(
             refresh: { Task { await store.refresh() } },
@@ -68,7 +67,13 @@ struct ReportsView: View {
                     let csv = store.csv(chart)
                     WorkspaceCSV.save(name: csv.name, rows: csv.rows)
                 })
-            }))
+            },
+            period: store.notInPlan ? nil : WorkspaceFilter([4, 12, 26].map { (id: String($0), title: String(localized: "Last \($0) Weeks")) },
+                                                            selection: Binding(get: { String(store.weeks) }, set: { store.weeks = Int($0) ?? store.weeks })),
+            person: store.notInPlan ? nil : WorkspaceFilter(any: String(localized: "Anyone"), store.people.map { (id: $0.id, title: $0.name) }, selection: $store.assigneeId),
+            board: store.notInPlan ? nil : WorkspaceFilter(any: String(localized: "All Boards"), store.boards.map { (id: $0.id, title: $0.name) }, selection: $store.boardId),
+            label: store.notInPlan ? nil : WorkspaceFilter(any: String(localized: "Any Label"), store.labelNames.map { (id: $0, title: $0) }, selection: $store.label),
+            clearFilters: activeFilters > 0 ? { store.boardId = nil; store.assigneeId = nil; store.label = nil } : nil))
     }
 
     private var activeFilters: Int { (store.boardId == nil ? 0 : 1) + (store.assigneeId == nil ? 0 : 1) + (store.label == nil ? 0 : 1) }

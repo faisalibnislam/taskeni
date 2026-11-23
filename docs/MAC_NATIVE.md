@@ -142,13 +142,22 @@ unified Liquid Glass toolbar, and its own `MacRouter` (each window and tab navig
 ### Commands and keyboard
 
 - Standard: `SidebarCommands`, `InspectorCommands` (⌃⌘I), `ToolbarCommands`, text editing, Find.
-- File: New Task ⌘N, New Window ⇧⌘N, New Tab ⌘T, Quick Add (global), Open Task ⌘O, Open in New
-  Window ⌥⌘O, Open in Browser, Copy Link ⇧⌘C, Close ⌘W.
-- View: board views ⌘1–5, Toggle Sidebar ⌃⌘S, Show Keni ⌘J, Show Task Panel ⌃⌘I, Reload ⌘R.
-- Go: Back ⌘[, Forward ⌘], Home ⇧⌘H, My Tasks ⇧⌘M, Inbox ⇧⌘I, Boards ⇧⌘B, Search ⌘F, boards ⌥⌘1–9.
-- Task (focused-value commands, enabled when a task is selected): Mark Done ⌘↩, Due Today ⌃T,
-  Tomorrow ⌃M, Next Week ⌃W, Assign…, Labels…, Priority, Move to…, Copy Key, Delete ⌘⌫.
-- Inbox: E archive, U read/unread, R reply, B bookmark, ↑↓.
+- File: New Task ⌘N, New Board…, New Window ⇧⌘N, New Tab ⌘T, Quick Add (global), Open Task ⌘O,
+  Open in New Window ⌥⌘O, Open in Browser, Copy Link to Page ⌥⌘C (Task › Copy Link's while a task
+  is targeted; ⇧⌘C is Show Colors), Print Board ⌘P, Close ⌘W.
+- View: Show Keni AI ⌘J, Command Palette ⌘K, Reload ⌘R (also the page in front: board, Inbox,
+  workspace page; no ⇧⌘R anywhere), Toggle Sidebar ⌃⌘S, Show Task Panel ⌃⌘I.
+- Go: Back ⌘[, Home ⇧⌘H, My Tasks ⇧⌘M, Inbox ⇧⌘I, Boards ⇧⌘B, Search ⌘F, the workspace pages,
+  Workspace Settings, Switch Workspace ▸, boards ⌥⌘1–9.
+- Menu order after Go: Board, Task, Inbox, Workspace, Keni AI.
+- Board: views ⌘1–5, filters, Saved Filters ▸, sort, rows, selection actions (Mark Done,
+  Priority ▸, …), Star Board.
+- Task (`Features/Task/TaskCommands.swift`, the panel's or page's task, else `inspectedTask`):
+  Mark Done ⌘↩, Snooze ▸, Duplicate, Save as Template, Assign to Me, Copy Link ⌥⌘C, Archive,
+  Move to Trash… ⌘⌫. Text editors take ⌘↩ (post, save) only while they have focus.
+- Inbox: tabs ⌃⌘1–5, Archive ⌃⌘A, Mark as Read ⇧⌘U, Bookmark ⇧⌘L; in the list E archive,
+  U read/unread, R reply, B bookmark, ↑↓.
+- Workspace: Team tabs ⌥⇧⌘1–4, Previous/Next Week ⌥⌘[ / ⌥⌘], the page's filters.
 - The web app's single-key shortcuts carried over where they don't clash with typing
   (from `src/app-view/features/keys.js`; table in the web-only inventory).
 - Focus: lists and boards are keyboard-navigable (`focusable`, `onMoveCommand`, `focusedValue`),

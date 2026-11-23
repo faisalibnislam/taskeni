@@ -20,7 +20,9 @@ struct TimesheetView: View {
                                                       (title: String(localized: "Time Entries…"), run: { export(entries: true) })],
                 previousWeek: { store.move(-1) },
                 nextWeek: { store.move(1) },
-                thisWeek: store.start == store.thisWeek ? nil : { store.start = store.thisWeek }))
+                thisWeek: store.start == store.thisWeek ? nil : { store.start = store.thisWeek },
+                board: store.notInPlan ? nil : WorkspaceFilter(any: String(localized: "All Boards"), AppState.shared.boards.map { (id: $0.id, title: $0.name) },
+                                                               selection: $store.boardId)))
     }
 
     @ViewBuilder private var content: some View {
@@ -45,12 +47,10 @@ struct TimesheetView: View {
         ToolbarItemGroup(placement: .automatic) {
             ControlGroup {
                 Button { store.move(-1) } label: { Label("Previous Week", lucide: "chevron-left") }
-                    .help("Previous week")
-                    .keyboardShortcut("[", modifiers: [.command, .option])
+                    .help("Previous week (⌥⌘[)")
                     .accessibilityIdentifier("timesheet.previous")
                 Button { store.move(1) } label: { Label("Next Week", lucide: "chevron-right") }
-                    .help("Next week")
-                    .keyboardShortcut("]", modifiers: [.command, .option])
+                    .help("Next week (⌥⌘])")
                     .accessibilityIdentifier("timesheet.next")
             }
             Button("This Week") { store.start = store.thisWeek }

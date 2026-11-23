@@ -24,8 +24,7 @@ struct WorkloadView: View {
                 ToolbarItem(placement: .automatic) {
                     Button { Task { await store.load() } } label: { Label("Refresh", lucide: "rotate-ccw") }
                         .disabled(store.loading)
-                        .help("Refresh")
-                        .keyboardShortcut("r", modifiers: [.command, .shift])
+                        .help("Refresh (⌘R)")
                 }
             }
             .task { await store.load() }

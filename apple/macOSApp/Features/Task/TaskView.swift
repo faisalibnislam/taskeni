@@ -68,6 +68,8 @@ struct TaskScreen: View {
             }
         }
         .background(Palette.background)
+        // The Task menu acts on this task while its window is key.
+        .focusedSceneValue(\.taskActions, store.task.map { TaskCommandTarget(task: $0, canEdit: store.canEdit, present: present) })
         .task {
             await store.load()
             await applyFocus()
@@ -205,13 +207,12 @@ struct TaskScreen: View {
         if layout == .page, router.currentPath.last == .task(store.key) { router.currentPath.removeLast() }
     }
 
-    /// The web's task keys, when no text field has focus: ⌘↩ done, D due, L labels, A assign to
-    /// me, M move, E edit the title.
+    /// The web's task keys, when no text field has focus: D due, L labels, A assign to me, M move,
+    /// E edit the title. ⌘↩ (done) is Task › Mark Done in the menu bar (`TaskCommands`).
     private func key(press: KeyPress, _ t: TaskDoc) -> KeyPress.Result {
         guard store.canEdit else { return .ignored }
         // Never while typing: a text field or editor has the keys.
         if NSApp.keyWindow?.firstResponder is NSText { return .ignored }
-        if press.key == .return, press.modifiers == .command { engine.setDone(t, !t.done); return .handled }
         guard press.modifiers.subtracting(.shift).isEmpty else { return .ignored }
         switch press.characters.lowercased() {
         case "d": store.picker = .due

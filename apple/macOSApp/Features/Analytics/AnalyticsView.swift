@@ -21,8 +21,7 @@ struct AnalyticsView: View {
                 BoardScopeButton(boards: BoardScopeButton.workspaceBoards, selected: model.scope, open: $showScope) { TeamActions.setBoards($0) }
                 Button { Task { await model.load(force: true) } } label: { Label("Refresh", lucide: "rotate-ccw") }
                     .disabled(model.store.loading)
-                    .help("Refresh")
-                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                    .help("Refresh (⌘R)")
                     .accessibilityIdentifier("analytics.refresh")
             }
         }

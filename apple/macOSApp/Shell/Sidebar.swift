@@ -116,16 +116,7 @@ private struct WorkspaceHeader: View {
             if !others.isEmpty {
                 Section("Switch To") {
                     ForEach(others, id: \.id) { ws in
-                        Button(ws.name) {
-                            Task {
-                                do {
-                                    try await account.switchWorkspace(to: ws.id, name: ws.name)
-                                    state.toast = ToastMessage(text: String(localized: "Now in \(ws.name)"), icon: "repeat")
-                                } catch {
-                                    state.toast = ToastMessage(text: state.message(for: error), isError: true)
-                                }
-                            }
-                        }
+                        Button(ws.name) { WorkspaceSwitch.to(id: ws.id, name: ws.name) }
                     }
                 }
             }
@@ -143,5 +134,21 @@ private struct WorkspaceHeader: View {
         .menuIndicator(.visible)
         .accessibilityLabel("Workspace: \(name)")
         .task { if account.workspace == nil { await account.load() } }
+    }
+}
+
+/// Switches the workspace and says so (the sidebar's workspace menu and Go › Switch Workspace).
+@MainActor
+enum WorkspaceSwitch {
+    static func to(id: String, name: String) {
+        let state = AppState.shared
+        Task {
+            do {
+                try await AccountStore.shared.switchWorkspace(to: id, name: name)
+                state.toast = ToastMessage(text: String(localized: "Now in \(name)"), icon: "repeat")
+            } catch {
+                state.toast = ToastMessage(text: state.message(for: error), isError: true)
+            }
+        }
     }
 }

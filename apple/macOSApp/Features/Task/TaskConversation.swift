@@ -37,6 +37,8 @@ private struct TaskCommentRow: View {
     @State private var draft = ""
     @State private var confirmDelete = false
     @State private var hovering = false
+    /// ⌘↩ saves the edit only while its editor has focus; elsewhere it's Task › Mark Done.
+    @FocusState private var editFocused: Bool
 
     private var engine: TaskEngine { .shared }
     private var mine: Bool { comment.authorId == engine.me }
@@ -77,7 +79,7 @@ private struct TaskCommentRow: View {
                     .disabled(file == nil)
                 }
                 if editing {
-                    TaskTextEditor(text: $draft, placeholder: String(localized: "Edit your comment"), minHeight: 50)
+                    TaskTextEditor(text: $draft, placeholder: String(localized: "Edit your comment"), minHeight: 50, focus: $editFocused)
                     HStack {
                         Spacer()
                         Button("Cancel") { editing = false }
@@ -86,7 +88,7 @@ private struct TaskCommentRow: View {
                             editing = false
                         }
                         .buttonStyle(.prominent)
-                        .keyboardShortcut(.return, modifiers: .command)
+                        .keyboardShortcut(editFocused ? KeyboardShortcut(.return, modifiers: .command) : nil)
                         .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                     .controlSize(.small)
@@ -162,7 +164,7 @@ private struct TaskCommentRow: View {
         .disabled(!store.canEdit)
         if mine && !comment.pending {
             Divider()
-            Button { draft = comment.body; editing = true } label: { Label("Edit Comment", lucide: "pencil") }
+            Button { draft = comment.body; editing = true; editFocused = true } label: { Label("Edit Comment", lucide: "pencil") }
             Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Comment…", lucide: "trash") }
         }
     }
@@ -271,7 +273,8 @@ struct TaskComposer: View {
                         .background(empty ? Palette.raised : Palette.accent, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .keyboardShortcut(.return, modifiers: .command)
+                // Only while the composer has focus: elsewhere ⌘↩ is Task › Mark Done.
+                .keyboardShortcut(focused ? KeyboardShortcut(.return, modifiers: .command) : nil)
                 .disabled(empty)
                 .help("Post (⌘↩)")
                 .accessibilityLabel("Post Comment")

@@ -1,4 +1,5 @@
 import SwiftUI
+import TaskeniKit
 
 /// What the Inbox menu acts on: the key window's Inbox publishes this (`focusedSceneValue`) while
 /// it's on screen; elsewhere the menu's items stay listed but disabled.
@@ -29,18 +30,31 @@ extension FocusedValues {
     @Entry var inboxActions: InboxCommandActions?
 }
 
-/// The Inbox menu (between View and Window): every card action, so each is in the menu bar with
-/// its shortcut. The list's single keys (E, U, R, B) work only while the list has focus; these
-/// carry Mail's shortcuts and work from anywhere in the window. Add to the scene with
-/// `.commands { InboxCommands() }`.
+/// The Inbox menu (between Task and Workspace): the tabs and every card action, so each is in the
+/// menu bar. The list's single keys (E, U, R, B) work only while the list has focus; the others
+/// carry Mail's shortcuts and work from anywhere in the window. Reply keeps only the list's R.
+/// The tabs take ⌃⌘1–5 (⌥⌘1–9 are Go's boards, ⌥⇧⌘1–4 Team's tabs). Part of `TaskeniCommands`.
 struct InboxCommands: Commands {
     @FocusedValue(\.inboxActions) private var actions
+    /// The Inbox's tab, stored as the page stores it.
+    @AppStorage("inboxTab") private var tab = "activity"
+
+    static let tabTitles: [String: String] = [
+        "activity": String(localized: "Show All"), "bookmarks": String(localized: "Show Bookmarks"),
+        "mentions": String(localized: "Show Mentions"), "assigned": String(localized: "Show Assigned to Me"),
+        "archive": String(localized: "Show Archive"),
+    ]
 
     var body: some Commands {
         CommandMenu("Inbox") {
             let a = actions ?? InboxCommandActions()
+            ForEach(Array(InboxModel.tabs.enumerated()), id: \.element.id) { i, t in
+                Toggle(Self.tabTitles[t.value] ?? t.label, isOn: Binding(get: { tab == t.value }, set: { if $0 { tab = t.value } }))
+                    .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: [.command, .control])
+            }
+            .disabled(actions == nil)
+            Divider()
             Button("Reply") { a.reply() }
-                .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(!a.canReply)
             Button(a.archiveTab ? "Move to Inbox" : "Archive") { a.archive() }
                 .keyboardShortcut("a", modifiers: [.command, .control])

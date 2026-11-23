@@ -7,6 +7,11 @@ struct TaskeniCommands: Commands {
     @FocusedValue(\.router) private var focused: Router?
     /// The Inbox's selected card: ⌘O opens its task when the panel shows none.
     @FocusedValue(\.inboxActions) private var inbox
+    /// The focused page's own reload, for View › Reload.
+    @FocusedValue(\.workspaceActions) private var workspace
+    @FocusedValue(\.boardModel) private var board
+    /// The task the Task menu acts on: ⌥⌘C copies its link instead of the page's.
+    @FocusedValue(\.taskActions) private var shownTask
     @Environment(\.openWindow) private var openWindow
     private let state = AppState.shared
 
@@ -19,6 +24,8 @@ struct TaskeniCommands: Commands {
             Button("New Task") { router.openQuickAdd() }
                 .keyboardShortcut("n", modifiers: .command)
                 .disabled(!state.isLinked)
+            Button("New Board…") { NewBoardRequest.shared.open(in: router) }
+                .disabled(!NewBoardRequest.allowed)
             Button("New Window") { openWindow(id: "main") }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
             Button("New Tab") {
@@ -43,8 +50,9 @@ struct TaskeniCommands: Commands {
         CommandGroup(after: .newItem) {
             Divider()
             Button("Open in Browser") { Platform.open(currentWebURL) }
+            // ⌥⌘C (⇧⌘C is Show Colors). With a task in the key window it's Task › Copy Link's.
             Button("Copy Link to Page") { Clipboard.copy(currentWebURL) }
-                .keyboardShortcut("c", modifiers: [.command, .shift])
+                .keyboardShortcut(hasTask ? nil : KeyboardShortcut("c", modifiers: [.command, .option]))
         }
 
         // View
@@ -56,7 +64,7 @@ struct TaskeniCommands: Commands {
                 .keyboardShortcut("k", modifiers: .command)
                 .disabled(!state.isLinked)
             Divider()
-            Button("Reload") { Task { await state.refreshAll() } }
+            Button("Reload") { reload() }
                 .keyboardShortcut("r", modifiers: .command)
             Divider()
         }
@@ -83,6 +91,8 @@ struct TaskeniCommands: Commands {
             Button("Analytics") { router.go(.analytics) }
             Button("Timesheet") { router.go(.timesheet) }
             Button("Workload") { router.go(.workload) }
+            Button("Workspace Settings") { router.go(.workspaceSettings) }
+            switchWorkspaceMenu
             let sections = BoardSection.sections(BoardSection.glances(state))
             if !sections.isEmpty {
                 Divider()
@@ -100,6 +110,7 @@ struct TaskeniCommands: Commands {
 
         // App-specific menus after Go, from general to specific (HIG: the-menu-bar.md).
         BoardCommands()
+        TaskCommands()
         InboxCommands()
         WorkspaceCommands()
         KeniCommands()
@@ -109,6 +120,35 @@ struct TaskeniCommands: Commands {
             Button("Taskeni Help") { Platform.open(URL(string: "https://taskeni.app/help")!) }
             Button("Keyboard Shortcuts") { Platform.open(URL(string: "https://taskeni.app/help/keyboard-shortcuts")!) }
         }
+    }
+
+    /// Whether the Task menu has a task (it then carries ⌥⌘C).
+    private var hasTask: Bool { TaskCommands.target(shown: shownTask, router: focused) != nil }
+
+    /// View › Reload (⌘R, the only reload shortcut): the workspace's data, and the page in front's
+    /// own (a board or a workspace page).
+    private func reload() {
+        workspace?.refresh?()
+        if let board { Task { await board.load(quietly: true) } }
+        // Home, boards, the Inbox (so its page too), the account and the timer.
+        Task { await state.refreshAll() }
+    }
+
+    /// Go › Switch Workspace: every workspace you're in, the current one checked.
+    private var switchWorkspaceMenu: some View {
+        let account = AccountStore.shared
+        let current = Binding<String>(get: { account.workspace?.id ?? "" }, set: { id in
+            guard id != account.workspace?.id, let ws = account.memberWorkspaces.first(where: { $0.id == id }) else { return }
+            WorkspaceSwitch.to(id: ws.id, name: ws.name)
+        })
+        return Menu("Switch Workspace") {
+            Picker("Workspace", selection: current) {
+                ForEach(account.memberWorkspaces, id: \.id) { Text($0.name).tag($0.id) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        }
+        .disabled(account.memberWorkspaces.count < 2)
     }
 
     /// The web address of what the key window shows (Open in Browser, Copy Link).

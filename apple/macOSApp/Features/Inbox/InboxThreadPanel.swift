@@ -424,7 +424,8 @@ struct InboxReplyBox: View {
                         postButton.buttonStyle(.prominent)
                     }
                 }
-                .keyboardShortcut(.return, modifiers: .command)
+                // Only while the reply box has focus, so ⌘↩ never posts from elsewhere.
+                .keyboardShortcut(focused ? KeyboardShortcut(.return, modifiers: .command) : nil)
                 .help("Post Reply (⌘Return)")
                 .accessibilityIdentifier("inbox.reply.post")
             }

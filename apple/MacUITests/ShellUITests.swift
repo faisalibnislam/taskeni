@@ -40,6 +40,7 @@ final class ShellUITests: XCTestCase {
         XCTAssertTrue(app.menuItems["Sort My Tasks By"].waitForExistence(timeout: 5), "Sort My Tasks By in the View menu")
         XCTAssertTrue(app.menuItems["Sort My Tasks By"].isEnabled)
         XCTAssertTrue(app.menuItems["Clear My Tasks Filters"].exists)
+        XCTAssertTrue(app.menuItems["Show My Tasks From Board"].isEnabled)
         app.typeKey(.escape, modifierFlags: [])
     }
 }
