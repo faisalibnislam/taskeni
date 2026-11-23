@@ -24,6 +24,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.HiltAndroidApp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.map
 import okhttp3.Cache
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
@@ -91,7 +92,8 @@ object AppModule {
             .build()
 
     @Provides @Singleton
-    fun snapshotCache(db: TaskeniDatabase, session: SessionStore) = SnapshotCache(db.snapshots()) { session.state.value.accountKey }
+    fun snapshotCache(db: TaskeniDatabase, session: SessionStore) =
+        SnapshotCache(db.snapshots(), session.state.map { it.accountKey }) { session.state.value.accountKey }
 
     @Provides
     fun pendingOps(db: TaskeniDatabase): PendingOpDao = db.pendingOps()

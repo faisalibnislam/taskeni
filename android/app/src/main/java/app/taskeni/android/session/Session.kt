@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.security.KeyStore
@@ -79,8 +80,10 @@ class SessionStore(private val context: Context) {
         val deviceId = stringPreferencesKey("device_id")
     }
 
-    suspend fun load() {
-        if (_state.value.loaded) return
+    private val loadLock = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun load() = loadLock.withLock {
+        if (_state.value.loaded) return@withLock
         val prefs = context.sessionStore.data.first()
         val stored = prefs[Keys.stored]?.let { runCatching { json.decodeFromString<Stored>(it) }.getOrNull() } ?: Stored()
         val secrets = prefs[Keys.secrets]?.let { decrypt(it) }?.let { runCatching { json.decodeFromString<Secrets>(it) }.getOrNull() } ?: Secrets()
@@ -97,7 +100,7 @@ class SessionStore(private val context: Context) {
     }
 
     /** Starts the in-memory demo session (nothing is written). */
-    fun startDemo() {
+    suspend fun startDemo() = loadLock.withLock {
         _state.value = SessionState(loaded = true, demo = true, workspaceId = "ws_demo", workspaceName = "Taskeni Team", userId = "u_priya", userName = "Priya Shah")
     }
 

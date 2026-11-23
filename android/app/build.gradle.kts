@@ -104,3 +104,12 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext)
     androidTestImplementation(libs.androidx.test.runner)
 }
+
+// Robolectric renders Compose with real graphics for Roborazzi screenshots.
+// Robolectric needs Java 21+ for Android 16+ sandboxes; tests run on a newer JDK than the build (17).
+val testLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(providers.gradleProperty("taskeni.testJdk").getOrElse("27").toInt()) }
+tasks.withType<Test>().configureEach {
+    javaLauncher = testLauncher
+    systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+    maxHeapSize = "3g"
+}
