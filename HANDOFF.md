@@ -308,6 +308,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-23 — **The native iOS redesign is merged into `main`** (owner: "merge the redesign into main"). Fast-forward `2ee4603..b43c119` pushed. Checks on the merged tree: iPhone suite 67 passed (1 known Lock Screen gallery failure), iPad suite 63 passed / 0 failed, TaskeniKit 82, and the Mac app builds. Web and Convex code are identical to the deployment already live; Vercel production deploy started for `b43c119`. From now on, iPhone/iPad work happens on `main` (or branches from it); `ios-polish` is superseded.
 - 2026-11-23 — Owner: keep the tab bar always expanded with every label, never minimized while scrolling. Set to `.tabBarMinimizeBehavior(.never)` in `MainView.swift` (working tree, uncommitted) and recorded in `docs/IOS_REBUILD.md`.
 - 2026-11-23 — In progress, after the merge (`51784c9`, not yet pushed to `main`):
   - the owner's feedback: widgets look compressed. Their spacing is being loosened in the working tree, uncommitted;
