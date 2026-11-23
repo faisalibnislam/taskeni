@@ -28,6 +28,11 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         model = MenuBarModel(state: state)
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
+        #if DEBUG
+        // Created once at launch by the app delegate: the place for the Settings area's Debug
+        // launch screens that the shell doesn't open (the signed-out welcome page).
+        WelcomePreview.showIfAsked()
+        #endif
 
         item.autosaveName = "TaskeniStatusItem"
         if let button = item.button {
