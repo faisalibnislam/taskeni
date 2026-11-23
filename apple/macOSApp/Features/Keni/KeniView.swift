@@ -378,11 +378,11 @@ private struct KeniUserBubble: View {
                     Button { Clipboard.copy(text) } label: { Label("Copy", lucide: "copy") }
                     if let d = at.flatMap(KeniTime.date) { Text("Sent \(KeniTime.day(d)), \(KeniTime.time(d))") }
                 }
-                .help(at.flatMap(KeniTime.date).map { String(localized: "Sent \(KeniTime.day($0)), \(KeniTime.time($0))") } ?? "")
+                // On the text itself, not a container element that ignores its children: such
+                // a container, removed while answering, crashed macOS accessibility (recursion).
+                .accessibilityLabel(String(localized: "You asked: \(text)"))
+                .accessibilityHint(at.flatMap(KeniTime.date).map { String(localized: "Sent \(KeniTime.day($0)), \(KeniTime.time($0))") } ?? "")
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "You asked: \(text)"))
-        .accessibilityHint(at.flatMap(KeniTime.date).map { String(localized: "Sent \(KeniTime.day($0)), \(KeniTime.time($0))") } ?? "")
     }
 }
 
@@ -398,11 +398,9 @@ private struct KeniThinking: View {
                     .phaseAnimator([1.0, 0.4]) { v, p in v.opacity(p) } animation: { _ in Motion.pulse }
             }
             Text("Looking through the work you can see…").font(.subheadline).foregroundStyle(Palette.secondary)
+                .accessibilityAddTraits(.updatesFrequently)
+                .accessibilityIdentifier("keni.thinking")
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Looking through the work you can see…")
-        .accessibilityAddTraits(.updatesFrequently)
-        .accessibilityIdentifier("keni.thinking")
     }
 }
 

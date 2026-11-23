@@ -561,30 +561,27 @@ private struct InboxFilterBar: View {
                     InboxFilterPopover(filters: $filters, people: base.people, boards: base.boards)
                 }
             }
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) {
-                    InboxChip(title: String(localized: "Unread"), icon: "eye", on: filters.unreadOnly) { filters.unreadOnly.toggle() }
-                        .accessibilityIdentifier("inbox.chip.unread")
-                    Divider().frame(height: 14)
-                    ForEach(InboxModel.kinds) { k in
-                        InboxChip(title: InboxNames.kind(k), icon: k.icon, on: filters.kinds.contains(k.value)) {
-                            if filters.kinds.contains(k.value) { filters.kinds.remove(k.value) } else { filters.kinds.insert(k.value) }
+            HStack(spacing: 8) {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 6) {
+                        InboxChip(title: String(localized: "Unread"), icon: "eye", on: filters.unreadOnly) { filters.unreadOnly.toggle() }
+                            .accessibilityIdentifier("inbox.chip.unread")
+                        Divider().frame(height: 14)
+                        ForEach(InboxModel.kinds) { k in
+                            InboxChip(title: InboxNames.kind(k), icon: k.icon, on: filters.kinds.contains(k.value)) {
+                                if filters.kinds.contains(k.value) { filters.kinds.remove(k.value) } else { filters.kinds.insert(k.value) }
+                            }
+                            .accessibilityIdentifier("inbox.chip.\(k.value)")
                         }
-                        .accessibilityIdentifier("inbox.chip.\(k.value)")
                     }
+                    .padding(.vertical, 1)
                 }
-                .padding(.vertical, 1)
-            }
-            .scrollIndicators(.never)
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .overlay(alignment: .trailing) {
+                .scrollIndicators(.never)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 if isFiltered {
                     Button("Clear") { filters = InboxFilters(); query = "" }
                         .buttonStyle(.borderless)
                         .font(.subheadline.weight(.medium))
-                        .padding(.leading, 18)
-                        .padding(.vertical, 2)
-                        .background(LinearGradient(colors: [Palette.surface.opacity(0), Palette.surface], startPoint: .leading, endPoint: UnitPoint(x: 0.35, y: 0.5)))
                         .help("Clear the search and filters")
                         .accessibilityIdentifier("inbox.clearFilters")
                 }

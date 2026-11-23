@@ -56,11 +56,7 @@ struct InboxRow: View, Equatable {
                             .lineLimit(1)
                     }
                     Spacer(minLength: 4)
-                    if hovering {
-                        hoverActions
-                    } else {
-                        marks
-                    }
+                    marks.opacity(hovering ? 0 : 1)
                 }
                 .frame(minHeight: 18)
             }
@@ -68,10 +64,16 @@ struct InboxRow: View, Equatable {
         .padding(.vertical, 5)
         .opacity(group.unread ? 1 : 0.92)
         .contentShape(Rectangle())
-        .onHover { hovering = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
         .accessibilityIdentifier("inbox.row")
+        // The hover buttons sit outside the row's accessibility element: a tooltip (`help`) on a
+        // child of an element that ignores its children sent macOS's accessibility into endless
+        // recursion (a crash). The row's actions are its accessibility actions instead.
+        .overlay(alignment: .bottomTrailing) {
+            if hovering { hoverActions.padding(.bottom, 5).accessibilityHidden(true) }
+        }
+        .onHover { hovering = $0 }
     }
 
     @ViewBuilder private var leading: some View {
