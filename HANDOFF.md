@@ -265,7 +265,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 395 (2026-11-23) adds the motion pass (`2b346ad`) and is the one to test. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
+000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 404 (2026-11-23) adds the UI consistency pass and is the one to test. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
 00. **Native rebuild of the iPhone/iPad UI (branch `claude/ios-rebuild-5e4c0f`, worktree `.claude/worktrees/ios-rebuild-5e4c0f`), done and committed locally, not pushed or merged.** Read `docs/IOS_REBUILD.md` (owner's decisions, design system, navigation map, parity notes, what was verified). Next: the owner reviews the screenshot set and the app (TestFlight only with the owner's go-ahead), (build 385 is on TestFlight), then decides on merging into `main` (a push to `main` deploys the web too, though this branch changes no web or Convex code).
 
@@ -308,6 +308,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-23 — Shipped on the owner's go-ahead ("Yes, ship it"): `main` pushed to `a098d0b` (the UI consistency pass, widget spacing and always-expanded tab bar); Vercel production `READY` (web and server code unchanged). iOS 1.2.06 build 404 uploaded to TestFlight. The session ended mid-upload; a re-upload confirmed App Store Connect already has 404 ("bundle version must be higher… 404"). The Mac session was told to rebase onto `a098d0b`.
 - 2026-11-23 — UI consistency pass, roomier widgets and an always-expanded tab bar committed (`f5bc88c`, not pushed to `main`, not on TestFlight). Shared components added in `Components/Surfaces.swift` and `Components/Pickers.swift`: `pageScopeBar`, `ScopePicker`, `CardSegmentedPicker`, `CardHeader`, `PageSectionHeader`, `.cardAction`, `KeniActionButton`, `MetaLine.join`.
   Left for the owner to decide:
   - the near-black switch colour in light mode (`Palette.toggle`);
