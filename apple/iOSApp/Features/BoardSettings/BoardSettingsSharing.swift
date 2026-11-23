@@ -164,10 +164,10 @@ struct BoardSettingsShareLinksPage: View {
 
     private func meta(_ l: Link) -> String {
         let day = { (ms: Double) in Date(ms: ms).formatted(date: .abbreviated, time: .omitted) }
-        return [String(localized: "Created \(day(l.createdAt))"),
+        return MetaLine.join([String(localized: "Created \(day(l.createdAt))"),
                 l.expiresAt.map { String(localized: "expires \(day($0))") } ?? String(localized: "never expires"),
                 l.views == 1 ? String(localized: "1 view") : String(localized: "\(l.views) views"),
-                l.showPeople ? String(localized: "shows names") : nil].compactMap { $0 }.joined(separator: " · ")
+                l.showPeople ? String(localized: "shows names") : nil])
     }
 
     private func copy(_ u: URL) {

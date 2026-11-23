@@ -123,9 +123,9 @@ private struct TrashRow: View {
 
     private var detail: String {
         let who = item.deletedBy.isEmpty ? String(localized: "someone") : item.deletedBy
-        return [item.board,
+        return MetaLine.join([item.board,
                 String(localized: "Deleted by \(who) on \(SettingsDates.day(item.deletedAt))"),
-                String(localized: "Deleted forever on \(SettingsDates.day(item.purgeAt))")].joined(separator: " · ")
+                String(localized: "Deleted forever on \(SettingsDates.day(item.purgeAt))")])
     }
 
     var body: some View {

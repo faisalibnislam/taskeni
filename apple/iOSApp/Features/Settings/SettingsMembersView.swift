@@ -78,7 +78,7 @@ struct SettingsMembersView: View {
     private func memberRow(_ p: AccountStore.Profile) -> some View {
         let role = account.role(of: p.id)
         let isMe = p.id == account.me?.id
-        let detail = [p.title, p.email].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let detail = MetaLine.join([p.title, p.email])
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         return layout {

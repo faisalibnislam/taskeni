@@ -44,6 +44,7 @@ struct WidgetQuickAddView: View {
                 Spacer(minLength: 8)
                 Text("New Task")
                     .font(.headline)
+                    .padding(.bottom, 2)
                     .foregroundStyle(fullColor ? Palette.inkFixed : Palette.ink)
                 Text("tomorrow !high #label")
                     .font(.caption)

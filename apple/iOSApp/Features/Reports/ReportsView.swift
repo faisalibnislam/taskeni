@@ -17,6 +17,14 @@ struct ReportsView: View {
             }
         }
         .navigationTitle("Reports")
+        .pageScopeBar(shown: !store.notInPlan) {
+            ScopePicker("Period", selection: $store.weeks) {
+                Text("4 Weeks").tag(4)
+                Text("12 Weeks").tag(12)
+                Text("26 Weeks").tag(26)
+            }
+            .accessibilityIdentifier("reports.period")
+        }
         .toolbar {
             if !store.notInPlan {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -75,46 +83,37 @@ private struct ReportsPlanGate: View {
     }
 }
 
-/// Period, board, assignee and label.
+/// Board, assignee and label, at the scope bar's large size so the period and the filters share
+/// one height. (The period is in the scope bar.)
 private struct ReportsFilters: View {
     @Bindable var store: ReportsStore
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Picker("Period", selection: $store.weeks) {
-                Text("4 Weeks").tag(4)
-                Text("12 Weeks").tag(12)
-                Text("26 Weeks").tag(26)
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("reports.period")
-            ViewThatFits(in: .horizontal) {
+        if type.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) { pickers }
+        } else {
+            // One row that scrolls sideways when the choices are long, like Inbox's tabs.
+            ScrollView(.horizontal) {
                 HStack(spacing: 8) { pickers }
-                VStack(alignment: .leading, spacing: 8) { pickers }
             }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
         }
     }
 
     @ViewBuilder private var pickers: some View {
         Group {
-            Picker(selection: $store.boardId) {
-                Text("All Boards").tag(String?.none)
-                ForEach(store.boards) { Text($0.name).tag(Optional($0.id)) }
-            } label: { Label("Board", lucide: "columns-3") }
-            Picker(selection: $store.assigneeId) {
-                Text("Anyone").tag(String?.none)
-                ForEach(store.people) { Text($0.name).tag(Optional($0.id)) }
-            } label: { Label("Assignee", lucide: "user") }
-            Picker(selection: $store.label) {
-                Text("Any Label").tag(String?.none)
-                ForEach(store.labelNames, id: \.self) { Text($0).tag(Optional($0)) }
-            } label: { Label("Label", lucide: "tag") }
+            FilterMenuPicker("Board", selection: $store.boardId,
+                             choices: [(String?.none, String(localized: "All Boards"))] + store.boards.map { (Optional($0.id), $0.name) })
+            FilterMenuPicker("Assignee", selection: $store.assigneeId,
+                             choices: [(String?.none, String(localized: "Anyone"))] + store.people.map { (Optional($0.id), $0.name) })
+            FilterMenuPicker("Label", selection: $store.label,
+                             choices: [(String?.none, String(localized: "Any Label"))] + store.labelNames.map { (Optional($0), $0) })
             if store.loading { ProgressView().controlSize(.small) }
         }
-        .pickerStyle(.menu)
-        .buttonStyle(.bordered)
+        .controlSize(.large)
         .fixedSize()
-        .frame(minHeight: Metrics.touch)
     }
 }
 
@@ -127,25 +126,17 @@ private struct ReportsCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ViewThatFits(in: .horizontal) {
-                HStack { title; Spacer(minLength: 8); csv }
-                VStack(alignment: .leading, spacing: 8) { title; csv }
-            }
+            CardHeader(String(localized: String.LocalizationValue(chart.rawValue))) { csv }
             content
         }
         .card()
     }
 
-    private var title: some View {
-        Text(String(localized: String.LocalizationValue(chart.rawValue))).font(.headline).foregroundStyle(Palette.ink)
-            .accessibilityAddTraits(.isHeader)
-    }
-
     private var csv: some View {
         ShareLink(item: store.csv(chart), preview: SharePreview(store.csv(chart).fileName)) {
-            Label("CSV", lucide: "download").font(.subheadline.weight(.medium)).fixedSize()
+            Label { Text("CSV") } icon: { Icon("download", size: 18) }.fixedSize()
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.cardAction)
         .accessibilityLabel(String(localized: "Download \(chart.rawValue) as CSV"))
         .accessibilityIdentifier("reports.csv.\(chart)")
     }

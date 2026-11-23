@@ -11,6 +11,27 @@ enum Metrics {
     static let pageMargin: CGFloat = 16
     /// The smallest comfortable touch target.
     static let touch: CGFloat = 44
+    /// The widest a page's scope control grows (Active/Archived, a period, a board's view).
+    static let scopeBarWidth: CGFloat = 520
+    /// How far a section header sits in from the cards' edge: the inset-grouped list's header
+    /// inset, so headers on card pages line up with headers on list pages.
+    static let sectionHeaderInset: CGFloat = 20
+}
+
+/// Metadata joined into one line ("Designer · Admin · 78% on time"): short items never break
+/// inside, so a wrapping line breaks between items. Items that are already "a · b" lists are split
+/// first; an item too long to keep whole (over `keepWhole` characters) wraps normally.
+enum MetaLine {
+    static let keepWhole = 24
+
+    static func join(_ items: [String?]) -> String {
+        items.compactMap { $0 }
+            .flatMap { $0.components(separatedBy: " · ") }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .map { $0.count <= keepWhole ? $0.replacingOccurrences(of: " ", with: "\u{00A0}") : $0 }
+            .joined(separator: " · ")
+    }
 }
 
 extension View {
@@ -35,29 +56,212 @@ extension View {
     }
 }
 
-/// A card's heading: title (and an optional trailing control), in the system's headline style.
+/// Every card's heading (Home, Team, a person's page, Reports, Analytics): a Title Case title in
+/// the system's headline style, an optional icon, an optional "About this card" popover, an
+/// optional note under it, and a trailing control. When the control doesn't fit beside the title
+/// (long titles, accessibility sizes) it moves under it.
 struct CardHeader<Trailing: View>: View {
     let title: String
     var icon: String? = nil
+    var note: String? = nil
+    var info: String? = nil
     @ViewBuilder var trailing: Trailing
+    @State private var showsInfo = false
 
-    init(_ title: String, icon: String? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+    init(_ title: String, icon: String? = nil, note: String? = nil, info: String? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
         self.title = title
         self.icon = icon
+        self.note = note
+        self.info = info
         self.trailing = trailing()
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Label {
-                Text(title).font(.headline).foregroundStyle(Palette.ink)
-            } icon: {
-                if let icon { Icon(icon, size: 18, relativeTo: .headline).foregroundStyle(Palette.secondary) }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 8) {
+                heading
+                Spacer(minLength: 8)
+                trailing
             }
-            .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
-            trailing
+            VStack(alignment: .leading, spacing: 8) {
+                heading
+                trailing
+            }
         }
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 2) {
+                Label {
+                    Text(title).font(.headline).foregroundStyle(Palette.ink)
+                } icon: {
+                    if let icon { Icon(icon, size: 18, relativeTo: .headline).foregroundStyle(Palette.secondary) }
+                }
+                .labelStyle(CardHeaderLabelStyle(hasIcon: icon != nil))
+                .accessibilityAddTraits(.isHeader)
+                if let info {
+                    Button { showsInfo = true } label: {
+                        Icon("info", size: 16, relativeTo: .headline)
+                            .foregroundStyle(Palette.secondary)
+                            .frame(minWidth: Metrics.touch, minHeight: Metrics.touch)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "About \(title)"))
+                    .popover(isPresented: $showsInfo) {
+                        Text(info)
+                            .font(.subheadline)
+                            .foregroundStyle(Palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding()
+                            .frame(idealWidth: 300)
+                            .presentationCompactAdaptation(.popover)
+                    }
+                    .padding(.vertical, -12)
+                }
+            }
+            if let note {
+                Text(note).font(.footnote).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// A title alone when there's no icon (a plain `Label` keeps an empty icon slot).
+private struct CardHeaderLabelStyle: LabelStyle {
+    let hasIcon: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        if hasIcon {
+            Label(configuration)
+        } else {
+            configuration.title
+        }
+    }
+}
+
+/// A heading above cards on a page of cards (Team's "People"): indented like an inset-grouped
+/// list's section header, so card pages and list pages line up.
+struct PageSectionHeader: View {
+    let title: String
+    var note: String? = nil
+
+    init(_ title: String, note: String? = nil) {
+        self.title = title
+        self.note = note
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.headline).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            if let note {
+                Text(note).font(.footnote).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, Metrics.sectionHeaderInset)
+    }
+}
+
+// MARK: - Page scope bar
+
+extension View {
+    /// The page's scope control (Active or Archived, a period, a section, a board's view) in a bar
+    /// under the navigation bar and its search field: the system's large control size (48pt for a
+    /// segmented control), centred and capped at `Metrics.scopeBarWidth` so it never stretches
+    /// across an iPad, with the page's side margin. Content scrolls under it with the system's
+    /// scroll edge effect.
+    ///
+    /// `fullWidth` is for content that runs edge to edge and brings its own margins (Inbox's
+    /// scrolling chips). With `shown` false the bar takes no room at all.
+    func pageScopeBar<Bar: View>(shown: Bool = true, fullWidth: Bool = false, @ViewBuilder _ bar: () -> Bar) -> some View {
+        safeAreaBar(edge: .top) {
+            if shown {
+                PageScopeBarLayout(fullWidth: fullWidth, content: bar())
+            }
+        }
+    }
+}
+
+private struct PageScopeBarLayout<Content: View>: View {
+    let fullWidth: Bool
+    let content: Content
+
+    var body: some View {
+        Group {
+            if fullWidth {
+                content
+            } else {
+                content
+                    .frame(maxWidth: Metrics.scopeBarWidth)
+                    .padding(.horizontal, Metrics.pageMargin)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .controlSize(.large)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
+    }
+}
+
+// MARK: - Card actions
+
+/// A card's secondary action ("Catch Me Up", "Brief Me", "CSV", "See All"): the system's bordered
+/// capsule at the regular size, so every card action in the app has one shape and height. At
+/// accessibility sizes, where a title can wrap, the capsule becomes a rounded rectangle (a capsule
+/// around two lines turns into a blob).
+struct CardActionButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        CardActionButton(configuration: configuration)
+    }
+}
+
+private struct CardActionButton: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        Button(configuration)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(type.isAccessibilitySize ? .roundedRectangle(radius: 18) : .capsule)
+            .controlSize(.regular)
+    }
+}
+
+extension PrimitiveButtonStyle where Self == CardActionButtonStyle {
+    /// A card's secondary action: bordered capsule, regular size.
+    static var cardAction: CardActionButtonStyle { CardActionButtonStyle() }
+}
+
+/// An action that asks Keni AI ("Catch Me Up", "Brief Me", "Summarise with Keni AI"): Keni's mark
+/// and the title in the card action style, with a spinner and a busy title while it works.
+struct KeniActionButton: View {
+    let title: LocalizedStringKey
+    var busyTitle: LocalizedStringKey? = nil
+    var busy = false
+    let action: () -> Void
+    @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = 18
+
+    init(_ title: LocalizedStringKey, busyTitle: LocalizedStringKey? = nil, busy: Bool = false, action: @escaping () -> Void) {
+        self.title = title
+        self.busyTitle = busyTitle
+        self.busy = busy
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Label {
+                Text(busy ? (busyTitle ?? title) : title)
+            } icon: {
+                if busy {
+                    ProgressView().controlSize(.small)
+                } else {
+                    KeniMark(size: min(markSize, 36))
+                }
+            }
+        }
+        .buttonStyle(.cardAction)
+        .disabled(busy)
     }
 }
 

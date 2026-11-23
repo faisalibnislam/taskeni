@@ -118,7 +118,7 @@ private struct BoardsTemplatePicker: View {
                         BoardTile(id: t.id, icon: t.icon, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(t.name).foregroundStyle(Palette.ink)
-                            Text(t.lists.joined(separator: " · ")).font(.footnote).foregroundStyle(Palette.secondary)
+                            Text(MetaLine.join(t.lists)).font(.footnote).foregroundStyle(Palette.secondary)
                         }
                         Spacer(minLength: 8)
                         if selection == t.id { Image(lucide: "check", size: 20, weight: 2.25).foregroundStyle(Palette.accent) }

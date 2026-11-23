@@ -122,7 +122,9 @@ struct MainView: View {
         // sidebar a tap away, rather than a sidebar laid over a dimmed page.
         .defaultAdaptableTabBarPlacement(opensWithSidebar ? .sidebar : .automatic)
         .tabViewSidebarHeader { SidebarHeader() }
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // Owner, 2026-11-23: the tab bar always stays full width with every tab's label; it never
+        // shrinks to the selected tab and Search while scrolling.
+        .tabBarMinimizeBehavior(.never)
         // Keni AI: an inspector beside the page on iPad, a sheet on iPhone. Only the app opens the
         // inspector (iPadOS has presented one by itself when the sidebar appears).
         .inspector(isPresented: Binding(get: { regular && router.showAssistant }, set: { if !$0 { router.showAssistant = false } })) {

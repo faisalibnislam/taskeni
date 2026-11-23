@@ -24,6 +24,10 @@ struct SearchView: View {
         .groupedPage()
         .overlay { overlay }
         .navigationTitle("Search")
+        // The other tabs' toolbar (Keni AI, New Task, your account). The field stays pinned under
+        // the bar: with `.automatic` iOS 26 hides it until you pull down, which a Search tab can't
+        // afford, and a pinned field shows the title inline.
+        .rootToolbar(.search)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Tasks, keys and comments"))
         .searchFocused($focused)
         .onSubmit(of: .search) { remember(trimmed) }

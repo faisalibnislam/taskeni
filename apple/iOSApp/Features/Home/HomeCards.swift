@@ -8,7 +8,6 @@ import UserNotifications
 struct HomeTasksCard: View {
     let home: HomeData?
     @AppStorage("homeDueTab") private var tab = "all"
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let tabs: [(value: String, label: LocalizedStringKey)] = [("all", "All"), ("overdue", "Overdue"), ("soon", "Due Soon"), ("none", "No Date")]
     private static let shownCount = 5
@@ -16,10 +15,9 @@ struct HomeTasksCard: View {
     var body: some View {
         let list = home.map { HomeFormat.tasks($0, tab: tab) } ?? []
         VStack(alignment: .leading, spacing: 12) {
-            HomeCardHeader(String(localized: "Your Tasks")) {
+            CardHeader(String(localized: "Your Tasks")) {
                 Button("See All") { AppState.shared.router.openMyTasks() }
-                    .buttonStyle(.borderless)
-                    .frame(minHeight: Metrics.touch)
+                    .buttonStyle(.cardAction)
                     .accessibilityIdentifier("home.tasks.seeAll")
             }
             picker
@@ -49,14 +47,9 @@ struct HomeTasksCard: View {
         .homeCardID("home.tasks")
     }
 
-    @ViewBuilder private var picker: some View {
-        let p = Picker("Show", selection: $tab.motion()) {
+    private var picker: some View {
+        CardSegmentedPicker("Show", selection: $tab.motion()) {
             ForEach(Self.tabs, id: \.value) { Text($0.label).tag($0.value) }
-        }
-        if typeSize.isAccessibilitySize {
-            p.pickerStyle(.menu)
-        } else {
-            p.pickerStyle(.segmented).labelsHidden()
         }
     }
 
@@ -84,14 +77,13 @@ struct HomeInboxCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HomeCardHeader(String(localized: "Inbox")) {
+            CardHeader(String(localized: "Inbox")) {
                 HStack(spacing: 8) {
                     if digest.unread > 0 {
                         HomeTag(text: String(localized: "\(digest.unread) unread"), ink: Palette.danger, fill: Palette.dangerFill)
                     }
                     Button("Open Inbox") { AppState.shared.router.go(.inbox) }
-                        .buttonStyle(.borderless)
-                        .frame(minHeight: Metrics.touch)
+                        .buttonStyle(.cardAction)
                         .accessibilityIdentifier("home.inbox.open")
                 }
             }

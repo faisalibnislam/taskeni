@@ -61,10 +61,11 @@ struct ActivityView: View {
         let days = ActivityStore.days(list)
         List {
             Section {
-                controls(list: list, counts: counts)
+                controls
             } header: {
-                Text(summaryText(list.count)).textCase(nil)
+                header(list: list)
             }
+            .cellBackground()
             if let r = store.recap {
                 Section { ActivityRecapCard(recap: r, count: list.count) }
             }
@@ -109,6 +110,14 @@ struct ActivityView: View {
         .groupedPage()
         .navigationTitle("Activity")
         .searchable(text: $query, prompt: Text("Search updates"))
+        .pageScopeBar {
+            ScopePicker("Range", selection: $range.motion()) {
+                Text("This Month").tag("month")
+                Text("This Year").tag("year")
+                Text("Custom").tag("custom")
+            }
+            .accessibilityIdentifier("activity.range")
+        }
         .toolbar { filterMenu(counts: counts) }
         .refreshable { await load(force: true) }
         .task(id: "\(s.from)|\(s.to)") { await load(force: false) }
@@ -119,47 +128,57 @@ struct ActivityView: View {
 
     // MARK: controls
 
-    @ViewBuilder private func controls(list: [ActivityStore.Entry], counts: [String: Int]) -> some View {
-        Picker("Range", selection: $range) {
-            Text("This Month").tag("month")
-            Text("This Year").tag("year")
-            Text("Custom").tag("custom")
-        }
-        .pickerStyle(.segmented)
-        .listRowSeparator(.hidden)
-        .accessibilityIdentifier("activity.range")
+    /// The custom range's days and the truncation note (the range itself is in the scope bar).
+    @ViewBuilder private var controls: some View {
         if range == "custom" {
             DatePicker("From", selection: $customFrom, in: ...Date.now, displayedComponents: .date)
             DatePicker("To", selection: $customTo, in: ...Date.now, displayedComponents: .date)
         }
-        Picker("Show", selection: $scope) {
-            Text("All").tag("all")
-            Text("My Tasks").tag("mine")
-            Text("Following").tag("following")
-        }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("activity.scope")
         if store.truncated {
             Label("Showing the newest \(store.entries.count) updates in this range.", lucide: "info").font(.footnote).foregroundStyle(Palette.secondary)
         }
-        if store.keniOn {
-            Button {
-                Task { await summarise(list) }
-            } label: {
-                HStack(spacing: 8) {
-                    if store.recapBusy { ProgressView().controlSize(.small) } else { KeniMark(size: 20) }
-                    Text(store.recapBusy ? "Summarising…" : "Summarise with Keni AI").foregroundStyle(Palette.ink)
-                }
+    }
+
+    /// "17 updates this month", with Keni AI's Summarise beside it (under it when it doesn't fit),
+    /// like the Team page's Brief Me.
+    private func header(list: [ActivityStore.Entry]) -> some View {
+        let summary = Text(summaryText(list.count))
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                summary
+                Spacer(minLength: 8)
+                summariseButton(list)
             }
-            .disabled(list.isEmpty || store.recapBusy)
+            VStack(alignment: .leading, spacing: 8) {
+                summary
+                summariseButton(list)
+            }
+        }
+        .textCase(nil)
+    }
+
+    @ViewBuilder private func summariseButton(_ list: [ActivityStore.Entry]) -> some View {
+        if store.keniOn {
+            KeniActionButton("Summarise with Keni AI", busyTitle: "Summarising…", busy: store.recapBusy) {
+                Task { await summarise(list) }
+            }
+            .font(.body)
+            .disabled(list.isEmpty)
             .accessibilityIdentifier("activity.summarise")
         }
     }
 
     private func filterMenu(counts: [String: Int]) -> some ToolbarContent {
-        let active = (person != "all" ? 1 : 0) + (board != "all" ? 1 : 0) + kinds.count
+        let active = (scope != "all" ? 1 : 0) + (person != "all" ? 1 : 0) + (board != "all" ? 1 : 0) + kinds.count
         return ToolbarItem(placement: .topBarTrailing) {
             Menu {
+                Picker(selection: $scope) {
+                    Text("All Tasks").tag("all")
+                    Text("My Tasks").tag("mine")
+                    Text("Tasks I Follow").tag("following")
+                } label: { Label("Tasks", lucide: "list-checks") }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("activity.scope")
                 Picker(selection: $person) {
                     Text("Everyone").tag("all")
                     ForEach(AccountStore.shared.members) { Text($0.name).tag($0.id) }
@@ -219,7 +238,7 @@ struct ActivityView: View {
             ("comment", { $0 == 1 ? String(localized: "1 comment") : String(localized: "\($0) comments") }), ("created", { String(localized: "\($0) new") }),
             ("assigned", { String(localized: "\($0) reassigned") }), ("due", { $0 == 1 ? String(localized: "1 due date") : String(localized: "\($0) due dates") }),
         ]
-        let text = parts.compactMap { k, f in d.counts[k].map(f) }.joined(separator: " · ")
+        let text = MetaLine.join(parts.compactMap { k, f in d.counts[k].map(f) })
         let total = d.counts.values.reduce(0, +)
         return text.isEmpty ? (total == 1 ? String(localized: "1 update") : String(localized: "\(total) updates")) : text
     }
@@ -271,33 +290,58 @@ struct ActivityView: View {
 
 // MARK: - Rows
 
-/// An update (or a burst of them) as a list row. Tapping opens the task at that update.
+/// An update (or a burst of them) as a list row. Tapping opens the task at that update. A burst's
+/// "made 3 changes" line shows each change as its own row, which opens the task at that change.
+/// No disclosure chevron in the trailing edge, so the times stay in one column.
 private struct ActivityRow: View {
     let row: ActivityStore.Row
     let boardNames: [String: String]
+    @State private var expanded = false
 
     var body: some View {
         if row.items.count > 1, let first = row.items.first {
-            DisclosureGroup {
-                ForEach(row.items) { e in
-                    Button { ActivityRow.open(e) } label: {
-                        HStack(alignment: .firstTextBaseline) {
-                            ActivityChangeText(entry: e).font(.subheadline)
-                            Spacer()
-                            Text(e.date.formatted(date: .omitted, time: .shortened)).font(.footnote).foregroundStyle(Palette.secondary)
-                        }
-                        .frame(minHeight: 36)
-                    }
-                    .buttonStyle(.plain)
-                }
-            } label: {
+            VStack(alignment: .leading, spacing: 0) {
                 Button { ActivityRow.open(first) } label: {
                     ActivityRowContent(entry: first, boardName: boardNames[first.task.boardId], burst: row.items.count)
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(String(localized: "Made \(row.items.count) changes"))
+                Button { Motion.perform { expanded.toggle() } } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("\(TeamFormat.first(ActivityStore.name(first.userId))) made \(row.items.count) changes")
+                        Icon("chevron-down", size: 14, relativeTo: .subheadline)
+                            .foregroundStyle(Palette.secondary)
+                            .rotationEffect(.degrees(expanded ? 180 : 0))
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.ink)
+                    .padding(.leading, ActivityRowContent.textInset)
+                    .padding(.bottom, 4)
+                    .frame(minHeight: 32, alignment: .top)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityValue(expanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
+                .accessibilityHint(expanded ? String(localized: "Hides the changes") : String(localized: "Shows each change"))
             }
-            .tint(Palette.secondary)
-            .accessibilityValue(String(localized: "Made \(row.items.count) changes"))
+            if expanded {
+                ForEach(row.items) { e in
+                    Button { ActivityRow.open(e) } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            ActivityChangeText(entry: e).font(.subheadline).foregroundStyle(Palette.ink)
+                            Spacer(minLength: 8)
+                            ActivityTime(date: e.date)
+                        }
+                        .padding(.leading, ActivityRowContent.textInset)
+                        .frame(minHeight: 36)
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint("Opens the task")
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         } else if let e = row.items.first {
             Button { ActivityRow.open(e) } label: {
                 ActivityRowContent(entry: e, boardName: boardNames[e.task.boardId])
@@ -319,11 +363,27 @@ private struct ActivityRow: View {
     }
 }
 
-/// Person, task and what changed.
+/// An update's time, in the rows' trailing column.
+private struct ActivityTime: View {
+    let date: Date?
+    var body: some View {
+        Text(date.map { $0.formatted(date: .omitted, time: .shortened) } ?? "9:41 AM")
+            .font(.footnote)
+            .monospacedDigit()
+            .foregroundStyle(Palette.secondary)
+            .lineLimit(1)
+            .fixedSize()
+    }
+}
+
+/// Person, task and what changed, with the time in the trailing column.
 private struct ActivityRowContent: View {
     let entry: ActivityStore.Entry?
     var boardName: String? = nil
     var burst = 1
+
+    /// Where the text starts: past the 32pt avatar and the 12pt gap.
+    static let textInset: CGFloat = 44
 
     var body: some View {
         let name = entry.map { ActivityStore.name($0.userId) } ?? "Someone on the team"
@@ -331,15 +391,13 @@ private struct ActivityRowContent: View {
             Avatar(name: name, color: entry.flatMap { AccountStore.shared.users[$0.userId]?.color }, size: 32)
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry?.task.title ?? "A task on a board").font(.taskNameSmall).foregroundStyle(Palette.ink)
-                Text("\(entry?.task.key ?? "TSK-1") · \(boardName ?? "Board")").font(.footnote).foregroundStyle(Palette.secondary)
+                Text(MetaLine.join([entry?.task.key ?? "TSK-1", boardName ?? "Board"])).font(.footnote).foregroundStyle(Palette.secondary)
+                // A burst's "made 3 changes" line is its own button under this content (ActivityRow).
                 Group {
                     if burst > 1 {
-                        Text("\(TeamFormat.first(name)) made \(burst) changes")
+                        EmptyView()
                     } else if let entry {
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text(TeamFormat.first(name)).fontWeight(.semibold)
-                            ActivityChangeText(entry: entry)
-                        }
+                        Text("\(Text(TeamFormat.first(name)).fontWeight(.semibold)) \(ActivityChangeText.text(entry))")
                     } else {
                         Text("moved this to In progress")
                     }
@@ -350,11 +408,11 @@ private struct ActivityRowContent: View {
                     Text(body).font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(2)
                 }
             }
-            Spacer(minLength: 4)
-            Text(entry.map { $0.date.formatted(date: .omitted, time: .shortened) } ?? "9:41 AM")
-                .font(.footnote).foregroundStyle(Palette.secondary)
+            Spacer(minLength: 8)
+            ActivityTime(date: entry?.date)
         }
-        .padding(.vertical, 4)
+        .padding(.top, 4)
+        .padding(.bottom, burst > 1 ? 2 : 4)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
@@ -365,7 +423,10 @@ private struct ActivityRowContent: View {
 /// What changed, in words: "moved To do → In progress", "finished", "set the due date to Nov 8".
 private struct ActivityChangeText: View {
     let entry: ActivityStore.Entry
-    var body: some View {
+    var body: some View { Self.text(entry) }
+
+    /// As one `Text`, so it can run on after the person's name and wrap as one sentence.
+    static func text(_ entry: ActivityStore.Entry) -> Text {
         switch entry.kind {
         case "moved":
             Text("\(entry.label?.lowercased() ?? String(localized: "moved")) \(entry.from.map { "\($0) → " } ?? "")\(entry.to ?? "")")

@@ -98,7 +98,7 @@ private struct WidgetSignedOut: View {
     var body: some View {
         Group {
             if family == .systemSmall {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     WidgetMark(size: 24)
                     Spacer(minLength: 8)
                     title
@@ -106,7 +106,7 @@ private struct WidgetSignedOut: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             } else {
-                VStack(spacing: 4) {
+                VStack(spacing: 6) {
                     WidgetMark(size: 28)
                         .padding(.bottom, 4)
                     title
@@ -141,11 +141,11 @@ private struct WidgetDueSmall: View {
     var body: some View {
         let open = snap.open
         let overdue = snap.overdueCount
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 2) {
             WidgetIcon("calendar", size: 20)
                 .foregroundStyle(Palette.highlight)
                 .widgetAccentable()
-            Spacer(minLength: 4)
+            Spacer(minLength: 6)
             Text("\(open.count)")
                 .font(.bigNumber(.largeTitle))
                 .monospacedDigit()
@@ -168,8 +168,9 @@ private struct WidgetDueSmall: View {
                         .foregroundStyle(Palette.success)
                 }
             }
-            .padding(.top, 4)
-            if stale { WidgetStaleNote(updatedAt: snap.updatedAt).padding(.top, 2) }
+            .lineSpacing(1)
+            .padding(.top, 8)
+            if stale { WidgetStaleNote(updatedAt: snap.updatedAt).padding(.top, 4) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .widgetURL(open.first.map(WidgetLinks.task) ?? WidgetLinks.home)
@@ -198,11 +199,14 @@ private struct WidgetDueList: View {
         let open = snap.open
         VStack(alignment: .leading, spacing: 0) {
             header(open.count)
-                .padding(.bottom, 4)
+                .padding(.bottom, showsBoard ? 10 : 8)
             if open.isEmpty {
                 empty
             } else {
-                ForEach(open.prefix(limit)) { WidgetDueRow(task: $0, today: snap.today, showsBoard: showsBoard) }
+                // Rows breathe: a gap between them, as in a system list, rather than touching.
+                VStack(alignment: .leading, spacing: showsBoard ? 6 : 4) {
+                    ForEach(open.prefix(limit)) { WidgetDueRow(task: $0, today: snap.today, showsBoard: showsBoard) }
+                }
                 Spacer(minLength: 0)
                 footer(hidden: open.count - min(limit, open.count))
             }
@@ -239,7 +243,7 @@ private struct WidgetDueList: View {
 
     /// Nothing due: a calm well with concentric corners (the widget's own shape, inset).
     private var empty: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 6) {
             WidgetIcon("circle-check", size: 24)
                 .foregroundStyle(Palette.success)
                 .widgetAccentable()
@@ -274,7 +278,7 @@ private struct WidgetDueList: View {
                 Spacer(minLength: 0)
                 if stale { WidgetStaleNote(updatedAt: snap.updatedAt) }
             }
-            .padding(.top, 2)
+            .padding(.top, 6)
         }
     }
 }
@@ -294,7 +298,7 @@ private struct WidgetDueRow: View {
                 .padding(.leading, -6)
             Link(destination: WidgetLinks.task(task)) {
                 HStack(spacing: 6) {
-                    VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(task.title)
                             .font(.taskNameSmall)
                             .foregroundStyle(Palette.ink)
@@ -306,7 +310,7 @@ private struct WidgetDueRow: View {
                                 .lineLimit(1)
                         }
                     }
-                    Spacer(minLength: 4)
+                    Spacer(minLength: 8)
                     if status.kind != .none {
                         Text(status.text)
                             .font(.caption.weight(status.kind == .overdue ? .semibold : .regular))
@@ -397,7 +401,7 @@ struct WidgetDueCountsView: View {
             // Inline widgets draw SF Symbols only.
             Label("\(due) due · \(overdue) overdue", systemImage: "checklist")
         default:
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
                     WidgetIcon("calendar", size: 14, weight: 2)
                     Text("\(due) Due Today")

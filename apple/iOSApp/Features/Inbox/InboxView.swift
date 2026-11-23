@@ -35,12 +35,6 @@ struct InboxView: View {
         let shown = Array(list.groups.prefix(limit))
         let hasMore = state.inbox?.next != nil
         List {
-            Section {
-                InboxTabBar(tab: $tab, counts: base.counts)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-            }
-            .listSectionMargins(.horizontal, 0)
             if !state.isOnline {
                 Section { OfflineNotice(pending: state.pending.count) }.cellBackground()
             }
@@ -65,6 +59,9 @@ struct InboxView: View {
         .groupedPage()
         .overlay { overlay(list: list, hasMore: hasMore) }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("Search Inbox"))
+        .pageScopeBar(fullWidth: true) {
+            InboxTabBar(tab: $tab, counts: base.counts)
+        }
         .task(id: query) {
             try? await Task.sleep(for: .milliseconds(150))
             let w = InboxModel.words(query)
@@ -296,7 +293,8 @@ struct InboxFilters: Equatable {
     var count: Int { (unreadOnly ? 1 : 0) + kinds.count + (person == "all" ? 0 : 1) + (board == "all" ? 0 : 1) }
 }
 
-/// The tabs, as capsule buttons under the title, each with its unread count.
+/// The tabs, as capsule buttons in the page's scope bar under the title, each with its unread
+/// count. They scroll sideways and bring their own page margins.
 private struct InboxTabBar: View {
     @Binding var tab: String
     let counts: [String: Int]
@@ -318,7 +316,7 @@ private struct InboxTabBar: View {
                             }
                         }
                         .font(.subheadline.weight(.medium))
-                        .frame(minHeight: 30)
+                        .frame(minHeight: 36)
                     }
                     .buttonStyle(InboxTabStyle(selected: selected))
                     .accessibilityAddTraits(selected ? .isSelected : [])
@@ -326,9 +324,9 @@ private struct InboxTabBar: View {
                     .accessibilityIdentifier("inbox.tab.\(t.value)")
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 4)
+            .padding(.horizontal, Metrics.pageMargin)
         }
+        .controlSize(.regular)
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
         // The tabs scroll sideways; past this size they'd show one at a time.

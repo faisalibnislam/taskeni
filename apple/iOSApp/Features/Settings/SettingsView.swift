@@ -245,7 +245,7 @@ private struct SettingsProfileHeader: View {
         let name = account.me?.name ?? home?.name ?? AppState.shared.linkInfo?.userName ?? String(localized: "Not signed in")
         let email = account.account?.email ?? account.me?.email ?? home?.email
         let role = account.myRole.map(SettingsRoleTag.label)
-        let detail = [role, account.me?.title].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let detail = MetaLine.join([role, account.me?.title])
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
         layout {
             Avatar(name: name, color: account.me?.color ?? home?.color, image: account.me?.avatar ?? home?.avatar, size: typeSize.isAccessibilitySize ? 80 : 60)

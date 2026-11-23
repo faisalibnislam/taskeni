@@ -75,63 +75,6 @@ enum HomeFormat {
     }
 }
 
-/// A card's title with an optional "About this card" popover, a note under it, and a trailing
-/// control. At accessibility sizes the control moves under the title.
-struct HomeCardHeader<Trailing: View>: View {
-    let title: String
-    var note: String? = nil
-    var info: String? = nil
-    @ViewBuilder var trailing: Trailing
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var showsInfo = false
-
-    init(_ title: String, note: String? = nil, info: String? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
-        self.title = title
-        self.note = note
-        self.info = info
-        self.trailing = trailing()
-    }
-
-    var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
-        layout {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 2) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(Palette.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    if let info {
-                        Button { showsInfo = true } label: {
-                            Icon("info", size: 16, relativeTo: .headline)
-                                .foregroundStyle(Palette.secondary)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(String(localized: "About \(title)"))
-                        .popover(isPresented: $showsInfo) {
-                            Text(info)
-                                .font(.subheadline)
-                                .foregroundStyle(Palette.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding()
-                                .frame(idealWidth: 300)
-                                .presentationCompactAdaptation(.popover)
-                        }
-                        .padding(.vertical, -12)
-                    }
-                }
-                if let note {
-                    Text(note).font(.subheadline).foregroundStyle(Palette.secondary)
-                }
-            }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
-            trailing
-        }
-    }
-}
-
 /// A row inside a card that opens something: content, then a chevron. 44pt tall at least.
 struct HomeLinkRow<Content: View>: View {
     let action: () -> Void
