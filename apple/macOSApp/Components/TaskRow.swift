@@ -41,6 +41,7 @@ extension TaskSummary {
 
 /// A task row's layout from plain values, for any task model (board tasks, Keni previews).
 struct TaskRowContent: View {
+    @Environment(\.compactRows) private var compact
     let title: String
     let done: Bool
     var due: DueStatus? = nil
@@ -68,7 +69,7 @@ struct TaskRowContent: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 details
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, compact ? 1 : 4)
             if !assignees.isEmpty {
                 AvatarStack(names: assignees, size: 20)
                     .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 4 }
@@ -161,4 +162,9 @@ struct TaskMenuItems: View {
         Divider()
         TaskMenuExtras(summary: task)
     }
+}
+
+extension EnvironmentValues {
+    /// List Density is Compact (Settings › General): task rows drop most of their vertical padding.
+    @Entry var compactRows = false
 }

@@ -32,7 +32,7 @@ struct MainWindow: View {
 
     var body: some View {
         Group {
-            if state.isLinked {
+            if state.isLinked && !Self.debugSignedOut {
                 MainSplitView(state: state, router: router)
                     .transition(.opacity)
             } else {
@@ -45,12 +45,16 @@ struct MainWindow: View {
         .modifier(DebugTypeSize())
         #endif
         .environment(router)
+        // List Density (Settings › General, shared with the web): tighter task rows when compact.
+        .environment(\.compactRows, AccountStore.shared.prefs["density"]?.string == "compact")
         .tint(Palette.accent)
         .focusedSceneValue(\.router, router)
         .background(WindowReader { window = $0 })
         .onAppear {
             router.adapt(wide: true)
             apply(place)
+            // A new window opens at Start Page (Settings › General); saved windows restore over it.
+            if place == nil, !Self.debugLaunchSection { router.section = Self.startSection }
             #if DEBUG
             // `--section <name>` (with `--demo-data`): open a screen for tests and screenshots.
             let args = ProcessInfo.processInfo.arguments
@@ -92,6 +96,26 @@ struct MainWindow: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEndLiveResizeNotification)) { note in
             if (note.object as? NSWindow) === window { WindowRestoration.shared.saveSoon() }
         }
+    }
+
+    /// The account's Start Page: Home, My Tasks, All Boards or Inbox.
+    private static var startSection: AppSection {
+        switch AccountStore.shared.prefs["startPage"]?.string {
+        case "my": .myTasks
+        case "boards": .boards
+        case "inbox": .inbox
+        default: .home
+        }
+    }
+
+    /// `--signed-out` (Debug): the welcome and sign-in screen in the main window, for tests and
+    /// screenshots, whatever account this Mac has.
+    private static var debugSignedOut: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("--signed-out")
+        #else
+        false
+        #endif
     }
 
     /// Debug runs that open a given screen don't restore saved windows.
