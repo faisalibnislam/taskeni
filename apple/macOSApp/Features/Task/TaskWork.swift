@@ -209,6 +209,7 @@ private struct TaskChecklistItemRow: View {
             .accessibilityIdentifier("task.checklist.item")
             if editing {
                 TextField("Item", text: $text)
+                    .labelsHidden()
                     .textFieldStyle(.plain)
                     .focused($focused)
                     .onSubmit { engine.editItem(task, item, text: text); editing = false }
@@ -272,7 +273,8 @@ struct TaskAddField: View {
     var body: some View {
         HStack(spacing: 8) {
             Icon("plus", size: 14).foregroundStyle(Palette.secondary).accessibilityHidden(true)
-            TextField(prompt, text: $text)
+            TextField(prompt, text: $text, prompt: Text(prompt))
+                .labelsHidden()
                 .textFieldStyle(.plain)
                 .focused($focused)
                 .onSubmit {

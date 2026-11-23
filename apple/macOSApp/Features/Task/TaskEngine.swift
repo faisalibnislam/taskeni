@@ -80,7 +80,7 @@ final class TaskEngine {
     }
 
     func subtasks(of id: String) -> [TaskDoc] {
-        tasks.values.filter { $0.parentId == id && !$0.archived }.sorted { $0.createdAt < $1.createdAt }
+        tasks.values.filter { $0.parentId == id && !$0.archived }.sorted { ($0.createdAt, $0.key) < ($1.createdAt, $1.key) }
     }
 
     func blockers(of t: TaskDoc) -> [TaskDoc] { t.blockedBy.compactMap { tasks[$0] }.filter { !$0.archived } }

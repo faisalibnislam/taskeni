@@ -153,12 +153,17 @@ struct TaskScreen: View {
             Section {
                 TaskHeader(store: store, task: t, showsMenu: layout == .panel, present: present)
             }
-            if properties { sideSections(t) }
+            if properties { TaskPropertiesSection(store: store, task: t) }
             TaskDescriptionSection(store: store, task: t)
             TaskChecklistsSection(store: store, task: t)
             TaskSubtasksSection(store: store, task: t)
             TaskDependenciesSection(store: store, task: t)
+            if properties {
+                TaskFieldsSection(store: store, task: t)
+                TaskTimeSection(store: store, task: t)
+            }
             TaskFilesSection(store: store, task: t)
+            if properties { TaskWhereSection(store: store, task: t) }
             if store.keniOn { TaskKeniSection(store: store, task: t) }
             TaskCommentsSection(store: store, task: t)
             TaskHistorySection(store: store)
@@ -199,6 +204,8 @@ struct TaskScreen: View {
     /// me, M move, E edit the title.
     private func key(press: KeyPress, _ t: TaskDoc) -> KeyPress.Result {
         guard store.canEdit else { return .ignored }
+        // Never while typing: a text field or editor has the keys.
+        if NSApp.keyWindow?.firstResponder is NSText { return .ignored }
         if press.key == .return, press.modifiers == .command { engine.setDone(t, !t.done); return .handled }
         guard press.modifiers.subtracting(.shift).isEmpty else { return .ignored }
         switch press.characters.lowercased() {
@@ -332,6 +339,9 @@ struct TaskHeader: View {
                     .help(task.done ? "Mark Not Done (⌘↩)" : "Mark Done (⌘↩)")
                     .accessibilityIdentifier("task.check")
                 TextField("Title", text: $title, axis: .vertical)
+                    .labelsHidden()
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .font(.taskTitle)
                     .textFieldStyle(.plain)
                     .foregroundStyle(task.done ? Palette.secondary : Palette.ink)
@@ -458,7 +468,7 @@ struct TaskNotice<Action: View>: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .background(fill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 

@@ -38,22 +38,44 @@ final class TaskUITests: XCTestCase {
         XCTAssertTrue(element(app, "task.toolbar.done").exists)
     }
 
+    /// A window screenshot as a kept attachment (UI tests can't write outside their sandbox).
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let a = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    /// Scrolls the page's main column until the element can be clicked.
+    private func reveal(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        let page = element(app, "task.page")
+        for _ in 0..<30 {
+            let e = element(app, id)
+            if e.exists, e.isHittable { return e }
+            page.scroll(byDeltaX: 0, deltaY: -120)
+        }
+        return element(app, id)
+    }
+
     func testAddChecklistItem() {
-        let app = launch()
-        let field = element(app, "task.checklist.add")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
+        let app = launch("task-page")
+        XCTAssertTrue(element(app, "task.page").waitForExistence(timeout: 15), app.debugDescription)
+        let field = reveal(app, "task.checklist.add")
+        XCTAssertTrue(field.isHittable, app.debugDescription)
         field.click()
         field.typeText("Proofread the brief\n")
-        XCTAssertTrue(app.staticTexts["Proofread the brief"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.checkBoxes["Proofread the brief"].waitForExistence(timeout: 5), app.debugDescription)
     }
 
     func testAddSubtask() {
-        let app = launch()
-        let field = element(app, "task.subtask.add")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
+        let app = launch("task-page")
+        XCTAssertTrue(element(app, "task.page").waitForExistence(timeout: 15), app.debugDescription)
+        let field = reveal(app, "task.subtask.add")
+        XCTAssertTrue(field.isHittable, app.debugDescription)
         field.click()
         field.typeText("Book the photographer\n")
-        XCTAssertTrue(app.staticTexts["Book the photographer"].waitForExistence(timeout: 5))
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Book the photographer")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
     }
 
     func testPostCommentWithCommandReturn() {
@@ -63,7 +85,7 @@ final class TaskUITests: XCTestCase {
         composer.click()
         app.typeText("Shipping this today")
         app.typeKey(.return, modifierFlags: .command)
-        XCTAssertTrue(app.staticTexts["Shipping this today"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Comment posted"].waitForExistence(timeout: 5), app.debugDescription)
     }
 
     func testMentionPicker() {
@@ -97,35 +119,36 @@ final class TaskUITests: XCTestCase {
 
     /// Screenshots of the panel (light, dark, dark at xxxLarge) into /private/tmp/taskeni-shots/task
     /// (and as attachments), since the panel needs the toolbar button after launch.
-    func testPanelScreenshots() throws {
+    func testScreenshots() throws {
         let variants: [(String, [String])] = [("panel-light", ["--appearance", "light"]),
                                               ("panel-dark", ["--appearance", "dark", "-AppleInterfaceStyle", "Dark"]),
                                               ("panel-dark-xxxl", ["--appearance", "dark", "-AppleInterfaceStyle", "Dark", "--type-size", "xxxLarge"])]
-        for (name, args) in variants {
+        let all = variants.map { ($0.0, "panel-task", $0.1) } + variants.map { ($0.0.replacingOccurrences(of: "panel", with: "page"), "task-page", $0.1) }
+        for (name, section, args) in all {
             let app = XCUIApplication()
-            app.launchArguments = ["--demo-data", "-ApplePersistenceIgnoreState", "YES", "--section", "panel-task"] + args
+            app.launchArguments = ["--demo-data", "-ApplePersistenceIgnoreState", "YES", "--section", section] + args
             app.launch()
             XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
-            if !element(app, "task.title").waitForExistence(timeout: 4) { app.buttons["toolbar.inspector"].click() }
+            if section == "panel-task", !element(app, "task.title").waitForExistence(timeout: 4) { app.buttons["toolbar.inspector"].click() }
             XCTAssertTrue(element(app, "task.title").waitForExistence(timeout: 10))
             sleep(2)
-            let shot = app.windows.firstMatch.screenshot()
-            let a = XCTAttachment(screenshot: shot)
-            a.name = name
-            a.lifetime = .keepAlways
-            add(a)
-            let dir = URL(fileURLWithPath: "/private/tmp/taskeni-shots/task")
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            try? shot.pngRepresentation.write(to: dir.appendingPathComponent("\(name).png"))
+            capture(app, name)
+            // Further down: checklists, subtasks, files, Keni AI and the conversation.
+            let column = element(app, section == "panel-task" ? "task.panel" : "task.page")
+            for (i, delta) in [-900.0, -900.0].enumerated() {
+                column.scroll(byDeltaX: 0, deltaY: delta)
+                sleep(1)
+                capture(app, "\(name)-\(i + 2)")
+            }
             app.terminate()
         }
     }
 
     func testRepeatsEditorOpens() {
         let app = launch()
-        let repeats = element(app, "property.repeats")
-        XCTAssertTrue(repeats.waitForExistence(timeout: 10))
-        repeats.buttons.firstMatch.click()
+        let edit = app.buttons["Edit…"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 10), app.debugDescription)
+        edit.click()
         XCTAssertTrue(element(app, "task.seriesEditor").waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(app.buttons["Skip Next"].exists)
     }

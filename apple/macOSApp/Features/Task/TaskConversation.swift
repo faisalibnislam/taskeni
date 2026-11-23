@@ -93,7 +93,7 @@ private struct TaskCommentRow: View {
                 } else {
                     MarkdownText(comment.body)
                 }
-                reactions
+                if hovering || comment.reactions.values.contains(where: { !$0.isEmpty }) { reactions }
             }
         }
         .padding(.vertical, 2)
@@ -140,6 +140,14 @@ private struct TaskCommentRow: View {
 
     @ViewBuilder
     private var menu: some View {
+        Menu {
+            ForEach(TaskComment.reactionKinds, id: \.key) { r in
+                let on = (comment.reactions[r.key] ?? []).contains(engine.me ?? "")
+                Button { engine.toggleReaction(comment, r.key) } label: { Label(r.label, lucide: on ? "check" : r.icon) }
+            }
+        } label: { Label("React", lucide: "thumbs-up") }
+        .disabled(comment.pending)
+        Divider()
         Button {
             Clipboard.copy(comment.body)
             AppState.shared.toast = ToastMessage(text: String(localized: "Comment copied"), icon: "copy")
@@ -255,12 +263,16 @@ struct TaskComposer: View {
                     .onKeyPress(phases: .down) { press in mentionKey(press, found) }
                     .onPasteCommand(of: [.png, .tiff, .fileURL]) { TaskPaste.attach($0, to: task) }
                     .accessibilityIdentifier("task.composer")
+                let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 Button(action: post) {
                     Image(lucide: "send", size: 15)
+                        .foregroundStyle(empty ? Palette.tertiary : Palette.onAccent)
+                        .frame(width: 30, height: 26)
+                        .background(empty ? Palette.raised : Palette.accent, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
-                .buttonStyle(.prominent)
+                .buttonStyle(.plain)
                 .keyboardShortcut(.return, modifiers: .command)
-                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(empty)
                 .help("Post (⌘↩)")
                 .accessibilityLabel("Post Comment")
                 .accessibilityIdentifier("task.composer.send")
@@ -404,7 +416,7 @@ struct TaskKeniSection: View {
                     ForEach(Binding(get: { store.steps ?? [] }, set: { store.steps = $0 })) { $step in
                         HStack {
                             Toggle("", isOn: $step.on).toggleStyle(.checkbox).labelsHidden()
-                            TextField("Step", text: $step.text).textFieldStyle(.plain)
+                            TextField("Step", text: $step.text).labelsHidden().textFieldStyle(.plain)
                         }
                     }
                     HStack {
