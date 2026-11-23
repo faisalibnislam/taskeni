@@ -189,4 +189,15 @@ apple/macOS/Taskeni  Info.plist, entitlements and assets only (the web-view wind
 
 ## Verified
 
-Nothing yet.
+- 2026-11-23, after merging the Task panel and page and Board settings: Mac unit tests 29/29 and
+  UI tests 21/21 pass (`apple/scripts/mac-build.sh test`). `--section panel-task` opens TSK-12 in
+  the panel at launch (the Task builder's report of it failing didn't reproduce on the merged
+  branch).
+
+## Open questions for the owner
+
+- **Large text.** macOS has no Dynamic Type: `.dynamicTypeSize` doesn't change the Mac's text
+  styles, so `--type-size xxxLarge` screenshots look the same as normal ones. The Mac way is an
+  app text size (View › Bigger / Smaller / Actual Size, ⌘+ ⌘− ⌘0, as in Mail and Notes). That
+  means every font in the Mac app takes its size from a scale factor. Ask before building it;
+  until then the screenshot set is light and dark only.
