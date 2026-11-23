@@ -265,7 +265,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
+000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** The motion pass (`2b346ad`) is committed after 391 and is not on TestFlight yet; the next build includes it. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
 00. **Native rebuild of the iPhone/iPad UI (branch `claude/ios-rebuild-5e4c0f`, worktree `.claude/worktrees/ios-rebuild-5e4c0f`), done and committed locally, not pushed or merged.** Read `docs/IOS_REBUILD.md` (owner's decisions, design system, navigation map, parity notes, what was verified). Next: the owner reviews the screenshot set and the app (TestFlight only with the owner's go-ahead), (build 385 is on TestFlight), then decides on merging into `main` (a push to `main` deploys the web too, though this branch changes no web or Convex code).
 
@@ -308,6 +308,17 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-23 — Liquid Glass motion pass committed (`2b346ad`), iPhone/iPad and Mac. Checks:
+  - the iOS and Mac builds compile;
+  - iPhone suite: 64 passed;
+    - the board-column and Safari-share tests passed on re-run, so their first failures were load timeouts;
+    - the home-screen widget test passed after a simulator reboot;
+    - `testLockScreenWidgets` fails as it did before (it needs the simulator's Lock Screen gallery to show a "News" row);
+  - 400-step iPad stress walk (seed 31): no crash.
+  Not run:
+  - the Mac unit tests: the test runner hung before connecting, signed and unsigned, probably the known Keychain prompt on Debug builds;
+  - the new motion hasn't been seen on a real device or with a pointer.
+  The screenshot tour (276 shots, iPhone and iPad in 4 modes) is in the main checkout's `.claude/rebuild-screens/`, which git ignores, with contact sheets in `sheet-*.png`.
 - 2026-11-22 — Liquid Glass motion pass in progress (owner's request; installed skills: liquid-glass, liquid-glass-motion, apple-motion-feel, swiftui-expert-skill, swiftui-animation and the tucarmd pack). Audits are done for iOS (10 findings) and Mac (8 findings). Fixes are being made in the working tree, uncommitted until they build and the suites pass.
   - iOS:
     - one success haptic on completing a task;
