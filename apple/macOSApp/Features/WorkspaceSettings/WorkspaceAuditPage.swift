@@ -89,7 +89,7 @@ struct WorkspaceAuditPage: View {
                     TableColumn("When", value: \.at) { r in
                         Text(Self.when(r.at)).monospacedDigit().foregroundStyle(Palette.secondary)
                     }
-                    .width(min: 110, ideal: 130, max: 170)
+                    .width(min: 100, ideal: 120, max: 170)
                     TableColumn("Who", value: \.actor) { r in
                         HStack(spacing: 6) {
                             if let id = r.actorId {
@@ -103,15 +103,15 @@ struct WorkspaceAuditPage: View {
                             Text(r.actor).lineLimit(1)
                         }
                     }
-                    .width(min: 100, ideal: 140, max: 200)
+                    .width(min: 90, ideal: 120, max: 200)
                     TableColumn("What Happened", value: \.sentence) { r in
                         Text(r.sentence).lineLimit(2).help(r.sentence)
                     }
-                    .width(min: 220, ideal: 360)
+                    .width(min: 200, ideal: 290)
                     TableColumn("Area", value: \.areaLabel) { Text($0.areaLabel).foregroundStyle(Palette.secondary).lineLimit(1) }
-                        .width(min: 90, ideal: 150)
+                        .width(min: 80, ideal: 120)
                     TableColumn("Via", value: \.sourceLabel) { Text($0.sourceLabel).foregroundStyle(Palette.secondary).lineLimit(1) }
-                        .width(min: 70, ideal: 110)
+                        .width(min: 60, ideal: 80)
                 }
                 .tableStyle(.inset(alternatesRowBackgrounds: true))
                 .contextMenu(forSelectionType: AuditEntry.ID.self) { ids in

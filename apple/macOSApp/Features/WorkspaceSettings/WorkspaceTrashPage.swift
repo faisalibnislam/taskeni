@@ -40,7 +40,7 @@ struct WorkspaceTrashPage: View {
         Table(sorted, selection: $selection, sortOrder: $sort) {
             TableColumn("Task", value: \.title) { t in
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(t.title).font(.taskNameSmall).foregroundStyle(Palette.ink).lineLimit(1)
+                    Text(t.title).font(.taskName).foregroundStyle(Palette.ink).lineLimit(1)
                     Text(t.key).font(.caption.monospacedDigit()).foregroundStyle(Palette.secondary)
                 }
                 .accessibilityElement(children: .combine)
