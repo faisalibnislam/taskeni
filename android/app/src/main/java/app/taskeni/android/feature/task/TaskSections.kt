@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -176,7 +177,7 @@ internal fun TaskHeader(
         }
         if (created != null) Text(created, style = MaterialTheme.typography.bodySmall, color = colors.tertiary, modifier = Modifier.padding(start = 12.dp))
         if (state.otherTracker != null) {
-            Note("timer", "${state.otherTracker} is tracking time", colors.info, colors.infoFill)
+            Note("clock", "${state.otherTracker} is tracking time", colors.info, colors.infoFill)
         }
         if (state.stale) {
             Note("cloud-off", "Couldn't refresh. Showing the copy saved on this device.", colors.warning, colors.warningFill)
@@ -243,7 +244,7 @@ private fun TitleField(title: String, canEdit: Boolean, done: Boolean, onSave: (
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PropertiesCard(state: TaskUiState, d: TaskDetail, actions: TaskActions, onSheet: (TaskSheet) -> Unit) {
+internal fun PropertiesCard(state: TaskUiState, d: TaskDetail, actions: TaskActions, onSheet: (TaskSheet) -> Unit, showTime: Boolean = true) {
     val colors = TaskeniTheme.colors
     val edit = d.canEdit
     TaskeniCard(Modifier.fillMaxWidth()) {
@@ -294,8 +295,8 @@ internal fun PropertiesCard(state: TaskUiState, d: TaskDetail, actions: TaskActi
                 onClear = if (state.reminder != null) ({ actions.cancelReminder() }) else null,
                 clearLabel = "Cancel reminder",
             )
-            if ((d.estimateMinutes ?: 0) > 0 || d.trackedMinutes > 0) {
-                PropertyRow("timer", "Time", enabled = false, onClick = {}, value = TimeText.summary(d.trackedMinutes, d.estimateMinutes), placeholder = "",
+            if (showTime && ((d.estimateMinutes ?: 0) > 0 || d.trackedMinutes > 0)) {
+                PropertyRow("clock", "Time", enabled = false, onClick = {}, value = TimeText.summary(d.trackedMinutes, d.estimateMinutes), placeholder = "",
                     valueColor = if ((d.estimateMinutes ?: Int.MAX_VALUE) < d.trackedMinutes) colors.danger else colors.ink)
             }
         }
@@ -375,9 +376,9 @@ private fun PropertyRow(
                 contentDescription = description
                 if (onClear != null && enabled) customActions = listOf(CustomAccessibilityAction(clearLabel) { onClear(); true })
             },
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = if (stacked) Alignment.Top else Alignment.CenterVertically,
     ) {
-        LucideIcon(icon, null, tint = colors.secondary, size = 20.dp)
+        LucideIcon(icon, null, tint = colors.secondary, size = 20.dp, modifier = if (stacked) Modifier.padding(top = 4.dp) else Modifier)
         Spacer(Modifier.width(12.dp))
         if (stacked) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -627,7 +628,7 @@ internal fun TimeCard(state: TaskUiState, d: TaskDetail, actions: TaskActions, o
     var confirm by remember { mutableStateOf<TimeLog?>(null) }
     TaskeniCard(Modifier.fillMaxWidth().animateContentSize()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            CardTitle("Time", icon = "timer")
+            CardTitle("Time", icon = "clock")
             Text(
                 TimeText.summary(d.trackedMinutes, est),
                 style = TaskeniTheme.type.taskNameEmphasized,
@@ -649,7 +650,7 @@ internal fun TimeCard(state: TaskUiState, d: TaskDetail, actions: TaskActions, o
                         Button(
                             onClick = actions::toggleTimer,
                             enabled = !state.timerBusy,
-                            colors = ButtonDefaults.buttonColors(containerColor = colors.danger, contentColor = androidx.compose.ui.graphics.Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.danger, contentColor = colors.page),
                             modifier = Modifier.semantics { contentDescription = "Stop timer and log the time" },
                         ) {
                             LucideIcon("square-stop", null, size = 18.dp)
@@ -871,14 +872,15 @@ private fun CommentRow(c: TaskComment, pending: Boolean, onLike: () -> Unit) {
                         checked = c.liked,
                         onCheckedChange = { onLike() },
                         enabled = !pending,
-                        modifier = Modifier.semantics {
+                        modifier = Modifier.offset(x = (-12).dp).semantics {
                             contentDescription = "Like"
                             stateDescription = (if (c.liked) "Liked" else "Not liked") + if (c.likes > 0) ", ${c.likes}" else ""
                         },
                     ) {
                         LucideIcon("thumbs-up", null, tint = if (c.liked) colors.highlight else colors.tertiary, size = 18.dp)
                     }
-                    if (c.likes > 0) Text("${c.likes}", style = MaterialTheme.typography.labelLarge, color = if (c.liked) colors.highlight else colors.secondary)
+                    if (c.likes > 0) Text("${c.likes}", style = MaterialTheme.typography.labelLarge, color = if (c.liked) colors.highlight else colors.secondary,
+                        modifier = Modifier.offset(x = (-12).dp))
                 }
             }
         }
