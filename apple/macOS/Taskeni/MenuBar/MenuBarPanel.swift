@@ -28,6 +28,8 @@ struct MenuBarPanel: View {
     let close: () -> Void
 
     @AppStorage("menuBarTab") private var tab: Tab = .today
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,12 +42,16 @@ struct MenuBarPanel: View {
                     TimerCard(timer: timer)
                         .padding(.horizontal, 12)
                         .padding(.bottom, 12)
+                        .transition(.opacity)
                 }
                 tabBar
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)
                 Divider()
                 content
+                    // Rows coming and going (a refresh, a reschedule) ease into place; switching
+                    // tabs leaves the IDs alone, so it stays instant.
+                    .tkAnimation(MacTheme.Motion.normal, value: rowIDs)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 linkPrompt
@@ -54,6 +60,8 @@ struct MenuBarPanel: View {
             Divider()
             footer
         }
+        // The timer card fades in or out and the lists under it ease to their new place.
+        .tkAnimation(MacTheme.Motion.normal, value: model.timer != nil)
         .frame(width: Self.size.width, height: Self.size.height)
         // Solid, so the desktop doesn't show through the glass popover.
         .background(Color(nsColor: .windowBackgroundColor))
@@ -185,16 +193,8 @@ struct MenuBarPanel: View {
                     .foregroundStyle(tab == t ? .primary : .secondary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 28)
-                    .background {
-                        // One thumb that slides between tabs (it used to fade out in one place and
-                        // in at the next).
-                        if tab == t {
-                            RoundedRectangle(cornerRadius: MacTheme.R.segmentThumb, style: .continuous)
-                                .fill(Color(nsColor: .controlBackgroundColor))
-                                .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
-                                .matchedGeometryEffect(id: "thumb", in: tabThumb)
-                        }
-                    }
+                    // Where the thumb sits under this tab.
+                    .matchedGeometryEffect(id: t, in: tabThumb)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -202,13 +202,34 @@ struct MenuBarPanel: View {
                 .accessibilityAddTraits(tab == t ? .isSelected : [])
             }
         }
+        .background {
+            // One persistent thumb that follows the selected tab's frame, so a quick ⌃⌘1→2→3
+            // retargets it mid-flight. With Reduce Motion it takes a new identity per tab instead,
+            // so it fades from one tab to the next rather than sliding.
+            let thumb = RoundedRectangle(cornerRadius: MacTheme.R.segmentThumb, style: .continuous)
+            thumb
+                .fill(Color(nsColor: .controlBackgroundColor))
+                .overlay {
+                    if contrast == .increased { thumb.strokeBorder(Color.primary.opacity(0.5), lineWidth: 1) }
+                }
+                .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
+                .matchedGeometryEffect(id: tab, in: tabThumb, isSource: false)
+                .id(reduceMotion ? tab : nil)
+                .transition(.opacity)
+        }
         // Track 5 - padding 2 = thumb 3: concentric corners.
         .padding(2)
         .background {
-            RoundedRectangle(cornerRadius: MacTheme.R.segmentTrack, style: .continuous).fill(Color.primary.opacity(0.06))
+            RoundedRectangle(cornerRadius: MacTheme.R.segmentTrack, style: .continuous)
+                .fill(Color.primary.opacity(contrast == .increased ? 0.14 : 0.06))
         }
         // Clicks and ⌃⌘1–3 alike: the thumb moves on the shared spring (a quick fade with Reduce Motion).
         .tkAnimation(MacTheme.Motion.spring, value: tab)
+    }
+
+    /// Every row the lists can show, so rows arriving or leaving animate.
+    private var rowIDs: [String] {
+        (model.overdue + model.today + model.upcoming).map(\.id) + model.inbox.map(\.id)
     }
 
     private var openOverdue: Int { model.overdue.filter { !$0.done }.count }

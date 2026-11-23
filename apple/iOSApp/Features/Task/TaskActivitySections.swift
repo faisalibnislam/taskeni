@@ -298,7 +298,7 @@ struct TaskHistorySection: View {
     var body: some View {
         if !activity.isEmpty {
             Section {
-                DisclosureGroup(isExpanded: $expanded.animation(Motion.reduceMotion ? Motion.reduced : Motion.standard)) {
+                DisclosureGroup(isExpanded: $expanded.motion()) {
                     ForEach(activity, id: \.taskFocusID) { a in
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(Text(a.who).fontWeight(.semibold)) \(a.text)")
@@ -341,10 +341,16 @@ struct TaskCommentComposer: View {
     @State private var sending = false
     @FocusState private var focused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Namespace private var glass
 
     private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// The send button shows while there's text, and stays (with a spinner) while sending.
+    private var showsSend: Bool { !empty || sending }
 
     var body: some View {
+        // The send button grows out of the field's glass and melts back into it (it materializes
+        // in place with Reduce Motion).
         GlassEffectContainer(spacing: 8) {
             HStack(alignment: .bottom, spacing: 8) {
                 TextField(typeSize.isAccessibilitySize ? "Comment" : "Add a comment…", text: $text, axis: .vertical)
@@ -354,9 +360,10 @@ struct TaskCommentComposer: View {
                     .padding(.vertical, 11)
                     .frame(minHeight: Metrics.touch)
                     .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .glassEffectID("field", in: glass)
                     .accessibilityLabel("Comment")
                     .accessibilityIdentifier("task.composer")
-                if !empty || sending {
+                if showsSend {
                     Button(action: submit) {
                         Group {
                             if sending { ProgressView() } else { Image(lucide: "arrow-up", size: 20, weight: 2.25) }
@@ -370,11 +377,12 @@ struct TaskCommentComposer: View {
                     .keyboardShortcut(.return, modifiers: .command)
                     .accessibilityLabel("Send Comment")
                     .accessibilityIdentifier("task.composer.send")
-                    .transition(.scale.combined(with: .opacity))
+                    .glassEffectID("send", in: glass)
+                    .glassEffectTransition(reduce ? .materialize : .matchedGeometry)
                 }
             }
         }
-        .motion(Motion.snappy, value: empty)
+        .motion(Motion.snappy, value: showsSend)
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 8)

@@ -52,6 +52,9 @@ struct MenuTaskRow: View {
             rescheduleMenu
                 .opacity(hovering || pickingDate || rowFocused || menuFocused ? 1 : 0)
         }
+        // Done ↔ open: the check swaps, the title strikes through and greys, the priority mark
+        // fades, together.
+        .tkAnimation(MacTheme.Motion.fast, value: task.done)
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background {
@@ -334,11 +337,12 @@ struct MenuInboxRow: View {
 private struct RowHighlight: View {
     let hovering: Bool
     let focused: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MacTheme.R.menuItem, style: .continuous)
         shape
-            .fill(hovering || focused ? Color.primary.opacity(0.06) : .clear)
+            .fill(hovering || focused ? Color.primary.opacity(contrast == .increased ? 0.14 : 0.06) : .clear)
             .overlay {
                 if focused { shape.strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2) }
             }

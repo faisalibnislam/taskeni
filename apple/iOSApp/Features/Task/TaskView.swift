@@ -334,12 +334,9 @@ struct TaskView: View {
         scrollTarget = f
         flash = f
         try? await Task.sleep(for: .milliseconds(700))
-        if Motion.reduceMotion {
-            try? await Task.sleep(for: .seconds(1.5))
-            if flash == f { flash = nil }
-        } else {
-            withAnimation(.easeOut(duration: 2)) { if flash == f { flash = nil } }
-        }
+        // A colour fading, not movement: it runs the same with Reduce Motion (plain `withAnimation`,
+        // not `Motion.perform`, which would shorten it).
+        withAnimation(Motion.highlightFade) { if flash == f { flash = nil } }
     }
 
     #if DEBUG

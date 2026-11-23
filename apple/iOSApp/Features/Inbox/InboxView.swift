@@ -73,7 +73,7 @@ struct InboxView: View {
         .refreshable { await state.refreshInbox() }
         .navigationTitle("Inbox")
         .toolbar { toolbar(list: list, base: base) }
-        .rootToolbar()
+        .rootToolbar(.inbox)
         .sheet(isPresented: $showsFilters) {
             InboxFiltersSheet(filters: $filters, people: base.people, boards: base.boards)
         }

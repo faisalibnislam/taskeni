@@ -115,7 +115,7 @@ private struct BoardSettingsListSheet: View {
                 }
                 .cellBackground()
                 Section {
-                    Toggle("Limit Open Tasks", isOn: $limitOn.animation(Motion.standard)).toggleStyle(TaskeniSwitchStyle())
+                    Toggle("Limit Open Tasks", isOn: $limitOn.motion()).toggleStyle(TaskeniSwitchStyle())
                     if limitOn {
                         Stepper(value: $limit, in: 1...99) {
                             Text("At most \(limit)").monospacedDigit()

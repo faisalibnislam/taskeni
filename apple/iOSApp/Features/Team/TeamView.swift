@@ -35,7 +35,7 @@ struct TeamView: View {
         .sheet(isPresented: $showBoards) {
             TeamBoardsSheet(boards: TeamFilterMenu.boardItems, selected: store.boards) { store.boards = $0 }
         }
-        .workspaceRootToolbar()
+        .workspaceRootToolbar(.team)
     }
 
     private var tab: Binding<String> {
@@ -288,7 +288,7 @@ private struct TeamPeopleTab: View {
         }
         if let fresh = by["new"], !fresh.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                DisclosureGroup(isExpanded: $showNew.animation(Motion.standard)) {
+                DisclosureGroup(isExpanded: $showNew.motion()) {
                     VStack(spacing: 0) {
                         ForEach(fresh) { r in
                             TeamDivider()
@@ -936,13 +936,14 @@ private struct TeamTimeCard: View {
 extension View {
     /// On iPad the workspace pages are sidebar tabs, so they get the root toolbar (Keni AI, New
     /// Task, your account) like every tab's first page. On iPhone they're pushed from Home.
-    func workspaceRootToolbar() -> some View { modifier(TeamRootToolbar()) }
+    func workspaceRootToolbar(_ section: AppSection) -> some View { modifier(TeamRootToolbar(section: section)) }
 }
 
 private struct TeamRootToolbar: ViewModifier {
+    let section: AppSection
     func body(content: Content) -> some View {
         if AppState.shared.router.wide {
-            content.rootToolbar()
+            content.rootToolbar(section)
         } else {
             content
         }

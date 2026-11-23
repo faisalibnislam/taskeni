@@ -12,6 +12,7 @@ struct BoardView: View {
     @State private var newList = false
     @State private var newListName = ""
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.sheetZoom) private var zoom
 
     init(boardId: String) {
         self.boardId = boardId
@@ -145,15 +146,19 @@ struct BoardView: View {
             .accessibilityIdentifier("board.filter")
         }
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        // New Task and More share one glass group; New Task is its own item so Quick add zooms
+        // out of it alone.
+        ToolbarItem(placement: .topBarTrailing) {
             Button {
                 state.router.quickAddBoardID = boardId
-                state.router.sheetSource = "quickAdd"
-                state.router.showQuickAdd = true
+                state.router.openQuickAdd(from: QuickAddSource.board(boardId))
             } label: {
                 Label("New Task", lucide: "plus")
             }
             .accessibilityIdentifier("board.newTaskButton")
+        }
+        .zoomSource(QuickAddSource.board(boardId), in: zoom)
+        ToolbarItem(placement: .topBarTrailing) {
             moreMenu
         }
     }

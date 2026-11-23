@@ -3,33 +3,39 @@ import TaskeniKit
 
 extension View {
     /// The toolbar every tab's first page shares: Keni AI and New Task together, then your
-    /// account (Settings). Quick add zooms out of its button.
-    func rootToolbar() -> some View { modifier(RootToolbar()) }
+    /// account (Settings). Quick add zooms out of New Task; `section` keeps each tab's source
+    /// apart (every tab's root page is alive at once).
+    func rootToolbar(_ section: AppSection) -> some View { modifier(RootToolbar(section: section)) }
 }
 
 private struct RootToolbar: ViewModifier {
+    let section: AppSection
     @Environment(\.sheetZoom) private var zoom
     @Environment(\.horizontalSizeClass) private var hSize
 
     func body(content: Content) -> some View {
         let state = AppState.shared
+        let source = QuickAddSource.root(section)
         content.toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            // Two items side by side share one glass group; New Task is its own item so the sheet
+            // zooms out of it alone.
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     state.router.showAssistant = true
                 } label: {
                     Label("Ask Keni AI", lucide: "keni-ai")
                 }
                 .accessibilityIdentifier("toolbar.keni")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    state.router.sheetSource = "quickAdd"
-                    state.router.showQuickAdd = true
+                    state.router.openQuickAdd(from: source)
                 } label: {
                     Label("New Task", lucide: "plus")
                 }
                 .accessibilityIdentifier("toolbar.addTask")
-                .modifier(ZoomSource(id: "quickAdd", namespace: zoom))
             }
+            .zoomSource(source, in: zoom)
             // iPhone: your account beside them. iPad: in the sidebar's header (MainView), so the
             // top tab bar of a narrow window leaves Keni and New Task in view.
             if hSize != .regular {
@@ -61,13 +67,33 @@ struct AccountButton: View {
     }
 }
 
-/// A zoom transition source when there's a namespace to zoom in.
-struct ZoomSource: ViewModifier {
-    let id: String
-    let namespace: Namespace.ID?
-    func body(content: Content) -> some View {
+/// Quick add's zoom sources: one per tab's root page and one per board, so no two live toolbar
+/// items share an id.
+enum QuickAddSource {
+    static func root(_ section: AppSection) -> String { "quickAdd.\(section)" }
+    static func board(_ id: String) -> String { "quickAdd.board.\(id)" }
+}
+
+extension ToolbarContent {
+    /// The toolbar item a sheet zooms out of (`navigationTransition(.zoom)`), when there's a
+    /// namespace to zoom in (the main window's).
+    @ToolbarContentBuilder
+    func zoomSource(_ id: String, in namespace: Namespace.ID?) -> some ToolbarContent {
         if let namespace {
-            content.matchedTransitionSource(id: id, in: namespace)
+            matchedTransitionSource(id: id, in: namespace)
+        } else {
+            self
+        }
+    }
+}
+
+/// A sheet zooms out of `source` when it has one; otherwise it presents as a plain sheet.
+struct SheetZoom: ViewModifier {
+    let source: String?
+    let namespace: Namespace.ID
+    func body(content: Content) -> some View {
+        if let source {
+            content.navigationTransition(.zoom(sourceID: source, in: namespace))
         } else {
             content
         }

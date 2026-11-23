@@ -62,6 +62,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
             let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.updateTimerTitle() }
             }
+            // A seconds counter: a tenth of a second of slack lets the system coalesce wake-ups.
+            t.tolerance = 0.1
             RunLoop.main.add(t, forMode: .common)
             ticker = t
         } else if model.timer == nil {
@@ -129,6 +131,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
                 Task { await self.model.refreshAll() }
             }
         }
+        t.tolerance = 5
         RunLoop.main.add(t, forMode: .common)
         refresher = t
     }

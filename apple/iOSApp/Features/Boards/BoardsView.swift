@@ -19,7 +19,7 @@ struct BoardsView: View {
         let boards = BoardsDirectory.boards(state)
         List {
             Section {
-                Picker("Show", selection: $showArchived.animation(Motion.standard)) {
+                Picker("Show", selection: $showArchived.motion()) {
                     Text("Active").tag(false)
                     Text("Archived").tag(true)
                 }
@@ -49,7 +49,7 @@ struct BoardsView: View {
         .overlay { overlay(boards) }
         .navigationTitle("Boards")
         .searchable(text: $query, prompt: Text("Search Boards"))
-        .rootToolbar()
+        .rootToolbar(.boards)
         .toolbar {
             if !isGuest {
                 ToolbarItem(placement: .topBarLeading) {

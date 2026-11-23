@@ -68,6 +68,8 @@ struct BoardColumnsView: View {
                         .strokeBorder(Palette.separator, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .hoverEffect(.highlight)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("board.addList")
@@ -155,6 +157,8 @@ private struct BoardColumn: View {
                 Image(lucide: "plus", size: 20)
                     .frame(width: Metrics.touch, height: Metrics.touch)
                     .contentShape(Rectangle())
+                    .contentShape(.hoverEffect, Circle())
+                    .hoverEffect(.highlight)
             }
             .buttonStyle(.plain)
             .foregroundStyle(Palette.secondary)
@@ -166,6 +170,8 @@ private struct BoardColumn: View {
                 Image(lucide: "ellipsis", size: 20)
                     .frame(width: Metrics.touch, height: Metrics.touch)
                     .contentShape(Rectangle())
+                    .contentShape(.hoverEffect, Circle())
+                    .hoverEffect(.highlight)
             }
             .buttonStyle(.plain)
             .foregroundStyle(Palette.secondary)
@@ -191,6 +197,11 @@ private struct BoardColumn: View {
             BoardCard(task: task, store: store)
         }
         .buttonStyle(BoardCardPressStyle())
+        .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .hoverEffect(.lift)
+        // Cards have no completion button: done from the menu or a drop on the completion list
+        // plays the same single haptic the button does.
+        .sensoryFeedback(trigger: task.done) { _, new in new ? .success : .selection }
         .disabled(task.isBoardPending)
         .accessibilityIdentifier("board.card.\(task.id)")
         .boardTaskAccessibilityActions(task, store: store)
@@ -237,6 +248,8 @@ private struct BoardColumn: View {
                     .frame(maxWidth: .infinity, minHeight: Metrics.touch, alignment: .leading)
                     .padding(.horizontal, 14)
                     .contentShape(Rectangle())
+                    .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .hoverEffect(.highlight)
             }
             .buttonStyle(.plain)
             .padding(.bottom, 4)
@@ -251,12 +264,13 @@ private struct BoardColumn: View {
     }
 }
 
-/// A card presses down a little, like system cells highlight.
+/// A card presses down a little, like system cells highlight: in on touch-down, eased back out on
+/// release (no bounce; nothing was thrown).
 private struct BoardCardPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .scaleEffect(configuration.isPressed ? Motion.pressScale : 1)
             .brightness(configuration.isPressed ? -0.03 : 0)
-            .motion(Motion.snappy, value: configuration.isPressed)
+            .animation(Motion.press(configuration.isPressed), value: configuration.isPressed)
     }
 }

@@ -18,6 +18,8 @@ struct QuickAddBar: View {
     /// resends it, so a create that reached the server after all isn't made twice.
     @State private var retryKey: (line: String, board: String, key: String)?
     @FocusState private var fieldFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var parsed: QuickAddResult {
         QuickAdd.parse(text, context: QuickAddContext(today: QuickAdd.today()))
@@ -30,7 +32,9 @@ struct QuickAddBar: View {
         let parsed = self.parsed
         VStack(alignment: .leading, spacing: 8) {
             field
-            if !parsed.tokens.isEmpty { chips(parsed.tokens) }
+            if !parsed.tokens.isEmpty {
+                chips(parsed.tokens).transition(.opacity)
+            }
             status
         }
         // First appearance; later openings of the (reused) popover ask through `focus`, once the
@@ -67,7 +71,9 @@ struct QuickAddBar: View {
             // Decorative: the field itself is labelled "New task".
             .accessibilityHidden(true)
 
-            TextField("Add a task", text: $text, prompt: Text("Add a task — “Call Sam tomorrow”"))
+            // Typing animates what the text adds or removes below the field (chips, the hint), so
+            // the rows under it ease down instead of jumping.
+            TextField("Add a task", text: $text.animation(reduceMotion ? MacTheme.Motion.reduced : MacTheme.Motion.normal), prompt: Text("Add a task — “Call Sam tomorrow”"))
                 .textFieldStyle(.plain)
                 .font(.system(size: 14))
                 .focused($fieldFocused)
@@ -88,7 +94,7 @@ struct QuickAddBar: View {
             RoundedRectangle(cornerRadius: MacTheme.R.field, style: .continuous)
                 .strokeBorder(fieldFocused ? MacTheme.accentColor.opacity(0.8) : Color.primary.opacity(0.1), lineWidth: 1)
         }
-        .animation(MacTheme.Motion.fast, value: fieldFocused)
+        .tkAnimation(MacTheme.Motion.fast, value: fieldFocused)
     }
 
     /// The board picker sits 4pt inside the 40pt field on every side it touches, so its corner is
@@ -128,7 +134,7 @@ struct QuickAddBar: View {
             .padding(.horizontal, 8)
             .frame(height: 40 - 2 * Self.pickerInset)
             .frame(maxWidth: 140)
-            .background { Self.pickerShape.fill(Color.primary.opacity(0.06)) }
+            .background { Self.pickerShape.fill(Color.primary.opacity(contrast == .increased ? 0.14 : 0.06)) }
             .contentShape(Self.pickerShape)
         }
         .menuStyle(.button)
@@ -152,6 +158,8 @@ struct QuickAddBar: View {
                 }
             }
             .padding(.horizontal, 4)
+            // A chip's text changes as you type more of its token: swap it, don't morph it.
+            .contentTransition(.identity)
         }
         .scrollIndicators(.hidden)
     }
@@ -163,6 +171,7 @@ struct QuickAddBar: View {
                 .foregroundStyle(.red)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
+                .transition(.opacity)
         } else if let created {
             HStack(spacing: 4) {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
@@ -183,6 +192,7 @@ struct QuickAddBar: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .padding(.horizontal, 4)
+                .transition(.opacity)
         }
     }
 
@@ -201,7 +211,7 @@ struct QuickAddBar: View {
         let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !line.isEmpty, let board = boardID ?? model.defaultBoardID, !isCreating else { return }
         isCreating = true
-        errorText = nil
+        if errorText != nil { tkWithAnimation(MacTheme.Motion.fadeOut) { errorText = nil } }
         let key = retryKey.flatMap { $0.line == line && $0.board == board ? $0.key : nil } ?? UUID().uuidString
         retryKey = (line, board, key)
         let session = model.sessionRevision
@@ -212,9 +222,12 @@ struct QuickAddBar: View {
                 let outcome = try await model.createQuickTask(line, boardID: board, clientKey: key)
                 guard session == model.sessionRevision else { return }
                 retryKey = nil
-                text = ""
                 fieldFocused = true
-                tkWithAnimation(MacTheme.Motion.normal) { created = outcome }
+                // One transaction: the chips and hint go as "Added" comes in.
+                tkWithAnimation(MacTheme.Motion.normal) {
+                    text = ""
+                    created = outcome
+                }
                 dismissCreated?.cancel()
                 dismissCreated = Task {
                     try? await Task.sleep(for: .seconds(6))
@@ -224,7 +237,7 @@ struct QuickAddBar: View {
                 await model.refreshTasks()
             } catch {
                 guard session == model.sessionRevision else { return }
-                errorText = error.localizedDescription
+                tkWithAnimation(MacTheme.Motion.normal) { errorText = error.localizedDescription }
             }
         }
     }

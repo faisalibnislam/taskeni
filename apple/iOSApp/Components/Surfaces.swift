@@ -117,22 +117,28 @@ struct OfflineNotice: View {
 struct ToastOverlay: View {
     @Bindable var state: AppState
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        ZStack {
-            if let toast = state.toast {
-                ToastCapsule(toast: toast) { state.toast = nil }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 4)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                    .id(toast.id)
-                    .task(id: toast.id) {
-                        AccessibilityNotification.Announcement(toast.undoTitle.map { "\(toast.text). \($0) available." } ?? toast.text).post()
-                        guard !toast.isError else { return }
-                        let seconds: Double = toast.undo == nil ? (voiceOver ? 5 : 2.6) : (voiceOver ? 12 : 4.5)
-                        try? await Task.sleep(for: .seconds(seconds))
-                        if state.toast?.id == toast.id { state.toast = nil }
-                    }
+        // The capsule's glass materializes as it slides in (glass never fades); with Reduce Motion
+        // it appears in place.
+        GlassEffectContainer {
+            ZStack {
+                if let toast = state.toast {
+                    ToastCapsule(toast: toast) { state.toast = nil }
+                        .glassEffectTransition(.materialize)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 4)
+                        .transition(reduce ? .opacity : .move(edge: .top))
+                        .id(toast.id)
+                        .task(id: toast.id) {
+                            AccessibilityNotification.Announcement(toast.undoTitle.map { "\(toast.text). \($0) available." } ?? toast.text).post()
+                            guard !toast.isError else { return }
+                            let seconds: Double = toast.undo == nil ? (voiceOver ? 5 : 2.6) : (voiceOver ? 12 : 4.5)
+                            try? await Task.sleep(for: .seconds(seconds))
+                            if state.toast?.id == toast.id { state.toast = nil }
+                        }
+                }
             }
         }
         .motion(Motion.standard, value: state.toast?.id)

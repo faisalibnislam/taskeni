@@ -79,7 +79,8 @@ final class Router {
     var showAssistant = false
     /// A question to open Keni AI with ("Catch me up"), used once.
     var assistantQuestion: String?
-    /// The toolbar button a sheet grows out of (its zoom transition source id).
+    /// The toolbar item a sheet grows out of (its zoom transition source id); nil presents a plain
+    /// sheet. Set by `openQuickAdd(from:)`.
     var sheetSource: String?
 
     /// Regular width with the sidebar available (iPad full screen and large windows). Set by the
@@ -93,6 +94,15 @@ final class Router {
     func reset() {
         homePath = []; myTasksPath = []; boardsPath = []; inboxPath = []; searchPath = []
         teamPath = []; reportsPath = []; activityPath = []; analyticsPath = []; boardTabPaths = [:]
+    }
+
+    // MARK: Quick add
+
+    /// Opens Quick add. `source` is the toolbar item it zooms out of (`QuickAddSource`); without
+    /// one (a keyboard shortcut, the menu bar, a link, a drop) it opens as a plain sheet.
+    func openQuickAdd(from source: String? = nil) {
+        sheetSource = source
+        showQuickAdd = true
     }
 
     // MARK: stacks
@@ -255,7 +265,7 @@ final class Router {
             if let person { openPerson(person) }
         case "boards": go(.boards)
         case "members": openSettings(.members)
-        case "new": showQuickAdd = true
+        case "new": openQuickAdd()
         case "keni": showAssistant = true
         case "settings":
             let page = parts.count >= 2 ? SettingsPage(rawValue: parts[1]) : nil
@@ -295,7 +305,7 @@ final class Router {
              "share-demo", "share-signed-out": TimerStopObserver.applyDemoSection(name)
         #endif
         case "quickadd":
-            showQuickAdd = true
+            openQuickAdd()
             quickAddDraft = "Write brief tomorrow 3pm !high #design @priya"
         default:
             if name.hasPrefix("settings."), let page = SettingsPage(rawValue: String(name.dropFirst(9))) { openSettings(page) }

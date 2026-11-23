@@ -50,7 +50,7 @@ struct HomeTasksCard: View {
     }
 
     @ViewBuilder private var picker: some View {
-        let p = Picker("Show", selection: $tab.animation(Motion.standard)) {
+        let p = Picker("Show", selection: $tab.motion()) {
             ForEach(Self.tabs, id: \.value) { Text($0.label).tag($0.value) }
         }
         if typeSize.isAccessibilitySize {

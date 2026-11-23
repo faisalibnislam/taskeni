@@ -18,7 +18,7 @@ struct TaskeniApp: App {
                     if let url = note.object as? URL { state.open(url) }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .taskeniShowQuickAdd)) { _ in
-                    if state.isLinked { state.router.showQuickAdd = true }
+                    if state.isLinked { state.router.openQuickAdd() }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
                     state.trimMemory()
@@ -56,7 +56,7 @@ struct TaskeniCommands: Commands {
     let state: AppState
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Task") { state.router.showQuickAdd = true }
+            Button("New Task") { state.router.openQuickAdd() }
                 .keyboardShortcut("n", modifiers: .command)
                 .disabled(!state.isLinked)
         }

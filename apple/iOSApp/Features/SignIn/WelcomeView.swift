@@ -145,7 +145,7 @@ extension SignInFlow {
 /// "Continuing with Google" over the page while a system sheet is up or the device is linking.
 private struct SignInProgress: View {
     let provider: String?
-    @State private var pulse = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     private var title: String {
         switch provider {
@@ -159,12 +159,14 @@ private struct SignInProgress: View {
         ZStack {
             Rectangle().fill(.regularMaterial).ignoresSafeArea()
             VStack(spacing: 16) {
-                Image("Mark")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 56, height: 56)
-                    .scaleEffect(pulse ? 1.06 : 0.94)
-                    .accessibilityHidden(true)
+                // The mark breathes while it waits; with Reduce Motion it holds still.
+                if reduce {
+                    mark
+                } else {
+                    mark.phaseAnimator([0.94, 1.06]) { view, scale in
+                        view.scaleEffect(scale)
+                    } animation: { _ in Motion.pulse }
+                }
                 Text(title).font(.headline).foregroundStyle(Palette.ink)
                 Text(provider == nil ? "Setting up Taskeni on this \(Platform.deviceKind)…" : "Finish in the window that opens.")
                     .font(.subheadline)
@@ -176,9 +178,13 @@ private struct SignInProgress: View {
             .accessibilityElement(children: .combine)
         }
         .transition(.opacity)
-        .onAppear {
-            guard !Motion.reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true }
-        }
+    }
+
+    private var mark: some View {
+        Image("Mark")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 56, height: 56)
+            .accessibilityHidden(true)
     }
 }

@@ -11,6 +11,8 @@ struct BoardCalendarView: View {
     @State private var showUndated = true
     @State private var adding = false
     @State private var newTitle = ""
+    /// Which way the month last changed (1 later, -1 earlier): the grid pushes in from that side.
+    @State private var direction = 1
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(store: BoardStore) {
@@ -26,7 +28,7 @@ struct BoardCalendarView: View {
         let undated = store.visibleTasks.filter { $0.dueDate == nil && !$0.done }
         List {
             Section {
-                BoardMonthGrid(month: month, selected: $selected, today: store.today, byDay: byDay, shift: shift)
+                BoardMonthGrid(month: month, direction: direction, selected: $selected, today: store.today, byDay: byDay, shift: shift)
                     .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
                     .cellBackground()
             } header: {
@@ -117,8 +119,10 @@ struct BoardCalendarView: View {
             Spacer(minLength: 8)
             if !isCurrent {
                 Button("Today") {
-                    Motion.perform {
-                        month = BoardMonth.start(of: store.today)
+                    let current = BoardMonth.start(of: store.today)
+                    direction = current > month ? 1 : -1
+                    Motion.perform(Motion.move) {
+                        month = current
                         selected = store.today
                     }
                 }
@@ -128,10 +132,14 @@ struct BoardCalendarView: View {
             }
             Button { shift(-1) } label: {
                 Image(lucide: "chevron-left", size: 20).frame(width: Metrics.touch, height: Metrics.touch).contentShape(Rectangle())
+                    .contentShape(.hoverEffect, Circle())
+                    .hoverEffect(.highlight)
             }
             .accessibilityLabel("Previous Month")
             Button { shift(1) } label: {
                 Image(lucide: "chevron-right", size: 20).frame(width: Metrics.touch, height: Metrics.touch).contentShape(Rectangle())
+                    .contentShape(.hoverEffect, Circle())
+                    .hoverEffect(.highlight)
             }
             .accessibilityLabel("Next Month")
         }
@@ -141,7 +149,8 @@ struct BoardCalendarView: View {
 
     private func shift(_ by: Int) {
         Haptics.select()
-        Motion.perform {
+        direction = by
+        Motion.perform(Motion.move) {
             month = BoardMonth.add(by, to: month)
             // Keep a day of the new month selected: today when it's this month, else the 1st.
             selected = BoardMonth.start(of: store.today) == month ? store.today : DueText.string(month)
@@ -152,10 +161,12 @@ struct BoardCalendarView: View {
 /// The month grid: weekday initials, then the days.
 private struct BoardMonthGrid: View {
     let month: Date
+    let direction: Int
     @Binding var selected: String
     let today: String
     let byDay: [String: [BoardTask]]
     let shift: (Int) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
@@ -169,18 +180,25 @@ private struct BoardMonthGrid: View {
                         .accessibilityHidden(true)
                 }
             }
-            LazyVGrid(columns: columns, spacing: 2) {
-                ForEach(BoardMonth.cells(month)) { cell in
-                    if let day = cell.day {
-                        BoardDayCell(day: day, today: today, selected: day == selected, tasks: byDay[day] ?? []) {
-                            Haptics.select()
-                            Motion.perform(Motion.snappy) { selected = day }
+            // A new month pushes in from the side it came from (a cross-fade with Reduce Motion);
+            // the ZStack lets the old and new month overlap while they pass.
+            ZStack(alignment: .top) {
+                LazyVGrid(columns: columns, spacing: 2) {
+                    ForEach(BoardMonth.cells(month)) { cell in
+                        if let day = cell.day {
+                            BoardDayCell(day: day, today: today, selected: day == selected, tasks: byDay[day] ?? []) {
+                                Haptics.select()
+                                Motion.perform(Motion.snappy) { selected = day }
+                            }
+                        } else {
+                            Color.clear.frame(minHeight: 48).accessibilityHidden(true)
                         }
-                    } else {
-                        Color.clear.frame(minHeight: 48).accessibilityHidden(true)
                     }
                 }
+                .id(month)
+                .transition(reduce ? .opacity : .push(from: direction > 0 ? .trailing : .leading))
             }
+            .clipped()
         }
         // A month has to fit seven columns: the grid stops growing at the first accessibility
         // size (VoiceOver reads each day in full).

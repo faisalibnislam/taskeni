@@ -29,7 +29,7 @@ struct HomeView: View {
         .background(Palette.background)
         .navigationTitle("Home")
         .navigationBarTitleDisplayMode(.large)
-        .rootToolbar()
+        .rootToolbar(.home)
         .sheet(item: $openSet) { HomeTaskSetSheet(set: $0) }
         .task {
             if state.home == nil { await state.refreshHome() }

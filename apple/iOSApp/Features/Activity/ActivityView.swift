@@ -114,7 +114,7 @@ struct ActivityView: View {
         .task(id: "\(s.from)|\(s.to)") { await load(force: false) }
         .task { await loadStatus() }
         .onChange(of: query) { limit = 60 }
-        .workspaceRootToolbar()
+        .workspaceRootToolbar(.activity)
     }
 
     // MARK: controls

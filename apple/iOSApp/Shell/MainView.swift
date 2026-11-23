@@ -132,9 +132,13 @@ struct MainView: View {
             keni
         }
         .onChange(of: router.showAssistant) { _, on in if !on { router.assistantQuestion = nil } }
-        .sheet(isPresented: $router.showQuickAdd, onDismiss: { router.quickAddListID = nil }) {
+        .sheet(isPresented: $router.showQuickAdd, onDismiss: {
+            router.quickAddListID = nil
+            router.sheetSource = nil
+        }) {
+            // Zooms out of the toolbar item that opened it; a plain sheet from anywhere else.
             QuickAddView()
-                .navigationTransition(.zoom(sourceID: router.sheetSource ?? "quickAdd", in: sheetZoom))
+                .modifier(SheetZoom(source: router.sheetSource, namespace: sheetZoom))
         }
         .sheet(isPresented: $router.showSettings, onDismiss: { router.settingsPage = .root }) {
             SettingsView(start: router.settingsPage)
@@ -148,7 +152,7 @@ struct MainView: View {
         .dropDestination(for: String.self) { items, _ in
             guard let text = items.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
             router.quickAddDraft = String(text.prefix(300))
-            router.showQuickAdd = true
+            router.openQuickAdd()
         }
     }
 

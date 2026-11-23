@@ -346,8 +346,13 @@ private struct KeniThinking: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
         HStack(spacing: 10) {
-            KeniMark(size: 22)
-                .phaseAnimator([1.0, 0.4]) { v, p in v.opacity(reduce ? 1 : p) } animation: { _ in .easeInOut(duration: 0.9) }
+            // Pulses while Keni works; with Reduce Motion it holds still (no animator running).
+            if reduce {
+                KeniMark(size: 22)
+            } else {
+                KeniMark(size: 22)
+                    .phaseAnimator([1.0, 0.4]) { v, p in v.opacity(p) } animation: { _ in Motion.pulse }
+            }
             Text("Looking through the work you can see…").font(.subheadline).foregroundStyle(Palette.secondary)
         }
         .accessibilityElement(children: .combine)

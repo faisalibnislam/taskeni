@@ -867,10 +867,10 @@ final class AppState {
         if url.scheme == "taskeni", url.host == "integration-done" { return }
         if url.scheme == DeepLink.scheme, let link = DeepLink(url: url) {
             switch link {
-            case .quickAdd: showQuickAdd = true
+            case .quickAdd: router.openQuickAdd()
             case .addTask(let title, _):
                 quickAddDraft = title
-                showQuickAdd = true
+                router.openQuickAdd()
             case .openTask(let key): openTask(key)
             case .openPath(let path): openWebPath(path)
             }

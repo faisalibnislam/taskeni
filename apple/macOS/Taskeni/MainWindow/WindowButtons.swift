@@ -144,12 +144,15 @@ final class WindowButtons {
         case .fill:
             guard let screen = window.screen ?? NSScreen.main else { return }
             let target = screen.visibleFrame
+            // AppKit's resize animation is ours to skip with Reduce Motion (the system's own zoom
+            // already does).
+            let animate = !MacTheme.Motion.reduceMotion
             if window.frame.equalTo(target), let previous = frameBeforeFill {
-                window.setFrame(previous, display: true, animate: true)
+                window.setFrame(previous, display: true, animate: animate)
                 frameBeforeFill = nil
             } else {
                 frameBeforeFill = window.frame
-                window.setFrame(target, display: true, animate: true)
+                window.setFrame(target, display: true, animate: animate)
             }
         }
     }

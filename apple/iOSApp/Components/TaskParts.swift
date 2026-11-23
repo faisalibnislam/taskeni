@@ -11,12 +11,11 @@ struct CompletionButton: View {
     var size: CGFloat = 24
     let action: () -> Void
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        Button {
-            Haptics.success()
-            action()
-        } label: {
+        // No haptic here: `sensoryFeedback` below plays it once, when `done` changes.
+        Button(action: action) {
             let side = size * min(max(scale, 1), 1.6)
             ZStack {
                 Circle().strokeBorder(done ? Color.clear : Palette.tertiary, lineWidth: 1.5)
@@ -24,7 +23,7 @@ struct CompletionButton: View {
                     Circle().fill(Palette.accent)
                     Image(lucide: "check", size: side * 0.62, weight: 2.6)
                         .foregroundStyle(Palette.onAccent)
-                        .transition(.scale(scale: 0.4).combined(with: .opacity))
+                        .transition(reduce ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
                 }
             }
             .frame(width: side, height: side)
@@ -35,7 +34,8 @@ struct CompletionButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel(done ? String(localized: "Mark not done") : String(localized: "Mark done"))
         .accessibilityValue(title)
-        .sensoryFeedback(.success, trigger: done) { _, new in new }
+        // One haptic per change: success when the task becomes done, a light tick when reopened.
+        .sensoryFeedback(trigger: done) { _, new in new ? .success : .selection }
     }
 }
 

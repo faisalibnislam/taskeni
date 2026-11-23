@@ -302,7 +302,6 @@ final class BoardStore {
             do {
                 guard let api else { throw APIError.missingToken }
                 try await api.moveTask(key, list: listId, index: at)
-                if fromList != listId && listId == completionListId { Haptics.success() }
             } catch {
                 Motion.perform(Motion.move) {
                     if let current = tasks.firstIndex(where: { $0.id == taskId }) { tasks[current] = before }
@@ -316,8 +315,8 @@ final class BoardStore {
         guard !taskId.hasPrefix("pending-"), let i = tasks.firstIndex(where: { $0.id == taskId }), !pendingEdits.contains(taskId) else { return }
         let before = tasks[i]
         guard tasks[i].done != done, beginEdit(taskId) else { return }
+        // The haptic comes from the view that shows the task (its completion button or card), once.
         Motion.perform(Motion.standard) { tasks[i].done = done }
-        if done { Haptics.success() } else { Haptics.tap() }
         let key = tasks[i].key
         Task {
             defer { finishEdit(taskId) }

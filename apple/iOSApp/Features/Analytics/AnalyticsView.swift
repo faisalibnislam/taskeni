@@ -13,7 +13,7 @@ struct AnalyticsView: View {
         }
         .navigationTitle("Analytics")
         .refreshable { await model.load(force: true) }
-        .workspaceRootToolbar()
+        .workspaceRootToolbar(.analytics)
     }
 }
 

@@ -65,7 +65,7 @@ struct MyTasksView: View {
                 MyTasksFilterMenu(boards: home?.boards ?? [], board: $board, priority: $priority, sort: $sort)
             }
         }
-        .rootToolbar()
+        .rootToolbar(.myTasks)
         .task { if state.home == nil { await state.refreshHome() } }
     }
 }

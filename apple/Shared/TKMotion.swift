@@ -146,7 +146,7 @@ private struct TKSlideEffect: ViewModifier {
             .opacity(shown ? 1 : 0)
     }
 
-    private static func away(_ edge: Edge, _ s: CGSize) -> CGSize {
+    nonisolated private static func away(_ edge: Edge, _ s: CGSize) -> CGSize {
         switch edge {
         case .top: CGSize(width: 0, height: -s.height)
         case .bottom: CGSize(width: 0, height: s.height)

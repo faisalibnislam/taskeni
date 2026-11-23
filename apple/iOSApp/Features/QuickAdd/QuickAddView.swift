@@ -37,6 +37,7 @@ struct QuickAddView: View {
 
     var body: some View {
         let parsed = self.parsed
+        let chips = QuickAddChips.chips(parsed.tokens)
         NavigationStack {
             Form {
                 Section {
@@ -50,7 +51,7 @@ struct QuickAddView: View {
                         .accessibilityIdentifier("quickAdd.field")
                     if !parsed.tokens.isEmpty {
                         QuickAddFlow(spacing: 6) {
-                            ForEach(QuickAddChips.chips(parsed.tokens), id: \.id) { chip in
+                            ForEach(chips, id: \.id) { chip in
                                 QuickAddChip(token: chip.token)
                             }
                         }
@@ -63,6 +64,8 @@ struct QuickAddView: View {
                         Text("Add details as you type: @person  #label  !priority  “tomorrow 3pm”  “every monday”")
                     }
                 }
+                // Outside the `if`, so the first chip's arrival and the last one's exit animate too.
+                .motion(Motion.snappy, value: chips.map(\.id))
                 .cellBackground()
 
                 Section {
@@ -264,6 +267,7 @@ enum QuickAddChips {
 
 private struct QuickAddChip: View {
     let token: QuickAddToken
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         let tint: (ink: Color, fill: Color) = switch token.kind {
@@ -283,7 +287,7 @@ private struct QuickAddChip: View {
         .background(tint.fill, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(QuickAddChips.spoken(token))
-        .transition(.scale(scale: 0.8).combined(with: .opacity))
+        .transition(reduce ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
     }
 }
 

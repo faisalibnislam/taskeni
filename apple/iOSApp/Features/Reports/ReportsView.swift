@@ -27,7 +27,7 @@ struct ReportsView: View {
         }
         .refreshable { await store.refresh() }
         .task { await store.start() }
-        .workspaceRootToolbar()
+        .workspaceRootToolbar(.reports)
     }
 
     @ViewBuilder private var content: some View {
