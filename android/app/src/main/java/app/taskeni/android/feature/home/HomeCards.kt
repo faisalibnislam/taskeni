@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.taskeni.android.designsystem.Avatar
 import app.taskeni.android.designsystem.AvatarStack
 import app.taskeni.android.designsystem.BoardTile
@@ -73,7 +74,7 @@ import app.taskeni.android.designsystem.TaskeniTheme
 internal fun GlanceCard(n: GlanceNumbers, onOpenMyTasks: () -> Unit, onOpenSet: (TaskSetSource) -> Unit, modifier: Modifier = Modifier) {
     val colors = TaskeniTheme.colors
     val progress by animateFloatAsState(n.fraction, WavyProgressIndicatorDefaults.ProgressAnimationSpec, label = "glance")
-    val stroke = with(LocalDensity.current) { Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round) }
+    val stroke = with(LocalDensity.current) { Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round) }
     HomeCard(modifier) {
         CardHeader("At a glance")
         Column(
@@ -99,6 +100,9 @@ internal fun GlanceCard(n: GlanceNumbers, onOpenMyTasks: () -> Unit, onOpenSet: 
                     trackColor = colors.track,
                     stroke = stroke,
                     trackStroke = stroke,
+                    // A long, gentle wave: the default (made for 48dp spinners) turns lumpy at this size.
+                    wavelength = 48.dp,
+                    gapSize = 6.dp,
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(132.dp)) {
                     Text(
@@ -106,7 +110,7 @@ internal fun GlanceCard(n: GlanceNumbers, onOpenMyTasks: () -> Unit, onOpenSet: 
                         style = TaskeniTheme.type.bigNumber,
                         color = colors.ink,
                         maxLines = 1,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(maxFontSize = TaskeniTheme.type.bigNumber.fontSize),
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = TaskeniTheme.type.bigNumber.fontSize),
                     )
                     Text(
                         "${n.done} of ${n.total} done",
@@ -114,7 +118,7 @@ internal fun GlanceCard(n: GlanceNumbers, onOpenMyTasks: () -> Unit, onOpenSet: 
                         color = colors.secondary,
                         maxLines = 1,
                         textAlign = TextAlign.Center,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(maxFontSize = MaterialTheme.typography.bodySmall.fontSize),
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = MaterialTheme.typography.bodySmall.fontSize),
                     )
                 }
             }
