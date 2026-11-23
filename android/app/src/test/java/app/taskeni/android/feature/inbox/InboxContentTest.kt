@@ -51,7 +51,7 @@ class TestNavigator : Navigator {
     override fun push(key: NavKey) { visited += "push:$key" }
     override fun back() { visited += "back" }
     override fun openTask(id: String) { visited += "task:$id" }
-    override fun openBoard(id: String, name: String?) { visited += "board:$id" }
+    override fun openBoard(id: String, name: String?, view: String?) { visited += "board:$id" }
     override fun openSettings(page: String?) { visited += "settings:${page ?: ""}" }
     override fun quickAdd(boardId: String?, listId: String?, text: String?) { visited += "quickAdd" }
     override fun openPath(path: String) { visited += "path:$path" }
