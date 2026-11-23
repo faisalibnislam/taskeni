@@ -80,7 +80,7 @@ struct GeneralSettingsPane: View {
             }
 
             Section {
-                Toggle("Morning Summary", isOn: Binding(get: { summaryOn }, set: setSummaryOn))
+                Toggle("Send a Morning Summary", isOn: Binding(get: { summaryOn }, set: setSummaryOn))
                     .accessibilityIdentifier("settings.general.summary")
                 DatePicker("Time", selection: $summaryTime, displayedComponents: .hourAndMinute)
                     .disabled(!summaryOn)
@@ -128,7 +128,7 @@ struct GeneralSettingsPane: View {
                 footnote("Shared with Taskeni on the web and your other devices.")
             }
         }
-        .settingsPane(height: 620)
+        .settingsPane(height: 700)
         .settingsError($error, title: String(localized: "Couldn't Save the Change"))
         .task { await refreshNotificationStatus() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

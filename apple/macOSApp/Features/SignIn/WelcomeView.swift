@@ -475,6 +475,7 @@ private struct WelcomeNextStep: View {
                 SettingsTimeZoneRow(selection: $timezone)
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
             .scrollDisabled(true)
             .frame(height: 110)
             .padding(.horizontal, -20)
