@@ -38,16 +38,19 @@ The type names match the iPhone/iPad app's (`TaskRow`, `DueBadge`, `EmptyState`,
 from `apple/iOSApp/Features` therefore mostly compiles as it is. Re-shape it for the Mac; don't
 transliterate it.
 
-## Moving code out of iOSApp
+## Using code from iOSApp
 
-- **Logic and demo files.** A feature's non-view files (stores, models, `…Demo.swift` fixtures) may
-  move to `apple/Common/Features/<Area>/` with `git mv`, so both apps share them.
-  - Use `#if os(iOS)` / `#if os(macOS)` for the few platform bits.
-  - Then check that the iOS app still builds: `apple/scripts/mac-build.sh ios`.
+- **Logic and demo files.** Changed 2026-11-23: the iOS session has a large edit pass in flight,
+  so don't move anything out of `apple/iOSApp`. Copy the logic and demo fixtures you need into
+  your `apple/macOSApp/Features/<Area>/` folder. The copies get unified into `apple/Common` after
+  the iOS pass lands.
+  - Prefix a copied type with `Mac` only if it would clash with a type in Common.
+  - Check that the iOS app still builds: `apple/scripts/mac-build.sh ios`.
 - **iOS view files.** Don't edit them. Another session owns the iOS UI. Copy what you need into
   `macOSApp`.
-- **Common files.** Keep edits small and additive, and list every Common file you touched in your
-  final report.
+- **Common files.** Don't edit anything in `apple/Common/Engine` or `apple/Common/Design` (the
+  iOS session's renames have to carry its edits cleanly). The exceptions are below. List every
+  Common file you touched in your final report.
   - **Icons.** Add Lucide icons to `Common/Design/Shared/IconsExtra.swift`, at the end, in a block
     commented with your area's name. A name missing from the set draws a circle.
   - **`Router` and `AppState`.** Don't edit them. If you need more there, put it in an extension in
