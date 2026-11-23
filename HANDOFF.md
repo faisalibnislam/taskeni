@@ -308,6 +308,11 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-23 — In progress, after the merge (`51784c9`, not yet pushed to `main`):
+  - the owner's feedback: widgets look compressed. Their spacing is being loosened in the working tree, uncommitted;
+  - the owner's feedback: the Boards Active/Archived segmented control is cramped, with the Starred header clipped under it;
+  - a full UI consistency audit of every screen (from the screenshot tour) is running, and its fixes follow;
+  - `main` gets pushed once the merged tree's iPhone and iPad suites pass.
 - 2026-11-23 — Owner: "merge the redesign into main". `origin/main` (with the polish session's Inbox server change `e978e59`) merged into `claude/ios-rebuild-5e4c0f`. Git carried `e978e59`'s `AppState` change into the moved `apple/iOSApp/Engine/AppState.swift`; the old `apple/App/Inbox/InboxView.swift` stays deleted, and its Undo change is ported to `iOSApp/Features/Inbox/InboxActions.swift`.
 - 2026-11-23 — iOS 1.2.06 build 395 (the native rebuild with the crash fixes and the Liquid Glass motion pass, from `ee22bd0`) archived, validated and uploaded to TestFlight on the owner's go-ahead ("Yes, upload it"); delivery `27a04e82-68f7-45c0-8bb1-ff95752e12c3`. No version change. Build 391's archive is kept in `apple/build/testflight-391/`.
 - 2026-11-23 — Liquid Glass motion pass committed (`2b346ad`), iPhone/iPad and Mac. Checks:
