@@ -156,7 +156,7 @@ Each phase ends with tests, screenshots and the owner's review.
 
 ## 7. Open questions for the owner
 
-Asked with clickable options on 2026-11-23; answers recorded in §8.
+Asked with clickable options on 2026-11-23; all answered (§8).
 
 1. Application ID.
 2. Minimum Android version.
@@ -171,9 +171,26 @@ Asked with clickable options on 2026-11-23; answers recorded in §8.
 11. `devices:link` platform name.
 12. Emulator images to install.
 
-## 8. Owner's decisions
+## 8. Owner's decisions (2026-11-23)
 
-_Pending._
+| Question | Decision |
+| --- | --- |
+| Application ID | **`app.taskeni.android`** (same pattern as `app.taskeni.ios` / `.mac`) |
+| Minimum Android | **Android 12, API 31**. compileSdk 37, targetSdk 37 |
+| Push | **FCM, with a small server change** (device table, token route, FCM sender). The server change is pushed only with the owner's OK |
+| Play Console | **Personal account exists**. The 12-tester / 14-day closed test applies before production |
+| Design | **Material 3 Expressive with Taskeni's colours** |
+| Dynamic colour | **Off**: always the Taskeni palette |
+| Tablets and Chromebooks | **Navigation rail + two panes** (list-detail), not a bottom bar |
+| Google sign-in | **Browser flow, as on iOS** (Custom Tab); Apple the same way. No server change |
+| Live data | **Polling first** (as iOS), Convex live subscriptions in a later phase |
+| Device label | **Add `android` to `devices:link`** together with the FCM server change; send `ios` until then |
+| Type | **System font for UI, Geist for titles, task names and numbers** |
+| Icons | **Lucide**, as on the web and iOS |
+| First milestone | **As proposed** (core features; Table, Timeline, Keni, Team, Reports, widgets, push later) |
+| Emulators | **Install the Android 17 (API 37) image** and create phone, tablet and desktop-size emulators |
+| Data while building | **Built-in demo data** (like iOS `--demo-data`); the real backend works for sign-in |
+| First device installs | **Play internal testing**, uploaded only with the owner's go-ahead |
 
 ## 9. Verified
 
