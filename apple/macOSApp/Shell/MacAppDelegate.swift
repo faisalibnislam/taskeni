@@ -40,6 +40,9 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Opened at login: stay in the menu bar until Taskeni is opened.
+        WindowRestoration.shared.launchedAtLogin = NSAppleEventManager.shared().currentAppleEvent?
+            .paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         // Menu-bar-only (Settings › General) is applied once the first window exists; changing
         // the activation policy before launch finishes stops SwiftUI opening it.
         if UserDefaults.standard.object(forKey: Self.showInDockKey) as? Bool == false { applyDockVisibility() }
@@ -93,6 +96,10 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
         // Expected without the aps-environment entitlement. The app works without push.
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        WindowRestoration.shared.saveNow()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

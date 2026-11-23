@@ -16,6 +16,8 @@ struct TaskeniMacApp: App {
         }
         .defaultSize(width: 1280, height: 820)
         .windowToolbarStyle(.unified)
+        // Windows come back through WindowRestoration (SwiftUI's own skips them after Quit).
+        .restorationBehavior(.disabled)
         .commands { TaskeniCommands() }
 
         // A window opened at a place: a board, a task, or a new tab (`openWindow(id: "place", value:)`).
@@ -24,6 +26,7 @@ struct TaskeniMacApp: App {
         }
         .defaultSize(width: 1280, height: 820)
         .windowToolbarStyle(.unified)
+        .restorationBehavior(.disabled)
 
         Settings {
             MacSettingsView()

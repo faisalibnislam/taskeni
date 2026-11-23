@@ -48,6 +48,7 @@
 		244FDFA80040459B280AD22F /* Geist-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FD72CAA4844CC39BDD5ABEBD /* Geist-Medium.ttf */; };
 		2516A9D6C296D1F642A621DE /* TaskeniWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 596185808465495EADF13BA3 /* TaskeniWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		26E62F1C1E7F227D193F9835 /* BoardSettingsListsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01753523CF195D2511AD5BA /* BoardSettingsListsPage.swift */; };
+		27E21775652AE98345DB5AF7 /* WindowRestoration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 586579B19106F3F40E284F5E /* WindowRestoration.swift */; };
 		2879A919569E0606EAEB7470 /* BoardSort.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09236AADCBB245ED17F97BFA /* BoardSort.swift */; };
 		28BB8E3FF534309DEDD35FBA /* HotKeyRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6963D9218272EFFE9533F9 /* HotKeyRecorder.swift */; };
 		28E74BA91B7790AB27454A1F /* BoardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24D4DEB7FEDFA8BD5D3725E4 /* BoardsView.swift */; };
@@ -408,6 +409,7 @@
 		55E92EE10309ADC8CECC8091 /* RootToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootToolbar.swift; sourceTree = "<group>"; };
 		5650B18CDF5ABD215F6452A7 /* AnalyticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsView.swift; sourceTree = "<group>"; };
 		56D28D35A1AC4540C9A47A0A /* HomeTaskSetSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeTaskSetSheet.swift; sourceTree = "<group>"; };
+		586579B19106F3F40E284F5E /* WindowRestoration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowRestoration.swift; sourceTree = "<group>"; };
 		58D780A39185245ECCB5F119 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		596185808465495EADF13BA3 /* TaskeniWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TaskeniWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5BF4958297AAF1BF0F3355B4 /* Geist-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Geist-OFL.txt"; sourceTree = "<group>"; };
@@ -1050,6 +1052,7 @@
 				11535D61456282B52A0DD0CE /* Sidebar.swift */,
 				B4FA1F61CEA2D1990256A28E /* TaskeniCommands.swift */,
 				07FC9CBAEBC6285360204475 /* TaskeniMacApp.swift */,
+				586579B19106F3F40E284F5E /* WindowRestoration.swift */,
 				4ECBA5EFA0F0DFA76CA8A5EB /* WindowToolbar.swift */,
 			);
 			path = Shell;
@@ -1811,6 +1814,7 @@
 				B12F8BB0DD7EBB8A70C26F6F /* TimesheetView.swift in Sources */,
 				334B0DD62F63E15C843E1334 /* Typography.swift in Sources */,
 				D450CB173C6399EA302678B1 /* WelcomeView.swift in Sources */,
+				27E21775652AE98345DB5AF7 /* WindowRestoration.swift in Sources */,
 				F2EF3E7C882812FBC5D25167 /* WindowToolbar.swift in Sources */,
 				A2348455663EFFE5B045A415 /* WorkloadView.swift in Sources */,
 				FEDF7D352EFE094A93B3ECBD /* WorkspaceSettingsView.swift in Sources */,

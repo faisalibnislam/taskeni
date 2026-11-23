@@ -10,6 +10,11 @@ struct WindowPlace: Codable, Hashable {
     var board: String?
     var task: String?
     var page: String?
+    /// A sidebar place (`AppSection.restorationKey`), the task in the panel and the frame: windows
+    /// reopened after Quit (`WindowRestoration`).
+    var section: String?
+    var inspected: String?
+    var frame: String?
     /// Join the tab group of the window that asked (⌘T, Open in New Tab).
     var asTab = false
 }
@@ -21,6 +26,7 @@ struct MainWindow: View {
     var place: WindowPlace?
     @State private var router = Router(section: .home)
     @State private var window: NSWindow?
+    @State private var id = UUID()
     @Environment(\.appearsActive) private var appearsActive
     private let state = AppState.shared
 
@@ -66,13 +72,45 @@ struct MainWindow: View {
         .onChange(of: appearsActive) { _, active in if active { state.router = router } }
         .onChange(of: window) { _, w in
             guard let w else { return }
-            WindowTabs.attach(w, asTab: place?.asTab == true)
             w.tabbingIdentifier = "taskeni.main"
+            WindowTabs.attach(w, asTab: place?.asTab == true)
+            if let f = place?.frame, place?.asTab != true {
+                WindowRestoration.shared.apply(.init(section: "", frame: f), to: router, window: w)
+            }
+            WindowRestoration.shared.register(id, router: router, window: w)
+            if place == nil, !Self.debugLaunchSection {
+                WindowRestoration.shared.restore(into: router, window: w) { MacAppDelegate.shared?.openWindowAction?($0) }
+            }
         }
+        .onDisappear { WindowRestoration.shared.unregister(id) }
+        .onChange(of: router.section) { WindowRestoration.shared.saveSoon() }
+        .onChange(of: router.currentPath) { WindowRestoration.shared.saveSoon() }
+        .onChange(of: router.inspectedTask) { WindowRestoration.shared.saveSoon() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didMoveNotification)) { note in
+            if (note.object as? NSWindow) === window { WindowRestoration.shared.saveSoon() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEndLiveResizeNotification)) { note in
+            if (note.object as? NSWindow) === window { WindowRestoration.shared.saveSoon() }
+        }
+    }
+
+    /// Debug runs that open a given screen don't restore saved windows.
+    private static var debugLaunchSection: Bool {
+        #if DEBUG
+        let a = ProcessInfo.processInfo.arguments
+        if a.contains("--restore-windows") { return false }
+        return a.contains("--section") || a.contains("--demo-data")
+        #else
+        return false
+        #endif
     }
 
     private func apply(_ place: WindowPlace?) {
         guard let place else { return }
+        if let key = place.section, let section = AppSection(restorationKey: key) {
+            if case .board(let id) = section { router.openBoard(id) } else { router.section = section }
+        }
+        if let key = place.inspected { router.openTask(key) }
         if let board = place.board { router.openBoard(board) }
         if let page = place.page { router.openWebPath(page) }
         if let task = place.task { router.openTaskPage(task) }
