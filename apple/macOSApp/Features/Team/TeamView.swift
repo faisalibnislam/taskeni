@@ -155,7 +155,8 @@ struct TeamBriefingCard: View {
         VStack(alignment: .leading, spacing: 10) {
             CardHeader(String(localized: "Keni's Briefing"), icon: "keni-ai") {
                 Button { Motion.perform { TeamStore.shared.clearBriefing() } } label: { Image(lucide: "x", size: 13) }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.icon)
+                    .foregroundStyle(Palette.secondary)
                     .help("Close the briefing")
                     .accessibilityLabel("Close the briefing")
             }

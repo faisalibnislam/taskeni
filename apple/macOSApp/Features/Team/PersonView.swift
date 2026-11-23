@@ -287,11 +287,13 @@ private struct PersonNotesCard: View {
                 Spacer()
                 if editing != n.id {
                     Button { editText = n.body; editing = n.id } label: { Image(lucide: "pencil", size: 13) }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.icon)
+                        .foregroundStyle(Palette.secondary)
                         .help("Edit this note")
                         .accessibilityLabel("Edit this note")
                     Button { deleting = n } label: { Image(lucide: "trash", size: 13) }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.icon)
+                        .foregroundStyle(Palette.secondary)
                         .help("Delete this note")
                         .accessibilityLabel("Delete this note")
                 }

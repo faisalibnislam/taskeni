@@ -54,7 +54,7 @@ private struct TaskCommentRow: View {
                     if comment.pending { ProgressView().controlSize(.mini).accessibilityLabel("Sending") }
                     Spacer(minLength: 4)
                     if hovering && !editing {
-                        Menu { menu } label: { Image(lucide: "ellipsis", size: 13) }
+                        Menu { menu } label: { Image(lucide: "ellipsis", size: 13).iconHitArea() }
                             .menuStyle(.button)
                             .buttonStyle(.borderless)
                             .menuIndicator(.hidden)

@@ -252,7 +252,7 @@ struct BoardLabelsPage: View {
                         Button("Edit…") { editing = l }
                             .buttonStyle(.borderless)
                         Button { deleting = l } label: { Image(lucide: "trash", size: 14) }
-                            .buttonStyle(.borderless)
+                            .buttonStyle(.icon)
                             .foregroundStyle(Palette.secondary)
                             .help("Delete label")
                             .accessibilityLabel("Delete \(l.name)")

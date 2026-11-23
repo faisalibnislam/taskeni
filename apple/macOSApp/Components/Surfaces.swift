@@ -166,7 +166,7 @@ private struct ToastCapsule: View {
             }
             if toast.isError || toast.undo != nil {
                 Button { dismiss() } label: { Image(lucide: "x", size: 13) }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.icon)
                     .foregroundStyle(Palette.secondary)
                     .accessibilityLabel("Dismiss")
             }

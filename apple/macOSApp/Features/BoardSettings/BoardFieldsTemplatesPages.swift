@@ -28,7 +28,7 @@ struct BoardFieldsPage: View {
                             Spacer()
                             Button("Edit…") { editing = f }.buttonStyle(.borderless)
                             Button { remove(f, from: b) } label: { Image(lucide: "trash", size: 14) }
-                                .buttonStyle(.borderless)
+                                .buttonStyle(.icon)
                                 .foregroundStyle(Palette.secondary)
                                 .help("Remove field")
                                 .accessibilityLabel("Remove \(f.name)")

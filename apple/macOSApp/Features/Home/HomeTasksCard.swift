@@ -164,12 +164,14 @@ struct HomeTaskDeck: View {
                 }
                 Spacer()
                 Button { move(by: -1) } label: { Image(lucide: "chevron-left", size: 14) }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.icon)
+                    .foregroundStyle(Palette.secondary)
                     .disabled(count <= 1)
                     .help("Previous task (←)")
                     .accessibilityLabel("Previous task")
                 Button { move(by: 1) } label: { Image(lucide: "chevron-right", size: 14) }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.icon)
+                    .foregroundStyle(Palette.secondary)
                     .disabled(count <= 1)
                     .help("Next task (→)")
                     .accessibilityLabel("Next task")

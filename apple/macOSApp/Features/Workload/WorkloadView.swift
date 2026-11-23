@@ -198,7 +198,8 @@ private struct WorkloadTray: View {
                 Text(tasks.count == 1 ? String(localized: "1 task") : String(localized: "\(tasks.count) tasks")).foregroundStyle(Palette.secondary)
                 Spacer()
                 Button { close() } label: { Image(lucide: "x", size: 13) }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.icon)
+                    .foregroundStyle(Palette.secondary)
                     .keyboardShortcut(.cancelAction)
                     .help("Close")
                     .accessibilityLabel("Close")

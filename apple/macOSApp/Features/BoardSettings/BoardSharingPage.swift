@@ -144,7 +144,8 @@ struct BoardShareLinksSections: View {
                     Spacer()
                     if let t = tokens[l.id] {
                         Button { copy(url(t)) } label: { Image(lucide: "copy", size: 14) }
-                            .buttonStyle(.borderless)
+                            .buttonStyle(.icon)
+                            .foregroundStyle(Palette.secondary)
                             .help("Copy link")
                             .accessibilityLabel("Copy link")
                     }

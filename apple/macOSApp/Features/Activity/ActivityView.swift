@@ -492,7 +492,8 @@ private struct ActivityRecapCard: View {
         VStack(alignment: .leading, spacing: 8) {
             CardHeader(String(localized: "Keni's Recap"), icon: "keni-ai") {
                 Button { Motion.perform { ActivityStore.shared.recap = nil } } label: { Image(lucide: "x", size: 13) }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.icon)
+                    .foregroundStyle(Palette.secondary)
                     .help("Close the recap")
                     .accessibilityLabel("Close the recap")
             }

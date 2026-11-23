@@ -99,13 +99,16 @@ struct DueBadge: View {
 struct PriorityFlag: View {
     let priority: String
     var showsLabel = false
+    /// Differentiate Without Colour: the flag's colour alone can't tell the priorities apart, so
+    /// the label shows too (HIG, accessibility.md: never rely on colour alone).
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
 
     var body: some View {
         if priority != "none", !priority.isEmpty {
             let look = Palette.priority(priority)
             HStack(spacing: 3) {
                 Icon("flag", size: 11, relativeTo: .footnote)
-                if showsLabel { Text(look.label) }
+                if showsLabel || withoutColor { Text(look.label) }
             }
             .font(.footnote)
             .foregroundStyle(look.ink)

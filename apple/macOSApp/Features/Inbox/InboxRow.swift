@@ -112,13 +112,16 @@ struct InboxRow: View, Equatable {
         HStack(spacing: 2) {
             Button { act(.toggleRead) } label: { Image(lucide: group.unread ? "eye" : "mail", size: 13) }
                 .help(group.unread ? "Mark as Read (U)" : "Mark as Unread (U)")
+                .accessibilityLabel(group.unread ? "Mark as Read" : "Mark as Unread")
             Button { act(.bookmark) } label: { Image(lucide: "bookmark", size: 13) }
                 .foregroundStyle(group.bookmarked ? Palette.highlight : Palette.secondary)
                 .help(group.bookmarked ? "Remove Bookmark (B)" : "Bookmark (B)")
+                .accessibilityLabel(group.bookmarked ? "Remove Bookmark" : "Bookmark")
             Button { act(.archive) } label: { Image(lucide: archiveTab ? "archive-restore" : "archive", size: 13) }
                 .help(archiveTab ? "Move to Inbox (E)" : "Archive (E)")
+                .accessibilityLabel(archiveTab ? "Move to Inbox" : "Archive")
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.icon)
         .foregroundStyle(Palette.secondary)
     }
 

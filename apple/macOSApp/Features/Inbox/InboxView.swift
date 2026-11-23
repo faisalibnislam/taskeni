@@ -535,7 +535,7 @@ private struct InboxFilterBar: View {
                         .accessibilityIdentifier("inbox.search")
                     if !query.isEmpty {
                         Button { query = "" } label: { Image(lucide: "x", size: 12) }
-                            .buttonStyle(.borderless)
+                            .buttonStyle(.icon)
                             .foregroundStyle(Palette.secondary)
                             .accessibilityLabel("Clear Search")
                     }

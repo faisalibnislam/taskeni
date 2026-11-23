@@ -22,17 +22,23 @@ struct Avatar: View {
                 Image(nsImage: ui).resizable().scaledToFill().clipShape(Circle())
                     .overlay { Circle().stroke(scheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.08), lineWidth: 1) }
             } else {
-                // Sized to the circle, not the text size, so initials always fit.
+                // Sized to the circle, not the text size, so initials fit; never below 10 pt.
+                let points = max(Self.minimumInitials, size * 0.4)
                 Text(Self.initials(name))
-                    .font(.system(size: size * 0.4, weight: .semibold, design: .rounded))
+                    .font(.system(size: points, weight: .semibold, design: .rounded))
                     .foregroundStyle(Palette.inkFixed)
-                    .minimumScaleFactor(0.5)
+                    .minimumScaleFactor(min(1, Self.minimumInitials / points))
+                    // The avatar's label already reads the name.
+                    .accessibilityHidden(true)
             }
         }
         .frame(width: size, height: size)
         .accessibilityElement()
         .accessibilityLabel(name)
     }
+
+    /// The smallest initials drawn (HIG: legible text on the Mac is 10 pt or more).
+    static let minimumInitials: CGFloat = 10
 
     /// "Priya Raman" → "PR".
     static func initials(_ name: String) -> String {
@@ -54,8 +60,9 @@ struct AvatarStack: View {
             }
             if names.count > 3 {
                 Text("+\(names.count - 3)")
-                    .font(.system(size: size * 0.42, weight: .semibold, design: .rounded))
+                    .font(.system(size: max(Avatar.minimumInitials, size * 0.42), weight: .semibold, design: .rounded))
                     .foregroundStyle(Palette.secondary)
+                    .minimumScaleFactor(min(1, Avatar.minimumInitials / max(Avatar.minimumInitials, size * 0.42)))
                     .frame(width: size, height: size)
                     .background(Palette.raised, in: Circle())
             }
@@ -79,7 +86,7 @@ struct WorkspaceTile: View {
             } else {
                 Palette.accent
                 Text(name.first.map { String($0).uppercased() } ?? "T")
-                    .font(.system(size: size * 0.46, weight: .semibold, design: .rounded))
+                    .font(.system(size: max(Avatar.minimumInitials, size * 0.46), weight: .semibold, design: .rounded))
                     .foregroundStyle(Palette.onAccent)
             }
         }
