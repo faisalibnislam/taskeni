@@ -192,7 +192,7 @@ private struct DayCell: View {
                     .background { if isToday { Circle().fill(Palette.highlight) } }
                 Spacer()
                 if hovering || adding {
-                    Button { adding = true } label: { Image(lucide: "plus", size: 12) }
+                    Button { adding = true } label: { Image(lucide: "plus", size: 12).frame(width: 20, height: 20).contentShape(Rectangle()) }
                         .buttonStyle(.borderless)
                         .help("Add a task on \(DueText.short(day))")
                         .accessibilityLabel(String(localized: "Add a task on \(DueText.short(day))"))
@@ -203,7 +203,7 @@ private struct DayCell: View {
                 CalendarEvent(model: model, task: t, overdue: past && !t.done)
             }
             if tasks.count > limit && !expanded {
-                Button(String(localized: "+\(tasks.count - limit) more")) { expanded = true }
+                Button(String(localized: "+\(tasks.count - limit) More")) { Motion.perform { expanded = true } }
                     .buttonStyle(.plain)
                     .font(.caption)
                     .foregroundStyle(Palette.secondary)

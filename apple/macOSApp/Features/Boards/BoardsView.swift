@@ -68,7 +68,7 @@ struct BoardsView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 if canCreate {
-                    Button { showNew = true } label: { Label("New Board", lucide: "plus") }
+                    Button { showNew = true } label: { Label("New Board", lucide: "plus").labelStyle(.titleAndIcon) }
                         .help("New board from a template")
                         .accessibilityIdentifier("boards.new")
                 }
@@ -135,11 +135,13 @@ private struct BoardsTile: View {
                     }
                     Spacer(minLength: 0)
                 }
-                Text(board.description?.isEmpty == false ? board.description! : " ")
-                    .font(.callout)
-                    .foregroundStyle(Palette.secondary)
-                    .lineLimit(2, reservesSpace: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let d = board.description, !d.isEmpty {
+                    Text(d)
+                        .font(.callout)
+                        .foregroundStyle(Palette.secondary)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     ProgressView(value: board.progress)
                         .progressViewStyle(.linear)
@@ -167,13 +169,15 @@ private struct BoardsTile: View {
                     Button { BoardsStars.shared.set(board.id, !starred) } label: {
                         Image(lucide: "star", size: 15)
                             .foregroundStyle(starred ? Palette.warning : Palette.secondary)
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
                     .help(starred ? "Unstar" : "Star")
                     .accessibilityLabel(starred ? String(localized: "Unstar \(board.name)") : String(localized: "Star \(board.name)"))
                 }
                 if hovering {
-                    Menu { BoardsTileMenu(board: board) } label: { Image(lucide: "ellipsis", size: 15) }
+                    Menu { BoardsTileMenu(board: board) } label: { Image(lucide: "ellipsis", size: 15).frame(width: 22, height: 22).contentShape(Rectangle()) }
                         .menuStyle(.borderlessButton)
                         .menuIndicator(.hidden)
                         .fixedSize()
@@ -182,7 +186,7 @@ private struct BoardsTile: View {
             }
             .padding(10)
         }
-        .onHover { h in withAnimation(Motion.snappy) { hovering = h } }
+        .onHover { h in Motion.perform(Motion.snappy) { hovering = h } }
         .contextMenu { BoardsTileMenu(board: board) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label)
@@ -230,7 +234,7 @@ struct BoardsTileMenu: View {
                     Toggle(c.name, isOn: Binding(get: { board.categoryId == c.id }, set: { _ in BoardsActions.move(board, to: c.id) }))
                 }
                 Divider()
-                Button("No Category") { BoardsActions.move(board, to: nil) }.disabled(board.categoryId == nil)
+                if board.categoryId != nil { Button("No Category") { BoardsActions.move(board, to: nil) } }
             } label: { Label("Move to Category", lucide: "folder") }
         }
         Button { BoardsActions.archive(board) } label: { Label("Archive", lucide: "archive") }

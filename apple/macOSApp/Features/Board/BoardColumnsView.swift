@@ -142,21 +142,25 @@ private struct BoardColumn: View {
                                         .strokeBorder(Palette.separator, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
                                 }
                         }
-                        Color.clear.frame(height: 1).id("end")
                     }
                     .padding(.horizontal, 8)
-                    .padding(.bottom, 4)
+                    // Add Task (or the composer) follows the last card, where the next card will
+                    // go, as on iPhone and iPad.
+                    BoardComposer(model: model, listId: list.id, listName: list.name)
+                        .padding(8)
+                        .id("end")
                 }
                 .scrollIndicators(.automatic)
                 .onChange(of: model.focused) { _, id in
-                    if let id, tasks.contains(where: { $0.id == id }) { withAnimation(Motion.standard) { proxy.scrollTo(id) } }
+                    if let id, tasks.contains(where: { $0.id == id }) { Motion.perform(Motion.standard) { proxy.scrollTo(id) } }
                 }
                 .onChange(of: tasks.count) { old, new in
-                    if new > old, model.composerList == list.id { withAnimation(Motion.move) { proxy.scrollTo("end", anchor: .bottom) } }
+                    if new > old, model.composerList == list.id { Motion.perform(Motion.move) { proxy.scrollTo("end", anchor: .bottom) } }
+                }
+                .onChange(of: model.composerList) { _, id in
+                    if id == list.id { Motion.perform(Motion.move) { proxy.scrollTo("end", anchor: .bottom) } }
                 }
             }
-            BoardComposer(model: model, listId: list.id, listName: list.name)
-                .padding(8)
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(targeted ? Palette.highlightFill : Palette.sunken, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -203,7 +207,9 @@ struct BoardColumnHeader: View {
             if let total = model.total(shown) {
                 Text(total).font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.secondary)
             }
-            Button { model.composerList = list.id } label: { Image(lucide: "plus", size: 15) }
+            Button { model.composerList = list.id } label: {
+                Image(lucide: "plus", size: 15).frame(width: 22, height: 22).contentShape(Rectangle())
+            }
                 .buttonStyle(.borderless)
                 .foregroundStyle(Palette.secondary)
                 .help("Add a task to \(list.name) (N)")
@@ -211,7 +217,7 @@ struct BoardColumnHeader: View {
             Menu {
                 BoardColumnMenu(model: model, list: list, index: index)
             } label: {
-                Image(lucide: "ellipsis", size: 15)
+                Image(lucide: "ellipsis", size: 15).frame(width: 22, height: 22).contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -242,10 +248,12 @@ struct BoardColumnMenu: View {
         Button { model.sheet = .renameList(list.id) } label: { Label("Rename List…", lucide: "pencil") }
         Button { model.sheet = .limit(list.id) } label: { Label("Set Limit…", lucide: "gauge") }
         Divider()
-        Button { model.moveList(list.id, by: -1) } label: { Label("Move Left", lucide: "arrow-left") }
-            .disabled(index == 0)
-        Button { model.moveList(list.id, by: 1) } label: { Label("Move Right", lucide: "arrow-right") }
-            .disabled(index >= model.lists.count - 1)
+        if index > 0 {
+            Button { model.moveList(list.id, by: -1) } label: { Label("Move Left", lucide: "arrow-left") }
+        }
+        if index < model.lists.count - 1 {
+            Button { model.moveList(list.id, by: 1) } label: { Label("Move Right", lucide: "arrow-right") }
+        }
         Menu {
             ForEach([BoardOrder.due, .priority, .title, .updated] + (model.extras.votesOn ? [.votes] : [])) { o in
                 Button(o.label) { model.sortList(list.id, by: o) }

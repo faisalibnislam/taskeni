@@ -74,10 +74,21 @@ struct BoardFilterPopover: View {
 /// Delete, Clear. Liquid Glass, floating over the board's bottom edge.
 struct BoardBulkBar: View {
     let model: BoardModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let shown = model.selection.count >= 2
+        // The animation lives outside the conditional so removal animates too; glass
+        // materializes (never fades), and with Reduce Motion the bar simply appears.
+        GlassEffectContainer {
+            if shown { bar }
+        }
+        .animation(reduceMotion ? nil : Motion.standard, value: shown)
+    }
+
+    @ViewBuilder private var bar: some View {
         let ids = model.targets
-        if model.selection.count >= 2 {
+        Group {
             HStack(spacing: 4) {
                 Text("\(model.selection.count) selected")
                     .font(.callout.weight(.semibold))
@@ -106,8 +117,8 @@ struct BoardBulkBar: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .glassEffect(.regular, in: Capsule())
+            .glassEffectTransition(.materialize)
             .padding(.bottom, 18)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
             .accessibilityElement(children: .contain)
             .accessibilityLabel(String(localized: "\(model.selection.count) tasks selected"))
             .accessibilityIdentifier("board.bulkBar")
