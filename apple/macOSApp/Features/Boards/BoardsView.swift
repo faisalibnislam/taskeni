@@ -23,11 +23,11 @@ struct BoardsView: View {
                     .accessibilityLabel("Loading boards")
             } else if sections.isEmpty {
                 if query.isEmpty {
-                    EmptyState("No boards yet", icon: "layout-grid", message: "Start from a template: a sprint, a design workflow, a campaign or a blank board.") {
+                    EmptyState("No Boards Yet", icon: "layout-grid", message: "Start from a template: a sprint, a design workflow, a campaign or a blank board.") {
                         if canCreate { Button("New Board") { showNew = true }.buttonStyle(.prominent) }
                     }
                 } else {
-                    EmptyState("No boards match “\(query)”", icon: "search", message: "Try another name, or clear the filter.") {
+                    EmptyState("No Boards Match “\(query)”", icon: "search", message: "Try another name, or clear the filter.") {
                         Button("Clear Filter") { query = "" }
                     }
                 }
@@ -338,7 +338,7 @@ private struct ArchivedBoards: View {
     var body: some View {
         let boards = archived.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         if boards.isEmpty {
-            EmptyState("No archived boards", icon: "archive", message: "Boards you archive leave the sidebar and wait here until you restore them.")
+            EmptyState("No Archived Boards", icon: "archive", message: "Boards you archive leave the sidebar and wait here until you restore them.")
         } else {
             List(boards) { b in
                 HStack(spacing: 10) {

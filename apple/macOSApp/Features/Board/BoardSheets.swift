@@ -94,18 +94,18 @@ struct BoardBulkBar: View {
                     .monospacedDigit()
                     .padding(.horizontal, 8)
                 Divider().frame(height: 18)
-                button("Move", "arrow-right") { model.sheet = .move(ids) }
-                button("Also Show On", "layout-grid") { model.sheet = .alsoShow(ids) }
-                button("Assign", "users") { model.sheet = .assign(ids) }
-                button("Labels", "tag") { model.sheet = .labels(ids) }
+                button("Move…", "arrow-right") { model.sheet = .move(ids) }
+                button("Also Show On…", "layout-grid") { model.sheet = .alsoShow(ids) }
+                button("Assign…", "users") { model.sheet = .assign(ids) }
+                button("Labels…", "tag") { model.sheet = .labels(ids) }
                 Menu {
                     ForEach(Palette.priorities, id: \.self) { p in Button(Palette.priority(p).label) { model.setPriority(ids, p) } }
                 } label: { Label("Priority", lucide: "flag") }
                     .menuStyle(.button).buttonStyle(.borderless).fixedSize()
-                button("Due", "calendar") { model.sheet = .due(ids) }
+                button("Due…", "calendar") { model.sheet = .due(ids) }
                 button("Done", "circle-check") { model.setDone(ids) }
                 button("Archive", "archive") { model.archive(ids) }
-                button("Delete", "trash") { model.confirmDelete = ids }
+                button("Move to Trash…", "trash") { model.confirmDelete = ids }
                 Divider().frame(height: 18)
                 Button("Clear") { model.clearSelection() }
                     .buttonStyle(.borderless)
@@ -410,7 +410,7 @@ private struct BoardGuideSheet: View {
                     .background(Palette.raised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 Text("\(draft.count) of \(BoardGuideText.maxLength) characters · Markdown").font(.caption).foregroundStyle(Palette.tertiary)
             } else if guide.isEmpty {
-                EmptyState("No guide yet", icon: "book-open", message: canEdit ? "Write down how this board works: what each list means, who picks up what, which labels to use." : "The board's members haven't written one yet.")
+                EmptyState("No Guide Yet", icon: "book-open", message: canEdit ? "Write down how this board works: what each list means, who picks up what, which labels to use." : "The board's members haven't written one yet.")
                     .frame(minHeight: 200)
             } else {
                 ScrollView {
@@ -535,7 +535,7 @@ private struct BoardArchivedSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Archived Items").font(.title3.weight(.semibold))
             if tasks.isEmpty && lists.isEmpty {
-                EmptyState("Nothing archived", icon: "archive", message: "Archived tasks and lists of this board show up here.")
+                EmptyState("Nothing Archived", icon: "archive", message: "Archived tasks and lists of this board show up here.")
                     .frame(height: 220)
             } else {
                 List {

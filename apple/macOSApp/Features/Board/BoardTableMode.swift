@@ -29,7 +29,7 @@ struct BoardTableMode: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { totals }
         .overlay {
             if rows.isEmpty {
-                EmptyState(model.filtersActive || !model.search.isEmpty ? "No matching tasks" : "No tasks yet", icon: "table-2",
+                EmptyState(model.filtersActive || !model.search.isEmpty ? "No Matching Tasks" : "No Tasks Yet", icon: "table-2",
                            message: model.filtersActive || !model.search.isEmpty ? "Try clearing the filters." : "Add a task with N or the New Task button.")
             }
         }

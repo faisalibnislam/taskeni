@@ -381,7 +381,7 @@ private struct BoardRuleEditor: View {
 
     var body: some View {
         BoardSettingsSheet(title: rule.id == nil ? String(localized: "New Rule") : String(localized: "Edit Rule"),
-                           working: saving, width: 540, save: save) {
+                           working: saving, width: 540, error: error, save: save) {
             Section {
                 TextField("Name", text: $rule.name, prompt: Text("Review handoff"))
                     .accessibilityIdentifier("boardsettings.rule.name")
@@ -447,7 +447,6 @@ private struct BoardRuleEditor: View {
             if rule.trigger.labelId == nil { rule.trigger.labelId = facts.labels.first?.id }
             for i in rule.actions.indices { fillDefaults(&rule.actions[i]) }
         }
-        .boardSettingsError($error)
     }
 
     /// A new action type starts with a sensible choice, so the rule is always valid to save.

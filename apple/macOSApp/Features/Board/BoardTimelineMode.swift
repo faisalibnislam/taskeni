@@ -19,7 +19,7 @@ struct BoardTimelineMode: View {
         let tl = model.timeline()
         let listIndex = model.listIndex
         if tl.rows.isEmpty {
-            EmptyState("Nothing on the timeline yet", icon: "chart-column", message: "Give tasks a start or due date and they show up here as bars.")
+            EmptyState("Nothing on the Timeline Yet", icon: "chart-column", message: "Give tasks a start or due date and they show up here as bars.")
         } else {
             let width = nameWidth + CGFloat(tl.dayCount) * dayWidth
             let visible = visibleDays(tl)

@@ -57,7 +57,7 @@ struct BoardListMode: View {
         .modifier(BoardKeys(model: model))
         .overlay {
             if groups.allSatisfy(\.tasks.isEmpty), model.filtersActive || !model.search.isEmpty {
-                EmptyState("No matching tasks", icon: "list", message: "Try clearing the filters.") {
+                EmptyState("No Matching Tasks", icon: "list", message: "Try clearing the filters.") {
                     Button("Clear Filters") { model.clearFilters() }
                 }
             }

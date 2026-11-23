@@ -93,7 +93,7 @@ struct TaskActionsMenu: View {
         if !task.homeHidden {
             Section {
                 Button { engine.archive(task); close() } label: { Label("Archive", lucide: "archive") }
-                Button(role: .destructive) { present(.delete) } label: { Label("Delete…", lucide: "trash") }
+                Button(role: .destructive) { present(.delete) } label: { Label("Move to Trash…", lucide: "trash") }
             }
         }
     }
@@ -126,10 +126,10 @@ enum TaskDialogPresenter {
         host.beginSheet(sheet)
     }
 
-    /// "Delete this task?" as an alert sheet: Move to Trash or Cancel.
+    /// "Move this task to Trash?" as an alert sheet: Move to Trash or Cancel.
     static func confirmDelete(_ task: TaskDoc, in window: NSWindow? = NSApp.keyWindow, then: @escaping () -> Void = {}) {
         let alert = NSAlert()
-        alert.messageText = String(localized: "Delete “\(task.title)”?")
+        alert.messageText = String(localized: "Move “\(task.title)” to Trash?")
         alert.informativeText = String(localized: "It moves to Trash. You can restore it from Workspace Settings › Trash for 30 days.")
         let trash = alert.addButton(withTitle: String(localized: "Move to Trash"))
         trash.hasDestructiveAction = true
@@ -312,7 +312,7 @@ struct TaskMenuExtras: View {
             }
             Section {
                 Button { later { engine.archive($0) } } label: { Label("Archive", lucide: "archive") }
-                Button(role: .destructive) { later { TaskDialogPresenter.present(.delete, task: $0, router: router) } } label: { Label("Delete…", lucide: "trash") }
+                Button(role: .destructive) { later { TaskDialogPresenter.present(.delete, task: $0, router: router) } } label: { Label("Move to Trash…", lucide: "trash") }
             }
         }
     }

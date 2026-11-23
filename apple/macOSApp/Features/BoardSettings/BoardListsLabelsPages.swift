@@ -169,7 +169,7 @@ private struct BoardListSheet: View {
     private var model: BoardSettingsModel { .shared }
 
     var body: some View {
-        BoardSettingsSheet(title: String(localized: "List Settings"), working: working, canSave: !name.trimmingCharacters(in: .whitespaces).isEmpty, save: save) {
+        BoardSettingsSheet(title: String(localized: "List Settings"), working: working, canSave: !name.trimmingCharacters(in: .whitespaces).isEmpty, error: error, save: save) {
             Section {
                 TextField("Name", text: $name)
                     .accessibilityIdentifier("boardsettings.listsheet.name")
@@ -204,7 +204,6 @@ private struct BoardListSheet: View {
             stale = max(1, min(list.staleDays ?? 5, 365))
             completes = model.board(list.boardId)?.completionListId == list.id
         }
-        .boardSettingsError($error)
     }
 
     private func save() {
@@ -320,7 +319,7 @@ private struct BoardLabelSheet: View {
 
     var body: some View {
         BoardSettingsSheet(title: isNew ? String(localized: "New Label") : String(localized: "Edit Label"), working: working,
-                           canSave: !name.trimmingCharacters(in: .whitespaces).isEmpty && problem == nil, save: commit) {
+                           canSave: !name.trimmingCharacters(in: .whitespaces).isEmpty && problem == nil, error: error, save: commit) {
             Section {
                 TextField("Name", text: $name)
                     .accessibilityIdentifier("boardsettings.label.name")
@@ -347,7 +346,6 @@ private struct BoardLabelSheet: View {
             name = label.name
             tone = label.tone
         }
-        .boardSettingsError($error)
     }
 
     private func commit() {
@@ -372,6 +370,8 @@ struct BoardSettingsSheet<Content: View>: View {
     var working = false
     var canSave = true
     var width: CGFloat = 460
+    /// A failed save, shown in red beside the buttons (not an alert over the sheet).
+    var error: String? = nil
     let save: () -> Void
     @ViewBuilder var content: Content
     @Environment(\.dismiss) private var dismiss
@@ -385,6 +385,9 @@ struct BoardSettingsSheet<Content: View>: View {
             Form { content }
                 .formStyle(.grouped)
             HStack {
+                if let error {
+                    BoardSettingsErrorText(message: error)
+                }
                 if working { ProgressView().controlSize(.small) }
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }

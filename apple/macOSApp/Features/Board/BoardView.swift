@@ -83,14 +83,14 @@ struct BoardView: View {
 
     private var deleteTitle: String {
         let n = model.confirmDelete?.count ?? 0
-        return n == 1 ? String(localized: "Delete this task?") : String(localized: "Delete \(n) tasks?")
+        return n == 1 ? String(localized: "Move this task to Trash?") : String(localized: "Move \(n) tasks to Trash?")
     }
 
     // MARK: content
 
     @ViewBuilder private var content: some View {
         if store.detail == nil, let error = store.error {
-            EmptyState(String(localized: "Couldn't open \(model.name)"), icon: "cloud-off", message: error) {
+            EmptyState(String(localized: "Couldn't Open \(model.name)"), icon: "cloud-off", message: error) {
                 Button("Try Again") { Task { await model.load() } }
                     .buttonStyle(.prominent)
             }

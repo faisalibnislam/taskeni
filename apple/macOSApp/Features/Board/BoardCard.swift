@@ -202,7 +202,7 @@ struct BoardTaskMenu: View {
         }
         Divider()
         Button { model.archive(ids) } label: { Label(many ? "Archive \(ids.count) Tasks" : "Archive", lucide: "archive") }
-        Button(role: .destructive) { model.confirmDelete = ids } label: { Label(many ? "Delete \(ids.count) Tasks…" : "Delete…", lucide: "trash") }
+        Button(role: .destructive) { model.confirmDelete = ids } label: { Label(many ? "Move \(ids.count) Tasks to Trash…" : "Move to Trash…", lucide: "trash") }
     }
 }
 

@@ -172,7 +172,7 @@ private struct BoardFieldSheet: View {
     var body: some View {
         BoardSettingsSheet(title: isNew ? String(localized: "New Field") : String(localized: "Edit Field"),
                            saveTitle: isNew ? String(localized: "Add Field") : String(localized: "Save"), working: working,
-                           canSave: !draft.name.trimmingCharacters(in: .whitespaces).isEmpty && problem == nil, save: commit) {
+                           canSave: !draft.name.trimmingCharacters(in: .whitespaces).isEmpty && problem == nil, error: error, save: commit) {
             Section {
                 TextField("Name", text: $draft.name, prompt: Text(draft.type == "formula" ? "Cost" : "Story points"))
                     .accessibilityIdentifier("boardsettings.field.name")
@@ -204,7 +204,6 @@ private struct BoardFieldSheet: View {
                 }
             }
         }
-        .boardSettingsError($error)
     }
 
     private func commit() {
@@ -372,7 +371,7 @@ private struct BoardTemplateSheet: View {
 
     var body: some View {
         BoardSettingsSheet(title: isNew ? String(localized: "New Template") : String(localized: "Edit Template"), working: working,
-                           canSave: !draft.name.trimmingCharacters(in: .whitespaces).isEmpty && !estimateProblem, width: 540, save: commit) {
+                           canSave: !draft.name.trimmingCharacters(in: .whitespaces).isEmpty && !estimateProblem, width: 540, error: error, save: commit) {
             Section {
                 TextField("Template Name", text: $draft.name, prompt: Text("Bug report"))
                     .accessibilityIdentifier("boardsettings.template.name")
@@ -420,7 +419,6 @@ private struct BoardTemplateSheet: View {
                 Text("Subtasks")
             }
         }
-        .boardSettingsError($error)
     }
 
     private func commit() {

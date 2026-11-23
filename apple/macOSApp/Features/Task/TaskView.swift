@@ -140,7 +140,7 @@ struct TaskScreen: View {
         .sheet(isPresented: $store.movingToBoard) { TaskBoardPickerSheet(task: t, mode: .moveOrCopy) { store.movingToBoard = false } }
         .sheet(isPresented: $store.placing) { TaskBoardPickerSheet(task: t, mode: .place) { store.placing = false } }
         .sheet(isPresented: $store.snoozing) { TaskSnoozeSheet(task: t) { store.snoozing = false } }
-        .confirmationDialog(String(localized: "Delete “\(t.title)”?"), isPresented: $store.confirmingDelete, titleVisibility: .visible) {
+        .confirmationDialog(String(localized: "Move “\(t.title)” to Trash?"), isPresented: $store.confirmingDelete, titleVisibility: .visible) {
             Button("Move to Trash", role: .destructive) {
                 engine.trash(t)
                 close(t)

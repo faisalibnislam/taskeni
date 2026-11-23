@@ -80,7 +80,7 @@ struct Sidebar: View {
         Divider()
         let starred = BoardsStars.shared.isStarred(board.id, default: board.starred)
         Button(starred ? "Unstar" : "Star") { BoardsStars.shared.set(board.id, !starred) }
-        Button("Board Settings…") {
+        Button("Board Settings") {
             router.openBoard(board.id)
             router.currentPath = [.boardSettings(board.id)]
         }
@@ -129,7 +129,7 @@ private struct WorkspaceHeader: View {
                     }
                 }
             }
-            Button("Workspace Settings…") { state.router.go(.workspaceSettings) }
+            Button("Workspace Settings") { state.router.go(.workspaceSettings) }
         } label: {
             HStack(spacing: 8) {
                 WorkspaceTile(name: name, picture: account.workspacePicture, size: 22)

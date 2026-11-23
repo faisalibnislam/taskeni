@@ -59,7 +59,7 @@ struct HomeView: View {
         let home = state.home
         LazyVStack(alignment: .leading, spacing: 16) {
             if let error = state.homeError, home == nil {
-                EmptyState(String(localized: "Couldn't load your work"), icon: "cloud-off", message: error) {
+                EmptyState(String(localized: "Couldn't Load Your Work"), icon: "cloud-off", message: error) {
                     Button("Try Again") { Task { await state.refreshHome() } }
                         .buttonStyle(.prominent)
                 }

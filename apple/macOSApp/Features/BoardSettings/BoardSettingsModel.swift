@@ -593,12 +593,49 @@ func boardSettingsPlanError(_ error: Error, feature: String) -> String {
 }
 
 extension View {
-    /// An alert for a failed save, from an optional message.
+    /// A failed save, shown inline in a bar under the page (HIG, alerts.md: no alert for an error
+    /// the page can show itself), until it's dismissed or the next save clears it.
     func boardSettingsError(_ message: Binding<String?>, title: LocalizedStringKey = "Couldn't Save") -> some View {
-        alert(title, isPresented: Binding(get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(message.wrappedValue ?? "")
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            if let text = message.wrappedValue {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    BoardSettingsErrorText(title: title, message: text)
+                    Spacer(minLength: 8)
+                    Button { message.wrappedValue = nil } label: { Image(lucide: "x", size: 13) }
+                        .buttonStyle(.icon)
+                        .foregroundStyle(Palette.secondary)
+                        .help("Dismiss")
+                        .accessibilityLabel("Dismiss")
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+                .background(Palette.background)
+                .overlay(alignment: .top) { Divider() }
+                .accessibilityIdentifier("boardsettings.error")
+            }
         }
+    }
+}
+
+/// A failed save in red with its icon, for a sheet's button row or a page's error bar.
+struct BoardSettingsErrorText: View {
+    var title: LocalizedStringKey? = nil
+    let message: String
+
+    var body: some View {
+        Label {
+            if let title {
+                Text("\(Text(title).fontWeight(.semibold)) \(message)")
+            } else {
+                Text(message)
+            }
+        } icon: {
+            Icon("circle-alert", size: 13, relativeTo: .callout)
+        }
+        .font(.callout)
+        .foregroundStyle(Palette.danger)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
     }
 }

@@ -45,17 +45,17 @@ struct MyTasksView: View {
         }
         .overlay {
             if home == nil, let error = state.homeError {
-                EmptyState(String(localized: "Couldn't load your work"), icon: "cloud-off", message: error) {
+                EmptyState(String(localized: "Couldn't Load Your Work"), icon: "cloud-off", message: error) {
                     Button("Try Again") { Task { await state.refreshHome() } }.buttonStyle(.prominent)
                 }
             } else if home != nil, groups.isEmpty {
                 if filtered {
-                    EmptyState(String(localized: "No tasks match"), icon: "list-filter", message: String(localized: "Try another board or priority.")) {
+                    EmptyState(String(localized: "No Tasks Match"), icon: "list-filter", message: String(localized: "Try another board or priority.")) {
                         Button("Clear Filters") { board = ""; priority = "" }
                             .accessibilityIdentifier("myTasks.clearFilters")
                     }
                 } else {
-                    EmptyState(String(localized: "Nothing assigned to you"), icon: "circle-check", message: String(localized: "Tasks assigned to you show up here, overdue first."))
+                    EmptyState(String(localized: "Nothing Assigned to You"), icon: "circle-check", message: String(localized: "Tasks assigned to you show up here, overdue first."))
                 }
             }
         }

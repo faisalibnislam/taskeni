@@ -94,7 +94,16 @@ struct NewBoardSheet: View {
             }
             .formStyle(.grouped)
             HStack {
-                if let t = chosen { Text("Lists: \(t.lists.formatted(.list(type: .and)))").font(.callout).foregroundStyle(Palette.secondary) }
+                if let error {
+                    // A failed save shows here, beside the buttons, not in an alert over the sheet.
+                    Label { Text(error) } icon: { Icon("circle-alert", size: 13, relativeTo: .callout) }
+                        .font(.callout)
+                        .foregroundStyle(Palette.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("boards.new.error")
+                } else if let t = chosen {
+                    Text("Lists: \(t.lists.formatted(.list(type: .and)))").font(.callout).foregroundStyle(Palette.secondary)
+                }
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Create Board", action: create)
@@ -108,11 +117,7 @@ struct NewBoardSheet: View {
         }
         .frame(width: 520, height: 640)
         .onAppear { focused = true }
-        .alert("Couldn't Create the Board", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(error ?? "")
-        }
+        .onChange(of: name) { error = nil }
     }
 
     private func create() {
@@ -125,6 +130,7 @@ struct NewBoardSheet: View {
         }
         #endif
         working = true
+        error = nil
         Task {
             defer { working = false }
             do {
@@ -133,7 +139,7 @@ struct NewBoardSheet: View {
                 onCreated(id)
             } catch {
                 Haptics.error()
-                self.error = AppState.shared.message(for: error)
+                self.error = String(localized: "Couldn't create the board. \(AppState.shared.message(for: error))")
             }
         }
     }

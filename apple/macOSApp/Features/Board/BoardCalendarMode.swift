@@ -149,7 +149,7 @@ struct BoardCalendarMode: View {
         .listStyle(.inset)
         .overlay {
             if days.isEmpty && overdue.isEmpty {
-                EmptyState("Nothing due in the next three weeks", icon: "calendar", message: "Tasks with due dates on this board show up here, day by day.")
+                EmptyState("Nothing Due in the Next Three Weeks", icon: "calendar", message: "Tasks with due dates on this board show up here, day by day.")
             }
         }
     }

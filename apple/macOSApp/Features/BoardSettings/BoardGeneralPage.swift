@@ -34,12 +34,10 @@ struct BoardGeneralPage: View {
                 }
                 .onDisappear { commitName(); commitAbout() }
                 .sheet(isPresented: $duplicating) { BoardDuplicateSheet(board: b) }
-                .alert("New Category", isPresented: Binding(get: { newCategory != nil }, set: { if !$0 { newCategory = nil } })) {
-                    TextField("Category name", text: Binding(get: { newCategory ?? "" }, set: { newCategory = $0 }))
-                    Button("Cancel", role: .cancel) {}
-                    Button("Create") { createCategory(newCategory ?? "") }
-                } message: {
-                    Text("\(b.name) moves into it. Everyone in the workspace sees the category.")
+                .sheet(isPresented: Binding(get: { newCategory != nil }, set: { if !$0 { newCategory = nil } })) {
+                    TextEntrySheet(title: String(localized: "New Category"),
+                                   message: String(localized: "\(b.name) moves into it. Everyone in the workspace sees the category."),
+                                   prompt: String(localized: "Category name"), identifier: "boardsettings.newCategory") { createCategory($0) }
                 }
                 .boardSettingsError($error)
         }
@@ -347,6 +345,7 @@ struct BoardDuplicateSheet: View {
             .formStyle(.grouped)
             .scrollDisabled(true)
             HStack {
+                if let error { BoardSettingsErrorText(message: error) }
                 if working { ProgressView().controlSize(.small) }
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
@@ -360,7 +359,6 @@ struct BoardDuplicateSheet: View {
         }
         .frame(width: 460)
         .onAppear { name = String(localized: "\(board.name) (copy)") }
-        .boardSettingsError($error, title: "Couldn't Duplicate")
     }
 
     private func duplicate() {

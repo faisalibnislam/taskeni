@@ -31,11 +31,10 @@ struct KeniView: View {
         .background(Palette.background)
         .task { await start() }
         .onChange(of: question) { Task { await askQuestion() } }
-        .alert("Rename This Chat", isPresented: $renaming) {
-            TextField("Name", text: $renameText)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") { Task { await store.rename(renameText) } }
-                .disabled(renameText.trimmingCharacters(in: .whitespaces).isEmpty)
+        .sheet(isPresented: $renaming) {
+            TextEntrySheet(title: String(localized: "Rename This Chat"), text: renameText, identifier: "keni.rename") { name in
+                Task { await store.rename(name) }
+            }
         }
         .confirmationDialog(String(localized: "Delete “\(store.current?.title ?? "")”?"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Chat", role: .destructive) { Task { await KeniActions.deleteCurrent(store) } }

@@ -191,17 +191,18 @@ struct SearchView: View {
             case .searching where engine.results.isEmpty:
                 ProgressView().accessibilityLabel("Searching")
             case .failed(let message):
-                EmptyState(String(localized: "Search didn't work"), icon: "triangle-alert", message: message) {
+                EmptyState(String(localized: "Search Didn't Work"), icon: "triangle-alert",
+                           message: String(localized: "\(message)\nCheck your connection, then click Try Again.")) {
                     Button("Try Again") { Task { await engine.run(query, debounce: .zero) } }
                 }
             case .done where engine.results.isEmpty && !engine.smartLoading:
-                EmptyState(String(localized: "No results for “\(query)”"), icon: "search",
+                EmptyState(String(localized: "No Results for “\(query)”"), icon: "search",
                            message: String(localized: "Check the spelling, or try a task key such as TSK-12."))
             default:
                 EmptyView()
             }
         } else if recent.isEmpty, RecentTasks.list.isEmpty, BoardSection.glances(AppState.shared).isEmpty {
-            EmptyState(String(localized: "Search your work"), icon: "search", message: String(localized: "Find tasks by name, key, description or comment."))
+            EmptyState(String(localized: "Search Your Work"), icon: "search", message: String(localized: "Find tasks by name, key, description or comment."))
         }
     }
 
