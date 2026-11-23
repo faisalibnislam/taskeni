@@ -19,7 +19,7 @@ struct BoardListMode: View {
                     if open { folded.remove(group.list.id) } else { folded.insert(group.list.id) }
                 })) {
                     ForEach(group.tasks) { t in
-                        BoardListRow(model: model, task: t)
+                        BoardListModeRow(model: model, task: t)
                             .tag(t.id)
                             .draggable(t.id)
                     }
@@ -109,7 +109,7 @@ struct BoardListMode: View {
 }
 
 /// A task as a list row: done button, priority, name, labels, checklist, votes, due, people.
-struct BoardListRow: View {
+struct BoardListModeRow: View {
     let model: BoardModel
     let task: BoardTask
 

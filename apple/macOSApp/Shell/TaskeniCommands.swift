@@ -62,7 +62,6 @@ struct TaskeniCommands: Commands {
         InspectorCommands()
         ToolbarCommands()
         SectionCommands()
-        BoardCommands()
 
         // Go
         CommandMenu("Go") {
@@ -96,6 +95,12 @@ struct TaskeniCommands: Commands {
                 }
             }
         }
+
+        // App-specific menus after Go, from general to specific (HIG: the-menu-bar.md).
+        BoardCommands()
+        InboxCommands()
+        WorkspaceCommands()
+        KeniCommands()
 
         // Help
         CommandGroup(replacing: .help) {

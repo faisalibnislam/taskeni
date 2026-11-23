@@ -37,8 +37,9 @@ final class ShellUITests: XCTestCase {
         let view = app.menuBars.menuBarItems["View"]
         XCTAssertTrue(view.waitForExistence(timeout: 5))
         view.click()
-        XCTAssertTrue(app.menuItems["Sort By"].waitForExistence(timeout: 5), "Sort By in the View menu")
-        XCTAssertTrue(app.menuItems["Clear Filters"].exists)
+        XCTAssertTrue(app.menuItems["Sort My Tasks By"].waitForExistence(timeout: 5), "Sort My Tasks By in the View menu")
+        XCTAssertTrue(app.menuItems["Sort My Tasks By"].isEnabled)
+        XCTAssertTrue(app.menuItems["Clear My Tasks Filters"].exists)
         app.typeKey(.escape, modifierFlags: [])
     }
 }

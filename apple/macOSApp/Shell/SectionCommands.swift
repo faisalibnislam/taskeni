@@ -1,9 +1,10 @@
 import SwiftUI
 import TaskeniKit
 
-/// View-menu items for the page in the key window: My Tasks' sort and filters, Home's Your Tasks
-/// as cards or a list. Pages also show these in their toolbars and the ⌘K palette; the menu bar
-/// carries every command (HIG, `the-menu-bar.md`). Stored in the same defaults as the pages.
+/// View-menu items for a page: My Tasks' sort and filters, Home's Your Tasks as cards or a list.
+/// Pages also show these in their toolbars and the ⌘K palette; the menu bar carries every command
+/// and keeps the same items, disabled where they don't apply (HIG, `the-menu-bar.md`). Stored in
+/// the same defaults as the pages.
 struct SectionCommands: Commands {
     @FocusedValue(\.router) private var focused: Router?
     @AppStorage("myTasksSort") private var myTasksSort = "due"
@@ -15,27 +16,24 @@ struct SectionCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .toolbar) {
-            switch section {
-            case .myTasks?:
-                Divider()
-                Picker("Sort By", selection: $myTasksSort) {
-                    ForEach(MyTasksModel.Sort.allCases) { Text($0.title).tag($0.rawValue) }
-                }
-                Picker("Priority", selection: $myTasksPriority) {
-                    Text("Any Priority").tag("")
-                    ForEach(Palette.priorities, id: \.self) { Text(Palette.priority($0).label).tag($0) }
-                }
-                Button("Clear Filters") { myTasksBoard = ""; myTasksPriority = "" }
-                    .disabled(myTasksBoard.isEmpty && myTasksPriority.isEmpty)
-            case .home?:
-                Divider()
-                Picker("Show Your Tasks As", selection: $homeDueView) {
-                    Text("Cards").tag("focus")
-                    Text("List").tag("list")
-                }
-            default:
-                EmptyView()
+            let onMyTasks = section == .myTasks
+            Divider()
+            Picker("Sort My Tasks By", selection: $myTasksSort) {
+                ForEach(MyTasksModel.Sort.allCases) { Text($0.title).tag($0.rawValue) }
             }
+            .disabled(!onMyTasks)
+            Picker("Show My Tasks With Priority", selection: $myTasksPriority) {
+                Text("Any Priority").tag("")
+                ForEach(Palette.priorities, id: \.self) { Text(Palette.priority($0).label).tag($0) }
+            }
+            .disabled(!onMyTasks)
+            Button("Clear My Tasks Filters") { myTasksBoard = ""; myTasksPriority = "" }
+                .disabled(!onMyTasks || (myTasksBoard.isEmpty && myTasksPriority.isEmpty))
+            Picker("Show Home Tasks As", selection: $homeDueView) {
+                Text("Cards").tag("focus")
+                Text("List").tag("list")
+            }
+            .disabled(section != .home)
         }
     }
 }

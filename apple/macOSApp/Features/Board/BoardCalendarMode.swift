@@ -155,7 +155,7 @@ struct BoardCalendarMode: View {
     }
 
     private func agendaRow(_ t: BoardTask) -> some View {
-        BoardListRow(model: model, task: t)
+        BoardListModeRow(model: model, task: t)
             .contentShape(Rectangle())
             .boardTaps(model, t.id)
             .listRowBackground(model.focused == t.id ? Palette.raised : Color.clear)

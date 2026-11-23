@@ -66,8 +66,8 @@ struct WorkspaceCommands: Commands {
                 Button("Export CSV") {}.disabled(true)
             }
             Divider()
+            // ⌘R (View › Reload) reloads everything; ⇧⌘R is the Inbox's Reply.
             Button("Refresh") { actions?.refresh?() }
-                .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(actions?.refresh == nil)
         }
     }
