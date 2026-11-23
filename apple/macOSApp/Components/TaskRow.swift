@@ -105,8 +105,10 @@ struct TaskRowContent: View {
 
 // MARK: - The task's menu
 
-/// A task's context menu (and "More" menus): open it, complete it, reschedule, priority, the
-/// board, copy and share. The task feature adds its own actions (snooze, move, …) here.
+/// A task's context menu (and "More" menus): open it, complete it, reschedule, priority, assign
+/// to me, the board, copy and share; then the rest of the web's task menu (`TaskMenuExtras`:
+/// move or copy to another board, also show on, snooze, duplicate, template, brief, archive,
+/// delete).
 struct TaskMenuItems: View {
     let task: TaskSummary
     @Environment(Router.self) private var router
@@ -142,6 +144,12 @@ struct TaskMenuItems: View {
         } label: {
             Label("Priority", lucide: "flag")
         }
+        Button {
+            Task {
+                await TaskEngine.shared.ensureLoaded(maxAge: 60)
+                if let t = TaskEngine.shared.task(task.id) ?? TaskEngine.shared.task(task.key) { TaskEngine.shared.assignToMe(t) }
+            }
+        } label: { Label("Assign to Me", lucide: "user") }
         Divider()
         if !task.boardId.isEmpty {
             Button { router.openBoard(task.boardId) } label: { Label(String(localized: "Go to \(task.board)"), lucide: "columns-3") }
@@ -150,5 +158,7 @@ struct TaskMenuItems: View {
         Button { Clipboard.copy(url) } label: { Label("Copy Link", lucide: "link") }
         Button { Clipboard.copy(task.key) } label: { Label("Copy Key", lucide: "copy") }
         ShareLink(item: url, subject: Text(task.title)) { Label("Share…", lucide: "share-2") }
+        Divider()
+        TaskMenuExtras(summary: task)
     }
 }
