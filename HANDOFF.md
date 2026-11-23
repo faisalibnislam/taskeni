@@ -310,6 +310,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Mac native: full Mac suite on the merged branch 217/218; the failure was the notification prompt covering the Inbox window, so `--demo-data` no longer asks for notification permission.
 - 2026-11-23 — Mac native: Inbox/Keni and workspace pages merged; Board, Inbox, Workspace and Keni commands wired into the menu bar; Board type clashes renamed and Board fields read `expr` as the web stores it (not pushed).
 - 2026-11-23 — Mac native: Boards page and board views merged; Board menu wired into the menu bar (not pushed; Board/Shell UI tests running).
 - 2026-11-23 — Mac native: View-menu commands for the page in front (My Tasks sort and filters, Home's Cards/List), with a UI test.
