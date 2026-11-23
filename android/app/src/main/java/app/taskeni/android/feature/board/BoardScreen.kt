@@ -212,7 +212,7 @@ private fun BoardTopBar(state: BoardUiState, actions: BoardActions) {
         },
         actions = {
             IconButton(onClick = actions::toggleStar, modifier = Modifier.semantics { stateDescription = if (state.starred) "Starred" else "Not starred" }) {
-                LucideIcon("star", if (state.starred) "Unstar board" else "Star board", tint = if (state.starred) colors.warning else colors.secondary)
+                LucideIcon(if (state.starred) "star-filled" else "star", if (state.starred) "Unstar board" else "Star board", tint = if (state.starred) colors.warning else colors.secondary)
             }
             IconButton(onClick = actions::refresh) { LucideIcon("rotate-ccw", "Refresh") }
             IconButton(onClick = actions::newTask) { LucideIcon("plus", "New task") }

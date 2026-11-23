@@ -105,6 +105,7 @@ internal val LucideNames: Map<String, Int> = hashMapOf(
     "square-check" to R.drawable.lc_square_check,
     "square-stop" to R.drawable.lc_square_stop,
     "star" to R.drawable.lc_star,
+    "star-filled" to R.drawable.lc_star_filled,
     "sun" to R.drawable.lc_sun,
     "table-2" to R.drawable.lc_table_2,
     "tag" to R.drawable.lc_tag,
