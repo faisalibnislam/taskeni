@@ -362,6 +362,15 @@ final class Router {
         case "quickadd":
             openQuickAdd()
             quickAddDraft = "Write brief tomorrow 3pm !high #design @priya"
+        #if os(macOS)
+        case "timesheet": go(.timesheet)
+        case "workload": go(.workload)
+        case "workspace-settings": go(.workspaceSettings)
+        case "palette": showPalette = true
+        case "panel-task": openTask("TSK-12")
+        case "panel-keni": toggleAssistant()
+        case "task-page": openTaskPage("TSK-12")
+        #endif
         default:
             if name.hasPrefix("settings."), let page = SettingsPage(rawValue: String(name.dropFirst(9))) { openSettings(page) }
         }

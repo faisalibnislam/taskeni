@@ -35,6 +35,9 @@ struct MainWindow: View {
             }
         }
         .motion(Motion.standard, value: state.isLinked)
+        #if DEBUG
+        .modifier(DebugTypeSize())
+        #endif
         .environment(router)
         .tint(Palette.accent)
         .focusedSceneValue(\.router, router)
@@ -47,11 +50,18 @@ struct MainWindow: View {
             let args = ProcessInfo.processInfo.arguments
             if place == nil || place?.board == nil, let i = args.firstIndex(of: "--section"), i + 1 < args.count {
                 router.applyLaunchSection(args[i + 1])
-                if args[i + 1] == "task" { router.homePath = []; router.openTask("TSK-12") }
+                if args[i + 1] == "task" { router.homePath = []; router.openTaskPage("TSK-12") }
             }
             #endif
             if appearsActive { state.router = router }
             AccountStore.shared.applyAppearance()
+            #if DEBUG
+            // `--appearance light|dark` (Debug): screenshots in either mode, whatever Settings says.
+            let a = ProcessInfo.processInfo.arguments
+            if let i = a.firstIndex(of: "--appearance"), i + 1 < a.count {
+                NSApp.appearance = NSAppearance(named: a[i + 1] == "dark" ? .darkAqua : .aqua)
+            }
+            #endif
         }
         .onChange(of: appearsActive) { _, active in if active { state.router = router } }
         .onChange(of: window) { _, w in
@@ -242,3 +252,19 @@ enum WindowTabs {
         Self.host = nil
     }
 }
+
+#if DEBUG
+/// `--type-size xxxLarge` (Debug): a larger text size for screenshots and layout checks.
+private struct DebugTypeSize: ViewModifier {
+    func body(content: Content) -> some View {
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "--type-size"), i + 1 < args.count {
+            let sizes: [String: DynamicTypeSize] = ["large": .large, "xLarge": .xLarge, "xxLarge": .xxLarge, "xxxLarge": .xxxLarge,
+                                                    "accessibility1": .accessibility1, "accessibility3": .accessibility3, "accessibility5": .accessibility5]
+            content.dynamicTypeSize(sizes[args[i + 1]] ?? .large)
+        } else {
+            content
+        }
+    }
+}
+#endif

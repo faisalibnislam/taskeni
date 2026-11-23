@@ -54,6 +54,9 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
+        // The app's accent asset (ink; olive in dark mode, where the window's near-white ink tint
+        // would put white text on a near-white selection).
+        .tint(Color.accentColor)
         .safeAreaInset(edge: .top, spacing: 0) {
             WorkspaceHeader(state: state)
                 .padding(.horizontal, 12)

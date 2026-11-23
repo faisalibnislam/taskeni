@@ -64,6 +64,10 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         summary = DailySummaryScheduler(state: state)
         summary?.reschedule()
 
+        #if DEBUG
+        // Sample-data runs (tests, screenshots) come to the front, so selections draw as active.
+        if ProcessInfo.processInfo.arguments.contains("--demo-data") { NSApp.activate() }
+        #endif
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
             if self.mainWindows.isEmpty {
