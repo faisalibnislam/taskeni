@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -129,7 +130,8 @@ fun Avatar(person: Person, modifier: Modifier = Modifier, size: Dp = 28.dp, ring
             Text(
                 initials(person.name),
                 color = tone.ink,
-                fontSize = (size.value * 0.38f).sp,
+                // Tracks the circle, not the font scale (at 200% text the initials would overflow).
+                fontSize = with(LocalDensity.current) { (size * 0.38f).toSp() },
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
