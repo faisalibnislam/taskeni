@@ -265,6 +265,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
+0000. **Native Mac app redesign (branch `claude/mac-native-redesign-0d11dc`, worktree `.claude/worktrees/mac-native-redesign-0d11dc`), in progress, not pushed.** Plan, the owner's 16 decisions (2026-11-23) and the inventory: `docs/MAC_NATIVE.md`, `docs/mac-native/`. The iOS engine and design system moved to `apple/Common` (shared by both apps; iOS builds). The Mac shell is built (windows and tabs, sidebar, inspector, toolbar, commands, Dock menu, links, Sparkle, hotkey); the screens are being built in parallel worktrees per `docs/mac-native/BUILD_GUIDE.md`, then merged here. The owner asked for one delivery at the end with the full screenshot set. Don't push or release without the owner.
+
 000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 395 (2026-11-23) adds the motion pass (`2b346ad`) and is the one to test. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
 00. **Native rebuild of the iPhone/iPad UI (branch `claude/ios-rebuild-5e4c0f`, worktree `.claude/worktrees/ios-rebuild-5e4c0f`), done and committed locally, not pushed or merged.** Read `docs/IOS_REBUILD.md` (owner's decisions, design system, navigation map, parity notes, what was verified). Next: the owner reviews the screenshot set and the app (TestFlight only with the owner's go-ahead), (build 385 is on TestFlight), then decides on merging into `main` (a push to `main` deploys the web too, though this branch changes no web or Convex code).
@@ -308,6 +310,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-23 — Mac native redesign started (`claude/mac-native-redesign-0d11dc`): owner decisions and inventory in `docs/MAC_NATIVE.md`; engine and design system moved from `apple/iOSApp` to `apple/Common` (iOS builds); new SwiftUI Mac shell in `apple/macOSApp` with Mac unit and UI test targets (passing). Not pushed.
 - 2026-11-23 — Owner: keep the tab bar always expanded with every label, never minimized while scrolling. Set to `.tabBarMinimizeBehavior(.never)` in `MainView.swift` (working tree, uncommitted) and recorded in `docs/IOS_REBUILD.md`.
 - 2026-11-23 — In progress, after the merge (`51784c9`, not yet pushed to `main`):
   - the owner's feedback: widgets look compressed. Their spacing is being loosened in the working tree, uncommitted;
