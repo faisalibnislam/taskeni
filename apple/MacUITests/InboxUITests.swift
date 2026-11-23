@@ -81,7 +81,9 @@ final class InboxUITests: XCTestCase {
         any(app, "inbox.tab.activity").click()
         any(app, "inbox.chip.nudge").click()
         XCTAssertTrue(shows(app, "Nothing Matches", timeout: 5))
-        any(app, "inbox.clearFilters").click()
+        // The empty list's Clear Filters, mid-window: the header's Clear sits at the window's right
+        // edge, where other apps' alerts (crash reports) can cover it on a shared test Mac.
+        app.windows.firstMatch.buttons["Clear Filters"].click()
         XCTAssertTrue(any(app, "inbox.row").waitForExistence(timeout: 5))
         any(app, "inbox.filter").click()
         let unread = any(app, "inbox.filters.unread")
