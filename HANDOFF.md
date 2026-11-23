@@ -18,6 +18,7 @@ Taskeni is task management for cross-functional teams of 3 to 50 people (develop
 - **Status: shipped and actively developed.** Current version **1.2.06** (released 2026-11-16, build 313).
 - **Web app:** https://app.taskeni.app (also taskeni.vercel.app). Marketing site: https://taskeni.app (the same Next.js app, `src/app/(site)`).
 - **Mac app:** distributed directly from https://taskeni.app/download as a Developer ID–signed, notarized DMG with Sparkle updates. It is **not** on the Mac App Store.
+- **Android app (phones, tablets, Chromebooks):** being built natively on branch `claude/android-native-app-17a807` (`android/`), started 2026-11-23; not released. See `docs/ANDROID_NATIVE.md`.
 - **iPhone/iPad app:** on TestFlight (internal testing, build 313). It has **not** been submitted to the App Store, and the site says "coming soon" until `APP_STORE_URL` is set.
 - Owner: Abu Mohammad Faisal (Airly Studio), Apple team `7K32QQ2FX8`.
 
@@ -78,6 +79,7 @@ npm run env:sync                 # copies AI/Slack keys from .env.local to the C
 
 - **Web:** Next.js 16 App Router, installable PWA, Tailwind v4 with no preflight. UI components are the Taskeni Design System 2.0 in `src/ds`, with tokens and themes in `src/styles`.
 - **Backend:** Convex for data, live queries, file storage, crons, HTTP endpoints and Convex Auth (email + password; Apple and Google OAuth). It also uses the Convex components `@convex-dev/mcp`, `rate-limiter` and `presence`.
+- **Android:** `android/`: Kotlin, Jetpack Compose, Material 3 Expressive, Navigation 3, Hilt, Room 3, OkHttp + kotlinx.serialization, WorkManager. Same backend as iOS (REST + Convex HTTP calls), no server changes. Rules for screens: `android/README.md`.
 - **Native apps:** `apple/` holds SwiftUI/AppKit/UIKit shells around the web app plus native screens. There are no third-party dependencies except Sparkle on the Mac.
 
 **Key paths** (the README's "How it fits together" table has the full list)
@@ -136,6 +138,20 @@ node scripts/email-previews.mjs     # renders email previews into .email-preview
 ```
 
 `.claude/launch.json` defines preview servers: `taskeni` (port 3100), `taskeni-web` (3101), `convex`, `design-reference` (4400) and `email-previews` (4410).
+
+**Android** (from `android/`; JDK 17 at `/opt/homebrew/opt/openjdk@17`, Android SDK at `~/Library/Android/sdk`, unit tests run on JDK 27 via a Gradle toolchain because Robolectric needs Java 21+)
+
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties   # once, git-ignored
+./gradlew :app:assembleDebug            # debug APK
+./gradlew :app:testDebugUnitTest        # unit + Robolectric Compose tests
+./gradlew :app:recordRoborazziDebug     # JVM screenshots -> app/build/outputs/roborazzi/
+./gradlew :app:assembleRelease          # R8-optimised (signed with the debug key; no release key exists yet)
+scripts/demo-shot.sh <serial> <section> <out.png>   # demo mode on an emulator + screenshot
+```
+
+Emulators (Android 17, API 37): `Taskeni_Phone_API37`, `Taskeni_Tablet_API37`, `Taskeni_Desktop_API37`. Other projects' emulators may be running too: always pass `-s <serial>` / `ANDROID_SERIAL`.
 
 **Apple** (from `apple/`)
 
@@ -265,7 +281,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-0000. **Native Android app (branch `claude/android-native-app-17a807`, worktree `.claude/worktrees/android-native-app-17a807`), started 2026-11-23.** Research and plan in progress: the API contract the Android app must speak (no server changes) is in `docs/android/api-contract.md`; the plan goes in `docs/ANDROID_NATIVE.md`. Next: ask the owner the open questions (app ID, min SDK, push provider, Play account, Google sign-in, design direction), then build `android/` in phases. Gaps found: push is APNs/Web Push only (FCM needs server work) and `devices:link` accepts only `ios`/`macos`.
+0000. **Native Android app (branch `claude/android-native-app-17a807`, worktree `.claude/worktrees/android-native-app-17a807`), started 2026-11-23.** Research, plan and the owner's 16 decisions are in `docs/ANDROID_NATIVE.md` (app id `app.taskeni.android`, min Android 12, M3 Expressive with Taskeni colours, rail + two panes on big screens, browser Google/Apple sign-in, FCM with a small server change later, Play internal testing first on the owner's personal Play account). Built and committed: the foundation (Gradle, data layer, Room 3 cache and offline queue, session, demo world, design system, adaptive shell, benchmark module). In progress: the phase-1 screens (five parallel builders), then tests, Android 17 emulator screenshots (phone, tablet, desktop) and the owner's review. Not pushed. Gaps: push is APNs/Web Push only (FCM needs server work, owner approved the plan; ask before pushing it) and `devices:link` accepts only `ios`/`macos` (Android sends `ios` until then).
 
 000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 395 (2026-11-23) adds the motion pass (`2b346ad`) and is the one to test. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
@@ -310,6 +326,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-23 — Android: owner answered all 16 plan questions (`docs/ANDROID_NATIVE.md` §8). Installed the Android 17 system image and platform 37.2 and created three emulators (with the owner's OK). Built the foundation in `android/` (toolchain verified: AGP 9.5.2, Kotlin 2.4.21, compileSdk 37.2) and the quick-add parser port (41 tests). Phase-1 screens in progress.
 - 2026-11-23 — Android app started on `claude/android-native-app-17a807`: `docs/android/api-contract.md` (REST + Convex calls, sign-in, push, offline, gaps) written from the iOS app and Convex sources. Nothing built yet; no server changes.
 - 2026-11-23 — Owner: keep the tab bar always expanded with every label, never minimized while scrolling. Set to `.tabBarMinimizeBehavior(.never)` in `MainView.swift` (working tree, uncommitted) and recorded in `docs/IOS_REBUILD.md`.
 - 2026-11-23 — In progress, after the merge (`51784c9`, not yet pushed to `main`):
