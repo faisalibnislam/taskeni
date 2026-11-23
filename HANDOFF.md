@@ -265,7 +265,9 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 404 (2026-11-23) adds the UI consistency pass; the design review and owner decisions (`6301030`) are committed after it and not yet on TestFlight. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
+0000. **Native Android app (branch `claude/android-native-app-17a807`, worktree `.claude/worktrees/android-native-app-17a807`), started 2026-11-23.** Research and plan in progress: the API contract the Android app must speak (no server changes) is in `docs/android/api-contract.md`; the plan goes in `docs/ANDROID_NATIVE.md`. Next: ask the owner the open questions (app ID, min SDK, push provider, Play account, Google sign-in, design direction), then build `android/` in phases. Gaps found: push is APNs/Web Push only (FCM needs server work) and `devices:link` accepts only `ios`/`macos`.
+
+000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 395 (2026-11-23) adds the motion pass (`2b346ad`) and is the one to test. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
 00. **Native rebuild of the iPhone/iPad UI (branch `claude/ios-rebuild-5e4c0f`, worktree `.claude/worktrees/ios-rebuild-5e4c0f`), done and committed locally, not pushed or merged.** Read `docs/IOS_REBUILD.md` (owner's decisions, design system, navigation map, parity notes, what was verified). Next: the owner reviews the screenshot set and the app (TestFlight only with the owner's go-ahead), (build 385 is on TestFlight), then decides on merging into `main` (a push to `main` deploys the web too, though this branch changes no web or Convex code).
 
@@ -308,36 +310,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
-- 2026-11-24 — iOS design review fixes and the owner's seven design decisions committed (`6301030`, not pushed, not on TestFlight). Tests: iPhone 70 passed, iPad 66 passed, 0 failed.
-  Notes for the owner:
-  - Quick Add opens at full height because its field takes focus and brings up the keyboard, so it shows opaque, not glass. Glass shows at half height once the keyboard is down.
-  - The Increase Contrast light-mode switch is a deeper olive (#3A4F20) instead of black.
-- 2026-11-24 — In progress (working tree, uncommitted): a full iOS design review using the owner's four skills (apple-hig, axiom-design, liquid-glass, liquid-glass-motion). Changes so far:
-  - Review fixes, implemented and passing the unit and UI suites:
-    - priority glyphs, filled on-states and separated chart segments;
-    - Inbox action menu;
-    - Undo through UndoManager;
-    - Title Case naming;
-    - a Boards "+" menu;
-    - dark-mode elevation and Increase Contrast values;
-    - safeAreaBar scroll edges, user-action-only haptics, the Keni composer and Welcome buttons;
-    - smaller fixes.
-  - Owner decisions (2026-11-24), being implemented:
-    - toasts just under the top bar;
-    - half-height sheets in system glass;
-    - the Keni colour mark kept;
-    - appearance per device (no web sync);
-    - workspace admin moved out of Settings into the Workspace section;
-    - olive switches;
-    - coloured tiles on settings-type rows.
-  The Mac session has been told about the decisions.
-- 2026-11-23 — Shipped on the owner's go-ahead ("Yes, ship it"): `main` pushed to `a098d0b` (the UI consistency pass, widget spacing and always-expanded tab bar); Vercel production `READY` (web and server code unchanged). iOS 1.2.06 build 404 uploaded to TestFlight. The session ended mid-upload; a re-upload confirmed App Store Connect already has 404 ("bundle version must be higher… 404"). The Mac session was told to rebase onto `a098d0b`.
-- 2026-11-23 — UI consistency pass, roomier widgets and an always-expanded tab bar committed (`f5bc88c`, not pushed to `main`, not on TestFlight). Shared components added in `Components/Surfaces.swift` and `Components/Pickers.swift`: `pageScopeBar`, `ScopePicker`, `CardSegmentedPicker`, `CardHeader`, `PageSectionHeader`, `.cardAction`, `KeniActionButton`, `MetaLine.join`.
-  Left for the owner to decide:
-  - the near-black switch colour in light mode (`Palette.toggle`);
-  - one icon style for settings-type rows (Settings uses coloured tiles, while Board Settings and Task Details use bare icons);
-  - Search's title stays inline, because a large title would hide the search field until you pull down.
-- 2026-11-23 — **The native iOS redesign is merged into `main`** (owner: "merge the redesign into main"). Fast-forward `2ee4603..b43c119` pushed. Checks on the merged tree: iPhone suite 67 passed (1 known Lock Screen gallery failure), iPad suite 63 passed / 0 failed, TaskeniKit 82, and the Mac app builds. Web and Convex code are identical to the deployment already live; Vercel production deploy started for `b43c119`. From now on, iPhone/iPad work happens on `main` (or branches from it); `ios-polish` is superseded.
+- 2026-11-23 — Android app started on `claude/android-native-app-17a807`: `docs/android/api-contract.md` (REST + Convex calls, sign-in, push, offline, gaps) written from the iOS app and Convex sources. Nothing built yet; no server changes.
 - 2026-11-23 — Owner: keep the tab bar always expanded with every label, never minimized while scrolling. Set to `.tabBarMinimizeBehavior(.never)` in `MainView.swift` (working tree, uncommitted) and recorded in `docs/IOS_REBUILD.md`.
 - 2026-11-23 — In progress, after the merge (`51784c9`, not yet pushed to `main`):
   - the owner's feedback: widgets look compressed. Their spacing is being loosened in the working tree, uncommitted;
