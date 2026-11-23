@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.room3)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -21,9 +22,17 @@ android {
         versionCode = 1
         versionName = "1.2.06"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Sample data on the device (no account): Debug and benchmark builds only, never Release.
+        buildConfigField("boolean", "DEMO_ALLOWED", "false")
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "DEMO_ALLOWED", "true")
+        }
+        matching { it.name.contains("benchmark", ignoreCase = true) || it.name.contains("nonMinified", ignoreCase = true) }.configureEach {
+            buildConfigField("boolean", "DEMO_ALLOWED", "true")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -86,6 +95,7 @@ dependencies {
     implementation(libs.androidx.browser)
     implementation(libs.androidx.window)
     implementation(libs.profileinstaller)
+    baselineProfile(project(":benchmark"))
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 

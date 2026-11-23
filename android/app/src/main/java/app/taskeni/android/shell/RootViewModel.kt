@@ -100,7 +100,7 @@ class RootViewModel @Inject constructor(
     /** Reads the launching intent: deep links, notification paths and Debug launch options. */
     fun handle(intent: Intent?) {
         intent ?: return
-        val demoRequested = BuildConfig.DEBUG && intent.getBooleanExtra("demo", false)
+        val demoRequested = BuildConfig.DEMO_ALLOWED && intent.getBooleanExtra("demo", false)
         viewModelScope.launch {
             if (demoRequested) {
                 store.load()
@@ -109,7 +109,7 @@ class RootViewModel @Inject constructor(
                 cache.clear()
                 refresher.refreshAll(force = true)
             }
-            intent.getStringExtra("section")?.let { if (BuildConfig.DEBUG) _launch.value = LaunchRequest.Section(it) }
+            intent.getStringExtra("section")?.let { if (BuildConfig.DEMO_ALLOWED) _launch.value = LaunchRequest.Section(it) }
             intent.getStringExtra("path")?.let { _launch.value = LaunchRequest.Path(it) }
             intent.data?.let { uri ->
                 when {
