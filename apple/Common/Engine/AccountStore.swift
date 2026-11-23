@@ -115,7 +115,11 @@ final class AccountStore {
     var appearance: AppearanceChoice {
         didSet {
             guard appearance != oldValue else { return }
-            UserDefaults.standard.set(appearance.rawValue, forKey: Self.appearanceKey)
+            // Sample data (tests, screenshots) never saves it: a Debug build shares its defaults
+            // with an installed Taskeni on the same Mac.
+            if !ProcessInfo.processInfo.arguments.contains("--demo-data") {
+                UserDefaults.standard.set(appearance.rawValue, forKey: Self.appearanceKey)
+            }
             applyAppearance()
         }
     }
