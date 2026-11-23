@@ -2,16 +2,17 @@ import AppKit
 import TaskeniKit
 @preconcurrency import UserNotifications
 
-/// Local notifications: download finished, task created from the share extension, morning summary.
-///
-/// The web app's Web Push needs a service worker, which WKWebView doesn't run, so push
-/// notifications from the web app don't arrive in this app. These local notifications are the
-/// native replacement for the bits the Mac app can see itself.
+/// Notifications: the server's pushes (category TASK, with Mark Done) and local ones (a task added
+/// from quick add or the share extension, the morning summary, a stopped timer, errors). Clicking
+/// one opens its task or page in a Taskeni window.
 @MainActor
 final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Notifier()
 
     enum Kind: String { case download, created, summary, error }
+
+    static let openAction = "OPEN"
+    static let createdCategory = "CREATED"
 
     /// Called when someone clicks a notification: a deep link or a file to reveal.
     var onOpenLink: ((DeepLinkTarget) -> Void)?
@@ -26,8 +27,12 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func activate() {
         center.delegate = self
         // Server pushes use category TASK with a "Mark done" action.
-        let done = UNNotificationAction(identifier: PushPayload.doneAction, title: "Mark done", options: [.authenticationRequired])
-        center.setNotificationCategories([UNNotificationCategory(identifier: PushPayload.taskCategory, actions: [done], intentIdentifiers: [])])
+        let done = UNNotificationAction(identifier: PushPayload.doneAction, title: String(localized: "Mark Done"), options: [.authenticationRequired])
+        let open = UNNotificationAction(identifier: Self.openAction, title: String(localized: "Open Task"), options: [.foreground])
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: PushPayload.taskCategory, actions: [done, open], intentIdentifiers: []),
+            UNNotificationCategory(identifier: Self.createdCategory, actions: [open], intentIdentifiers: []),
+        ])
     }
 
     /// Asks once; later calls return the current answer without a prompt.
@@ -55,8 +60,23 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             if let file { info["file"] = file.path }
             content.userInfo = info
             if kind != .summary { content.sound = nil } else { content.sound = .default }
+            if kind == .created, link != nil { content.categoryIdentifier = Self.createdCategory }
             let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
             try? await center.add(request)
+        }
+    }
+
+    /// A push's Mark Done: completes the task without opening Taskeni, then refreshes the lists
+    /// (the menu bar's, the Dock's); says so if it couldn't.
+    nonisolated private func markDone(_ key: String) async {
+        do {
+            _ = try await TaskeniSession().requireAPI().setDone(key, true)
+            await AppState.shared.refreshHome()
+        } catch {
+            await MainActor.run {
+                Notifier.shared.post(.error, title: String(localized: "Couldn't Mark \(key) Done"), body: error.localizedDescription,
+                                     link: DeepLink.openTask(key).url)
+            }
         }
     }
 
@@ -74,7 +94,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         let taskKey = PushPayload.taskKey(from: info)
         let action = response.actionIdentifier
         if action == PushPayload.doneAction, let taskKey {
-            _ = try? await TaskeniSession().requireAPI().setDone(taskKey, true)
+            await markDone(taskKey)
             return
         }
         await MainActor.run {
