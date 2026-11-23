@@ -9,6 +9,7 @@ struct WorkloadView: View {
     @State private var store = WorkloadStore()
     @State private var opened: Opened?
     @State private var dropTarget: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     struct Opened: Equatable {
         let userId: String
@@ -28,6 +29,7 @@ struct WorkloadView: View {
                 }
             }
             .task { await store.load() }
+            .workspaceActions(WorkspaceActions(refresh: { Task { await store.load() } }))
     }
 
     @ViewBuilder private var content: some View {
@@ -54,7 +56,7 @@ struct WorkloadView: View {
                     WorkloadTray(store: store, userId: opened.userId, title: titles[opened.column], tasks: r.cells[opened.column].tasks, people: people) {
                         self.opened = nil
                     }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .background(Palette.background)
@@ -213,7 +215,7 @@ private struct WorkloadTray: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .padding(16)
-        .background(.bar)
+        .background(Palette.surface)
         .overlay(alignment: .top) { Divider() }
         .accessibilityIdentifier("workload.tray")
     }

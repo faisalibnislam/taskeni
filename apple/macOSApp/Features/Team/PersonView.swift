@@ -6,6 +6,8 @@ import TaskeniKit
 struct PersonView: View {
     let userId: String
 
+    @State private var showScope = false
+
     private var store: TeamStore { .shared }
 
     var body: some View {
@@ -17,12 +19,12 @@ struct PersonView: View {
         .navigationSubtitle(TeamView.scopeText)
         .toolbar {
             ToolbarItemGroup(placement: .automatic) {
-                TeamPeriodPicker()
-                BoardScopeButton(boards: BoardScopeButton.workspaceBoards, selected: store.boards) { TeamActions.setBoards($0) }
+                BoardScopeButton(boards: BoardScopeButton.workspaceBoards, selected: store.boards, includesPeriod: true, open: $showScope) { TeamActions.setBoards($0) }
             }
         }
         .refreshShortcut { await TeamActions.load(force: true) }
         .task { await TeamActions.load(force: false) }
+        .workspaceActions(WorkspaceActions(refresh: { Task { await TeamActions.load(force: true) } }, boards: { showScope = true }))
     }
 
     @ViewBuilder private var content: some View {
@@ -90,14 +92,14 @@ private struct PersonRecordCard: View {
         let store = TeamStore.shared
         let r = record
         let ratio = r.estimated > 0 ? r.logged / r.estimated : nil
-        WorkspaceCard(String(localized: "Last \(store.periodLabel)"), caption: "\(TeamBand.label(r.band)): \(TeamBand.rule(r.band).lowercased())") {
+        WorkspaceCard(String(localized: "Last \(store.periodLabel.localizedCapitalized)"), caption: "\(TeamBand.label(r.band)): \(TeamBand.rule(r.band).lowercased())") {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 10)], spacing: 10) {
-                TeamStat(label: String(localized: "On time"), value: TeamFormat.percent(r.rate), detail: String(localized: "\(r.onTime) of \(r.due) due"))
-                TeamStat(label: String(localized: "Finished late"), value: "\(r.late)", detail: String(localized: "Counts against on time"))
-                TeamStat(label: String(localized: "Overdue now"), value: "\(r.overdueNow)", detail: String(localized: "\(r.missed) due in this period"), tone: r.overdueNow >= 3 ? Palette.danger : Palette.ink)
+                TeamStat(label: String(localized: "On Time"), value: TeamFormat.percent(r.rate), detail: String(localized: "\(r.onTime) of \(r.due) due"))
+                TeamStat(label: String(localized: "Finished Late"), value: "\(r.late)", detail: String(localized: "Counts against on time"))
+                TeamStat(label: String(localized: "Overdue Now"), value: "\(r.overdueNow)", detail: String(localized: "\(r.missed) due in this period"), tone: r.overdueNow >= 3 ? Palette.danger : Palette.ink)
                 TeamStat(label: String(localized: "Open"), value: "\(r.open)", detail: String(localized: "\(store.standup(r.userId)?.blocked.count ?? 0) blocked"))
                 TeamStat(label: String(localized: "Finished"), value: "\(r.done)", detail: String(localized: "In the last \(store.periodLabel)"))
-                TeamStat(label: String(localized: "Time vs estimate"), value: ratio.map { String(format: "%.1f×", $0) } ?? "—",
+                TeamStat(label: String(localized: "Time vs Estimate"), value: ratio.map { String(format: "%.1f×", $0) } ?? "—",
                          detail: ratio == nil ? String(localized: "No estimated tasks with time") : String(localized: "\(TeamFormat.minutes(r.logged)) of \(TeamFormat.minutes(r.estimated))"),
                          tone: (ratio ?? 0) > 1.25 ? Palette.warning : Palette.ink)
             }
@@ -118,7 +120,7 @@ private struct PersonStandupCard: View {
                 TeamDivider()
                 TeamStandupLine(label: String(localized: "Today"), ids: s?.dueToday ?? [], empty: String(localized: "Nothing due today"), max: 5)
                 TeamDivider()
-                TeamStandupLine(label: String(localized: "In the way"), ids: way, empty: String(localized: "Nothing"), tone: way.isEmpty ? Palette.secondary : Palette.warning, max: 5)
+                TeamStandupLine(label: String(localized: "In the Way"), ids: way, empty: String(localized: "Nothing"), tone: way.isEmpty ? Palette.secondary : Palette.warning, max: 5)
             }
         }
     }

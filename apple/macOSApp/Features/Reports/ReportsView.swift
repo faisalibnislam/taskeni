@@ -22,45 +22,56 @@ struct ReportsView: View {
             if !store.notInPlan {
                 ToolbarItemGroup(placement: .automatic) {
                     Picker("Period", selection: $store.weeks) {
-                        Text("4 Weeks").tag(4)
-                        Text("12 Weeks").tag(12)
-                        Text("26 Weeks").tag(26)
+                        Text("Last 4 Weeks").tag(4)
+                        Text("Last 12 Weeks").tag(12)
+                        Text("Last 26 Weeks").tag(26)
                     }
                     .pickerStyle(.menu)
                     .fixedSize()
                     .help("Period")
                     .accessibilityIdentifier("reports.period")
-                    Picker(selection: $store.boardId) {
-                        Text("All Boards").tag(String?.none)
-                        Divider()
-                        ForEach(store.boards) { Text($0.name).tag(Optional($0.id)) }
-                    } label: { Label("Board", lucide: "columns-3") }
-                    .pickerStyle(.menu)
-                    .fixedSize()
-                    .help("Board")
-                    .accessibilityIdentifier("reports.board")
-                    Picker(selection: $store.assigneeId) {
-                        Text("Anyone").tag(String?.none)
-                        Divider()
-                        ForEach(store.people) { Text($0.name).tag(Optional($0.id)) }
-                    } label: { Label("Assignee", lucide: "user") }
-                    .pickerStyle(.menu)
-                    .fixedSize()
-                    .help("Assignee")
-                    Picker(selection: $store.label) {
-                        Text("Any Label").tag(String?.none)
-                        Divider()
-                        ForEach(store.labelNames, id: \.self) { Text($0).tag(Optional($0)) }
-                    } label: { Label("Label", lucide: "tag") }
-                    .pickerStyle(.menu)
-                    .fixedSize()
-                    .help("Label")
+                    Menu {
+                        Picker(selection: $store.boardId) {
+                            Text("All Boards").tag(String?.none)
+                            Divider()
+                            ForEach(store.boards) { Text($0.name).tag(Optional($0.id)) }
+                        } label: { Label("Board", lucide: "columns-3") }
+                        Picker(selection: $store.assigneeId) {
+                            Text("Anyone").tag(String?.none)
+                            Divider()
+                            ForEach(store.people) { Text($0.name).tag(Optional($0.id)) }
+                        } label: { Label("Assignee", lucide: "user") }
+                        Picker(selection: $store.label) {
+                            Text("Any Label").tag(String?.none)
+                            Divider()
+                            ForEach(store.labelNames, id: \.self) { Text($0).tag(Optional($0)) }
+                        } label: { Label("Label", lucide: "tag") }
+                        if activeFilters > 0 {
+                            Divider()
+                            Button("Clear Filters") { store.boardId = nil; store.assigneeId = nil; store.label = nil }
+                        }
+                    } label: {
+                        Label(activeFilters > 0 ? String(localized: "Filters, \(activeFilters) On") : String(localized: "Filters"), lucide: "funnel")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .help("Filter by board, assignee and label")
+                    .accessibilityIdentifier("reports.filters")
                 }
             }
         }
         .refreshShortcut { await store.refresh() }
         .task { await store.start() }
+        .workspaceActions(WorkspaceActions(
+            refresh: { Task { await store.refresh() } },
+            exportCSV: store.notInPlan || !store.loaded ? [] : ReportsStore.Chart.allCases.map { chart in
+                (title: String(localized: "\(String(localized: String.LocalizationValue(chart.rawValue)))…"), run: {
+                    let csv = store.csv(chart)
+                    WorkspaceCSV.save(name: csv.name, rows: csv.rows)
+                })
+            }))
     }
+
+    private var activeFilters: Int { (store.boardId == nil ? 0 : 1) + (store.assigneeId == nil ? 0 : 1) + (store.label == nil ? 0 : 1) }
 
     @ViewBuilder private var content: some View {
         if !store.loaded {

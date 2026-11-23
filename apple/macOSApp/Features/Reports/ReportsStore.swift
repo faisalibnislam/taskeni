@@ -30,7 +30,7 @@ struct ReportsColumn: Identifiable, Hashable {
 @MainActor
 @Observable
 final class ReportsStore {
-    enum Chart: String, CaseIterable { case cycle = "Cycle time", throughput = "Throughput", columns = "Time in each column", overdue = "Overdue trend" }
+    enum Chart: String, CaseIterable { case cycle = "Cycle Time", throughput = "Throughput", columns = "Time in Each Column", overdue = "Overdue Trend" }
 
     var weeks = 12 { didSet { if weeks != oldValue { reload() } } }
     var boardId: String? { didSet { if boardId != oldValue { label = nil; reload() } } }

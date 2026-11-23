@@ -6,6 +6,7 @@ import TaskeniKit
 /// time), the productivity deep dive, team signals and per-person load with scorecards. The
 /// boards covered are in the toolbar (shared with Team).
 struct AnalyticsView: View {
+    @State private var showScope = false
     private var model: AnalyticsModel { .shared }
 
     var body: some View {
@@ -13,10 +14,11 @@ struct AnalyticsView: View {
             AnalyticsCards()
         }
         .navigationTitle("Analytics")
+        .workspaceActions(WorkspaceActions(refresh: { Task { await AnalyticsModel.shared.load(force: true) } }, boards: { showScope = true }))
         .navigationSubtitle(AnalyticsView.subtitle)
         .toolbar {
             ToolbarItemGroup(placement: .automatic) {
-                BoardScopeButton(boards: BoardScopeButton.workspaceBoards, selected: model.scope) { TeamActions.setBoards($0) }
+                BoardScopeButton(boards: BoardScopeButton.workspaceBoards, selected: model.scope, open: $showScope) { TeamActions.setBoards($0) }
                 Button { Task { await model.load(force: true) } } label: { Label("Refresh", lucide: "rotate-ccw") }
                     .disabled(model.store.loading)
                     .help("Refresh")
@@ -107,7 +109,7 @@ struct AnalyticsPanel<Content: View>: View {
         VStack(alignment: .leading, spacing: 9) {
             Text(title).font(.callout.weight(.semibold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             content
-            if let help { Text(help).font(.footnote).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true) }
+            if let help { Text(help).font(.footnote).foregroundStyle(Palette.secondary) }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .topLeading)

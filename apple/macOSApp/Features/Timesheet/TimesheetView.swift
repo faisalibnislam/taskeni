@@ -14,6 +14,13 @@ struct TimesheetView: View {
             .navigationSubtitle("\(AClock.short(store.start)) – \(AClock.short(store.end)) · \(store.scopeName)")
             .toolbar { toolbar }
             .task { await store.load() }
+            .workspaceActions(WorkspaceActions(
+                refresh: { Task { await store.load() } },
+                exportCSV: store.sheet == nil ? [] : [(title: String(localized: "Timesheet…"), run: { export(entries: false) }),
+                                                      (title: String(localized: "Time Entries…"), run: { export(entries: true) })],
+                previousWeek: { store.move(-1) },
+                nextWeek: { store.move(1) },
+                thisWeek: store.start == store.thisWeek ? nil : { store.start = store.thisWeek }))
     }
 
     @ViewBuilder private var content: some View {
@@ -112,7 +119,7 @@ private struct TimesheetContent: View {
                 Spacer()
             }
             Text("Hours logged each day, in the workspace's time zone (\(TimesheetStore.zone.identifier)). Click a number to see the entries behind it. Each entry counts on the day it was logged; mark entries billable in a task's Time section. Private boards you aren't on are never counted.")
-                .font(.footnote).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.footnote).foregroundStyle(Palette.secondary)
             if sheet.truncated {
                 Label(String(localized: "This workspace has more tasks than one timesheet reads, so some time may be missing. Filter by board for exact numbers."), lucide: "triangle-alert")
                     .font(.footnote).foregroundStyle(Palette.warning)

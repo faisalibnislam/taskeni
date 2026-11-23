@@ -83,11 +83,10 @@ struct ActivityView: View {
                 } header: {
                     HStack(alignment: .firstTextBaseline) {
                         Text(dayTitle(d.iso)).font(.headline).foregroundStyle(Palette.ink)
+                            .accessibilityAddTraits(.isHeader)
                         Spacer()
                         Text(daySummary(d)).font(.footnote).foregroundStyle(Palette.secondary)
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
                 }
             }
             if days.reduce(0, { $0 + $1.rows.count }) > limit {
@@ -122,6 +121,9 @@ struct ActivityView: View {
         .task(id: "\(s.from)|\(s.to)") { await load(force: false) }
         .task { await loadStatus() }
         .onChange(of: query) { limit = 60 }
+        .workspaceActions(WorkspaceActions(
+            refresh: { Task { await load(force: true) } },
+            summarise: store.keniOn && !list.isEmpty && !store.recapBusy ? { Task { await summarise(list) } } : nil))
     }
 
     // MARK: header and toolbar
@@ -150,11 +152,9 @@ struct ActivityView: View {
                     ForEach(Self.kindsList, id: \.id) { k in
                         let n = counts[k.id] ?? 0
                         if n > 0 || kinds.contains(k.id) {
-                            Toggle(isOn: Binding(get: { kinds.contains(k.id) }, set: { on in if on { kinds.insert(k.id) } else { kinds.remove(k.id) } })) {
-                                Label { Text(verbatim: "\(String(localized: k.label)) \(n)") } icon: { Image(lucide: k.icon, size: 12) }
+                            ActivityKindChip(icon: k.icon, title: String(localized: k.label), count: n, on: kinds.contains(k.id)) {
+                                if kinds.contains(k.id) { kinds.remove(k.id) } else { kinds.insert(k.id) }
                             }
-                            .toggleStyle(.button)
-                            .controlSize(.small)
                             .accessibilityIdentifier("activity.kind.\(k.id)")
                         }
                     }
@@ -169,33 +169,29 @@ struct ActivityView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(.bar)
+        .background(Palette.background)
         .overlay(alignment: .bottom) { Divider() }
     }
 
     @ToolbarContentBuilder
     private func toolbar(list: [ActivityStore.Entry], counts: [String: Int]) -> some ToolbarContent {
-        let active = (person != "all" ? 1 : 0) + (board != "all" ? 1 : 0)
+        let active = (person != "all" ? 1 : 0) + (board != "all" ? 1 : 0) + (scope != "all" ? 1 : 0)
         ToolbarItemGroup(placement: .automatic) {
             Picker("Range", selection: $range) {
                 Text("This Month").tag("month")
                 Text("This Year").tag("year")
                 Text("Custom").tag("custom")
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
             .fixedSize()
             .help("Range")
             .accessibilityIdentifier("activity.range")
-            Picker("Show", selection: $scope) {
-                Text("All").tag("all")
-                Text("My Tasks").tag("mine")
-                Text("Following").tag("following")
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .help("Whose tasks")
-            .accessibilityIdentifier("activity.scope")
             Menu {
+                Picker(selection: $scope) {
+                    Text("All Tasks").tag("all")
+                    Text("My Tasks").tag("mine")
+                    Text("Tasks I Follow").tag("following")
+                } label: { Label("Show", lucide: "list-filter") }
                 Picker(selection: $person) {
                     Text("Everyone").tag("all")
                     Divider()
@@ -211,9 +207,10 @@ struct ActivityView: View {
                     Button("Clear Filters") { clear() }
                 }
             } label: {
-                Label(active > 0 ? String(localized: "Filters, \(active) on") : String(localized: "Filters"), lucide: "funnel")
+                Label(active > 0 ? String(localized: "Filters, \(active) On") : String(localized: "Filters"), lucide: "funnel")
+                    .labelStyle(.titleAndIcon)
             }
-            .help("Filter by person and board")
+            .help("Filter by whose tasks, person and board")
             .accessibilityIdentifier("activity.filters")
             if store.keniOn {
                 Button {
@@ -339,7 +336,6 @@ private struct ActivityRow: View {
                     .tag(first.id)
                     .modifier(ActivityOpen(entry: first))
             }
-            .accessibilityValue(String(localized: "Made \(row.items.count) changes"))
         } else if let e = row.items.first {
             ActivityRowContent(entry: e, boardName: boardNames[e.task.boardId])
                 .tag(e.id)
@@ -439,6 +435,36 @@ private struct ActivityChangeText: View {
         default:
             Text(entry.label.map { $0.prefix(1).lowercased() + $0.dropFirst() } ?? "")
         }
+    }
+}
+
+/// A kind filter ("Moved 8"): a capsule that's filled when on.
+private struct ActivityKindChip: View {
+    let icon: String
+    let title: String
+    let count: Int
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Icon(icon, size: 11)
+                Text(title)
+                Text("\(count)").monospacedDigit().foregroundStyle(on ? Palette.onAccent.opacity(0.8) : Palette.secondary)
+            }
+            .font(.callout)
+            .foregroundStyle(on ? Palette.onAccent : Palette.ink)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 3)
+            .background(on ? Palette.accent : Palette.raised, in: Capsule())
+            .overlay { Capsule().strokeBorder(on ? .clear : Palette.separator, lineWidth: 0.5) }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(String(localized: "\(count) updates"))
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

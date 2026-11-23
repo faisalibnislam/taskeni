@@ -7,6 +7,7 @@ import TaskeniKit
 /// the boards are in the toolbar. People is a sortable table; a person opens their 1:1 page.
 struct TeamView: View {
     @State private var query = ""
+    @State private var showScope = false
     @Environment(Router.self) private var router
 
     private var store: TeamStore { .shared }
@@ -20,13 +21,17 @@ struct TeamView: View {
                     ToolbarItem(placement: .principal) { tabPicker }
                 }
                 ToolbarItemGroup(placement: .automatic) {
-                    TeamPeriodPicker()
-                    BoardScopeButton(boards: BoardScopeButton.workspaceBoards, selected: store.boards) { TeamActions.setBoards($0) }
+                    BoardScopeButton(boards: BoardScopeButton.workspaceBoards, selected: store.boards, includesPeriod: true, open: $showScope) { TeamActions.setBoards($0) }
                     if store.screen?.manager == true, store.screen?.aiOn == true { TeamBriefButton() }
                 }
             }
             .refreshShortcut { await TeamActions.load(force: true) }
             .task(id: AccountStore.shared.wsId) { await TeamActions.load(force: false) }
+            .workspaceActions(WorkspaceActions(
+                refresh: { Task { await TeamActions.load(force: true) } },
+                brief: store.screen?.manager == true && store.screen?.aiOn == true ? { Task { await TeamActions.brief() } } : nil,
+                boards: { showScope = true },
+                tabs: store.screen?.manager == true ? TeamView.tabs.map { t in (title: String(localized: "Show \(t.title)"), run: { Motion.perform { router.teamTab = t.id } }) } : []))
             #if DEBUG
             // `--team-tab today|boards|insights` (with `--demo-data`): opens a tab for screenshots.
             .onAppear {
@@ -35,6 +40,9 @@ struct TeamView: View {
             }
             #endif
     }
+
+    static let tabs: [(id: String, title: String)] = [("people", String(localized: "People")), ("today", String(localized: "Today")),
+                                                      ("boards", String(localized: "Boards")), ("insights", String(localized: "Insights"))]
 
     @MainActor static var scopeText: String {
         let names = Dictionary(BoardScopeButton.workspaceBoards.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
@@ -158,7 +166,7 @@ struct TeamBriefingCard: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("•").foregroundStyle(Palette.secondary)
-                        Text(p.text).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                        Text(p.text).foregroundStyle(Palette.ink).textSelection(.enabled)
                     }
                     let refs = p.refs.prefix(5).compactMap { ref -> (String, String, Bool)? in
                         if store.person(ref) != nil { return (ref, TeamFormat.first(store.profile(ref).name), true) }
@@ -360,7 +368,7 @@ private struct TeamPeopleTab<Header: View>: View {
                     Spacer(minLength: 4)
                     Text("\(records.count)").font(.bigNumber(.title2)).monospacedDigit().foregroundStyle(b == "support" && !records.isEmpty ? Palette.danger : Palette.ink)
                 }
-                Text(TeamBand.rule(b)).font(.caption).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(TeamBand.rule(b)).font(.caption).foregroundStyle(Palette.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !records.isEmpty {
                     AvatarStack(names: records.prefix(5).map(\.name), size: 18).padding(.top, 2)
@@ -512,7 +520,7 @@ private struct TeamStandupCard: View {
                         TeamStandupLine(label: screen.standup.sinceLabel, ids: r.done, empty: String(localized: "Nothing finished"))
                         TeamStandupLine(label: String(localized: "Today"), ids: r.dueToday + r.overdue, empty: String(localized: "Nothing due"))
                         if !r.blocked.isEmpty {
-                            TeamStandupLine(label: String(localized: "In the way"), ids: r.blocked, empty: "", tone: Palette.warning)
+                            TeamStandupLine(label: String(localized: "In the Way"), ids: r.blocked, empty: "", tone: Palette.warning)
                         }
                     }
                     .padding(.vertical, 8)

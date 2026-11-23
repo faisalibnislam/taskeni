@@ -65,7 +65,7 @@ struct TeamCaption: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.footnote).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.footnote).foregroundStyle(Palette.secondary)
     }
 }
 
@@ -619,20 +619,23 @@ struct BoardScopeButton: View {
 
     let boards: [Item]
     let selected: [String]
+    /// Team and the 1:1 pages: the period is in the same popover, and in the button's title.
+    var includesPeriod = false
+    @Binding var open: Bool
     let apply: ([String]) -> Void
-    @State private var open = false
 
     var body: some View {
         let label = Self.label(selected, names: Dictionary(boards.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }))
+        let title = includesPeriod ? "\(TeamStore.shared.periodLabel.localizedCapitalized) · \(label)" : label
         Button { open.toggle() } label: {
-            Label { Text(label) } icon: { Image(lucide: "columns-3") }
+            Label { Text(title) } icon: { Image(lucide: includesPeriod ? "sliders-horizontal" : "columns-3") }
                 .labelStyle(.titleAndIcon)
         }
-        .help("Choose which boards this page covers")
-        .accessibilityLabel(String(localized: "Boards: \(label)"))
+        .help(includesPeriod ? "Choose the period and the boards this page covers" : "Choose which boards this page covers")
+        .accessibilityLabel(includesPeriod ? String(localized: "Period and boards: \(title)") : String(localized: "Boards: \(label)"))
         .accessibilityIdentifier("workspace.boards")
         .popover(isPresented: $open, arrowEdge: .bottom) {
-            BoardScopeList(boards: boards, selected: Set(selected), apply: apply)
+            BoardScopeList(boards: boards, selected: Set(selected), includesPeriod: includesPeriod, apply: apply)
         }
     }
 
@@ -660,18 +663,26 @@ struct BoardScopeButton: View {
 private struct BoardScopeList: View {
     let boards: [BoardScopeButton.Item]
     @State private var selected: Set<String>
+    let includesPeriod: Bool
     let apply: ([String]) -> Void
     @State private var query = ""
 
-    init(boards: [BoardScopeButton.Item], selected: Set<String>, apply: @escaping ([String]) -> Void) {
+    init(boards: [BoardScopeButton.Item], selected: Set<String>, includesPeriod: Bool, apply: @escaping ([String]) -> Void) {
         self.boards = boards
         _selected = State(initialValue: selected)
+        self.includesPeriod = includesPeriod
         self.apply = apply
     }
 
     var body: some View {
         let shown = boards.filter { TeamFormat.matches(query, $0.name) }
         VStack(alignment: .leading, spacing: 8) {
+            if includesPeriod {
+                Text("Period").font(.headline)
+                TeamPeriodPicker().labelsHidden()
+                Divider()
+                Text("Boards").font(.headline)
+            }
             TextField("Find a board", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("teamBoards.search")
@@ -706,7 +717,7 @@ private struct BoardScopeList: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .padding(14)
-        .frame(width: 260)
+        .frame(width: 280)
     }
 
     private func set(_ s: Set<String>) {
@@ -719,7 +730,7 @@ private struct BoardScopeList: View {
 struct TeamPeriodPicker: View {
     var body: some View {
         Picker("Period", selection: Binding(get: { TeamStore.shared.days }, set: { TeamStore.shared.days = $0 })) {
-            ForEach(TeamStore.periods, id: \.days) { p in Text("Last \(p.label)").tag(p.days) }
+            ForEach(TeamStore.periods, id: \.days) { p in Text("Last \(p.label.localizedCapitalized)").tag(p.days) }
         }
         .pickerStyle(.menu)
         .fixedSize()
