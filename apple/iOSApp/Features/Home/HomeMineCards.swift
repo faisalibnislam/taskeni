@@ -13,17 +13,15 @@ struct HomeWeekCard: View {
     var body: some View {
         let peak = max(1, d.week.map(\.tasks.count).max() ?? 1)
         VStack(alignment: .leading, spacing: 12) {
-            HomeCardHeader(String(localized: "My Week Ahead"), note: String(localized: "Next 7 days")) {
+            CardHeader(String(localized: "My Week Ahead"), note: String(localized: "Next 7 days")) {
                 if !d.overdue.isEmpty {
                     Button {
                         openSet(HomeTaskSet(title: String(localized: "Your Overdue Tasks"), source: .fixed(d.overdue.map(HomeFormat.summary))))
                     } label: {
                         Label(String(localized: "\(d.overdue.count) overdue"), lucide: "triangle-alert")
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(.cardAction)
                     .tint(Palette.danger)
-                    .frame(minHeight: Metrics.touch)
                 }
             }
             HStack(alignment: .bottom, spacing: 4) {
@@ -91,13 +89,11 @@ struct HomeWaitingCard: View {
         let current = tab ?? (!d.blocking.isEmpty || d.review.isEmpty ? "blocking" : "review")
         let today = AppState.shared.today
         VStack(alignment: .leading, spacing: 12) {
-            HomeCardHeader(String(localized: "Waiting on Me"), info: String(localized: "Work others can't start until yours is done, and tasks waiting for your sign-off."))
-            Picker("Show", selection: Binding(get: { current }, set: { tab = $0 })) {
+            CardHeader(String(localized: "Waiting on Me"), info: String(localized: "Work others can't start until yours is done, and tasks waiting for your sign-off."))
+            CardSegmentedPicker("Show", selection: Binding(get: { current }, set: { tab = $0 }).motion()) {
                 Text("Holding Up \(d.blocking.count)").tag("blocking")
                 Text("To Sign Off \(d.review.count)").tag("review")
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             if current == "blocking" {
                 if d.blocking.isEmpty {
                     HomeCardEmpty(text: String(localized: "None of your tasks is holding anyone up."))
@@ -121,7 +117,7 @@ struct HomeWaitingCard: View {
                     HomeLinkRow(action: { AppState.shared.router.openTask(t.key) }) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(t.title).font(.taskNameSmall).foregroundStyle(Palette.ink)
-                            Text([t.list, t.board, t.updatedAt.map { String(localized: "moved \(RelTime.text($0))") }].compactMap { $0 }.joined(separator: " · "))
+                            Text(MetaLine.join([t.list, t.board, t.updatedAt.map { String(localized: "moved \(RelTime.text($0))") }]))
                                 .font(.footnote).foregroundStyle(Palette.secondary)
                         }
                     }
@@ -154,7 +150,7 @@ struct HomeDoneCard: View {
             return String(localized: "Last 7 days · about usual")
         }()
         VStack(alignment: .leading, spacing: 12) {
-            HomeCardHeader(String(localized: "Done Lately"), note: note, info: String(localized: "“Usual” is your middle week of the 7 before."))
+            CardHeader(String(localized: "Done Lately"), note: note, info: String(localized: "“Usual” is your middle week of the 7 before."))
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("\(done.count)").font(.bigNumber(.largeTitle)).monospacedDigit().foregroundStyle(Palette.ink)
@@ -174,7 +170,7 @@ struct HomeDoneCard: View {
                     HomeLinkRow(action: { AppState.shared.router.openTask(t.key) }) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(t.title).font(.taskNameSmall).foregroundStyle(Palette.ink)
-                            Text([t.board, t.completedAt.map { String(localized: "done \(RelTime.text($0))") }].compactMap { $0 }.joined(separator: " · "))
+                            Text(MetaLine.join([t.board, t.completedAt.map { String(localized: "done \(RelTime.text($0))") }]))
                                 .font(.footnote).foregroundStyle(Palette.secondary)
                         }
                     }
@@ -222,7 +218,7 @@ struct HomeRecordCard: View {
         let store = MyHomeStore.shared
         let period = TeamStore.periods.first { $0.days == store.days }?.label ?? "30 days"
         VStack(alignment: .leading, spacing: 12) {
-            HomeCardHeader(String(localized: "My Track Record"), note: String(localized: "Last \(period) · only you"),
+            CardHeader(String(localized: "My Track Record"), note: String(localized: "Last \(period) · only you"),
                            info: String(localized: "Your tasks due in this period: how many were finished on time, and what is overdue now.")) {
                 Menu {
                     Picker("Period", selection: Binding(get: { store.days }, set: { store.days = $0 })) {
@@ -231,9 +227,7 @@ struct HomeRecordCard: View {
                 } label: {
                     Label(period, lucide: "calendar")
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .frame(minHeight: Metrics.touch)
+                .buttonStyle(.cardAction)
                 .accessibilityLabel("Period")
                 .accessibilityValue(period)
             }
@@ -286,7 +280,7 @@ struct HomeTimeCard: View {
         let peak = max(60, t.days.map(\.min).max() ?? 60)
         let today = DueText.local(.now)
         VStack(alignment: .leading, spacing: 12) {
-            HomeCardHeader(String(localized: "My Time This Week"),
+            CardHeader(String(localized: "My Time This Week"),
                            note: t.total > 0 ? String(localized: "\(HomeFormat.minutes(t.total)) since Monday") : String(localized: "None since Monday"))
             HStack(alignment: .bottom, spacing: 4) {
                 ForEach(t.days) { day in
@@ -346,7 +340,7 @@ struct HomeBoardsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HomeCardHeader(String(localized: "My Boards"))
+            CardHeader(String(localized: "My Boards"))
             if boards.isEmpty {
                 HomeCardEmpty(text: String(localized: "You aren't on any boards yet."), icon: "columns-3")
             } else {
@@ -387,7 +381,7 @@ struct HomeFollowingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HomeCardHeader(String(localized: "Following"), note: String(localized: "Last 14 days"), info: String(localized: "Tasks you follow but aren't assigned to."))
+            CardHeader(String(localized: "Following"), note: String(localized: "Last 14 days"), info: String(localized: "Tasks you follow but aren't assigned to."))
             if items.isEmpty {
                 HomeCardEmpty(text: String(localized: "Nothing new on the tasks you follow."), icon: "eye")
             } else {

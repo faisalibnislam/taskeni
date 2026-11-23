@@ -8,7 +8,6 @@ import TaskeniKit
 struct TeamView: View {
     @State private var query = ""
     @State private var showBoards = false
-    @Environment(\.dynamicTypeSize) private var type
 
     private var store: TeamStore { .shared }
     private var router: Router { AppState.shared.router }
@@ -19,10 +18,11 @@ struct TeamView: View {
         }
         .navigationTitle("Team")
         .toolbar { TeamFilterMenu(showBoards: $showBoards) }
-        .safeAreaBar(edge: .top) {
-            if store.screen?.manager == true { tabPicker }
-        }
         .searchable(text: $query, prompt: Text("Search people"))
+        .pageScopeBar(shown: store.screen?.manager == true) {
+            ScopePicker("Section", selection: tab) { tabOptions }
+                .accessibilityIdentifier("team.tabs")
+        }
         .refreshable { await TeamActions.load(force: true) }
         .task(id: AccountStore.shared.wsId) { await TeamActions.load(force: false) }
         #if DEBUG
@@ -47,21 +47,6 @@ struct TeamView: View {
         Text("Today").tag("today")
         Text("Boards").tag("boards")
         Text("Insights").tag("insights")
-    }
-
-    private var tabPicker: some View {
-        Group {
-            if type.isAccessibilitySize {
-                Picker("Section", selection: tab) { tabOptions }.pickerStyle(.menu)
-            } else {
-                Picker("Section", selection: tab) { tabOptions }.pickerStyle(.segmented)
-            }
-        }
-        .labelsHidden()
-        .padding(.horizontal, Metrics.pageMargin)
-        .padding(.bottom, 8)
-        .frame(maxWidth: 600)
-        .accessibilityIdentifier("team.tabs")
     }
 
     @ViewBuilder private var content: some View {
@@ -100,6 +85,7 @@ struct TeamView: View {
                 if screen.aiOn { TeamBriefButton() }
             }
         }
+        .padding(.leading, Metrics.sectionHeaderInset)
     }
 
     private var scopeText: some View {
@@ -147,18 +133,9 @@ struct TeamFilterMenu: ToolbarContent {
 
 private struct TeamBriefButton: View {
     var body: some View {
-        let busy = TeamStore.shared.briefingBusy
-        Button {
+        KeniActionButton("Brief Me", busyTitle: "Writing…", busy: TeamStore.shared.briefingBusy) {
             Task { await TeamActions.brief() }
-        } label: {
-            HStack(spacing: 6) {
-                if busy { ProgressView().controlSize(.small) } else { KeniMark(size: 18) }
-                Text(busy ? "Writing…" : "Brief Me")
-            }
-            .frame(minHeight: 32)
         }
-        .buttonStyle(.bordered)
-        .disabled(busy)
         .accessibilityIdentifier("team.brief")
     }
 }
@@ -275,11 +252,7 @@ private struct TeamPeopleTab: View {
             return TeamFormat.matches(query, (p?.name ?? "") + " " + (p?.title ?? ""))
         }
         let by = Dictionary(grouping: shown, by: \.band)
-        VStack(alignment: .leading, spacing: 4) {
-            CardHeader("People")
-            TeamCaption("Tasks due in the last \(TeamStore.shared.periodLabel). Each person's own tasks: how many were finished on time, and what is overdue now. Tasks with no due date don't count.")
-        }
-        .padding(.horizontal, 4)
+        PageSectionHeader(String(localized: "People"), note: String(localized: "Tasks due in the last \(TeamStore.shared.periodLabel). Each person's own tasks: how many were finished on time, and what is overdue now. Tasks with no due date don't count."))
         TeamBandCard(band: "great", records: by["great"] ?? [], query: query, columns: true)
         TeamPair {
             TeamBandCard(band: "track", records: by["track"] ?? [], query: query)
@@ -381,7 +354,7 @@ struct TeamPersonRow: View {
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(p.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
-                    Text(record.reason).font(.footnote).foregroundStyle(Palette.secondary).lineLimit(type.isAccessibilitySize ? nil : 2)
+                    Text(MetaLine.join([record.reason])).font(.footnote).foregroundStyle(Palette.secondary).lineLimit(type.isAccessibilitySize ? nil : 2)
                     if type.isAccessibilitySize { rateView(rate) }
                 }
                 Spacer(minLength: 8)
@@ -472,7 +445,7 @@ private struct TeamStandupCard: View {
                     TeamStandupLine(label: screen.standup.sinceLabel, ids: r.done, empty: String(localized: "Nothing finished"))
                     TeamStandupLine(label: String(localized: "Today"), ids: r.dueToday + r.overdue, empty: String(localized: "Nothing due"))
                     if !r.blocked.isEmpty {
-                        TeamStandupLine(label: String(localized: "In the way"), ids: r.blocked, empty: "", tone: Palette.warning)
+                        TeamStandupLine(label: String(localized: "In the Way"), ids: r.blocked, empty: "", tone: Palette.warning)
                     }
                 }
                 .padding(.vertical, 6)
@@ -586,15 +559,12 @@ private struct TeamStuckCard: View {
 
     var body: some View {
         let store = TeamStore.shared
-        VStack(alignment: .leading, spacing: 8) {
-            CardHeader("Blocked and in Review")
-            TeamCaption("Work waiting on other work or on a sign-off. Nudge notifies the assignee.")
-            Picker("Show", selection: $tab) {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader("Blocked and in Review", note: String(localized: "Work waiting on other work or on a sign-off. Nudge notifies the assignee."))
+            CardSegmentedPicker("Show", selection: $tab.motion()) {
                 Text("Blocked \(screen.blocked.count)").tag("blocked")
                 Text("In Review \(screen.review.count)").tag("review")
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             VStack(spacing: 0) {
                 if tab == "blocked" {
                     if screen.blocked.isEmpty { TeamEmptyLine("Nothing is blocked.") }
@@ -646,15 +616,12 @@ private struct TeamMissingCard: View {
         let store = TeamStore.shared
         let ids = tab == "unassigned" ? screen.missing.unassigned : screen.missing.noDue
         let tasks = store.tasks(ids)
-        VStack(alignment: .leading, spacing: 8) {
-            CardHeader("Missing Details")
-            TeamCaption("Open tasks with no owner or no due date.")
-            Picker("Show", selection: $tab) {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader("Missing Details", note: String(localized: "Open tasks with no owner or no due date."))
+            CardSegmentedPicker("Show", selection: $tab.motion()) {
                 Text("No One \(screen.missing.unassigned.count)").tag("unassigned")
                 Text("No Date \(screen.missing.noDue.count)").tag("nodate")
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             .onChange(of: tab) { limit = 20 }
             VStack(spacing: 0) {
                 if tasks.isEmpty {
@@ -727,9 +694,7 @@ private struct TeamBoardsTableCard: View {
             }
         }
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("All Boards").font(.headline).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                Spacer()
+            CardHeader(String(localized: "All Boards")) {
                 Menu {
                     Picker("Sort By", selection: $sort) {
                         ForEach(Self.sorts, id: \.0) { Text($0.1).tag($0.0) }
@@ -753,7 +718,7 @@ private struct TeamBoardsTableCard: View {
                             }
                             Text(stats(b)).font(.footnote).foregroundStyle(Palette.secondary).monospacedDigit()
                             if !b.why.isEmpty {
-                                Text(b.why.joined(separator: " · ")).font(.footnote).foregroundStyle(b.status == "risk" ? Palette.danger : Palette.warning)
+                                Text(MetaLine.join(b.why)).font(.footnote).foregroundStyle(b.status == "risk" ? Palette.danger : Palette.warning)
                             }
                         }
                         Spacer(minLength: 0)
@@ -774,9 +739,8 @@ private struct TeamBoardsTableCard: View {
     }
 
     private func stats(_ b: TeamScreen.Board) -> String {
-        [String(localized: "\(b.open) open"), String(localized: "\(b.overdue) overdue"), String(localized: "\(b.doneRecent) done"),
-         String(localized: "\(b.blocked) blocked"), String(localized: "\(b.review) in review"), String(localized: "\(b.unassigned) with no one")]
-            .joined(separator: " · ")
+        MetaLine.join([String(localized: "\(b.open) open"), String(localized: "\(b.overdue) overdue"), String(localized: "\(b.doneRecent) done"),
+                       String(localized: "\(b.blocked) blocked"), String(localized: "\(b.review) in review"), String(localized: "\(b.unassigned) with no one")])
     }
 }
 

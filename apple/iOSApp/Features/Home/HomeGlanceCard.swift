@@ -27,17 +27,12 @@ struct HomeGlanceCard: View {
     var body: some View {
         let n = Numbers(counts)
         VStack(alignment: .leading, spacing: 16) {
-            HomeCardHeader(String(localized: "At a Glance")) {
-                Button {
+            CardHeader(String(localized: "At a Glance")) {
+                KeniActionButton("Catch Me Up") {
                     let router = AppState.shared.router
                     router.assistantQuestion = String(localized: "Catch me up: what changed on my boards since I last looked?")
                     router.showAssistant = true
-                } label: {
-                    Label { Text("Catch Me Up") } icon: { KeniMark(size: 18) }
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .frame(minHeight: Metrics.touch)
                 .accessibilityIdentifier("home.catchUp")
             }
 

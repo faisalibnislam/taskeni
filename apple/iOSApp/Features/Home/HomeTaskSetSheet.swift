@@ -110,7 +110,7 @@ struct HomeTaskSetSheet: View {
                      boards == 1 ? String(localized: "1 board") : String(localized: "\(boards) boards")]
         if overdue > 0 { parts.append(String(localized: "\(overdue) overdue")) }
         if done > 0 { parts.append(String(localized: "\(done) done")) }
-        return parts.joined(separator: " · ")
+        return MetaLine.join(parts)
     }
 
     private func row(_ t: TaskSummary) -> some View {

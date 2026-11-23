@@ -5,6 +5,152 @@ import TaskeniKit
 // pickers and sheets; each one returns its result through a closure when Done is tapped (or at
 // once for single choices).
 
+// MARK: - Segmented choices
+
+/// A page's scope (Active or Archived, a period, a section, a board's view), for `pageScopeBar`:
+/// a segmented control at the bar's large size, or a menu when the segments don't fit (the largest
+/// accessibility text sizes, long translations).
+struct ScopePicker<Value: Hashable, Options: View>: View {
+    let title: LocalizedStringKey
+    @Binding var selection: Value
+    @ViewBuilder var options: Options
+
+    init(_ title: LocalizedStringKey, selection: Binding<Value>, @ViewBuilder options: () -> Options) {
+        self.title = title
+        _selection = selection
+        self.options = options()
+    }
+
+    var body: some View {
+        SegmentedOrMenu(title: title, selection: $selection, options: options)
+    }
+}
+
+/// A choice inside a card (Home's Your Tasks, Team's Blocked and in Review): a segmented control
+/// at the regular size across the card's full width, or a menu when the segments don't fit. Put
+/// it in a stack with 12pt spacing (the card's own rhythm) so it has 12pt above and below.
+struct CardSegmentedPicker<Value: Hashable, Options: View>: View {
+    let title: LocalizedStringKey
+    @Binding var selection: Value
+    @ViewBuilder var options: Options
+
+    init(_ title: LocalizedStringKey, selection: Binding<Value>, @ViewBuilder options: () -> Options) {
+        self.title = title
+        _selection = selection
+        self.options = options()
+    }
+
+    var body: some View {
+        SegmentedOrMenu(title: title, selection: $selection, options: options)
+            .controlSize(.regular)
+    }
+}
+
+/// Segmented across the width offered when the segments fit at their natural widths; else (and
+/// always at accessibility sizes) a bordered capsule menu at the leading edge.
+private struct SegmentedOrMenu<Value: Hashable, Options: View>: View {
+    let title: LocalizedStringKey
+    @Binding var selection: Value
+    let options: Options
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        Group {
+            if type.isAccessibilitySize {
+                menu
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    Picker(title, selection: $selection) { options }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: .infinity)
+                    menu
+                }
+            }
+        }
+        .labelsHidden()
+    }
+
+    private var menu: some View {
+        Picker(title, selection: $selection) { options }
+            .pickerStyle(.menu)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A sort or group-by choice inside a card: the current choice and a chevron as plain text at the
+/// card's text edge (no inset), opening a menu of the choices.
+struct CardMenuPicker<Value: Hashable>: View {
+    let title: LocalizedStringKey
+    @Binding var selection: Value
+    let choices: [(value: Value, label: String)]
+
+    init(_ title: LocalizedStringKey, selection: Binding<Value>, choices: [(value: Value, label: String)]) {
+        self.title = title
+        _selection = selection
+        self.choices = choices
+    }
+
+    var body: some View {
+        let current = choices.first { $0.value == selection }?.label ?? ""
+        Menu {
+            Picker(title, selection: $selection) {
+                ForEach(choices, id: \.value) { Text($0.label).tag($0.value) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 4) {
+                Text(current)
+                Icon("chevron-down", size: 14, relativeTo: .subheadline)
+            }
+            .font(.subheadline.weight(.medium))
+            .frame(minHeight: Metrics.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(current)
+    }
+}
+
+/// A filter as a bordered capsule showing its current choice (Reports' board, assignee and label),
+/// opening a menu of the choices. Unlike a menu-style `Picker`, it takes the control size, so a
+/// row of these matches a large scope control beside them.
+struct FilterMenuPicker<Value: Hashable>: View {
+    let title: LocalizedStringKey
+    @Binding var selection: Value
+    let choices: [(value: Value, label: String)]
+
+    init(_ title: LocalizedStringKey, selection: Binding<Value>, choices: [(value: Value, label: String)]) {
+        self.title = title
+        _selection = selection
+        self.choices = choices
+    }
+
+    var body: some View {
+        let current = choices.first { $0.value == selection }?.label ?? ""
+        Menu {
+            Picker(title, selection: $selection) {
+                ForEach(choices, id: \.value) { Text($0.label).tag($0.value) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 6) {
+                Text(current).lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+            }
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(current)
+    }
+}
+
+// MARK: - Sheets
+
 /// People to pick, one or several, searchable. Presented in a sheet (it brings its own
 /// navigation bar with Cancel and Done).
 struct PeoplePickerSheet: View {

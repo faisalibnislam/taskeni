@@ -93,7 +93,15 @@ struct BoardSettingsView: View {
                     BoardSettingsLabel("Labels", icon: "tag", value: "\(b.labels.count)")
                 }
                 .accessibilityIdentifier("boardsettings.labels")
-                if !model.isGuest {
+                Toggle(isOn: Binding(get: { model.isStarred(boardId) }, set: { BoardsStars.shared.set(boardId, $0) })) {
+                    BoardSettingsLabel("Starred", icon: "star")
+                }.toggleStyle(TaskeniSwitchStyle())
+            }
+            .cellBackground()
+
+            // Who can see the board, in its own group so the footer explains this row alone.
+            if !model.isGuest {
+                Section {
                     Picker(selection: $visibility) {
                         Text("Everyone Here").tag("workspace")
                         Text("Only People Added").tag("private")
@@ -107,14 +115,11 @@ struct BoardSettingsView: View {
                             BoardSettingsLabel("People", icon: "user", value: "\(b.memberIds.count)")
                         }
                     }
+                } footer: {
+                    Text(visibility == "private" ? "Only people added, plus owners and admins." : "Everyone in the workspace.")
                 }
-                Toggle(isOn: Binding(get: { model.isStarred(boardId) }, set: { BoardsStars.shared.set(boardId, $0) })) {
-                    BoardSettingsLabel("Starred", icon: "star")
-                }.toggleStyle(TaskeniSwitchStyle())
-            } footer: {
-                Text(visibility == "private" ? "Only people added, plus owners and admins." : "Everyone in the workspace.")
+                .cellBackground()
             }
-            .cellBackground()
 
             if !model.isGuest {
                 Section {

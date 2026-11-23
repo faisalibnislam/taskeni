@@ -16,6 +16,8 @@ Branch `ios-rebuild` (worktree `.claude/worktrees/ios-rebuild-5e4c0f`), cut from
   `docs/ios-rebuild/inventory/`.
 - **Navigation:** Apple's standard: a tab bar on iPhone that becomes a sidebar on iPad
   (`TabView` with `.sidebarAdaptable`).
+- **Tab bar:** always expanded, with every tab's label (owner, 2026-11-23). It never minimizes
+  while scrolling (`.tabBarMinimizeBehavior(.never)`).
 - **Type:** SF (system text styles, full Dynamic Type) everywhere. Geist only for big titles and task
   names. Bold Text works for both.
 - **Icons:** the web app's Lucide icons everywhere, including the tab bar, sidebar, toolbars and menus.

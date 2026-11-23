@@ -38,6 +38,16 @@ struct BoardView: View {
             .toolbar { toolbar }
             .searchable(text: $store.search, prompt: Text("Search This Board"))
             .safeAreaInset(edge: .top, spacing: 0) { BoardStatusStrip(store: store) }
+            // iPad: the view switcher in the scope bar under the navigation bar, so it never
+            // crowds the top tab bar or hides the board's name and Back. iPhone: the View menu.
+            .pageScopeBar(shown: regular) {
+                ScopePicker("View", selection: viewBinding) {
+                    ForEach(BoardViewKind.webOrder) { kind in
+                        Text(kind.label).tag(kind)
+                    }
+                }
+                .accessibilityIdentifier("board.view")
+            }
             .sheet(isPresented: $showFilters) { BoardFilterSheet(store: store) }
             .alert("New List", isPresented: $newList) {
                 TextField("List name", text: $newListName)
@@ -101,18 +111,6 @@ struct BoardView: View {
     // MARK: toolbar
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        if regular {
-            ToolbarItem(placement: .principal) {
-                Picker("View", selection: viewBinding) {
-                    ForEach(BoardViewKind.webOrder) { kind in
-                        Text(kind.label).tag(kind)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .accessibilityIdentifier("board.view")
-            }
-        }
         ToolbarItemGroup(placement: .topBarTrailing) {
             if !regular {
                 Menu {

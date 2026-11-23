@@ -64,7 +64,7 @@ final class WorkspaceUITests: XCTestCase {
         let app = launch("team")
         wait(app.buttons["team.person.u_marco"]).tap()
         wait(app.navigationBars["Marco Ruiz"])
-        wait(text(app, containing: "Time vs estimate"))
+        wait(text(app, containing: "Time vs Estimate"))
     }
 
     func testTeamTabsAndBriefing() {

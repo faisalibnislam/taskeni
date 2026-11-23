@@ -18,18 +18,6 @@ struct BoardsView: View {
     var body: some View {
         let boards = BoardsDirectory.boards(state)
         List {
-            Section {
-                Picker("Show", selection: $showArchived.motion()) {
-                    Text("Active").tag(false)
-                    Text("Archived").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("boards.scope")
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-            .listSectionSpacing(.compact)
-
             if showArchived {
                 archivedSection
             } else {
@@ -49,6 +37,13 @@ struct BoardsView: View {
         .overlay { overlay(boards) }
         .navigationTitle("Boards")
         .searchable(text: $query, prompt: Text("Search Boards"))
+        .pageScopeBar {
+            ScopePicker("Show", selection: $showArchived.motion()) {
+                Text("Active").tag(false)
+                Text("Archived").tag(true)
+            }
+            .accessibilityIdentifier("boards.scope")
+        }
         .rootToolbar(.boards)
         .toolbar {
             if !isGuest {

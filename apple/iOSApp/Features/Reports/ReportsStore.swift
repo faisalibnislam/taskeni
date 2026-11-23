@@ -21,7 +21,7 @@ struct ReportsWeek: Identifiable {
 @MainActor
 @Observable
 final class ReportsStore {
-    enum Chart: String, CaseIterable { case cycle = "Cycle time", throughput = "Throughput", overdue = "Overdue trend" }
+    enum Chart: String, CaseIterable { case cycle = "Cycle Time", throughput = "Throughput", overdue = "Overdue Trend" }
 
     var weeks = 12 { didSet { if weeks != oldValue { reload() } } }
     var boardId: String? { didSet { if boardId != oldValue { label = nil; reload() } } }

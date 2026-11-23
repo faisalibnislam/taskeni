@@ -81,7 +81,7 @@ struct InboxCard: View, Equatable {
     }
 
     @ViewBuilder private func meta(_ t: NotificationItem.TaskRef) -> some View {
-        Text([t.key, t.board, t.list].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+        Text(MetaLine.join([t.key, t.board, t.list]))
             .font(.footnote)
             .foregroundStyle(Palette.secondary)
             .lineLimit(typeSize.isAccessibilitySize ? 6 : 2)

@@ -63,7 +63,9 @@ struct TaskRowContent: View {
             }
             .padding(.vertical, 6)
             if !assignees.isEmpty, !typeSize.isAccessibilitySize {
+                // 12pt from the text (the stack's 4pt plus this), so a long name never touches them.
                 AvatarStack(names: assignees, size: 24)
+                    .padding(.leading, 8)
                     .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 6 }
             }
         }
@@ -76,14 +78,20 @@ struct TaskRowContent: View {
                 // Stacked at accessibility sizes, so nothing truncates.
                 VStack(alignment: .leading, spacing: 3) { detailItems }
             } else {
-                // One line: the fixed details keep their width, the board name truncates last.
-                HStack(spacing: 10) { detailItems }
-                    .lineLimit(1)
+                // One line. The board name shows whole or not at all: when everything doesn't
+                // fit, the line drops the board rather than cut it to a letter or two.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { detailItems(board: board) }
+                    HStack(spacing: 10) { detailItems(board: nil) }
+                }
+                .lineLimit(1)
             }
         }
     }
 
-    @ViewBuilder private var detailItems: some View {
+    private var detailItems: some View { detailItems(board: board) }
+
+    @ViewBuilder private func detailItems(board: String?) -> some View {
         if let due { DueBadge(status: due) }
         PriorityFlag(priority: priority)
         if let checklist { ProgressTag(done: checklist.done, total: checklist.total) }
@@ -98,8 +106,7 @@ struct TaskRowContent: View {
                 .font(.footnote)
                 .foregroundStyle(Palette.secondary)
                 .lineLimit(1)
-                .truncationMode(.tail)
-                .layoutPriority(-1)
+                .fixedSize()
         }
         if typeSize.isAccessibilitySize, !assignees.isEmpty {
             Text(assignees.formatted(.list(type: .and))).font(.footnote).foregroundStyle(Palette.secondary)

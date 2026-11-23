@@ -82,7 +82,7 @@ struct AnalyticsScopeBar: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.bordered)
-        .buttonBorderShape(.roundedRectangle(radius: 14))
+        .buttonBorderShape(.capsule)
         .accessibilityLabel("Boards: \(Self.label)")
         .accessibilityHint("Choose which boards the analytics cover")
         .accessibilityIdentifier("analytics.boards")
@@ -116,10 +116,7 @@ struct AnalyticsCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                CardHeader(title)
-                if let subtitle { TeamCaption(subtitle) }
-            }
+            CardHeader(title, note: subtitle)
             content
         }
         .card()
@@ -234,14 +231,9 @@ private struct AnalyticsBoardsCard: View {
                 tile(String(localized: "New"), w.created, String(localized: "New this week"))
             }
             if rows.count > 1 {
-                Picker("Sort", selection: $sort) {
-                    Text("Needs Help First").tag("health")
-                    Text("Most Open").tag("open")
-                    Text("Name").tag("name")
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .frame(minHeight: Metrics.touch)
+                CardMenuPicker("Sort", selection: $sort.motion(), choices: [
+                    ("health", String(localized: "Needs Help First")), ("open", String(localized: "Most Open")), ("name", String(localized: "Name")),
+                ])
             }
             if rows.isEmpty { TeamEmptyLine("No boards yet. Create one and its tasks show up here.") }
             VStack(spacing: 0) {
@@ -294,8 +286,9 @@ private struct AnalyticsBoardRow: View {
                             Text(row.board.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
                             TeamHealthTag(status: status)
                         }
-                        Text(row.why.joined(separator: " · ")).font(.footnote).foregroundStyle(Palette.secondary)
-                        Text("\(row.doneWeek) done this week · \(row.missedWeek) missed · \(row.total) tasks, \(row.pct)% done")
+                        Text(MetaLine.join(row.why)).font(.footnote).foregroundStyle(Palette.secondary)
+                        Text(MetaLine.join([String(localized: "\(row.doneWeek) done this week"), String(localized: "\(row.missedWeek) missed"),
+                                            String(localized: "\(row.total) tasks, \(row.pct)% done")]))
                             .font(.footnote).foregroundStyle(Palette.secondary).monospacedDigit()
                     }
                 }
@@ -467,12 +460,10 @@ private struct AnalyticsInsightsCard: View {
             if let r = o.rate {
                 let delta = o.previous.map { r - $0 }
                 AnalyticsBigNumber(value: "\(r)%", caption: delta.map { $0 == 0 ? String(localized: "same as the 30 days before") : String(localized: "\($0 > 0 ? "+" : "")\($0) points vs the 30 days before") } ?? String(localized: "\(o.count) finished with a due date"), tone: analyticsRateColor(r))
-                Picker("Group by", selection: $byPeople) {
+                CardSegmentedPicker("Group by", selection: $byPeople.motion()) {
                     Text("Boards").tag(false)
                     Text("People").tag(true)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
                 ForEach(groups, id: \.id) { g in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
@@ -745,18 +736,10 @@ private struct AnalyticsPeopleCard: View {
         let peak = max(1, load.rows.map { $0.open.count + $0.done.count }.max() ?? 1)
         let shown = all || !query.isEmpty ? rows : Array(rows.prefix(5))
         AnalyticsCard(String(localized: "By Person"), subtitle: String(localized: "Who has the most overdue and open work")) {
-            HStack {
-                Picker("Sort", selection: $sort) {
-                    Text("Most Overdue").tag("overdue")
-                    Text("Most Open").tag("open")
-                    Text("Most Done").tag("done")
-                    Text("Name").tag("name")
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                Spacer()
-            }
-            .frame(minHeight: Metrics.touch)
+            CardMenuPicker("Sort", selection: $sort.motion(), choices: [
+                ("overdue", String(localized: "Most Overdue")), ("open", String(localized: "Most Open")),
+                ("done", String(localized: "Most Done")), ("name", String(localized: "Name")),
+            ])
             if load.rows.count > 5 {
                 TextField("Find a person", text: $query)
                     .textFieldStyle(.roundedBorder)
@@ -797,7 +780,7 @@ private struct AnalyticsPeopleCard: View {
                         }
                     }
                     AnalyticsStackedBar(parts: [(r.overdue.count, Palette.danger), (r.open.count - r.overdue.count, Palette.data[1]), (r.done.count, Palette.success.opacity(0.5)), (peak - r.open.count - r.done.count, .clear)])
-                    Text("\(r.open.count) open · \(r.overdue.count) overdue · \(r.done.count) done").font(.footnote).monospacedDigit().foregroundStyle(Palette.secondary)
+                    Text(MetaLine.join([String(localized: "\(r.open.count) open"), String(localized: "\(r.overdue.count) overdue"), String(localized: "\(r.done.count) done")])).font(.footnote).monospacedDigit().foregroundStyle(Palette.secondary)
                 }
                 if allowed { Image(lucide: "chevron-right", size: 14).foregroundStyle(Palette.tertiary) }
             }

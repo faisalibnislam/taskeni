@@ -66,7 +66,7 @@ private struct PersonHeader: View {
         case "guest": String(localized: "Guest")
         default: String(localized: "Member")
         }
-        let line = [person?.title, role, store.record(userId)?.reason].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let line = MetaLine.join([person?.title, role, store.record(userId)?.reason])
         let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
         layout {
             Avatar(name: p.name, color: p.color, image: p.avatar, size: 48)
@@ -76,7 +76,7 @@ private struct PersonHeader: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, Metrics.sectionHeaderInset)
     }
 }
 
@@ -89,15 +89,15 @@ private struct PersonRecordCard: View {
         let r = record
         let ratio = r.estimated > 0 ? r.logged / r.estimated : nil
         VStack(alignment: .leading, spacing: 12) {
-            CardHeader("Last \(store.periodLabel)")
+            CardHeader("Last \(store.periodLabel.localizedCapitalized)")
             Text("\(TeamBand.label(r.band)): \(TeamBand.rule(r.band).lowercased())").font(.subheadline).foregroundStyle(Palette.secondary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: type.isAccessibilitySize ? 320 : 150), spacing: 10)], spacing: 10) {
-                TeamStat(label: String(localized: "On time"), value: r.rate.map { "\(Int(($0 * 100).rounded()))%" } ?? "—", detail: String(localized: "\(r.onTime) of \(r.due) due"))
-                TeamStat(label: String(localized: "Finished late"), value: "\(r.late)", detail: String(localized: "Counts against on time"))
-                TeamStat(label: String(localized: "Overdue now"), value: "\(r.overdueNow)", detail: String(localized: "\(r.missed) due in this period"), tone: r.overdueNow >= 3 ? Palette.danger : Palette.ink)
+                TeamStat(label: String(localized: "On Time"), value: r.rate.map { "\(Int(($0 * 100).rounded()))%" } ?? "—", detail: String(localized: "\(r.onTime) of \(r.due) due"))
+                TeamStat(label: String(localized: "Finished Late"), value: "\(r.late)", detail: String(localized: "Counts against on time"))
+                TeamStat(label: String(localized: "Overdue Now"), value: "\(r.overdueNow)", detail: String(localized: "\(r.missed) due in this period"), tone: r.overdueNow >= 3 ? Palette.danger : Palette.ink)
                 TeamStat(label: String(localized: "Open"), value: "\(r.open)", detail: String(localized: "\(store.standup(r.userId)?.blocked.count ?? 0) blocked"))
                 TeamStat(label: String(localized: "Finished"), value: "\(r.done)", detail: String(localized: "In the last \(store.periodLabel)"))
-                TeamStat(label: String(localized: "Time vs estimate"), value: ratio.map { String(format: "%.1f×", $0) } ?? "—",
+                TeamStat(label: String(localized: "Time vs Estimate"), value: ratio.map { String(format: "%.1f×", $0) } ?? "—",
                          detail: ratio == nil ? String(localized: "No estimated tasks with time") : String(localized: "\(TeamFormat.minutes(r.logged)) of \(TeamFormat.minutes(r.estimated))"),
                          tone: (ratio ?? 0) > 1.25 ? Palette.warning : Palette.ink)
             }
@@ -119,7 +119,7 @@ private struct PersonStandupCard: View {
             TeamDivider()
             TeamStandupLine(label: String(localized: "Today"), ids: s?.dueToday ?? [], empty: String(localized: "Nothing due today"), max: 5)
             TeamDivider()
-            TeamStandupLine(label: String(localized: "In the way"), ids: way, empty: String(localized: "Nothing"), tone: way.isEmpty ? Palette.secondary : Palette.warning, max: 5)
+            TeamStandupLine(label: String(localized: "In the Way"), ids: way, empty: String(localized: "Nothing"), tone: way.isEmpty ? Palette.secondary : Palette.warning, max: 5)
         }
         .card()
     }
@@ -147,20 +147,14 @@ private struct PersonOpenWorkCard: View {
         default: mine
         }
         let isMe = userId == screen.me
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             CardHeader("Open Work")
-            ScrollView(.horizontal) {
-                Picker("Show", selection: $filter) {
-                    Text("All \(mine.count)").tag("all")
-                    Text("Overdue \(overdue.count)").tag("overdue")
-                    Text("Blocked \(blocked.count)").tag("blocked")
-                    Text("No Date \(noDate.count)").tag("nodate")
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
+            CardSegmentedPicker("Show", selection: $filter.motion()) {
+                Text("All \(mine.count)").tag("all")
+                Text("Overdue \(overdue.count)").tag("overdue")
+                Text("Blocked \(blocked.count)").tag("blocked")
+                Text("No Date \(noDate.count)").tag("nodate")
             }
-            .scrollIndicators(.hidden)
             .onChange(of: filter) { limit = 25 }
             VStack(spacing: 0) {
                 if shown.isEmpty { TeamEmptyLine("Nothing here.") }

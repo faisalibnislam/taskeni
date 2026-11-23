@@ -4,7 +4,7 @@ import TaskeniKit
 /// The Board view: the board's lists as columns side by side, scrolling sideways. On iPhone a
 /// column fills most of the screen with the next one peeking, and the scroll settles on a
 /// column; on iPad several fit. Cards drag between and within lists; each column has its own
-/// composer at the bottom.
+/// composer after its last card.
 struct BoardColumnsView: View {
     let store: BoardStore
     @Environment(\.horizontalSizeClass) private var hSize
@@ -76,7 +76,7 @@ struct BoardColumnsView: View {
     }
 }
 
-/// One list as a column: its header, its cards, and the composer at the bottom.
+/// One list as a column: its header, its cards, and the composer after the last card.
 private struct BoardColumn: View {
     let list: BoardDetail.List
     let index: Int
@@ -96,28 +96,35 @@ private struct BoardColumn: View {
             header(tasks)
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(spacing: 8) {
-                        ForEach(tasks) { task in
-                            card(task)
+                    // Add Task (or the composer) follows the last card, so it sits where the next
+                    // card will go instead of at the bottom of a tall, mostly empty column.
+                    VStack(spacing: 0) {
+                        LazyVStack(spacing: 8) {
+                            ForEach(tasks) { task in
+                                card(task)
+                            }
+                            if tasks.isEmpty, !adding {
+                                Text(store.filtersActive || !store.search.isEmpty ? "No matching tasks" : "No tasks yet")
+                                    .font(.subheadline)
+                                    .foregroundStyle(Palette.tertiary)
+                                    .frame(maxWidth: .infinity, minHeight: 64)
+                                    .background { shape.inset(by: 0).strokeBorder(Palette.separator, style: StrokeStyle(lineWidth: 1, dash: [5, 4])) }
+                            }
                         }
-                        if tasks.isEmpty, !adding {
-                            Text(store.filtersActive || !store.search.isEmpty ? "No matching tasks" : "No tasks yet")
-                                .font(.subheadline)
-                                .foregroundStyle(Palette.tertiary)
-                                .frame(maxWidth: .infinity, minHeight: 64)
-                                .background { shape.inset(by: 0).strokeBorder(Palette.separator, style: StrokeStyle(lineWidth: 1, dash: [5, 4])) }
-                        }
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 8)
+                        footer
                         Color.clear.frame(height: 1).id("end")
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 8)
                 }
                 .scrollIndicators(.never)
                 .onChange(of: tasks.count) { old, new in
                     if new > old, adding { Motion.perform(Motion.move) { proxy.scrollTo("end", anchor: .bottom) } }
                 }
+                .onChange(of: adding) { _, on in
+                    if on { Motion.perform(Motion.move) { proxy.scrollTo("end", anchor: .bottom) } }
+                }
             }
-            footer
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(targeted ? Palette.highlightFill : Palette.sunken, in: shape)
