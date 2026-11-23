@@ -42,7 +42,7 @@ struct HomeInboxCard: View {
                     .accessibilityIdentifier("home.inbox.row")
                 }
                 if digest.count > digest.top.count {
-                    Button(String(localized: "\(digest.count - digest.top.count) more in your Inbox")) { router.go(.inbox) }
+                    Button(String(localized: "Show \(digest.count - digest.top.count) More in Inbox")) { router.go(.inbox) }
                         .buttonStyle(.borderless)
                 }
             }

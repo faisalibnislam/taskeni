@@ -297,6 +297,22 @@ struct CommandPalette: View {
             }
         }
 
+        // On My Tasks: its sort and filters (also in the page's toolbar).
+        if router.section == .myTasks {
+            let d = UserDefaults.standard
+            for s in MyTasksModel.Sort.allCases {
+                add("sort.\(s.rawValue)", String(localized: "Sort My Tasks by \(s.title)"), "arrow-up-down", keywords: "order my tasks") {
+                    d.set(s.rawValue, forKey: "myTasksSort")
+                }
+            }
+            if !(d.string(forKey: "myTasksBoard") ?? "").isEmpty || !(d.string(forKey: "myTasksPriority") ?? "").isEmpty {
+                add("clearFilters", String(localized: "Clear My Tasks Filters"), "x", keywords: "filter board priority") {
+                    d.set("", forKey: "myTasksBoard")
+                    d.set("", forKey: "myTasksPriority")
+                }
+            }
+        }
+
         // On a board: its views.
         if case .board(let id) = router.section {
             let views: [(String, String, String, String)] = [

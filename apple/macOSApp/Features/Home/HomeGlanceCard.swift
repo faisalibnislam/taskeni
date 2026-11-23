@@ -149,7 +149,8 @@ struct HomeGauge<Center: View>: View {
             center.offset(y: 8)
         }
         .aspectRatio(1.45, contentMode: .fit)
-        .animation(settled ? Motion.move : nil, value: shown)
+        // Reduce Motion: a short ease instead of the sweep (Motion).
+        .motion(settled ? Motion.move : nil, value: shown)
         .task {
             try? await Task.sleep(for: .milliseconds(600))
             settled = true

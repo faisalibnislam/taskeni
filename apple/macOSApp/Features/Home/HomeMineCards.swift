@@ -31,7 +31,7 @@ struct HomeWeekCard: View {
                     Button {
                         openSet(HomeTaskSet(title: String(localized: "Your Overdue Tasks"), source: .fixed(d.overdue.map(HomeFormat.summary))))
                     } label: {
-                        Label(String(localized: "\(d.overdue.count) overdue"), lucide: "triangle-alert")
+                        Label(String(localized: "\(d.overdue.count) Overdue"), lucide: "triangle-alert")
                     }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
@@ -139,7 +139,7 @@ struct HomeWaitingCard: View {
                     MineTaskLink(key: t.key) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(t.title).font(.taskNameSmall).foregroundStyle(Palette.ink).lineLimit(1)
-                            Text([t.list, t.board, t.updatedAt.map { String(localized: "moved \(RelTime.text($0))") }].compactMap { $0 }.joined(separator: " · "))
+                            Text([t.list, t.board, t.updatedAt.map { String(localized: "moved \(RelTime.text($0))") }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(.footnote).foregroundStyle(Palette.secondary).lineLimit(1)
                         }
                     }
@@ -193,7 +193,7 @@ struct HomeDoneCard: View {
                     MineTaskLink(key: t.key) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(t.title).font(.taskNameSmall).foregroundStyle(Palette.ink).lineLimit(1)
-                            Text([t.board, t.completedAt.map { String(localized: "done \(RelTime.text($0))") }].compactMap { $0 }.joined(separator: " · "))
+                            Text([t.board, t.completedAt.map { String(localized: "done \(RelTime.text($0))") }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(.footnote).foregroundStyle(Palette.secondary).lineLimit(1)
                         }
                     }
