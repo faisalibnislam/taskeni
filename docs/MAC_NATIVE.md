@@ -215,6 +215,12 @@ apple/macOS/Taskeni  Info.plist, entitlements and assets only (the web-view wind
   listed, disabled out of context), one key per command, Copy Link ⌥⌘C (⇧⌘C is Colors), priority
   shown without colour when Differentiate Without Colour is on, icon buttons at least 22 pt
   (`.buttonStyle(.icon)`), Title Case, sheets instead of text-field alerts, inline errors.
+- Performance (2026-11-24, `--demo-scale 2000`: about 2,000 board cards and Inbox rows):
+  Instruments' Time Profiler shows every long screen idle once drawn, no hangs over 250 ms, and the
+  window up in about 1.4 s at scale 0 and at 2000. `PerformanceUITests` scrolls each screen down
+  and up 8 × 1,500 pt under `XCTHitchMetric`, 3 runs: **0 hitches** on board columns, table, list,
+  Inbox and My Tasks; CPU 2.5 s (columns), 1.8 s (table), 2.3 s (list), 2.2 s (Inbox), 0.3 s
+  (My Tasks, whose sample data isn't scaled) per run.
 - Screenshots: `apple/scripts/mac-screenshot-tour.sh <dir>` takes 36 screens in light and dark
   (main window, sign-in, Settings window panes, menu bar panel, quick-add bar) with contact sheets.
 
