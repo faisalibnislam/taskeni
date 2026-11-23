@@ -62,6 +62,7 @@ struct TaskeniCommands: Commands {
         InspectorCommands()
         ToolbarCommands()
         SectionCommands()
+        BoardCommands()
 
         // Go
         CommandMenu("Go") {

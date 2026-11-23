@@ -7,8 +7,8 @@ extension FocusedValues {
 }
 
 /// The Board menu: every board action from the toolbar, its ⋯ menu, the header bar, the column
-/// and task menus and the bulk bar, enabled while a board is in the key window. The scene adds
-/// it with `.commands { BoardCommands() }`.
+/// and task menus and the bulk bar, enabled while a board is in the key window; Print Board in the
+/// File menu. Part of `TaskeniCommands`.
 struct BoardCommands: Commands {
     @FocusedValue(\.boardModel) private var model: BoardModel?
 
@@ -63,9 +63,6 @@ struct BoardCommands: Commands {
             Button("Legend") { model?.sheet = .legend }.disabled(!on)
             Button("Archived Items") { model?.sheet = .archived }.disabled(!on)
             Divider()
-            Button("Print Board…") { if let model { BoardFiles.print(model) } }
-                .keyboardShortcut("p", modifiers: .command)
-                .disabled(!on)
             Button("Export as CSV…") { if let model { BoardFiles.exportCSV(model) } }.disabled(!on)
             Button("Export as JSON…") { if let model { BoardFiles.exportJSON(model) } }.disabled(!on)
             Button("Import CSV…") { if let model { BoardFiles.importCSV(model) } }.disabled(!on)
@@ -76,6 +73,12 @@ struct BoardCommands: Commands {
                 if router.currentPath.last != .boardSettings(model.boardId) { router.currentPath.append(.boardSettings(model.boardId)) }
             }
             .disabled(!on)
+        }
+        // File › Print (the standard place for ⌘P).
+        CommandGroup(replacing: .printItem) {
+            Button("Print Board…") { if let model { BoardFiles.print(model) } }
+                .keyboardShortcut("p", modifiers: .command)
+                .disabled(model == nil)
         }
     }
 }

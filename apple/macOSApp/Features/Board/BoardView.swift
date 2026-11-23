@@ -31,7 +31,6 @@ struct BoardView: View {
             .toolbar { toolbar }
             .safeAreaInset(edge: .top, spacing: 0) { BoardHeaderBar(model: model) }
             .overlay(alignment: .bottom) { BoardBulkBar(model: model) }
-            .background { shortcuts }
             .focusedSceneValue(\.boardModel, model)
             .sheet(item: $model.sheet) { BoardSheetHost(model: model, sheet: $0) }
             .confirmationDialog(deleteTitle, isPresented: Binding(get: { model.confirmDelete != nil }, set: { if !$0 { model.confirmDelete = nil } }),
@@ -133,22 +132,6 @@ struct BoardView: View {
            !ProcessInfo.processInfo.arguments.contains("--no-guide") {
             model.sheet = .guide
         }
-    }
-
-    /// ⌘1–5 pick the view and ⌘P prints, until the scene adds `BoardCommands` (whose menu items
-    /// then take these keys).
-    private var shortcuts: some View {
-        ZStack {
-            ForEach(Array(BoardViewKind.webOrder.enumerated()), id: \.element) { i, kind in
-                Button(kind.label) { switchView(kind) }
-                    .keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: .command)
-            }
-            Button("Print") { BoardFiles.print(model) }
-                .keyboardShortcut("p", modifiers: .command)
-        }
-        .opacity(0)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     // MARK: toolbar
