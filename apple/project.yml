@@ -285,6 +285,19 @@ targets:
         BUNDLE_LOADER: "$(TEST_HOST)"
         PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.mac.tests
 
+  Taskeni-macOSUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: MacUITests
+    dependencies:
+      - target: Taskeni-macOS
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Taskeni-macOS
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.mac.uitests
+
   Taskeni-iOSTests:
     type: bundle.unit-test
     platform: iOS
@@ -325,6 +338,7 @@ schemes:
       config: Debug
       targets:
         - Taskeni-macOSTests
+        - Taskeni-macOSUITests
         - package: TaskeniKit/TaskeniKitTests
     archive:
       config: Release

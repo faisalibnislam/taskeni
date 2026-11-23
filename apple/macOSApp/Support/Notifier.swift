@@ -89,11 +89,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 @MainActor
 final class DailySummaryScheduler {
     private var timer: Timer?
-    private let model: AppModel
+    private let state: AppState
     private var wakeObserver: NSObjectProtocol?
 
-    init(model: AppModel) {
-        self.model = model
+    init(state: AppState = .shared) {
+        self.state = state
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reschedule() }
         }
@@ -102,7 +102,7 @@ final class DailySummaryScheduler {
     func reschedule() {
         timer?.invalidate()
         timer = nil
-        let prefs = model.prefs
+        let prefs = state.prefs
         guard prefs.summaryEnabled else { return }
         let now = Date()
         let today = QuickAdd.today(now: now)
@@ -130,14 +130,14 @@ final class DailySummaryScheduler {
     }
 
     func send(force: Bool = false) async {
-        let prefs = model.prefs
+        let prefs = state.prefs
         let today = QuickAdd.today()
         guard force || (prefs.summaryEnabled && prefs.summaryLastSent != today) else { return }
-        guard let api = model.api() else { return }
-        let session = model.sessionRevision
+        guard let api = state.session.api() else { return }
+        let account = state.linkInfo?.workspaceId
         do {
             let response = try await api.myTasks(due: .today)
-            guard session == model.sessionRevision else { return }
+            guard account == state.linkInfo?.workspaceId else { return }
             prefs.summaryLastSent = today
             let open = response.tasks.filter { !$0.done }
             let overdue = open.filter { ($0.dueDate ?? today) < (response.today ?? today) }.count
@@ -154,7 +154,7 @@ final class DailySummaryScheduler {
                 body = lines.joined(separator: "\n")
             }
             Notifier.shared.post(.summary, title: title, body: body, link: DeepLink.openPath("/my").url, identifier: "daily-summary-\(today)")
-            await model.refreshTasks()
+            await state.refreshHome()
         } catch {
             // Try again at the next wake / launch; don't nag with an error notification.
         }

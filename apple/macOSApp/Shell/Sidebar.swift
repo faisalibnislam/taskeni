@@ -1,0 +1,144 @@
+import SwiftUI
+import TaskeniKit
+
+/// The window's sidebar: the workspace, then Home, My Tasks, Inbox and Boards; each board grouped
+/// as the web sidebar groups them (Starred, categories, the rest) with its tile and open count;
+/// then the workspace pages.
+struct Sidebar: View {
+    @Bindable var state: AppState
+    @Bindable var router: Router
+    @Environment(\.openWindow) private var openWindow
+
+    private var selection: Binding<AppSection?> {
+        Binding(get: { router.section }, set: { new in
+            guard let new else { return }
+            if new == router.section {
+                // Choosing the selected item again returns it to its first page.
+                router.setPath([], for: new)
+                return
+            }
+            router.section = new
+            if new != .search { router.searchText = "" }
+            if new == .inbox { Task { await state.refreshInbox() } }
+        })
+    }
+
+    var body: some View {
+        List(selection: selection) {
+            Section {
+                row(.home, "Home", icon: "house")
+                row(.myTasks, "My Tasks", icon: "circle-check")
+                row(.inbox, "Inbox", icon: "inbox")
+                    .badge(state.unread)
+                row(.boards, "Boards", icon: "layout-grid")
+            }
+
+            ForEach(BoardSection.sections(BoardSection.glances(state))) { group in
+                Section(group.title ?? String(localized: "Boards")) {
+                    ForEach(group.boards) { board in
+                        BoardRow(board: board)
+                            .tag(AppSection.board(board.id))
+                            .contextMenu { boardMenu(board) }
+                    }
+                }
+            }
+
+            Section("Workspace") {
+                row(.team, "Team", icon: "users")
+                row(.reports, "Reports", icon: "chart-column")
+                row(.activity, "Activity", icon: "activity")
+                row(.analytics, "Analytics", icon: "gauge")
+                row(.timesheet, "Timesheet", icon: "clock")
+                row(.workload, "Workload", icon: "chart-bar-stacked")
+                row(.workspaceSettings, "Workspace Settings", icon: "settings")
+            }
+        }
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            WorkspaceHeader(state: state)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 6)
+        }
+        .accessibilityLabel("Sidebar")
+    }
+
+    private func row(_ section: AppSection, _ title: LocalizedStringKey, icon: String) -> some View {
+        Label(title, lucide: icon)
+            .tag(section)
+    }
+
+    @ViewBuilder
+    private func boardMenu(_ board: HomeData.BoardGlance) -> some View {
+        Button("Open in New Window") { openWindow(id: "place", value: WindowPlace(board: board.id)) }
+        Button("Open in New Tab") {
+            WindowTabs.host = NSApp.keyWindow
+            openWindow(id: "place", value: WindowPlace(board: board.id, asTab: true))
+        }
+        Divider()
+        let starred = BoardsStars.shared.isStarred(board.id, default: board.starred)
+        Button(starred ? "Unstar" : "Star") { BoardsStars.shared.set(board.id, !starred) }
+        Button("Board Settings…") {
+            router.openBoard(board.id)
+            router.currentPath = [.boardSettings(board.id)]
+        }
+        Divider()
+        Button("Copy Link") { Clipboard.copy(state.server.appURL(path: "/b/\(board.id)")) }
+    }
+}
+
+/// A board in the sidebar: its pastel tile with its icon, its name and its open tasks.
+private struct BoardRow: View {
+    let board: HomeData.BoardGlance
+
+    var body: some View {
+        Label {
+            Text(board.name).lineLimit(1)
+        } icon: {
+            BoardTile(id: board.id, icon: board.icon, color: board.colorHex, size: 18)
+        }
+        .badge(board.open)
+        .accessibilityLabel(board.open > 0 ? "\(board.name), \(board.open) open" : board.name)
+    }
+}
+
+/// The workspace at the top of the sidebar; a menu switches workspaces.
+private struct WorkspaceHeader: View {
+    @Bindable var state: AppState
+
+    var body: some View {
+        let account = AccountStore.shared
+        let name = state.home?.workspace.name ?? account.workspace?.name ?? "Taskeni"
+        Menu {
+            let others = account.memberWorkspaces.filter { $0.id != account.workspace?.id }
+            if !others.isEmpty {
+                Section("Switch To") {
+                    ForEach(others, id: \.id) { ws in
+                        Button(ws.name) {
+                            Task {
+                                do {
+                                    try await account.switchWorkspace(to: ws.id, name: ws.name)
+                                    state.toast = ToastMessage(text: String(localized: "Now in \(ws.name)"), icon: "repeat")
+                                } catch {
+                                    state.toast = ToastMessage(text: state.message(for: error), isError: true)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Button("Workspace Settings…") { state.router.go(.workspaceSettings) }
+        } label: {
+            HStack(spacing: 8) {
+                WorkspaceTile(name: name, picture: account.workspacePicture, size: 22)
+                Text(name).font(.headline).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.visible)
+        .accessibilityLabel("Workspace: \(name)")
+        .task { if account.workspace == nil { await account.load() } }
+    }
+}

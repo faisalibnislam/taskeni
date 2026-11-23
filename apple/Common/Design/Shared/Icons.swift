@@ -38,7 +38,7 @@ enum Lucide {
               let data = try? Data(contentsOf: url),
               let markup = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
         var out: [String: SVGIcon] = [:]
-        for (name, svg) in markup.merging(nativeOnly, uniquingKeysWith: { web, _ in web }) {
+        for (name, svg) in markup.merging(nativeOnly, uniquingKeysWith: { web, _ in web }).merging(extraIcons, uniquingKeysWith: { have, _ in have }) {
             if let icon = try? SVGIcon(markup: svg) { out[name] = icon }
         }
         return out

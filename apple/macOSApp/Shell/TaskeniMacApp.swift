@@ -1,11 +1,60 @@
 import SwiftUI
 import TaskeniKit
 
+/// The native Mac app (docs/MAC_NATIVE.md): main windows with native tabs, the Settings window,
+/// and (from the AppKit delegate) the menu bar item, the floating quick-add bar, the global
+/// shortcut, the Dock menu, notifications, links and Sparkle.
 @main
 struct TaskeniMacApp: App {
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var delegate
+    private let state = AppState.shared
+
     var body: some Scene {
-        WindowGroup {
-            Text("Taskeni")
+        // The window that opens at launch (and New Window).
+        WindowGroup("Taskeni", id: "main") {
+            window(nil)
+        }
+        .defaultSize(width: 1280, height: 820)
+        .windowToolbarStyle(.unified)
+        .commands { TaskeniCommands() }
+
+        // A window opened at a place: a board, a task, or a new tab (`openWindow(id: "place", value:)`).
+        WindowGroup("Taskeni", id: "place", for: WindowPlace.self) { $place in
+            window(place)
+        }
+        .defaultSize(width: 1280, height: 820)
+        .windowToolbarStyle(.unified)
+
+        Settings {
+            MacSettingsView()
+                .tint(Palette.accent)
+        }
+    }
+}
+
+extension TaskeniMacApp {
+    private func window(_ place: WindowPlace?) -> some View {
+        MainWindow(place: place)
+            .frame(minWidth: 760, minHeight: 480)
+            .onOpenURL { delegate.handle($0) }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                guard state.isLinked else { return }
+                Task {
+                    await state.refreshAll(automatic: true)
+                    await state.flushQueue()
+                }
+            }
+            .modifier(OpenWindowBridge())
+    }
+}
+
+/// Hands the scene's `openWindow` to the AppKit delegate, so the Dock, the menu bar panel, links
+/// and notifications can open a window when none is open.
+private struct OpenWindowBridge: ViewModifier {
+    @Environment(\.openWindow) private var openWindow
+    func body(content: Content) -> some View {
+        content.onAppear {
+            MacAppDelegate.shared?.openWindowAction = { place in openWindow(id: "place", value: place) }
         }
     }
 }

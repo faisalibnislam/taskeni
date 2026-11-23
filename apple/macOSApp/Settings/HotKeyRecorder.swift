@@ -24,7 +24,7 @@ struct HotKeyRecorder: View {
     private func start() {
         recording = true
         // Pause the current global shortcut so pressing it records instead of opening quick add.
-        (NSApp.delegate as? AppDelegate)?.unregisterHotKey()
+        MacAppDelegate.shared?.unregisterHotKey()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
             if event.keyCode == 53 && flags.isEmpty { // Esc
@@ -48,7 +48,7 @@ struct HotKeyRecorder: View {
         monitor = nil
         if recording {
             recording = false
-            _ = (NSApp.delegate as? AppDelegate)?.registerHotKey()
+            _ = MacAppDelegate.shared?.registerHotKey()
         }
     }
 }

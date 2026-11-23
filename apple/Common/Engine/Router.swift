@@ -15,11 +15,19 @@ enum AppSection: Hashable {
     case board(String)
     /// Kept for links and launch arguments: these open the Settings sheet (`members` at Members).
     case settings, members
+    #if os(macOS)
+    /// Mac-only sidebar pages: the web's Timesheet and Workload, and workspace settings (the Mac
+    /// keeps personal preferences in its Settings window and workspace admin in the main window).
+    case timesheet, workload, workspaceSettings
+    #endif
 
     /// Workspace pages: sidebar tabs on iPad, pushed onto the current tab on iPhone.
     var isWorkspacePage: Bool {
         switch self {
         case .team, .reports, .activity, .analytics: true
+        #if os(macOS)
+        case .timesheet, .workload, .workspaceSettings: true
+        #endif
         default: false
         }
     }
@@ -87,6 +95,20 @@ final class Router {
     /// shell; decides whether boards and workspace pages are tabs or pushed pages.
     var wide = false
 
+    #if os(macOS)
+    /// The task in the window's trailing panel (the Mac opens tasks beside the list; `openTaskPage`
+    /// opens one as a page). Keni AI takes the panel's place while `showAssistant` is on.
+    var inspectedTask: String?
+    /// Whether the trailing panel is showing (a task, Keni AI, or its empty state).
+    var showInspector = false
+    /// The stacks of the Mac-only pages.
+    var macPaths: [String: [Route]] = [:]
+    /// The search field's text in the window's toolbar.
+    var searchText = ""
+    /// The command palette (⌘K).
+    var showPalette = false
+    #endif
+
     init(section: AppSection = .home) {
         self.section = section
     }
@@ -125,6 +147,11 @@ final class Router {
         case .activity: activityPath
         case .analytics: analyticsPath
         case .board(let id): boardTabPaths[id] ?? []
+        #if os(macOS)
+        case .timesheet: macPaths["timesheet"] ?? []
+        case .workload: macPaths["workload"] ?? []
+        case .workspaceSettings: macPaths["workspaceSettings"] ?? []
+        #endif
         }
     }
 
@@ -140,6 +167,11 @@ final class Router {
         case .activity: activityPath = p
         case .analytics: analyticsPath = p
         case .board(let id): boardTabPaths[id] = p
+        #if os(macOS)
+        case .timesheet: macPaths["timesheet"] = p
+        case .workload: macPaths["workload"] = p
+        case .workspaceSettings: macPaths["workspaceSettings"] = p
+        #endif
         }
     }
 
@@ -180,9 +212,32 @@ final class Router {
     func openTask(_ key: String, focus: String? = nil) {
         showQuickAdd = false
         if let focus, !focus.isEmpty { taskFocus[key] = focus }
+        #if os(macOS)
+        // Beside the list, in the trailing panel (a page only when asked: `openTaskPage`).
+        inspectedTask = key
+        showAssistant = false
+        showInspector = true
+        #else
         if case .search = section, wide == false { searchPath.append(.task(key)); return }
         if currentPath.last != .task(key) { currentPath.append(.task(key)) }
+        #endif
     }
+
+    #if os(macOS)
+    /// The task as a page in the content column (double-click, ⌘O, Return).
+    func openTaskPage(_ key: String, focus: String? = nil) {
+        showQuickAdd = false
+        if let focus, !focus.isEmpty { taskFocus[key] = focus }
+        if currentPath.last != .task(key) { currentPath.append(.task(key)) }
+    }
+
+    /// Keni AI in the trailing panel (⌘J toggles it).
+    func toggleAssistant() {
+        if showAssistant && showInspector { showAssistant = false; showInspector = inspectedTask != nil; return }
+        showAssistant = true
+        showInspector = true
+    }
+    #endif
 
     func openPerson(_ id: String) {
         showQuickAdd = false
