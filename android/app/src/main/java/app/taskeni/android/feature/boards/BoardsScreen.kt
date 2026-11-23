@@ -280,7 +280,7 @@ private fun StarButton(starred: Boolean, name: String, onToggle: () -> Unit) {
     val pop by animateFloatAsState(if (starred) 1f else 0.9f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "star")
     IconButton(onClick = onToggle, modifier = Modifier.semantics { stateDescription = if (starred) "Starred" else "Not starred" }) {
         LucideIcon(
-            "star",
+            if (starred) "star-filled" else "star",
             if (starred) "Unstar $name" else "Star $name",
             Modifier.scale(pop),
             tint = if (starred) colors.warning else colors.tertiary,

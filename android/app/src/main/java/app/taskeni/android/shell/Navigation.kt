@@ -48,7 +48,7 @@ interface Navigator {
     fun push(key: NavKey)
     fun back()
     fun openTask(id: String) = push(TaskKey(id))
-    fun openBoard(id: String, name: String? = null) = push(BoardKey(id, name))
+    fun openBoard(id: String, name: String? = null, view: String? = null) = push(BoardKey(id, name, view))
     fun openSettings(page: String? = null) = push(if (page == null) SettingsKey else SettingsPageKey(page))
     /** Quick add, optionally on a board (and list). */
     fun quickAdd(boardId: String? = null, listId: String? = null, text: String? = null)
