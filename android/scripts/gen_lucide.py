@@ -24,7 +24,7 @@ EXTRA = {
 for k, v in EXTRA.items():
     icons.setdefault(k, v)
 
-ATTR = re.compile(r'([a-zA-Z-]+)="([^"]*)"')
+ATTR = re.compile(r'([a-zA-Z0-9-]+)="([^"]*)"')
 EL = re.compile(r'<(path|circle|rect|line|polyline|polygon|ellipse)\b([^>]*)>')
 
 
