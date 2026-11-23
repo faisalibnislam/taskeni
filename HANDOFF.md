@@ -265,7 +265,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** The motion pass (`2b346ad`) is committed after 391 and is not on TestFlight yet; the next build includes it. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
+000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 395 (2026-11-23) adds the motion pass (`2b346ad`) and is the one to test. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
 00. **Native rebuild of the iPhone/iPad UI (branch `claude/ios-rebuild-5e4c0f`, worktree `.claude/worktrees/ios-rebuild-5e4c0f`), done and committed locally, not pushed or merged.** Read `docs/IOS_REBUILD.md` (owner's decisions, design system, navigation map, parity notes, what was verified). Next: the owner reviews the screenshot set and the app (TestFlight only with the owner's go-ahead), (build 385 is on TestFlight), then decides on merging into `main` (a push to `main` deploys the web too, though this branch changes no web or Convex code).
 
@@ -308,6 +308,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-23 — iOS 1.2.06 build 395 (the native rebuild with the crash fixes and the Liquid Glass motion pass, from `ee22bd0`) archived, validated and uploaded to TestFlight on the owner's go-ahead ("Yes, upload it"); delivery `27a04e82-68f7-45c0-8bb1-ff95752e12c3`. No version change. Build 391's archive is kept in `apple/build/testflight-391/`.
 - 2026-11-23 — Liquid Glass motion pass committed (`2b346ad`), iPhone/iPad and Mac. Checks:
   - the iOS and Mac builds compile;
   - iPhone suite: 64 passed;
