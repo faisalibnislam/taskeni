@@ -23,6 +23,13 @@ final class HomeUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
+    /// The toolbar's panel button reads "Hide Task Panel" once a task shows beside the list.
+    private func panelShows(_ app: XCUIApplication) -> Bool {
+        let button = app.buttons["toolbar.inspector"]
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Hide'"), object: button)
+        return XCTWaiter().wait(for: [shown], timeout: 5) == .completed
+    }
+
     func testHomeShowsItsCards() {
         let app = launch(["--section", "home"])
         for id in ["home.glance", "home.tasks", "home.inbox"] {
@@ -38,11 +45,8 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(element(app, "home.week").waitForExistence(timeout: 10), app.debugDescription)
         let row = element(app, "task.row.TSK-12")
         XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).click()
-        let panel = app.buttons["toolbar.inspector"]
-        XCTAssertTrue(panel.waitForExistence(timeout: 5))
-        XCTAssertTrue(NSPredicate(format: "label == 'Hide Task Panel'").evaluate(with: panel) || panel.label.contains("Hide"),
-                      "The panel shows after selecting a task: \(panel.label)")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.3)).click()
+        XCTAssertTrue(panelShows(app), "The panel shows after selecting a task")
     }
 
     func testHomeOverdueWellListsTasks() {
@@ -64,8 +68,14 @@ final class HomeUITests: XCTestCase {
         XCTAssertTrue(element(app, "myTasks.sort").exists)
         let row = element(app, "task.row.TSK-12")
         XCTAssertTrue(row.exists)
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).click()
-        XCTAssertTrue(app.buttons["toolbar.inspector"].label.contains("Hide"), app.buttons["toolbar.inspector"].label)
+        // Other apps' windows on the shared test screen can come forward meanwhile.
+        app.activate()
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.3)).click()
+        // The row is selected (the toolbar's panel button can sit in the overflow menu while the
+        // page's filters fill the toolbar, so the selection is the signal here).
+        let cell = app.cells.containing(.any, identifier: "task.row.TSK-12").firstMatch
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: cell)
+        XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, app.debugDescription)
     }
 
     func testSearchFindsTasksAndComments() {

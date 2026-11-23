@@ -108,6 +108,7 @@ struct SearchView: View {
             Section {
                 ForEach(r.tasks) { t in
                     TaskRow(task: t).tag("t:" + t.ref)
+                        .onTapGesture { selection = "t:" + t.ref }
                 }
             } header: {
                 SearchSectionHeader(title: String(localized: "Tasks"), count: r.tasks.count)

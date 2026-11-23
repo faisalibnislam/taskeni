@@ -23,6 +23,9 @@ struct MyTasksView: View {
                         ForEach(group.tasks) { t in
                             TaskRow(task: t)
                                 .tag(t.ref)
+                                // The row's double-click gesture can hold back the List's own
+                                // click selection; select on a single click too.
+                                .onTapGesture { router.openTask(t.ref) }
                         }
                     } header: {
                         MyTasksGroupHeader(group: group)
