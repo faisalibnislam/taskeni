@@ -10,6 +10,7 @@ import app.taskeni.android.network.Wire
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
@@ -92,9 +93,11 @@ abstract class TaskeniDatabase : RoomDatabase() {
 }
 
 /** Typed access to the snapshots of the current account. */
-class SnapshotCache(private val dao: SnapshotDao, private val account: () -> String) {
+class SnapshotCache(private val dao: SnapshotDao, private val accounts: Flow<String>, private val account: () -> String) {
+    /** Follows the current account: signing in, switching workspace or demo mode re-points every reader. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun <T> observe(key: String, serializer: KSerializer<T>): Flow<T?> =
-        dao.observe(account(), key)
+        accounts.distinctUntilChanged().flatMapLatest { dao.observe(it, key) }
             .distinctUntilChanged()
             .map { text -> text?.let { runCatching { Wire.store.decodeFromString(serializer, it) }.getOrNull() } }
             .flowOn(Dispatchers.Default)
