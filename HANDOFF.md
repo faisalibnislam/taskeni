@@ -310,6 +310,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Mac native: Instruments (Time Profiler, `--demo-scale 2000`) shows the board, table, list, Inbox and My Tasks idle once drawn, no hangs, windows up in about 1.4 s at scale 0 and 2000; headless scrolling couldn't be driven, so `PerformanceUITests` scrolls them under XCTHitchMetric and CPU metrics (results pending).
 - 2026-11-24 — Mac native: screenshot tour done (72 shots, light and dark, in `/private/tmp/taskeni-shots/final`); `docs/MAC_NATIVE.md` has the plan status, verified results and known gaps. Instruments run in progress.
 - 2026-11-24 — Mac native: full Mac suite 264/266 (two failures from another app's crash dialog); `--demo-data` no longer saves the appearance choice (`AccountStore`).
 - 2026-11-24 — Mac native: Settings/sign-in/menu bar merged; HIG fixes (`b436da1`, `a205dac`, `5e62b03`); old web-view Mac code removed (`bcc13c8`); Start Page/density applied; screenshot tour covers every window (not pushed).
