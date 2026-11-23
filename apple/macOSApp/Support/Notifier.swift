@@ -37,6 +37,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         case .authorized, .provisional: return true
         case .denied: return false
         default:
+            // Sample data (tests, screenshots) never puts the system prompt over the window.
+            if ProcessInfo.processInfo.arguments.contains("--demo-data") { return false }
             return (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         }
     }

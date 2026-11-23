@@ -87,7 +87,7 @@ final class BoardTests: XCTestCase {
 
     private var board: LaneBoard {
         LaneBoard(memberIds: ["u1", "u2"], labels: [LabelTag(id: "lb1", name: "Bug", tone: "red"), LabelTag(id: "lb2", name: "Docs", tone: "blue")],
-                  fields: [BoardField(id: "f1", name: "Stage", type: "select", options: ["Draft", "Final"]), BoardField(id: "f2", name: "Pts", type: "number")])
+                  fields: [BoardViewField(id: "f1", name: "Stage", type: "select", options: ["Draft", "Final"]), BoardViewField(id: "f2", name: "Pts", type: "number")])
     }
 
     func testLaneKeys() {
@@ -124,24 +124,24 @@ final class BoardTests: XCTestCase {
     // MARK: recurrence and calendar
 
     func testWeeklyOccurrences() {
-        let rule = RecurrenceRule(freq: "weekly", weekdays: [1, 3], startDate: "2026-11-23")
+        let rule = BoardRecurrenceRule(freq: "weekly", weekdays: [1, 3], startDate: "2026-11-23")
         XCTAssertEqual(Array(Recurrence.occurrences(rule, max: 4)), ["2026-11-23", "2026-11-25", "2026-11-30", "2026-12-02"])
     }
 
     func testMonthlyClampsToMonthEnd() {
-        let rule = RecurrenceRule(freq: "monthly", monthDay: 31, startDate: "2027-01-31")
+        let rule = BoardRecurrenceRule(freq: "monthly", monthDay: 31, startDate: "2027-01-31")
         XCTAssertEqual(Recurrence.occurrences(rule, max: 3), ["2027-01-31", "2027-02-28", "2027-03-31"])
     }
 
     func testWeekdaysAndEnds() {
-        let rule = RecurrenceRule(freq: "weekdays", startDate: "2026-11-27", end: .init(type: "after", count: 3))
+        let rule = BoardRecurrenceRule(freq: "weekdays", startDate: "2026-11-27", end: .init(type: "after", count: 3))
         XCTAssertEqual(Recurrence.occurrences(rule), ["2026-11-27", "2026-11-30", "2026-12-01"])
-        let until = RecurrenceRule(freq: "daily", startDate: "2026-11-23", end: .init(type: "on", date: "2026-11-25"))
+        let until = BoardRecurrenceRule(freq: "daily", startDate: "2026-11-23", end: .init(type: "on", date: "2026-11-25"))
         XCTAssertEqual(Recurrence.occurrences(until), ["2026-11-23", "2026-11-24", "2026-11-25"])
     }
 
     func testProjectedSkipsLookaheadSkippedAndGenerated() {
-        let s = BoardSeries(id: "s", boardId: "b", listId: nil, rule: RecurrenceRule(freq: "weekly", weekdays: [1], startDate: "2026-11-02"), title: "News",
+        let s = BoardSeries(id: "s", boardId: "b", listId: nil, rule: BoardRecurrenceRule(freq: "weekly", weekdays: [1], startDate: "2026-11-02"), title: "News",
                             paused: false, ended: false, skipped: ["2026-12-07"], generated: ["2026-11-30"])
         // Within the 7-day lookahead the server makes the real task; after it, projected.
         XCTAssertEqual(Recurrence.projected(s, from: "2026-11-23", to: "2026-12-21", today: today), ["2026-12-14", "2026-12-21"])
@@ -177,19 +177,19 @@ final class BoardTests: XCTestCase {
     }
 
     func testCSVRoundTrip() {
-        let line = BoardCSV.line(["Plain", "with, comma", "with \"quote\"", "two\nlines"])
+        let line = BoardViewCSV.line(["Plain", "with, comma", "with \"quote\"", "two\nlines"])
         XCTAssertEqual(line, #"Plain,"with, comma","with ""quote""","two"# + "\nlines\"")
-        XCTAssertEqual(BoardCSV.parse(line + "\r\nnext,row\r\n"), [["Plain", "with, comma", "with \"quote\"", "two\nlines"], ["next", "row"]])
+        XCTAssertEqual(BoardViewCSV.parse(line + "\r\nnext,row\r\n"), [["Plain", "with, comma", "with \"quote\"", "two\nlines"], ["next", "row"]])
     }
 
     func testCSVImportReadsHeadersLoosely() {
         let csv = "\u{FEFF}Name,Status,Due date,Priority,Owner,Tags,Done\nShip it,Doing,2026-12-01,High,Ana; Ben,bug|ui,yes\n,skipped,,,,,\nNo date,,soon,whatever,,,\n"
-        let rows = BoardCSV.importRows(csv)
+        let rows = BoardViewCSV.importRows(csv)
         XCTAssertEqual(rows.count, 2)
-        XCTAssertEqual(rows[0], BoardCSV.ImportRow(title: "Ship it", list: "Doing", dueDate: "2026-12-01", priority: "high", assignees: ["Ana", "Ben"], labels: ["bug", "ui"], done: true))
+        XCTAssertEqual(rows[0], BoardViewCSV.ImportRow(title: "Ship it", list: "Doing", dueDate: "2026-12-01", priority: "high", assignees: ["Ana", "Ben"], labels: ["bug", "ui"], done: true))
         XCTAssertNil(rows[1].dueDate)
         XCTAssertNil(rows[1].priority)
-        XCTAssertTrue(BoardCSV.importRows("Foo,Bar\n1,2\n").isEmpty, "no title column, nothing to import")
+        XCTAssertTrue(BoardViewCSV.importRows("Foo,Bar\n1,2\n").isEmpty, "no title column, nothing to import")
     }
 
     func testSnoozePicks() {
