@@ -308,6 +308,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-23 — Owner: keep the tab bar always expanded with every label, never minimized while scrolling. Set to `.tabBarMinimizeBehavior(.never)` in `MainView.swift` (working tree, uncommitted) and recorded in `docs/IOS_REBUILD.md`.
 - 2026-11-23 — In progress, after the merge (`51784c9`, not yet pushed to `main`):
   - the owner's feedback: widgets look compressed. Their spacing is being loosened in the working tree, uncommitted;
   - the owner's feedback: the Boards Active/Archived segmented control is cramped, with the Starred header clipped under it;
