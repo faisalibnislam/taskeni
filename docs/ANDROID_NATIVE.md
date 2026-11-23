@@ -1,0 +1,180 @@
+# Taskeni for Android: research and plan
+
+A completely native Android app for phones, foldables, tablets and Chromebooks, at parity with the
+native iPhone/iPad app (`docs/IOS_REBUILD.md`), on the same backend with no server changes unless the
+owner approves one.
+
+Branch `claude/android-native-app-17a807`. Started 2026-11-23.
+
+Companion files:
+- `docs/android/research.md`: the full research, with a source URL for every version (checked
+  2026-11-23 against Google Maven, Maven Central and developer.android.com).
+- `docs/android/api-contract.md`: everything the app must say to the backend (REST, Convex calls,
+  sign-in, push, offline), taken from the iOS app and the Convex code.
+
+## 1. Where Android is today (November 2026)
+
+| | Current |
+| --- | --- |
+| Latest Android | **Android 17, API 37** (16 Jun 2026); 37.1 and 37.2 minor SDKs exist |
+| Google Play target | API 36 or higher for new apps and updates (since 31 Aug 2026). API 37 deadline not announced |
+| 16 KB memory pages | Required for apps targeting 35+; updates without it are blocked from 1 Feb 2027. Only matters for native `.so` code |
+| Large screens | Apps targeting 36+ can't lock orientation or resizability on screens ≥ 600dp; targeting 37 removes the opt-out |
+| Edge-to-edge, predictive back | Mandatory for apps targeting 36 |
+| Window size classes | Compact < 600, Medium < 840, Expanded < 1200, **Large < 1600, Extra-large ≥ 1600 dp** (desktop windows, external displays) |
+| Desktop windowing | Freely resizable windows on tablets and connected displays; ChromeOS always resizable |
+| Material | Material 3 1.5.0 ships **Material 3 Expressive** as stable: button groups, split/toggle buttons, floating toolbars, flexible app bars, wavy progress, expressive menus, list items, motion scheme. LoadingIndicator and shape morphing are still experimental |
+| Timer on the lock screen | **Live Updates** (Android 16+): a promoted ongoing notification with a status-bar chip that counts up. The Android version of the iOS Live Activity |
+
+### Toolchain and libraries (latest stable, verified)
+
+| Area | Choice | Version |
+| --- | --- | --- |
+| Language | Kotlin (K2), coroutines, Flow | 2.4.21; coroutines 1.11.0 |
+| Build | AGP (built-in Kotlin, no `kotlin-android` plugin), Gradle, JDK | 9.5.2, 9.9.2, 17 |
+| UI | Jetpack Compose (BOM), Material 3 | BOM 2026.11.01 (UI 1.13.0, M3 1.5.0) |
+| Adaptive | material3-adaptive (`adaptive-layout`, `adaptive-navigation3`), navigation suite | 1.3.0, 1.5.0 |
+| Navigation | **Navigation 3** (`NavDisplay`, our own back stack, scene strategies for list-detail) | 1.2.2 |
+| Architecture | ViewModel + `StateFlow` (UDF), Lifecycle | 2.11.1 |
+| DI | Hilt (Google's recommendation) + `hilt-lifecycle-viewmodel-compose` | 2.60.1, 1.4.0 |
+| Offline store | **Room 3** (KSP, coroutines-only) for tasks/boards/inbox; DataStore for preferences | 3.0.3, 1.3.0 |
+| Background | WorkManager (sync, offline queue, widget refresh) | 2.12.0 |
+| Network | OkHttp 5 + kotlinx.serialization (two small typed clients: REST and Convex HTTP) | 5.5.1, 1.13.0 |
+| Live data (optional) | Convex Android client (WebSocket subscriptions; Rust core, 16 KB-ready) | 0.7.0 |
+| Images | Coil 3 | 3.6.3 |
+| Widgets | Glance + glance-material3 | 1.2.0 |
+| Auth | Custom Tabs (browser OAuth), optional Credential Manager | 1.6.0 |
+| Push | FCM (Firebase BoM) — needs server work, see §5 | 35.2.0 |
+| Performance | Baseline + Startup Profiles, Macrobenchmark, ProfileInstaller, R8 full optimization | 1.5.0, 1.4.1 |
+| Tests | JUnit, Compose UI tests, Robolectric (SDK 37), Roborazzi screenshots | 4.18.1, 1.79.0 |
+
+Why these and not the alternatives: Navigation 3 is the Compose-first navigation Google calls
+production-ready, and its `ListDetailSceneStrategy` gives phone/tablet/Chromebook two-pane layouts
+for free; Room 3 is the version new apps should start on; Hilt is the Jetpack-recommended DI;
+OkHttp + kotlinx.serialization keeps the network layer tiny (two transports, about 60 endpoints)
+without Retrofit's reflection; Roborazzi gives fast JVM screenshots of every screen at several
+window sizes, in addition to emulator screenshots.
+
+## 2. What the backend gives Android (no server changes)
+
+Full detail in `docs/android/api-contract.md`. In short:
+
+- **Two transports, as on iOS:** REST `https://intent-heron-742.convex.site/api/v1/*` with a device
+  token `tk_…`, and Convex function calls (`/api/query|mutation|action`) with a short-lived JWT
+  traded for the device token. `sync:apply` (the single write path) handles board admin, list order,
+  the timer, profile and settings.
+- **Sign-in works unchanged:** email + password (with 2FA codes and password reset) and Google or
+  Apple through the browser (a Custom Tab returning to `taskeni://auth-callback`). Native Apple
+  sign-in is iOS-only; native Google one-tap would need a server change.
+- **Gaps that need the owner's OK for a server change:**
+  1. **Push** is APNs + Web Push only. FCM needs a device table, a route that accepts FCM tokens and
+     an FCM sender beside the APNs one (about a day of server work, plus a Firebase project).
+  2. **`devices:link`** accepts only `ios`/`macos`. Android can send `ios` (the device then shows as
+     "· iPhone/iPad app" in Settings › API tokens) until a one-line server change adds `android`.
+  3. **Native Google one-tap** (Credential Manager) needs a server provider that accepts Google ID
+     tokens.
+- **Live updates:** iOS polls. Android can poll the same way (open board every 20–60 s, everything
+  on foreground) or subscribe through the Convex Android client with no server change.
+
+## 3. Architecture
+
+```
+android/
+  settings.gradle.kts, gradle/libs.versions.toml, build-logic/ (convention plugins)
+  app/                    Activity, Application, NavDisplay, adaptive shell, deep links
+  core/model              Plain Kotlin models (TaskSummary, Board, InboxItem, …)
+  core/network            RestClient (OkHttp, tk_ token), ConvexClient (JWT session), errors, rate-limit
+  core/database           Room 3: tasks, boards, lists, inbox, home snapshots, offline queue
+  core/data               Repositories: offline-first, Flow out, optimistic writes, sync workers
+  core/designsystem       TaskeniTheme (palette, type, shapes, motion), Lucide icons, components
+  core/domain             Quick-add parser, due-text, recurrence, Keni applier (ports of the iOS engine)
+  feature/signin, home, mytasks, inbox, boards, board, task, quickadd, search, settings,
+          keni, team, reports, activity, analytics
+  widget/                 Glance widgets (Due today, Due counts, Quick add)
+  benchmark/              Macrobenchmark + Baseline Profile generator
+```
+
+- **Unidirectional data flow:** each screen has a ViewModel exposing one immutable `UiState`
+  (`StateFlow`), events in, state out. Composables are stateless below the screen root.
+- **Offline-first:** Room is the source of truth; screens read Flows from it. Network refreshes
+  write into Room. Writes are optimistic (Room first), sent at once, queued in Room when offline and
+  flushed by WorkManager with the same idempotency keys as iOS (`client_key`), rolled back with a
+  snackbar on a hard failure. This goes further than iOS, which queues only quick-add creates.
+- **Sync:** refresh on foreground and reconnect (throttled to 30 s), the open board on a 20/40/60 s
+  back-off as iOS, pull-to-refresh, and periodic WorkManager sync for widgets.
+- **Session:** device token and Convex refresh token encrypted with an Android Keystore key in
+  DataStore; JWT renewed 60 s before expiry; `devices:confirmDeviceSession` after each device sign-in.
+- **Ports from iOS (pure logic, unit-tested against the same cases):** quick-add parser, due text
+  and relative dates, inbox grouping, board sort/calendar/timeline math, Keni applier.
+
+## 4. Design
+
+Proposed (owner to confirm, §7): **Material 3 Expressive with Taskeni's colours**, the same rule as
+iOS ("our colours, the platform's everything else").
+
+- **Colour:** the sage palette (light, dark, high contrast) mapped onto an M3 `ColorScheme`
+  (`primary` = ink, `tertiary` = terracotta highlight, surfaces from the sage greys, status colours
+  as on iOS). Dynamic colour off by default so the brand holds.
+- **Type:** Roboto Flex / system for UI with M3's type scale; Geist for big titles, task names and
+  numbers, as on iOS. Scales with font size up to 200%.
+- **Icons:** Lucide (the web/iOS set, as vector drawables) in content and navigation.
+- **Shape and motion:** M3 Expressive shapes, the expressive motion scheme (spring-based), reduced
+  with "Remove animations".
+- **Navigation by window size:** phone → navigation bar (Home, My Tasks, Inbox, Boards, Search);
+  medium (foldable, small tablet) → navigation rail; expanded and wider (tablet, Chromebook,
+  desktop window) → expanded rail with Boards and Workspace sections, and list-detail panes
+  (Inbox › task, My Tasks › task, Boards › board › task).
+- **Big screens and input:** keyboard shortcuts (with the system shortcuts helper), hover states,
+  right-click = long-press menu, drag and drop of cards between columns and from other apps,
+  resizable windows without restarts.
+- **Accessibility:** TalkBack labels and custom actions for every swipe, 48dp targets, font scale to
+  200%, contrast checked against the palette.
+
+## 5. Notifications, widgets, system
+
+- **Push:** FCM (after the server change) with the same payload as APNs; channels per kind
+  (mentions, assignments, reminders, digest); a "Mark done" action. Until then, or if declined:
+  WorkManager checks the Inbox every 15 min and posts local notifications.
+- **Timer:** a Live Update (promoted ongoing notification with a counting chip) and a Stop action.
+- **Widgets (Glance):** Due today (tick off in place), Due & overdue counts, Quick add.
+- **App shortcuts:** New task, My tasks, Inbox, Start/stop timer.
+- **Share target:** share text or a link into Quick add.
+- **Per-app language** wired (English only at launch), themed monochrome icon, splash screen.
+
+## 6. Phases
+
+| Phase | Scope | Done when |
+| --- | --- | --- |
+| **0. Foundation** | Gradle project, design system, network + session, Room, adaptive shell, demo data | Builds, unit tests green |
+| **1. Core** (first milestone) | Sign-in (email, Google, Apple, 2FA, workspace pick/create), Home, My Tasks, Inbox, Boards, a board in Board/List/Calendar views, the task page, Quick add, Search, Settings (profile, appearance, notifications, workspace switch, sign out) | Unit + Compose UI tests, Macrobenchmark, screenshots on phone/tablet/Chromebook sent |
+| 2. Board depth | Table and Timeline views, board settings, sharing, automations, labels, list admin, timer + Live Update | |
+| 3. Workspace | Keni AI (with the applier port), Team, Reports, Activity, Analytics, Trash, Import, full Settings (security, members, plan, integrations, developers) | |
+| 4. System | FCM push (after the server change), widgets, shortcuts, share target, Baseline Profile tuning | |
+| 5. Release | Play internal testing, store listing, release signing (owner's go-ahead at each step) | |
+
+Each phase ends with tests, screenshots and the owner's review.
+
+## 7. Open questions for the owner
+
+Asked with clickable options on 2026-11-23; answers recorded in §8.
+
+1. Application ID.
+2. Minimum Android version.
+3. Push provider (and whether the server change is OK).
+4. Google Play Console account.
+5. First distribution channel.
+6. Google sign-in style.
+7. Design direction.
+8. Dynamic (wallpaper) colour.
+9. Tablet/Chromebook navigation.
+10. Live data (polling vs Convex subscriptions).
+11. `devices:link` platform name.
+12. Emulator images to install.
+
+## 8. Owner's decisions
+
+_Pending._
+
+## 9. Verified
+
+_Nothing built yet._
