@@ -322,21 +322,26 @@ private struct ReportsColumnsCard: View {
                 TeamEmptyLine(completed > 0 ? String(localized: "Time in each column is recorded as tasks move between lists. Tasks completed from now on will show here.")
                                             : String(localized: "No tasks were completed in this period."))
             } else {
-                Chart(cols) { c in
-                    BarMark(x: .value("Days", c.avgDays), y: .value("Column", c.name))
-                        .foregroundStyle(c.id == longest?.id ? Palette.highlight : Palette.data[1])
-                        .cornerRadius(3)
-                        .annotation(position: .trailing, spacing: 6) {
+                // One bar per list in board order, as the web draws it: name, bar, days and tasks.
+                let peak = max(0.1, cols.map(\.avgDays).max() ?? 1)
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
+                    ForEach(cols) { c in
+                        GridRow {
+                            Text(c.name).foregroundStyle(Palette.ink).lineLimit(1)
+                                .frame(minWidth: 80, maxWidth: 150, alignment: .leading)
+                            TeamBar(fraction: max(0.02, c.avgDays / peak), color: c.id == longest?.id ? Palette.highlight : Palette.data[1], height: 10)
+                                .frame(minWidth: 80)
                             Text("\(ReportsFormat.days(c.avgDays)) · \(c.tasks == 1 ? String(localized: "1 task") : String(localized: "\(c.tasks) tasks"))")
-                                .font(.caption).foregroundStyle(Palette.secondary).monospacedDigit()
+                                .font(.footnote).foregroundStyle(Palette.secondary).monospacedDigit()
+                                .gridColumnAlignment(.trailing)
                         }
+                        .accessibilityElement(children: .ignore)
                         .accessibilityLabel(c.name)
                         .accessibilityValue(String(localized: "\(ReportsFormat.days(c.avgDays)) on average, \(c.tasks) tasks"))
+                    }
                 }
-                .chartXScale(domain: 0...(max(0.1, cols.map(\.avgDays).max() ?? 1) * 1.45))
-                .chartXAxis(.hidden)
-                .chartYAxis { AxisMarks(position: .leading) { _ in AxisValueLabel(centered: true).font(.callout).foregroundStyle(Palette.ink) } }
-                .frame(height: max(120, CGFloat(cols.count) * 34))
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(String(localized: "Average days in each column"))
                 .accessibilityChartDescriptor(WorkspaceBarChart(title: String(localized: "Average days in each column"), x: String(localized: "Column"), y: String(localized: "Average days"),
                                                                bars: cols.map { ($0.name, $0.avgDays) }))
                 .accessibilityIdentifier("reports.columns")
