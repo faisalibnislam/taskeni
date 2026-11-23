@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 // MARK: - Page and layout
 
 /// A page of cards on the grouped background, centred and width-limited on wide windows.
-struct WorkspacePage<Content: View>: View {
+struct WorkspacePageScaffold<Content: View>: View {
     var maxWidth: CGFloat = 1200
     @ViewBuilder var content: Content
 
@@ -743,7 +743,7 @@ struct TeamPeriodPicker: View {
 
 /// Saves rows as a CSV file the user names (RFC 4180 with a BOM, CRLF, formula-safe cells).
 @MainActor
-enum WorkspaceCSV {
+enum TeamPagesCSV {
     static func save(name: String, rows: [[String]]) {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.commaSeparatedText]

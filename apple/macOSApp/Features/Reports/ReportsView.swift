@@ -9,7 +9,7 @@ struct ReportsView: View {
     @State private var store = ReportsStore()
 
     var body: some View {
-        WorkspacePage(maxWidth: 1360) {
+        WorkspacePageScaffold(maxWidth: 1360) {
             if store.notInPlan {
                 ReportsPlanGate()
             } else {
@@ -65,7 +65,7 @@ struct ReportsView: View {
             exportCSV: store.notInPlan || !store.loaded ? [] : ReportsStore.Chart.allCases.map { chart in
                 (title: String(localized: "\(String(localized: String.LocalizationValue(chart.rawValue)))…"), run: {
                     let csv = store.csv(chart)
-                    WorkspaceCSV.save(name: csv.name, rows: csv.rows)
+                    TeamPagesCSV.save(name: csv.name, rows: csv.rows)
                 })
             },
             period: store.notInPlan ? nil : WorkspaceFilter([4, 12, 26].map { (id: String($0), title: String(localized: "Last \($0) Weeks")) },
@@ -135,7 +135,7 @@ private struct ReportsCard<Content: View>: View {
         WorkspaceCard(String(localized: String.LocalizationValue(chart.rawValue)), caption: caption) {
             Button {
                 let csv = store.csv(chart)
-                WorkspaceCSV.save(name: csv.name, rows: csv.rows)
+                TeamPagesCSV.save(name: csv.name, rows: csv.rows)
             } label: {
                 Label("Export CSV…", lucide: "download")
             }

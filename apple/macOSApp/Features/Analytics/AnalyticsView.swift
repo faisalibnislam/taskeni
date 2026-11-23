@@ -10,7 +10,7 @@ struct AnalyticsView: View {
     private var model: AnalyticsModel { .shared }
 
     var body: some View {
-        WorkspacePage(maxWidth: 1360) {
+        WorkspacePageScaffold(maxWidth: 1360) {
             AnalyticsCards()
         }
         .navigationTitle("Analytics")

@@ -75,7 +75,7 @@ struct TeamView: View {
             if screen.manager {
                 switch router.teamTab {
                 case "today":
-                    WorkspacePage(maxWidth: 1360) {
+                    WorkspacePageScaffold(maxWidth: 1360) {
                         briefing
                         TeamSearchField(query: $query, count: screen.standup.rows.count)
                         TeamTodayTab(screen: screen, query: query)
@@ -83,7 +83,7 @@ struct TeamView: View {
                 case "boards":
                     TeamBoardsTab(screen: screen)
                 case "insights":
-                    WorkspacePage(maxWidth: 1360) {
+                    WorkspacePageScaffold(maxWidth: 1360) {
                         briefing
                         TeamInsightsTab(screen: screen)
                     }
@@ -91,7 +91,7 @@ struct TeamView: View {
                     TeamPeopleTab(screen: screen, query: $query) { briefing }
                 }
             } else {
-                WorkspacePage { TeamMemberCard(screen: screen) }
+                WorkspacePageScaffold { TeamMemberCard(screen: screen) }
             }
         } else if let error = store.error {
             EmptyState(String(localized: "Couldn't Load the Team Page"), icon: "cloud-off", message: error) {
@@ -192,7 +192,7 @@ struct TeamBriefingCard: View {
 
 private struct TeamSkeleton: View {
     var body: some View {
-        WorkspacePage {
+        WorkspacePageScaffold {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
                     ProgressView().controlSize(.small)
@@ -308,7 +308,7 @@ private struct TeamPeopleTab<Header: View>: View {
             (band == nil || r.band == band) && TeamFormat.matches(query, r.name + " " + r.title)
         }
         .sorted(using: sort)
-        WorkspacePage(maxWidth: 1360) {
+        WorkspacePageScaffold(maxWidth: 1360) {
                 VStack(alignment: .leading, spacing: 12) {
                     header
                     VStack(alignment: .leading, spacing: 3) {
@@ -773,7 +773,7 @@ private struct TeamBoardsTab: View {
 
     var body: some View {
         let rows = screen.boards.map(TeamBoardRow.init).sorted(using: sort)
-        WorkspacePage(maxWidth: 1360) {
+        WorkspacePageScaffold(maxWidth: 1360) {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("All Boards").font(.headline).accessibilityAddTraits(.isHeader)

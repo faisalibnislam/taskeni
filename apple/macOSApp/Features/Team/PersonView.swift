@@ -12,7 +12,7 @@ struct PersonView: View {
 
     var body: some View {
         let name = store.person(userId)?.name ?? store.profile(userId).name
-        WorkspacePage(maxWidth: 1360) {
+        WorkspacePageScaffold(maxWidth: 1360) {
             content
         }
         .navigationTitle(name)

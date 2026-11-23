@@ -82,7 +82,7 @@ struct TimesheetView: View {
     private func export(entries: Bool) {
         guard let sheet = store.sheet else { return }
         let what = entries ? "Time entries" : "Timesheet"
-        WorkspaceCSV.save(name: "\(what) \(store.scopeName) week of \(store.start)",
+        TeamPagesCSV.save(name: "\(what) \(store.scopeName) week of \(store.start)",
                           rows: entries ? sheet.entryCsvRows(name: TimesheetStore.name) : sheet.csvRows(name: TimesheetStore.name))
     }
 }
