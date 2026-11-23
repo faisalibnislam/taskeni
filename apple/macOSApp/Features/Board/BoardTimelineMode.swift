@@ -29,7 +29,7 @@ struct BoardTimelineMode: View {
                         Section {
                             ForEach(tl.rows) { row in
                                 TimelineRow(model: model, row: row, listIndex: listIndex[row.task.listId] ?? 0, dayWidth: dayWidth, rowHeight: rowHeight,
-                                            nameWidth: nameWidth, stick: offset.x, width: width)
+                                            nameWidth: nameWidth, width: width)
                             }
                         } header: {
                             header(tl, visible: visible, width: width)
@@ -39,7 +39,9 @@ struct BoardTimelineMode: View {
                     .background(alignment: .topLeading) { grid(tl, visible: visible, rows: tl.rows.count) }
                 }
                 .scrollPosition($position)
-                .onScrollGeometryChange(for: CGPoint.self) { $0.visibleRect.origin } action: { _, new in offset = CGPoint(x: max(0, new.x), y: new.y) }
+                .onScrollGeometryChange(for: CGPoint.self) { $0.visibleRect.origin } action: { _, new in
+                    offset = CGPoint(x: max(0, new.x), y: new.y)
+                }
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
                 .onAppear {
                     guard !opened, let today = tl.todayIndex else { return }
@@ -94,7 +96,7 @@ struct BoardTimelineMode: View {
                 .padding(.horizontal, 12)
                 .frame(width: nameWidth, height: headerHeight, alignment: .leading)
                 .background(.bar)
-                .offset(x: offset.x)
+                .modifier(PinnedLeading())
                 .accessibilityAddTraits(.isHeader)
         }
         .frame(width: width, height: headerHeight, alignment: .topLeading)
@@ -129,7 +131,6 @@ private struct TimelineRow: View {
     let dayWidth: CGFloat
     let rowHeight: CGFloat
     let nameWidth: CGFloat
-    let stick: CGFloat
     let width: CGFloat
 
     var body: some View {
@@ -162,7 +163,7 @@ private struct TimelineRow: View {
             .frame(width: nameWidth, height: rowHeight, alignment: .leading)
             .background(focused ? Palette.raised : Palette.page)
             .overlay(alignment: .trailing) { Rectangle().fill(Palette.separator).frame(width: 0.5) }
-            .offset(x: stick)
+            .modifier(PinnedLeading())
         }
         .frame(width: width, height: rowHeight, alignment: .leading)
         .contentShape(Rectangle())
@@ -172,5 +173,15 @@ private struct TimelineRow: View {
         .accessibilityLabel(String(localized: "\(t.title), \(row.span) days"))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("board.bar.\(t.key)")
+    }
+}
+
+/// Keeps a view on the scroll view's leading edge as the content scrolls sideways (the Timeline's
+/// task names), drawn by the renderer rather than re-laid out on every scroll step.
+private struct PinnedLeading: ViewModifier {
+    func body(content: Content) -> some View {
+        content.visualEffect { view, proxy in
+            view.offset(x: max(0, -proxy.frame(in: .scrollView).minX))
+        }
     }
 }
