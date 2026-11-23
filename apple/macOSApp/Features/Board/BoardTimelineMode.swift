@@ -39,12 +39,14 @@ struct BoardTimelineMode: View {
                     .background(alignment: .topLeading) { grid(tl, visible: visible, rows: tl.rows.count) }
                 }
                 .scrollPosition($position)
-                .onScrollGeometryChange(for: CGPoint.self) { $0.contentOffset } action: { _, new in offset = new }
+                .onScrollGeometryChange(for: CGPoint.self) { $0.visibleRect.origin } action: { _, new in offset = CGPoint(x: max(0, new.x), y: new.y) }
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
                 .onAppear {
                     guard !opened, let today = tl.todayIndex else { return }
                     opened = true
-                    position.scrollTo(x: max(0, CGFloat(today - 2) * dayWidth))
+                    let x = max(0, CGFloat(today - 2) * dayWidth)
+                    position.scrollTo(x: x)
+                    offset.x = x
                 }
                 if tl.undatedCount > 0 {
                     Text(tl.undatedCount == 1 ? "1 task has no dates, so it isn't shown." : "\(tl.undatedCount) tasks have no dates, so they aren't shown.")
