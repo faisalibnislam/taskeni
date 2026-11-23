@@ -529,6 +529,8 @@ export default defineSchema({
   })
     .index("by_cid", ["cid"])
     .index("by_user", ["userId"])
+    // The unread count and "Mark all read" read only unread rows.
+    .index("by_user_and_read", ["userId", "read"])
     .index("by_task", ["taskId"]),
 
   /* "Remind me" on an Inbox card: at `at`, a reminder notification for the task lands in the

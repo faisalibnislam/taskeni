@@ -12,7 +12,7 @@ import { addNoteBy, noteBody, notesBy, ownNote, rankingFor } from "./team";
 import { addDays, todayInZone, uid } from "../src/shared/core";
 import { boardColorOf } from "../src/shared/boardColors";
 import { BANDS, bandReason, boardStatus, byUrgency, loadOf } from "../src/shared/team";
-import { commentFor, inboxRows, isUnread } from "./lib/inbox";
+import { commentFor, inboxPage, inboxRows, inboxUnreadCount, inboxUnreadRows } from "./lib/inbox";
 import { clearReminderFor, setReminderFor } from "./inbox";
 
 /*
@@ -110,7 +110,7 @@ export const home = internalQuery({
       boards,
       categories,
       // The Inbox's own count (lib/inbox.ts): kinds I keep, tasks I can see, not archived.
-      unread: (await inboxRows(ctx, a.userId, s.wsId, s.boards)).filter(isUnread).length,
+      unread: await inboxUnreadCount(ctx, a.userId, s.wsId, s.boards),
       running_timer: running
         ? { id: running.cid, key: running.key, title: running.title, board: s.boards.get(running.boardId)?.name ?? "", board_id: running.boardId, started_at: (running.timer as { startedAt?: number }).startedAt ?? null }
         : null,
@@ -304,22 +304,22 @@ export const taskDetail = internalQuery({
  * archived and bookmarked, each update's person, its task (board, list, due, people) and, for
  * comments and mentions, the comment it's about with its likes; plus my pending reminders.
  *
- * Paging (newer iOS and iPad builds): `pageSize` (default 60, at most 200) rows after the cursor `before`,
- * the `_creationTime` of the last row of the previous page (rows come newest first), and `next`, the
- * cursor for the page after this one (null at the end). Pages cover the same rows as the unread count
- * and "Mark all read" (inboxRows), so every row in them can be changed. Without `pageSize` or
- * `before` it's the older apps' one-shot list: the first `limit` rows (default 400, at most 600).
+ * Paging (newer iOS, iPad and Mac builds): `pageSize` (default 60, at most 200) rows after the cursor
+ * `before`, the `_creationTime` of the last notification the previous page read (rows come newest
+ * first), and `next`, the cursor for the page after this one (null at the end). A page reads the index
+ * from the cursor down (lib/inbox.ts › inboxPage), so it costs about its own rows. The unread count
+ * reads only unread rows. Without `pageSize` or `before` it's the older apps' one-shot list: the
+ * newest `limit` rows (default 400, at most 600).
  */
 export const notifications = internalQuery({
   args: { ...base, limit: v.optional(v.number()), pageSize: v.optional(v.number()), before: v.optional(v.number()) },
   handler: async (ctx, a) => {
     const s = await scopeFor(ctx, a.userId, a.tokenWs);
-    const all = await inboxRows(ctx, a.userId, s.wsId, s.boards);
+    // Paged (newer apps): `pageSize` rows after `before`. Without paging (older apps): the newest
+    // `limit` rows. Either way the page is read from the index down, not cut from the whole Inbox.
     const paged = a.pageSize !== undefined || a.before !== undefined;
     const size = paged ? Math.max(1, Math.min(200, Math.floor(a.pageSize ?? 60))) : Math.max(0, Math.min(600, a.limit ?? 400));
-    const from = a.before === undefined ? 0 : all.findIndex((r) => r.n._creationTime < a.before!);
-    const rows = from < 0 ? [] : all.slice(from, from + size);
-    const next = from >= 0 && from + size < all.length && rows.length ? rows[rows.length - 1].n._creationTime : null;
+    const { rows, next } = size ? await inboxPage(ctx, a.userId, s.wsId, s.boards, size, a.before) : { rows: [], next: null };
     const comments = new Map<string, Doc<"comments">[]>();
     const lists = new Map<string, string>();
     const ids: string[] = [];
@@ -357,7 +357,7 @@ export const notifications = internalQuery({
     const reminders = (await ctx.db.query("inboxReminders").withIndex("by_user", (q) => q.eq("userId", a.userId)).take(200))
       .filter((r) => r.wsId === s.wsId)
       .map((r) => ({ id: r._id, task_id: r.taskId, at: r.at }));
-    return { unread: all.filter(isUnread).length, items, reminders, next };
+    return { unread: await inboxUnreadCount(ctx, a.userId, s.wsId, s.boards), items, reminders, next };
   },
 });
 
@@ -372,14 +372,17 @@ const flagArgs = {
 
 async function setFlag(ctx: MutationCtx, a: { userId: Id<"users">; tokenWs: string; ids?: string[]; all?: boolean; field: "read" | "archived" | "bookmarked"; value: boolean }) {
   const s = await scopeFor(ctx, a.userId, a.tokenWs);
-  const rows = (await inboxRows(ctx, a.userId, s.wsId, s.boards)).map((r) => r.n);
+  // "Mark all read" needs only the unread rows (all of them, loaded in the app or not).
+  const unreadOnly = a.all && a.field === "read" && a.value;
+  const rows = (unreadOnly ? await inboxUnreadRows(ctx, a.userId, s.wsId, s.boards) : await inboxRows(ctx, a.userId, s.wsId, s.boards)).map((r) => r.n);
   const ids = new Set(a.ids ?? []);
   const want = rows.filter((n) => (a.all || ids.has(n.cid)) && (!!n[a.field] !== a.value || (a.field === "archived" && a.value && !n.read)));
-  if (!want.length) return { changed: 0 };
+  if (!want.length) return { changed: 0, ids: [] as string[] };
   const f = a.field === "archived" && a.value ? { archived: true, read: true } : { [a.field]: a.value };
   const ops: Op[] = want.slice(0, 600).map((n) => ({ c: "notifications", id: n.cid, op: "put", f }));
   await applyOps(ctx, await actorFor(ctx, a.userId), ops, { source: "app" });
-  return { changed: ops.length };
+  // The ids changed, so the apps can undo the whole change (including rows they hadn't loaded).
+  return { changed: ops.length, ids: ops.map((o) => o.id) };
 }
 
 export const setInboxFlag = internalMutation({ args: flagArgs, handler: (ctx, a) => setFlag(ctx, a) });

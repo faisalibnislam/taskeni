@@ -339,13 +339,14 @@ struct InboxView: View {
     }
 
     /// On the whole Inbox this marks every unread row on the server (`all`), loaded or not; Undo
-    /// brings back the loaded ones.
+    /// brings them all back (the server returns the ids it changed).
     private func markAll(_ gs: [Group], unreadCount: Int) {
         let rows = gs.flatMap(\.items).filter { !$0.read }
         let everything = marksEverything
         Haptics.success()
         state.setInboxFlag(.read, ids: rows.map(\.id), all: everything, value: true)
-        state.toast = ToastMessage(text: "\(everything ? unreadCount : rows.count) marked read", undoTitle: "Undo", undo: { [state] in state.restoreInbox(rows) })
+        state.toast = ToastMessage(text: "\(everything ? unreadCount : rows.count) marked read", undoTitle: "Undo",
+                                   undo: { [state] in state.restoreInbox(rows, unmarkAllRead: everything) })
     }
 }
 

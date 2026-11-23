@@ -385,6 +385,9 @@ public struct LikeResponse: Codable, Sendable, Equatable {
 
 public struct ChangedResponse: Codable, Sendable, Equatable {
     public var changed: Int
+    /// The ids the server changed (Inbox flags; nil from servers before it was sent), so a change
+    /// that reached rows the app hadn't loaded can be undone in full.
+    public var ids: [String]?
 }
 
 public struct TaskDetail: Codable, Sendable, Equatable, Identifiable {
