@@ -265,6 +265,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
+0000. **Native Android app (branch `claude/android-native-app-17a807`, worktree `.claude/worktrees/android-native-app-17a807`), started 2026-11-23.** Research and plan in progress: the API contract the Android app must speak (no server changes) is in `docs/android/api-contract.md`; the plan goes in `docs/ANDROID_NATIVE.md`. Next: ask the owner the open questions (app ID, min SDK, push provider, Play account, Google sign-in, design direction), then build `android/` in phases. Gaps found: push is APNs/Web Push only (FCM needs server work) and `devices:link` accepts only `ios`/`macos`.
+
 000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 395 (2026-11-23) adds the motion pass (`2b346ad`) and is the one to test. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
 00. **Native rebuild of the iPhone/iPad UI (branch `claude/ios-rebuild-5e4c0f`, worktree `.claude/worktrees/ios-rebuild-5e4c0f`), done and committed locally, not pushed or merged.** Read `docs/IOS_REBUILD.md` (owner's decisions, design system, navigation map, parity notes, what was verified). Next: the owner reviews the screenshot set and the app (TestFlight only with the owner's go-ahead), (build 385 is on TestFlight), then decides on merging into `main` (a push to `main` deploys the web too, though this branch changes no web or Convex code).
@@ -308,6 +310,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-23 — Android app started on `claude/android-native-app-17a807`: `docs/android/api-contract.md` (REST + Convex calls, sign-in, push, offline, gaps) written from the iOS app and Convex sources. Nothing built yet; no server changes.
 - 2026-11-23 — Owner: keep the tab bar always expanded with every label, never minimized while scrolling. Set to `.tabBarMinimizeBehavior(.never)` in `MainView.swift` (working tree, uncommitted) and recorded in `docs/IOS_REBUILD.md`.
 - 2026-11-23 — In progress, after the merge (`51784c9`, not yet pushed to `main`):
   - the owner's feedback: widgets look compressed. Their spacing is being loosened in the working tree, uncommitted;
