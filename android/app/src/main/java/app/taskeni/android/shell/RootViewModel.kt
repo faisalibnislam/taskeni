@@ -72,6 +72,7 @@ class RootViewModel @Inject constructor(
     inbox: InboxRepository,
     home: app.taskeni.android.data.HomeRepository,
     val messages: UserMessages,
+    private val oauth: app.taskeni.android.session.OAuthCallbacks,
 ) : ViewModel() {
     val session: StateFlow<SessionState> = store.state
     val appearance: StateFlow<Appearance> = prefs.appearance.stateIn(viewModelScope, SharingStarted.Eagerly, Appearance.System)
@@ -112,7 +113,7 @@ class RootViewModel @Inject constructor(
             intent.getStringExtra("path")?.let { _launch.value = LaunchRequest.Path(it) }
             intent.data?.let { uri ->
                 when {
-                    uri.scheme == "taskeni" && uri.host == "auth-callback" -> Unit // handled by sign-in
+                    uri.scheme == "taskeni" && (uri.host == "auth-callback" || uri.host == "integration-done") -> oauth.deliver(uri)
                     uri.scheme == "taskeni" && uri.host == "add" -> _launch.value = LaunchRequest.QuickAdd(uri.getQueryParameter("title"))
                     uri.scheme == "taskeni" && uri.host == "task" -> uri.lastPathSegment?.let { _launch.value = LaunchRequest.Path("/t/$it") }
                     uri.scheme == "https" -> _launch.value = LaunchRequest.Path(uri.path ?: "/")
