@@ -28,4 +28,17 @@ final class ShellUITests: XCTestCase {
         XCTAssertTrue(app.buttons["toolbar.keni"].exists)
         XCTAssertTrue(app.buttons["toolbar.inspector"].exists)
     }
+
+    /// The View menu carries the page's own commands: My Tasks' sort and filters.
+    func testViewMenuHasMyTasksSortAndFilters() {
+        let app = launch(["--section", "mytasks"])
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+        app.activate()
+        let view = app.menuBars.menuBarItems["View"]
+        XCTAssertTrue(view.waitForExistence(timeout: 5))
+        view.click()
+        XCTAssertTrue(app.menuItems["Sort By"].waitForExistence(timeout: 5), "Sort By in the View menu")
+        XCTAssertTrue(app.menuItems["Clear Filters"].exists)
+        app.typeKey(.escape, modifierFlags: [])
+    }
 }
