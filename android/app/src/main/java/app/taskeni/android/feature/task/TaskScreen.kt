@@ -283,7 +283,7 @@ private fun TaskPage(
                     contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp, end = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    item("properties") { PropertiesCard(state, d, actions, onSheet) }
+                    item("properties") { PropertiesCard(state, d, actions, onSheet, showTime = false) }
                     item("time") { TimeCard(state, d, actions, onSheet) }
                 }
             }

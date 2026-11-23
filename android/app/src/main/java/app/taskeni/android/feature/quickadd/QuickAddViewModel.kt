@@ -263,7 +263,7 @@ class QuickAddLogic(
     fun pickPriority(priority: QuickAddPriority?) = _state.update { it.copy(priority = priority) }
     fun setKeepAdding(on: Boolean) = _state.update { it.copy(keepAdding = on) }
 
-    fun create(onOpen: (String) -> Unit) {
+    fun create(onOpen: (String) -> Unit = {}) {
         val s = _state.value
         val board = s.boardId ?: return
         if (s.sending) return

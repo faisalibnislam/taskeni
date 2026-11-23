@@ -207,7 +207,7 @@ fun QuickAddContent(state: QuickAddUiState, actions: QuickAddActions, onClose: (
             }
             state.error?.let {
                 Row(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }, verticalAlignment = Alignment.Top) {
-                    LucideIcon("circle-alert", null, tint = colors.danger, size = 18.dp, modifier = Modifier.padding(top = 1.dp))
+                    LucideIcon("triangle-alert", null, tint = colors.danger, size = 18.dp, modifier = Modifier.padding(top = 1.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.danger)
                 }
