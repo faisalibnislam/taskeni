@@ -2,10 +2,10 @@ import XCTest
 
 /// The workspace pages on sample data: Team (its tabs and a 1:1 page), Reports, Activity,
 /// Analytics, Timesheet and Workload.
+@MainActor
 final class WorkspaceUITests: XCTestCase {
-    override func setUp() { continueAfterFailure = false }
-
     private func launch(_ section: String, _ extra: [String] = []) -> XCUIApplication {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--demo-data", "-ApplePersistenceIgnoreState", "YES", "--section", section] + extra
         app.launch()
@@ -15,6 +15,12 @@ final class WorkspaceUITests: XCTestCase {
 
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    /// Any element whose label, title or value contains the text (combined rows read as one).
+    private func text(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR title CONTAINS %@ OR value CONTAINS %@", text, text, text)).firstMatch
     }
 
     func testTeamPeopleAndTabs() {
@@ -27,9 +33,9 @@ final class WorkspaceUITests: XCTestCase {
         // The tabs are a segmented control in the toolbar.
         let tabs = element(app, "team.tabs")
         XCTAssertTrue(tabs.exists)
-        tabs.buttons["Today"].click()
+        tabs.descendants(matching: .any).matching(NSPredicate(format: "label == 'Today' OR title == 'Today'")).firstMatch.click()
         XCTAssertTrue(element(app, "team.deadlines").waitForExistence(timeout: 5), app.debugDescription)
-        tabs.buttons["Boards"].click()
+        tabs.descendants(matching: .any).matching(NSPredicate(format: "label == 'Boards' OR title == 'Boards'")).firstMatch.click()
         XCTAssertTrue(element(app, "team.boards").waitForExistence(timeout: 5), app.debugDescription)
     }
 
@@ -40,7 +46,7 @@ final class WorkspaceUITests: XCTestCase {
         field.click()
         field.typeText("Check in about the launch")
         element(app, "person.addNote").click()
-        XCTAssertTrue(app.staticTexts["Check in about the launch"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(text(app, "Check in about the launch").waitForExistence(timeout: 5), app.debugDescription)
     }
 
     func testReportsShowsEveryChart() {
@@ -59,15 +65,16 @@ final class WorkspaceUITests: XCTestCase {
         XCTAssertTrue(search.exists)
         search.click()
         search.typeText("zzzz-no-match")
-        XCTAssertTrue(app.staticTexts["No Updates Match"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(text(app, "No Updates Match").waitForExistence(timeout: 5), app.debugDescription)
     }
 
     func testAnalyticsOpensEveryone() {
         let app = launch("analytics")
         let all = element(app, "analytics.allPeople")
         XCTAssertTrue(all.waitForExistence(timeout: 10), app.debugDescription)
+        app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -700)
         all.click()
-        XCTAssertTrue(app.staticTexts["Everyone's Load"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(text(app, "Everyone's Load").waitForExistence(timeout: 5), app.debugDescription)
     }
 
     func testTimesheetTablesAndWeeks() {

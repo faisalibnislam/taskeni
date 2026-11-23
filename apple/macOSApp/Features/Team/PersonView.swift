@@ -322,6 +322,9 @@ private struct PersonNotesCard: View {
             Button("Delete…", role: .destructive) { deleting = n }
         }
         .accessibilityElement(children: editing == n.id ? .contain : .combine)
+        // The body is selectable text (exposed as a value), so the row names it explicitly.
+        .accessibilityLabel(editing == n.id ? Text("Editing note") : Text(verbatim: "\(stamp(n)). \(n.body)"))
+        .accessibilityIdentifier("person.note.\(n.id)")
         .accessibilityActions {
             if editing != n.id {
                 Button("Edit") { editText = n.body; editing = n.id }

@@ -97,6 +97,7 @@ struct ActivityView: View {
             }
         }
         .listStyle(.inset)
+        .accessibilityIdentifier("activity.list")
         .scrollContentBackground(.hidden)
         .background(Palette.surface)
         .overlay {
@@ -110,7 +111,6 @@ struct ActivityView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             header(list: list, counts: counts)
         }
-        .accessibilityIdentifier("activity.list")
         .onChange(of: selection) { _, id in
             if let id, let e = byId[id] { router.openTask(e.task.key, focus: ActivityRow.focus(e)) }
         }

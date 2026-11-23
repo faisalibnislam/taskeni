@@ -335,7 +335,7 @@ private struct ReportsColumnsCard: View {
                 }
                 .chartXScale(domain: 0...(max(0.1, cols.map(\.avgDays).max() ?? 1) * 1.45))
                 .chartXAxis(.hidden)
-                .chartYAxis { AxisMarks { _ in AxisValueLabel().font(.callout) } }
+                .chartYAxis { AxisMarks(position: .leading) { _ in AxisValueLabel(centered: true).font(.callout).foregroundStyle(Palette.ink) } }
                 .frame(height: max(120, CGFloat(cols.count) * 34))
                 .accessibilityChartDescriptor(WorkspaceBarChart(title: String(localized: "Average days in each column"), x: String(localized: "Column"), y: String(localized: "Average days"),
                                                                bars: cols.map { ($0.name, $0.avgDays) }))
