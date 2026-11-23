@@ -148,7 +148,21 @@ enum Geist {
 /// Default point sizes of the system text styles at the default Dynamic Type size (Large).
 enum GeistTitles {
     static func pointSize(_ style: Font.TextStyle) -> CGFloat {
+        #if os(macOS)
+        // The Mac's text styles (AppKit's preferred fonts at the default size).
         switch style {
+        case .largeTitle: return 26
+        case .title: return 22
+        case .title2: return 17
+        case .title3: return 15
+        case .headline, .body: return 13
+        case .callout: return 12
+        case .subheadline: return 11
+        case .footnote, .caption, .caption2: return 10
+        default: return 13
+        }
+        #else
+        return switch style {
         case .largeTitle: 34
         case .title: 28
         case .title2: 22
@@ -161,5 +175,6 @@ enum GeistTitles {
         case .caption2: 11
         default: 17
         }
+        #endif
     }
 }

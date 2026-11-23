@@ -384,7 +384,7 @@ final class AccountStore {
         let client = try requireClient()
         let r = try await client.mutation("devices:link", [
             "wsId": .string(id), "deviceId": .string(DeviceIdentity.id()),
-            "deviceName": .string(Platform.deviceName), "platform": "ios",
+            "deviceName": .string(Platform.deviceName), "platform": .string(Platform.platform),
         ])
         guard let token = r["token"].string else { throw ConvexClient.Failure.server("") }
         await client.signOut()

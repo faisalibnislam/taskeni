@@ -43,10 +43,18 @@ targets:
     type: application
     platform: macOS
     sources:
-      - path: macOS/Taskeni
-        excludes: ["*.entitlements"]
-      # The windows show the web app; only the shared intents come from the iPhone/iPad code.
+      # The native Mac app (docs/MAC_NATIVE.md), the engine and design system it shares with the
+      # iPhone/iPad app (Common), and the shared intents and motion tokens (Shared).
+      - path: macOSApp
+      - path: Common
       - path: Shared
+      - path: macOS/Taskeni/Resources
+      - path: App/Resources/TKIcons.json
+        buildPhase: resources
+      - path: App/Resources/Fonts
+        excludes: ["*.txt"]
+        buildPhase: resources
+      - path: App/Resources/Shared.xcassets
     dependencies:
       - package: TaskeniKit
       - package: Sparkle
@@ -61,6 +69,9 @@ targets:
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSHumanReadableCopyright: © Taskeni
         NSPrincipalClass: NSApplication
+        # Geist, copied flat into Contents/Resources.
+        ATSApplicationFontsPath: "."
+        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent]
         CFBundleURLTypes:
           - CFBundleURLName: app.taskeni.link
             CFBundleURLSchemes: [taskeni]
@@ -127,9 +138,10 @@ targets:
     sources:
       - path: iOS/Taskeni
         excludes: ["*.entitlements"]
-      # The native iPhone/iPad app (rebuilt 2026-11, docs/IOS_REBUILD.md): engine, design system,
-      # shell and feature screens.
+      # The native iPhone/iPad app (rebuilt 2026-11, docs/IOS_REBUILD.md): shell and feature
+      # screens; the engine and design system it shares with the Mac app are in Common.
       - path: iOSApp
+      - path: Common
       # Fonts, colours and the web's icon set (shared with the extensions).
       - path: App/Resources
       - path: iOS/Common
@@ -184,7 +196,7 @@ targets:
       - path: iOS/TaskeniShare
         excludes: ["*.entitlements"]
       # The new design system (docs/IOS_REBUILD.md): palette, Geist, Lucide icons.
-      - path: iOSApp/Design/Shared
+      - path: Common/Design/Shared
       - path: App/Resources/TKIcons.json
         buildPhase: resources
       - path: App/Resources/Fonts
@@ -226,7 +238,7 @@ targets:
         excludes: ["*.entitlements"]
       - path: iOS/Common
       # The new design system (docs/IOS_REBUILD.md): palette, Geist, Lucide icons.
-      - path: iOSApp/Design/Shared
+      - path: Common/Design/Shared
       - path: App/Resources/TKIcons.json
         buildPhase: resources
       - path: App/Resources/Fonts

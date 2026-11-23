@@ -1,5 +1,9 @@
 import SwiftUI
+#if os(iOS)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// The app's motion: Apple's own springs, nothing hand-tuned.
 ///
@@ -37,7 +41,13 @@ enum Motion {
         return .smooth(duration: 0.3)
     }
 
-    @MainActor static var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
+    @MainActor static var reduceMotion: Bool {
+        #if os(iOS)
+        UIAccessibility.isReduceMotionEnabled
+        #else
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        #endif
+    }
 
     /// `withAnimation`, with the Reduce Motion stand-in when that setting is on.
     @MainActor static func perform(_ animation: Animation = standard, _ body: () -> Void) {

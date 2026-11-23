@@ -3,6 +3,8 @@ import Synchronization
 import TaskeniKit
 #if canImport(UIKit)
 import UIKit
+#else
+import AppKit
 #endif
 
 /// The web app's Lucide icon set (DS.Icon, exported to TKIcons.json by
@@ -20,6 +22,15 @@ enum Lucide {
     /// Stroke weight in the icon's 24-unit space. 1.75 matches SF Symbols' regular weight beside
     /// 17pt text; the web uses 1.5 at its smaller sizes.
     static let defaultWeight: CGFloat = 1.75
+
+    /// The icon box that pairs with body text: 22 beside iOS's 17pt, 17 beside the Mac's 13pt.
+    #if os(macOS)
+    static let barSize: CGFloat = 17
+    static let contentSize: CGFloat = 16
+    #else
+    static let barSize: CGFloat = 22
+    static let contentSize: CGFloat = 20
+    #endif
 
     /// Parsed icons, loaded from the bundle once.
     static let icons: [String: SVGIcon] = {
@@ -127,6 +138,52 @@ enum Lucide {
         case let .color(r, g, b, a): UIColor(red: r, green: g, blue: b, alpha: a).cgColor
         }
     }
+    #else
+    private struct Key: Hashable { let name: String; let size: CGFloat; let weight: CGFloat }
+    private static let cache = Mutex<[Key: NSImage]>([:])
+
+    /// The icon as a vector-drawn `NSImage` in a `size`-point square (drawn again at each backing
+    /// scale, so it stays sharp on any display), a template unless it has its own colours. Cached.
+    static func nsImage(_ name: String, size: CGFloat = barSize, weight: CGFloat = defaultWeight) -> NSImage? {
+        let size = (size * 2).rounded() / 2
+        let key = Key(name: name, size: size, weight: weight)
+        if let hit = cache.withLock({ $0[key] }) { return hit }
+        guard let icon = icons[name] else { return nil }
+        let image = NSImage(size: NSSize(width: size, height: size), flipped: true) { _ in
+            guard let cg = NSGraphicsContext.current?.cgContext else { return false }
+            cg.scaleBy(x: size / 24, y: size / 24)
+            cg.setLineCap(.round)
+            cg.setLineJoin(.round)
+            for e in icon.elements {
+                if let fill = e.fill {
+                    cg.addPath(e.path)
+                    cg.setFillColor(color(fill))
+                    cg.fillPath(using: e.evenOdd ? .evenOdd : .winding)
+                }
+                if let stroke = e.stroke {
+                    cg.addPath(e.path)
+                    cg.setStrokeColor(color(stroke))
+                    cg.setLineWidth(e.lineWidth(weight: weight))
+                    cg.strokePath()
+                }
+            }
+            return true
+        }
+        image.isTemplate = !isColored(name)
+        image.accessibilityDescription = nil
+        cache.withLock {
+            if $0.count >= 600 { $0.removeAll(keepingCapacity: true) }
+            $0[key] = image
+        }
+        return image
+    }
+
+    private static func color(_ paint: SVGIcon.Paint) -> CGColor {
+        switch paint {
+        case .current: NSColor.black.cgColor
+        case let .color(r, g, b, a): NSColor(srgbRed: r, green: g, blue: b, alpha: a).cgColor
+        }
+    }
     #endif
 
     /// SF Symbol names older call sites (and the engine's icon fields) pass, mapped to the web set.
@@ -149,16 +206,23 @@ enum Lucide {
     }
 }
 
-#if canImport(UIKit)
 extension Image {
     /// A Lucide icon as a template image (for tabs, toolbars, menus and labels). `size` is the
-    /// icon's 24-unit box in points; the system's 17pt text pairs with 22.
-    init(lucide name: String, size: CGFloat = 22, weight: CGFloat = Lucide.defaultWeight) {
+    /// icon's 24-unit box in points: `Lucide.barSize` pairs with body text (22 on iOS, 17 on the Mac).
+    init(lucide name: String, size: CGFloat = Lucide.barSize, weight: CGFloat = Lucide.defaultWeight) {
+        #if canImport(UIKit)
         if let image = Lucide.uiImage(Lucide.resolve(name), size: size, weight: weight) {
             self.init(uiImage: image)
         } else {
             self.init(systemName: "circle")
         }
+        #else
+        if let image = Lucide.nsImage(Lucide.resolve(name), size: size, weight: weight) {
+            self.init(nsImage: image)
+        } else {
+            self.init(systemName: "circle")
+        }
+        #endif
     }
 }
 
@@ -182,7 +246,7 @@ struct Icon: View {
     var label: String?
     @ScaledMetric private var scale: CGFloat = 1
 
-    init(_ name: String, size: CGFloat = 20, weight: CGFloat = Lucide.defaultWeight, relativeTo style: Font.TextStyle = .body, label: String? = nil) {
+    init(_ name: String, size: CGFloat = Lucide.contentSize, weight: CGFloat = Lucide.defaultWeight, relativeTo style: Font.TextStyle = .body, label: String? = nil) {
         self.name = name
         self.size = size
         self.weight = weight
@@ -198,4 +262,3 @@ struct Icon: View {
             .accessibilityLabel(label.map { Text($0) } ?? Text(""))
     }
 }
-#endif

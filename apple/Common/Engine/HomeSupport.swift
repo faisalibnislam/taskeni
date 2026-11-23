@@ -1,8 +1,10 @@
 import Foundation
 import Observation
 import TaskeniKit
-import UIKit
 import UserNotifications
+#if os(macOS)
+import AppKit
+#endif
 
 
 /// Home's cards about your own work (web: features/home/MyHome.jsx), below At a glance, Your tasks
@@ -67,10 +69,15 @@ enum RecentTasks {
 /// The app icon badge, only when notifications are allowed (never triggers a permission prompt).
 enum AppBadge {
     static func set(_ count: Int) async {
+        #if os(macOS)
+        // The Dock badge needs no notification permission on the Mac.
+        await MainActor.run { NSApp?.dockTile.badgeLabel = count > 0 ? String(count) : nil }
+        #else
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
 
         guard status == .authorized || status == .provisional || status == .ephemeral else { return }
 
         try? await UNUserNotificationCenter.current().setBadgeCount(count)
+        #endif
     }
 }

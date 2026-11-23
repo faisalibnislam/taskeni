@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 import SwiftUI
-import UIKit
 import TaskeniKit
 
 /// The five ways to look at a board, as in the web app.
@@ -261,7 +260,7 @@ final class BoardStore {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(interval))
                 guard let self, !Task.isCancelled else { return }
-                guard self.state.isOnline, UIApplication.shared.applicationState == .active else { continue }
+                guard self.state.isOnline, Platform.isActive else { continue }
                 let before = (self.detail, self.tasks)
                 let failed = await self.load(quietly: true) == false
                 let changed = before.0 != self.detail || before.1 != self.tasks

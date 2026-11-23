@@ -1,8 +1,10 @@
 import Foundation
 import Synchronization
 import TaskeniKit
-#if canImport(UIKit)
+#if os(iOS)
 import UIKit
+#else
+import AppKit
 #endif
 
 // Small engine helpers the stores share. No SwiftUI views here.
@@ -12,6 +14,7 @@ import UIKit
 /// The system's feedback generators, kept prepared so a haptic never lags the tap.
 @MainActor
 enum Haptics {
+    #if os(iOS)
     private static let notice = UINotificationFeedbackGenerator()
     private static let impact = UIImpactFeedbackGenerator(style: .light)
     private static let selection = UISelectionFeedbackGenerator()
@@ -20,6 +23,15 @@ enum Haptics {
     static func error() { notice.notificationOccurred(.error); notice.prepare() }
     static func tap() { impact.impactOccurred(); impact.prepare() }
     static func select() { selection.selectionChanged(); selection.prepare() }
+    #else
+    // The Mac's trackpad haptics are for alignment and level changes under the pointer (HIG), not
+    // for confirmations: success, warning, error and tap give none.
+    static func success() {}
+    static func warning() {}
+    static func error() {}
+    static func tap() {}
+    static func select() { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+    #endif
 }
 
 // MARK: - Dates
@@ -178,12 +190,25 @@ func errorText(_ error: Error) -> String {
 // MARK: - Platform
 
 enum Clipboard {
+    #if os(iOS)
     @MainActor static func copy(_ text: String) { UIPasteboard.general.string = text }
     @MainActor static func copy(_ url: URL) { UIPasteboard.general.url = url }
+    #else
+    @MainActor static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+    @MainActor static func copy(_ url: URL) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects([url as NSURL])
+        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+    }
+    #endif
 }
 
 @MainActor
 enum Platform {
+    #if os(iOS)
     static func open(_ url: URL) { UIApplication.shared.open(url) }
     /// "Priya's iPhone": names the device in Settings › Developers.
     static var deviceName: String { UIDevice.current.name }
@@ -205,21 +230,58 @@ enum Platform {
     static func openNotificationSettings() {
         if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
     }
+    /// Whether the app is in front (pollers pause in the background).
+    static var isActive: Bool { UIApplication.shared.applicationState == .active }
+    #else
+    static func open(_ url: URL) { NSWorkspace.shared.open(url) }
+    /// "Priya's MacBook Pro".
+    static var deviceName: String { Host.current().localizedName ?? "Mac" }
+    static var deviceKind: String { "Mac" }
+    static var platform: String { "macos" }
+    /// The window to anchor system sheets (sign-in) to.
+    static func keyWindow() -> NSWindow {
+        NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first { $0.isVisible } ?? NSWindow()
+    }
+    /// A VoiceOver announcement.
+    static func announce(_ text: String) {
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+    static func openNotificationSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") { NSWorkspace.shared.open(url) }
+    }
+    /// Whether a Taskeni window is in front or the app is active (pollers pause otherwise).
+    static var isActive: Bool { NSApp.isActive || NSApp.windows.contains { $0.isVisible && $0.occlusionState.contains(.visible) } }
+    #endif
 }
 
 // MARK: - Images
 
-extension UIImage {
+extension PlatformImage {
     /// JPEG data for uploads (profile and workspace pictures).
-    func jpeg(_ quality: CGFloat) -> Data? { jpegData(compressionQuality: quality) }
+    func jpeg(_ quality: CGFloat) -> Data? {
+        #if os(iOS)
+        jpegData(compressionQuality: quality)
+        #else
+        guard let cg = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        return NSBitmapImageRep(cgImage: cg).representation(using: .jpeg, properties: [.compressionFactor: quality])
+        #endif
+    }
 
     /// The image drawn into a square of `side` points, cropped to fill.
-    func squareCropped(_ side: CGFloat) -> UIImage {
+    func squareCropped(_ side: CGFloat) -> PlatformImage {
         let scale = max(side / size.width, side / size.height)
         let drawn = CGSize(width: size.width * scale, height: size.height * scale)
         let rect = CGRect(x: (side - drawn.width) / 2, y: (side - drawn.height) / 2, width: drawn.width, height: drawn.height)
+        #if os(iOS)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in draw(in: rect) }
+        #else
+        return NSImage(size: CGSize(width: side, height: side), flipped: false) { _ in
+            self.draw(in: rect)
+            return true
+        }
+        #endif
     }
 }
