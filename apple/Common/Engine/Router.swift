@@ -339,7 +339,10 @@ final class Router {
         case "inbox": section = .inbox
         case "search": section = .search
         case "boards": section = .boards
-        case "board": openBoard("b_marketing")
+        case "board":
+            // Board columns, whatever view the sample board was left in.
+            UserDefaults.standard.set("board", forKey: "boardView.b_marketing")
+            openBoard("b_marketing")
         case "board-list", "board-table", "board-calendar", "board-timeline":
             UserDefaults.standard.set(String(name.dropFirst(6)), forKey: "boardView.b_marketing")
             openBoard("b_marketing")

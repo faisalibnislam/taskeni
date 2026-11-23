@@ -204,6 +204,7 @@
 		7EFFC4BC7A2F17C757FF206A /* Router.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC06D2B9CFE33BA0F4DB6D4 /* Router.swift */; };
 		801A83820485DC80B12C870C /* BoardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE2BB0533D028508C524D63 /* BoardsView.swift */; };
 		8124AB78F171096B6B57B538 /* TaskActivitySections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5404434F909D929E264FCC18 /* TaskActivitySections.swift */; };
+		81F261FA20F07BC965779542 /* PerformanceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F6CD0CADF0554DE44240070 /* PerformanceUITests.swift */; };
 		83632690ED84E96BBE71A9DE /* PlatformColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 725B1200724011543057060F /* PlatformColors.swift */; };
 		836DA309E3DBF2A81482488D /* TaskSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CE02C408894EF0AF1C2A97F /* TaskSections.swift */; };
 		8463B3BD630DF6761A5D8CD8 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA905DC8CD323CE0EA9C02CD /* HomeView.swift */; };
@@ -565,6 +566,7 @@
 		5D7DAB1E9136AEEDA80507FB /* TaskeniShare-macOS.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "TaskeniShare-macOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		5DD5F314445625DBE6F6E8A8 /* BoardSettingsAutomations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardSettingsAutomations.swift; sourceTree = "<group>"; };
 		5E365321FF9CE54B9A9A8729 /* QuickAddView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAddView.swift; sourceTree = "<group>"; };
+		5F6CD0CADF0554DE44240070 /* PerformanceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceUITests.swift; sourceTree = "<group>"; };
 		60928B1A4D42A67C892C7362 /* BoardExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardExtras.swift; sourceTree = "<group>"; };
 		622BC2FAA9300CBED81BC80B /* TaskTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskTime.swift; sourceTree = "<group>"; };
 		6237623760A3F5F44E67C288 /* BoardListMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardListMode.swift; sourceTree = "<group>"; };
@@ -974,6 +976,7 @@
 				A4317C179743F2192D88DD26 /* BoardUITests.swift */,
 				FBCB188F9531C80763761782 /* HomeUITests.swift */,
 				6B7900FFDC53034099EA2CED /* InboxUITests.swift */,
+				5F6CD0CADF0554DE44240070 /* PerformanceUITests.swift */,
 				B3965C138040F46E87C02F47 /* SettingsMenuBarUITests.swift */,
 				647FE880C6FFF5DBB752BF21 /* SettingsUITests.swift */,
 				3ADD028B7FBF16592EF9C993 /* SettingsWorkspaceUITests.swift */,
@@ -2440,6 +2443,7 @@
 				3C6B418AFC1EF0A7AE45A3D9 /* BoardUITests.swift in Sources */,
 				1106FC83D877413E392013D4 /* HomeUITests.swift in Sources */,
 				5643B30F0883096CF101F0E6 /* InboxUITests.swift in Sources */,
+				81F261FA20F07BC965779542 /* PerformanceUITests.swift in Sources */,
 				0ECE6CBB1FB9813C25CC9A3F /* SettingsMenuBarUITests.swift in Sources */,
 				12D0CC80266664E62C37D634 /* SettingsUITests.swift in Sources */,
 				64D61BF26C4F49D0F9016848 /* SettingsWorkspaceUITests.swift in Sources */,
