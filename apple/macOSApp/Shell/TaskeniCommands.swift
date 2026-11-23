@@ -5,6 +5,8 @@ import TaskeniKit
 /// scene value); with no Taskeni window in front they open one first.
 struct TaskeniCommands: Commands {
     @FocusedValue(\.router) private var focused: Router?
+    /// The Inbox's selected card: ⌘O opens its task when the panel shows none.
+    @FocusedValue(\.inboxActions) private var inbox
     @Environment(\.openWindow) private var openWindow
     private let state = AppState.shared
 
@@ -28,10 +30,10 @@ struct TaskeniCommands: Commands {
                 .disabled(!state.isLinked)
             Divider()
             Button("Open Task") {
-                if let key = router.inspectedTask { router.openTaskPage(key) }
+                if let key = router.inspectedTask { router.openTaskPage(key) } else { inbox?.openTask() }
             }
             .keyboardShortcut("o", modifiers: .command)
-            .disabled(router.inspectedTask == nil)
+            .disabled(router.inspectedTask == nil && !(inbox?.hasSelection ?? false))
             Button("Open Task in New Window") {
                 if let key = router.inspectedTask { openWindow(id: "place", value: WindowPlace(task: key)) }
             }
