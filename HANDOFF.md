@@ -310,6 +310,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-23 — Coordination with the iOS session: the Mac branch already contains `origin/main` (`b43c119`). Until the iOS consistency pass is pushed to `main`, the Mac work makes no content edits in `apple/Common/Engine` or `Design` and moves nothing out of `apple/iOSApp` (feature logic is copied into `apple/macOSApp`); rebase onto that pass when it lands.
 - 2026-11-23 — Mac native: windows and tabs reopen after Quit, stay hidden at login; screenshot tour script (`05f42e0`, not pushed).
 - 2026-11-23 — Mac native redesign started (`claude/mac-native-redesign-0d11dc`): owner decisions and inventory in `docs/MAC_NATIVE.md`; engine and design system moved from `apple/iOSApp` to `apple/Common` (iOS builds); new SwiftUI Mac shell in `apple/macOSApp` with Mac unit and UI test targets (passing). Not pushed.
 - 2026-11-23 — Owner: keep the tab bar always expanded with every label, never minimized while scrolling. Set to `.tabBarMinimizeBehavior(.never)` in `MainView.swift` (working tree, uncommitted) and recorded in `docs/IOS_REBUILD.md`.
