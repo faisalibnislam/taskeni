@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -312,6 +313,8 @@ private fun WaysIn(state: SignInUiState, actions: SignInActions) {
             modifier = tall,
             colors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.page),
         ) {
+            Icon(painterResource(R.drawable.ic_apple), null, Modifier.size(18.dp))
+            Spacer(Modifier.width(10.dp))
             Text("Continue with Apple", fontWeight = FontWeight.SemiBold)
         }
         FilledTonalButton(onClick = { actions.onEmail(EmailMode.SignIn) }, enabled = enabled, modifier = tall) {
