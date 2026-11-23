@@ -237,7 +237,8 @@ final class AppModel {
         isLoadingInbox = true
         defer { if session == sessionRevision && request == inboxRequest { isLoadingInbox = false } }
         do {
-            let r = try await api.notifications(limit: 40)
+            // One page of 40 (the server reads about that many rows; the one-shot list read 600).
+            let r = try await api.notifications(pageSize: 40, before: nil)
             guard session == sessionRevision, request == inboxRequest else { return }
             inbox = r.items.filter { !$0.isArchived }
             inboxError = nil

@@ -102,6 +102,12 @@ No leaks or retain cycles. The findings were repeated work, unbounded growth and
 ## Not done, and why
 
 - **Device profiling:** launch time, SwiftUI updates and hitches, and energy (Power Profiler) all need a connected device.
-- **Server reads:** each Inbox page still reads the newest 600 notifications on the server.
-- **Mac:** the Mac app's 40-item notification fetch is unchanged.
-- **Undo after Mark all read:** it restores only the loaded rows, as noted in the leftovers report.
+
+## Server leftovers (2026-11-23)
+
+- **Inbox pages read their own rows.** `lib/inbox.ts › inboxPage` walks `notifications.by_user` from the cursor down (`_creationTime < before`) and stops once the page is full, instead of reading the newest 600 notifications and slicing them for every page. A page also stops after reading 1,000 notifications, returning short with a cursor, so a long stretch of hidden rows can't run away. The older apps' one-shot list (`?limit=`) uses the same reader.
+- **The unread count reads only unread rows,** through a new `notifications.by_user_and_read` index (the newest 600 unread). That covers the Inbox, Home's badge and the push badge (`inboxUnread`).
+- **Undo after Mark all read restores every row it marked.** `setInboxFlag` / `markRead` return the ids they changed (`ids`, alongside `changed`); "Mark all read" now reads its rows from the unread index. The iPhone and iPad app keeps those ids, and Undo turns back the rows it hadn't loaded too.
+- **Mac:** the menu bar's notifications are one page of 40 (`page_size=40`) instead of the one-shot list.
+- **Tests:** `convex/inbox_paging.test.ts` adds a 900-row Inbox (a first page reads its own rows; a deep page starts at its cursor) and Mark all read's ids and Undo.
+- **Deploy note:** the new index is added in the same deploy that uses it. The notifications table is small today; if it grows large, add indexes `staged` first (Convex guidelines).

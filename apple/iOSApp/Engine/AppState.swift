@@ -650,7 +650,9 @@ final class AppState {
         Task {
             if let api = session.api() {
                 switch flag {
-                case .read: _ = try? await api.markRead(ids: ids, all: all, read: value)
+                case .read:
+                    let r = try? await api.markRead(ids: ids, all: all, read: value)
+                    if all && value { markedAllRead = r?.ids ?? [] }
                 case .archived: _ = try? await api.setInboxFlag("archive", ids: ids, all: all, value: value)
                 case .bookmarked: _ = try? await api.setInboxFlag("bookmark", ids: ids, all: all, value: value)
                 }
@@ -659,13 +661,21 @@ final class AppState {
         }
     }
 
+    /// The ids the server marked read on the last "Mark all read" (loaded in the app or not), for Undo.
+    @ObservationIgnored private var markedAllRead: [String] = []
+
     /// Several rows' flags back as they were (Undo after Archive all, Mark all read).
-    func restoreInbox(_ rows: [NotificationItem]) {
+    /// `unmarkAllRead`: Undo after "Mark all read" on the whole Inbox also turns back the rows the
+    /// server marked that weren't loaded (it returned their ids).
+    func restoreInbox(_ rows: [NotificationItem], unmarkAllRead: Bool = false) {
         guard var box = inbox else { return }
         let before = Self.loadedUnread(box)
         let by = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for i in box.items.indices { if let r = by[box.items[i].id] { box.items[i].read = r.read; box.items[i].archived = r.archived; box.items[i].bookmarked = r.bookmarked } }
-        box.unread = max(0, box.unread + Self.loadedUnread(box) - before)
+        let loaded = Set(box.items.map(\.id))
+        let unloaded = unmarkAllRead ? markedAllRead.filter { !loaded.contains($0) } : []
+        if unmarkAllRead { markedAllRead = [] }
+        box.unread = max(0, box.unread + Self.loadedUnread(box) - before) + unloaded.count
         inbox = box
         let groups: [(InboxFlag, Bool)] = [(.read, true), (.read, false), (.archived, true), (.archived, false)]
         Task {
@@ -675,6 +685,7 @@ final class AppState {
                 guard !ids.isEmpty else { continue }
                 if flag == .read { _ = try? await api.markRead(ids: ids, read: value) } else { _ = try? await api.setInboxFlag("archive", ids: ids, value: value) }
             }
+            if !unloaded.isEmpty { _ = try? await api.markRead(ids: unloaded, read: false) }
             await AppBadge.set(inbox?.unread ?? 0)
         }
     }

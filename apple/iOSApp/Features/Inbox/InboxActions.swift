@@ -49,7 +49,8 @@ enum InboxActions {
     }
 
     /// Several cards read at once (Mark All Read), with Undo. `everything` also reaches rows not
-    /// loaded yet (the All tab with no filters).
+    /// loaded yet (the All tab with no filters); Undo then turns those back too (the server returns
+    /// the ids it changed).
     static func markAllRead(_ groups: [InboxGroup], everything: Bool) {
         let rows = groups.flatMap(\.items)
         let unread = rows.filter { !$0.read }
@@ -59,7 +60,7 @@ enum InboxActions {
         state.setInboxFlag(.read, ids: unread.map(\.id), all: everything, value: true)
         state.toast = ToastMessage(text: n == 1 ? String(localized: "1 marked read") : String(localized: "\(n) marked read"),
                                    icon: "check", undoTitle: String(localized: "Undo"),
-                                   undo: { AppState.shared.restoreInbox(before) })
+                                   undo: { AppState.shared.restoreInbox(before, unmarkAllRead: everything) })
     }
 
     /// Archive (or move back) every card shown, with Undo.
