@@ -78,10 +78,10 @@ struct BoardBulkBar: View {
 
     var body: some View {
         let shown = model.selection.count >= 2
-        // The animation lives outside the conditional so removal animates too; glass
-        // materializes (never fades), and with Reduce Motion the bar simply appears.
-        GlassEffectContainer {
-            if shown { bar }
+        // The animation lives outside the conditional so removal animates too. The glass bar
+        // slides up from the edge (never a fade on glass); with Reduce Motion it simply appears.
+        ZStack {
+            if shown { bar.transition(.move(edge: .bottom)) }
         }
         .animation(reduceMotion ? nil : Motion.standard, value: shown)
     }
@@ -117,7 +117,6 @@ struct BoardBulkBar: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .glassEffect(.regular, in: Capsule())
-            .glassEffectTransition(.materialize)
             .padding(.bottom, 18)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(String(localized: "\(model.selection.count) tasks selected"))
