@@ -308,6 +308,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Owner: Mac modals feel undesigned and fonts are too bold; build a font hierarchy and apply it on every platform. `docs/TYPE_SCALE.md` is the cross-platform type scale: text roles mapped to iOS, macOS and Android M3 styles, with weight rules. On macOS, `.headline` is Bold, so don't use it for headings there. It's uncommitted in this worktree, and the Mac and Android sessions have the path. In progress: the Mac session redesigns its modals and applies the scale; the Android session audits dialogs and sheets and applies the scale; an iOS modal and type pass runs here.
 - 2026-11-24 — Owner: "Push everything when all the sessions are done." Answers to the follow-up questions:
   - **Merge all into `main`:** the Mac redesign (`claude/mac-native-redesign-0d11dc`), the Android app (`claude/android-native-app-17a807`) and iOS Handoff (`c5a4c48` on `claude/ios-rebuild-5e4c0f`), after running all their tests on the merged code.
   - **Site revamp:** `mac-menu-bar-revamp` stays separate.
