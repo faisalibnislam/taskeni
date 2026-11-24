@@ -102,7 +102,7 @@ final class TaskUITests: XCTestCase {
         let more = element(app, "task.more")
         XCTAssertTrue(more.waitForExistence(timeout: 10), app.debugDescription)
         more.click()
-        for item in ["Snooze Until", "Duplicate", "Save as Template", "Copy as Brief", "Copy Key", "Archive", "Move to Trash…", "Move or Copy to Another Board…", "Also Show On…"] {
+        for item in ["Snooze Until", "Duplicate", "Save as Template", "Copy as Brief", "Copy Key", "Archive", "Move to Trash", "Move or Copy to Another Board…", "Also Show On…"] {
             XCTAssertTrue(app.menuItems[item].waitForExistence(timeout: 3), "\(item) in the task menu")
         }
         app.menuItems["Move or Copy to Another Board…"].click()
@@ -121,11 +121,49 @@ final class TaskUITests: XCTestCase {
         let done = menu.menuItems["Mark as Done"]
         XCTAssertTrue(done.waitForExistence(timeout: 5), "Mark as Done in the Task menu")
         XCTAssertTrue(done.isEnabled, "Mark as Done is enabled for the panel's task")
-        for item in ["Snooze", "Duplicate", "Save as Template", "Copy Link", "Archive", "Move to Trash…"] {
+        for item in ["Snooze", "Duplicate", "Save as Template", "Copy Link", "Archive", "Move to Trash",
+                     "Due Date", "Priority", "Labels", "Move To", "Move or Copy to Another Board…", "Also Show On…",
+                     "Start Timer", "Copy Key", "Copy as Brief", "Share", "Open in New Tab"] {
             XCTAssertTrue(menu.menuItems[item].exists, "\(item) in the Task menu")
         }
+        XCTAssertTrue(menu.menuItems["Follow"].exists || menu.menuItems["Unfollow"].exists, "Follow in the Task menu")
         XCTAssertTrue(menu.menuItems["Assign to Me"].exists || menu.menuItems["Unassign Me"].exists, "Assign to Me in the Task menu")
         app.typeKey(.escape, modifierFlags: [])
+    }
+
+    /// A task page (TSK-12) with its subtask in the panel: ⌘↩ marks the task whose screen has
+    /// keyboard focus (the panel's), not the page's, and Edit › Undo names the step.
+    func testTaskMenuActsOnTheFocusedTask() {
+        let app = launch("task-page")
+        XCTAssertTrue(element(app, "task.page").waitForExistence(timeout: 15), app.debugDescription)
+        let sub = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Draft the email announcement")).firstMatch
+        XCTAssertTrue(sub.waitForExistence(timeout: 5), app.debugDescription)
+        sub.click()
+        let check = { (title: String) in
+            app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'task.check' AND value == %@", title)).firstMatch
+        }
+        let titleField = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'task.title' AND value == %@", "Draft the email announcement")).firstMatch
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5), "the subtask in the panel\n\(app.debugDescription)")
+        titleField.click()
+        app.typeKey(.return, modifierFlags: .command)
+        XCTAssertTrue(check("Draft the email announcement").waitForExistence(timeout: 5))
+        XCTAssertTrue(poll(5) { check("Draft the email announcement").label == "Mark as Not Done" }, "the panel's task is done")
+        XCTAssertEqual(check("Write the launch brief").label, "Mark as Done", "the page's task stays open")
+        let edit = app.menuBars.menuBarItems["Edit"]
+        edit.click()
+        XCTAssertTrue(edit.menuItems["Undo Mark as Done"].waitForExistence(timeout: 3), "Edit › Undo names the step")
+        edit.menuItems["Undo Mark as Done"].click()
+        XCTAssertTrue(poll(5) { check("Draft the email announcement").label == "Mark as Done" }, "Undo reopened it")
+    }
+
+    /// Polls until the condition holds or the time runs out.
+    private func poll(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        return condition()
     }
 
     func testCompleteFromTheHeader() {

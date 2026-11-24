@@ -3,14 +3,16 @@ import SwiftUI
 import TaskeniKit
 import UniformTypeIdentifiers
 
-// Files: add (picker, drag and drop, paste), Quick Look, download, card cover, remove, retry;
-// feedback pins on images.
+// Files: add (picker, drag and drop, paste), Quick Look (Space on the selected file), drag out to
+// Finder or Mail, download, card cover, remove, retry; feedback pins on images.
 
 struct TaskFilesSection: View {
     @Bindable var store: TaskStore
     let task: TaskDoc
     @State private var picking = false
     @State private var opening: String?
+    /// The selected file (a click selects it; Space shows it in Quick Look, ↑↓ move).
+    @FocusState private var selected: String?
 
     private var engine: TaskEngine { .shared }
 
@@ -107,8 +109,28 @@ struct TaskFilesSection: View {
             .fixedSize()
             .accessibilityLabel(String(localized: "\(a.name) options"))
         }
+        .rowHighlight(selected: selected == a.id)
         .contentShape(Rectangle())
+        .focusable()
+        .focusEffectDisabled()
+        .focused($selected, equals: a.id)
         .onTapGesture(count: 2) { quickLook(a) }
+        .simultaneousGesture(TapGesture().onEnded { selected = a.id })
+        .onKeyPress(.space) {
+            quickLook(a)
+            return .handled
+        }
+        .onMoveCommand { direction in
+            let ids = task.attachments.map(\.id)
+            guard let i = ids.firstIndex(of: a.id) else { return }
+            switch direction {
+            case .up where i > 0: selected = ids[i - 1]
+            case .down where i + 1 < ids.count: selected = ids[i + 1]
+            default: break
+            }
+        }
+        // Drag the file itself to Finder, Mail or another app: it downloads when it's dropped.
+        .onDrag { TaskFileDrag.provider(a) }
         .contextMenu { menu(a) }
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: Text("Quick Look")) { quickLook(a) }
@@ -172,7 +194,24 @@ struct TaskFilesSection: View {
     }
 }
 
-/// Files downloaded once under their own names (for Quick Look and Save).
+/// An attachment dragged out of the task: a file the receiving app gets once it's downloaded.
+enum TaskFileDrag {
+    @MainActor
+    static func provider(_ a: TaskAttachment) -> NSItemProvider {
+        let provider = NSItemProvider()
+        provider.suggestedName = a.name
+        let type = a.mime.flatMap { UTType(mimeType: $0) } ?? UTType(filenameExtension: a.ext) ?? .data
+        provider.registerFileRepresentation(forTypeIdentifier: type.identifier, fileOptions: [], visibility: .all) { done in
+            Task { @MainActor in
+                if let url = await TaskFileCache.local(a) { done(url, false, nil) } else { done(nil, false, CocoaError(.fileReadUnknown)) }
+            }
+            return nil
+        }
+        return provider
+    }
+}
+
+/// Files downloaded once under their own names (for Quick Look, Save and dragging out).
 @MainActor
 enum TaskFileCache {
     static func local(_ a: TaskAttachment) async -> URL? {

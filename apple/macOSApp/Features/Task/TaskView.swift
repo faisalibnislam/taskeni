@@ -46,6 +46,9 @@ struct TaskScreen: View {
     @Environment(\.openWindow) private var openWindow
     @FocusState private var rootFocused: Bool
     @State private var dropping = false
+    /// The page puts the properties in a column beside the work when it's wide enough.
+    @State private var twoColumns = false
+    @State private var sideWidth: CGFloat = 340
 
     private var engine: TaskEngine { .shared }
 
@@ -68,8 +71,15 @@ struct TaskScreen: View {
             }
         }
         .background(Palette.background)
-        // The Task menu acts on this task while its window is key.
-        .focusedSceneValue(\.taskActions, store.task.map { TaskCommandTarget(task: $0, canEdit: store.canEdit, present: present) })
+        // The Task menu acts on this task while it holds keyboard focus; the page also while the
+        // toolbar or sidebar has it (the panel then falls back to the window's selected task).
+        .modifier(TaskMenuPublisher(target: store.task.map { TaskCommandTarget(task: $0, canEdit: store.canEdit, present: present) },
+                                    windowWide: layout == .page))
+        // Handoff: continue on another device (the iOS app, or Safari with the task's link).
+        .userActivity(TaskHandoff.activityType, isActive: store.task != nil) { activity in
+            guard let t = store.task else { return }
+            TaskHandoff.describe(activity, task: t)
+        }
         .task {
             await store.load()
             await applyFocus()
@@ -86,30 +96,33 @@ struct TaskScreen: View {
 
     @ViewBuilder
     private func content(_ t: TaskDoc) -> some View {
-        GeometryReader { geo in
-            let twoColumns = layout == .page && geo.size.width >= 820 && !typeSize.isAccessibilitySize
-            ScrollViewReader { proxy in
-                Group {
-                    if twoColumns {
-                        HStack(spacing: 0) {
-                            mainColumn(t, properties: false)
-                            Divider()
-                            Form { sideSections(t) }
-                                .formStyle(.grouped)
-                                .scrollContentBackground(.hidden)
-                                .frame(width: min(380, max(320, geo.size.width * 0.32)))
-                                .accessibilityIdentifier("task.side")
-                        }
-                    } else {
-                        mainColumn(t, properties: true)
-                    }
-                }
-                .onChange(of: store.scrollTarget) { _, id in
-                    guard let id else { return }
-                    Motion.perform { proxy.scrollTo(id, anchor: .center) }
-                    store.scrollTarget = nil
+        ScrollViewReader { proxy in
+            // The main column keeps its place in both layouts, so crossing the width keeps its
+            // scroll position, focus and the comment being written.
+            HStack(spacing: 0) {
+                mainColumn(t, properties: !twoColumns)
+                if twoColumns {
+                    Divider()
+                    Form { sideSections(t) }
+                        .formStyle(.grouped)
+                        .scrollContentBackground(.hidden)
+                        .frame(width: sideWidth)
+                        .accessibilityIdentifier("task.side")
                 }
             }
+            .onChange(of: store.scrollTarget) { _, id in
+                guard let id else { return }
+                Motion.perform { proxy.scrollTo(id, anchor: .center) }
+                store.scrollTarget = nil
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Only the layout decision (and a stepped side width) reach the view, not every resize frame.
+        .onGeometryChange(for: TaskPageLayout.self) { [page = layout == .page, large = typeSize.isAccessibilitySize] geo in
+            TaskPageLayout(width: geo.size.width, page: page, largeText: large)
+        } action: { l in
+            twoColumns = l.twoColumns
+            sideWidth = l.sideWidth
         }
         .focusable()
         .focusEffectDisabled()
@@ -135,6 +148,8 @@ struct TaskScreen: View {
                     .allowsHitTesting(false)
             }
         }
+        // The overlay's container animates, so the label's glass materializes instead of popping.
+        .motion(Motion.snappy, value: dropping)
         .onPasteCommand(of: [.fileURL, .png, .tiff]) { providers in TaskPaste.attach(providers, to: t) }
         .quickLookPreview($store.preview)
         .sheet(isPresented: $store.editingSeries) { TaskSeriesEditor(task: t) }
@@ -142,15 +157,7 @@ struct TaskScreen: View {
         .sheet(isPresented: $store.movingToBoard) { TaskBoardPickerSheet(task: t, mode: .moveOrCopy) { store.movingToBoard = false } }
         .sheet(isPresented: $store.placing) { TaskBoardPickerSheet(task: t, mode: .place) { store.placing = false } }
         .sheet(isPresented: $store.snoozing) { TaskSnoozeSheet(task: t) { store.snoozing = false } }
-        .confirmationDialog(String(localized: "Move “\(t.title)” to Trash?"), isPresented: $store.confirmingDelete, titleVisibility: .visible) {
-            Button("Move to Trash", role: .destructive) {
-                engine.trash(t)
-                close(t)
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("You can restore it from Workspace Settings › Trash for 30 days.")
-        }
+        .sheet(isPresented: $store.pickingDue) { TaskDueSheet(task: t) { store.pickingDue = false } }
         .modifier(PageChrome(enabled: layout == .page, task: t, store: store, present: present))
     }
 
@@ -198,7 +205,12 @@ struct TaskScreen: View {
         case .moveOrCopy: store.movingToBoard = true
         case .place: store.placing = true
         case .snooze: store.snoozing = true
-        case .delete: store.confirmingDelete = true
+        case .due: store.pickingDue = true
+        // No confirmation: Trash keeps it for 30 days and Edit › Undo (or the toast) restores it.
+        case .delete:
+            guard let t = store.task else { return }
+            engine.trash(t)
+            close(t)
         }
     }
 
@@ -239,6 +251,53 @@ struct TaskScreen: View {
         store.flash = f
         try? await Task.sleep(for: .milliseconds(700))
         Motion.perform(Motion.highlightFade) { if store.flash == f { store.flash = nil } }
+    }
+}
+
+/// The panel's and page's width decision, compared so resizing only re-renders when it changes.
+private struct TaskPageLayout: Equatable {
+    var twoColumns: Bool
+    var sideWidth: CGFloat
+
+    init(width: CGFloat, page: Bool, largeText: Bool) {
+        twoColumns = page && width >= 820 && !largeText
+        // Between 320 and 380 pt, in 20 pt steps.
+        sideWidth = (min(380, max(320, width * 0.32)) / 20).rounded(.down) * 20
+    }
+}
+
+/// Publishes the task for the Task menu: to the focused view (the panel or page holding keyboard
+/// focus wins), and for the page also window-wide.
+private struct TaskMenuPublisher: ViewModifier {
+    let target: TaskCommandTarget?
+    let windowWide: Bool
+
+    func body(content: Content) -> some View {
+        if windowWide {
+            content
+                .focusedValue(\.focusedTaskActions, target)
+                .focusedSceneValue(\.taskActions, target)
+        } else {
+            content.focusedValue(\.focusedTaskActions, target)
+        }
+    }
+}
+
+/// The open task as a Handoff activity: other devices continue it in the iOS app or, failing that,
+/// in Safari at the task's link.
+@MainActor
+enum TaskHandoff {
+    /// Declared by the app's NSUserActivityTypes (the iOS app continues the same type).
+    static let activityType = "app.taskeni.task.view"
+
+    static func describe(_ activity: NSUserActivity, task t: TaskDoc) {
+        let engine = TaskEngine.shared
+        activity.title = t.key.isEmpty ? t.title : "\(t.key) \(t.title)"
+        activity.webpageURL = engine.url(t)
+        activity.isEligibleForHandoff = true
+        activity.isEligibleForSearch = false
+        activity.userInfo = ["taskId": t.id, "boardId": t.boardId, "key": t.key]
+        activity.targetContentIdentifier = t.id
     }
 }
 
@@ -443,7 +502,7 @@ struct TaskHeader: View {
         }
         if task.archived {
             TaskNotice(icon: "archive", tone: Palette.secondary, fill: Palette.raised, text: String(localized: "This task is archived.")) {
-                Button("Restore") { engine.put(task.id, ["archived": false], act: "restored this task") }.controlSize(.small).disabled(!store.canEdit)
+                Button("Restore") { engine.unarchive(task) }.controlSize(.small).disabled(!store.canEdit)
             }
         }
         if let (rule, paused) = engine.seriesRule(task) {

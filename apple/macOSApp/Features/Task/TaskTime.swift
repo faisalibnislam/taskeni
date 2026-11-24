@@ -64,15 +64,19 @@ struct TaskTimeSection: View {
         let run = task.timer
         HStack(spacing: 8) {
             if let run, run.userId == me {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    let s = max(0, Int(ctx.date.timeIntervalSince(Date(ms: run.startedAt))))
-                    Button { engine.stopTimer(task) } label: {
-                        Label(String(format: "%@ %d:%02d:%02d", String(localized: "Stop"), s / 3600, (s / 60) % 60, s % 60), lucide: "square-stop")
-                            .monospacedDigit()
+                // The system counts the seconds (no per-second rebuild of the button).
+                let start = min(Date(ms: run.startedAt), .now)
+                Button { engine.stopTimer(task) } label: {
+                    Label {
+                        Text("Stop \(Text(timerInterval: start...Date.distantFuture, countsDown: false))")
+                    } icon: {
+                        Icon("square-stop")
                     }
-                    .buttonStyle(.prominent)
-                    .accessibilityLabel("Stop the timer and log the time")
+                    .monospacedDigit()
                 }
+                .buttonStyle(.prominent)
+                .accessibilityLabel("Stop the timer and log the time")
+                .accessibilityIdentifier("task.timer.stop")
             } else {
                 Button { engine.startTimer(task) } label: { Label("Start Timer", lucide: "play") }
                     .disabled(!store.canEdit)
