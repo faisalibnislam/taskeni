@@ -43,7 +43,7 @@ class TaskeniApi(
 
     /** `POST /devices/push`: this device's FCM token (accepted once the server sends FCM). */
     suspend fun registerPush(token: String) {
-        val body = buildJsonObject { put("platform", "android"); put("token", token); put("environment", "production"); put("bundleId", "app.taskeni.android") }
+        val body = buildJsonObject { put("provider", "fcm"); put("platform", "android"); put("token", token); put("environment", "production"); put("bundleId", "app.taskeni.android") }
         send("POST", "devices/push", body, Ignored.serializer(), null)
     }
 

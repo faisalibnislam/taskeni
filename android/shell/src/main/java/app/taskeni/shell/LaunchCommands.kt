@@ -26,12 +26,27 @@ sealed interface LaunchCommand {
         const val ACTION_STOP_TIMER = "app.taskeni.shell.STOP_TIMER"
         const val EXTRA_PATH = "path"
         const val EXTRA_TASK_KEY = "taskKey"
+        /** FCM data key for the page a push opens. */
+        const val EXTRA_PUSH_URL = "url"
+
+        /** A push's `url` (an app path, or a full app URL) as a safe app path. */
+        fun pushPath(url: String?): String? {
+            if (url.isNullOrBlank()) return null
+            if (url.startsWith("/")) return ShellConfig.safePath(url)
+            val u = Uri.parse(url)
+            return if (u.scheme == "https" && u.host == "app.taskeni.app") ShellConfig.safePath((u.encodedPath ?: "/") + (u.encodedQuery?.let { "?$it" } ?: "")) else null
+        }
         /** The non-exported activity-alias for the app's own widgets, notifications and shortcuts. */
         const val INTERNAL = "app.taskeni.shell.InternalLaunch"
 
         fun from(intent: Intent?, config: ShellConfig): LaunchCommand? {
             intent ?: return null
             val internal = intent.component?.className == INTERNAL
+            // A tap on a push notification Android showed while the app was in the background:
+            // the launcher intent carries the FCM data (url = an app path).
+            if (intent.action == Intent.ACTION_MAIN || intent.action == null) {
+                intent.getStringExtra(EXTRA_PUSH_URL)?.let { return Navigate(pushPath(it) ?: "/inbox") }
+            }
             return when (intent.action) {
                 ACTION_NAVIGATE -> Navigate(ShellConfig.safePath(intent.getStringExtra(EXTRA_PATH)))
                 ACTION_NEW_TASK -> NewTask

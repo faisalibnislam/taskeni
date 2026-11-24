@@ -120,6 +120,14 @@ class LaunchCommandTest {
         assertNull(view("https://example.com/"))
         assertNull(LaunchCommand.from(Intent(Intent.ACTION_MAIN), config))
     }
+
+    @Test fun pushTapsOpenTheirPage() {
+        assertEquals(LaunchCommand.Navigate("/b/b1/t/t2"), LaunchCommand.from(Intent(Intent.ACTION_MAIN).putExtra("url", "/b/b1/t/t2"), config))
+        assertEquals(LaunchCommand.Navigate("/inbox"), LaunchCommand.from(Intent(Intent.ACTION_MAIN).putExtra("url", "https://evil.com/x"), config))
+        assertEquals("/b/x?y=1", LaunchCommand.pushPath("https://app.taskeni.app/b/x?y=1"))
+        assertEquals("/", LaunchCommand.pushPath("//evil.com"))
+        assertNull(LaunchCommand.pushPath(""))
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
