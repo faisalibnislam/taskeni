@@ -271,18 +271,48 @@ Shared groundwork (`63be750`): `TaskDragItem` (`Components/TaskTransfer.swift`, 
 task; `MacUndo` (`Support/MacUndo.swift`) puts edits on the key window's undo stack (⌘Z/⇧⌘Z,
 named "Undo Mark as Done"); the "New Taskeni Task" Service is declared in Info.plist.
 
-Built in four areas in parallel:
-- Board: typed drag and drop (no more ids pasted into Mail or Quick Add), drop on sidebar boards,
-  undo for moves and edits, ⌘C/⌘X/⌘V, instant single clicks, cheaper cards and timeline,
-  selection vs focus look, insertion line.
-- Lists, Inbox, Home: multi-select and bulk actions in My Tasks and Search, copy and drag rows,
-  keyboard-reachable Home rows, Delete archives in the Inbox, cached Activity and My Tasks.
-- Task: the Task menu acts on the right task and gains Due Date, Priority, Move, Share, Timer,
-  Follow; undo for every field edit; Quick Look and drag-out for attachments; Handoff; Writing
-  Tools; motion for checklists, subtasks and comments.
-- Shell: Check for Updates and update settings, links that launch the app aren't lost, ⌘F focuses
-  search, sheets don't block Quit, a menu bar item that doesn't pull Taskeni forward, deterministic
-  tab restoration, the Services item, Handoff for pages, Reply from notifications.
+Built in four areas in parallel, then merged (2026-11-24):
+- **Board** (`BoardTransfer.swift`): every task drag is a `TaskDragItem`; in-app targets take only
+  that type, so a stray card never opens Quick Add or pastes an id. Cards dropped on a sidebar
+  board move there (⌥: Also Show On). Undo for moves, drops, done, priority, dates, people,
+  labels, archive and trash (1–4 tasks go to Trash without a question; 5+ confirm). ⌘C/⌘X/⌘V
+  (text lines paste as tasks). Single clicks select at once (double-click opens). Cards, calendar
+  days and timeline rows are Equatable views. Selected vs keyboard-focused cards look different
+  and grey out in a background window; ⇧-arrows extend, Edit › Deselect All (⇧⌘A). Insertion
+  line while dragging; moved cards scroll into view and flash; counts roll.
+- **Lists, Inbox, Home** (`TaskListActions.swift`, `DayClock.swift`): My Tasks and Search
+  multi-select (⌘/⇧-click, ⇧-arrows) with bulk Mark as Done, Due Date, Priority, Copy Links, Move
+  to Trash, all undoable; rows copy and drag as tasks; Home's task rows take keyboard focus (Space
+  shows, Return opens); Inbox Delete/⌘⌫ archives and selects the next card; filled bookmark and
+  reminder icons; cached Activity and My Tasks; dates refresh past midnight.
+- **Task**: the Task menu acts on the focused task (panel vs page) and on list multi-selections,
+  and gains Due Date, Priority, Labels, Move To, Also Show On, Timer, Follow, Share, Copy Key/
+  Brief, Open in New Tab; every field edit is undoable; no single-task trash confirmation;
+  attachments: Space for Quick Look, drag out as files; Handoff `app.taskeni.task.view`; Writing
+  Tools on the description and comments; checklists, subtasks and comments animate.
+- **Shell** (`Updater.swift`, `PageLink.swift`): Taskeni › Check for Updates…, update toggles in
+  Settings › General (no updater in Debug or with sample data); links that launch the app are
+  queued until a window is ready; commands never act on a hidden window; Edit › Find… (⌘F)
+  focuses the page's own field, Go › Search Taskeni is ⌥⌘F; open sheets don't block Quit; the
+  menu bar panel is a non-activating panel (Taskeni no longer jumps forward; the macOS 27
+  expanded-interface path is built but off, `usesExpandedInterfaceSession`, until checked by
+  hand); tab restoration without sleeps; Services › New Taskeni Task; Handoff
+  `app.taskeni.page.view`; Reply from task notifications; Keni's answer arrives in one step.
+- **Lead**: Edit › Undo/Redo name the edit ("Undo Mark as Done", `UndoCommands.swift`); toasts
+  with `undoName` go on ⌘Z; task drags offer text before the bare link; the Handoff types are
+  declared in the Mac Info.plist.
+
+Polish from `docs/mac-native/reviews/2026-11-24-polish.md` (macos-app-design, axiom-macos):
+secondary text at the Mac's 11 pt (was 10 pt); Mac-only text greys with three visible levels;
+dark board columns and cards a step apart (`Palette.card`); single-initial small avatars with a
+matching ring; compact Table rows; the ⌘K palette hugs its results with Title Case headers and
+36 pt rows; contrast-aware hover and selection washes; Home's card links; window minimum
+960×600; Settings panes in two heights (600/400); the window's toolbar actions and the page's in
+separate groups; denser task panel properties; About credits; ⌘/ opens Settings › Shortcuts;
+system sheet material for the Analytics sheet. Set aside: an olive accent (row 3) and a
+monochrome Keni toolbar glyph (row 7), which go against the owner's ink accent and colour-Keni
+decisions; the menu bar panel's content height (row 14); board search scopes (row 21); spacing
+and radius tokens (row 23).
 
 Deferred, because they need shared code or a new target (to agree with the iOS session):
 - Tasks in Spotlight and Shortcuts as `IndexedEntity`, `supportedModes` instead of the deprecated
@@ -305,6 +335,9 @@ Deferred, because they need shared code or a new target (to agree with the iOS s
   flight): `BoardField` (board settings) vs `BoardViewField` (board), `RecurrenceRule` (task) vs
   `BoardRecurrenceRule`, two CSV ports, the demo fixtures.
 - No Forward (⌘]) history yet: the router keeps only a back stack.
+- To check by hand: the menu bar panel on macOS 27 (and flip `usesExpandedInterfaceSession` if it
+  behaves), window and tab restoration with real saved state, dragging attachments into Finder
+  and Mail, and Handoff to iPhone (the iOS app must declare and continue both activity types).
 - The Debug build shares `app.taskeni.mac` defaults with an installed Taskeni, so UI tests write
   view preferences there.
 
