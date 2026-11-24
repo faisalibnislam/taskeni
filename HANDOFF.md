@@ -375,6 +375,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — iOS shell: card-tap test (`test4CardTapOpensTask`) passes on Duo and iPhone with the web's slow-tap fix.
 - 2026-11-24 — iOS shell 1.4.07 build 710 uploaded to TestFlight (delivery `8fd64777-c21f-417f-8bc0-094e55ce74d0`), without app links.
 - 2026-11-24 — Released 1.4.07 (Big Update): Windows, iPhone/iPad and Android apps as web-view shells, responsive and offline web, keyless Android push, app links on the site.
 - 2026-11-24 — iOS web-view shell merged to main: signed-in end-to-end tests pass on iPhone, iPad and iPhone Duo; fixes from them plus an HIG, motion, polish and performance pass (status bar follows the page, title + message alerts, throttled widget refresh, shared crossfade, OAuth return replaces history).
