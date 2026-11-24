@@ -388,6 +388,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Android APK direct download live (owner's OK): `android/b724/Taskeni-1.4.07.apk` (4,292,690 bytes, sha256 c796f215…1f75, upload key) and `android/latest.json` on the Blob store, from `main` 4a2da9a. New `android/scripts/release-apk.sh` (build, verify, `--publish`); sideloaded installs check the feed daily and offer newer APKs. APK and Play installs use different keys: switching means reinstalling.
 - 2026-11-24 — Android push turned on (owner: "Set the secret"): `FCM_RELAY_SECRET` generated locally and set in Vercel production and Convex prod `intent-heron-742` without printing it; production redeployed (`taskeni-rlnq1ftt1` → new READY deployment, same commit `a236232`); the relay answered 200 and reached FCM. Not yet seen: a push on a real Android device.
 
 - 2026-11-24 — `claude/site-apps` pushed to `main` as `6b80e8a` (owner: "Push to main"); 940 tests and the build green on the merged code. Live: app links on the home, download, pricing and features pages and the footer, Android `assetlinks.json` with both fingerprints, FCM data payload, Linux `displayVersion`, Android push registration defaulting to FCM. Android push still off until `FCM_RELAY_SECRET` is set.
