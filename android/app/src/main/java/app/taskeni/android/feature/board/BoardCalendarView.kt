@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,7 +70,7 @@ import app.taskeni.android.designsystem.readable
 @Composable
 internal fun BoardCalendarView(state: BoardUiState, actions: BoardActions, modifier: Modifier = Modifier) {
     val cal = state.calendar ?: return
-    var addingOn by remember { mutableStateOf<String?>(null) }
+    var addingOn by rememberSaveable { mutableStateOf<String?>(null) }
     val firstList = state.built.lists.firstOrNull()
     BoxWithConstraints(modifier.fillMaxSize()) {
         val roomy = maxWidth >= 700.dp
@@ -129,8 +128,8 @@ private fun MonthCard(cal: CalendarModel, roomy: Boolean, actions: BoardActions,
                     modifier = Modifier.weight(1f).semantics { heading(); liveRegion = LiveRegionMode.Polite },
                 )
                 if (!cal.isCurrentMonth) TextButton(onClick = { direction = 0; actions.goToToday() }) { Text("Today") }
-                IconButton(onClick = { direction = -1; actions.shiftMonth(-1) }) { LucideIcon("chevron-left", "Previous month") }
-                IconButton(onClick = { direction = 1; actions.shiftMonth(1) }) { LucideIcon("chevron-right", "Next month") }
+                TipIconButton("Previous month (Page Up)", onClick = { direction = -1; actions.shiftMonth(-1) }) { LucideIcon("chevron-left", "Previous month") }
+                TipIconButton("Next month (Page Down)", onClick = { direction = 1; actions.shiftMonth(1) }) { LucideIcon("chevron-right", "Next month") }
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp).clearAndSetSemantics { }) {
                 (if (roomy) cal.weekdaysShort else cal.weekdays).forEach { w ->
@@ -184,6 +183,7 @@ private fun CompactDay(cell: DayCell, actions: BoardActions) {
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(12.dp))
+            .handCursor()
             .clickable(role = Role.Button) { actions.selectDay(cell.iso) }
             .semantics(mergeDescendants = true) { contentDescription = cell.spoken; selected = cell.isSelected }
             .padding(vertical = 4.dp),
@@ -215,6 +215,7 @@ private fun RoomyDay(cell: DayCell, actions: BoardActions) {
             .clip(RoundedCornerShape(12.dp))
             .background(if (cell.isSelected) colors.raised else colors.surface)
             .border(1.dp, if (cell.isSelected) colors.ink.copy(alpha = 0.35f) else colors.separator, RoundedCornerShape(12.dp))
+            .handCursor()
             .clickable(role = Role.Button) { actions.selectDay(cell.iso) }
             .semantics { contentDescription = cell.spoken; selected = cell.isSelected }
             .padding(6.dp),
@@ -239,6 +240,7 @@ private fun RoomyDay(cell: DayCell, actions: BoardActions) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(6.dp))
                     .background(if (cell.overdue && !t.done) colors.dangerFill else if (cell.isSelected) colors.surface else colors.raised)
+                    .handCursor(!t.pending)
                     .clickable(enabled = !t.pending, onClickLabel = "Open") { actions.openTask(t.id) }
                     .semantics { contentDescription = t.spoken }
                     .padding(horizontal = 6.dp, vertical = 3.dp),
