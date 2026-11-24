@@ -2,7 +2,7 @@ import AppKit
 import TaskeniKit
 @preconcurrency import UserNotifications
 
-/// Notifications: the server's pushes (category TASK, with Mark Done) and local ones (a task added
+/// Notifications: the server's pushes (category TASK, with Mark as Done) and local ones (a task added
 /// from quick add or the share extension, the morning summary, a stopped timer, errors). Clicking
 /// one opens its task or page in a Taskeni window.
 @MainActor
@@ -26,8 +26,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     func activate() {
         center.delegate = self
-        // Server pushes use category TASK with a "Mark done" action.
-        let done = UNNotificationAction(identifier: PushPayload.doneAction, title: String(localized: "Mark Done"), options: [.authenticationRequired])
+        // Server pushes use category TASK with a "Mark as Done" action.
+        let done = UNNotificationAction(identifier: PushPayload.doneAction, title: String(localized: "Mark as Done"), options: [.authenticationRequired])
         let open = UNNotificationAction(identifier: Self.openAction, title: String(localized: "Open Task"), options: [.foreground])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: PushPayload.taskCategory, actions: [done, open], intentIdentifiers: []),
@@ -66,7 +66,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// A push's Mark Done: completes the task without opening Taskeni, then refreshes the lists
+    /// A push's Mark as Done: completes the task without opening Taskeni, then refreshes the lists
     /// (the menu bar's, the Dock's); says so if it couldn't.
     nonisolated private func markDone(_ key: String) async {
         do {

@@ -367,6 +367,29 @@ struct AnalyticsStackedBar: View {
     }
 }
 
+/// One segment of a hand-stacked bar chart: series `series`, week `week`, from `start` to `end`.
+struct AnalyticsSegment: Identifiable {
+    let series: Int
+    let week: Int
+    let start: Int
+    let end: Int
+    var id: String { "\(series)-\(week)" }
+}
+
+/// Stacks each week's values in series order, skipping zeros.
+func analyticsStack(_ values: [[Int]]) -> [AnalyticsSegment] {
+    var out: [AnalyticsSegment] = []
+    var tops: [Int: Int] = [:]
+    for (s, weeks) in values.enumerated() {
+        for (w, v) in weeks.enumerated() where v > 0 {
+            let start = tops[w, default: 0]
+            out.append(AnalyticsSegment(series: s, week: w, start: start, end: start + v))
+            tops[w] = start + v
+        }
+    }
+    return out
+}
+
 // MARK: - Team insights
 
 private struct AnalyticsInsightsCard: View {
@@ -502,21 +525,30 @@ private struct AnalyticsProductivityCard: View {
         let series = d.throughput.series
         let labels = analyticsWeekLabels(d.a)
         let colors = Palette.data
+        let names = series.map { $0.id == "_rest" ? String(localized: "Everyone else") : TeamFormat.first($0.name) }
+        // Stacked by hand so each segment above the first gets a 1.5 pt line of the panel's colour
+        // under it: neighbouring people stay apart without relying on their colours alone.
+        let segments = analyticsStack(series.map(\.weeks))
         return AnalyticsPanel(String(localized: "Throughput by Person"), help: String(localized: "Tasks completed per week, last 8 weeks.")) {
             if series.isEmpty {
                 Text("Nothing completed by assigned people in 8 weeks.").foregroundStyle(Palette.secondary)
             } else {
                 Chart {
-                    ForEach(series, id: \.id) { s in
-                        ForEach(Array(s.weeks.enumerated()), id: \.offset) { i, v in
-                            BarMark(x: .value("Week", labels[i]), y: .value("Done", v))
-                                .foregroundStyle(by: .value("Person", s.id == "_rest" ? String(localized: "Everyone else") : TeamFormat.first(s.name)))
-                                .accessibilityLabel("\(s.name), \(labels[i])")
-                                .accessibilityValue(String(localized: "\(v) done"))
+                    ForEach(segments) { seg in
+                        let s = series[seg.series]
+                        BarMark(x: .value("Week", labels[seg.week]), yStart: .value("Done", seg.start), yEnd: .value("Done", seg.end), width: .ratio(0.7))
+                            .foregroundStyle(by: .value("Person", names[seg.series]))
+                            .accessibilityLabel("\(s.id == "_rest" ? String(localized: "Everyone else") : s.name), \(labels[seg.week])")
+                            .accessibilityValue(String(localized: "\(seg.end - seg.start) done"))
+                        if seg.start > 0 {
+                            RectangleMark(x: .value("Week", labels[seg.week]), y: .value("Done", seg.start), width: .ratio(0.7), height: .fixed(1.5))
+                                .foregroundStyle(Palette.raised)
+                                .accessibilityHidden(true)
                         }
                     }
                 }
-                .chartForegroundStyleScale(range: colors)
+                // In the legend's order, so each person keeps the colour beside their name.
+                .chartForegroundStyleScale(domain: names, range: colors)
                 .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.caption2) } }
                 .chartLegend(.hidden)
                 .frame(height: 140)

@@ -147,7 +147,7 @@ struct BoardListModeRow: View {
         .opacity(task.id.hasPrefix("pending-") ? 0.6 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(BoardTaskSpeech.label(task, model: model))
-        .accessibilityAction(named: task.done ? "Mark not done" : "Mark done") { model.setDone([task.id]) }
+        .accessibilityAction(named: task.done ? "Mark as Not Done" : "Mark as Done") { model.setDone([task.id]) }
         .accessibilityAction(named: "Open") { model.openPage(task.id) }
         .accessibilityIdentifier("board.row.\(task.key)")
     }

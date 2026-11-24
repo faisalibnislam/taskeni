@@ -37,7 +37,7 @@ private struct TaskCommentRow: View {
     @State private var draft = ""
     @State private var confirmDelete = false
     @State private var hovering = false
-    /// ⌘↩ saves the edit only while its editor has focus; elsewhere it's Task › Mark Done.
+    /// ⌘↩ saves the edit only while its editor has focus; elsewhere it's Task › Mark as Done.
     @FocusState private var editFocused: Bool
 
     private var engine: TaskEngine { .shared }
@@ -273,7 +273,7 @@ struct TaskComposer: View {
                         .background(empty ? Palette.raised : Palette.accent, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                // Only while the composer has focus: elsewhere ⌘↩ is Task › Mark Done.
+                // Only while the composer has focus: elsewhere ⌘↩ is Task › Mark as Done.
                 .keyboardShortcut(focused ? KeyboardShortcut(.return, modifiers: .command) : nil)
                 .disabled(empty)
                 .help("Post (⌘↩)")

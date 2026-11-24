@@ -109,7 +109,7 @@ final class TaskUITests: XCTestCase {
         XCTAssertTrue(element(app, "task.boardPicker").waitForExistence(timeout: 5), app.debugDescription)
     }
 
-    /// The menu bar's Task menu acts on the task in the panel: Mark Done (⌘↩) is enabled, and the
+    /// The menu bar's Task menu acts on the task in the panel: Mark as Done (⌘↩) is enabled, and the
     /// other task actions are listed.
     func testTaskMenuInTheMenuBar() {
         let app = launch()
@@ -118,9 +118,9 @@ final class TaskUITests: XCTestCase {
         let menu = app.menuBars.menuBarItems["Task"]
         XCTAssertTrue(menu.waitForExistence(timeout: 5), "a Task menu in the menu bar")
         menu.click()
-        let done = menu.menuItems["Mark Done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 5), "Mark Done in the Task menu")
-        XCTAssertTrue(done.isEnabled, "Mark Done is enabled for the panel's task")
+        let done = menu.menuItems["Mark as Done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "Mark as Done in the Task menu")
+        XCTAssertTrue(done.isEnabled, "Mark as Done is enabled for the panel's task")
         for item in ["Snooze", "Duplicate", "Save as Template", "Copy Link", "Archive", "Move to Trash…"] {
             XCTAssertTrue(menu.menuItems[item].exists, "\(item) in the Task menu")
         }

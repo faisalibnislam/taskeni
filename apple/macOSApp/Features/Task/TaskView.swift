@@ -208,7 +208,7 @@ struct TaskScreen: View {
     }
 
     /// The web's task keys, when no text field has focus: D due, L labels, A assign to me, M move,
-    /// E edit the title. ⌘↩ (done) is Task › Mark Done in the menu bar (`TaskCommands`).
+    /// E edit the title. ⌘↩ (done) is Task › Mark as Done in the menu bar (`TaskCommands`).
     private func key(press: KeyPress, _ t: TaskDoc) -> KeyPress.Result {
         guard store.canEdit else { return .ignored }
         // Never while typing: a text field or editor has the keys.
@@ -263,9 +263,9 @@ private struct PageChrome: ViewModifier {
                         Button {
                             TaskEngine.shared.setDone(task, !task.done)
                         } label: {
-                            Label(task.done ? String(localized: "Mark Not Done") : String(localized: "Mark Done"), lucide: task.done ? "rotate-ccw" : "circle-check")
+                            Label(task.done ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done"), lucide: task.done ? "rotate-ccw" : "circle-check")
                         }
-                        .help(task.done ? "Mark Not Done (⌘↩)" : "Mark Done (⌘↩)")
+                        .help(task.done ? "Mark as Not Done (⌘↩)" : "Mark as Done (⌘↩)")
                         .disabled(!store.canEdit)
                         .accessibilityIdentifier("task.toolbar.done")
                         Menu {
@@ -342,7 +342,7 @@ struct TaskHeader: View {
                 CompletionButton(done: task.done, title: task.title, size: 20) { engine.setDone(task, !task.done) }
                     .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
                     .disabled(!store.canEdit)
-                    .help(task.done ? "Mark Not Done (⌘↩)" : "Mark Done (⌘↩)")
+                    .help(task.done ? "Mark as Not Done (⌘↩)" : "Mark as Done (⌘↩)")
                     .accessibilityIdentifier("task.check")
                 TextField("Title", text: $title, axis: .vertical)
                     .labelsHidden()

@@ -510,6 +510,7 @@ private struct AddWebhookSheet: View {
                             Toggle(isOn: Binding(get: { picked.contains(e) }, set: { on in if on { picked.insert(e) } else { picked.remove(e) } })) {
                                 Text(e).font(.body.monospaced())
                             }
+                                .toggleStyle(TaskeniSwitchStyle())
                         }
                     }
                 }
@@ -586,6 +587,7 @@ private struct WebhookDetailSheet: View {
                         })) {
                             Text(e).font(.body.monospaced())
                         }
+                            .toggleStyle(TaskeniSwitchStyle())
                     }
                 }
                 Section {

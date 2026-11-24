@@ -109,7 +109,7 @@ struct BoardCardCell: View {
                 let index = model.dropIndex(first, onto: task)
                 for (n, id) in ids.enumerated() { model.drop(id, list: task.listId, lane: lane, index: index.map { $0 + n }) }
             }
-            .accessibilityAction(named: task.done ? "Mark not done" : "Mark done") { model.setDone([task.id]) }
+            .accessibilityAction(named: task.done ? "Mark as Not Done" : "Mark as Done") { model.setDone([task.id]) }
             .accessibilityAction(named: "Open") { model.openPage(task.id) }
             .accessibilityAction(named: "Select") { model.click(task.id, modifiers: .command) }
             .id(task.id)

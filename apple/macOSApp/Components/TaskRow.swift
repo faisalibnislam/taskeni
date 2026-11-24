@@ -30,7 +30,7 @@ struct TaskRow: View {
         .contextMenu { TaskMenuItems(task: task) }
         .accessibilityIdentifier("task.row.\(task.key)")
         .accessibilityAction(named: "Open") { router.openTaskPage(task.ref) }
-        .accessibilityAction(named: task.done ? "Mark not done" : "Mark done") { state.toggleDone(task) }
+        .accessibilityAction(named: task.done ? "Mark as Not Done" : "Mark as Done") { state.toggleDone(task) }
     }
 }
 
@@ -125,7 +125,7 @@ struct TaskMenuItems: View {
         }
         Divider()
         Button { state.toggleDone(task) } label: {
-            Label(task.done ? String(localized: "Mark Not Done") : String(localized: "Mark Done"), lucide: task.done ? "rotate-ccw" : "circle-check")
+            Label(task.done ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done"), lucide: task.done ? "rotate-ccw" : "circle-check")
         }
         Menu {
             Button("Today") { state.reschedule(task, to: state.today) }

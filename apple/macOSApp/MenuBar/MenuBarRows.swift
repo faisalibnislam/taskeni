@@ -26,7 +26,7 @@ struct MenuTaskRow: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 CompletionButton(done: task.done, title: task.title, size: 16) { state.toggleDone(task) }
                     .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                    .help(task.done ? "Mark Not Done" : "Mark Done")
+                    .help(task.done ? "Mark as Not Done" : "Mark as Done")
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(task.title)
@@ -72,7 +72,7 @@ struct MenuTaskRow: View {
         .accessibilityHint("Opens the task in Taskeni")
         .accessibilityIdentifier("menubar.task.\(task.key)")
         .accessibilityAction { openTask() }
-        .accessibilityAction(named: task.done ? "Mark Not Done" : "Mark Done") { state.toggleDone(task) }
+        .accessibilityAction(named: task.done ? "Mark as Not Done" : "Mark as Done") { state.toggleDone(task) }
         .accessibilityAction(named: "Due Tomorrow") { move(MenuDueDay.adding(1, to: today)) }
     }
 
@@ -138,7 +138,7 @@ struct MenuTaskRow: View {
 
     @ViewBuilder private var contextMenu: some View {
         Button("Open in Taskeni", action: openTask)
-        Button(task.done ? "Mark Not Done" : "Mark Done") { state.toggleDone(task) }
+        Button(task.done ? "Mark as Not Done" : "Mark as Done") { state.toggleDone(task) }
         Divider()
         Menu("Due Date") { dueButtons }
         Divider()

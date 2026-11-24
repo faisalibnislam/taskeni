@@ -28,7 +28,7 @@ struct CommandPalette: View {
             footer
         }
         .frame(width: 640, height: 500)
-        .background(Palette.surface)
+        // No painted background: the system's sheet material shows through, as in other sheets.
         .task(id: trimmed) { await engine.run(trimmed, debounce: .milliseconds(200), limit: 8) }
         .onAppear {
             fieldFocused = true
@@ -239,7 +239,7 @@ struct CommandPalette: View {
 
         // The task in the panel.
         if let t = target {
-            add("done", t.done ? String(localized: "Reopen “\(t.title)”") : String(localized: "Mark “\(t.title)” Done"),
+            add("done", t.done ? String(localized: "Mark “\(t.title)” as Not Done") : String(localized: "Mark “\(t.title)” as Done"),
                 t.done ? "rotate-ccw" : "circle-check", keywords: "complete finish done reopen") { state.toggleDone(t) }
             add("open", String(localized: "Open Task Page"), "arrow-up-right", shortcut: "⌘O", keywords: "task page") { router.openTaskPage(t.ref) }
             add("dueToday", String(localized: "Set Due Date: Today"), "calendar", shortcut: "⌃T", keywords: "due date schedule") { state.reschedule(t, to: state.today) }

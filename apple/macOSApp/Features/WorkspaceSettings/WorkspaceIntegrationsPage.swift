@@ -181,7 +181,7 @@ struct WorkspaceIntegrationsPage: View {
                     Toggle(isOn: Binding(get: { gh["autoComplete"].bool ?? false }, set: { setAutoComplete($0) })) {
                         SettingsTwoLine(String(localized: "Complete Tasks When a Linked PR Merges"), detail: String(localized: "Moves the task to the completion list."))
                     }
-                    .toggleStyle(TaskeniSwitchStyle())
+                        .toggleStyle(TaskeniSwitchStyle())
                     .disabled(!account.canManage || working != nil)
                     if let url = gh["webhookUrl"].string { SettingsCopyRow(label: String(localized: "Payload URL"), value: url) }
                     if account.canManage {
@@ -395,6 +395,7 @@ private struct SlackConfigSheet: View {
                         Toggle(Self.labels[e] ?? e, isOn: Binding(get: { chosen.contains(e) }, set: { on in
                             if on { chosen.insert(e) } else { chosen.remove(e) }
                         }))
+                            .toggleStyle(TaskeniSwitchStyle())
                     }
                 } header: {
                     Text("Slack Settings").font(.headline)
@@ -405,7 +406,7 @@ private struct SlackConfigSheet: View {
                         allBoards = on
                         if !on, boardIds.isEmpty { boardIds = Set(boards.filter { !$0.isPrivate }.map(\.id)) }
                     }))
-                    .toggleStyle(TaskeniSwitchStyle())
+                        .toggleStyle(TaskeniSwitchStyle())
                     if !allBoards {
                         ForEach(boards) { b in
                             Toggle(isOn: Binding(get: { boardIds.contains(b.id) }, set: { on in
@@ -416,6 +417,7 @@ private struct SlackConfigSheet: View {
                                     if b.isPrivate { Icon("lock", size: 12, label: String(localized: "Private")).foregroundStyle(Palette.secondary) }
                                 }
                             }
+                                .toggleStyle(TaskeniSwitchStyle())
                         }
                     }
                 } header: {

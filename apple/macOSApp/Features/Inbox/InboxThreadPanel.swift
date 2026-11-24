@@ -118,8 +118,8 @@ struct InboxThreadPanel: View {
     private var headerButtons: some View {
         HStack(spacing: 8) {
             if let t = group.task, t.mine == true, !t.done {
-                Button { MacInboxEdits.markDone(t) } label: { Label("Mark Done", lucide: "circle-check") }
-                    .help("Mark Done")
+                Button { MacInboxEdits.markDone(t) } label: { Label("Mark as Done", lucide: "circle-check") }
+                    .help("Mark as Done")
                     .accessibilityIdentifier("inbox.thread.done")
             }
             Button { picksReminder = true } label: {

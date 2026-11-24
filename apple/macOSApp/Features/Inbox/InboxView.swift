@@ -42,7 +42,7 @@ struct InboxView: View {
         let selected = groups.filter { selection.contains($0.id) }
         split(groups: groups, selected: selected, list: list, base: base)
         .confirmationDialog(markAllTitle(list), isPresented: $confirmsMarkAll, titleVisibility: .visible) {
-            Button("Mark All Read") { MacInboxActions.markAllRead(groups, everything: marksEverything) }
+            Button("Mark All as Read") { MacInboxActions.markAllRead(groups, everything: marksEverything) }
         } message: {
             Text("You can undo this from the message that appears.")
         }
@@ -301,7 +301,7 @@ struct InboxView: View {
                     Button { perform(.reply, on: [g], in: groups) } label: { Label("Reply", lucide: "reply") }
                 }
                 if let t = g.task, t.mine == true, !t.done {
-                    Button { MacInboxEdits.markDone(t) } label: { Label("Mark Done", lucide: "circle-check") }
+                    Button { MacInboxEdits.markDone(t) } label: { Label("Mark as Done", lucide: "circle-check") }
                 }
                 Divider()
             }
@@ -416,7 +416,7 @@ struct InboxView: View {
             .accessibilityIdentifier("inbox.toolbar.bookmark")
             Menu {
                 let unread = unreadCount(list)
-                Button { markAllRead(groups, list: list) } label: { Label("Mark All Read", lucide: "check") }
+                Button { markAllRead(groups, list: list) } label: { Label("Mark All as Read", lucide: "check") }
                 .disabled(unread == 0)
                 Button { archiveAll(groups) } label: {
                     archiveTab ? Label(String(localized: "Move All to Inbox (\(groups.count))"), lucide: "archive-restore")

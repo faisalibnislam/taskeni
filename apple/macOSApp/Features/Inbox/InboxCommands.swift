@@ -66,7 +66,7 @@ struct InboxCommands: Commands {
                 .keyboardShortcut("l", modifiers: [.command, .shift])
                 .disabled(!a.hasSelection)
             Divider()
-            Button("Mark Done") { a.markDone() }
+            Button("Mark as Done") { a.markDone() }
                 .disabled(!a.canMarkDone)
             Button("Remind Me…") { a.remind() }
                 .disabled(!a.hasTask)
@@ -75,7 +75,7 @@ struct InboxCommands: Commands {
             Button("Open Task") { a.openTask() }
                 .disabled(!a.hasSelection)
             Divider()
-            Button("Mark All Read") { a.markAllRead() }
+            Button("Mark All as Read") { a.markAllRead() }
                 .disabled(!a.hasUnread)
             Button(a.archiveTab ? "Move All to Inbox" : "Archive All") { a.archiveAll() }
                 .disabled(!a.hasCards)

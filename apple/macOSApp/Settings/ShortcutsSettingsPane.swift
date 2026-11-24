@@ -27,7 +27,7 @@ struct ShortcutsSettingsPane: View {
                 Shortcut(keys: "⌘T", title: String(localized: "New Tab")),
                 Shortcut(keys: "⌘O", title: String(localized: "Open Task")),
                 Shortcut(keys: "⌥⌘O", title: String(localized: "Open Task in New Window")),
-                Shortcut(keys: "⇧⌘C", title: String(localized: "Copy Link to Page")),
+                Shortcut(keys: "⌥⌘C", title: String(localized: "Copy Link to Page")),
                 Shortcut(keys: "⌘W", title: String(localized: "Close Window")),
             ]),
             Group(title: String(localized: "View"), items: [
@@ -49,10 +49,10 @@ struct ShortcutsSettingsPane: View {
                 Shortcut(keys: "⌥⌘1 – ⌥⌘9", title: String(localized: "Your First Nine Boards")),
             ]),
             Group(title: String(localized: "Task"), items: [
-                Shortcut(keys: "⌘↩", title: String(localized: "Mark Done")),
+                Shortcut(keys: "⌘↩", title: String(localized: "Mark as Done")),
                 Shortcut(keys: "⌃T", title: String(localized: "Due Today")),
                 Shortcut(keys: "⌃M", title: String(localized: "Due Tomorrow")),
-                Shortcut(keys: "⌃W", title: String(localized: "Due Next Week")),
+                Shortcut(keys: "⌃W", title: String(localized: "Next Week")),
                 Shortcut(keys: "⌘⌫", title: String(localized: "Delete")),
             ]),
             Group(title: String(localized: "Inbox"), items: [

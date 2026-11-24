@@ -48,6 +48,26 @@ enum BoardSettingsPage: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// The tile's colour beside the page's name (the same tones as Workspace Settings).
+    var tone: String {
+        switch self {
+        case .general: "gray"
+        case .lists: "blue"
+        case .labels: "pink"
+        case .fields: "lavender"
+        case .templates: "yellow"
+        case .guide: "green"
+        case .members: "blue"
+        case .sharing: "peach"
+        case .requestForm: "green"
+        case .email: "red"
+        case .votes: "yellow"
+        case .automations: "pink"
+        case .archived: "gray"
+        case .data: "blue"
+        }
+    }
+
     /// The source list's groups.
     static let groups: [(title: String, pages: [BoardSettingsPage])] = [
         (String(localized: "Board"), [.general, .lists, .labels, .fields, .templates, .guide]),
@@ -115,7 +135,7 @@ struct BoardSettingsView: View {
                 if !pages.isEmpty {
                     Section(group.title) {
                         ForEach(pages) { p in
-                            Label(p.title, lucide: p.icon)
+                            SettingsRowLabel(p.title, icon: p.icon, tone: p.tone)
                                 .tag(p)
                                 .accessibilityIdentifier("boardsettings.page.\(p.rawValue)")
                         }

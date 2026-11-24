@@ -36,7 +36,7 @@ struct TaskActionsMenu: View {
         Section {
             if !forRow {
                 Button { engine.setDone(task, !task.done) } label: {
-                    Label(task.done ? String(localized: "Mark Not Done") : String(localized: "Mark Done"), lucide: task.done ? "rotate-ccw" : "circle-check")
+                    Label(task.done ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done"), lucide: task.done ? "rotate-ccw" : "circle-check")
                 }
                 Button { engine.assignToMe(task) } label: {
                     Label(task.assigneeIds.contains(engine.me ?? "") ? String(localized: "Unassign Me") : String(localized: "Assign to Me"), lucide: "user")

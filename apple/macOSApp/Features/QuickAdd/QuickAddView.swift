@@ -60,7 +60,6 @@ struct QuickAddView: View {
         }
         .frame(width: 560)
         .frame(minHeight: drafts == nil ? 300 : 440)
-        .background(Palette.surface)
         .modifier(HomePendingAlerts(removing: $removing, recovering: $recovering))
         .onAppear {
             if text.isEmpty, let draft = router.quickAddDraft { text = draft }
@@ -253,7 +252,7 @@ struct QuickAddView: View {
                 } else {
                     // ⌘Return: add, and stay open for the next task.
                     Button("Add and Keep Open") { add(keepOpen: true) }
-                        // Only while the task field has focus: ⌘↩ elsewhere is Task › Mark Done.
+                        // Only while the task field has focus: ⌘↩ elsewhere is Task › Mark as Done.
                         .keyboardShortcut(focused ? KeyboardShortcut(.return, modifiers: .command) : nil)
                         .disabled(!canAdd)
                         .help("Add this task and start another (⌘↩)")

@@ -23,7 +23,7 @@ extension FocusedValues {
 struct TaskCommands: Commands {
     @FocusedValue(\.taskActions) private var shown
     @FocusedValue(\.router) private var router: Router?
-    /// A board with several tasks selected: Mark Done (⌘↩) acts on all of them, as it did there.
+    /// A board with several tasks selected: Mark as Done (⌘↩) acts on all of them, as it did there.
     @FocusedValue(\.boardModel) private var board
 
     var body: some Commands {
@@ -59,14 +59,14 @@ private struct TaskMenuBarItems: View {
         let movable = editable && !(task?.homeHidden ?? true)
         let selected = (board?.selection.count ?? 0) > 1 ? board?.targets ?? [] : []
         if selected.isEmpty {
-            Button(task?.done == true ? String(localized: "Mark Not Done") : String(localized: "Mark Done")) {
+            Button(task?.done == true ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done")) {
                 if let task { engine.setDone(task, !task.done) }
             }
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(!editable)
         } else {
             let allDone = selected.allSatisfy { board?.task($0)?.done == true }
-            Button(allDone ? String(localized: "Mark \(selected.count) Tasks Not Done") : String(localized: "Mark \(selected.count) Tasks Done")) {
+            Button(allDone ? String(localized: "Mark \(selected.count) Tasks as Not Done") : String(localized: "Mark \(selected.count) Tasks as Done")) {
                 board?.setDone(selected, !allDone)
             }
             .keyboardShortcut(.return, modifiers: .command)

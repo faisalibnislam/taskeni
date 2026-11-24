@@ -33,7 +33,7 @@ struct CompletionButton: View {
             .motion(Motion.snappy, value: done)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(done ? String(localized: "Mark not done") : String(localized: "Mark done"))
+        .accessibilityLabel(done ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done"))
         .accessibilityValue(title)
         // One haptic per change: success when the task becomes done, a light tick when reopened.
         .sensoryFeedback(trigger: done) { _, new in new ? .success : .selection }

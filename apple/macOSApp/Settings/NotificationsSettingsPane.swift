@@ -29,8 +29,9 @@ struct NotificationsSettingsPane: View {
             Section {
                 Toggle(isOn: Binding(get: { pushOn }, set: setPush)) {
                     SettingsTwoLine(String(localized: "Push Notifications"),
-                                    detail: String(localized: "Assignments, mentions and comments from your team, with Mark Done."))
+                                    detail: String(localized: "Assignments, mentions and comments from your team, with Mark as Done."))
                 }
+                    .toggleStyle(TaskeniSwitchStyle())
                 .accessibilityIdentifier("settings.notifications.push")
                 if status == .denied {
                     LabeledContent {
@@ -52,6 +53,7 @@ struct NotificationsSettingsPane: View {
                     Toggle(isOn: Binding(get: { account.notify[k.id] ?? true }, set: { setNotify(k.id, $0) })) {
                         SettingsTwoLine(k.title, detail: k.detail)
                     }
+                        .toggleStyle(TaskeniSwitchStyle())
                     .accessibilityIdentifier("settings.notify.\(k.id)")
                 }
             } header: {

@@ -115,8 +115,9 @@ struct OfflineNotice: View {
 
 // MARK: - Toast
 
-/// The window's toast: a glass capsule at the bottom of the content with the message and, for an
-/// edit, Undo (also ⌘Z). Errors stay until dismissed; others leave on their own.
+/// The window's toast: a glass capsule at the top of the page, just under the toolbar (it never
+/// covers the toolbar's glass), with the message and, for an edit, Undo. Errors stay until
+/// dismissed; others leave on their own.
 struct ToastOverlay: View {
     @Bindable var state: AppState
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -128,9 +129,11 @@ struct ToastOverlay: View {
                 if let toast = state.toast {
                     ToastCapsule(toast: toast) { state.toast = nil }
                         .glassEffectTransition(.materialize)
-                        .padding(16)
-                        // Glass never fades: `.materialize` brings it in and out; it also rises unless Reduce Motion.
-                        .transition(reduce ? .identity : .move(edge: .bottom))
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        // Glass never fades: `.materialize` brings it in and out; it also drops in from
+                        // the toolbar unless Reduce Motion.
+                        .transition(reduce ? .identity : .move(edge: .top))
                         .id(toast.id)
                         .task(id: toast.id) {
                             AccessibilityNotification.Announcement(toast.undoTitle.map { "\(toast.text). \($0) available." } ?? toast.text).post()

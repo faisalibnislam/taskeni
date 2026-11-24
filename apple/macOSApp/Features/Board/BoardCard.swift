@@ -137,7 +137,7 @@ struct BoardTaskMenu: View {
         }
         let allDone = !tasks.isEmpty && tasks.allSatisfy(\.done)
         Button { model.setDone(ids, !allDone) } label: {
-            Label(allDone ? (many ? "Reopen \(ids.count) Tasks" : "Reopen") : (many ? "Mark \(ids.count) Done" : "Mark Done"), lucide: allDone ? "rotate-ccw" : "circle-check")
+            Label(allDone ? (many ? "Mark \(ids.count) Tasks as Not Done" : "Mark as Not Done") : (many ? "Mark \(ids.count) Tasks as Done" : "Mark as Done"), lucide: allDone ? "rotate-ccw" : "circle-check")
         }
         if let me = model.me {
             let mine = !tasks.isEmpty && tasks.allSatisfy { $0.assigneeIds.contains(me) }
@@ -154,7 +154,7 @@ struct BoardTaskMenu: View {
             Button("Tomorrow") { model.setDue(ids, DueText.add(1, to: today)) }
             Button("Next Week") { model.setDue(ids, DueText.nextWeek(from: today)) }
             Divider()
-            Button("No Due Date") { model.setDue(ids, nil) }
+            Button("Remove Due Date") { model.setDue(ids, nil) }
         } label: { Label("Due", lucide: "calendar") }
         Menu {
             ForEach(Palette.priorities, id: \.self) { p in

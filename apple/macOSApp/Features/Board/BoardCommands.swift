@@ -54,8 +54,8 @@ struct BoardCommands: Commands {
             let targets = model?.targets ?? []
             let allDone = !targets.isEmpty && targets.allSatisfy { model?.task($0)?.done == true }
             Group {
-                // ⌘↩ is Task › Mark Done (the task in the panel); this one acts on every selected task.
-                Button(allDone ? "Mark Not Done" : "Mark Done") { model?.setDone(targets, !allDone) }
+                // ⌘↩ is Task › Mark as Done (the task in the panel); this one acts on every selected task.
+                Button(allDone ? "Mark as Not Done" : "Mark as Done") { model?.setDone(targets, !allDone) }
                 Menu("Priority") {
                     ForEach(Palette.priorities, id: \.self) { p in
                         Button(Palette.priority(p).label) { model?.setPriority(targets, p) }

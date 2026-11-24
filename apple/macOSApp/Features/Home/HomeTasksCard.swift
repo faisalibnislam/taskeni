@@ -196,7 +196,7 @@ struct HomeTaskDeck: View {
                 Button {
                     AppState.shared.toggleDone(t)
                 } label: {
-                    Label(t.done ? "Reopen" : "Mark Done", lucide: t.done ? "rotate-ccw" : "circle-check")
+                    Label(t.done ? "Mark as Not Done" : "Mark as Done", lucide: t.done ? "rotate-ccw" : "circle-check")
                 }
                 .accessibilityIdentifier("home.deck.done")
                 Button { router.openTaskPage(t.ref) } label: { Label("Open", lucide: "arrow-up-right") }

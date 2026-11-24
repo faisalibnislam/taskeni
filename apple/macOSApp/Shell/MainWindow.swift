@@ -159,7 +159,7 @@ struct MainSplitView: View {
                     .navigationDestination(for: Route.self) { RouteView(route: $0) }
             }
             .id(router.section)
-            .overlay(alignment: .bottom) { ToastOverlay(state: state) }
+            .overlay(alignment: .top) { ToastOverlay(state: state) }
         }
         .inspector(isPresented: $router.showInspector) {
             InspectorPanel(router: router)

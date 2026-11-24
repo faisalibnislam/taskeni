@@ -233,7 +233,7 @@ private struct TaskChecklistItemRow: View {
         .onHover { hovering = $0 }
         .contextMenu {
             if store.canEdit {
-                Button { engine.toggleItem(task, item) } label: { Label(item.done ? String(localized: "Mark Not Done") : String(localized: "Mark Done"), lucide: "circle-check") }
+                Button { engine.toggleItem(task, item) } label: { Label(item.done ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done"), lucide: "circle-check") }
                 Button { startEdit() } label: { Label("Edit", lucide: "pencil") }
             }
             Button {
@@ -371,7 +371,7 @@ struct TaskRefRow: View {
         .contextMenu {
             Button { router.openTask(task.ref) } label: { Label("Open", lucide: "panel-right") }
             Button { router.openTaskPage(task.ref) } label: { Label("Open as Page", lucide: "maximize-2") }
-            if let toggle { Button(action: toggle) { Label(task.done ? String(localized: "Mark Not Done") : String(localized: "Mark Done"), lucide: "circle-check") } }
+            if let toggle { Button(action: toggle) { Label(task.done ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done"), lucide: "circle-check") } }
             if let remove { Divider(); Button(role: .destructive, action: remove) { Label("Remove", lucide: "x") } }
         }
         .accessibilityElement(children: .combine)

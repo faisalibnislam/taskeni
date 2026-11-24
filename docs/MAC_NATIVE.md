@@ -224,6 +224,40 @@ apple/macOS/Taskeni  Info.plist, entitlements and assets only (the web-view wind
 - Screenshots: `apple/scripts/mac-screenshot-tour.sh <dir>` takes 36 screens in light and dark
   (main window, sign-in, Settings window panes, menu bar panel, quick-add bar) with contact sheets.
 
+## Owner's design decisions of 2026-11-24 (from the iOS review)
+
+The owner settled these after an apple-hig and liquid-glass review of iOS; the Mac follows them.
+
+Done on the Mac:
+- **Switches** use `TaskeniSwitchStyle` (`Palette.toggle`) everywhere, including the Settings
+  window's General and Notifications panes and the webhook and Slack event lists. They turn olive
+  in light mode too once the iOS change to `Palette.toggle` is merged.
+- **Coloured icon tiles** on settings-type rows: Workspace Settings already had them; Board
+  Settings' page list now has them too (`BoardSettingsPage.tone`, same tones as Workspace).
+  Settings window rows stay plain. The window is a Mac preferences window with toolbar tabs.
+  Task detail rows stay plain.
+- **Workspace admin** (Workspace, Members, Plan, Integrations, API & Agents, Import, Trash) was
+  already in the main window's Workspace Settings, reached from the sidebar's Workspace section.
+  The Settings window (⌘,) holds only personal preferences.
+- **Toasts** sit at the top of the page, just under the toolbar, and never cover its glass.
+- **Sheets** don't paint a page colour behind their content: the ⌘K palette and quick add now
+  use the system's sheet material.
+- **The colour Keni mark** stays in the toolbar (`keni-ai` is drawn as a colour image).
+- **Action names**: Mark as Done / Mark as Not Done, Mark as Read / Unread, Mark All as Read,
+  Remove Due Date, Next Week, Copy Link (⌥⌘C), in menus, buttons, VoiceOver actions and the
+  palette.
+- **Charts**: Throughput by Person is stacked by hand, with a 1.5 pt line between people, so
+  segments don't rely on colour. Other multi-series charts already differ by mark shape (bars and
+  a line) or have gaps (the stacked bars).
+
+Waiting for the iOS session's push. These use shared code it is changing in `apple/Common`:
+- each priority's own glyph (chevrons-up, chevron-up, minus, chevron-down, `PriorityLook.icon`);
+- filled star, bookmark and alarm icons for the "on" state, with `.isSelected` (`filled:`);
+- toast Undo on the window's UndoManager so ⌘Z reaches it (`ToastMessage.undoName`);
+- `Palette.series` for chart colours;
+- appearance stored per device (the owner's decision 1). That logic lives in `AccountStore` and
+  only the iOS session changes it.
+
 ## Known gaps and differences
 
 - Board: voting itself (counts only), formula fields shown as stored, editing custom-field values

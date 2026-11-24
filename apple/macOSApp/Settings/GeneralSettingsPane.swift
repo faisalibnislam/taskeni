@@ -30,11 +30,14 @@ struct GeneralSettingsPane: View {
         Form {
             Section {
                 Toggle("Open at Login", isOn: Binding(get: { openAtLogin }, set: setOpenAtLogin))
+                    .toggleStyle(TaskeniSwitchStyle())
                     .accessibilityIdentifier("settings.general.login")
                 Toggle("Show in Dock", isOn: Binding(get: { showInDock }, set: setDock))
+                    .toggleStyle(TaskeniSwitchStyle())
                     .disabled(showInDock && !showInMenuBar)
                     .accessibilityIdentifier("settings.general.dock")
                 Toggle("Show in Menu Bar", isOn: $showInMenuBar)
+                    .toggleStyle(TaskeniSwitchStyle())
                     .disabled(showInMenuBar && !showInDock)
                     .accessibilityIdentifier("settings.general.menuBar")
             } header: {
@@ -49,6 +52,7 @@ struct GeneralSettingsPane: View {
 
             Section {
                 Toggle("Global Shortcut", isOn: Binding(get: { hotKeyOn }, set: setHotKeyOn))
+                    .toggleStyle(TaskeniSwitchStyle())
                     .accessibilityIdentifier("settings.general.hotKey")
                 LabeledContent("Shortcut") {
                     HStack(spacing: 8) {
@@ -81,6 +85,7 @@ struct GeneralSettingsPane: View {
 
             Section {
                 Toggle("Send a Morning Summary", isOn: Binding(get: { summaryOn }, set: setSummaryOn))
+                    .toggleStyle(TaskeniSwitchStyle())
                     .accessibilityIdentifier("settings.general.summary")
                 DatePicker("Time", selection: $summaryTime, displayedComponents: .hourAndMinute)
                     .disabled(!summaryOn)
