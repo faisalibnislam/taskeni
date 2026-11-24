@@ -1,6 +1,10 @@
 package app.taskeni.android.feature.board
 
-import androidx.compose.foundation.layout.fitInside
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.PlainTooltip
@@ -13,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.layout.WindowInsetsRulers
 
 /*
  * Local stand-ins for the design system's tooltip and cursor helpers (the platform builder adds the
@@ -22,10 +25,12 @@ import androidx.compose.ui.layout.WindowInsetsRulers
  */
 
 /**
- * Keeps content out of a display cutout (a notch on the side in landscape), only by as much as this
- * node actually overlaps it: beside a navigation rail that already covers the cutout it adds nothing.
+ * Keeps content out of a display cutout on the side (a notch in landscape). The Scaffolds' default
+ * insets are the system bars only, which leave the cutout out. Consumes what it applies, so nested
+ * screens don't pad twice.
  */
-internal fun Modifier.outsideCutout(): Modifier = fitInside(WindowInsetsRulers.DisplayCutout.current)
+@Composable
+internal fun Modifier.outsideCutout(): Modifier = windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
 
 /** The hand cursor over something you can click (mouse and trackpad); the default when disabled. */
 internal fun Modifier.handCursor(enabled: Boolean = true): Modifier =
