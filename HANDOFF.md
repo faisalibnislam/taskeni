@@ -381,6 +381,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Desktop Linux CI (`.github/workflows/desktop-linux.yml`) fixed and green on `claude/linux-shell-bf8811` (run 45441991506): Ubuntu 22.04's older desktop-file-validate accepts `SingleMainWindow`, .deb paths, and the smoke test waits for the app only. `main`'s first Linux run (584e898) failed on these; merge the branch to make it green. Windows CI on 584e898 passed with the Linux changes.
+
 - 2026-11-24 — Linux desktop app on `claude/linux-shell-bf8811` (pushed, not on `main`: the push was blocked): packaging for AppImage, .deb, .rpm, Flatpak (Flathub) and Snap, `platform/linux.rs`, Lima VM build/test scripts and CI. Published Taskeni for Linux 1.4.07 build 734 (both arches, signed, smoke-tested on 7 distros) to Blob `linux/`; store submissions ready for the owner. The first 1.4.07 snaps held the 1.3.07 binary (snapcraft reused its earlier part state); `snap-linux.sh` now starts from a clean instance, and the rebuilt snaps were checked.
 - 2026-11-24 — `claude/download-live` checked against the real feeds: Android 1.4.07 (versionCode 724, 4.1 MB APK) and Linux (AppImage 79 MB, ARM64, .deb, .rpm) render as live downloads; Android card copy from the Android session (daily in-app update check, different signing from Play). Still held for TestFlight Beta App Review.
 
