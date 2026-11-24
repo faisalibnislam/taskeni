@@ -95,7 +95,8 @@ struct DueBadge: View {
     }
 }
 
-/// A priority flag (hidden for "none").
+/// A priority's glyph (chevrons up for urgent, up for high, a dash for medium, down for low), so
+/// the level reads without its colour. Hidden for "none".
 struct PriorityFlag: View {
     let priority: String
     var showsLabel = false
@@ -107,7 +108,7 @@ struct PriorityFlag: View {
         if priority != "none", !priority.isEmpty {
             let look = Palette.priority(priority)
             HStack(spacing: 3) {
-                Icon("flag", size: 11, relativeTo: .footnote)
+                Icon(look.icon, size: 11, weight: 2.25, relativeTo: .footnote)
                 if showsLabel || withoutColor { Text(look.label) }
             }
             .font(.footnote)

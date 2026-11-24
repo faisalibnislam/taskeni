@@ -86,7 +86,7 @@ struct TaskView: View {
             Text("The label is added to this board and to this task.")
         }
         .navigationDestination(isPresented: $managingLabels) {
-            if let d = model.detail { BoardSettingsView(boardId: d.boardId) }
+            if let d = model.detail { BoardSettingsView(boardId: d.boardId).toastHost() }
         }
         .onChange(of: managingLabels) { _, open in
             // Back from the board's settings: its labels may have changed.
@@ -147,7 +147,8 @@ struct TaskView: View {
         .groupedPage()
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await model.load() }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // A bar, so the list's scroll edge effect runs under the composer's glass.
+        .safeAreaBar(edge: .bottom, spacing: 0) {
             TaskCommentComposer { await model.addComment($0) }
         }
     }
@@ -269,7 +270,8 @@ struct TaskView: View {
                     model.setDue(day, time: time)
                 }
             case .start:
-                DatePickerSheet(title: String(localized: "Start Date"), day: d.startDate, today: AppState.shared.today, allowsTime: false) { day, _ in
+                DatePickerSheet(title: String(localized: "Start Date"), day: d.startDate, today: AppState.shared.today, allowsTime: false,
+                                removeTitle: String(localized: "Remove Start Date")) { day, _ in
                     model.setStart(day)
                 }
             case .assignees:

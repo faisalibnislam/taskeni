@@ -365,10 +365,10 @@ private struct AnalyticsOverviewCard: View {
             AnalyticsBigNumber(value: "\(o.total)", caption: String(localized: "tasks · \(o.pct)% done"))
             AnalyticsPanels(minimum: 220) {
                 AnalyticsPanel(String(localized: "When Open Work Is Due")) {
-                    AnalyticsStackedBar(parts: [(o.overdue.count, Palette.danger), (o.soon.count, Palette.data[3]), (o.later.count, Palette.data[1]), (o.noDate.count, Palette.tertiary.opacity(0.4))])
+                    AnalyticsStackedBar(parts: [(o.overdue.count, Palette.danger), (o.soon.count, Palette.series[3]), (o.later.count, Palette.series[1]), (o.noDate.count, Palette.tertiary.opacity(0.4))])
                     AnalyticsCountRow(label: String(localized: "Overdue"), count: o.overdue.count, tone: Palette.danger, dot: Palette.danger) { show(String(localized: "Overdue"), o.overdue) }
-                    AnalyticsCountRow(label: String(localized: "Due in 7 days"), count: o.soon.count, dot: Palette.data[3]) { show(String(localized: "Due in 7 Days"), o.soon) }
-                    AnalyticsCountRow(label: String(localized: "Due later"), count: o.later.count, dot: Palette.data[1]) { show(String(localized: "Due Later"), o.later) }
+                    AnalyticsCountRow(label: String(localized: "Due in 7 days"), count: o.soon.count, dot: Palette.series[3]) { show(String(localized: "Due in 7 Days"), o.soon) }
+                    AnalyticsCountRow(label: String(localized: "Due later"), count: o.later.count, dot: Palette.series[1]) { show(String(localized: "Due Later"), o.later) }
                     AnalyticsCountRow(label: String(localized: "No due date"), count: o.noDate.count, dot: Palette.tertiary.opacity(0.4)) { show(String(localized: "No Due Date"), o.noDate) }
                 }
                 AnalyticsPanel(String(localized: "How Urgent It Is"), help: String(localized: "\(o.urgent.count + o.high.count) urgent or high")) {
@@ -526,7 +526,7 @@ struct AnalyticsWeekBars: View {
         Chart {
             ForEach(Array(values.enumerated()), id: \.offset) { i, v in
                 BarMark(x: .value("Week", labels.indices.contains(i) ? labels[i] : "\(i)"), y: .value("Count", v))
-                    .foregroundStyle(i == values.count - 1 ? Palette.highlight : Palette.data[1])
+                    .foregroundStyle(i == values.count - 1 ? Palette.highlight : Palette.series[1])
                     .cornerRadius(3)
                     .accessibilityLabel(i == values.count - 1 ? String(localized: "This week") : String(localized: "Week to \(labels.indices.contains(i) ? labels[i] : "")"))
                     .accessibilityValue("\(v) \(name)")
@@ -559,7 +559,7 @@ private struct AnalyticsProductivityCard: View {
     private var throughput: some View {
         let series = d.throughput.series
         let labels = analyticsWeekLabels(d.a)
-        let colors = Palette.data
+        let colors = Palette.series
         let names = series.map { $0.id == "_rest" ? String(localized: "Everyone else") : TeamFormat.first($0.name) }
         // Stacked by hand so each segment above the first gets a 1.5 pt line of the panel's colour
         // under it: neighbouring people stay apart without relying on their colours alone.
@@ -620,7 +620,7 @@ private struct AnalyticsProductivityCard: View {
                             Spacer()
                             Text("\(TeamAnalytics.daysText(s.avg)) · \(s.count)").font(.footnote).monospacedDigit().foregroundStyle(Palette.secondary)
                         }
-                        TeamBar(fraction: s.avg / peak, color: s.avg >= 5 && !s.backlog ? Palette.data[3] : Palette.data[1], height: 5)
+                        TeamBar(fraction: s.avg / peak, color: s.avg >= 5 && !s.backlog ? Palette.series[3] : Palette.series[1], height: 5)
                     }
                 }
                 .buttonStyle(.teamRow)
@@ -746,7 +746,7 @@ private struct AnalyticsSignalsCard: View {
             Chart {
                 ForEach(days.indices, id: \.self) { i in
                     BarMark(x: .value("Day", names[i]), y: .value("Done", days[i]))
-                        .foregroundStyle(i == busiest ? Palette.highlight : Palette.data[1])
+                        .foregroundStyle(i == busiest ? Palette.highlight : Palette.series[1])
                         .cornerRadius(3)
                         .accessibilityLabel(names[i])
                         .accessibilityValue(String(localized: "\(days[i]) done"))
@@ -838,7 +838,7 @@ private struct AnalyticsPeopleCard: View {
                         Text(r.person.name).font(.callout.weight(.semibold)).foregroundStyle(Palette.ink)
                         if let tag = r.tag { AnalyticsLoadTag(tag: tag) }
                     }
-                    AnalyticsStackedBar(parts: [(r.overdue.count, Palette.danger), (r.open.count - r.overdue.count, Palette.data[1]), (r.done.count, Palette.success.opacity(0.5)), (peak - r.open.count - r.done.count, .clear)])
+                    AnalyticsStackedBar(parts: [(r.overdue.count, Palette.danger), (r.open.count - r.overdue.count, Palette.series[1]), (r.done.count, Palette.success.opacity(0.5)), (peak - r.open.count - r.done.count, .clear)])
                     Text("\(r.open.count) open · \(r.overdue.count) overdue · \(r.done.count) done").font(.footnote).monospacedDigit().foregroundStyle(Palette.secondary)
                 }
                 if allowed { Image(lucide: "chevron-right", size: 12).foregroundStyle(Palette.tertiary) }

@@ -294,7 +294,9 @@ final class BoardStore {
         var next = tasks.filter { $0.listId != listId && $0.id != taskId }
         for (n, var s) in siblings.enumerated() { s.order = Double(n); next.append(s) }
         Motion.perform(Motion.move) { tasks = next }
-        Haptics.select()
+        // A drop on or off the completion list counts as a completion (its haptic); any other
+        // move ticks.
+        if t.done != before.done { countCompletion(t.done) } else { Haptics.select() }
         let key = t.key
         Task {
             defer { finishEdit(taskId) }
@@ -310,26 +312,71 @@ final class BoardStore {
         }
     }
 
-    func setDone(_ taskId: String, _ done: Bool) {
-        guard !taskId.hasPrefix("pending-"), let i = tasks.firstIndex(where: { $0.id == taskId }), !pendingEdits.contains(taskId) else { return }
-        let before = tasks[i]
-        guard tasks[i].done != done, beginEdit(taskId) else { return }
-        // The haptic comes from the view that shows the task (its completion button or card), once.
+    /// A completion the person made (a menu, swipe, drop or button), for the board's one haptic:
+    /// live updates, rollbacks and Undo change `done` without touching it, so they don't buzz.
+    struct CompletionFeedback: Equatable {
+        var count = 0
+        var done = false
+    }
+    private(set) var completionFeedback = CompletionFeedback()
+
+    private func countCompletion(_ done: Bool) {
+        completionFeedback = CompletionFeedback(count: completionFeedback.count + 1, done: done)
+    }
+
+    /// The done value each in-flight `setDone` is sending, and a later tap's value waiting for it.
+    @ObservationIgnored private var sendingDone: [String: Bool] = [:]
+    @ObservationIgnored private var queuedDone: [String: Bool] = [:]
+
+    /// Marks a task done or not done. `feedback`: count it for the board's haptic (false when the
+    /// control plays its own, as the completion button does).
+    ///
+    /// A second change while the first is still on its way shows at once and is sent when the
+    /// first returns, so a quick done-then-undone isn't dropped.
+    func setDone(_ taskId: String, _ done: Bool, feedback: Bool = true) {
+        guard !taskId.hasPrefix("pending-"), let i = tasks.firstIndex(where: { $0.id == taskId }), tasks[i].done != done else { return }
+        if pendingEdits.contains(taskId) {
+            // Only another done change can queue behind one; a move in flight still holds the task.
+            guard sendingDone[taskId] != nil else { return }
+            queuedDone[taskId] = done
+            if feedback { countCompletion(done) }
+            Motion.perform(Motion.standard) { tasks[i].done = done }
+            return
+        }
+        guard beginEdit(taskId) else { return }
+        let serverDone = tasks[i].done
+        if feedback { countCompletion(done) }
         Motion.perform(Motion.standard) { tasks[i].done = done }
-        let key = tasks[i].key
+        send(done: done, for: taskId, key: tasks[i].key, serverDone: serverDone)
+    }
+
+    /// Sends one done change; when it returns, sends the queued one if it differs from what the
+    /// server now has, else settles: a failure puts the task back to the server's value.
+    private func send(done: Bool, for taskId: String, key: String, serverDone: Bool, changed: Bool = false) {
+        sendingDone[taskId] = done
         Task {
-            defer { finishEdit(taskId) }
+            var confirmed = serverDone
+            var failure: Error?
             do {
                 guard let api else { throw APIError.missingToken }
-                try await api.setDone(key, done)
-                // finishEdit refreshes once every pending write has settled.
-                await state.refreshHome()
+                _ = try await api.setDone(key, done)
+                confirmed = done
             } catch {
-                Motion.perform(Motion.move) {
-                    if let current = tasks.firstIndex(where: { $0.id == taskId }) { tasks[current] = before }
-                }
-                fail("Couldn't update \(key)", error)
+                failure = error
             }
+            if let next = queuedDone.removeValue(forKey: taskId), next != confirmed {
+                send(done: next, for: taskId, key: key, serverDone: confirmed, changed: changed || failure == nil)
+                return
+            }
+            sendingDone[taskId] = nil
+            // A failure matters only if the task now shows something the server doesn't have.
+            if let failure, let current = tasks.firstIndex(where: { $0.id == taskId }), tasks[current].done != confirmed {
+                Motion.perform(Motion.move) { tasks[current].done = confirmed }
+                fail("Couldn't update \(key)", failure)
+            }
+            // finishEdit refreshes once every pending write has settled.
+            if changed || failure == nil { await state.refreshHome() }
+            finishEdit(taskId)
         }
     }
 

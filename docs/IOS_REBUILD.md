@@ -25,11 +25,40 @@ Branch `ios-rebuild` (worktree `.claude/worktrees/ios-rebuild-5e4c0f`), cut from
   Apple's: shapes and corner radii, concentric corners, system controls, sheets, lists, Liquid Glass
   on navigation and controls only, system motion and haptics. The web's radii, spacing and
   components are not matched.
-- **Appearance:** the in-app Light / Dark / Automatic switch stays in Settings, shared with the web.
+- **Appearance:** the in-app Light / Dark / Automatic switch stays in Settings. Since 2026-11-24 it
+  is per device (see below), no longer shared with the web.
 - **Home:** keeps the web's Home cards (the At a glance gauge, the card deck, the glance wells and so
   on), rebuilt in native style.
 - **Extensions:** widgets, the Live Activity and the share extension redesigned in the same language.
 - **Mac app:** out of scope; it keeps compiling.
+
+### 2026-11-24
+
+1. **Toasts sit just under the top bar** of the page in front, never over the navigation bar's
+   glass buttons. Each window has one `toastDriver()` (timer, VoiceOver announcement, undo
+   registration); each tab's first page, every pushed page and the sheets that show toasts
+   (Settings, Quick add, Keni AI on iPhone) are `toastHost()`s, and only the host that appeared
+   last shows the capsule, so there is one toast at a time. Transitions unchanged
+   (`.move(edge: .top)`, `.identity` with Reduce Motion, `.glassEffectTransition(.materialize)`).
+2. **Half-height sheets use the system's Liquid Glass.** Sheets with a `.medium` detent use
+   `groupedSheet()` (no page fill; rows keep `cellBackground()`), so the partial detent shows the
+   glass sheet and it turns opaque at full height by itself. No `presentationBackground` anywhere.
+3. **Keni's colour mark stays** as it is.
+4. **Appearance is per device:** stored in the device's UserDefaults (Automatic by default),
+   applied at launch, never read from or written to the account's `prefs.theme` (the web keeps its
+   own setting; the server field is untouched).
+5. **Workspace admin moves out of Settings.** The Settings sheet keeps your own settings (profile,
+   sign-in and security, notifications, appearance, switch workspace, export my data, Quick add,
+   help, sign out). Workspace Settings, Members, Plan, Integrations, API and Agents, and Data and
+   Trash (workspace export, Import, Trash, as the web's "Data & Trash") live in the Workspace
+   section: Home's Workspace card on iPhone (pushed pages), the sidebar's Workspace section on
+   iPad. Every role sees them, as on the web and as before; each page limits what members and
+   guests can change. `router.openSettings(page)` and links open admin pages there.
+6. **Switches are olive in both modes** (`Palette.toggle`): 6.1:1 on a light card, 3.5:1 on a
+   dark card (3.2:1 on a sheet's cell), the white knob 4.8:1 or better; deeper olive under
+   Increase Contrast in light, the existing lighter olive in dark.
+7. **Coloured icon tiles on every settings-type row** (`SettingsTile`): Settings, Board Settings.
+   A task's detail rows stay plain (they're content).
 
 ## Code layout
 

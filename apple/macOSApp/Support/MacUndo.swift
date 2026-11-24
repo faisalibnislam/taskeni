@@ -34,9 +34,9 @@ enum MacUndo {
     }
 
     /// Puts an edit on the undo stack. `name` is the edit's menu name ("Mark as Done", "Move",
-    /// "Archive"); `undo` reverses it, `redo` does it again.
+    /// "Archive"); `undo` reverses it, `redo` does it again (nil: no Redo after undoing it).
     @discardableResult
-    static func register(_ name: String, undo: @escaping @MainActor () -> Void, redo: @escaping @MainActor () -> Void,
+    static func register(_ name: String, undo: @escaping @MainActor () -> Void, redo: (@MainActor () -> Void)?,
                          in manager: UndoManager? = MacUndo.manager) -> Token {
         let token = Token(name: name, undo: undo, manager: manager)
         guard let manager else { return token }
@@ -45,7 +45,7 @@ enum MacUndo {
             MainActor.assumeIsolated {
                 undo()
                 // Undoing registers the redo (the manager files it under Redo while undoing).
-                register(name, undo: redo, redo: undo, in: manager)
+                if let redo { register(name, undo: redo, redo: undo, in: manager) }
             }
         }
         manager.setActionName(name)

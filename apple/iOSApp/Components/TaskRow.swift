@@ -119,7 +119,7 @@ struct TaskRowContent: View {
 extension View {
     /// A task's swipe actions and context menu, wired to `AppState`:
     /// - leading full swipe: Done / Reopen;
-    /// - trailing: Tomorrow and Next week;
+    /// - trailing: Tomorrow and Next Week;
     /// - context menu: done, reschedule, priority, open the board, copy and share the link.
     func taskActions(_ task: TaskSummary) -> some View {
         modifier(TaskActionsModifier(task: task))
@@ -140,7 +140,7 @@ private struct TaskActionsModifier: ViewModifier {
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button { state.reschedule(task, to: DueText.nextWeek(from: state.today)) } label: {
-                    Label("Next week", lucide: "calendar-days")
+                    Label("Next Week", lucide: "calendar-days")
                 }
                 .tint(Palette.swipeInfo)
                 Button { state.reschedule(task, to: DueText.add(1, to: state.today)) } label: {
@@ -163,15 +163,15 @@ struct TaskMenuItems: View {
     var body: some View {
         let state = AppState.shared
         Button { state.toggleDone(task) } label: {
-            Label(task.done ? String(localized: "Mark not done") : String(localized: "Mark done"), lucide: task.done ? "rotate-ccw" : "circle-check")
+            Label(task.done ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done"), lucide: task.done ? "rotate-ccw" : "circle-check")
         }
         Menu {
             Button("Today") { state.reschedule(task, to: state.today) }
             Button("Tomorrow") { state.reschedule(task, to: DueText.add(1, to: state.today)) }
-            Button("Next week") { state.reschedule(task, to: DueText.nextWeek(from: state.today)) }
+            Button("Next Week") { state.reschedule(task, to: DueText.nextWeek(from: state.today)) }
             if task.dueDate != nil {
                 Divider()
-                Button("Remove due date", role: .destructive) { state.reschedule(task, to: nil) }
+                Button("Remove Due Date", role: .destructive) { state.reschedule(task, to: nil) }
             }
         } label: {
             Label("Reschedule", lucide: "calendar")
@@ -179,7 +179,7 @@ struct TaskMenuItems: View {
         Menu {
             Picker("Priority", selection: Binding(get: { task.priority }, set: { state.setPriority(task, $0) })) {
                 ForEach(Palette.priorities, id: \.self) { p in
-                    Label(Palette.priority(p).label, lucide: "flag").tag(p)
+                    Label(Palette.priority(p).label, lucide: Palette.priority(p).icon).tag(p)
                 }
             }
         } label: {
@@ -190,7 +190,7 @@ struct TaskMenuItems: View {
             Button { state.openBoard(task.boardId) } label: { Label(String(localized: "Open \(task.board)"), lucide: "columns-3") }
         }
         let url = state.taskURL(task.boardId, task.id)
-        Button { Clipboard.copy(url) } label: { Label("Copy link", lucide: "link") }
+        Button { Clipboard.copy(url) } label: { Label("Copy Link", lucide: "link") }
         ShareLink(item: url, subject: Text(task.title)) { Label("Share", lucide: "share-2") }
     }
 }

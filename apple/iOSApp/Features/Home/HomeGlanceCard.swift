@@ -57,7 +57,9 @@ struct HomeGlanceCard: View {
                         .minimumScaleFactor(0.6)
                     }
                     .frame(maxWidth: 240)
-                    HStack(spacing: 20) {
+                    // Side by side; stacked at accessibility sizes, where two won't fit a line.
+                    let legend = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 20))
+                    legend {
                         Label { Text("\(n.done) done") } icon: { Icon("circle-check", size: 15, relativeTo: .subheadline) }
                         Label { Text("\(n.open) open") } icon: { Icon("circle", size: 15, relativeTo: .subheadline) }
                     }

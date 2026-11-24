@@ -12,10 +12,17 @@ struct CompletionButton: View {
     let action: () -> Void
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduce
+    /// Counts this button's taps, so the haptic follows the person's action only: a live update,
+    /// a failed edit rolling back or an Undo changes `done` without a buzz.
+    @State private var taps = 0
+    @State private var tappedToDone = false
 
     var body: some View {
-        // No haptic here: `sensoryFeedback` below plays it once, when `done` changes.
-        Button(action: action) {
+        Button {
+            tappedToDone = !done
+            taps += 1
+            action()
+        } label: {
             let side = size * min(max(scale, 1), 1.6)
             ZStack {
                 Circle().strokeBorder(done ? Color.clear : Palette.tertiary, lineWidth: 1.5)
@@ -32,10 +39,10 @@ struct CompletionButton: View {
             .motion(Motion.snappy, value: done)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(done ? String(localized: "Mark not done") : String(localized: "Mark done"))
+        .accessibilityLabel(done ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done"))
         .accessibilityValue(title)
-        // One haptic per change: success when the task becomes done, a light tick when reopened.
-        .sensoryFeedback(trigger: done) { _, new in new ? .success : .selection }
+        // One haptic per tap: success when it marks the task done, a light tick when it reopens it.
+        .sensoryFeedback(trigger: taps) { _, _ in tappedToDone ? .success : .selection }
     }
 }
 
@@ -94,7 +101,8 @@ struct DueBadge: View {
     }
 }
 
-/// A priority flag (hidden for "none").
+/// A priority's glyph (chevrons up for urgent, up for high, a dash for medium, down for low), so
+/// the level reads without its colour. Hidden for "none".
 struct PriorityFlag: View {
     let priority: String
     var showsLabel = false
@@ -103,7 +111,7 @@ struct PriorityFlag: View {
         if priority != "none", !priority.isEmpty {
             let look = Palette.priority(priority)
             HStack(spacing: 3) {
-                Icon("flag", size: 13, relativeTo: .footnote)
+                Icon(look.icon, size: 13, weight: 2.25, relativeTo: .footnote)
                 if showsLabel { Text(look.label) }
             }
             .font(.footnote)
@@ -138,10 +146,13 @@ struct BoardTile: View {
     var icon: String? = nil
     var color: String? = nil
     var size: CGFloat = 28
+    /// Grows with Dynamic Type, up to 1.6 times.
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     var body: some View {
         let name = Lucide.icon(icon ?? "") != nil ? icon! : "columns-3"
-        Image(lucide: name, size: size * 0.6, weight: size < 24 ? 2 : 1.75)
+        let size = self.size * min(max(scale, 1), 1.6)
+        Image(lucide: name, size: size * 0.6, weight: self.size < 24 ? 2 : 1.75)
             .foregroundStyle(Palette.inkFixed)
             .frame(width: size, height: size)
             .background(Palette.board(color, id: id), in: RoundedRectangle(cornerRadius: size * 0.25, style: .continuous))

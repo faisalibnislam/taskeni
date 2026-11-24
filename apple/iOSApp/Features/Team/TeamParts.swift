@@ -330,7 +330,7 @@ struct TeamTaskSetSheet: View {
                 }
                 .cellBackground()
             }
-            .groupedPage()
+            .groupedSheet()
             .overlay { if set.tasks.isEmpty { EmptyState(String(localized: "Nothing here"), icon: "circle-check") } }
             .navigationTitle(set.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -498,7 +498,7 @@ struct TeamBoardsSheet: View {
                 }
                 .cellBackground()
             }
-            .groupedPage()
+            .groupedSheet()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Find a board"))
             .navigationTitle("Boards")
             .navigationBarTitleDisplayMode(.inline)

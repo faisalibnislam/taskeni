@@ -112,7 +112,7 @@ struct InboxView: View {
         .equatable()
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { InboxActions.toggleRead(g) } label: {
-                Label(g.unread ? String(localized: "Read") : String(localized: "Unread"), lucide: g.unread ? "eye" : "mail")
+                Label(g.unread ? String(localized: "Read") : String(localized: "Unread"), lucide: g.unread ? "mail-open" : "mail")
             }
             .tint(Palette.swipeInfo)
         }
@@ -135,21 +135,21 @@ struct InboxView: View {
             Button { Motion.perform { replying = g.id } } label: { Label("Reply", lucide: "message-square") }
         }
         if let t = g.task, t.mine == true, !t.done {
-            Button { AppState.shared.markDone(taskKey: t.key, taskId: t.id) } label: { Label("Mark Done", lucide: "circle-check") }
+            Button { AppState.shared.markDone(taskKey: t.key, taskId: t.id) } label: { Label("Mark as Done", lucide: "circle-check") }
         }
         Divider()
         Button { InboxActions.toggleRead(g) } label: {
-            Label(g.unread ? String(localized: "Mark as Read") : String(localized: "Mark as Unread"), lucide: g.unread ? "eye" : "mail")
+            Label(g.unread ? String(localized: "Mark as Read") : String(localized: "Mark as Unread"), lucide: g.unread ? "mail-open" : "mail")
         }
         Button { InboxActions.bookmark(g) } label: {
-            Label(g.bookmarked ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark")
+            Label(g.bookmarked ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark", filled: g.bookmarked)
         }
         if let t = g.task {
             Menu {
                 InboxRemindMenuItems(taskId: t.id, hasReminder: reminder != nil) {
                     remindTask = InboxRemindTarget(taskId: t.id, title: t.title, current: reminder?.date)
                 }
-            } label: { Label(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"), lucide: "alarm-clock") }
+            } label: { Label(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"), lucide: "alarm-clock", filled: reminder != nil) }
         }
         Button { InboxActions.archive(g, back: archiveTab) } label: {
             Label(archiveTab ? String(localized: "Move to Inbox") : String(localized: "Archive"), lucide: archiveTab ? "archive-restore" : "archive")
@@ -334,22 +334,20 @@ private struct InboxTabBar: View {
     }
 }
 
-/// A bordered capsule, prominent when selected (the system's bordered button styles).
-private struct InboxTabStyle: PrimitiveButtonStyle {
+/// A capsule chip, filled with the accent when selected and a neutral wash otherwise (the look of
+/// the system's prominent and bordered buttons). One style for both states keeps the button's
+/// identity, so the fill and ink animate across instead of one button swapping for another.
+private struct InboxTabStyle: ButtonStyle {
     let selected: Bool
     func makeBody(configuration: Configuration) -> some View {
-        if selected {
-            Button(role: configuration.role, action: configuration.trigger) { configuration.label }
-                .buttonStyle(.prominent)
-                .foregroundStyle(Palette.onAccent)
-                .buttonBorderShape(.capsule)
-                .frame(minHeight: Metrics.touch)
-        } else {
-            Button(role: configuration.role, action: configuration.trigger) { configuration.label }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .tint(Palette.secondary)
-                .frame(minHeight: Metrics.touch)
-        }
+        configuration.label
+            .foregroundStyle(selected ? Palette.onAccent : Palette.secondary)
+            .padding(.horizontal, 14)
+            .background(selected ? Palette.accent : Palette.track, in: Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(Capsule())
+            .contentShape(.hoverEffect, Capsule())
+            .hoverEffect(.highlight)
+            .frame(minHeight: Metrics.touch)
     }
 }
