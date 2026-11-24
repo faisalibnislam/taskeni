@@ -84,12 +84,24 @@ Console › App integrity) and our upload key (builds installed from this Mac).
 }]
 ```
 
-## What the web app needs (web session)
+## Tested signed in against app.taskeni.app (2026-11-24)
 
-- `nativeShell()` / `postNative()` to recognise `platform: 'android'` and post through
-  `window.taskeniAndroid.postMessage(JSON.stringify(msg))`; `devices.link` to accept `android`.
-  Until then the web app runs in the shell as a plain website (sign-in, everything on screen), and
-  the device link, widgets, share, shortcuts and timer notification wait for it.
-- `boards` for Android too (dynamic shortcuts; today only sent on the Mac). The shell also fetches
-  boards over REST, so this is optional.
-- FCM sending in `convex/` (and `devices/push` accepting `platform: "android"`).
+On the Android 17 phone emulator, signed in to the owner's workspace: the `link` message and the
+device token (REST answered), Today widget with the real day, board shortcuts from the starred
+boards, Share creating a task, `taskeni://add` opening quick add, a shortcut navigating in place,
+Back closing quick add, the timer started in the web app showing as a live notification and stopped
+from it (time logged), rotation without reloads. Tablet (1280×800 dp) and foldable inner screen
+(851×883 dp) sizes on the same signed-in emulator get the web app's expanded and medium layouts.
+Not covered: a real hinge (the foldable emulator wouldn't run reliably on the loaded Mac), the full
+Google/Apple sign-in in Chrome (Chrome's first-run terms on a fresh emulator), and push (no
+`google-services.json` yet).
+
+Two bugs found and fixed while testing signed in: the web view needs MATCH_PARENT layout params
+(with WRAP_CONTENT, `height: 100%` and `100dvh` were 0 and the app collapsed), and Back must close
+the page's open dialog first (the page reports dialogs; Back sends Escape).
+
+## Web side
+
+The web app speaks the Android bridge from `main` 80b09d5 (`src/shared/nativeShell.ts`). Still to
+reach main from the web session: `/.well-known/assetlinks.json` (App Links) and the FCM relay's
+Android registration without `provider`.
