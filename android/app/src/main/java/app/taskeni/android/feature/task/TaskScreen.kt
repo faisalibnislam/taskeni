@@ -31,7 +31,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -65,6 +64,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import app.taskeni.android.designsystem.EmptyState
+import app.taskeni.android.feature.board.TipIconButton
+import app.taskeni.android.feature.board.outsideCutout
 import app.taskeni.android.designsystem.LucideIcon
 import app.taskeni.android.designsystem.TaskeniCard
 import app.taskeni.android.designsystem.TaskeniTheme
@@ -79,7 +80,8 @@ fun TaskScreen(taskId: String) {
     val vm = hiltViewModel<TaskViewModel, TaskViewModel.Factory>(key = "task:$taskId") { it.create(taskId) }
     val state by vm.state.collectAsStateWithLifecycle()
     val nav = LocalNavigator.current
-    // On expanded windows the task sits beside a list: a close button instead of back.
+    // On expanded windows the task is the detail pane beside a list (ListDetailSceneStrategy shows two
+    // panes from the expanded width): no back or close button there, as the adaptive guidance asks.
     val besideList = currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
     TaskContent(
         state = state,
@@ -124,7 +126,7 @@ fun TaskContent(
             d != null -> PullToRefreshBox(
                 isRefreshing = state.refreshing,
                 onRefresh = actions::refresh,
-                modifier = Modifier.fillMaxSize().padding(padding),
+                modifier = Modifier.fillMaxSize().padding(padding).outsideCutout(),
             ) {
                 TaskPage(state, d, actions, onOpenTask, onOpenBoard, onSheet = { sheet = it })
             }
@@ -157,7 +159,7 @@ private fun TaskTopBar(
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var menu by remember { mutableStateOf(false) }
+    var menu by rememberSaveable { mutableStateOf(false) }
     TopAppBar(
         title = {
             Text(
@@ -167,9 +169,8 @@ private fun TaskTopBar(
             )
         },
         navigationIcon = {
-            IconButton(onClick = onBack) {
-                if (besideList) LucideIcon("x", "Close task") else LucideIcon("arrow-left", "Back")
-            }
+            // Beside a list the pane needs no way back (back, or Close task in the menu, closes it).
+            if (!besideList) TipIconButton("Back", onClick = onBack) { LucideIcon("arrow-left", "Back") }
         },
         actions = {
             if (state.refreshing && d != null) {
@@ -178,7 +179,7 @@ private fun TaskTopBar(
             }
             if (d != null) {
                 Box {
-                    IconButton(onClick = { menu = true }) { LucideIcon("ellipsis-vertical", "More") }
+                    TipIconButton("More", onClick = { menu = true }) { LucideIcon("ellipsis-vertical", "More") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         d.url?.let { url ->
                             DropdownMenuItem(text = { Text("Copy link") }, leadingIcon = { LucideIcon("link", null, size = 20.dp) }, onClick = {
@@ -215,6 +216,13 @@ private fun TaskTopBar(
                             menu = false
                             actions.refresh()
                         })
+                        if (besideList) {
+                            HorizontalDivider()
+                            DropdownMenuItem(text = { Text("Close task") }, leadingIcon = { LucideIcon("x", null, size = 20.dp) }, onClick = {
+                                menu = false
+                                onBack()
+                            })
+                        }
                     }
                 }
             }
@@ -224,6 +232,7 @@ private fun TaskTopBar(
             scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
         scrollBehavior = scroll,
+        modifier = Modifier.outsideCutout(),
     )
 }
 
@@ -239,6 +248,9 @@ private fun TaskPage(
 ) {
     val fontScale = LocalDensity.current.fontScale
     var historyOpen by rememberSaveable { mutableStateOf(false) }
+    // One saveable state for both layouts: resizing or folding between one and two columns keeps the place.
+    val listState = rememberLazyListState()
+    val sideState = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth
         val columns = width >= 760.dp && fontScale < 1.5f
@@ -274,23 +286,25 @@ private fun TaskPage(
             Row(Modifier.fillMaxSize()) {
                 LazyColumn(
                     Modifier.weight(1f).fillMaxHeight(),
+                    state = listState,
                     contentPadding = PaddingValues(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) { sections(false) }
                 LazyColumn(
                     Modifier.width(minOf(400.dp, width * 0.4f)).fillMaxHeight(),
+                    state = sideState,
                     contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp, end = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    item("properties") { PropertiesCard(state, d, actions, onSheet, showTime = false) }
-                    item("time") { TimeCard(state, d, actions, onSheet) }
+                    item("properties", contentType = "card") { PropertiesCard(state, d, actions, onSheet, showTime = false) }
+                    item("time", contentType = "card") { TimeCard(state, d, actions, onSheet) }
                 }
             }
         } else {
             LazyColumn(
                 Modifier.fillMaxSize(),
-                state = rememberLazyListState(),
+                state = listState,
                 contentPadding = PaddingValues(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -76,6 +76,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.taskeni.android.designsystem.Avatar
+import app.taskeni.android.feature.board.Tip
+import app.taskeni.android.feature.board.handCursor
 import app.taskeni.android.designsystem.LabelChip
 import app.taskeni.android.designsystem.LucideIcon
 import app.taskeni.android.designsystem.TaskeniTheme
@@ -352,7 +354,7 @@ private fun RemindPicker(actions: TaskActions, onClose: () -> Unit) {
 private fun DescriptionEditor(initial: String, onSave: (String) -> Unit, onClose: () -> Unit) {
     val colors = TaskeniTheme.colors
     var text by rememberSaveable { mutableStateOf(initial) }
-    var discarding by remember { mutableStateOf(false) }
+    var discarding by rememberSaveable { mutableStateOf(false) }
     val dirty = text != initial
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -504,13 +506,15 @@ internal fun CommentComposer(state: TaskUiState, actions: TaskActions) {
                         .semantics { contentDescription = "Comment" },
                 )
                 Spacer(Modifier.width(8.dp))
+                Tip("Send (Ctrl+Enter)") {
                 FilledIconButton(
                     onClick = ::send,
                     enabled = value.text.isNotBlank(),
-                    modifier = Modifier.padding(bottom = 4.dp).size(48.dp),
+                    modifier = Modifier.padding(bottom = 4.dp).size(48.dp).handCursor(value.text.isNotBlank()),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.accent, contentColor = colors.onAccent),
                 ) {
                     LucideIcon("send", "Send comment", size = 20.dp)
+                }
                 }
             }
         }
