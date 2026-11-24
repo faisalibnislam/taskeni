@@ -109,7 +109,10 @@ class RootViewModel @Inject constructor(
                 demo.reset()
                 store.startDemo()
                 cache.clear()
+                // Go to the requested place at once; the sample data fills in as it loads.
+                parsed.request?.let { _launch.value = it }
                 refresher.refreshAll(force = true)
+                return@launch
             }
             parsed.request?.let { _launch.value = it }
         }
