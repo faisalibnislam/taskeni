@@ -375,6 +375,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Android APK direct download live (owner's OK): `android/b724/Taskeni-1.4.07.apk` (4,292,690 bytes, sha256 c796f215…1f75, upload key) and `android/latest.json` on the Blob store, from `main` 4a2da9a. New `android/scripts/release-apk.sh` (build, verify, `--publish`); sideloaded installs check the feed daily and offer newer APKs. APK and Play installs use different keys: switching means reinstalling.
 - 2026-11-24 — Android shell 1.4.07 release bundle built from `main` 333c794 (versionCode 710, upload key, 5.7 MB, without push: no `google-services.json` yet), smoke-tested (R8 build, full-screen web view). Copy at `~/Downloads/Taskeni-1.4.07-710.aab` for the owner's manual Play upload.
 - 2026-11-24 — Android web-view shell merged into `main` (`39eab21`, fast-forward, owner's OK). Native `android/app` unchanged.
 - 2026-11-24 — iOS shell on the iPhone Duo, with the web's fixes on main `b7ccbc3`: a card tap opens its task (`test4CardTapOpensTask`) and the date picker stays clear of the side column (`test5DatePickerStaysInSafeArea`). Both tests are on local `claude/ios-shell` (rebased; the remote branch is older), not on main.
