@@ -49,7 +49,8 @@ struct TeamView: View {
     }
 
     private var tab: Binding<String> {
-        Binding(get: { router.teamTab }, set: { new in Motion.perform { router.teamTab = new } })
+        // Instant, like Finder's and Mail's view switches (a whole-page cross-fade read as lag).
+        Binding(get: { router.teamTab }, set: { router.teamTab = $0 })
     }
 
     private var tabPicker: some View {
@@ -298,7 +299,10 @@ private struct TeamPeopleTab<Header: View>: View {
     @State private var band: String?
     @State private var selection: Set<String> = []
     @State private var sort: [KeyPathComparator<TeamPersonRow>] = [KeyPathComparator(\.bandRank), KeyPathComparator(\.name)]
-    @SceneStorage("team.people.columns") private var columns: TableColumnCustomization<TeamPersonRow>
+    /// Column order, widths and visibility, kept in UserDefaults like the board table's
+    /// (`@SceneStorage` never comes back: the app turns SwiftUI's scene restoration off).
+    @State private var columns = TableColumnCustomization<TeamPersonRow>()
+    @State private var columnsRestored = false
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 38
     @Environment(Router.self) private var router
 
@@ -461,7 +465,23 @@ private struct TeamPeopleTab<Header: View>: View {
                     .foregroundStyle(Palette.secondary)
             }
         }
+        .onAppear(perform: restoreColumns)
+        .onChange(of: columns) { _, c in
+            if let data = try? JSONEncoder().encode(c) { UserDefaults.standard.set(data, forKey: TeamColumns.key) }
+        }
     }
+
+    private func restoreColumns() {
+        guard !columnsRestored else { return }
+        columnsRestored = true
+        if let data = UserDefaults.standard.data(forKey: TeamColumns.key),
+           let c = try? JSONDecoder().decode(TableColumnCustomization<TeamPersonRow>.self, from: data) { columns = c }
+    }
+}
+
+/// Where the People table keeps its columns.
+enum TeamColumns {
+    static let key = "team.people.columns"
 }
 
 // MARK: - Today
