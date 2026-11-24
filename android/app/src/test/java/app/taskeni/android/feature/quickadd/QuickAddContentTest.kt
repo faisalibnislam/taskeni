@@ -135,6 +135,18 @@ class QuickAddContentTest {
         compose.captureScreen("quickadd/quickadd-tablet-dark")
     }
 
+    @Config(qualifiers = app.taskeni.android.feature.board.FOLDABLE_WINDOW)
+    @Test fun foldableLight() {
+        tablet(state(), Appearance.Light)
+        compose.captureScreen("quickadd/quickadd-foldable-light")
+    }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopDark() {
+        tablet(state(), Appearance.Dark)
+        compose.captureScreen("quickadd/quickadd-desktop-dark")
+    }
+
     @Test fun largeFont() {
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(

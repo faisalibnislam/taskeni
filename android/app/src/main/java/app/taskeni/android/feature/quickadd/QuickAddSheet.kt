@@ -29,7 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -91,6 +91,7 @@ import app.taskeni.android.designsystem.LucideIcon
 import app.taskeni.android.designsystem.TaskeniColors
 import app.taskeni.android.designsystem.TaskeniTheme
 import app.taskeni.android.designsystem.priority
+import app.taskeni.android.feature.board.TipIconButton
 import app.taskeni.android.domain.QuickAddPriority
 import app.taskeni.android.domain.QuickAddToken
 import app.taskeni.android.shell.LocalNavigator
@@ -108,7 +109,7 @@ fun QuickAddSheet(boardId: String?, listId: String?, text: String?, onDismiss: (
     val state by vm.state.collectAsStateWithLifecycle()
     val nav = LocalNavigator.current
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(boardId, listId, text) { vm.open(boardId, listId, text) }
+    ApplyOnce(listOf(boardId, listId, text).joinToString("\u0000")) { vm.open(boardId, listId, text) }
     LaunchedEffect(vm) {
         vm.events.collect { e ->
             when (e) {
@@ -134,6 +135,21 @@ fun QuickAddSheet(boardId: String?, listId: String?, text: String?, onDismiss: (
             containerColor = TaskeniTheme.colors.surface,
         ) {
             QuickAddContent(state, actions, onClose = onDismiss, modifier = Modifier.fillMaxHeight().imePadding())
+        }
+    }
+}
+
+/**
+ * Runs [apply] once per [request]. When the activity is recreated (rotation, folding, resizing) the
+ * view model still holds the draft, and applying the same request again would overwrite what was typed.
+ */
+@Composable
+internal fun ApplyOnce(request: String, apply: () -> Unit) {
+    var applied by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(request) {
+        if (applied != request) {
+            apply()
+            applied = request
         }
     }
 }
@@ -177,7 +193,7 @@ fun QuickAddContent(state: QuickAddUiState, actions: QuickAddActions, onClose: (
                 }
             }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = onClose) { LucideIcon("x", "Close", tint = colors.secondary) }
+            TipIconButton("Close (Esc)", onClick = onClose) { LucideIcon("x", "Close", tint = colors.secondary) }
         }
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
@@ -358,7 +374,7 @@ private fun tokenColors(t: QuickAddToken, c: TaskeniColors): Pair<Color, Color> 
 @Composable
 private fun QuickChips(state: QuickAddUiState, actions: QuickAddActions) {
     val colors = TaskeniTheme.colors
-    var priorityMenu by remember { mutableStateOf(false) }
+    var priorityMenu by rememberSaveable { mutableStateOf(false) }
     val chipColors = FilterChipDefaults.filterChipColors(
         selectedContainerColor = colors.accent, selectedLabelColor = colors.onAccent, selectedLeadingIconColor = colors.onAccent,
     )
@@ -410,8 +426,8 @@ private fun QuickChips(state: QuickAddUiState, actions: QuickAddActions) {
 @Composable
 private fun Destination(state: QuickAddUiState, actions: QuickAddActions) {
     val colors = TaskeniTheme.colors
-    var boardMenu by remember { mutableStateOf(false) }
-    var listMenu by remember { mutableStateOf(false) }
+    var boardMenu by rememberSaveable { mutableStateOf(false) }
+    var listMenu by rememberSaveable { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box {
             Picker(
