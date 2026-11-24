@@ -2,23 +2,25 @@
  * Every Taskeni app, in one place, for the site's download buttons, the landing page, the footer
  * and the download page. Switching a "coming soon" app to its store is one line here:
  *
- *   APP_STORE_URL   the iPhone and iPad app's App Store page (TestFlight only until then)
- *   PLAY_STORE_URL  the Android app's Google Play page (internal testing only until then)
+ *   APP_STORE_URL   the iPhone and iPad app's App Store page
+ *   TESTFLIGHT_URL  its public TestFlight beta link, used until there's an App Store page
+ *   PLAY_STORE_URL  the Android app's Google Play page (until then, the APK from android/latest.json)
  *
- * Mac, Windows and Linux are live when their release feeds list a build (src/site/appStatus.ts
- * reads them on the server), so a first release shows up on the site without a deploy.
+ * Mac, Windows, Linux and the Android APK are live when their release feeds list a build
+ * (src/site/appStatus.ts reads them on the server), so a first release shows up without a deploy.
  * No imports: src/site/ui.tsx re-exports from here.
  */
 
 export const APP_STORE_URL = "";
+export const TESTFLIGHT_URL = "";
 export const PLAY_STORE_URL = "";
 
 const WEB_APP = "https://app.taskeni.app";
 
 export type Platform = "mac" | "windows" | "linux" | "ios" | "android" | "web";
 
-/** Which desktop apps have a published build (from their feeds). */
-export type DesktopStatus = { mac: boolean; windows: boolean; linux: boolean };
+/** Which apps have a published build in our own store (from their feeds). */
+export type DesktopStatus = { mac: boolean; windows: boolean; linux: boolean; android?: boolean };
 
 export type AppEntry = {
   id: Platform;
@@ -50,13 +52,27 @@ export function appEntries(s: DesktopStatus): AppEntry[] {
       id: "linux", name: "Linux", icon: "monitor", live: s.linux, href: "/download#linux",
       action: s.linux ? "Download for Linux" : "Linux: coming soon", note: s.linux ? "AppImage, .deb, .rpm" : "Coming soon",
     },
-    {
-      id: "ios", name: "iPhone and iPad", icon: "smartphone", live: APP_STORE_URL !== "", href: APP_STORE_URL || "/download#ios",
-      action: APP_STORE_URL ? "Download on the App Store" : "Coming soon to the App Store", note: APP_STORE_URL ? "iOS and iPadOS 26.1 or later" : "Coming soon",
+    // The App Store when listed; the public TestFlight beta until then; "coming soon" before both.
+    APP_STORE_URL ? {
+      id: "ios", name: "iPhone and iPad", icon: "smartphone", live: true, href: APP_STORE_URL,
+      action: "Download on the App Store", note: "iOS and iPadOS 26.1 or later",
+    } : TESTFLIGHT_URL ? {
+      id: "ios", name: "iPhone and iPad", icon: "smartphone", live: true, href: TESTFLIGHT_URL,
+      action: "Join the beta on TestFlight", note: "With the TestFlight app, iOS and iPadOS 26.1 or later",
+    } : {
+      id: "ios", name: "iPhone and iPad", icon: "smartphone", live: false, href: "/download#ios",
+      action: "Coming soon to the App Store", note: "Coming soon",
     },
-    {
-      id: "android", name: "Android", icon: "smartphone", live: PLAY_STORE_URL !== "", href: PLAY_STORE_URL || "/download#android",
-      action: PLAY_STORE_URL ? "Get it on Google Play" : "Coming soon to Google Play", note: PLAY_STORE_URL ? "Android 12 or later" : "Coming soon",
+    // Google Play when listed; the direct APK (android/latest.json) until then.
+    PLAY_STORE_URL ? {
+      id: "android", name: "Android", icon: "smartphone", live: true, href: PLAY_STORE_URL,
+      action: "Get it on Google Play", note: "Android 12 or later",
+    } : s.android ? {
+      id: "android", name: "Android", icon: "smartphone", live: true, href: "/download/android",
+      action: "Download for Android", note: "Android 12 or later",
+    } : {
+      id: "android", name: "Android", icon: "smartphone", live: false, href: "/download#android",
+      action: "Coming soon to Google Play", note: "Coming soon",
     },
     {
       id: "web", name: "Browser", icon: "globe", live: true, href: WEB_APP,

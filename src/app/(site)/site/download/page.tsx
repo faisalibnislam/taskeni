@@ -5,7 +5,8 @@ import { macRelease, type MacRelease } from "@/site/macRelease";
 import { LINUX_STORES_LIVE, linuxPackage, linuxRelease } from "@/site/linuxRelease";
 import { windowsLabel, windowsRelease } from "@/site/windowsRelease";
 import { siteApps } from "@/site/appStatus";
-import { PLAY_STORE_URL } from "@/site/apps";
+import { PLAY_STORE_URL, TESTFLIGHT_URL } from "@/site/apps";
+import { androidLabel, androidRelease } from "@/site/androidRelease";
 import { AppPills, DownloadButton } from "@/site/PlatformDownload";
 import { APP_STORE_URL, APP_URL, ButtonLink, CtaBand, Divider, Faq, FILLS, Icon, JsonLd, PageHeader, Section, SectionHead, SITE_URL, T } from "@/site/ui";
 
@@ -59,17 +60,37 @@ async function HeaderApps() {
   );
 }
 
-/** Android: Google Play once PLAY_STORE_URL is set (src/site/apps.ts), "Coming soon" until then. */
-function AndroidCard() {
+/** Android: Google Play once PLAY_STORE_URL is set (src/site/apps.ts); until then the APK from
+    android/latest.json, read at request time; "Coming soon" before the first build. */
+async function AndroidCard() {
+  const release = PLAY_STORE_URL ? null : await androidRelease();
   return (
     <div id="android" className="site-card" style={{ scrollMarginTop: 80 }}>
       <Icon name="smartphone" size={20} color="var(--s-ink)" />
       <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>Android</h3>
-      <p style={{ ...T.body, marginTop: 8 }}>Taskeni for Android phones, tablets and foldables, with widgets and sharing.</p>
       {PLAY_STORE_URL ? (
-        <div style={{ marginTop: 14 }}><ButtonLink href={PLAY_STORE_URL}>Get it on Google Play</ButtonLink></div>
+        <>
+          <p style={{ ...T.body, marginTop: 8 }}>Taskeni for Android phones, tablets and foldables, with widgets and sharing.</p>
+          <div style={{ marginTop: 14 }}><ButtonLink href={PLAY_STORE_URL}>Get it on Google Play</ButtonLink></div>
+        </>
+      ) : release ? (
+        <>
+          <p style={{ ...T.body, marginTop: 8 }}>Version {release.version} for phones, tablets and foldables, with widgets and sharing.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
+            <a href="/download/android" className="site-btn site-btn-dark site-btn-card" download>
+              <Icon name="download" size={16} color="var(--s-on-ink)" />Download for Android{mb(release.apk.size) ? ` · ${mb(release.apk.size)}` : ""}
+            </a>
+          </div>
+          <p style={{ ...T.body, marginTop: 12 }}>Open the downloaded file. When Android asks, allow installing apps from this source, then tap Install.</p>
+          <p style={{ ...T.meta, marginTop: 10 }}>
+            {androidLabel(release.minimumAndroid)}. This copy updates from this page, not from Google Play; once Taskeni is on Google Play, reinstall it from there.
+          </p>
+        </>
       ) : (
-        <p style={{ ...T.meta, marginTop: 10 }}>Coming soon to Google Play</p>
+        <>
+          <p style={{ ...T.body, marginTop: 8 }}>Taskeni for Android phones, tablets and foldables, with widgets and sharing.</p>
+          <p style={{ ...T.meta, marginTop: 10 }}>Coming soon</p>
+        </>
       )}
     </div>
   );
@@ -214,8 +235,19 @@ function MacDownload({ release }: { release: MacRelease | null }) {
   );
 }
 
-/** The iPhone and iPad button: the App Store page once its link is set; until then, how to find it. */
+/** The iPhone and iPad button: the App Store page once its link is set, the public TestFlight beta
+    before that (src/site/apps.ts), and "coming soon" until either exists. */
 function IosGet() {
+  if (!APP_STORE_URL && TESTFLIGHT_URL) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div><a href={TESTFLIGHT_URL} className="site-btn site-btn-dark" style={{ height: 52, padding: "0 26px", fontSize: 17 }}>
+          <Icon name="smartphone" size={18} color="var(--s-on-ink)" />Join the beta on TestFlight
+        </a></div>
+        <p style={T.meta}>Needs Apple&apos;s TestFlight app (free on the App Store). iOS and iPadOS 26.1 or later.</p>
+      </div>
+    );
+  }
   return APP_STORE_URL ? (
     <a href={APP_STORE_URL} className="site-btn site-btn-dark" style={{ height: 52, padding: "0 26px", fontSize: 17 }}>
       <Icon name="smartphone" size={18} color="var(--s-on-ink)" />Download on the App Store
@@ -243,7 +275,9 @@ function FeatureGrid({ items }: { items: { icon: string; title: string; body: st
   );
 }
 
-export default function DownloadPage() {
+export default async function DownloadPage() {
+  // The FAQ names Android once its APK (or Play listing) is out.
+  const androidOut = !!PLAY_STORE_URL || !!(await androidRelease());
   return (
     <>
       <PageHeader crumbs={[{ href: "/", label: "Home" }, { href: "/download", label: "Apps" }]} eyebrow="Mac · Windows · Linux · iPhone · iPad · Android" title="Taskeni on every screen."
@@ -296,13 +330,13 @@ export default function DownloadPage() {
           </a>
           <Suspense fallback={<div className="site-card" aria-hidden style={{ minHeight: 180 }} />}><WindowsCard /></Suspense>
           <Suspense fallback={<div className="site-card" aria-hidden style={{ minHeight: 180 }} />}><LinuxCard /></Suspense>
-          <AndroidCard />
+          <Suspense fallback={<div className="site-card" aria-hidden style={{ minHeight: 180 }} />}><AndroidCard /></Suspense>
         </div>
       </Section>
 
       <Faq items={[
         { q: "Do the apps cost anything?", a: "No. They're free with every Taskeni plan, Free included, and use the same account, workspaces and boards as the web app." },
-        { q: "Which devices are supported?", a: "iPhone and iPad on iOS and iPadOS 26.1 or later, Macs with Apple silicon or an Intel processor on macOS 26 Tahoe or later, and 64-bit PCs on Windows 10 version 1809 or later, including Windows 11. Linux needs a 64-bit system with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later). Android is coming soon." },
+        { q: "Which devices are supported?", a: "iPhone and iPad on iOS and iPadOS 26.1 or later, Macs with Apple silicon or an Intel processor on macOS 26 Tahoe or later, and 64-bit PCs on Windows 10 version 1809 or later, including Windows 11. Linux needs a 64-bit system with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later). " + (androidOut ? "Android phones, tablets and foldables need Android 12 or later." : "Android is coming soon.") },
         { q: "How does the Mac app stay up to date?", a: "Taskeni checks for a new version once a day and asks before installing it. You can also choose Taskeni › Check for Updates… at any time. The iPhone and iPad app updates through the App Store." },
         { q: "Is the Mac app safe to install?", a: "Yes. It's signed with our Apple Developer ID and notarized by Apple, so macOS checks it before it opens. Updates are signed too." },
         { q: "Is everything from the web in the apps?", a: "Your boards, tasks, Inbox, search, time tracking and Keni AI are. A few of the newest board features, like swimlanes, number totals, formulas and the board guide, are on the web for now." },

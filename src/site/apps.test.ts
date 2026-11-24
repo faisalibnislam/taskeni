@@ -36,4 +36,9 @@ describe("apps", () => {
     expect(listNames(["Mac", "Windows"])).toBe("Mac and Windows");
     expect(listNames(["Linux", "iPhone", "iPad"])).toBe("Linux, iPhone and iPad");
   });
+
+  it("makes Android a download once the APK feed lists one", () => {
+    const a = appEntries({ mac: true, windows: true, linux: false, android: true }).find((x) => x.id === "android")!;
+    expect(a).toMatchObject({ live: true, href: "/download/android", action: "Download for Android" });
+  });
 });
