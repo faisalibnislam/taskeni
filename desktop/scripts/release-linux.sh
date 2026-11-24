@@ -9,6 +9,7 @@
 #                                                     linux/b<build>/<files> and linux/latest.json
 #   desktop/scripts/release-linux.sh --skip-smoke     don't run smoke-linux.sh (not with --publish)
 #   desktop/scripts/release-linux.sh --skip-build     reuse the signed packages already in build/<arch>/
+#   desktop/scripts/release-linux.sh --smoke-arch aarch64   smoke-test only these arches (one already passed)
 #   desktop/scripts/release-linux.sh --screenshots    also upload packaging/linux/screenshots/*.png to
 #                                                     linux/screenshots/ (the AppStream screenshots)
 #
@@ -24,12 +25,13 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DESKTOP="$(cd "$HERE/.." && pwd)"
 REPO="$(cd "$DESKTOP/.." && pwd)"
-PUBLISH=0; SMOKE=1; SHOTS=0; BUILD=1; VERSION=""; ARCHES="x86_64 aarch64"
+PUBLISH=0; SMOKE=1; SHOTS=0; BUILD=1; VERSION=""; ARCHES="x86_64 aarch64"; SMOKE_ARCHES=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --publish) PUBLISH=1 ;;
     --skip-smoke) SMOKE=0 ;;
     --skip-build) BUILD=0 ;;
+    --smoke-arch) SMOKE_ARCHES="$2"; shift ;;
     --screenshots) SHOTS=1 ;;
     --version) VERSION="$2"; shift ;;
     --arch) ARCHES="$2"; shift ;;
@@ -92,7 +94,7 @@ else
 fi
 
 if [ "$SMOKE" = 1 ]; then
-  for ARCH in $ARCHES; do "$HERE/smoke-linux.sh" --arch "$ARCH" --only appimage,deb,rpm; done
+  for ARCH in ${SMOKE_ARCHES:-$ARCHES}; do "$HERE/smoke-linux.sh" --arch "$ARCH" --only appimage,deb,rpm; done
 fi
 
 # ── Collect, checksum, write the feeds ─────────────────────────────────────────────────────────

@@ -123,7 +123,9 @@ deb)
 rpm)
   [ -n "$RPM" ] || { RESULTS+=("rpm: SKIP (no .rpm in $PKG)"); continue; }
   run_container rpm-fedora fedora:latest "dnf -yq install dbus-daemon dbus-tools dejavu-sans-fonts shadow-utils util-linux /pkg/$RPM" taskeni
-  run_container rpm-opensuse-tumbleweed opensuse/tumbleweed "zypper -nq --gpg-auto-import-keys install --allow-unsigned-rpm dbus-1 dbus-1-daemon dbus-1-tools dejavu-fonts shadow util-linux /pkg/$RPM" taskeni
+  # openSUSE's aarch64 WebKitGTK dies with SIGILL on Apple-silicon virtual CPUs (packaging README),
+  # so openSUSE is tested on x86_64 only.
+  [ "$ARCH" = x86_64 ] && run_container rpm-opensuse-tumbleweed opensuse/tumbleweed "zypper -nq --gpg-auto-import-keys install --allow-unsigned-rpm dbus-1 dbus-1-daemon dbus-1-tools dejavu-fonts shadow util-linux /pkg/$RPM" taskeni
   ;;
 flatpak)
   BUNDLE="$PKG/taskeni.flatpak"
