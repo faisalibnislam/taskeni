@@ -40,6 +40,13 @@ const MAC_FEATURES: { icon: string; title: string; body: string }[] = [
   { icon: "rocket", title: "Shortcuts and Spotlight", body: "Add, open and complete tasks from Shortcuts, Siri and Spotlight." },
 ];
 
+/** Apps on the way (docs/CROSS_PLATFORM.md): placeholders until each has a download. */
+const COMING_SOON: { icon: string; title: string; body: string }[] = [
+  { icon: "monitor", title: "Windows", body: "A Taskeni app for Windows 10 and 11, with a tray icon, quick add and notifications." },
+  { icon: "monitor", title: "Linux", body: "Taskeni as an AppImage, .deb and .rpm, and on Flathub and the Snap Store." },
+  { icon: "smartphone", title: "Android", body: "Taskeni for Android phones, tablets and foldables on Google Play, with widgets and sharing." },
+];
+
 /** The download button and what's in the newest release (read from the store, so it streams in). */
 async function MacDownloadLive() {
   const release = await macRelease();
@@ -171,8 +178,16 @@ export default function DownloadPage() {
           <a href={APP_URL} className="site-card" style={{ display: "block" }}>
             <Icon name="globe" size={20} color="var(--s-ink)" />
             <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>Any browser</h3>
-            <p style={{ ...T.body, marginTop: 8 }}>Taskeni runs at app.taskeni.app. Install it from Chrome or Edge to get its own window and notifications. There&apos;s no native Android app yet.</p>
+            <p style={{ ...T.body, marginTop: 8 }}>Taskeni runs at app.taskeni.app. Install it from Chrome or Edge to get its own window and notifications.</p>
           </a>
+          {COMING_SOON.map((c) => (
+            <div key={c.title} className="site-card">
+              <Icon name={c.icon} size={20} color="var(--s-ink)" />
+              <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>{c.title}</h3>
+              <p style={{ ...T.body, marginTop: 8 }}>{c.body}</p>
+              <p style={{ ...T.meta, marginTop: 10 }}>Coming soon</p>
+            </div>
+          ))}
         </div>
       </Section>
 
