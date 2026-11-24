@@ -120,6 +120,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.webkit)
+    // Firebase/Play services bring an old Fragment; ActivityResult needs 1.3+.
+    implementation(libs.androidx.fragment)
     implementation(libs.androidx.browser)
     implementation(libs.androidx.window)
     implementation(platform(libs.compose.bom))
