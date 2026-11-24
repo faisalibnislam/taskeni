@@ -5,6 +5,13 @@
 //! - `device_name()`: the name shown in Settings → API & agents
 //! - `set_badge(window, count)`: the unread count on the taskbar or launcher
 //! - `setup(app)`: anything the platform needs at launch
+//! - `before_build()`: first thing in `run()`, before the windowing toolkit starts
+//! - `updater_allowed()`: false where a store updates the app (Flatpak, Snap)
+//! - `tray_icon_dir()`: where the tray picture goes, when the default temp folder won't do
+//! - `notify(app, notice) -> bool`: show a notification the platform's own way (true = shown)
+//! - `register_quick_add(app, keys) -> bool`: the quick-add shortcut the platform's own way
+//! - `on_message(app, msg) -> bool`: page messages the core doesn't know
+//! - `keep_running_on_close()`: false = closing the window quits (no tray to come back from)
 //!
 //! windows.rs belongs to the Windows work, linux.rs to the Linux work. `other.rs` only lets the
 //! core build and run on a Mac for development; the Mac app itself is apple/macOS.
@@ -23,37 +30,6 @@ pub use self::linux::*;
 mod other;
 #[cfg(not(any(windows, target_os = "linux")))]
 pub use self::other::*;
-
-// Hooks only Linux needs (platform/linux.rs explains each); elsewhere they do nothing.
-#[cfg(not(target_os = "linux"))]
-pub fn before_build() {}
-#[cfg(not(target_os = "linux"))]
-pub fn updater_allowed() -> bool {
-    true
-}
-#[cfg(not(target_os = "linux"))]
-pub fn keep_running_on_close() -> bool {
-    true
-}
-#[cfg(not(target_os = "linux"))]
-pub fn tray_icon_dir() -> Option<std::path::PathBuf> {
-    None
-}
-#[cfg(not(target_os = "linux"))]
-pub fn notify<R: tauri::Runtime>(_app: &tauri::AppHandle<R>, _title: &str, _body: &str, _path: Option<&str>) -> bool {
-    false
-}
-#[cfg(not(target_os = "linux"))]
-pub fn register_quick_add<R: tauri::Runtime, F>(_app: &tauri::AppHandle<R>, _accelerator: &str, _on_trigger: F) -> bool
-where
-    F: Fn(&tauri::AppHandle<R>) + Send + Sync + 'static,
-{
-    false
-}
-#[cfg(not(target_os = "linux"))]
-pub fn on_message<R: tauri::Runtime>(_app: &tauri::AppHandle<R>, _msg: &serde_json::Value) -> bool {
-    false
-}
 
 /// Side of the drawn badge, in pixels.
 #[allow(dead_code)]

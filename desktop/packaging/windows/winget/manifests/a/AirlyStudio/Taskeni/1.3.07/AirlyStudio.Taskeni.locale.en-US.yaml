@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: AirlyStudio.Taskeni
+PackageVersion: 1.3.07
+PackageLocale: en-US
+Publisher: Airly Studio
+PublisherUrl: https://taskeni.app
+PublisherSupportUrl: https://taskeni.app/help
+PrivacyUrl: https://taskeni.app/legal/privacy
+PackageName: Taskeni
+PackageUrl: https://taskeni.app/download
+License: Proprietary
+LicenseUrl: https://taskeni.app/legal/terms
+Copyright: Copyright (c) Airly Studio
+ShortDescription: Task management for cross-functional teams.
+Description: |-
+  Taskeni is task management for teams of 3 to 50 people: boards with Board, List, Table, Calendar
+  and Timeline views, checklists, subtasks, time tracking, reminders and comments. The Windows app
+  adds a tray icon, a global quick-add shortcut and notifications.
+Moniker: taskeni
+Tags:
+- tasks
+- todo
+- kanban
+- project-management
+- productivity
+ReleaseNotesUrl: https://taskeni.app/changelog
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

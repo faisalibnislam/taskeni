@@ -10,7 +10,6 @@ use crate::{tray, Shell};
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
-use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 #[derive(Default)]
@@ -25,7 +24,6 @@ pub fn new_state() -> Mutex<Pending> {
 
 /// Background checks. Debug builds (version 0.0.0) never check.
 pub fn schedule<R: Runtime>(app: &AppHandle<R>) {
-    // Flathub and the Snap Store update those installs themselves.
     if cfg!(debug_assertions) || !crate::platform::updater_allowed() {
         return;
     }
@@ -111,9 +109,11 @@ pub fn install<R: Runtime>(app: &AppHandle<R>) {
 }
 
 fn notify<R: Runtime>(app: &AppHandle<R>, title: &str, body: &str, install_on_click: bool) {
-    let mut n = app.notification().builder().title(title).body(body);
-    if install_on_click {
-        n = n.extra("action", "install-update");
-    }
-    let _ = n.show();
+    crate::notify::show(app, crate::notify::Notice {
+        id: "update".into(),
+        title: title.into(),
+        body: body.into(),
+        path: None,
+        action: install_on_click.then(|| "install-update".into()),
+    });
 }

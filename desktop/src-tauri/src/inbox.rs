@@ -4,13 +4,12 @@
 //! A click opens the task (or the board, or the Inbox). Nothing is shown for what was already
 //! there when the app started or linked, or while the window is in front.
 
-use crate::{badge, bridge, Shell};
-use serde_json::{json, Value};
+use crate::{badge, notify, Shell};
+use serde_json::Value;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
-use tauri_plugin_notification::NotificationExt;
 
 const EVERY: Duration = Duration::from_secs(60);
 
@@ -104,28 +103,6 @@ fn show<R: Runtime>(app: &AppHandle<R>, item: &Value) {
         (_, Some(board)) => format!("/b/{board}"),
         _ => "/inbox".into(),
     };
-    if crate::platform::notify(app, &title, &body, Some(&path)) {
-        return;
-    }
-    let _ = app.notification().builder().title(title).body(body).extra("path", path).show();
-}
-
-/// Registers the click handler once at start: a notification's `path` opens that page, its
-/// `action` runs (only `install-update` for now), anything else just opens the window.
-pub fn setup<R: Runtime>(app: &AppHandle<R>) {
-    let handle = app.clone();
-    let _ = app.notification().on_action(move |event| {
-        if event.action_id() != "tap" {
-            return;
-        }
-        let extra = |k: &str| event.notification().and_then(|n| n.extra().get(k)).and_then(Value::as_str).map(String::from);
-        if extra("action").as_deref() == Some("install-update") {
-            crate::updates::install(&handle);
-            return;
-        }
-        crate::show_main(&handle);
-        if let Some(path) = extra("path") {
-            bridge::emit(&handle, json!({ "type": "navigate", "path": path }));
-        }
-    });
+    let id = s(item.get("id"));
+    notify::show(app, notify::Notice { id, title, body, path: Some(path), action: None });
 }

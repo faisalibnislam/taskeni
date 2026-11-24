@@ -9,6 +9,7 @@ mod config;
 mod deeplink;
 mod inbox;
 mod nav;
+mod notify;
 mod platform;
 mod store;
 mod tray;
@@ -20,7 +21,6 @@ use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
-use tauri_plugin_notification::NotificationExt;
 
 /// The one window.
 pub const MAIN: &str = "main";
@@ -47,6 +47,7 @@ pub fn http() -> &'static reqwest::Client {
 }
 
 pub fn run() {
+    // Before the windowing toolkit starts (Linux: WebKitGTK environment workarounds).
     platform::before_build();
     let _ = rustls::crypto::ring::default_provider().install_default();
 
@@ -91,7 +92,7 @@ pub fn run() {
 
             register_shortcut(&handle);
             tray::create(&handle)?;
-            inbox::setup(&handle);
+            notify::setup(&handle);
             inbox::restart(&handle);
             updates::schedule(&handle);
             Ok(())
@@ -101,7 +102,7 @@ pub fn run() {
             // the tray menu.
             if let WindowEvent::CloseRequested { api, .. } = event {
                 // No tray to come back from (plain GNOME without the AppIndicator extension):
-                // closing quits.
+                // closing quits instead of leaving an app nobody can reach.
                 if window.label() == MAIN && !platform::keep_running_on_close() {
                     window.app_handle().exit(0);
                     return;
@@ -165,8 +166,8 @@ pub fn quick_add<R: Runtime>(app: &AppHandle<R>) {
 
 fn register_shortcut<R: Runtime>(app: &AppHandle<R>) {
     let keys = app.state::<Shell>().store.get().shortcut;
-    // Wayland: the desktop's GlobalShortcuts portal (X11 key grabs don't reach other apps there).
-    if platform::register_quick_add(app, &keys, |app| quick_add(app)) {
+    // The platform's own way first (Linux on Wayland: the GlobalShortcuts portal).
+    if platform::register_quick_add(app, &keys) {
         let label = keys.clone();
         tray::update(app, |t| t.shortcut = Some(label));
         return;
@@ -192,14 +193,14 @@ fn close_hint<R: Runtime>(app: &AppHandle<R>) {
         return;
     }
     shell.store.update(|s| s.close_hint_shown = true);
-    let (title, body) = ("Taskeni is still running", "It stays in the tray for quick add and notifications. Quit from the tray icon’s menu.");
-    if platform::notify(app, title, body, None) {
-        return;
-    }
-    let _ = app
-        .notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show();
+    notify::show(
+        app,
+        notify::Notice {
+            id: "close-hint".into(),
+            title: "Taskeni is still running".into(),
+            body: "It stays in the tray for quick add and notifications. Quit from the tray icon’s menu.".into(),
+            path: None,
+            action: None,
+        },
+    );
 }

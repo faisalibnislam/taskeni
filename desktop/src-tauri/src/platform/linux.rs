@@ -158,20 +158,20 @@ pub fn tray_icon_dir() -> Option<PathBuf> {
     Some(dir)
 }
 
-/// Shows a notification through the XDG notification portal and returns true; clicking it brings
-/// Taskeni to the front and opens `path` (a page of the app) when given. Returns false when the
-/// portal isn't there (checked at launch by [`setup`]), and the core's notification plugin
-/// (org.freedesktop.Notifications, no click handling on Linux) sends it instead.
+/// Shows a notification through the XDG notification portal and returns true; a click comes
+/// back through [`crate::notify::clicked`] (opens its page, or runs its action). Returns false when
+/// the portal isn't there (checked at launch by [`setup`]), and the notification plugin
+/// (org.freedesktop.Notifications, no click handling on Linux) shows it instead.
 ///
 /// The portal needs no sandbox permission, and outside a sandbox Taskeni registers its app id
 /// with it first (xdg-desktop-portal 1.19+), so the notification carries Taskeni's name and icon.
-pub fn notify<R: Runtime>(app: &AppHandle<R>, title: &str, body: &str, path: Option<&str>) -> bool {
+pub fn notify<R: Runtime>(app: &AppHandle<R>, notice: &crate::notify::Notice) -> bool {
     if !portal::notifications_ready() {
         return false;
     }
-    let (app, title, body, path) = (app.clone(), title.to_owned(), body.to_owned(), path.map(str::to_owned));
+    let (app, notice) = (app.clone(), notice.clone());
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = portal::notify(&app, &title, &body, path).await {
+        if let Err(e) = portal::notify(&app, &notice).await {
             eprintln!("taskeni: notification portal failed: {e}");
         }
     });
@@ -179,22 +179,19 @@ pub fn notify<R: Runtime>(app: &AppHandle<R>, title: &str, body: &str, path: Opt
 }
 
 /// Registers the global quick-add shortcut on Wayland through the GlobalShortcuts portal (GNOME 48+,
-/// KDE Plasma 6), where X11 key grabs don't reach other apps. The desktop asks the person to
-/// confirm the shortcut the first time. `accelerator` is the core's Tauri accelerator, such as
-/// "CommandOrControl+Shift+Space". Returns false on X11 or without the portal, and the core uses
+/// KDE Plasma 6), where X11 key grabs don't reach other apps; it calls [`crate::quick_add`]. The
+/// desktop asks the person to confirm the shortcut the first time. `keys` is the core's shortcut
+/// ("Ctrl+Alt+Space"). Returns false on X11 or without the portal, and the core uses
 /// tauri-plugin-global-shortcut instead.
-pub fn register_quick_add<R: Runtime, F>(app: &AppHandle<R>, accelerator: &str, on_trigger: F) -> bool
-where
-    F: Fn(&AppHandle<R>) + Send + Sync + 'static,
-{
+pub fn register_quick_add<R: Runtime>(app: &AppHandle<R>, keys: &str) -> bool {
     if !wayland() {
         return false;
     }
-    let trigger = portal_trigger(accelerator);
+    let trigger = portal_trigger(keys);
     let app = app.clone();
     let (tx, rx) = std::sync::mpsc::channel();
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = portal::global_shortcut(app, &trigger, on_trigger, tx.clone()).await {
+        if let Err(e) = portal::global_shortcut(app, &trigger, tx.clone()).await {
             eprintln!("taskeni: global shortcuts portal unavailable: {e}");
             let _ = tx.send(false);
         }
@@ -255,7 +252,6 @@ mod portal {
     use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut};
     use ashpd::desktop::notification::{Notification, NotificationProxy, Priority};
     use futures_util::StreamExt;
-    use serde_json::json;
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::Mutex;
     use tauri::{AppHandle, Runtime};
@@ -264,8 +260,8 @@ mod portal {
     static READY: AtomicBool = AtomicBool::new(false);
     static NEXT_ID: AtomicU64 = AtomicU64::new(1);
     static PROXY: OnceCell<NotificationProxy> = OnceCell::const_new();
-    /// Notification id → the page it opens.
-    static PATHS: Mutex<Vec<(String, Option<String>)>> = Mutex::new(Vec::new());
+    /// Portal notification id → the page it opens and the action it runs.
+    static CLICKS: Mutex<Vec<(String, Option<String>, Option<String>)>> = Mutex::new(Vec::new());
 
     pub fn notifications_ready() -> bool {
         READY.load(Ordering::SeqCst)
@@ -297,40 +293,38 @@ mod portal {
         };
         READY.store(true, Ordering::SeqCst);
         while let Some(action) = actions.next().await {
-            let path = {
-                let paths = PATHS.lock().unwrap();
-                paths.iter().find(|(id, _)| id == action.id()).and_then(|(_, p)| p.clone())
+            let click = {
+                let clicks = CLICKS.lock().unwrap();
+                clicks.iter().find(|(id, _, _)| id == action.id()).map(|(_, p, a)| (p.clone(), a.clone()))
             };
-            crate::show_main(&app);
-            if let Some(path) = path {
-                crate::bridge::emit(&app, json!({ "type": "navigate", "path": path }));
-            }
+            let (path, act) = click.unwrap_or_default();
+            crate::notify::clicked(&app, path.as_deref(), act.as_deref());
         }
     }
 
-    pub async fn notify<R: Runtime>(_app: &AppHandle<R>, title: &str, body: &str, path: Option<String>) -> ashpd::Result<()> {
+    pub async fn notify<R: Runtime>(_app: &AppHandle<R>, notice: &crate::notify::Notice) -> ashpd::Result<()> {
         let Some(proxy) = PROXY.get() else { return Ok(()) };
-        let id = format!("taskeni-{}", NEXT_ID.fetch_add(1, Ordering::SeqCst));
+        // The core's stable id ("update", an Inbox item id) replaces an earlier one of the same id.
+        let id = if notice.id.is_empty() { format!("taskeni-{}", NEXT_ID.fetch_add(1, Ordering::SeqCst)) } else { notice.id.clone() };
         {
-            let mut paths = PATHS.lock().unwrap();
-            paths.push((id.clone(), path));
-            let excess = paths.len().saturating_sub(100);
-            paths.drain(..excess);
+            let mut clicks = CLICKS.lock().unwrap();
+            clicks.retain(|(i, _, _)| i != &id);
+            clicks.push((id.clone(), notice.path.clone(), notice.action.clone()));
+            let excess = clicks.len().saturating_sub(100);
+            clicks.drain(..excess);
         }
-        proxy
-            .add_notification(&id, Notification::new(title).body(body).priority(Priority::Normal).default_action("open"))
-            .await
+        let mut n = Notification::new(&notice.title).priority(Priority::Normal).default_action("open");
+        if !notice.body.is_empty() {
+            n = n.body(notice.body.as_str());
+        }
+        proxy.add_notification(&id, n).await
     }
 
-    pub async fn global_shortcut<R: Runtime, F>(
+    pub async fn global_shortcut<R: Runtime>(
         app: AppHandle<R>,
         trigger: &str,
-        on_trigger: F,
         ready: std::sync::mpsc::Sender<bool>,
-    ) -> ashpd::Result<()>
-    where
-        F: Fn(&AppHandle<R>) + Send + Sync + 'static,
-    {
+    ) -> ashpd::Result<()> {
         let portal = GlobalShortcuts::new().await?;
         let session = portal.create_session(Default::default()).await?;
         let shortcut = NewShortcut::new("quick-add", "Quick add a task to Taskeni").preferred_trigger(trigger);
@@ -339,7 +333,7 @@ mod portal {
         let mut activated = portal.receive_activated().await?;
         while let Some(event) = activated.next().await {
             if event.shortcut_id() == "quick-add" {
-                on_trigger(&app);
+                crate::quick_add(&app);
             }
         }
         drop(session);
