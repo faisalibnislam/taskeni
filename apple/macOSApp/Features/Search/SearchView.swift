@@ -9,7 +9,8 @@ import TaskeniKit
 /// and people open when selected.
 struct SearchView: View {
     @State private var engine = SearchEngine()
-    @State private var selection: String?
+    @State private var selection: Set<String> = []
+    @State private var picked = TaskListSelection()
     @AppStorage(RecentSearches.key) private var recentRaw = ""
     @Environment(Router.self) private var router
 
@@ -25,10 +26,30 @@ struct SearchView: View {
         }
         .listStyle(.inset)
         .alternatingRowBackgrounds(.disabled)
-        .contextMenu(forSelectionType: String.self) { _ in } primaryAction: { tags in
-            if let tag = tags.first { open(tag, page: true) }
+        .contextMenu(forSelectionType: String.self) { tags in
+            let found = tasks(tags)
+            if found.count == 1, tags.count == 1 {
+                TaskMenuItems(task: found[0])
+            } else if found.count > 1 {
+                TaskBulkMenu(tasks: found)
+            }
+        } primaryAction: { tags in
+            if tags.count == 1, let tag = tags.first { open(tag, page: true) } else if let t = tasks(tags).first { open("t:" + t.ref, page: true) }
         }
-        .onChange(of: selection) { _, tag in if let tag { open(tag, page: false) } }
+        .onCopyCommand(perform: tasks(selection).isEmpty ? nil : {
+            TaskCopy.providers(tasks(selection).map(TaskDragItem.init))
+        })
+        .onChange(of: selection) { old, new in
+            picked.refs = tasks(new).map(\.ref)
+            // One row: open it (tasks in the panel). Several: show the task just added.
+            if new.count == 1, let tag = new.first {
+                open(tag, page: false)
+            } else if let tag = new.subtracting(old).first, let t = tasks([tag]).first {
+                router.openTask(t.ref)
+            }
+        }
+        .onAppear { picked.source = { [engine] in engine.results.allTasks } }
+        .focusedSceneValue(\.taskListSelection, picked)
         .overlay { overlay }
         .navigationTitle("Search")
         .navigationSubtitle(subtitle)
@@ -108,7 +129,7 @@ struct SearchView: View {
             Section {
                 ForEach(r.tasks) { t in
                     TaskRow(task: t).tag("t:" + t.ref)
-                        .onTapGesture { selection = "t:" + t.ref }
+                        .draggable(TaskDragItem(t))
                 }
             } header: {
                 SearchSectionHeader(title: String(localized: "Tasks"), count: r.tasks.count)
@@ -143,7 +164,7 @@ struct SearchView: View {
         }
         if !r.deep.isEmpty {
             Section {
-                ForEach(r.deep) { h in SearchHitRow(hit: h).tag(tag(h)) }
+                ForEach(r.deep) { h in SearchHitRow(hit: h).tag(tag(h)).draggable(TaskDragItem(h.task)) }
             } header: {
                 SearchSectionHeader(title: String(localized: "In Descriptions and Comments"), count: r.deep.count)
             }
@@ -157,7 +178,7 @@ struct SearchView: View {
                     }
                     .accessibilityElement(children: .combine)
                 } else {
-                    ForEach(r.smart) { h in SearchHitRow(hit: h).tag(tag(h)) }
+                    ForEach(r.smart) { h in SearchHitRow(hit: h).tag(tag(h)).draggable(TaskDragItem(h.task)) }
                 }
             } header: {
                 SearchSectionHeader(title: String(localized: "Keni AI Search"), count: engine.smartLoading ? nil : r.smart.count, keni: true)
@@ -213,7 +234,7 @@ struct SearchView: View {
         switch kind {
         case "r:":
             router.searchText = value
-            selection = nil
+            selection = []
         case "t:":
             remember()
             page ? router.openTaskPage(value) : router.openTask(value)
@@ -236,6 +257,28 @@ struct SearchView: View {
 
     private func remember() {
         recentRaw = RecentSearches.adding(query, to: recentRaw)
+    }
+
+    /// The found tasks among the selected rows (task results and hits in descriptions, comments
+    /// or by meaning), in list order, each once.
+    private func tasks(_ tags: Set<String>) -> [TaskSummary] {
+        let refs = Set(tags.compactMap { tag -> String? in
+            switch tag.prefix(2) {
+            case "t:": return String(tag.dropFirst(2))
+            case "h:": return tag.dropFirst(2).split(separator: "|", omittingEmptySubsequences: false).first.map(String.init)
+            default: return nil
+            }
+        })
+        guard !refs.isEmpty else { return [] }
+        return engine.results.allTasks.filter { refs.contains($0.ref) }
+    }
+}
+
+extension SearchResults {
+    /// Every task found, in list order, each once.
+    var allTasks: [TaskSummary] {
+        var seen = Set<String>()
+        return (tasks + deep.map(\.task) + smart.map(\.task)).filter { seen.insert($0.ref).inserted }
     }
 }
 
@@ -275,7 +318,6 @@ struct SearchHitRow: View {
             }
         }
         .padding(.vertical, 3)
-        .contextMenu { TaskMenuItems(task: t) }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("search.hit.\(t.key)")
     }

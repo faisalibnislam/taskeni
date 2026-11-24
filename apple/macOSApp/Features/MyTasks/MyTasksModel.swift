@@ -70,6 +70,36 @@ enum MyTasksModel {
         }
     }
 
+    /// Every task My Tasks can list, in Home's order.
+    static func all(_ h: HomeData?) -> [TaskSummary] {
+        guard let h else { return [] }
+        return h.overdue + h.dueToday + h.upcoming + h.later
+    }
+
+    /// The groups for the last inputs, so selecting rows and other body updates don't regroup
+    /// and re-sort every task. Comparing the task arrays is cheap while Home is unchanged (the
+    /// arrays share their storage).
+    @MainActor
+    final class Cache {
+        private struct Key: Equatable {
+            var tasks: [[TaskSummary]]
+            var board: String
+            var priority: String
+            var sort: String
+        }
+        private var key: Key?
+        private var value: [Group] = []
+
+        func groups(_ h: HomeData, board: String, priority: String, sort: String) -> [Group] {
+            let k = Key(tasks: [h.overdue, h.dueToday, h.upcoming, h.later], board: board, priority: priority, sort: sort)
+            if k != key {
+                key = k
+                value = MyTasksModel.groups(h, board: board, priority: priority, sort: sort)
+            }
+            return value
+        }
+    }
+
     /// "11 open · 2 completed · 3 boards".
     static func summary(_ h: HomeData, groups: [Group]) -> String {
         let boards = Set(groups.flatMap(\.tasks).map(\.boardId)).count
