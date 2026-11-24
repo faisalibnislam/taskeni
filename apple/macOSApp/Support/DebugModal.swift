@@ -17,6 +17,8 @@ enum DebugModal {
     /// True the first time it's asked for a name: for modals that several instances of a view
     /// could open (the first card with an info button, the first comment…).
     @MainActor static func once(_ name: String) -> Bool { claimed.insert(name).inserted }
+    #else
+    static func once(_ name: String) -> Bool { false }
     #endif
 }
 
