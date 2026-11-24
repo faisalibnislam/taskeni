@@ -157,6 +157,8 @@ class BridgeTest {
         assertNull(Bridge.parse("""{"type":"evalThis","code":"x"}"""))
         assertNull(Bridge.parse("""{"type":"timer","state":"started","taskKey":"T"}"""))
         assertEquals(BridgeMessage.Unlinked, Bridge.parse("""{"type":"unlinked"}"""))
+        assertEquals(BridgeMessage.Overlay(true), Bridge.parse("""{"type":"androidOverlay","open":true}"""))
+        assertNull(Bridge.parse("""{"type":"androidOverlay"}"""))
     }
 
     @Test fun startScriptDescribesThisShell() {
