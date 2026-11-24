@@ -244,6 +244,7 @@ struct BoardKeys: ViewModifier {
 /// Under the toolbar: search, quick filters (Mine, Due this week, Hide done, Snoozed, Older), saved
 /// filters, the filters that are on as removable chips, and drafts that couldn't be saved.
 private struct BoardHeaderBar: View {
+    @FocusState private var searchFocused: Bool
     @Bindable var model: BoardModel
 
     var body: some View {
@@ -253,6 +254,9 @@ private struct BoardHeaderBar: View {
                 TextField("Search This Board", text: $model.search)
                     .textFieldStyle(.roundedBorder)
                     .frame(minWidth: 120, idealWidth: 200, maxWidth: 220)
+                    .focused($searchFocused)
+                    // Edit › Find… (⌘F) puts the cursor here on a board.
+                    .focusedSceneValue(\.findInPage, WindowAction { searchFocused = true })
                     .accessibilityIdentifier("board.search")
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {

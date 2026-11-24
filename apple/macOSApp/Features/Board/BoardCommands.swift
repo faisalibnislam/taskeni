@@ -11,6 +11,8 @@ extension FocusedValues {
 /// File menu. Part of `TaskeniCommands`.
 struct BoardCommands: Commands {
     @FocusedValue(\.boardModel) private var model: BoardModel?
+    /// The key window's router: Board Settings opens in the window you're in.
+    @FocusedValue(\.router) private var focusedRouter: Router?
 
     var body: some Commands {
         CommandMenu("Board") {
@@ -87,7 +89,7 @@ struct BoardCommands: Commands {
             .disabled(!on)
             Button("Board Settings") {
                 guard let model else { return }
-                let router = model.state.router
+                let router = focusedRouter ?? model.state.router
                 if router.currentPath.last != .boardSettings(model.boardId) { router.currentPath.append(.boardSettings(model.boardId)) }
             }
             .disabled(!on)

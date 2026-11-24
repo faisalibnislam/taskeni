@@ -562,6 +562,8 @@ private struct InboxFilterBar: View {
                     TextField("Search Inbox", text: $query)
                         .textFieldStyle(.plain)
                         .focused($searching)
+                        // Edit › Find… (⌘F) puts the cursor here in the Inbox.
+                        .focusedSceneValue(\.findInPage, WindowAction { searching = true })
                         .onKeyPress(.escape) { query = ""; searching = false; return .handled }
                         .accessibilityIdentifier("inbox.search")
                     if !query.isEmpty {
