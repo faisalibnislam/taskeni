@@ -308,6 +308,12 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — The Android session reported DONE. Its tip is `a3e7591` on `claude/android-native-app-17a807`, rebased on `e560846`, not pushed. 484 tests pass, the release AAB builds (versionCode 468), and an emulator tour of 75 screens is clean.
+  Google Play internal testing still needs the owner to:
+  - approve creating the upload key `~/.android-keys/taskeni-upload.jks`, with its password in the Keychain;
+  - create the Play Console app `app.taskeni.android` and fill in its declarations;
+  - do the first upload by hand.
+  Details are in `docs/ANDROID_NATIVE.md` §10. Still running: the Mac session's modal and type pass, and the iOS modal and type pass here (uncommitted in this worktree).
 - 2026-11-24 — Owner: Mac modals feel undesigned and fonts are too bold; build a font hierarchy and apply it on every platform. `docs/TYPE_SCALE.md` is the cross-platform type scale: text roles mapped to iOS, macOS and Android M3 styles, with weight rules. On macOS, `.headline` is Bold, so don't use it for headings there. It's uncommitted in this worktree, and the Mac and Android sessions have the path. In progress: the Mac session redesigns its modals and applies the scale; the Android session audits dialogs and sheets and applies the scale; an iOS modal and type pass runs here.
 - 2026-11-24 — Owner: "Push everything when all the sessions are done." Answers to the follow-up questions:
   - **Merge all into `main`:** the Mac redesign (`claude/mac-native-redesign-0d11dc`), the Android app (`claude/android-native-app-17a807`) and iOS Handoff (`c5a4c48` on `claude/ios-rebuild-5e4c0f`), after running all their tests on the merged code.
