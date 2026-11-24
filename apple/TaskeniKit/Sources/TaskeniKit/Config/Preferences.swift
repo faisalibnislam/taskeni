@@ -57,8 +57,15 @@ public struct Preferences: @unchecked Sendable {
         var config: ServerConfig
         #if DEBUG
         // Debug builds: `--server-local` points this run at the local dev servers without saving
-        // anything (the installed app shares these settings).
-        if ProcessInfo.processInfo.arguments.contains("--server-local") { return .localDev }
+        // anything (the installed app shares these settings). The API base the local web app links
+        // with still wins: a fresh local backend may not be on the preset port.
+        if ProcessInfo.processInfo.arguments.contains("--server-local") {
+            config = .localDev
+            if let linked = defaults.string(forKey: Key.linkedAPI(ServerConfig.origin(of: config.appURL))).flatMap(ServerConfig.parseBaseURL) {
+                config.apiURL = linked
+            }
+            return config
+        }
         #endif
         switch serverMode {
         case .production: config = .production

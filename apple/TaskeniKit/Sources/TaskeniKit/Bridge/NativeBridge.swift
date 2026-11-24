@@ -28,17 +28,20 @@ public enum NativeBridge {
     /// (top bar, phone dock, sidebar): the native app provides those.
     /// On the Mac the page is marked `data-shell="mac"` before it paints, so the web app leaves room
     /// for the window buttons (they sit inside its sidebar; see `src/styles/mac-shell.css`).
-    public static func bootstrapScript(platform: Platform, deviceId: String, deviceName: String, linkedWorkspaceId: String?, embed: Bool = false) -> String {
+    /// `shellVersion`: the app's own MAJOR.UPDATE.PATCH (docs/CROSS_PLATFORM.md; the page shows it in
+    /// Settings when it differs from the web's). `features` replaces the platform's default list.
+    public static func bootstrapScript(platform: Platform, deviceId: String, deviceName: String, linkedWorkspaceId: String?, embed: Bool = false,
+                                       shellVersion: String? = nil, features: [String]? = nil) -> String {
         let payload: [String: Any] = [
             "platform": platform.rawValue,
-            "version": version,
+            "version": shellVersion ?? version,
             "deviceId": deviceId,
             "deviceName": deviceName,
             "linkedWorkspaceId": linkedWorkspaceId ?? NSNull(),
             // What this shell can do for the web app. "oauth": the app runs Google and Apple sign-in
             // outside the web view (Google refuses sign-in there); see `OAuthHandoff`.
             // "appleNative" (iPhone/iPad): Sign in with Apple in the app's own sheet (`appleSignIn`).
-            "features": platform == .ios ? ["oauth", "appleNative"] : ["oauth"],
+            "features": features ?? (platform == .ios ? ["oauth", "appleNative"] : ["oauth"]),
         ]
         let json = (try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"

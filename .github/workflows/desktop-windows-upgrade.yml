@@ -1,0 +1,77 @@
+# Upgrade check for Taskeni for Windows, run by hand after a release: installs an older published
+# version, uses it once, then installs what the update feed (windows/latest.json) offers the way
+# the in-app updater does (NSIS, passive, /UPDATE), and checks the result: the new version is
+# installed, the person's settings survived (same device id, so the app stays linked), the app
+# starts and the old copy no longer runs. The feed's own download and signature check is covered
+# by the "update" job in desktop-windows.yml.
+name: Desktop (Windows) upgrade check
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_url:
+        description: Installer of the version to upgrade from
+        default: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/windows/b656/Taskeni-1.3.07-Setup.exe
+      feed:
+        description: Update feed
+        default: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/windows/latest.json
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install the old version and use it once
+        shell: pwsh
+        env:
+          FROM_URL: ${{ inputs.from_url }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $old = "$env:RUNNER_TEMP/old-setup.exe"
+          Invoke-WebRequest $env:FROM_URL -OutFile $old
+          Start-Process -FilePath $old -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Taskeni') -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
+          "Old: $($exe.Name) $((Get-Item $exe.FullName).VersionInfo.ProductVersion)"
+          Start-Process -FilePath $exe.FullName
+          Start-Sleep -Seconds 20
+          Get-Process -Name $exe.BaseName | Stop-Process
+          $settings = Join-Path $env:APPDATA 'app.taskeni.Taskeni\settings.json'
+          if (-not (Test-Path $settings)) { throw "No settings at $settings" }
+          $id = (Get-Content $settings -Raw | ConvertFrom-Json).device_id
+          "Device id: $id"
+          "DEVICE_ID=$id" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Update the way the app does, and check
+        shell: pwsh
+        env:
+          FEED: ${{ inputs.feed }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $feed = Invoke-RestMethod $env:FEED
+          "Feed: $($feed.version) (build $($feed.build))"
+          $new = "$env:RUNNER_TEMP/new-setup.exe"
+          Invoke-WebRequest $feed.platforms.'windows-x86_64-nsis'.url -OutFile $new
+          $sha = (Get-FileHash $new -Algorithm SHA256).Hash.ToLower()
+          if ($sha -ne $feed.exe.sha256) { throw "The download doesn't match the feed's checksum" }
+          # What tauri-plugin-updater runs for installMode "passive": /P /UPDATE.
+          Start-Process -FilePath $new -ArgumentList '/P', '/UPDATE' -Wait
+          $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Taskeni') -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' }
+          $exe | ForEach-Object { "Installed: $($_.Name) $($_.VersionInfo.ProductVersion)" }
+          $problems = @()
+          if (@($exe).Count -ne 1) { $problems += "expected one app exe, found $(@($exe).Count)" }
+          if ($exe[0].VersionInfo.ProductVersion -ne $feed.version) { $problems += "installed $($exe[0].VersionInfo.ProductVersion), feed says $($feed.version)" }
+          $settings = Join-Path $env:APPDATA 'app.taskeni.Taskeni\settings.json'
+          $id = (Get-Content $settings -Raw | ConvertFrom-Json).device_id
+          if ($id -ne $env:DEVICE_ID) { $problems += 'the device id changed (the app would have to link again)' }
+          Start-Process -FilePath $exe[0].FullName
+          Start-Sleep -Seconds 20
+          if (-not (Get-Process -Name $exe[0].BaseName -ErrorAction SilentlyContinue)) { $problems += 'the updated app did not start' }
+          $log = Join-Path $env:LOCALAPPDATA 'app.taskeni.Taskeni\logs\taskeni.log'
+          if (Test-Path $log) { Get-Content $log | Select-Object -Last 5 }
+          if (-not ((Test-Path $log) -and (Get-Content $log -Raw).Contains("Taskeni $($feed.displayVersion) (windows) starting"))) { $problems += 'the log has no start line for the new version' }
+          Get-Process -Name $exe[0].BaseName -ErrorAction SilentlyContinue | Stop-Process
+          if ($problems) { $problems | ForEach-Object { Write-Host "PROBLEM: $_" }; throw 'Upgrade check failed' }
+          "Upgraded to $($feed.displayVersion) (build $($feed.build)); settings kept"
