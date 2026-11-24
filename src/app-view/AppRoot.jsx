@@ -1,9 +1,10 @@
 'use client';
 
-/* Connects the ported app controller to Convex: live queries in, mutations out. */
+/* Connects the ported app controller to Convex: live queries in, mutations out. With no
+   connection it starts from the copy of the last workspace saved on this device (./offline). */
 import { useAuthActions } from '@convex-dev/auth/react';
-import { useAction, useConvex, useConvexAuth, useMutation, useQuery } from 'convex/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useAction, useConvex, useConvexAuth, useConvexConnectionState, useMutation, useQuery } from 'convex/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../convex/_generated/api';
 import AuthScreen from '@/auth-view/AuthScreen';
 import TaskeniApp from './controller';
@@ -11,12 +12,26 @@ import Booting from './generated/Booting';
 import ConnectionBanner from './ConnectionBanner';
 import AnnouncementBanner from './features/AnnouncementBanner';
 import { postNative } from './features/NativeBridge';
+import { offline } from './offline';
+
+// Online but nothing from the server after this long: open the saved copy instead of waiting.
+const SAVED_AFTER_MS = 2500;
+const NO_COLD = { counts: {}, loaded: [], loading: false };
 
 export default function AppRoot() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const { signOut: authSignOut } = useAuthActions();
-  // Signing out inside the iOS/Mac app also disconnects the app's own screens and widgets.
-  const signOut = useMemo(() => async (...args) => { postNative({ type: 'unlinked' }); return authSignOut(...args); }, [authSignOut]);
+  const connection = useConvexConnectionState();
+  const userRef = useRef(null);
+  // Signing out inside a native app also disconnects the app's own screens and widgets, and the
+  // copy of the workspaces and any unsent edits leave this device.
+  const signOut = useMemo(() => async (...args) => {
+    const waiting = offline.pendingCount();
+    if (waiting > 0 && !window.confirm(waiting === 1 ? "1 change hasn't synced yet. Sign out anyway and discard it?" : waiting + " changes haven't synced yet. Sign out anyway and discard them?")) return undefined;
+    postNative({ type: 'unlinked' });
+    if (userRef.current) await offline.clearUser(userRef.current);
+    return authSignOut(...args);
+  }, [authSignOut]);
   const boot = useQuery(api.app.bootstrap, isAuthenticated ? {} : 'skip');
   const [wsOverride, setWsOverride] = useState(null);
   const signedIn = !!(boot && boot.signedIn && !boot.mfaRequired);
@@ -78,6 +93,47 @@ export default function AppRoot() {
   const coldInfo = useMemo(() => ({ counts: coldCounts || {}, loaded: coldBoards, loading: coldBoards.length > 0 && cold === undefined }), [coldCounts, coldBoards, cold]);
   const data = useMemo(() => ({ boot, core, tasks, threads, notes, votes, placements, wsId, cold: coldInfo }), [boot, core, tasks, threads, notes, votes, placements, wsId, coldInfo]);
 
+  // Keep a copy of the open workspace on this device, a moment after it settles.
+  useEffect(() => {
+    if (!signedIn || !notes || (wsId && !(core && hotTasks && threads && votes !== undefined && placements !== undefined))) return undefined;
+    const t = setTimeout(() => { offline.saveSnapshot(boot.userId, wsId, { boot, core, tasks: hotTasks, threads, notes, votes, placements, wsId }); }, 2000);
+    return () => clearTimeout(t);
+  }, [signedIn, boot, wsId, core, hotTasks, threads, notes, votes, placements]);
+
+  // The saved copy, read once at start: undefined while reading, null when there is none.
+  const [saved, setSaved] = useState(undefined);
+  useEffect(() => {
+    let on = true;
+    offline.lastUser().then((u) => (u ? offline.loadSnapshot(u) : null)).then((snap) => { if (on) setSaved(snap || null); });
+    return () => { on = false; };
+  }, []);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (boot) return undefined;
+    const t = setTimeout(() => setSlow(true), SAVED_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [boot]);
+  // No server: the browser knows it's offline, or nothing connected for a while. Never for a
+  // signed-out visitor (auth settled and not signed in) or once the live data is here.
+  const browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const fromSaved = !!saved && !boot && (isLoading || isAuthenticated) && (browserOffline || (slow && !connection.isWebSocketConnected));
+  // Switching workspace offline opens that workspace's copy, if it was opened here before.
+  useEffect(() => {
+    if (!fromSaved || !wsOverride || !saved || saved.wsId === wsOverride) return undefined;
+    let on = true;
+    offline.loadSnapshot(saved.boot.userId, wsOverride).then((snap) => { if (on && snap) setSaved(snap); });
+    return () => { on = false; };
+  }, [fromSaved, wsOverride, saved]);
+  // Whose copy and unsent edits a sign-out clears (the saved copy's person while offline).
+  useEffect(() => {
+    const id = (boot && boot.userId) || (saved && saved.boot && saved.boot.userId) || null;
+    if (id) userRef.current = id;
+  }, [boot, saved]);
+  const savedData = useMemo(() => (saved ? {
+    boot: saved.boot, core: saved.core, tasks: saved.tasks, threads: saved.threads, notes: saved.notes,
+    votes: saved.votes, placements: saved.placements, wsId: saved.wsId, cold: NO_COLD, offline: true,
+  } : null), [saved]);
+
   useEffect(() => {
     // Signed out: sign in, then come back here (e.g. /settings/billing from the pricing page).
     if (!isLoading && !isAuthenticated) {
@@ -86,13 +142,17 @@ export default function AppRoot() {
     }
   }, [isLoading, isAuthenticated]);
 
-  if (isLoading || !isAuthenticated || !boot) return <Booting v={{ skeletonColumns: [1, 2, 3, 4] }} />;
-  if (boot.mfaRequired) return <AuthScreen initialStep="twofa" />;
-  if (!boot.signedIn) return <Booting v={{ skeletonColumns: [1, 2, 3, 4] }} />;
+  if (!fromSaved) {
+    if (isLoading || !isAuthenticated || !boot) return <Booting v={{ skeletonColumns: [1, 2, 3, 4] }} />;
+    if (boot.mfaRequired) return <AuthScreen initialStep="twofa" />;
+    if (!boot.signedIn) return <Booting v={{ skeletonColumns: [1, 2, 3, 4] }} />;
+  }
+  // The same tree either way, so the app keeps running (and sends what waited) when the live data arrives.
+  const who = fromSaved ? saved.boot.userId : boot.userId;
   return (
     <>
-      <TaskeniApp key={boot.userId} data={data} api={apiProps} onWorkspace={(id) => { setColdBoards([]); setWsOverride(id); }} onColdBoard={(boardId, on) => setColdBoards((cur) => (on ? (cur.includes(boardId) ? cur : cur.concat([boardId])) : cur.filter((b) => b !== boardId)))} />
-      <ConnectionBanner />
+      <TaskeniApp key={who} data={fromSaved ? savedData : data} api={apiProps} onWorkspace={(id) => { setColdBoards([]); setWsOverride(id); }} onColdBoard={(boardId, on) => setColdBoards((cur) => (on ? (cur.includes(boardId) ? cur : cur.concat([boardId])) : cur.filter((b) => b !== boardId)))} />
+      <ConnectionBanner fromSaved={fromSaved} />
       <AnnouncementBanner />
     </>
   );

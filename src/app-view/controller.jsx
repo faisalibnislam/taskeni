@@ -19,6 +19,7 @@ const TEAM_TABS = ['people', 'today', 'boards', 'insights'];
 const DOCK_ROUTES = ['inbox', 'my', 'activity'];
 import { buildState, diffState, applyOps, reconcile, clone } from './sync';
 import { createSaveQueue } from './saveQueue';
+import { offline } from './offline';
 import { COMPACT_MAX, EXPANDED_MIN, foldFrom, currentSegments, sizeClass } from '@/shared/layout';
 import View from './generated/View';
 import { GlobalLayer } from './features';
@@ -108,7 +109,24 @@ export default class TaskeniApp extends React.Component {
       if (Object.values(this.S.tasks).some((x) => x.timer)) this.forceUpdate();
     }, 30000);
     this.measure();
+    this.restoreOutbox(this.props.data && this.props.data.boot && this.props.data.boot.userId);
     this.ingest();
+  }
+  /* Edits saved on this device but never confirmed by the server (an earlier visit went offline or
+     closed mid-save) go first, ahead of anything made now (src/app-view/offline.js). */
+  restoreOutbox(owner) {
+    this._enqueueSave ||= createSaveQueue();
+    return this._enqueueSave(() => (owner ? offline.batches(owner) : Promise.resolve([])).then((saved) => {
+      // Not this visit's own edits, which may already be stored by the time this reads.
+      const mine = this._madeHere || new Set();
+      const batches = saved.filter((b) => !mine.has(b.id)).map((b) => ({ id: b.id, ops: b.ops, key: b.key }));
+      if (this._disposed || !batches.length) return undefined;
+      this._pendingOps.unshift(...batches);
+      this.setState({ saving: this._pendingOps.length });
+      offline.setPending(this._pendingOps.length);
+      if (this.S) this.ingest(); // show them on top of the data already drawn
+      return this.sendBatches(batches, null);
+    }));
   }
   componentWillUnmount() {
     this._disposed = true;
@@ -1331,7 +1349,15 @@ export default class TaskeniApp extends React.Component {
     this._rects = rects;
   }
   componentDidUpdate(prevProps) {
-    if (prevProps.data !== this.props.data) this.ingest();
+    if (prevProps.data !== this.props.data) {
+      this.ingest();
+      // Live again after starting from the data saved on this device: send what waited.
+      if (!this.props.data.offline && this._liveWaiters) {
+        const waiters = this._liveWaiters;
+        this._liveWaiters = null;
+        waiters.forEach((go) => go());
+      }
+    }
     /* FLIP — measure before the reorder, invert, then release. */
     const prev = this._rects;
     if (!prev) return;
@@ -4964,38 +4990,64 @@ export default class TaskeniApp extends React.Component {
     const CHUNK = 400;
     const chunks = [];
     for (let i = 0; i < ops.length; i += CHUNK) chunks.push(ops.slice(i, i + CHUNK));
-    const batches = chunks.map((c) => ({ ops: c }));
+    // Each batch has an id, so the server can skip one it already applied when it's sent again.
+    const batches = chunks.map((c) => ({ id: Store.uid('sb'), ops: c }));
+    // Kept on the device until the server confirms it, so an edit made offline survives a reload.
+    const owner = this.S.session.userId;
+    this._madeHere ||= new Set();
+    for (const b of batches) {
+      this._madeHere.add(b.id);
+      b.persisted = offline.addBatch(owner, b).then((key) => { b.key = key; });
+    }
     this._pendingOps.push(...batches);
     this.setState({ saving: this._pendingOps.length });
+    offline.setPending(this._pendingOps.length);
     // Queue whole edits, not individual chunks: a later edit can depend on an object in
     // an earlier edit's final chunk (for example, a newly imported task).
     this._enqueueSave ||= createSaveQueue();
-    return this._enqueueSave(async () => {
-      let generated = 0;
-      try {
-        for (const batch of batches) {
-          // Signing out unmounts this account's controller. Never send its remaining
-          // edits through a client that may now be authenticated as someone else.
-          if (this._disposed) return;
-          const res = await this.props.api.apply({ ops: batch.ops });
-          if (this._disposed) return;
-          if (res && res.generated) generated += res.generated;
-          this._pendingOps = this._pendingOps.filter((b) => b !== batch);
-          this.setState({ saving: this._pendingOps.length });
-        }
-        if (generated) this.pushToast({ title: generated === 1 ? '1 recurring occurrence generated' : generated + ' recurring occurrences generated' });
-        this.setState({ savedAt: Date.now() });
-      } catch (err) {
-        // The server said no: drop the change and show the server's state again.
+    return this._enqueueSave(() => this.sendBatches(batches, { inverse, hook }));
+  }
+
+  /** Resolves once the app runs on live data (at once unless it started from the device's copy). */
+  whenLive() {
+    if (!this.props.data || !this.props.data.offline) return Promise.resolve();
+    return new Promise((resolve) => { (this._liveWaiters ||= []).push(resolve); });
+  }
+
+  /* Sends batches in order. `edit` ({ inverse, hook }) is the Undo entry of a fresh edit; null for
+     batches restored from the device. */
+  async sendBatches(batches, edit) {
+    let generated = 0;
+    const done = (batch) => {
+      this._pendingOps = this._pendingOps.filter((b) => b !== batch);
+      if (batch.key) offline.removeBatch(batch.key);
+      this.setState({ saving: this._pendingOps.length });
+      offline.setPending(this._pendingOps.length);
+    };
+    try {
+      await this.whenLive();
+      for (const batch of batches) {
+        // Signing out unmounts this account's controller. Never send its remaining
+        // edits through a client that may now be authenticated as someone else.
         if (this._disposed) return;
-        this.pushToast({ tone: 'error', title: "Couldn't save your changes", description: errorText(err) });
-        this._pendingOps = this._pendingOps.filter((b) => batches.indexOf(b) < 0);
-        this._undo = (this._undo || []).filter((u) => u.inverse !== inverse);
-        this.setState({ saving: this._pendingOps.length, saveError: Date.now() });
-        this.ingest();
-        if (hook && hook.onRejected) hook.onRejected(errorText(err));
+        if (batch.persisted) await batch.persisted;
+        const res = await this.props.api.apply({ ops: batch.ops, batchId: batch.id });
+        if (this._disposed) return;
+        if (res && res.generated) generated += res.generated;
+        done(batch);
       }
-    });
+      if (generated) this.pushToast({ title: generated === 1 ? '1 recurring occurrence generated' : generated + ' recurring occurrences generated' });
+      this.setState({ savedAt: Date.now() });
+    } catch (err) {
+      // The server said no: drop the change and show the server's state again.
+      if (this._disposed) return;
+      this.pushToast({ tone: 'error', title: "Couldn't save your changes", description: errorText(err) });
+      for (const b of batches) if (this._pendingOps.includes(b)) done(b);
+      if (edit) this._undo = (this._undo || []).filter((u) => u.inverse !== edit.inverse);
+      this.setState({ saveError: Date.now() });
+      this.ingest();
+      if (edit && edit.hook && edit.hook.onRejected) edit.hook.onRejected(errorText(err));
+    }
   }
 
   /* Settings → Data & Trash and the board menu: create tasks from a spreadsheet (CSV) on one board. */

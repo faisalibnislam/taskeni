@@ -168,6 +168,31 @@ How it's built (shipped 2026-11-24):
 WKWebView, Android WebView, WebView2 and WebKitGTK all support service workers for an https
 origin; each shell must keep the site's storage persistent (no ephemeral data stores).
 
+How it's built (shipped 2026-11-24):
+
+- `public/sw.js` (v2) keeps the last good app page, the route's RSC payloads (Next 16 loads the
+  page content with segment prefetches right after the HTML, so those are cached by exact `?_rsc`
+  URL, plus the last one per segment for app paths not visited yet), every content-hashed chunk,
+  the logo files and the Geist font. `/demo` never stands in for the app.
+- `src/app-view/offline.js`: one IndexedDB store (`taskeni-offline`). `snap:<user>:<ws>` is the
+  live data of each workspace opened (AppRoot saves it 2 s after it settles), `last` says which to
+  open, `out:<user>:<seq>` holds unsent edit batches in order.
+- AppRoot opens the saved copy when the browser says offline or nothing connects within 2.5 s while
+  the session is still unconfirmed (Convex Auth stays "loading" offline, so it never redirects to
+  sign-in). Live data replaces it in place; the controller keeps running.
+- The controller writes every batch to the outbox before sending it with a `batchId`; the server
+  (`convex/sync.ts` `apply`, table `syncBatches`, pruned after 30 days) skips a batch it already
+  applied, so a resend after a reload can't undo a later edit. Started from the saved copy, nothing
+  is sent until live data (a confirmed session) arrives. Batches left by an earlier visit go first.
+- A batch the server refuses is removed with an error toast; signing out with edits waiting asks
+  first, then clears that person's copy and outbox.
+- Verified 2026-11-24 in a production build with the web server and the Convex backend both
+  stopped: the app opened from IndexedDB with the offline banner, an edit was queued ("1 change will
+  sync"), survived an offline reload, and stayed queued when the server came back with a rejected
+  session. Sending on reconnect, ordering and de-duplication are covered by vitest
+  (`controller.test.jsx`, `offline.test.js`, `convex/sync.test.ts`); a signed-in round trip on a
+  real deployment is still to do.
+
 ## What each shell adds
 
 - **Mac (keep):** menu bar, Dock menu, quick-add hot key, notifications, Sparkle. No change

@@ -579,6 +579,16 @@ export default defineSchema({
     .index("by_userId_and_key", ["userId", "key"])
     .index("by_at", ["at"]),
 
+  /* Edit batches the web app sent with a batchId (convex/sync.ts apply), so a batch resent after a
+     reload or reconnect isn't applied twice. Kept 30 days. */
+  syncBatches: defineTable({
+    userId: v.id("users"),
+    batchId: v.string(),
+    at: v.number(),
+  })
+    .index("by_userId_and_batchId", ["userId", "batchId"])
+    .index("by_at", ["at"]),
+
   /* Outgoing webhooks per workspace, signed with HMAC-SHA256. */
   webhooks: defineTable({
     wsId: v.string(),
