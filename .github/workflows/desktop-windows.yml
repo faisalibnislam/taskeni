@@ -116,6 +116,22 @@ jobs:
           using System; using System.Runtime.InteropServices;
           public static class Keys {
             [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+            delegate bool EnumProc(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+            // True when the process has a visible top-level window titled "Taskeni".
+            public static bool Visible(int pid) {
+              bool found = false;
+              EnumWindows((h, l) => {
+                uint p; GetWindowThreadProcessId(h, out p);
+                var t = new System.Text.StringBuilder(64); GetWindowText(h, t, 64);
+                if (p == pid && t.ToString() == "Taskeni" && IsWindowVisible(h)) found = true;
+                return true;
+              }, IntPtr.Zero);
+              return found;
+            }
             public static void Chord(byte[] vks) {
               foreach (var k in vks) keybd_event(k, 0, 0, UIntPtr.Zero);
               Array.Reverse(vks);
@@ -134,15 +150,15 @@ jobs:
 
           # Closing the window keeps the app running in the tray; a link brings the window back.
           $problems = @()
+          $appPid = $first[0].Id
+          if (-not [Keys]::Visible($appPid)) { $problems += 'the window was not visible at the start' }
           $null = $first[0].CloseMainWindow()
           Start-Sleep -Seconds 4
-          $p = Get-Process -Id $first[0].Id -ErrorAction SilentlyContinue
-          if (-not $p) { $problems += 'the app quit when its window was closed' }
-          elseif ($p.MainWindowHandle -ne 0) { $problems += 'the window was still visible after closing it' }
+          if (-not (Get-Process -Id $appPid -ErrorAction SilentlyContinue)) { $problems += 'the app quit when its window was closed' }
+          elseif ([Keys]::Visible($appPid)) { $problems += 'the window was still visible after closing it' }
           Start-Process 'taskeni://open?path=%2Fafter-close'
           Start-Sleep -Seconds 6
-          $p = Get-Process -Id $first[0].Id -ErrorAction SilentlyContinue
-          if (-not $p -or $p.MainWindowHandle -eq 0) { $problems += 'a link did not bring the window back' }
+          if (-not [Keys]::Visible($appPid)) { $problems += 'a link did not bring the window back' }
           $after = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
           if ($after.Count -ne 1) { $problems += "single instance: $($after.Count) processes" }
 
@@ -166,7 +182,7 @@ jobs:
           if ($newTasks -lt 2) { $problems += "newTask from the deep link and the shortcut: $newTasks of 2" }
           Stop-Process -Id $first[0].Id -ErrorAction SilentlyContinue
           Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
-          if ($problems) { throw "Bridge check failed: $($problems -join '; ')" }
+          if ($problems) { $problems | ForEach-Object { Write-Host "PROBLEM: $_" }; throw 'Bridge check failed' }
           'Bridge check passed'
 
       - name: Live site (app.taskeni.app, signed out)
@@ -199,7 +215,7 @@ jobs:
           if (Test-Path $f) {
             $text = Get-Content $f -Raw
             $missing = $need | Where-Object { -not $text.Contains($_) }
-            if ($missing) { throw "Not in the app log: $($missing -join '; ')" }
+            if ($missing) { $missing | ForEach-Object { Write-Host "NOT IN LOG: $_" }; throw 'App log check failed' }
           }
 
       - name: Uninstall
