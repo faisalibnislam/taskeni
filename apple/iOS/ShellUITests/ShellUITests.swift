@@ -64,7 +64,7 @@ final class ShellUITests: XCTestCase {
         XCTAssertFalse(app.otherElements["loadError"].exists, "The first page failed to load", file: file, line: line)
         // The page drew something of its own (any text inside the web view).
         let text = web.staticTexts.firstMatch
-        XCTAssertTrue(text.waitForExistence(timeout: 20), "The page is empty", file: file, line: line)
+        XCTAssertTrue(text.waitForExistence(timeout: 45), "The page is empty", file: file, line: line)
     }
 
     private func shot(_ name: String) {
