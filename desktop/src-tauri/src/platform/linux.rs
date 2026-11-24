@@ -1,9 +1,9 @@
 //! Linux specifics of the Taskeni desktop shell (owned by the Linux session; see
 //! desktop/packaging/linux/README.md).
 //!
-//! The shared core calls, in this order:
+//! The items every platform file provides (platform/mod.rs): [`NAME`], [`DEFAULT_SHORTCUT`],
+//! [`device_name`], [`set_badge`], [`setup`]. Linux adds hooks the shared core calls:
 //! - [`before_build`] first thing in `run()`, before GTK starts (WebKitGTK workarounds);
-//! - [`setup`] from `Builder::setup` (AppImage deep-link registration, the smoke-test hook);
 //! - [`updater_allowed`], [`tray_icon_dir`], [`notify`], [`register_quick_add`] and
 //!   [`on_message`] where it does those things for every platform.
 //!
@@ -15,7 +15,25 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
+
+pub const NAME: &str = "linux";
+pub const DEFAULT_SHORTCUT: &str = "Ctrl+Alt+Space";
+
+pub fn device_name() -> String {
+    std::fs::read_to_string("/etc/hostname")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("HOSTNAME").ok())
+        .unwrap_or_else(|| "Linux".into())
+}
+
+/// The launcher badge where the desktop supports it (Unity launcher API: Ubuntu's dock, Dash to
+/// Dock, KDE's task manager).
+pub fn set_badge<R: Runtime>(window: &WebviewWindow<R>, count: i64) {
+    let _ = window.set_badge_count((count > 0).then_some(count));
+}
 
 /// How this copy of Taskeni was installed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,10 +101,10 @@ pub fn before_build() {
 
 /// Called from `Builder::setup`.
 pub fn setup<R: Runtime>(app: &AppHandle<R>) {
-    // An AppImage isn't installed, so it registers taskeni:// itself (a .desktop file in
-    // ~/.local/share/applications pointing at this AppImage). Packages declare it in their
-    // .desktop file instead.
-    if package() == Package::AppImage {
+    // An AppImage (or a development build) isn't installed, so it registers taskeni:// itself
+    // (a .desktop file in ~/.local/share/applications pointing at this file). The .deb, .rpm,
+    // Flatpak and Snap declare it in their .desktop file instead.
+    if package() == Package::AppImage || (package() == Package::System && cfg!(debug_assertions)) {
         use tauri_plugin_deep_link::DeepLinkExt;
         if let Err(e) = app.deep_link().register_all() {
             eprintln!("taskeni: couldn't register taskeni:// links: {e}");

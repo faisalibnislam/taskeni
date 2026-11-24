@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-taskeni-message"
+description = "Enables the taskeni_message command without any pre-configured scope."
+commands.allow = ["taskeni_message"]
+
+[[permission]]
+identifier = "deny-taskeni-message"
+description = "Denies the taskeni_message command without any pre-configured scope."
+commands.deny = ["taskeni_message"]
