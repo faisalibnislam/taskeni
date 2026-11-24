@@ -216,6 +216,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 | `CONVEX_DEPLOY_KEY` | Vercel project env (added by the Marketplace integration) | `vercel env pull`. |
 | App Store Connect API key `HS88CK5RQF` | `~/.appstoreconnect/private_keys/AuthKey_HS88CK5RQF.p8` | Copy the file securely. Never read or print it. |
 | Notary profile `airly-notary` | Login keychain | Recreate with `xcrun notarytool store-credentials airly-notary` (with API key HS88CK5RQF). |
+| Android Play upload key `taskeni-upload` | `~/.android-keys/taskeni-upload.jks`; password in the login Keychain item `taskeni-upload` | Copy the .jks and the password securely and back both up. Losing them means a Play upload-key reset request. |
 | Developer ID / Apple Distribution certificates (team 7K32QQ2FX8) | Login keychain | Export and import a .p12, or let Xcode download them. Developer ID expires **2027-02-01**. |
 | Sparkle EdDSA private key "taskeni" | Login keychain (`generate_keys --account taskeni`) | Export with `generate_keys --account taskeni -x <file>` and import on the new Mac. **Losing it means installed Mac apps can never update.** The public key is `SUPublicEDKey` in `apple/project.yml`. |
 | APNs key `5PG87M528M` | `~/.appstoreconnect/apns/AuthKey_5PG87M528M.p8`; its contents are in Convex env `APNS_PRIVATE_KEY` | Server-side only; never in the app or the repo. |
