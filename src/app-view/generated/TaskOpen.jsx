@@ -14,13 +14,13 @@ export default function TaskOpen({ v }) {
     return activateModal(panel.current, () => close.current?.());
   }, [v.task?.open, v.task?.docked]);
   return (
-    <div role="dialog" aria-modal={v.task?.docked ? undefined : "true"} aria-label={v.task?.title ? "Task: " + v.task?.title : "Task"} style={v.task?.docked
+    <div className={v.task?.docked ? "tk-taskopen" : "tk-taskopen tk-taskopen-modal"} role="dialog" aria-modal={v.task?.docked ? undefined : "true"} aria-label={v.task?.title ? "Task: " + v.task?.title : "Task"} style={v.task?.docked
       // Docked beside a list (Inbox, My tasks, Activities), under the top bar: no scrim, the list stays usable.
       ? { position: "fixed", top: "76px", right: "var(--pad-page-x)", bottom: "16px", width: "min(640px, 46vw)", zIndex: "var(--z-drawer)", display: "flex" }
       : { position: "fixed", inset: "0", zIndex: "var(--z-drawer)", display: "flex", alignItems: "center", justifyContent: "center", padding: "28px" }}>
         <TaskFocus v={v} />
         {v.task?.docked ? null : <div className="tk-anim-scrim" onClick={v.task?.onClose} style={{ position: "absolute", inset: "0", background: "var(--surface-scrim)" }} />}
-        <div ref={panel} id={id} data-tk-modal={v.task?.docked ? undefined : true} tabIndex={-1} className="tk-anim-sheet" style={v.task?.docked
+        <div ref={panel} id={id} data-tk-modal={v.task?.docked ? undefined : true} tabIndex={-1} className="tk-anim-sheet tk-taskopen-sheet" style={v.task?.docked
           ? { position: "relative", width: "100%", height: "100%", boxShadow: "0 18px 50px rgba(10, 10, 6, .18)", borderRadius: "8px" }
           : { position: "relative", width: "min(860px, 100%)", height: "min(88dvh, 920px)", boxShadow: "var(--shadow-dialog)", borderRadius: "8px" }}>
           <DS.Drawer open={v.task?.open} subtitle={v.task?.crumb} width={v.task?.width} actions={v.task?.headerActions} onClose={v.task?.onClose} inline={true}>

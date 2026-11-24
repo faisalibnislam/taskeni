@@ -46,9 +46,10 @@
   --z-floating: 750; /* @kind other */ /* menus, selects and popovers: above dialogs and toasts, drawn at the top of the page */
   --z-tooltip: 800; /* @kind other */
 
-  /* Breakpoints (documented; use in media queries) */
+  /* Breakpoints (documented; use in media queries). App size classes (src/shared/layout.ts):
+     compact < 600px, medium 600–1023px, expanded >= 1024px. */
   --bp-sm: 480px;
-  --bp-md: 768px;
+  --bp-md: 600px;
   --bp-lg: 1024px;
   --bp-xl: 1280px;
   --bp-2xl: 1600px;

@@ -109,6 +109,7 @@ A listener that acts sets `detail.handled = true`, so the shell can fall back (e
 | `stopTimer` | `taskKey` (optional) | stop my running timer and log the time |
 | `appleCredential` | `identityToken`, `name` | ios: the Apple sheet's result |
 | `appleCancelled` | — | ios: the sheet was closed |
+| `fold` | `segments: [{ x, y, width, height }, …]` or `null` | the window's display segments in CSS px, when the web view has no Viewport Segments API (iPhone Duo, Android `FoldingFeature`); two side by side put the app in the left one and tasks in the right; `null` when flat or closed |
 | `fullscreen` | `on` | macos: window entered/left full screen |
 | `titlebar` | `inset`, `buttonsRight` | macos: title bar mode and the window buttons' right edge |
 
@@ -136,6 +137,22 @@ viewport segments API, `env(viewport-segment-*)`, puts the two panes on either s
 inputs at 16 px or larger so iOS doesn't zoom; hover-only affordances get a touch equivalent;
 `prefers-reduced-motion`, `prefers-contrast` and dark mode respected. The type scale is
 docs/TYPE_SCALE.md.
+
+How it's built (shipped 2026-11-24):
+
+- `src/shared/layout.ts` holds the numbers (`COMPACT_MAX` 600, `EXPANDED_MIN` 1024), `sizeClass()`
+  and the fold detection. The controller (`measure()`) sets `state.w`, `<html data-size>` and, when
+  folded, `<html data-fold="h">` plus `--tk-seg-l-w`, `--tk-seg-r-x`, `--tk-seg-r-w`.
+- Phone rules live in `src/styles/responsive.css` twice: under `@media (max-width: 599px)` and under
+  `:root[data-size="compact"]` (a folded device is compact per segment while the window is wide).
+- Folded open side by side, the shell takes the left segment, tasks dock in the right one (an
+  "Open a task" placeholder otherwise), and dialogs, the palette, Keni and the tab bar stay left.
+  Segments come from the shell's `fold` event or `window.viewport.segments`.
+- Touch (`pointer: coarse`): fields at 16 px and at least 44 px tall; buttons, tabs and switches get
+  an invisible 44 × 44 hit area (`::after`); menu, list and sidebar rows grow to 44 px instead.
+  `hover: none` shows the actions that otherwise appear on hover (`data-tk-reveal`).
+- Safe areas: `viewport-fit=cover`; `.tk-shell` pads with the insets; the tab bar, sheets and the
+  phone task view add the bottom inset.
 
 ## Offline: read and edit
 

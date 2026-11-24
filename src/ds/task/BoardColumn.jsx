@@ -36,7 +36,7 @@ export function BoardColumn({ title, count, accent = 'var(--sage-400)', children
           {count}{limit ? ' / ' + limit : ''}
         </span>
         <div style={{ flex: 1 }} />
-        <div style={{ display: 'flex', gap: 2, opacity: hover ? 1 : 0, transition: 'opacity var(--duration-fast) var(--ease-standard)' }}>
+        <div data-tk-reveal="" style={{ display: 'flex', gap: 2, opacity: hover ? 1 : 0, transition: 'opacity var(--duration-fast) var(--ease-standard)' }}>
           <IconButton icon="plus" label={'Add task to ' + title} size="sm" onClick={onAdd} />
           <IconButton icon="ellipsis" label="Column options" size="sm" />
         </div>

@@ -22,6 +22,7 @@ export function SearchField({
 
   return (
     <div
+      data-tk-field=""
       // The shortcut chip sits as far from the right edge as from the top and bottom.
       style={{ ...fieldShellStyle({ size, focused, disabled, hover }), maxWidth: 320, ...(shortcut && !text ? { paddingRight: 8 } : null), ...style }}
       onMouseEnter={() => setHover(true)}
@@ -36,7 +37,7 @@ export function SearchField({
         onChange={(e) => { setInternal(e.target.value); if (onChange) onChange(e); }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', font: 'inherit', color: 'inherit', padding: 0, appearance: 'none', WebkitAppearance: 'none' }}
+        style={{ flex: 1, minWidth: 0, alignSelf: 'stretch', border: 'none', outline: 'none', background: 'transparent', font: 'inherit', color: 'inherit', padding: 0, appearance: 'none', WebkitAppearance: 'none' }}
         {...rest}
       />
       {text ? (

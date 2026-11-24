@@ -46,7 +46,7 @@ export function AttachmentTile({ name, meta, kind = 'doc', thumb, uploading, onO
         ) : null}
       </span>
       {uploading == null ? (
-        <span style={{ display: 'flex', gap: 2, opacity: hover ? 1 : 0, transition: 'opacity var(--duration-fast) var(--ease-standard)' }}>
+        <span data-tk-reveal="" style={{ display: 'flex', gap: 2, opacity: hover ? 1 : 0, transition: 'opacity var(--duration-fast) var(--ease-standard)' }}>
           <IconButton icon="download" label="Download" size="sm" />
           {onRemove ? <IconButton icon="trash" label="Remove" size="sm" variant="destructive" onClick={(e) => { e.stopPropagation(); onRemove(); }} /> : null}
         </span>

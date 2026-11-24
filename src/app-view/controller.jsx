@@ -19,6 +19,7 @@ const TEAM_TABS = ['people', 'today', 'boards', 'insights'];
 const DOCK_ROUTES = ['inbox', 'my', 'activity'];
 import { buildState, diffState, applyOps, reconcile, clone } from './sync';
 import { createSaveQueue } from './saveQueue';
+import { COMPACT_MAX, EXPANDED_MIN, foldFrom, currentSegments, sizeClass } from '@/shared/layout';
 import View from './generated/View';
 import { GlobalLayer } from './features';
 import * as FX from './features/ops';
@@ -80,7 +81,16 @@ export default class TaskeniApp extends React.Component {
       searchOpen: false,
       ui: Object.assign({}, s.ui, { openTaskId: null, taskFocus: null, previewTask: null, previewId: null, previewText: null, recOpen: false, editingTitle: false, taskTab: 'overview', editingComment: null, editingItem: null, editingCl: null, calExpanded: null, dueY: null, dueM: null, stY: null, stM: null }),
     }));
-    this._resize = () => this.setState({ w: window.innerWidth });
+    this._resize = () => this.measure();
+    // A native shell reports its hinge ({ type: 'fold', segments: [{ x, y, width, height }, …] } or
+    // segments: null) where the web view has no Viewport Segments API.
+    this._fold = (e) => {
+      const d = (e && e.detail) || {};
+      if (d.type !== 'fold') return;
+      window.__tkSegments = Array.isArray(d.segments) && d.segments.length > 1 ? d.segments : null;
+      d.handled = true;
+      this.measure();
+    };
     this._key = (e) => this.hotkeys(e);
     this._onMove = (e) => this.dragMove(e);
     this._onUp = () => { const started = this._press && this._press.started; this.dragEnd(); if (started) { this._justDragged = true; setTimeout(() => { this._justDragged = false; }, 60); } };
@@ -88,6 +98,7 @@ export default class TaskeniApp extends React.Component {
     this._onFrame = () => this.dragFrame();
     window.addEventListener('popstate', this._pop);
     window.addEventListener('resize', this._resize);
+    window.addEventListener('taskeni-native', this._fold);
     window.addEventListener('keydown', this._key);
     // Keep "today" honest across midnight, and tick running timers.
     this._minute = setInterval(() => {
@@ -96,16 +107,39 @@ export default class TaskeniApp extends React.Component {
       if (this.S.demoDate !== today) { this.S.demoDate = today; this.forceUpdate(); return; }
       if (Object.values(this.S.tasks).some((x) => x.timer)) this.forceUpdate();
     }, 30000);
-    this.setState({ w: window.innerWidth });
+    this.measure();
     this.ingest();
   }
   componentWillUnmount() {
     this._disposed = true;
     window.removeEventListener('popstate', this._pop);
     window.removeEventListener('resize', this._resize);
+    window.removeEventListener('taskeni-native', this._fold);
     window.removeEventListener('keydown', this._key);
     clearInterval(this._minute);
     clearTimeout(this._flushT);
+  }
+  /**
+   * The layout width and the fold. Folded open side by side (iPhone Duo, book foldables), the app
+   * lays itself out in the left segment and opens tasks in the right one, so nothing sits on the
+   * hinge; <html data-fold="h"> and --tk-seg-* place the fixed layers (src/styles/responsive.css).
+   */
+  measure() {
+    const fold = foldFrom(currentSegments());
+    const root = document.documentElement;
+    if (fold) {
+      root.dataset.fold = 'h';
+      root.style.setProperty('--tk-seg-l-w', fold.left.width + 'px');
+      root.style.setProperty('--tk-seg-r-x', fold.right.x + 'px');
+      root.style.setProperty('--tk-seg-r-w', fold.right.width + 'px');
+    } else if (root.dataset.fold) {
+      delete root.dataset.fold;
+      for (const k of ['--tk-seg-l-w', '--tk-seg-r-x', '--tk-seg-r-w']) root.style.removeProperty(k);
+    }
+    const w = fold ? fold.left.width : window.innerWidth;
+    // CSS can't see the segment width, so the size class goes on <html> as well (data-size).
+    root.dataset.size = sizeClass(w);
+    if (w !== this.state.w || !!fold !== !!this.state.fold) this.setState({ w, fold: !!fold });
   }
   /* First snapshot from Convex: build the store and open the app where the person left off. */
   boot() {
@@ -1899,9 +1933,9 @@ export default class TaskeniApp extends React.Component {
     this.logAct(t, 'added a checklist');
     this.touch();
   }
-  /** On a wide screen, Inbox, My tasks and Activities open a task beside the list (TaskOpen, docked). */
+  /** On a wide screen, Inbox, My tasks and Activities open a task beside the list (TaskOpen, docked); folded open, every task opens in the right segment. */
   taskDocks() {
-    return DOCK_ROUTES.includes(this.state.route.name) && this.state.w >= 1180;
+    return !!this.state.fold || (DOCK_ROUTES.includes(this.state.route.name) && this.state.w >= 1180);
   }
   /** Unread in the Inbox: the same rows it shows (my kinds, on tasks I can see, not archived). */
   inboxUnread() {
@@ -2156,7 +2190,7 @@ export default class TaskeniApp extends React.Component {
     const openId = routeId || inPlaceId;
     const open = !!openId;
     const t = openId ? S.tasks[openId] : null;
-    const width = this.state.w < 768 ? '100%' : Math.min(760, this.state.w - 120);
+    const width = this.state.w < COMPACT_MAX ? '100%' : Math.min(760, this.state.w - 120);
     const base = {
       open, width, missing: open && !t, exists: !!t, key: t ? t.key : '',
       crumb: '', title: '', checklists: [], comments: [], attachments: [], activity: [],
@@ -2680,7 +2714,7 @@ export default class TaskeniApp extends React.Component {
 
   /* ───────── calendar ───────── */
   calAnchor() { return this.state.ui.calAnchor || this.S.demoDate; }
-  calMode() { return this.state.ui.calMode || (this.state.w < 768 ? 'agenda' : 'month'); }
+  calMode() { return this.state.ui.calMode || (this.state.w < COMPACT_MAX ? 'agenda' : 'month'); }
   eventTone(t, projected) {
     if (projected) return 'gray';
     if (t.done) return 'gray';
@@ -3173,7 +3207,7 @@ export default class TaskeniApp extends React.Component {
     // Pages of the settings side menu; the old tab names still land on their new page. On a phone,
     // /settings on its own is the menu.
     const OLD_TABS = { account: 'profile', workspace: 'general', workspaces: 'my-account', developers: 'api' };
-    const tab = r.tab ? (OLD_TABS[r.tab] || r.tab) : (this.state.w < 768 ? 'menu' : 'profile');
+    const tab = r.tab ? (OLD_TABS[r.tab] || r.tab) : (this.state.w < COMPACT_MAX ? 'menu' : 'profile');
     const others = ws.memberIds.filter((id) => id !== me.id);
     const prefs = S.prefs.notify || {};
     const acctDirty = (ui.setName != null && ui.setName !== me.name)
@@ -3191,7 +3225,7 @@ export default class TaskeniApp extends React.Component {
     return {
       tab,
       onTab: (v) => this.go('/settings/' + v),
-      isMobile: this.state.w < 768,
+      isMobile: this.state.w < COMPACT_MAX,
       myRole, canManageWs: myRole === 'owner' || myRole === 'admin', isOwner: ws.ownerId === me.id,
       planId: ws.plan || 'free', memberCount: ws.memberIds.length,
       // Settings save as you go: these write straight away and return false when the value is refused.
@@ -3519,8 +3553,9 @@ export default class TaskeniApp extends React.Component {
     const S = this.S; const r = this.state.route; const ui = this.state.ui;
     const signedIn = !!S.session.userId;
     const me = this.me;
-    const isMobile = this.state.w < 768;
-    const isTablet = this.state.w >= 768 && this.state.w < 1024;
+    // Size classes (src/shared/layout): compact < 600 (bottom tab bar), medium 600–1023 (sidebar starts collapsed), expanded.
+    const isMobile = this.state.w < COMPACT_MAX;
+    const isTablet = this.state.w >= COMPACT_MAX && this.state.w < EXPANDED_MIN;
     const showApp = signedIn;
 
     const rowH = (S.prefs && S.prefs.density === 'compact') ? 44 : 54;
@@ -3597,7 +3632,7 @@ export default class TaskeniApp extends React.Component {
       }]);
 
       vals.app = {
-        isMobile, showSidebar: !isMobile, collapsed: collapsed,
+        isMobile, showSidebar: !isMobile, collapsed: collapsed, fold: !!this.state.fold,
         railWidth: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
         navProps: { style: { width: '100%', height: 'auto', flex: '1 1 auto', minHeight: 0, border: 'none', borderRight: 'none' } },
         wsInitial: (ws.name || 'T').slice(0, 1).toUpperCase(), wsName: ws.name || '',
@@ -4637,7 +4672,9 @@ export default class TaskeniApp extends React.Component {
     const mins = (m) => (m ? (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm') : '—');
     const fields = b.fields || [];
     const cols = [
-      { key: 'done', label: '', width: 44, render: (r) => h('input', { type: 'checkbox', checked: r.done, 'aria-label': 'Mark complete', onClick: (e) => e.stopPropagation(), onChange: () => this.toggleDone(r.id), style: { width: 16, height: 16, accentColor: 'var(--text-primary)', cursor: 'pointer' } }) },
+      // The label pads the 16px box out to a 44px target (touch) without moving it.
+      { key: 'done', label: '', width: 44, render: (r) => h('label', { onClick: (e) => e.stopPropagation(), style: { display: 'inline-flex', padding: 14, margin: -14, cursor: 'pointer' } },
+        h('input', { type: 'checkbox', checked: r.done, 'aria-label': 'Mark complete', onChange: () => this.toggleDone(r.id), style: { width: 16, height: 16, margin: 0, accentColor: 'var(--text-primary)', cursor: 'pointer' } })) },
       { key: 'key', label: 'Key', width: 96, render: (r) => h('span', { style: { font: '12px/1 var(--font-mono)', color: 'var(--text-tertiary)' } }, r.key) },
       { key: 'title', label: 'Title', sortable: true, render: (r) => h('span', { style: { textDecoration: r.done ? 'line-through' : 'none', color: r.done ? 'var(--text-tertiary)' : 'var(--text-primary)' } }, r.title) },
       { key: 'list', label: 'List', width: 130 },

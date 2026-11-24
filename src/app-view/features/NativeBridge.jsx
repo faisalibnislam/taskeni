@@ -30,6 +30,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { api } from '../../../convex/_generated/api';
 import { uid } from '@/shared/core';
 import { sidebarModel } from './sidebar';
+import { COMPACT_MAX, EXPANDED_MIN } from '@/shared/layout';
 
 import { nativeShell, postNative, isDesktopShell } from '@/shared/nativeShell';
 
@@ -94,7 +95,7 @@ export function NativeBridge({ app }) {
       if (d.type === 'toggleSidebar') {
         const prefs = app.S.prefs;
         const w = app.state.w;
-        const collapsed = prefs.sidebarTouched ? !!prefs.sidebarCollapsed : w >= 768 && w < 1024;
+        const collapsed = prefs.sidebarTouched ? !!prefs.sidebarCollapsed : w >= COMPACT_MAX && w < EXPANDED_MIN;
         prefs.sidebarCollapsed = !collapsed;
         prefs.sidebarTouched = true;
         app.touch();
