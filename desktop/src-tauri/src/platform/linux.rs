@@ -4,8 +4,8 @@
 //! The items every platform file provides (platform/mod.rs): [`NAME`], [`DEFAULT_SHORTCUT`],
 //! [`device_name`], [`set_badge`], [`setup`]. Linux adds hooks the shared core calls:
 //! - [`before_build`] first thing in `run()`, before GTK starts (WebKitGTK workarounds);
-//! - [`updater_allowed`], [`tray_icon_dir`], [`notify`], [`register_quick_add`] and
-//!   [`on_message`] where it does those things for every platform.
+//! - [`updater_allowed`], [`tray_icon_dir`], [`keep_running_on_close`], [`notify`],
+//!   [`register_quick_add`] and [`on_message`] where it does those things for every platform.
 //!
 //! How Taskeni is installed changes what it may do: inside Flatpak and Snap the stores update the
 //! app, the tray picture must be readable from outside the sandbox, and notifications and the
@@ -121,6 +121,29 @@ pub fn setup<R: Runtime>(app: &AppHandle<R>) {
 /// those installs; the AppImage, .deb and .rpm update themselves (the .deb and .rpm through pkexec).
 pub fn updater_allowed() -> bool {
     !sandboxed()
+}
+
+/// Whether closing the window may keep Taskeni running in the tray. The tray needs a
+/// StatusNotifierItem host: KDE, Cinnamon, XFCE, MATE, Budgie and Ubuntu's GNOME have one; plain
+/// GNOME (Fedora, Debian) only with the AppIndicator extension. Without a host the icon can't be
+/// shown, so closing the window quits instead of leaving an app nobody can reach or quit. Checked
+/// at each close, since the host can start after Taskeni.
+pub fn keep_running_on_close() -> bool {
+    tray_host_running().unwrap_or(true)
+}
+
+fn tray_host_running() -> Option<bool> {
+    let bus = zbus::blocking::Connection::session().ok()?;
+    let reply = bus
+        .call_method(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            Some("org.freedesktop.DBus"),
+            "NameHasOwner",
+            &("org.kde.StatusNotifierWatcher",),
+        )
+        .ok()?;
+    reply.body().deserialize::<bool>().ok()
 }
 
 /// Where the tray picture goes so the desktop's tray (outside the sandbox) can read it:
@@ -240,7 +263,7 @@ mod portal {
 
     static READY: AtomicBool = AtomicBool::new(false);
     static NEXT_ID: AtomicU64 = AtomicU64::new(1);
-    static PROXY: OnceCell<NotificationProxy<'static>> = OnceCell::const_new();
+    static PROXY: OnceCell<NotificationProxy> = OnceCell::const_new();
     /// Notification id → the page it opens.
     static PATHS: Mutex<Vec<(String, Option<String>)>> = Mutex::new(Vec::new());
 
@@ -252,13 +275,13 @@ mod portal {
     pub async fn start_notifications<R: Runtime>(app: AppHandle<R>) {
         if !super::sandboxed() {
             // Unsandboxed apps tell the portal who they are; older portals don't have this.
-            if let Ok(id) = ashpd::AppID::try_from(app.config().identifier.as_str()) {
+            if let Ok(id) = app.config().identifier.parse::<ashpd::AppID>() {
                 if let Err(e) = ashpd::register_host_app(id).await {
                     eprintln!("taskeni: portal host registration: {e}");
                 }
             }
         }
-        let proxy = match PROXY.get_or_try_init(NotificationProxy::new).await {
+        let proxy: &NotificationProxy = match PROXY.get_or_try_init(NotificationProxy::new).await {
             Ok(p) => p,
             Err(e) => {
                 eprintln!("taskeni: no notification portal ({e}); using org.freedesktop.Notifications");
@@ -309,9 +332,9 @@ mod portal {
         F: Fn(&AppHandle<R>) + Send + Sync + 'static,
     {
         let portal = GlobalShortcuts::new().await?;
-        let session = portal.create_session().await?;
+        let session = portal.create_session(Default::default()).await?;
         let shortcut = NewShortcut::new("quick-add", "Quick add a task to Taskeni").preferred_trigger(trigger);
-        portal.bind_shortcuts(&session, &[shortcut], None).await?.response()?;
+        portal.bind_shortcuts(&session, &[shortcut], None, Default::default()).await?.response()?;
         let _ = ready.send(true);
         let mut activated = portal.receive_activated().await?;
         while let Some(event) = activated.next().await {

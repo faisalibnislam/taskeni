@@ -70,10 +70,10 @@ run_container() {
   start_display
   "$ENGINE" run --rm --platform "$PLATFORM" --name "taskeni-smoke" \
     -v "$PKG:/pkg:ro" -v /tmp/.X11-unix:/tmp/.X11-unix -e DISPLAY=":$DISPLAY_NO" \
-    -e TASKENI_SMOKE_TEST=1 -e APPIMAGE_EXTRACT_AND_RUN=1 -e NO_AT_BRIDGE=1 --shm-size=1g \
+    --shm-size=1g \
     "$image" bash -c "set -e; ($install) >/tmp/install.log 2>&1 || { cat /tmp/install.log; exit 3; }
       useradd -m tester 2>/dev/null || true
-      su tester -c 'cd ~ && timeout $WAIT dbus-run-session -- $run' 2>&1 || true" >"$log" 2>&1 &
+      su tester -c 'cd ~ && env DISPLAY=:$DISPLAY_NO TASKENI_SMOKE_TEST=1 APPIMAGE_EXTRACT_AND_RUN=1 NO_AT_BRIDGE=1 ${SMOKE_EXTRA_ENV:-} timeout $WAIT dbus-run-session -- $run' 2>&1 || true" >"$log" 2>&1 &
   local pid=$!
   sleep $((WAIT - 3))
   import -display ":$DISPLAY_NO" -window root "$SHOTS/$name.png" 2>/dev/null || true

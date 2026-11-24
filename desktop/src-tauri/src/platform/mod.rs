@@ -32,6 +32,10 @@ pub fn updater_allowed() -> bool {
     true
 }
 #[cfg(not(target_os = "linux"))]
+pub fn keep_running_on_close() -> bool {
+    true
+}
+#[cfg(not(target_os = "linux"))]
 pub fn tray_icon_dir() -> Option<std::path::PathBuf> {
     None
 }
