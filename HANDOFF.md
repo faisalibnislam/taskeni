@@ -308,6 +308,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — In progress (working tree, uncommitted, tests running): Handoff on iPhone and iPad, on the owner's OK ("Yes, add it"). It uses the Mac app's types `app.taskeni.task.view` and `app.taskeni.page.view`, declared in the iOS `NSUserActivityTypes` (`project.yml`). Received with `.onContinueUserActivity` on the main window; advertised from the task page and the board through the `Handoff` helper in `EngineSupport.swift`. Covered by `Tests/HandoffTests.swift`.
 - 2026-11-24 — Shipped on the owner's go-ahead ("Yes, ship it"): `main` pushed to `e560846` (iOS design review fixes and the owner's seven decisions); Vercel production deploy for `e560846` (web and server code unchanged). iOS 1.2.06 build 408 uploaded to TestFlight, delivery `b43397ed-1da6-41c2-9bdb-23c961579d8a`. The Mac session was told to rebase onto `e560846`.
 - 2026-11-24 — iOS design review fixes and the owner's seven design decisions committed (`6301030`, not pushed, not on TestFlight). Tests: iPhone 70 passed, iPad 66 passed, 0 failed.
   Notes for the owner:
