@@ -240,39 +240,38 @@ final class TaskTests: XCTestCase {
         XCTAssertEqual(e.task("TSK-12")?.priority, before)
     }
 
-    func testUndoMarkAsDonePutsItBackInItsList() throws {
+    /// Edits with an Undo toast name it (`undoName`: the toast puts it on ⌘Z) and don't register
+    /// themselves too.
+    func testMarkAsDoneUndoIsTheToasts() throws {
         let e = loaded()
         let um = undoManager(e)
         let t = try XCTUnwrap(e.task("TSK-12"))
         step(um) { e.setDone(t, true) }
-        XCTAssertEqual(um.undoActionName, "Mark as Done")
-        um.undo()
+        XCTAssertEqual(um.undoActionName, "", "the toast registers it, not the engine")
+        let toast = try XCTUnwrap(e.lastToast)
+        XCTAssertEqual(toast.undoName, "Mark as Done")
+        try XCTUnwrap(toast.undo)()
         let back = try XCTUnwrap(e.task("TSK-12"))
         XCTAssertFalse(back.done)
         XCTAssertEqual(back.listId, t.listId)
+        // Reopening shows no Undo toast, so it goes on the stack itself.
+        step(um) { e.setDone(back, true) }
+        let done = try XCTUnwrap(e.task("TSK-12"))
+        step(um) { e.setDone(done, false) }
+        XCTAssertEqual(um.undoActionName, "Mark as Not Done")
     }
 
-    func testUndoTrashAndTheToastsUndo() throws {
+    func testTrashUndoIsTheToasts() throws {
         let e = loaded()
         let um = undoManager(e)
         let t = try XCTUnwrap(e.task("TSK-12"))
         step(um) { e.trash(t) }
         XCTAssertNil(e.task("TSK-12"))
-        XCTAssertEqual(um.undoActionName, "Move to Trash")
-        um.undo()
+        XCTAssertEqual(um.undoActionName, "")
+        let toast = try XCTUnwrap(e.lastToast)
+        XCTAssertEqual(toast.undoName, "Move to Trash")
+        try XCTUnwrap(toast.undo)()
         XCTAssertNotNil(e.task("TSK-12"))
-        um.redo()
-        XCTAssertNil(e.task("TSK-12"))
-        um.undo()
-        // The toast's Undo reverses it too, and takes the step off the stack.
-        let again = try XCTUnwrap(e.task("TSK-12"))
-        step(um) { e.trash(again) }
-        // (Signed out, the write's error toast replaces it; the test host may not be in demo mode.)
-        if let undo = AppState.shared.toast?.undo {
-            undo()
-            XCTAssertNotNil(e.task("TSK-12"))
-            XCTAssertNotEqual(um.undoActionName, "Move to Trash")
-        }
     }
 
     func testUndoDuplicateAndChecklistItem() throws {
@@ -282,7 +281,9 @@ final class TaskTests: XCTestCase {
         let count = e.tasks.count
         step(um) { e.duplicate(t) }
         XCTAssertEqual(e.tasks.count, count + 1)
-        um.undo()
+        let toast = try XCTUnwrap(AppState.shared.toast)
+        XCTAssertEqual(toast.undoName, "Duplicate")
+        try XCTUnwrap(toast.undo)()
         XCTAssertEqual(e.tasks.count, count)
         let items = t.checklists.first?.items.count ?? 0
         step(um) { e.addItem(t, to: t.checklists.first?.id, text: "Proofread") }
@@ -290,6 +291,8 @@ final class TaskTests: XCTestCase {
         XCTAssertEqual(um.undoActionName, "Add Item")
         um.undo()
         XCTAssertEqual(e.task("TSK-12")?.checklists.first?.items.count, items)
+        um.redo()
+        XCTAssertEqual(e.task("TSK-12")?.checklists.first?.items.count, items + 1)
     }
 
     func testMoveToBoardMapsLabelsByName() throws {

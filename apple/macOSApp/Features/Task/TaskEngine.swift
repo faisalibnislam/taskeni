@@ -63,6 +63,8 @@ final class TaskEngine {
     @ObservationIgnored var undoManagerOverride: UndoManager?
     /// True while Edit › Undo/Redo (or a toast's Undo) replays an edit: it isn't registered again.
     @ObservationIgnored private var replaying = false
+    /// The last edit's toast (tests read it: signed out, the write's error replaces the app's).
+    @ObservationIgnored private(set) var lastToast: ToastMessage?
     var wsId: String? { account.wsId }
     var today: String { app.today }
 
@@ -254,21 +256,29 @@ final class TaskEngine {
         var ops: [JSONValue] = [ConvexClient.op("tasks", id, fields)]
         if let act { ops.append(activityOp(id, act)) }
         var toast = toast
-        if let undo, let token = undoable(undo, undo: { [weak self] in
-            self?.put(id, before, act: undoAct ?? act)
-        }, redo: { [weak self] in
-            self?.put(id, fields, act: act)
-        }), toast?.undo != nil {
-            toast?.undo = { MacUndo.undo(token) }
+        if let undo {
+            if toast?.undo != nil {
+                // The toast puts its Undo on the window's undo stack (ToastOverlay), and its Undo
+                // button takes it off again.
+                toast?.undoName = undo
+                toast?.undo = { [weak self] in self?.replay { self?.put(id, before, act: undoAct ?? act) } }
+            } else {
+                undoable(undo, undo: { [weak self] in
+                    self?.put(id, before, act: undoAct ?? act)
+                }, redo: { [weak self] in
+                    self?.put(id, fields, act: act)
+                })
+            }
         }
         send(ops + extra, board: t.boardId, toast: toast)
     }
 
     // MARK: - undo
 
-    /// Puts an edit on the window's undo stack (Edit › Undo “name”), unless it's being replayed.
-    /// The closures run as a replay, so they don't register again; Redo is registered by
-    /// `MacUndo` when the undo runs.
+    /// Puts an edit that shows no Undo toast on the window's undo stack (Edit › Undo “name”),
+    /// unless it's being replayed. The closures run as a replay, so they don't register again;
+    /// Redo is registered by `MacUndo` when the undo runs. (An edit whose toast has Undo sets the
+    /// toast's `undoName` instead: the toast registers it.)
     @discardableResult
     func undoable(_ name: String, undo: @escaping @MainActor () -> Void, redo: @escaping @MainActor () -> Void) -> MacUndo.Token? {
         guard !replaying else { return nil }
@@ -319,7 +329,10 @@ final class TaskEngine {
     func send(_ ops: [JSONValue], board: String?, toast: ToastMessage? = nil) {
         revision += 1
         writeGeneration += 1
-        if let toast { app.toast = toast }
+        if let toast {
+            app.toast = toast
+            lastToast = toast
+        }
         guard !isDemo, !ops.isEmpty else { return }
         guard let client = app.session.convex() else {
             app.toast = ToastMessage(text: String(localized: "You're signed out. Sign in again to make changes."), isError: true)
@@ -989,10 +1002,9 @@ final class TaskEngine {
         })
         extra["attachments"] = .array(t.attachments.filter { $0.storageId != nil }.map { a in var n = a; n.id = AccountStore.uid("f"); return n.json })
         let id = create(board: t.boardId, list: t.listId, title: t.title + " (copy)", extra: extra, act: "duplicated this from \(t.key)")
-        let token = undoableCreate(String(localized: "Duplicate"), id: id, board: t.boardId)
-        app.toast = ToastMessage(text: String(localized: "Task duplicated"), icon: "copy", undoTitle: String(localized: "Undo"), undo: { [weak self] in
-            if let token { MacUndo.undo(token); return }
-            self?.tasks[id] = nil
+        app.toast = ToastMessage(text: String(localized: "Task duplicated"), icon: "copy", undoTitle: String(localized: "Undo"),
+                                 undoName: String(localized: "Duplicate"), undo: { [weak self] in
+            Motion.perform { self?.tasks[id] = nil }
             self?.send([ConvexClient.deleteOp("tasks", id)], board: t.boardId)
         })
     }
@@ -1054,14 +1066,8 @@ final class TaskEngine {
         Motion.perform { tasks[t.id] = nil }
         ops.append(ConvexClient.deleteOp("tasks", t.id))
         let restore = t.syncFields
-        let token = undoable(String(localized: "Move to Trash"), undo: { [weak self] in
-            Motion.perform { self?.tasks[t.id] = t }
-            self?.send([ConvexClient.op("tasks", t.id, restore)], board: t.boardId, toast: ToastMessage(text: String(localized: "Task restored"), icon: "archive-restore"))
-        }, redo: { [weak self] in
-            if let now = self?.tasks[t.id] { self?.trash(now) }
-        })
-        send(ops, board: t.boardId, toast: ToastMessage(text: String(localized: "Moved to Trash"), icon: "trash", undoTitle: String(localized: "Undo"), undo: { [weak self] in
-            if let token { MacUndo.undo(token); return }
+        send(ops, board: t.boardId, toast: ToastMessage(text: String(localized: "Moved to Trash"), icon: "trash", undoTitle: String(localized: "Undo"),
+                                                        undoName: String(localized: "Move to Trash"), undo: { [weak self] in
             Motion.perform { self?.tasks[t.id] = t }
             self?.send([ConvexClient.op("tasks", t.id, restore)], board: t.boardId, toast: ToastMessage(text: String(localized: "Task restored"), icon: "archive-restore"))
         }))
@@ -1117,13 +1123,10 @@ final class TaskEngine {
         guard boardId != t.boardId, !placements(of: t.id).contains(where: { $0.boardId == boardId }), let b = boards[boardId] else { return }
         let p = TaskPlacement(id: AccountStore.uid("pl"), taskId: t.id, boardId: boardId, listId: listId, order: Double(tasks.values.filter { $0.listId == listId }.count))
         placements[p.id] = p
-        let token = undoable(String(localized: "Also Show On"), undo: { [weak self] in self?.unplace(p) }, redo: { [weak self] in
-            guard let self, let now = self.tasks[t.id] else { return }
-            self.place(now, board: boardId, list: listId)
-        })
         send([ConvexClient.op("placements", p.id, ["taskId": .string(t.id), "boardId": .string(boardId), "listId": .string(listId), "order": .number(p.order)])],
-             board: boardId, toast: ToastMessage(text: String(localized: "Also shows on \(b.name)"), icon: "copy-plus", undoTitle: String(localized: "Undo"), undo: { [weak self] in
-                 if let token { MacUndo.undo(token) } else { self?.unplace(p) }
+             board: boardId, toast: ToastMessage(text: String(localized: "Also shows on \(b.name)"), icon: "copy-plus", undoTitle: String(localized: "Undo"),
+                                                undoName: String(localized: "Also Show On"), undo: { [weak self] in
+                 self?.unplace(p)
              }))
     }
 

@@ -103,9 +103,9 @@ final class TaskUITests: XCTestCase {
         XCTAssertTrue(more.waitForExistence(timeout: 10), app.debugDescription)
         more.click()
         for item in ["Snooze Until", "Duplicate", "Save as Template", "Copy as Brief", "Copy Key", "Archive", "Move to Trash", "Move or Copy to Another Board…", "Also Show On…"] {
-            XCTAssertTrue(app.menuItems[item].waitForExistence(timeout: 3), "\(item) in the task menu")
+            XCTAssertTrue(more.menuItems[item].waitForExistence(timeout: 3), "\(item) in the task menu")
         }
-        app.menuItems["Move or Copy to Another Board…"].click()
+        more.menuItems["Move or Copy to Another Board…"].click()
         XCTAssertTrue(element(app, "task.boardPicker").waitForExistence(timeout: 5), app.debugDescription)
     }
 
@@ -136,8 +136,11 @@ final class TaskUITests: XCTestCase {
     func testTaskMenuActsOnTheFocusedTask() {
         let app = launch("task-page")
         XCTAssertTrue(element(app, "task.page").waitForExistence(timeout: 15), app.debugDescription)
-        let sub = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Draft the email announcement")).firstMatch
-        XCTAssertTrue(sub.waitForExistence(timeout: 5), app.debugDescription)
+        // The subtask's row in the page (scrolled into view); a click opens it in the panel.
+        let page = element(app, "task.page")
+        let sub = page.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND NOT (identifier BEGINSWITH 'task.')", "Draft the email announcement")).firstMatch
+        for _ in 0..<30 where !(sub.exists && sub.isHittable) { page.scroll(byDeltaX: 0, deltaY: -120) }
+        XCTAssertTrue(sub.isHittable, app.debugDescription)
         sub.click()
         let check = { (title: String) in
             app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'task.check' AND value == %@", title)).firstMatch
