@@ -51,7 +51,7 @@ struct BoardFilterSheet: View {
                             toggle(&store.priorityFilter, p)
                         } content: {
                             HStack(spacing: 10) {
-                                Icon("flag", size: 18).foregroundStyle(look.ink)
+                                Icon(look.icon, size: 18, weight: 2.25).foregroundStyle(look.ink)
                                 Text(look.label).foregroundStyle(Palette.ink)
                             }
                         }
@@ -59,7 +59,7 @@ struct BoardFilterSheet: View {
                 }
                 .cellBackground()
             }
-            .groupedPage()
+            .groupedSheet()
             .navigationTitle("Filters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

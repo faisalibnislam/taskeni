@@ -44,17 +44,8 @@ struct BoardsView: View {
             }
             .accessibilityIdentifier("boards.scope")
         }
-        .rootToolbar(.boards)
-        .toolbar {
-            if !isGuest {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showNew = true } label: {
-                        Text("New Board")
-                    }
-                    .accessibilityIdentifier("boards.new")
-                }
-            }
-        }
+        // + adds a task on a tap; touch and hold for New Board (a guest can't make boards).
+        .rootToolbar(.boards, newBoard: isGuest ? nil : { showNew = true })
         .refreshable {
             await state.refreshAll()
             await BoardAdmin.shared.load()
@@ -125,6 +116,7 @@ private struct BoardsRow: View {
     let archive: (() -> Void)?
     @Environment(Router.self) private var router
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         let starred = BoardsStars.shared.isStarred(board.id, default: board.starred)
@@ -163,11 +155,12 @@ private struct BoardsRow: View {
         }
         .swipeActions(edge: .trailing) {
             if let archive {
+                // Archiving is undoable (it asks first, and Restore brings it back): not red.
                 Button(action: archive) { Label("Archive", lucide: "archive") }
-                    .tint(Palette.swipeDestructive)
+                    .tint(Palette.swipeInfo)
             }
             Button { openSettings() } label: { Label("Settings", lucide: "settings") }
-                .tint(Palette.swipeInfo)
+                .tint(Palette.swipeNeutral)
         }
         .contextMenu {
             Button { router.openBoard(board.id) } label: { Label("Open", lucide: "arrow-up-right") }
@@ -220,9 +213,13 @@ private struct BoardsRow: View {
         Button {
             BoardsStars.shared.set(board.id, !starred)
         } label: {
-            Image(lucide: "star", size: 20, weight: starred ? 2.25 : 1.75)
+            // Filled when starred, so the state reads without its colour. One small bounce when
+            // it changes (`symbolEffect` doesn't reach Lucide images); none with Reduce Motion.
+            Image(lucide: "star", size: 20, weight: starred ? 2.25 : 1.75, filled: starred)
                 .foregroundStyle(starred ? Palette.warning : Palette.tertiary)
-                .symbolEffect(.bounce, value: starred)
+                .phaseAnimator(reduce ? [1.0] : [1.0, 1.2], trigger: starred) { view, scale in
+                    view.scaleEffect(scale)
+                } animation: { _ in Motion.snappy }
                 .frame(width: Metrics.touch, height: Metrics.touch)
                 .contentShape(Rectangle())
         }
@@ -332,7 +329,8 @@ enum BoardsDirectory {
         #if DEBUG
         if app.isDemo {
             Motion.perform { BoardsDemo.shared.archive(id, name: name) }
-            app.toast = ToastMessage(text: String(localized: "Board archived"), icon: "archive", undoTitle: String(localized: "Undo")) {
+            app.toast = ToastMessage(text: String(localized: "Board archived"), icon: "archive", undoTitle: String(localized: "Undo"),
+                                     undoName: String(localized: "Archive Board")) {
                 Motion.perform { BoardsDemo.shared.restore(id) }
             }
             return
@@ -341,7 +339,8 @@ enum BoardsDirectory {
         Task {
             do {
                 try await BoardAdmin.shared.setArchived(id, true)
-                app.toast = ToastMessage(text: String(localized: "Board archived"), icon: "archive", undoTitle: String(localized: "Undo")) {
+                app.toast = ToastMessage(text: String(localized: "Board archived"), icon: "archive", undoTitle: String(localized: "Undo"),
+                                     undoName: String(localized: "Archive Board")) {
                     Task { try? await BoardAdmin.shared.setArchived(id, false) }
                 }
             } catch {

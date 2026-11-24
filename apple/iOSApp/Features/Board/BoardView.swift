@@ -37,7 +37,8 @@ struct BoardView: View {
             .toolbarRole(regular ? .editor : .automatic)
             .toolbar { toolbar }
             .searchable(text: $store.search, prompt: Text("Search This Board"))
-            .safeAreaInset(edge: .top, spacing: 0) { BoardStatusStrip(store: store) }
+            // A bar, so the scroll edge effect sits under it (no fill of its own).
+            .safeAreaBar(edge: .top, spacing: 0) { BoardStatusStrip(store: store) }
             // iPad: the view switcher in the scope bar under the navigation bar, so it never
             // crowds the top tab bar or hides the board's name and Back. iPhone: the View menu.
             .pageScopeBar(shown: regular) {
@@ -54,6 +55,9 @@ struct BoardView: View {
                 Button("Cancel", role: .cancel) {}
                 Button("Add List") { store.addList(newListName) }
             }
+            // One haptic per completion the person makes (a menu, swipe or drop) in any view;
+            // live updates, rollbacks and Undo don't buzz. The completion button plays its own.
+            .sensoryFeedback(trigger: store.completionFeedback) { _, new in new.done ? .success : .selection }
             .task { await store.load() }
             .onAppear { store.startLiveUpdates() }
             .onDisappear { store.stopLiveUpdates() }
@@ -239,7 +243,6 @@ private struct BoardStatusStrip: View {
             .padding(.horizontal, Metrics.pageMargin)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.page)
         }
     }
 

@@ -45,7 +45,11 @@ struct TrashView: View {
         }
         .settingsPage(String(localized: "Trash"))
         .refreshable { await load() }
-        .task { await load() }
+        .task {
+            // Opened straight from a link (Workspace › Data and Trash › Trash): the account too.
+            await SettingsLoader.load()
+            await load()
+        }
         .settingsConfirm($confirm)
         .settingsError($error)
         .accessibilityIdentifier("trash.list")

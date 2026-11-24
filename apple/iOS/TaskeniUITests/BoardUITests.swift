@@ -28,6 +28,8 @@ final class BoardUITests: XCTestCase {
     func testBoardsListOpensABoardAndNewBoard() {
         let app = launch("boards")
         UITest.wait(element("board.card.b_marketing", in: app))
+        // + is New Task on a tap; touch and hold for New Board.
+        UITest.wait(app.buttons["toolbar.addTask"]).press(forDuration: 1)
         UITest.wait(app.buttons["boards.new"]).tap()
         UITest.wait(app.textFields["boards.new.name"])
         app.buttons["Cancel"].firstMatch.tap()
@@ -120,8 +122,9 @@ final class BoardUITests: XCTestCase {
                 save(section)
                 switch section {
                 case "boards":
-                    if app.buttons["boards.new"].waitForExistence(timeout: 3) {
-                        app.buttons["boards.new"].tap()
+                    if app.buttons["toolbar.addTask"].waitForExistence(timeout: 3) {
+                        app.buttons["toolbar.addTask"].press(forDuration: 1)
+                        UITest.wait(app.buttons["boards.new"]).tap()
                         save("boards-new")
                     }
                 case "board-list":

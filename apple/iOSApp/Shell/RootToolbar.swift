@@ -5,11 +5,16 @@ extension View {
     /// The toolbar every tab's first page shares: Keni AI and New Task together, then your
     /// account (Settings). Quick add zooms out of New Task; `section` keeps each tab's source
     /// apart (every tab's root page is alive at once).
-    func rootToolbar(_ section: AppSection) -> some View { modifier(RootToolbar(section: section)) }
+    ///
+    /// `newBoard` (Boards): + becomes a menu of New Task and New Board; a tap still opens Quick add.
+    func rootToolbar(_ section: AppSection, newBoard: (() -> Void)? = nil) -> some View {
+        modifier(RootToolbar(section: section, newBoard: newBoard))
+    }
 }
 
 private struct RootToolbar: ViewModifier {
     let section: AppSection
+    let newBoard: (() -> Void)?
     @Environment(\.sheetZoom) private var zoom
     @Environment(\.horizontalSizeClass) private var hSize
 
@@ -28,12 +33,26 @@ private struct RootToolbar: ViewModifier {
                 .accessibilityIdentifier("toolbar.keni")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    state.router.openQuickAdd(from: source)
-                } label: {
-                    Label("New Task", lucide: "plus")
+                if let newBoard {
+                    Menu {
+                        Button { state.router.openQuickAdd(from: source) } label: { Label("New Task", lucide: "plus") }
+                        Button(action: newBoard) { Label("New Board", lucide: "columns-3") }
+                            .accessibilityIdentifier("boards.new")
+                    } label: {
+                        Label("New Task", lucide: "plus")
+                    } primaryAction: {
+                        state.router.openQuickAdd(from: source)
+                    }
+                    .accessibilityHint("Adds a task. Touch and hold for a new board.")
+                    .accessibilityIdentifier("toolbar.addTask")
+                } else {
+                    Button {
+                        state.router.openQuickAdd(from: source)
+                    } label: {
+                        Label("New Task", lucide: "plus")
+                    }
+                    .accessibilityIdentifier("toolbar.addTask")
                 }
-                .accessibilityIdentifier("toolbar.addTask")
             }
             .zoomSource(source, in: zoom)
             // iPhone: your account beside them. iPad: in the sidebar's header (MainView), so the
@@ -58,7 +77,7 @@ struct AccountButton: View {
         Button {
             state.router.openSettings()
         } label: {
-            Avatar(name: me?.name ?? account.me?.name ?? "Me", color: me?.color ?? account.me?.color, image: me?.avatar ?? account.me?.avatar, size: 34)
+            Avatar(name: me?.name ?? account.me?.name ?? "Me", color: me?.color ?? account.me?.color, image: me?.avatar ?? account.me?.avatar, size: 34, scalesWithText: false)
         }
         .buttonStyle(.plain)
         .frame(minWidth: 44, minHeight: 44)

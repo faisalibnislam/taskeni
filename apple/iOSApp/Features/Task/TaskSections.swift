@@ -238,7 +238,7 @@ struct TaskPropertiesSection: View {
     private var priorityRow: some View {
         Picker(selection: Binding(get: { Palette.priorities.contains(detail.priority) ? detail.priority : "none" }, set: { model.setPriority($0) })) {
             ForEach(Palette.priorities, id: \.self) { p in
-                Text(Palette.priority(p).label).tag(p)
+                Label(Palette.priority(p).label, lucide: Palette.priority(p).icon).tag(p)
             }
         } label: {
             TaskLabel("Priority", icon: "flag")

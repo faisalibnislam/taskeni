@@ -40,6 +40,7 @@ enum InboxActions {
         Haptics.tap()
         state.toast = ToastMessage(text: back ? String(localized: "Moved back to your Inbox") : String(localized: "Archived"),
                                    icon: back ? "inbox" : "archive", undoTitle: String(localized: "Undo"),
+                                   undoName: back ? String(localized: "Move to Inbox") : String(localized: "Archive"),
                                    undo: { AppState.shared.restoreInbox(rows) })
     }
 
@@ -59,7 +60,7 @@ enum InboxActions {
         let n = everything ? max(before.count, state.inbox?.unread ?? 0) : unread.count
         state.setInboxFlag(.read, ids: unread.map(\.id), all: everything, value: true)
         state.toast = ToastMessage(text: n == 1 ? String(localized: "1 marked read") : String(localized: "\(n) marked read"),
-                                   icon: "check", undoTitle: String(localized: "Undo"),
+                                   icon: "check", undoTitle: String(localized: "Undo"), undoName: String(localized: "Mark All as Read"),
                                    undo: { AppState.shared.restoreInbox(before, unmarkAllRead: everything) })
     }
 
@@ -70,6 +71,7 @@ enum InboxActions {
         let text = back ? String(localized: "Moved back to your Inbox")
             : groups.count == 1 ? String(localized: "Archived") : String(localized: "\(groups.count) archived")
         state.toast = ToastMessage(text: text, icon: back ? "inbox" : "archive", undoTitle: String(localized: "Undo"),
+                                   undoName: back ? String(localized: "Move to Inbox") : String(localized: "Archive"),
                                    undo: { AppState.shared.restoreInbox(rows) })
     }
 
@@ -84,6 +86,11 @@ enum InboxActions {
         case "nudge": return String(localized: "\(actor) nudged you about this")
         case "reminder": return String(localized: "Reminder for you")
         case "deadline":
+            // From the task's current due date, so a moved date or a passed day reads right
+            // ("Due tomorrow", "Overdue, was due Mon 3"); the server's text if it has none now.
+            if let t = n.task, let due = t.dueDate {
+                return DueStatus(due: due, time: t.dueTime, done: t.done, today: state.today).spoken
+            }
             let t = n.text
             return t.prefix(1).uppercased() + t.dropFirst()
         default: return actor.isEmpty ? n.text : "\(actor) \(n.text)"

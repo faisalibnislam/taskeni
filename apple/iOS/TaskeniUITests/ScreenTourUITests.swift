@@ -12,7 +12,7 @@ final class ScreenTourUITests: XCTestCase {
                            "board-timeline", "boardsettings", "task", "quickadd", "keni", "team", "person", "reports", "activity",
                            "analytics", "settings", "settings.profile", "settings.security", "settings.notifications",
                            "settings.appearance", "settings.workspace", "settings.members", "settings.plan", "settings.integrations",
-                           "settings.developers", "settings.data", "settings.trash", "settings.importData"]
+                           "settings.developers", "settings.data", "settings.workspaceData", "settings.trash", "settings.importData"]
     static let portraitOnPad = ["home", "mytasks", "inbox", "board", "task"]
 
     func testTour() throws {

@@ -109,7 +109,7 @@ private struct BoardSettingsLabelSheet: View {
                 }
                 .cellBackground()
             }
-            .groupedPage()
+            .groupedSheet()
             .navigationTitle(label.name.isEmpty ? "New Label" : "Edit Label")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

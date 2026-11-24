@@ -117,7 +117,8 @@ struct QuickAddView: View {
                     .cellBackground()
                 }
             }
-            .groupedPage()
+            .groupedSheet()
+            .toastHost()
             .navigationTitle("New Task")
             .navigationBarTitleDisplayMode(.inline)
             .modifier(QuickAddOfflineSubtitle(offline: !state.isOnline))

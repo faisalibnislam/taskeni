@@ -104,10 +104,9 @@ struct SettingsNotificationsView: View {
     }
 }
 
-/// Settings › Appearance: Automatic, Light or Dark, shared with the web app and applied at once.
+/// Settings › Appearance: Automatic, Light or Dark for this device, applied at once.
 struct SettingsAppearanceView: View {
     private var account: AccountStore { AccountStore.shared }
-    @State private var error: String?
 
     private static func icon(_ c: AppearanceChoice) -> String {
         switch c {
@@ -139,23 +138,16 @@ struct SettingsAppearanceView: View {
                     .accessibilityIdentifier("settings.appearance.\(c.rawValue)")
                 }
             } footer: {
-                Text("Automatic follows your \(Platform.deviceKind)'s setting. The choice is shared with Taskeni on the web.")
+                Text("Applies to this \(Platform.deviceKind) only. Automatic follows its Light or Dark setting.")
             }
             .cellBackground()
         }
         .settingsPage(String(localized: "Appearance"))
         .sensoryFeedback(.selection, trigger: account.appearance)
-        .settingsError($error, title: String(localized: "Couldn't Save the Change"))
     }
 
     private func pick(_ c: AppearanceChoice) {
         guard c != account.appearance else { return }
-        if SettingsDemo.isOn {
-            account.appearance = c
-            return
-        }
-        Task {
-            do { try await account.setAppearance(c) } catch { self.error = errorText(error) }
-        }
+        account.setAppearance(c)
     }
 }

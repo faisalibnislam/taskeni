@@ -99,7 +99,7 @@ private struct BoardWideTable: View {
     var body: some View {
         Table(rows, selection: $selection, sortOrder: $order) {
             TableColumn("Done") { (t: BoardTask) in
-                CompletionButton(done: t.done, title: t.title) { store.setDone(t.id, !t.done) }
+                CompletionButton(done: t.done, title: t.title) { store.setDone(t.id, !t.done, feedback: false) }
                     .disabled(t.isBoardPending)
             }
             .width(48)

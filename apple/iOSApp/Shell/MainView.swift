@@ -1,7 +1,7 @@
 import SwiftUI
 import TaskeniKit
 
-/// Signed out: Welcome. Signed in: the app. Sets the tint, the appearance and the toast layer.
+/// Signed out: Welcome. Signed in: the app. Sets the tint, the appearance and the window's toasts.
 struct RootView: View {
     @Bindable var state: AppState
 
@@ -18,8 +18,10 @@ struct RootView: View {
         .motion(Motion.standard, value: state.isLinked)
         // Taskeni ink is the tint: toggles, selection, links, the selected tab.
         .tint(Palette.accent)
-        // Light, dark or automatic, as chosen in Settings (shared with the web), on the window so
-        // sheets and alerts follow it.
+        // Toasts show under the bar of the page in front (each page is a `toastHost()`).
+        .toastDriver(state)
+        // Light, dark or automatic, as chosen in Settings on this device, on the window so sheets
+        // and alerts follow it.
         .onAppear { AccountStore.shared.applyAppearance() }
     }
 }
@@ -27,9 +29,11 @@ struct RootView: View {
 /// The signed-in app: a `TabView` that is a tab bar on iPhone and a sidebar on iPad.
 ///
 /// - Tabs: Home, My tasks, Inbox, Boards, then Search (the search role, last, as iOS requires).
-/// - iPad sidebar sections: every board (each a tab) and the workspace pages. They're hidden from
-///   the iPhone tab bar, where boards open inside Boards and workspace pages from Home.
-/// - Sheets: Quick add, Settings, and Keni AI (an inspector beside the page on iPad).
+/// - iPad sidebar sections: every board (each a tab) and the workspace pages (Team, Reports,
+///   Activity, Analytics, then the workspace admin pages). They're hidden from the iPhone tab bar,
+///   where boards open inside Boards and workspace pages from Home.
+/// - Sheets: Quick add, Settings (your own settings), and Keni AI (an inspector beside the page
+///   on iPad).
 struct MainView: View {
     @Bindable var state: AppState
     @Environment(\.horizontalSizeClass) private var hSize
@@ -104,10 +108,15 @@ struct MainView: View {
             }
 
             TabSection {
-                workspaceTab(.team, "Team", icon: "users")
-                workspaceTab(.reports, "Reports", icon: "chart-column")
-                workspaceTab(.activity, "Activity", icon: "activity")
-                workspaceTab(.analytics, "Analytics", icon: "gauge")
+                workspaceTab(.team, String(localized: "Team"), icon: "users")
+                workspaceTab(.reports, String(localized: "Reports"), icon: "chart-column")
+                workspaceTab(.activity, String(localized: "Activity"), icon: "activity")
+                workspaceTab(.analytics, String(localized: "Analytics"), icon: "gauge")
+                // The workspace's admin pages (owner, 2026-11-24: out of Settings, which keeps
+                // your own settings).
+                ForEach(SettingsPage.workspaceEntries, id: \.self) { page in
+                    workspaceTab(.admin(page), page.workspaceTitle, icon: page.workspaceIcon)
+                }
             } header: {
                 Text("Workspace")
             }
@@ -131,7 +140,7 @@ struct MainView: View {
             keni.inspectorColumnWidth(min: 340, ideal: 400, max: 520)
         }
         .sheet(isPresented: Binding(get: { !regular && router.showAssistant }, set: { router.showAssistant = $0 })) {
-            keni
+            KeniView(question: state.router.assistantQuestion, hostsToasts: true)
         }
         .onChange(of: router.showAssistant) { _, on in if !on { router.assistantQuestion = nil } }
         .sheet(isPresented: $router.showQuickAdd, onDismiss: {
@@ -147,28 +156,35 @@ struct MainView: View {
                 .presentationSizing(.page)
         }
         .environment(\.sheetZoom, sheetZoom)
-        .overlay(alignment: .top) { ToastOverlay(state: state) }
         .onAppear { router.adapt(wide: regular) }
         .onChange(of: regular) { _, wide in router.adapt(wide: wide) }
         // Text dropped on the window becomes a new task.
         .dropDestination(for: String.self) { items, _ in
-            guard let text = items.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
+            guard let text = items.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
+                  !BoardDrag.isCard(text) else { return }
             router.quickAddDraft = String(text.prefix(300))
             router.openQuickAdd()
         }
     }
 
-    private func workspaceTab(_ section: AppSection, _ title: LocalizedStringKey, icon: String) -> some TabContent<AppSection> {
+    private func workspaceTab(_ section: AppSection, _ title: String, icon: String) -> some TabContent<AppSection> {
         Tab(value: section) {
-            stack(section) { WorkspacePage(section: section) }
+            stack(section) {
+                // An admin page is the tab's first page here, so it gets the root toolbar.
+                WorkspacePage(section: section)
+                    .workspaceRootToolbar(section, enabled: section.isAdminPage)
+            }
         } label: { Label(title, lucide: icon) }
         // Sidebar only: on iPhone these open from Home's Workspace section.
         .hidden(!regular)
     }
 
+    /// A tab's stack. Its first page and each pushed page show the toast under the bar.
     private func stack<V: View>(_ section: AppSection, @ViewBuilder root: () -> V) -> some View {
         NavigationStack(path: state.router.binding(for: section)) {
-            root().navigationDestination(for: Route.self) { RouteView(route: $0) }
+            root()
+                .toastHost()
+                .navigationDestination(for: Route.self) { RouteView(route: $0).toastHost() }
         }
     }
 
@@ -188,7 +204,7 @@ private struct SidebarHeader: View {
         HStack(spacing: 10) {
             HStack(spacing: 10) {
                 WorkspaceTile(name: name, picture: account.workspacePicture, size: 30)
-                Text(name).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+                Text(name).font(.headline).foregroundStyle(Palette.ink).lineLimit(2)
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
@@ -214,7 +230,8 @@ struct RouteView: View {
     }
 }
 
-/// A workspace page (a sidebar tab on iPad, pushed on iPhone).
+/// A workspace page (a sidebar tab on iPad, pushed on iPhone): Team, Reports, Activity, Analytics
+/// and the admin pages.
 struct WorkspacePage: View {
     let section: AppSection
     var body: some View {
@@ -223,6 +240,7 @@ struct WorkspacePage: View {
         case .reports: ReportsView()
         case .activity: ActivityView()
         case .analytics: AnalyticsView()
+        case .admin(let page): SettingsDestination(page: page)
         default: EmptyView()
         }
     }

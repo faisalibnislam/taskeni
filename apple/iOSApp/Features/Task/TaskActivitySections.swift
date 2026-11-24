@@ -386,6 +386,8 @@ struct TaskCommentComposer: View {
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 8)
+        // Capped like the app's other composers, so six lines still leave the page room.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private func submit() {

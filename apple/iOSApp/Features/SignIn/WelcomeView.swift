@@ -94,7 +94,9 @@ struct WelcomeView: View {
                 .font(.body.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 36)
             }
-            .buttonStyle(.glass)
+            // Bordered in ink: glass over the page's flat colour reads as a grey pill.
+            .buttonStyle(.bordered)
+            .tint(Palette.ink)
             .controlSize(.large)
             .buttonBorderShape(typeSize.isAccessibilitySize ? .roundedRectangle(radius: 20) : .capsule)
             .accessibilityIdentifier("welcome.google")
@@ -104,7 +106,9 @@ struct WelcomeView: View {
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 36)
             }
-            .buttonStyle(.glass)
+            // Bordered in ink: glass over the page's flat colour reads as a grey pill.
+            .buttonStyle(.bordered)
+            .tint(Palette.ink)
             .controlSize(.large)
             .buttonBorderShape(typeSize.isAccessibilitySize ? .roundedRectangle(radius: 20) : .capsule)
             .accessibilityIdentifier("welcome.email")

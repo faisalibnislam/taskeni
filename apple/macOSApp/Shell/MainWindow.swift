@@ -237,7 +237,7 @@ struct SectionPage: View {
         case .analytics: AnalyticsView()
         case .timesheet: TimesheetView()
         case .workload: WorkloadView()
-        case .workspaceSettings: WorkspaceSettingsView()
+        case .workspaceSettings, .admin: WorkspaceSettingsView()
         }
     }
 }
