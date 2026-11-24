@@ -243,7 +243,7 @@ The owner's plan: merge everything into `main` after all tests pass, then releas
 
 | Item | Why |
 | --- | --- |
-| **Upload key** `~/.android-keys/taskeni-upload.jks` | Not created: new signing keys need the owner's OK. One command creates it (`keytool -genkeypair -keystore ~/.android-keys/taskeni-upload.jks -alias taskeni-upload -keyalg RSA -keysize 4096 -validity 10000`); the password goes in the macOS Keychain (`security add-generic-password -s taskeni-upload -a "$USER" -w`) and is exported for builds with `export TASKENI_UPLOAD_PASSWORD=$(security find-generic-password -s taskeni-upload -w)`. Back the .jks up somewhere safe (losing it means a key reset request to Google) |
+| ~~Upload key~~ | **Created 2026-11-24 with the owner's OK** — see "Upload key" below |
 | **The Taskeni app in Play Console** | Create app → name "Taskeni", default language, App, Free. Only the owner can (the Console has no API for this) |
 | **Play App Signing** | Automatic for new apps on the first upload: Google holds the app signing key, we keep only the upload key. Nothing to set up beyond accepting it |
 | **First upload** | The first AAB of a new app must be uploaded in the Console (Testing › Internal testing › Create release). Later uploads can be scripted |
@@ -252,9 +252,24 @@ The owner's plan: merge everything into `main` after all tests pass, then releas
 | **Later scripted uploads** (optional) | A Google Cloud service account with Play Console access, its JSON key at `~/.android-keys/taskeni-play-service-account.json` (never in git), and either Gradle Play Publisher or a small Publishing API script |
 | **Production** (later) | Personal accounts made after Nov 2023 need a closed test with 12 testers for 14 days first |
 
-### Release steps once the owner has said yes
+### Upload key (created 2026-11-24)
 
-1. Create the upload key (above) and store its password in the Keychain.
+- File: `~/.android-keys/taskeni-upload.jks` (PKCS12, RSA 4096, valid until 2054, mode 600), alias
+  `taskeni-upload`, subject `CN=Taskeni, OU=Android, O=Airly Studio`. Never in git.
+- Password: a random 40-character password in the login Keychain, item **`taskeni-upload`** ("Taskeni
+  Android upload key"); store and key share it. It was never printed.
+- Sign a release: `export TASKENI_UPLOAD_PASSWORD=$(security find-generic-password -s taskeni-upload -w)`
+  then `./gradlew :app:bundleRelease` (verified: `jarsigner -verify` says "jar verified", signer CN=Taskeni).
+- Public fingerprints (for Play's upload-key check and, later, Firebase/Google sign-in if needed;
+  Play App Signing will add Google's own app signing key fingerprints in the Console):
+  - SHA-1 `9B:53:59:44:71:39:54:7D:88:A2:84:2A:A3:18:8F:AE:17:8E:B3:77`
+  - SHA-256 `52:CC:43:1D:19:55:C6:F9:A6:84:61:B0:93:CF:50:FB:37:0A:51:EA:39:EC:9B:2F:03:67:3A:AD:FE:82:B9:EA`
+- **Back it up:** copy the .jks and the password (Keychain item) somewhere safe off this Mac (for example
+  the password manager). If it's lost, Play can reset the upload key, but only through a support request.
+
+### Release steps
+
+1. ~~Create the upload key~~ (done).
 2. `export TASKENI_UPLOAD_PASSWORD=$(security find-generic-password -s taskeni-upload -w)` then
    `./gradlew :app:bundleRelease` from a committed tree on `main`; check with
    `scripts/check-release-keeps.sh`.
