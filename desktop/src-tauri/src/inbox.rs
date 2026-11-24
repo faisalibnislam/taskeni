@@ -104,6 +104,9 @@ fn show<R: Runtime>(app: &AppHandle<R>, item: &Value) {
         (_, Some(board)) => format!("/b/{board}"),
         _ => "/inbox".into(),
     };
+    if crate::platform::notify(app, &title, &body, Some(&path)) {
+        return;
+    }
     let _ = app.notification().builder().title(title).body(body).extra("path", path).show();
 }
 

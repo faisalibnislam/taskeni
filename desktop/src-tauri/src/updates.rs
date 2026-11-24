@@ -25,7 +25,8 @@ pub fn new_state() -> Mutex<Pending> {
 
 /// Background checks. Debug builds (version 0.0.0) never check.
 pub fn schedule<R: Runtime>(app: &AppHandle<R>) {
-    if cfg!(debug_assertions) {
+    // Flathub and the Snap Store update those installs themselves.
+    if cfg!(debug_assertions) || !crate::platform::updater_allowed() {
         return;
     }
     let app = app.clone();
@@ -40,6 +41,9 @@ pub fn schedule<R: Runtime>(app: &AppHandle<R>) {
 
 /// "Check for Updates…" from the tray (`manual` = say what happened, even "up to date").
 pub fn check<R: Runtime>(app: AppHandle<R>, manual: bool) {
+    if !crate::platform::updater_allowed() {
+        return;
+    }
     tauri::async_runtime::spawn(async move { run(&app, manual).await });
 }
 

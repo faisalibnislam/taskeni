@@ -47,6 +47,7 @@ pub fn http() -> &'static reqwest::Client {
 }
 
 pub fn run() {
+    platform::before_build();
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     tauri::Builder::default()
@@ -158,6 +159,12 @@ pub fn quick_add<R: Runtime>(app: &AppHandle<R>) {
 
 fn register_shortcut<R: Runtime>(app: &AppHandle<R>) {
     let keys = app.state::<Shell>().store.get().shortcut;
+    // Wayland: the desktop's GlobalShortcuts portal (X11 key grabs don't reach other apps there).
+    if platform::register_quick_add(app, &keys, |app| quick_add(app)) {
+        let label = keys.clone();
+        tray::update(app, |t| t.shortcut = Some(label));
+        return;
+    }
     let result = app.global_shortcut().on_shortcut(keys.as_str(), |app, _shortcut, event| {
         if event.state() == ShortcutState::Pressed {
             quick_add(app);
@@ -179,10 +186,14 @@ fn close_hint<R: Runtime>(app: &AppHandle<R>) {
         return;
     }
     shell.store.update(|s| s.close_hint_shown = true);
+    let (title, body) = ("Taskeni is still running", "It stays in the tray for quick add and notifications. Quit from the tray icon’s menu.");
+    if platform::notify(app, title, body, None) {
+        return;
+    }
     let _ = app
         .notification()
         .builder()
-        .title("Taskeni is still running")
-        .body("It stays in the tray for quick add and notifications. Quit from the tray icon’s menu.")
+        .title(title)
+        .body(body)
         .show();
 }

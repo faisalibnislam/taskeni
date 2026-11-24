@@ -125,7 +125,9 @@ pub fn taskeni_message<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, msg: 
             tray::update(&app, |t| t.boards = boards);
         }
         // Mac window chrome (shell, windowDrag, titlebarDoubleClick) and anything newer.
-        _ => {}
+        _ => {
+            crate::platform::on_message(&app, &msg);
+        }
     }
     Ok(())
 }

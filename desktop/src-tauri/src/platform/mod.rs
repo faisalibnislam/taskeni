@@ -24,6 +24,33 @@ mod other;
 #[cfg(not(any(windows, target_os = "linux")))]
 pub use self::other::*;
 
+// Hooks only Linux needs (platform/linux.rs explains each); elsewhere they do nothing.
+#[cfg(not(target_os = "linux"))]
+pub fn before_build() {}
+#[cfg(not(target_os = "linux"))]
+pub fn updater_allowed() -> bool {
+    true
+}
+#[cfg(not(target_os = "linux"))]
+pub fn tray_icon_dir() -> Option<std::path::PathBuf> {
+    None
+}
+#[cfg(not(target_os = "linux"))]
+pub fn notify<R: tauri::Runtime>(_app: &tauri::AppHandle<R>, _title: &str, _body: &str, _path: Option<&str>) -> bool {
+    false
+}
+#[cfg(not(target_os = "linux"))]
+pub fn register_quick_add<R: tauri::Runtime, F>(_app: &tauri::AppHandle<R>, _accelerator: &str, _on_trigger: F) -> bool
+where
+    F: Fn(&tauri::AppHandle<R>) + Send + Sync + 'static,
+{
+    false
+}
+#[cfg(not(target_os = "linux"))]
+pub fn on_message<R: tauri::Runtime>(_app: &tauri::AppHandle<R>, _msg: &serde_json::Value) -> bool {
+    false
+}
+
 /// Side of the drawn badge, in pixels.
 #[allow(dead_code)]
 pub const BADGE_SIZE: u32 = 32;
