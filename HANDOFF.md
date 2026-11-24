@@ -283,7 +283,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 0000. **Native Android app (branch `claude/android-native-app-17a807`, worktree `.claude/worktrees/android-native-app-17a807`), started 2026-11-23.** Research, plan and the owner's 16 decisions are in `docs/ANDROID_NATIVE.md` (app id `app.taskeni.android`, min Android 12, M3 Expressive with Taskeni colours, rail + two panes on big screens, browser Google/Apple sign-in, FCM with a small server change later, Play internal testing first on the owner's personal Play account). Built and committed: the foundation (Gradle, data layer, Room 3 cache and offline queue, session, demo world, design system, adaptive shell, benchmark module), with 14 core unit tests and 41 parser tests passing. Merged: Home and My tasks, Inbox and Search, sign-in and Settings, the task page and Quick add (274 unit/Robolectric tests green on the merged branch). All phase-1 screens are merged and polished with the Android skills (adaptive, edge-to-edge, Navigation 3/predictive back, Compose performance, R8, ANR, intent and permission security): 412 JVM tests green, release APK 6.2 MB. What's built, verified and how it behaves per platform: `docs/ANDROID_NATIVE.md` §9. In progress: the second Android 17 emulator screenshot tour (after the fixes), then the owner's review. Gotcha: run `scripts/tour.sh` with one emulator at a time when memory is short; `connectedDebugAndroidTest` runs the on-device tests. Next phases: Table/Timeline, board settings, Keni, Team, Reports, widgets, FCM push (server change, ask first), Play internal testing (owner's go-ahead). Not pushed. Gaps: push is APNs/Web Push only (FCM needs server work, owner approved the plan; ask before pushing it) and `devices:link` accepts only `ios`/`macos` (Android sends `ios` until then).
 
-000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 395 (2026-11-23) adds the motion pass (`2b346ad`) and is the one to test. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
+000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 404 (2026-11-23) adds the UI consistency pass; the design review and owner decisions (`6301030`) are committed after it and not yet on TestFlight. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
 00. **Native rebuild of the iPhone/iPad UI (branch `claude/ios-rebuild-5e4c0f`, worktree `.claude/worktrees/ios-rebuild-5e4c0f`), done and committed locally, not pushed or merged.** Read `docs/IOS_REBUILD.md` (owner's decisions, design system, navigation map, parity notes, what was verified). Next: the owner reviews the screenshot set and the app (TestFlight only with the owner's go-ahead), (build 385 is on TestFlight), then decides on merging into `main` (a push to `main` deploys the web too, though this branch changes no web or Convex code).
 
@@ -326,6 +326,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Android branch rebased onto `origin/main` (`e560846`) for the owner's "merge everything, then release" plan; Android tree unchanged by the rebase (verified byte-identical), main's iOS changes kept. Backup of the pre-rebase branch: local `backup/android-pre-rebase`.
 - 2026-11-24 — Android: second emulator tour clean on phone and desktop (all 12 screens, light and dark, plus sign-in); demo launch now opens the requested section before the sample data loads (tablet shots had caught Home loading).
 - 2026-11-24 — Android emulator tour found and fixed: Quick add crashed on devices (Android's ICU regex rejects `UNICODE_CHARACTER_CLASS`; JVM tests passed) — now guarded, with an on-device instrumented test (`app/src/androidTest/.../OnDeviceTest.kt`, 2/2 on Android 17); list pages were squeezed beside an empty pane on tablets/desktop — `shell/PaneStrategy.kt` (`SplitWhenUseful`) splits only when there's a task or a placeholder list; Search autofocuses only with a hardware keyboard. 413 JVM tests green. Tour re-running.
 - 2026-11-24 — Android: last polish branch merged (boards, task page, Quick add, sign-in, Settings: column sizing, cross-app text drops, mouse drag, no back arrow in the detail pane, IME-safe fields, predictive-back sign-in, notification permission in context); avatar initials fixed at 200% text; screen shortcuts listed in the system helper; `docs/ANDROID_NATIVE.md` §9 and `android/README.md` updated. 412 tests green.
@@ -337,6 +338,36 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - 2026-11-23 — Android: Home and My tasks merged (all iOS Home cards, grouped My tasks with filters); shared fixes for avatar initials at large text and edits reaching My work's done list.
 - 2026-11-23 — Android: owner answered all 16 plan questions (`docs/ANDROID_NATIVE.md` §8). Installed the Android 17 system image and platform 37.2 and created three emulators (with the owner's OK). Built the foundation in `android/` (toolchain verified: AGP 9.5.2, Kotlin 2.4.21, compileSdk 37.2) and the quick-add parser port (41 tests). Phase-1 screens in progress.
 - 2026-11-23 — Android app started on `claude/android-native-app-17a807`: `docs/android/api-contract.md` (REST + Convex calls, sign-in, push, offline, gaps) written from the iOS app and Convex sources. Nothing built yet; no server changes.
+- 2026-11-24 — iOS design review fixes and the owner's seven design decisions committed (`6301030`, not pushed, not on TestFlight). Tests: iPhone 70 passed, iPad 66 passed, 0 failed.
+  Notes for the owner:
+  - Quick Add opens at full height because its field takes focus and brings up the keyboard, so it shows opaque, not glass. Glass shows at half height once the keyboard is down.
+  - The Increase Contrast light-mode switch is a deeper olive (#3A4F20) instead of black.
+- 2026-11-24 — In progress (working tree, uncommitted): a full iOS design review using the owner's four skills (apple-hig, axiom-design, liquid-glass, liquid-glass-motion). Changes so far:
+  - Review fixes, implemented and passing the unit and UI suites:
+    - priority glyphs, filled on-states and separated chart segments;
+    - Inbox action menu;
+    - Undo through UndoManager;
+    - Title Case naming;
+    - a Boards "+" menu;
+    - dark-mode elevation and Increase Contrast values;
+    - safeAreaBar scroll edges, user-action-only haptics, the Keni composer and Welcome buttons;
+    - smaller fixes.
+  - Owner decisions (2026-11-24), being implemented:
+    - toasts just under the top bar;
+    - half-height sheets in system glass;
+    - the Keni colour mark kept;
+    - appearance per device (no web sync);
+    - workspace admin moved out of Settings into the Workspace section;
+    - olive switches;
+    - coloured tiles on settings-type rows.
+  The Mac session has been told about the decisions.
+- 2026-11-23 — Shipped on the owner's go-ahead ("Yes, ship it"): `main` pushed to `a098d0b` (the UI consistency pass, widget spacing and always-expanded tab bar); Vercel production `READY` (web and server code unchanged). iOS 1.2.06 build 404 uploaded to TestFlight. The session ended mid-upload; a re-upload confirmed App Store Connect already has 404 ("bundle version must be higher… 404"). The Mac session was told to rebase onto `a098d0b`.
+- 2026-11-23 — UI consistency pass, roomier widgets and an always-expanded tab bar committed (`f5bc88c`, not pushed to `main`, not on TestFlight). Shared components added in `Components/Surfaces.swift` and `Components/Pickers.swift`: `pageScopeBar`, `ScopePicker`, `CardSegmentedPicker`, `CardHeader`, `PageSectionHeader`, `.cardAction`, `KeniActionButton`, `MetaLine.join`.
+  Left for the owner to decide:
+  - the near-black switch colour in light mode (`Palette.toggle`);
+  - one icon style for settings-type rows (Settings uses coloured tiles, while Board Settings and Task Details use bare icons);
+  - Search's title stays inline, because a large title would hide the search field until you pull down.
+- 2026-11-23 — **The native iOS redesign is merged into `main`** (owner: "merge the redesign into main"). Fast-forward `2ee4603..b43c119` pushed. Checks on the merged tree: iPhone suite 67 passed (1 known Lock Screen gallery failure), iPad suite 63 passed / 0 failed, TaskeniKit 82, and the Mac app builds. Web and Convex code are identical to the deployment already live; Vercel production deploy started for `b43c119`. From now on, iPhone/iPad work happens on `main` (or branches from it); `ios-polish` is superseded.
 - 2026-11-23 — Owner: keep the tab bar always expanded with every label, never minimized while scrolling. Set to `.tabBarMinimizeBehavior(.never)` in `MainView.swift` (working tree, uncommitted) and recorded in `docs/IOS_REBUILD.md`.
 - 2026-11-23 — In progress, after the merge (`51784c9`, not yet pushed to `main`):
   - the owner's feedback: widgets look compressed. Their spacing is being loosened in the working tree, uncommitted;
