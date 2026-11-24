@@ -123,28 +123,32 @@ class TimerWidget : GlanceAppWidget() {
 @Composable
 private fun TimerContent(context: Context, t: DeviceStore.Timer?, signedIn: Boolean) {
     Column(GlanceModifier.fillMaxSize().background(W.page).cornerRadius(20.dp).padding(14.dp).clickable(open(context, "/my"))) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Image(ImageProvider(R.drawable.lc_timer), contentDescription = null, colorFilter = ColorFilter.tint(W.muted), modifier = GlanceModifier.size(16.dp))
             Spacer(GlanceModifier.width(6.dp))
-            Text("Timer", style = TextStyle(color = W.muted, fontSize = 12.sp))
+            Text("Timer", style = TextStyle(color = W.muted, fontSize = 12.sp), modifier = GlanceModifier.defaultWeight())
+            if (t != null) {
+                Box(
+                    GlanceModifier.background(W.chip).cornerRadius(14.dp).padding(horizontal = 12.dp, vertical = 5.dp)
+                        .clickable(actionStartActivity(LaunchCommand.internalIntent(context, LaunchCommand.ACTION_STOP_TIMER).putExtra(LaunchCommand.EXTRA_TASK_KEY, t.taskKey)))
+                        .semantics { contentDescription = "Stop the timer" },
+                ) {
+                    Text("Stop", style = TextStyle(color = W.onChip, fontSize = 13.sp, fontWeight = FontWeight.Medium))
+                }
+            }
         }
-        Spacer(GlanceModifier.height(6.dp))
+        Spacer(GlanceModifier.height(8.dp))
         if (t == null) {
             Text(if (signedIn) "No timer running" else "Open Taskeni to sign in", style = TextStyle(color = W.ink, fontSize = 14.sp))
         } else {
+            Text(t.taskTitle.ifBlank { t.taskKey }, style = TextStyle(color = W.ink, fontSize = 14.sp), maxLines = 2)
+            if (t.boardName.isNotBlank()) Text(t.boardName, style = TextStyle(color = W.muted, fontSize = 12.sp), maxLines = 1)
+            Spacer(GlanceModifier.height(6.dp))
+            // A live clock: a RemoteViews Chronometer counts on its own, with no updates from the app.
             val chrono = RemoteViews(context.packageName, R.layout.widget_chronometer).apply {
                 setChronometer(R.id.chronometer, SystemClock.elapsedRealtime() - (System.currentTimeMillis() - t.startedAt), null, true)
             }
             AndroidRemoteViews(chrono)
-            Text(t.taskTitle.ifBlank { t.taskKey }, style = TextStyle(color = W.ink, fontSize = 14.sp), maxLines = 2)
-            if (t.boardName.isNotBlank()) Text(t.boardName, style = TextStyle(color = W.muted, fontSize = 12.sp), maxLines = 1)
-            Spacer(GlanceModifier.height(8.dp))
-            Box(
-                GlanceModifier.background(W.chip).cornerRadius(16.dp).padding(horizontal = 14.dp, vertical = 6.dp)
-                    .clickable(actionStartActivity(LaunchCommand.internalIntent(context, LaunchCommand.ACTION_STOP_TIMER).putExtra(LaunchCommand.EXTRA_TASK_KEY, t.taskKey))),
-            ) {
-                Text("Stop", style = TextStyle(color = W.onChip, fontSize = 13.sp, fontWeight = FontWeight.Medium))
-            }
         }
     }
 }

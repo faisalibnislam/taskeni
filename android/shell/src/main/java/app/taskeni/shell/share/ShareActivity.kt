@@ -58,7 +58,7 @@ class ShareActivity : ComponentActivity() {
         val link = DeviceStore(this).link
         setContent {
             val dark = isSystemInDarkTheme()
-            MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color(0xFFEEF2EF)) else lightColorScheme(primary = Color(0xFF1E2120))) {
+            MaterialTheme(colorScheme = if (dark) DarkScheme else LightScheme) {
                 if (link == null || shared == null) SignedOutDialog(shared == null) else ShareDialog(link, shared)
             }
         }
@@ -171,3 +171,16 @@ data class SharedText(val title: String, val body: String?) {
     }
 }
 
+/** Taskeni's own colours (dynamic colour is off, as in the apps): white or near-black panels, ink text. */
+private val LightScheme = lightColorScheme(
+    primary = Color(0xFF1E2120), onPrimary = Color.White,
+    surface = Color.White, onSurface = Color(0xFF1E2120), onSurfaceVariant = Color(0xFF4F5652),
+    surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFEEF0EE), surfaceContainer = Color.White,
+    outline = Color(0xFF7A817D), background = Color(0xFFEEF0EE),
+)
+private val DarkScheme = darkColorScheme(
+    primary = Color(0xFFEEF2EF), onPrimary = Color(0xFF121514),
+    surface = Color(0xFF1B1F1D), onSurface = Color(0xFFEEF2EF), onSurfaceVariant = Color(0xFFBFC6C1),
+    surfaceContainerHigh = Color(0xFF1B1F1D), surfaceContainerHighest = Color(0xFF262B28), surfaceContainer = Color(0xFF1B1F1D),
+    outline = Color(0xFF8A928D), background = Color(0xFF121514),
+)

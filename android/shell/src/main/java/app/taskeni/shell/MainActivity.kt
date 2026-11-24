@@ -56,6 +56,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewStartUpConfig
+import androidx.webkit.WebViewStartUpResult
+import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
 import app.taskeni.shell.push.Push
 import app.taskeni.shell.widget.WidgetData
 import app.taskeni.shell.widget.WidgetSnapshot
@@ -77,6 +82,8 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
     private val config by lazy { (application as ShellApp).config }
     private val store by lazy { DeviceStore(this) }
     private lateinit var shell: ShellWebView
+    /** The web view exists (WebView starts in the background on a cold start; see [startWebView]). */
+    private var ready by mutableStateOf(false)
 
     private var loading by mutableStateOf(true)
     private var failed by mutableStateOf(false)
@@ -89,7 +96,7 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
 
     private val back = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            if (shell.webView.canGoBack()) shell.webView.goBack() else { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+            if (ready && shell.webView.canGoBack()) shell.webView.goBack() else { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
         }
     }
 
@@ -114,16 +121,44 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        onBackPressedDispatcher.addCallback(this, back)
+        val command = if (savedInstanceState == null) LaunchCommand.from(intent, config) else null
+        val restored = savedInstanceState?.getString(STATE_URL)?.takeIf { config.isAppOrigin(Uri.parse(it)) }
+        setContent { ShellScreen() }
+        startWebView { attachWebView(command, restored) }
+        watchFold()
+    }
+
+    /**
+     * WebView's first start (loading Chromium) is slow, and on the main thread it can freeze a busy
+     * device for seconds. On a cold start it runs on a background thread while the splash screen
+     * shows; the view itself is then created on the main thread.
+     */
+    @OptIn(WebViewCompat.ExperimentalAsyncStartUp::class)
+    private fun startWebView(then: () -> Unit) {
+        if (ShellWebView.isLive || webViewStarted) return then()
+        val done = { runOnUiThread { webViewStarted = true; if (!isDestroyed) then() } }
+        try {
+            WebViewCompat.startUpWebView(
+                applicationContext,
+                WebViewStartUpConfig.Builder(Executors.newSingleThreadExecutor()).build(),
+                object : WebViewCompat.WebViewStartUpCallback {
+                    override fun onSuccess(result: WebViewStartUpResult) { done() }
+                },
+            )
+        } catch (_: Throwable) {
+            done()
+        }
+    }
+
+    private fun attachWebView(command: LaunchCommand?, restored: String?) {
         val (s, fresh) = ShellWebView.obtain(this, config, "TaskeniAndroid/${BuildConfig.VERSION_NAME}")
         shell = s
         shell.attach(this)
         shell.host = this
-        onBackPressedDispatcher.addCallback(this, back)
         installStartScript()
-
-        val command = if (savedInstanceState == null) LaunchCommand.from(intent, config) else null
+        ready = true
         if (fresh) {
-            val restored = savedInstanceState?.getString(STATE_URL)?.takeIf { config.isAppOrigin(Uri.parse(it)) }
             shell.webView.loadUrl(initialUrl(command) ?: restored ?: config.appUrl("/"))
             if (command is LaunchCommand.NewTask || command is LaunchCommand.StopTimer) pendingAfterLoad = command
         } else {
@@ -132,36 +167,41 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
             back.isEnabled = shell.webView.canGoBack()
             command?.let { run(it) }
         }
-
-        setContent { ShellScreen() }
-        watchFold()
+        pendingIntents.forEach { run(it) }
+        pendingIntents.clear()
     }
+
+    private val pendingIntents = mutableListOf<LaunchCommand>()
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        LaunchCommand.from(intent, config)?.let { run(it) }
+        val command = LaunchCommand.from(intent, config) ?: return
+        if (ready) run(command) else pendingIntents += command
     }
 
     override fun onResume() {
         super.onResume()
-        back.isEnabled = shell.webView.canGoBack()
-        if (store.link != null) WidgetData.refreshSoon(this)
+        if (ready) back.isEnabled = shell.webView.canGoBack()
+        // The token is sealed with a Keystore key: open it off the main thread.
+        lifecycleScope.launch(Dispatchers.IO) { if (store.link != null) WidgetData.refreshSoon(this@MainActivity) }
     }
 
     override fun onPause() {
         super.onPause()
-        android.webkit.CookieManager.getInstance().flush()
+        if (ready) android.webkit.CookieManager.getInstance().flush()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        shell.webView.url?.let { outState.putString(STATE_URL, it) }
+        if (ready) shell.webView.url?.let { outState.putString(STATE_URL, it) }
     }
 
     override fun onDestroy() {
         fileCallback?.onReceiveValue(null)
         fileCallback = null
-        if (isChangingConfigurations) shell.detach(applicationContext) else if (isFinishing) ShellWebView.release()
+        if (ready) {
+            if (isChangingConfigurations) shell.detach(applicationContext) else if (isFinishing) ShellWebView.release()
+        }
         super.onDestroy()
     }
 
@@ -178,16 +218,18 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
         val top = bars.getTop(density); val bottom = bars.getBottom(density)
         val left = bars.getLeft(density, dir); val right = bars.getRight(density, dir)
         val imeBottom = ime.getBottom(density)
-        val native = nativeSafeArea == true
+        // Full-bleed until the probe has run (the splash covers that first moment): WebView only reports
+        // env(safe-area-inset-*) for bars it actually lies under.
+        val native = nativeSafeArea != false
 
         // What the page itself must keep clear of (CSS px). With padding, nothing: the view is inset.
         val forPage = if (native) SafeArea(
             (top / density.density).roundToInt(), (right / density.density).roundToInt(),
             (if (imeBottom > 0) 0 else bottom / density.density).toInt(), (left / density.density).roundToInt(),
         ) else SafeArea.ZERO
-        LaunchedEffect(forPage) {
+        LaunchedEffect(forPage, ready) {
             insetsDp = forPage
-            shell.updateSafeArea(forPage)
+            if (ready) shell.updateSafeArea(forPage)
         }
 
         val pad = with(density) {
@@ -201,7 +243,7 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
         }
 
         Box(Modifier.fillMaxSize().background(page)) {
-            AndroidView(
+            if (ready) AndroidView(
                 factory = { shell.webView.also { (it.parent as? ViewGroup)?.removeView(it) } },
                 modifier = Modifier.fillMaxSize().padding(pad),
             )
@@ -304,7 +346,7 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
 
     override fun onPageState(loading: Boolean, failed: Boolean) {
         this.loading = loading
-        if (failed) this.failed = true
+        if (failed) { this.failed = true; firstPageDone = true }
         if (!loading && !failed) {
             this.failed = false
             if (!firstPageDone) firstPageDone = true
@@ -386,9 +428,9 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
 
     /** Does this WebView give the page `env(safe-area-inset-*)`? If not, inset the view instead. */
     private fun detectSafeArea() {
-        if (nativeSafeArea != null) return
+        if (nativeSafeArea != null || shell.webView.url?.let { config.isAppOrigin(Uri.parse(it)) } != true) return
         shell.webView.evaluateJavascript(SAFE_AREA_PROBE) { result ->
-            val reported = result?.trim('"')?.toDoubleOrNull() ?: 0.0
+            val reported = result?.trim('"')?.toDoubleOrNull() ?: return@evaluateJavascript
             val statusBarDp = window.decorView.rootWindowInsets
                 ?.getInsets(android.view.WindowInsets.Type.statusBars())?.top?.div(resources.displayMetrics.density) ?: 0f
             nativeSafeArea = statusBarDp > 0 && reported >= statusBarDp * 0.5
@@ -412,7 +454,7 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity).collect { info ->
                     val fold = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull { it.isSeparating }
-                    shell.dispatch(foldEvent(fold))
+                    if (ready) shell.dispatch(foldEvent(fold))
                 }
             }
         }
@@ -434,9 +476,11 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     companion object {
+        /** WebView has started in this process (startUpWebView is needed only once). */
+        @Volatile private var webViewStarted = false
         private const val STATE_URL = "url"
         private const val SAFE_AREA_PROBE =
             "(function(){var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';" +
-                "(document.body||document.documentElement).appendChild(d);var h=d.getBoundingClientRect().height;d.remove();return h;})()"
+                "var p=document.body||document.documentElement;if(!p)return null;p.appendChild(d);var h=d.getBoundingClientRect().height;d.remove();return h;})()"
     }
 }
