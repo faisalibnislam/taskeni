@@ -111,6 +111,32 @@ final class ShellSignedInUITests: XCTestCase {
         shot("30-shared-task")
     }
 
+    /// Tapping a card on a board opens its task (on the Duo a slow simulator tap once only
+    /// focused it; fixed in the web app). Needs `TASKENI_BOARD_PATH` and `TASKENI_TASK`.
+    func test4CardTapOpensTask() throws {
+        let env = ProcessInfo.processInfo.environment
+        let board = env["TASKENI_BOARD_PATH"] ?? "", task = env["TASKENI_TASK"] ?? ""
+        try XCTSkipIf(board.isEmpty || task.isEmpty, "Needs TEST_RUNNER_TASKENI_BOARD_PATH and TEST_RUNNER_TASKENI_TASK")
+        app.launch()
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(web.waitForExistence(timeout: 30))
+        sleep(5)
+        app.open(URL(string: "taskeni://open?path=" + board.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!)!)
+        let card = web.staticTexts[task].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "No task card \(task)")
+        // Bring the cards above the floating tab bar, then tap the card's visible title.
+        web.swipeUp()
+        sleep(1)
+        shot("41-board-before-tap")
+        XCTAssertTrue(card.isHittable, "Task card \(task) isn't on screen")
+        card.tap()
+        sleep(2)
+        shot("42-after-tap")
+        let page = web.buttons.matching(NSPredicate(format: "label == 'Start timer' OR label BEGINSWITH 'Stop'")).firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 15), "The card tap didn't open the task")
+        shot("40-card-tap-opened")
+    }
+
     private func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name
