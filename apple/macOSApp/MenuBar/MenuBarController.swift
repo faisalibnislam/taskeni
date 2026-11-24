@@ -10,7 +10,7 @@ import TaskeniKit
 /// The panel is a non-activating `NSPanel` on Liquid Glass (like the floating quick-add bar), not
 /// an `NSPopover`: it takes the keyboard without activating Taskeni, so the Taskeni window never
 /// comes forward over the app you're in. Dragging it away from the menu bar keeps it open as its
-/// own window. On macOS 27 the item uses the status-item expanded-interface session, so the panel
+/// own window. On macOS 27 the item can use the status-item expanded-interface session, so the panel
 /// joins the menu bar's keyboard navigation and menu tracking.
 @MainActor
 final class MenuBarController: NSObject, NSWindowDelegate, NSMenuDelegate {
@@ -95,8 +95,10 @@ final class MenuBarController: NSObject, NSWindowDelegate, NSMenuDelegate {
     }
 
     /// macOS 27's status-item sessions (`expandedInterfaceDelegate`). Off: the click toggles the
-    /// panel from the button's action, as on macOS 26.
-    static let usesExpandedInterfaceSession = true
+    /// panel from the button's action, as on macOS 26. Off until it has been checked by hand on
+    /// macOS 27 (the item can't be clicked from UI tests): click, right-click, Control-click,
+    /// and the menu bar's keyboard navigation must open the panel or the menu exactly once.
+    static let usesExpandedInterfaceSession = false
 
     private func makePanel() {
         panel.isFloatingPanel = true
@@ -234,6 +236,7 @@ final class MenuBarController: NSObject, NSWindowDelegate, NSMenuDelegate {
         // After the panel is key, or the text field can't take focus.
         if focusQuickAdd { DispatchQueue.main.async { self.model.requestFocus() } }
         startRefreshing()
+        watchClicksElsewhere()
         Task { await model.refresh() }
     }
 
@@ -244,6 +247,8 @@ final class MenuBarController: NSObject, NSWindowDelegate, NSMenuDelegate {
         panel.orderOut(nil)
         refresher?.invalidate()
         refresher = nil
+        if let m = outsideClicks { NSEvent.removeMonitor(m) }
+        outsideClicks = nil
         detached = false
         if #available(macOS 27, *) { item.expandedInterfaceSession?.cancel() }
     }
@@ -268,6 +273,20 @@ final class MenuBarController: NSObject, NSWindowDelegate, NSMenuDelegate {
         positioning = true
         panel.setFrame(NSRect(x: x, y: top - size.height, width: size.width, height: size.height), display: false)
         positioning = false
+    }
+
+    /// A click in another app closes the panel too (the panel never activated Taskeni, so that
+    /// click may not take its key status away).
+    private var outsideClicks: Any?
+
+    private func watchClicksElsewhere() {
+        guard outsideClicks == nil else { return }
+        outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.detached else { return }
+                self.closePanel()
+            }
+        }
     }
 
     private func startRefreshing() {
