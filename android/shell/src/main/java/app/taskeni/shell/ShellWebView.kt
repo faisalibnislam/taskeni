@@ -96,6 +96,8 @@ class ShellWebView private constructor(
             return shell to true
         }
 
+        val isLive: Boolean get() = instance != null
+
         fun release() {
             instance?.destroy()
             instance = null
@@ -143,17 +145,24 @@ class ShellWebView private constructor(
                 }
             }
 
+            /** The current main-frame load failed (onPageFinished still follows the error). */
+            private var mainFrameFailed = false
+
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                mainFrameFailed = false
                 host?.onPageState(loading = true, failed = false)
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
-                host?.onPageState(loading = false, failed = false)
+                host?.onPageState(loading = false, failed = mainFrameFailed)
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 // A failed main-frame load of the app itself, with nothing cached by the service worker.
-                if (request.isForMainFrame && config.isAppOrigin(request.url)) host?.onPageState(loading = false, failed = true)
+                if (request.isForMainFrame && config.isAppOrigin(request.url)) {
+                    mainFrameFailed = true
+                    host?.onPageState(loading = false, failed = true)
+                }
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {

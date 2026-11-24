@@ -62,7 +62,14 @@ object Bridge {
               try { Object.defineProperty(window, 'TaskeniNative', { value: Object.freeze(n), configurable: false, writable: false }); }
               catch (e) { window.TaskeniNative = n; }
               ${safeAreaScript(insets)}
+              // The name in <a download="…">, which Android's download listener doesn't get for blob: URLs.
+              var names = {};
+              document.addEventListener('click', function (e) {
+                var a = e.target && e.target.closest && e.target.closest('a[download]');
+                if (a && a.href) names[a.href] = a.getAttribute('download') || '';
+              }, true);
               window.__taskeniAndroidDownload = function (url, name) {
+                name = names[url] || name;
                 fetch(url).then(function (r) { return r.blob(); }).then(function (b) {
                   var fr = new FileReader();
                   fr.onload = function () {
