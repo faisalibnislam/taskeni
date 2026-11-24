@@ -130,8 +130,16 @@ A listener that acts sets `detail.handled = true`, so the shell can fall back (e
 - `devices.link` (Convex mutation, called by the page): `platform` is any of the five values.
 - `POST /api/v1/devices/push` `{ provider: 'apns' | 'fcm' (default 'apns'), token, platform,
   bundleId, environment: 'sandbox' | 'production' }`. APNs tokens are hex; FCM registration
-  tokens are stored as given, with the package name as `bundleId`. FCM registrations are kept but
-  not sent to until the Firebase project exists and `convex/pushNode.ts` learns FCM.
+  tokens are stored as given, with the package name as `bundleId`.
+- **Sending to Android (FCM), keyless:** `convex/pushNode.ts` posts the notification to the web
+  app's relay `POST https://app.taskeni.app/api/push/fcm` (`src/app/api/push/fcm/route.ts`,
+  logic in `src/server/fcm.ts`) with the shared secret `FCM_RELAY_SECRET`. The relay exchanges the
+  production deployment's Vercel OIDC token at Google STS (pool `vercel` in GCP project `taskeni`,
+  325676890594; only `…:environment:production` is trusted), impersonates
+  `fcm-sender@taskeni.iam.gserviceaccount.com` for an FCM token (cached until 5 minutes before it
+  expires) and sends through FCM v1 (`projects/taskeni`). Tokens FCM reports as unregistered are
+  dropped. The Android app's notification gets `data.url` (the path to open), `data.tag`,
+  `data.taskKey` and `data.badge`. Firebase App ID `1:325676890594:android:4292b6c593dd989b7621bb`.
 - `POST /api/v1/devices/push/remove` `{ token }`, `POST /api/v1/token/revoke` (unlink).
 
 ## Layout: one responsive web app

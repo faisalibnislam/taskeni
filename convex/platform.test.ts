@@ -714,7 +714,7 @@ describe("iOS and Mac apps", () => {
     await expect(owner.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: device, deviceName: "x", platform: "tv" as never })).rejects.toThrow();
   });
 
-  test("push registrations carry a provider; FCM is kept but not pushed to yet", async () => {
+  test("push registrations carry a provider, and the sender gets Apple and FCM tokens apart", async () => {
     const { t, owner } = await setup();
     const { token } = await owner.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: device, deviceName: "Pixel", platform: "android" });
     const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
@@ -727,11 +727,12 @@ describe("iOS and Mac apps", () => {
     expect(rows.map((r) => [r.provider, r.platform, r.token]).sort()).toEqual([["apns", "ios", apns], ["fcm", "android", fcm]].sort());
     const bad = await t.fetch("/api/v1/devices/push", { method: "POST", headers, body: JSON.stringify({ provider: "pigeon", token: apns, bundleId: "app.taskeni.ios" }) });
     expect(bad.status).toBeGreaterThanOrEqual(400);
-    // Only APNs rows reach the sender.
+    // APNs rows go to Apple, FCM rows to the relay.
     const cid = "n_push_test";
     await t.run((ctx) => ctx.db.insert("notifications", { cid, userId: owner.userId, wsId: "ws_a", kind: "mention", text: "mentioned you", read: false, at: Date.now() }));
     const p = await t.query(internal.push.payloadFor, { cid });
     expect(p && p.apple.map((d) => d.token)).toEqual([apns]);
+    expect(p && p.fcm).toEqual([fcm]);
     expect((await t.fetch("/api/v1/devices/push/remove", { method: "POST", headers, body: JSON.stringify({ token: fcm }) })).status).toBe(200);
     expect(await t.run((ctx) => ctx.db.query("apnsDevices").collect())).toHaveLength(1);
   });
