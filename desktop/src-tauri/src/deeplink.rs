@@ -40,7 +40,16 @@ pub fn parse(url: &Url) -> Option<DeepLink> {
 }
 
 pub fn handle<R: Runtime>(app: &AppHandle<R>, url: &Url) {
-    let Some(link) = parse(url) else {
+    let parsed = parse(url);
+    // The kind only: an auth callback carries a sign-in code.
+    log::info!("deep link: {}", match &parsed {
+        Some(DeepLink::Open(path)) => format!("open {path}"),
+        Some(DeepLink::Task(key)) => format!("task {key}"),
+        Some(DeepLink::QuickAdd) => "quick add".into(),
+        Some(DeepLink::AuthCallback(_)) => "sign-in callback".into(),
+        None => format!("unknown taskeni://{}", url.host_str().unwrap_or_default()),
+    });
+    let Some(link) = parsed else {
         crate::show_main(app);
         return;
     };

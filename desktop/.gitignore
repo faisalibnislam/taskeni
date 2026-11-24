@@ -3,3 +3,5 @@ src-tauri/target/
 src-tauri/gen/schemas/
 src-tauri/tauri.version.json
 build/
+tests/live/node_modules/
+tests/live/package*.json

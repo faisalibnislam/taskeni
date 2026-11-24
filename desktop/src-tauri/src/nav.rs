@@ -17,6 +17,7 @@ use url::Url;
 /// Decides a main-frame navigation. True = load it in the window.
 pub fn allow<R: Runtime>(app: &AppHandle<R>, url: &Url) -> bool {
     if is_oauth_start(url) && !config::is_app_origin(url) {
+        log::info!("sign-in with {} handed to the browser", url.path().rsplit('/').next().unwrap_or_default());
         open_in_browser(app, &oauth_start_url(url));
         return false;
     }
@@ -41,7 +42,10 @@ pub fn new_window<R: Runtime>(app: &AppHandle<R>, url: &Url) {
 pub fn open_in_browser<R: Runtime>(app: &AppHandle<R>, url: &Url) {
     // Only schemes that make sense to hand over; never file: or custom schemes from a page.
     if matches!(url.scheme(), "http" | "https" | "mailto" | "tel") {
-        let _ = app.opener().open_url(url.as_str(), None::<&str>);
+        log::info!("opened outside the app: {}:{}", url.scheme(), url.host_str().unwrap_or_default());
+        if let Err(e) = app.opener().open_url(url.as_str(), None::<&str>) {
+            log::warn!("couldn't open it: {e}");
+        }
     }
 }
 

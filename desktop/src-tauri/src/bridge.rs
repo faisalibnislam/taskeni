@@ -82,6 +82,7 @@ pub fn taskeni_message<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, msg: 
                 return Err("bad link".into());
             }
             let ws = link.workspace_id.clone();
+            log::info!("linked to workspace {ws}");
             shell.store.update(|st| st.link = Some(link));
             let _ = webview.eval(format!(
                 "try{{localStorage.setItem({k},{v})}}catch(e){{}}",
@@ -91,6 +92,7 @@ pub fn taskeni_message<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, msg: 
             crate::inbox::restart(&app);
         }
         "unlinked" => {
+            log::info!("unlinked");
             shell.store.update(|st| st.link = None);
             let _ = webview.eval(format!("try{{localStorage.removeItem({})}}catch(e){{}}", json!(LINKED_KEY)));
             crate::badge::set(&app, 0);
