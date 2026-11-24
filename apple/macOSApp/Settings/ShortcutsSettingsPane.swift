@@ -40,12 +40,12 @@ struct ShortcutsSettingsPane: View {
             ]),
             Group(title: String(localized: "Go"), items: [
                 Shortcut(keys: "⌘[", title: String(localized: "Back")),
-                Shortcut(keys: "⌘]", title: String(localized: "Forward")),
                 Shortcut(keys: "⇧⌘H", title: String(localized: "Home")),
                 Shortcut(keys: "⇧⌘M", title: String(localized: "My Tasks")),
                 Shortcut(keys: "⇧⌘I", title: String(localized: "Inbox")),
                 Shortcut(keys: "⇧⌘B", title: String(localized: "Boards")),
-                Shortcut(keys: "⌘F", title: String(localized: "Search")),
+                Shortcut(keys: "⌘F", title: String(localized: "Find on This Page")),
+                Shortcut(keys: "⌥⌘F", title: String(localized: "Search Taskeni")),
                 Shortcut(keys: "⌥⌘1 – ⌥⌘9", title: String(localized: "Your First Nine Boards")),
             ]),
             Group(title: String(localized: "Task"), items: [
@@ -53,11 +53,15 @@ struct ShortcutsSettingsPane: View {
                 Shortcut(keys: "⌃T", title: String(localized: "Due Today")),
                 Shortcut(keys: "⌃M", title: String(localized: "Due Tomorrow")),
                 Shortcut(keys: "⌃W", title: String(localized: "Next Week")),
-                Shortcut(keys: "⌘⌫", title: String(localized: "Delete")),
+                Shortcut(keys: "⌘⌫", title: String(localized: "Move to Trash")),
+                Shortcut(keys: "⌘Z", title: String(localized: "Undo")),
+                Shortcut(keys: "⌘C  ⌘X  ⌘V", title: String(localized: "Copy, Cut and Paste Tasks")),
+                Shortcut(keys: "⇧⌘A", title: String(localized: "Deselect All")),
+                Shortcut(keys: "Space", title: String(localized: "Quick Look an Attachment")),
             ]),
             Group(title: String(localized: "Inbox"), items: [
                 Shortcut(keys: "↑ ↓", title: String(localized: "Previous or Next")),
-                Shortcut(keys: "E", title: String(localized: "Archive")),
+                Shortcut(keys: "E  ⌫", title: String(localized: "Archive")),
                 Shortcut(keys: "U", title: String(localized: "Mark Read or Unread")),
                 Shortcut(keys: "R", title: String(localized: "Reply")),
                 Shortcut(keys: "B", title: String(localized: "Bookmark")),
@@ -69,6 +73,7 @@ struct ShortcutsSettingsPane: View {
             ]),
             Group(title: String(localized: "Settings"), items: [
                 Shortcut(keys: "⌘,", title: String(localized: "Settings")),
+                Shortcut(keys: "⌘/", title: String(localized: "Keyboard Shortcuts")),
             ]),
         ]
     }
