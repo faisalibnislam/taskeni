@@ -41,6 +41,19 @@
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico"
       }
+    },
+    "linux": {
+      "appimage": { "bundleMediaFramework": false },
+      "deb": {
+        "section": "utils",
+        "desktopTemplate": "../packaging/linux/taskeni.desktop.hbs",
+        "files": { "/usr/share/metainfo/app.taskeni.Taskeni.metainfo.xml": "../packaging/linux/app.taskeni.Taskeni.metainfo.xml" }
+      },
+      "rpm": {
+        "release": "1",
+        "desktopTemplate": "../packaging/linux/taskeni.desktop.hbs",
+        "files": { "/usr/share/metainfo/app.taskeni.Taskeni.metainfo.xml": "../packaging/linux/app.taskeni.Taskeni.metainfo.xml" }
+      }
     }
   },
   "plugins": {
