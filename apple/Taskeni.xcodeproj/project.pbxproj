@@ -59,6 +59,7 @@
 		1F7E379BD7124C334F744FFD /* SettingsWorkspaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA2C6673EFB42B6D15767D7 /* SettingsWorkspaceTests.swift */; };
 		2023C6D528171067B88EE8BF /* TaskFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90F1DD9902086C679FFDE116 /* TaskFiles.swift */; };
 		20D00E9077E4CB7EBF1B405B /* Icons.swift in Sources */ = {isa = PBXBuildFile; fileRef = B79A840C8F075A92B696BD5C /* Icons.swift */; };
+		215E541F8260A1C742D85E6D /* PageLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27E9CB515EA8714991A6A9D /* PageLink.swift */; };
 		219DDE696B1FF388E5867950 /* TeamDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41EA4A8E66CA167479327850 /* TeamDemo.swift */; };
 		21E2E48DD8B165898A7C3496 /* QuickAddWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E7977C3A86905582573FA6 /* QuickAddWidget.swift */; };
 		2257ADB9B8FF92E90C248071 /* ScreenTourUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1DF73BFB504FCFF951BAE52 /* ScreenTourUITests.swift */; };
@@ -245,11 +246,13 @@
 		9A688FBBC7C58F8C33442B36 /* BoardDemoAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73070B4F2EB21F7AB758AB62 /* BoardDemoAPI.swift */; };
 		9C9FE99101BA2FF8E0A9AAD4 /* KeniApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA38915A214F48FFD590472F /* KeniApplier.swift */; };
 		9D9D05960D31199A4AA17621 /* KeniModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69CB20F155E8D6487CE6C085 /* KeniModels.swift */; };
+		9DE5EFAF2CA4C85F2454C19A /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6850F41D75BE5E33E448BC46 /* Updater.swift */; };
 		9DFF67309F68ED64BD87D477 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06B43058DFDB7B6C734C33C9 /* Typography.swift */; };
 		9E524908775509758EEC4AAF /* BoardsStars.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A9981A294F6314C1FD235A /* BoardsStars.swift */; };
 		A029D0E449134CF0E17168CE /* BoardFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A9CAF480D06BB969B658486 /* BoardFiles.swift */; };
 		A2348455663EFFE5B045A415 /* WorkloadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2EC540B4FD4ABDD666A3EC2 /* WorkloadView.swift */; };
 		A3232574FD8F3734D10EF7E0 /* TaskTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 622BC2FAA9300CBED81BC80B /* TaskTime.swift */; };
+		A3B057E4EF7EC470104DE3A9 /* UndoCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16DD269E9468F73AE24FF172 /* UndoCommands.swift */; };
 		A47C98DF167C1DC2A15CF002 /* TimesheetDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE52F8069D7FFC2ECDFE0F3D /* TimesheetDemo.swift */; };
 		A551F291FA55782160D57203 /* Geist-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FD72CAA4844CC39BDD5ABEBD /* Geist-Medium.ttf */; };
 		A77B231EC0BA5A1EAB0D7EBE /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C35E3D40279478EE1D2BB77 /* SearchView.swift */; };
@@ -496,6 +499,7 @@
 		1501BEDBDD0D267D712295AB /* MacSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSettingsView.swift; sourceTree = "<group>"; };
 		156239867DBA296EBA252023 /* StressUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressUITests.swift; sourceTree = "<group>"; };
 		168C80AC176BAC9B686423B7 /* TaskeniShare-iOS.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = "TaskeniShare-iOS.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		16DD269E9468F73AE24FF172 /* UndoCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoCommands.swift; sourceTree = "<group>"; };
 		172CA0C36F51D611164872E5 /* ActivityDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityDemo.swift; sourceTree = "<group>"; };
 		173FEA527B10ECAC95106C8B /* WelcomePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomePreview.swift; sourceTree = "<group>"; };
 		1819E6B2455B67DCE6CF9773 /* KeniDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeniDemo.swift; sourceTree = "<group>"; };
@@ -591,6 +595,7 @@
 		6587A36E87900994F4F323EC /* WorkspaceDevelopersPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceDevelopersPage.swift; sourceTree = "<group>"; };
 		66E6B182B1C4628CABAF48FC /* TaskeniKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TaskeniKit; path = TaskeniKit; sourceTree = SOURCE_ROOT; };
 		6742415DF494A9C32A08B89C /* Geist-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Geist-SemiBold.ttf"; sourceTree = "<group>"; };
+		6850F41D75BE5E33E448BC46 /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		69CB20F155E8D6487CE6C085 /* KeniModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeniModels.swift; sourceTree = "<group>"; };
 		6B03AEADFB0980DF38E6F16C /* BoardListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardListView.swift; sourceTree = "<group>"; };
 		6B7900FFDC53034099EA2CED /* InboxUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxUITests.swift; sourceTree = "<group>"; };
@@ -726,6 +731,7 @@
 		CFCDC9B87126428DF2649F39 /* ShortcutsSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsSettingsPane.swift; sourceTree = "<group>"; };
 		CFF191374241E86EC83E0794 /* SettingsRouting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRouting.swift; sourceTree = "<group>"; };
 		D1A9981A294F6314C1FD235A /* BoardsStars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardsStars.swift; sourceTree = "<group>"; };
+		D27E9CB515EA8714991A6A9D /* PageLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageLink.swift; sourceTree = "<group>"; };
 		D2EC540B4FD4ABDD666A3EC2 /* WorkloadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkloadView.swift; sourceTree = "<group>"; };
 		D317F1987308957C7C7FBFF3 /* Taskeni-iOSUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = "Taskeni-iOSUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D533CB654A92FCCDC25995C6 /* GeneralSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsPane.swift; sourceTree = "<group>"; };
@@ -1332,11 +1338,13 @@
 				3B67DD2E792236FFF7B11312 /* BoardSections.swift */,
 				2643D716392C3228F164C3A1 /* MacAppDelegate.swift */,
 				E564B1B073AFB1424F279961 /* MainWindow.swift */,
+				D27E9CB515EA8714991A6A9D /* PageLink.swift */,
 				32AC99E1754E47F3F2808F09 /* SectionCommands.swift */,
 				CFF191374241E86EC83E0794 /* SettingsRouting.swift */,
 				11535D61456282B52A0DD0CE /* Sidebar.swift */,
 				B4FA1F61CEA2D1990256A28E /* TaskeniCommands.swift */,
 				07FC9CBAEBC6285360204475 /* TaskeniMacApp.swift */,
+				16DD269E9468F73AE24FF172 /* UndoCommands.swift */,
 				586579B19106F3F40E284F5E /* WindowRestoration.swift */,
 				4ECBA5EFA0F0DFA76CA8A5EB /* WindowToolbar.swift */,
 			);
@@ -1512,6 +1520,7 @@
 				FCB8D9FABC0C14A4703798C5 /* HotKey.swift */,
 				8AD65A35ABB477F761E2CC03 /* MacUndo.swift */,
 				BFC188A9E256DC61F67C2BB3 /* Notifier.swift */,
+				6850F41D75BE5E33E448BC46 /* Updater.swift */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -2206,6 +2215,7 @@
 				B8DB52DECBBDDFF622772F1B /* NewBoardSheet.swift in Sources */,
 				73F8449F891FCA8051C1A786 /* NotificationsSettingsPane.swift in Sources */,
 				4FF93A03AF4CA2DBB888AB94 /* Notifier.swift in Sources */,
+				215E541F8260A1C742D85E6D /* PageLink.swift in Sources */,
 				0ABA23FC8C34B367984329E7 /* Palette.swift in Sources */,
 				7E025FFACFFF35680F6D53FF /* PaletteModel.swift in Sources */,
 				EE02BFF93EF498C653791EED /* People.swift in Sources */,
@@ -2258,6 +2268,8 @@
 				B12F8BB0DD7EBB8A70C26F6F /* TimesheetView.swift in Sources */,
 				674B33CF356C5C740F09D8D7 /* TrashItem.swift in Sources */,
 				334B0DD62F63E15C843E1334 /* Typography.swift in Sources */,
+				A3B057E4EF7EC470104DE3A9 /* UndoCommands.swift in Sources */,
+				9DE5EFAF2CA4C85F2454C19A /* Updater.swift in Sources */,
 				ECE59038BC084DDEB304880F /* WelcomePreview.swift in Sources */,
 				D450CB173C6399EA302678B1 /* WelcomeView.swift in Sources */,
 				27E21775652AE98345DB5AF7 /* WindowRestoration.swift in Sources */,

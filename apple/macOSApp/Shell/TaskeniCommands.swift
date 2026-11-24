@@ -138,6 +138,7 @@ struct TaskeniCommands: Commands {
         }
 
         // App-specific menus after Go, from general to specific (HIG: the-menu-bar.md).
+        UndoCommands()
         BoardCommands()
         TaskCommands()
         InboxCommands()

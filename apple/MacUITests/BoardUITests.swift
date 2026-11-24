@@ -149,8 +149,19 @@ final class BoardUITests: XCTestCase {
         app.menuBars.menuBarItems["Board"].menus.menuItems["Mark as Done"].click()
         XCTAssertTrue(waitFor(card, "label CONTAINS ', done'"), card.label)
         sleep(1) // the demo server's answer
+        // Edit › Undo is named for the edit, as in Mail and Finder.
+        let edit = app.menuBars.menuBarItems["Edit"]
+        edit.click()
+        XCTAssertTrue(edit.menus.menuItems["Undo Mark as Done"].waitForExistence(timeout: 3),
+                      edit.menus.firstMatch.debugDescription)
+        app.typeKey(.escape, modifierFlags: [])
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(waitFor(card, "NOT (label CONTAINS ', done')"), card.label)
+        // …and Redo after it.
+        edit.click()
+        XCTAssertTrue(edit.menus.menuItems["Redo Mark as Done"].waitForExistence(timeout: 3),
+                      edit.menus.firstMatch.debugDescription)
+        app.typeKey(.escape, modifierFlags: [])
     }
 
     func testDeleteAsksNothingAndUndoPutsTheTaskBack() {
