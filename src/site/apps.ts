@@ -12,7 +12,7 @@
  */
 
 export const APP_STORE_URL = "";
-export const TESTFLIGHT_URL = "https://testflight.apple.com/join/v23K6mRe"; // group "Public beta"
+export const TESTFLIGHT_URL = "";
 export const PLAY_STORE_URL = "";
 
 const WEB_APP = "https://app.taskeni.app";

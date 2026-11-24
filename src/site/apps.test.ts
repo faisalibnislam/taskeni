@@ -5,12 +5,12 @@ const apps = appEntries({ mac: true, windows: true, linux: false });
 
 describe("apps", () => {
   it("knows what's out and links coming-soon apps to their card", () => {
-    expect(availability(apps)).toEqual({ live: ["Mac", "Windows", "iPhone", "iPad"], soon: ["Linux", "Android"] });
+    expect(availability(apps)).toEqual({ live: ["Mac", "Windows"], soon: ["Linux", "iPhone", "iPad", "Android"] });
     const byId = Object.fromEntries(apps.map((a) => [a.id, a]));
     expect(byId.mac.href).toBe("/download/mac");
     expect(byId.windows.href).toBe("/download/windows");
     expect(byId.linux.href).toBe("/download#linux");
-    expect(byId.ios).toMatchObject({ live: true, href: "https://testflight.apple.com/join/v23K6mRe", action: "Join the beta on TestFlight" });
+    expect(byId.ios).toMatchObject({ live: false, href: "/download#ios", action: "Coming soon to the App Store" });
     expect(byId.android).toMatchObject({ live: false, href: "/download#android", action: "Coming soon to Google Play" });
     expect(byId.web).toMatchObject({ live: true, href: "https://app.taskeni.app" });
   });
