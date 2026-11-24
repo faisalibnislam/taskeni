@@ -725,6 +725,11 @@ describe("iOS and Mac apps", () => {
     await t.fetch("/api/v1/devices/push", { method: "POST", headers, body: JSON.stringify({ platform: "ios", token: apns, environment: "sandbox", bundleId: "app.taskeni.ios" }) });
     const rows = await t.run((ctx) => ctx.db.query("apnsDevices").collect());
     expect(rows.map((r) => [r.provider, r.platform, r.token]).sort()).toEqual([["apns", "ios", apns], ["fcm", "android", fcm]].sort());
+    // The Android app doesn't send a provider: platform android means FCM.
+    const bare = "eAndroidOnly:APA91b" + "y".repeat(120);
+    expect((await t.fetch("/api/v1/devices/push", { method: "POST", headers, body: JSON.stringify({ platform: "android", token: bare, environment: "production", bundleId: "app.taskeni.android" }) })).status).toBe(200);
+    expect((await t.run((ctx) => ctx.db.query("apnsDevices").withIndex("by_token", (q) => q.eq("token", bare)).unique()))!.provider).toBe("fcm");
+    await t.run(async (ctx) => { const d = await ctx.db.query("apnsDevices").withIndex("by_token", (q) => q.eq("token", bare)).unique(); if (d) await ctx.db.delete(d._id); });
     const bad = await t.fetch("/api/v1/devices/push", { method: "POST", headers, body: JSON.stringify({ provider: "pigeon", token: apns, bundleId: "app.taskeni.ios" }) });
     expect(bad.status).toBeGreaterThanOrEqual(400);
     // APNs rows go to Apple, FCM rows to the relay.
