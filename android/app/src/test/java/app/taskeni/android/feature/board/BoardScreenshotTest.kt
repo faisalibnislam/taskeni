@@ -38,6 +38,14 @@ class BoardScreenshotTest {
     @Config(qualifiers = Windows.TABLET) @Test fun calendarTabletLight() = shot("calendar-tablet", BoardFixtures.state(BoardView.Calendar), Appearance.Light)
     @Config(qualifiers = Windows.TABLET) @Test fun calendarTabletDark() = shot("calendar-tablet", BoardFixtures.state(BoardView.Calendar), Appearance.Dark)
 
+    @Config(qualifiers = FOLDABLE_WINDOW) @Test fun boardFoldableLight() = shot("board-foldable", BoardFixtures.state(BoardView.Board), Appearance.Light)
+    @Config(qualifiers = FOLDABLE_WINDOW) @Test fun calendarFoldableDark() = shot("calendar-foldable", BoardFixtures.state(BoardView.Calendar), Appearance.Dark)
+    @Config(qualifiers = Windows.DESKTOP) @Test fun boardDesktopLight() = shot("board-desktop", BoardFixtures.state(BoardView.Board), Appearance.Light)
+    @Config(qualifiers = Windows.DESKTOP) @Test fun boardDesktopDark() = shot("board-desktop", BoardFixtures.state(BoardView.Board), Appearance.Dark)
+    @Config(qualifiers = Windows.DESKTOP) @Test fun listDesktopLight() = shot("list-desktop", BoardFixtures.state(BoardView.List), Appearance.Light)
+    @Config(qualifiers = Windows.DESKTOP) @Test fun calendarDesktopLight() = shot("calendar-desktop", BoardFixtures.state(BoardView.Calendar), Appearance.Light)
+    @Config(qualifiers = Windows.TABLET, fontScale = 2.0f) @Test fun boardTabletLargeText() = shot("board-tablet-200pct", BoardFixtures.state(BoardView.Board), Appearance.Light)
+
     /** 200% font size on a phone: nothing clipped. */
     @Config(qualifiers = "${Windows.PHONE}", fontScale = 2.0f) @Test fun boardPhoneLargeText() = shot("board-phone-200pct", BoardFixtures.state(BoardView.Board), Appearance.Light)
     @Config(qualifiers = "${Windows.PHONE}", fontScale = 2.0f) @Test fun listPhoneLargeText() = shot("list-phone-200pct", BoardFixtures.state(BoardView.List), Appearance.Light)
