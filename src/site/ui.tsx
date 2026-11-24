@@ -5,6 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ICONS } from "@/ds/icon/Icon.jsx";
 import { parseMarkdown } from "@/shared/markdown.jsx";
+import { APP_STORE_URL, TESTFLIGHT_URL } from "./apps";
 
 export const APP_URL = "https://app.taskeni.app";
 export const SITE_URL = "https://taskeni.app";
@@ -12,17 +13,17 @@ export const SIGNUP = `${APP_URL}/signup`;
 export const SIGNIN = `${APP_URL}/signin`;
 export const SUPPORT_EMAIL = "support@taskeni.app";
 /**
- * The iPhone and iPad app's App Store page. Paste the listing's link here (https://apps.apple.com/app/…)
- * and every iPhone and iPad button on the site points at it and reads "Download on the App Store".
- * While it's empty, those buttons go to the iPhone and iPad section of /download instead.
+ * The iPhone and iPad app's links live in ./apps.ts with every other app's (APP_STORE_URL, then
+ * TESTFLIGHT_URL for the public beta). Empty until public: iPhone and iPad buttons then point at
+ * /download#ios, and the site says the app is coming soon.
  */
-export const APP_STORE_URL = "";
-/** Where the iPhone and iPad buttons go: the App Store page when it's known, otherwise the download page. */
-export const IOS_HREF = APP_STORE_URL || "/download#ios";
-/** True once the App Store link above is filled in. */
+export { APP_STORE_URL };
+/** Where the iPhone and iPad buttons go: the App Store page, else the public beta, else the download page. */
+export const IOS_HREF = APP_STORE_URL || TESTFLIGHT_URL || "/download#ios";
+/** True once the App Store link is filled in. */
 export const IOS_ON_APP_STORE = APP_STORE_URL !== "";
-/** The native iPhone and iPad app exists, so the site says so everywhere (it no longer says "coming soon"). */
-export const IOS_LIVE = true;
+/** People can get the iPhone and iPad app (App Store or the public TestFlight beta); until then the site says "coming soon". */
+export const IOS_LIVE = APP_STORE_URL !== "" || TESTFLIGHT_URL !== "";
 
 /* Lucide (ISC) icons the app's set doesn't carry. */
 const EXTRA: Record<string, string> = {

@@ -7,7 +7,9 @@
  * Styles: ./home.css (all under .hm).
  */
 import { useEffect, useRef, useState } from 'react';
-import { Icon, IOS_HREF, SIGNUP } from '@/site/ui';
+import { Icon, SIGNUP } from '@/site/ui';
+import { availability, listNames } from '@/site/apps';
+import { DownloadButton } from '@/site/PlatformDownload';
 import { Scaled, useReducedMotion, money } from '../bits';
 import { PEOPLE, MENU_TODAY, QUICK_ADD, INFLOW } from './data';
 import { KeniCard } from './KeniCard';
@@ -74,9 +76,14 @@ function PhoneFrame({ children, label }) {
 
 /* ───────── hero: words top left, four facts, the app below ───────── */
 
-const FACTS = ['Free for up to 10 people', 'Every view on every plan', 'Native iPhone, iPad and Mac apps', 'No card to start'];
+/** The four facts under the headline; the apps one names the apps that are out (src/site/apps.ts). */
+function facts(apps) {
+  const { live } = availability(apps);
+  const appsFact = live.length > 4 ? 'Apps for every screen' : live.length ? `Apps for ${listNames(live)}` : 'Works in any browser';
+  return ['Free for up to 10 people', 'Every view on every plan', appsFact, 'No card to start'];
+}
 
-function Hero() {
+function Hero({ apps }) {
   return (
     <section className="hm-hero" aria-labelledby="hm-h1">
       <div className="hm-sky">
@@ -86,10 +93,10 @@ function Hero() {
             <p className="hm-lead">Boards, a home dashboard and five views for teams of 3 to 50, with Keni AI to clear the busywork.</p>
             <div className="hm-ctas">
               <a className="hm-btn hm-btn-sun" href={SIGNUP}>Start free<Icon name="arrow-right" size={16} /></a>
-              <a className="hm-btn hm-btn-ghost" href="/download">Get the apps</a>
+              <DownloadButton apps={apps} className="hm-btn hm-btn-ghost" />
             </div>
           </div>
-          <ul className="hm-facts">{FACTS.map((f) => <li key={f}><Icon name="check" size={14} strokeWidth={2.2} />{f}</li>)}</ul>
+          <ul className="hm-facts">{facts(apps).map((f) => <li key={f}><Icon name="check" size={14} strokeWidth={2.2} />{f}</li>)}</ul>
         </div>
       </div>
       <div className="hm-wrap hm-hero-shot">
@@ -282,25 +289,31 @@ function Inflow() {
 
 /* ───────── apps: words left, the Mac menu bar and iPhone rising from the card's edge ───────── */
 
+/** The apps by platform (ids from src/site/apps.ts); a row whose apps aren't out yet says "Soon". */
 const DEVICES = [
-  ['smartphone', 'iPhone', 'Home shows what’s overdue and due today. Swipe to complete.'],
-  ['tablet', 'iPad', 'Your boards in a sidebar, Keni AI beside your work.'],
-  ['monitor', 'Mac', 'Quick add from any app with ⌃⌥Space, Today in the menu bar.'],
+  [['ios'], 'smartphone', 'iPhone and iPad', 'Home shows what’s overdue and due today. On iPad, Keni sits beside your work.'],
+  [['mac'], 'monitor', 'Mac', 'Quick add from any app with ⌃⌥Space, Today in the menu bar.'],
+  [['windows', 'linux'], 'monitor', 'Windows and Linux', 'Quick add and your Inbox from the tray.'],
+  [['android'], 'smartphone', 'Android', 'Your boards in your pocket, with widgets and share to Taskeni.'],
 ];
 
-function Apps() {
+function Apps({ apps }) {
+  const isLive = (ids) => ids.some((id) => apps.some((a) => a.id === id && a.live));
+  const { live } = availability(apps);
   return (
     <section className="hm-apps3" aria-labelledby="hm-apps-h" id="apps">
       <div className="hm-wrap hm-apps3-grid">
         <div className="hm-apps3-copy">
-          <p className="hm-label-sm">iPhone · iPad · Mac</p>
-          <h2 id="hm-apps-h" className="hm-h2">Native apps, in sync with the web.</h2>
+          <p className="hm-label-sm">{live.join(' · ')}</p>
+          <h2 id="hm-apps-h" className="hm-h2">Apps for every screen, in sync with the web.</h2>
           <ul className="hm-apps3-dev">
-            {DEVICES.map(([ic, n, line]) => <li key={n}><span><Icon name={ic} size={18} /></span><div><b>{n}</b>{line}</div></li>)}
+            {DEVICES.map(([ids, ic, n, line]) => (
+              <li key={n}><span><Icon name={ic} size={18} /></span><div><b>{n}{isLive(ids) ? null : <em className="hm-soon">Soon</em>}</b>{line}</div></li>
+            ))}
           </ul>
           <div className="hm-ctas">
-            <a className="hm-btn hm-btn-sun" href={IOS_HREF}><Icon name="smartphone" size={16} />iPhone and iPad</a>
-            <a className="hm-btn hm-btn-ghost" href="/download#mac"><Icon name="download" size={16} />Download for Mac</a>
+            <DownloadButton apps={apps} className="hm-btn hm-btn-sun" />
+            <a className="hm-btn hm-btn-ghost" href="/download"><Icon name="layout-grid" size={16} />All apps</a>
           </div>
         </div>
         <div className="hm-apps3-stage" role="img" aria-label="Taskeni on an iPad showing a board, on an iPhone showing Home, and in the Mac menu bar with quick add">
@@ -482,14 +495,14 @@ export function AppsShowcase() {
   );
 }
 
-export default function Home({ prices, faq }) {
+export default function Home({ prices, faq, apps }) {
   return (
     <div className="hm hm-cards">
-      <Hero />
+      <Hero apps={apps} />
       <Tour />
       <KeniCard />
       <Inflow />
-      <Apps />
+      <Apps apps={apps} />
       <Pricing prices={prices} />
       <Questions faq={faq} />
     </div>

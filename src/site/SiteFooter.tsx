@@ -1,12 +1,15 @@
-import { Icon, IOS_HREF, SIGNUP, SUPPORT_EMAIL } from "./ui";
+import { APP_URL, Icon, IOS_HREF, SIGNUP, SUPPORT_EMAIL } from "./ui";
+import { PLAY_STORE_URL } from "./apps";
 
 /*
  * The site-wide footer, one black card: the closing call to action (start free, get the apps),
- * then the mark and a way to reach a person beside the site's links in four columns, and the legal row.
+ * then the mark and a way to reach a person beside the site's links in five columns (one per app
+ * in Apps, src/site/apps.ts), and the legal row.
  */
 
 const COLUMNS: { title: string; links: [string, string][] }[] = [
-  { title: "Product", links: [["/features", "Features"], ["/features/built-in", "Built in"], ["/features/ai", "Keni AI"], ["/pricing", "Pricing"], ["/download", "iPhone, iPad and Mac"], ["/changelog", "Changelog"], ["/security", "Security"]] },
+  { title: "Product", links: [["/features", "Features"], ["/features/built-in", "Built in"], ["/features/ai", "Keni AI"], ["/pricing", "Pricing"], ["/download", "All apps"], ["/changelog", "Changelog"], ["/security", "Security"]] },
+  { title: "Apps", links: [["/download#mac", "Mac"], ["/download#windows", "Windows"], ["/download#linux", "Linux"], [IOS_HREF, "iPhone and iPad"], [PLAY_STORE_URL || "/download#android", "Android"], [APP_URL, "Open in browser"]] },
   { title: "Teams", links: [["/teams/marketing", "Marketing"], ["/teams/design", "Design"], ["/teams/development", "Development"], ["/teams/agencies", "Agencies"]] },
   { title: "Compare", links: [["/compare/trello", "vs Trello"], ["/compare/asana", "vs Asana"], ["/compare/clickup", "vs ClickUp"], ["/compare/monday", "vs monday.com"], ["/compare/notion", "vs Notion"], ["/compare", "All comparisons"]] },
   { title: "Resources", links: [["/help", "Help center"], ["/blog", "Blog"], ["/contact", "Contact"], ["/features/mcp", "MCP server"], ["/features/integrations", "Integrations"]] },
@@ -20,11 +23,10 @@ export function SiteFooter() {
         <div className="site-foot-cta">
           <h2>Your team’s next board starts here.</h2>
           <div className="site-foot-cta-r">
-            <p>Free for up to 10 people. No card. On the web, iPhone, iPad and Mac.</p>
+            <p>Free for up to 10 people. No card. On the web and in an app for every screen.</p>
             <div className="site-foot-btns">
               <a className="site-foot-start" href={SIGNUP}>Start free<Icon name="arrow-right" size={16} /></a>
-              <a className="site-foot-ghost" href={IOS_HREF}><Icon name="smartphone" size={15} />iPhone and iPad</a>
-              <a className="site-foot-ghost" href="/download#mac"><Icon name="monitor" size={15} />Mac</a>
+              <a className="site-foot-ghost" href="/download"><Icon name="download" size={15} />Get the apps</a>
             </div>
           </div>
         </div>

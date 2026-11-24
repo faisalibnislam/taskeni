@@ -360,3 +360,37 @@ describe("sidebar: categories and stars", () => {
     expect(await t.run((ctx) => ctx.db.query("boardStars").collect())).toHaveLength(1);
   });
 });
+
+describe("resent batches (offline outbox)", () => {
+  test("a batch sent again after a later one is skipped, so it can't undo the later edit", async () => {
+    const { t, owner } = await setup();
+    await apply(owner, [task("t_1")]);
+    const rename = (title: string, batchId: string) => owner.as.mutation(api.sync.apply, { ops: [{ c: "tasks", id: "t_1", op: "put", f: { title } }] as never, batchId });
+    expect(await rename("One", "sb_one_000001")).toEqual({ generated: 0 });
+    await rename("Two", "sb_two_000002");
+    // The device never heard back about the first batch and sends it again.
+    expect(await rename("One", "sb_one_000001")).toEqual({ generated: 0, duplicate: true });
+    const row = await t.run((ctx) => ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", "t_1")).unique());
+    expect(row!.title).toBe("Two");
+    expect(await t.run((ctx) => ctx.db.query("syncBatches").collect())).toHaveLength(2);
+  });
+
+  test("batch ids are per person and checked", async () => {
+    const { t, owner } = await setup();
+    const member = await person(t, "Priya");
+    await addMember(t, member.userId);
+    await apply(owner, [task("t_1")]);
+    const op = [{ c: "tasks", id: "t_1", op: "put", f: { title: "Mine" } }] as never;
+    await owner.as.mutation(api.sync.apply, { ops: op, batchId: "sb_same_00001" });
+    expect(await member.as.mutation(api.sync.apply, { ops: op, batchId: "sb_same_00001" })).toEqual({ generated: 0 });
+    await expect(owner.as.mutation(api.sync.apply, { ops: op, batchId: "bad id!" })).rejects.toThrow(/batch id/);
+  });
+
+  test("old batch ids are pruned after 30 days", async () => {
+    const { t, owner } = await setup();
+    await owner.as.mutation(api.sync.apply, { ops: [], batchId: "sb_old_000001" });
+    await t.run(async (ctx) => { for (const b of await ctx.db.query("syncBatches").collect()) await ctx.db.patch(b._id, { at: Date.now() - 31 * 86400e3 }); });
+    await t.mutation(internal.sync.pruneSyncBatches, {});
+    expect(await t.run((ctx) => ctx.db.query("syncBatches").collect())).toHaveLength(0);
+  });
+});

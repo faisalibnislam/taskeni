@@ -23,6 +23,7 @@ crons.interval("embed changed tasks and comments", { minutes: 2 }, internal.smar
 crons.cron("purge trash and files", "30 3 * * *", internal.platform.purge, {});
 crons.cron("prune webhook deliveries", "45 3 * * *", internal.webhooks.pruneDeliveries, {});
 crons.cron("prune task create keys", "40 3 * * *", internal.agent.pruneCreateKeys, {});
+crons.cron("prune sync batch ids", "42 3 * * *", internal.sync.pruneSyncBatches, {});
 
 // Business plans: a backup of each workspace every night, kept 30 days (convex/dataExport.ts).
 crons.cron("nightly backups", "20 2 * * *", internal.dataExport.planBackups, {});

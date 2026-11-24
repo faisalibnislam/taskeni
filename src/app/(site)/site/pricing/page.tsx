@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CREDIT_USD, PLANS, PLAN_ORDER, type Plan } from "@/shared/plans";
 import { livePrices, withLivePrices, type LivePrices } from "@/site/livePrices";
+import { AppsBand } from "@/site/AppsBand";
 import { ButtonLink, CtaBand, Divider, Faq, Icon, JsonLd, PageHeader, Section, SectionHead, SIGNUP, SUPPORT_EMAIL, T } from "@/site/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -93,7 +94,8 @@ const ROWS: { group: string; rows: Row[] }[] = [
     { label: "Nightly backups, kept 30 days", values: (p) => p.features.auditLog },
   ] },
   { group: "Apps", rows: [
-    { label: "iPhone, iPad and Mac apps", values: () => true },
+    { label: "Mac, Windows and Linux apps", values: () => true },
+    { label: "iPhone, iPad and Android apps (coming soon)", values: () => true },
   ] },
   { group: "Keni AI", rows: [
     { label: "Keni AI credits each month", values: (p) => (p.aiCreditsPerMember ? `${fmt(p.aiCreditsPerMember)} per member, pooled` : `${fmt(p.aiCreditsPerWorkspace)} per workspace`) },
@@ -145,7 +147,7 @@ export default async function PricingPage() {
         "@context": "https://schema.org", "@type": "Product", name: "Taskeni", description: "Task management for teams.", brand: { "@type": "Brand", name: "Taskeni" },
         offers: plans.map((p) => ({ "@type": "Offer", name: p.name, price: String(p.priceYearly ?? 0), priceCurrency: "USD", url: "https://taskeni.app/pricing", availability: p.available ? "https://schema.org/InStock" : "https://schema.org/PreOrder" })),
       }} />
-      <PageHeader eyebrow="Pricing" title="Free for 10. Fair after that." intro="Every view, unlimited boards, the integrations and the iPhone, iPad and Mac apps are on every plan. Paid plans add room for more people, automations, reports, client links, and more Keni AI credits." />
+      <PageHeader eyebrow="Pricing" title="Free for 10. Fair after that." intro="Every view, unlimited boards, the integrations and the apps for every screen are on every plan. Paid plans add room for more people, automations, reports, client links, and more Keni AI credits." />
 
       <Section style={{ paddingTop: 48 }}>
         <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", alignItems: "start" }}>
@@ -214,6 +216,7 @@ export default async function PricingPage() {
       </Section>
 
       <Faq items={FAQ} />
+      <AppsBand />
       <CtaBand />
     </>
   );

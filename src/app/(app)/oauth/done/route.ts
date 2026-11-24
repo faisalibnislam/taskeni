@@ -16,7 +16,7 @@ export function GET(req: NextRequest) {
   const path = req.nextUrl.searchParams.get("path") ?? "/signin";
   const ok = /^[A-Za-z0-9_-]{1,512}$/.test(code);
   const back = "taskeni://auth-callback?path=" + encodeURIComponent(path.startsWith("/") && !path.startsWith("//") ? path : "/signin") + "&code=" + encodeURIComponent(code);
-  // The iPhone/iPad sign-in sheet closes on this redirect without showing anything.
+  // The iPhone/iPad sign-in sheet and Android Custom Tabs close on this redirect without showing anything.
   if (ok && req.nextUrl.searchParams.get("app") === "ios") {
     return new Response(null, { status: 302, headers: { Location: back, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
   }

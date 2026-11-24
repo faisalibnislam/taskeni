@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+PackageIdentifier: AirlyStudio.Taskeni
+PackageVersion: 1.4.07
+MinimumOSVersion: 10.0.17763.0
+Protocols:
+- taskeni
+UpgradeBehavior: install
+ReleaseDate: 2026-11-24
+AppsAndFeaturesEntries:
+- DisplayName: Taskeni
+  Publisher: Airly Studio
+  DisplayVersion: 1.4.7
+Installers:
+- Architecture: x64
+  InstallerType: nullsoft
+  Scope: user
+  InstallerUrl: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/windows/b710/Taskeni-1.4.07-Setup.exe
+  InstallerSha256: F82A50F12DF1A5193AE2DA9A25B5DA6DDB131AB15B16331CF8CDFF359FF8E192
+- Architecture: x64
+  InstallerType: wix
+  Scope: machine
+  InstallerUrl: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/windows/b710/Taskeni-1.4.07.msi
+  InstallerSha256: 62BE25344708888E786256525E78358B9FA4315F5934B296E529DABBBB547F67
+ManifestType: installer
+ManifestVersion: 1.10.0

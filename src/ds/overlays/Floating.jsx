@@ -1,10 +1,12 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { safeInsets } from './safeArea.js';
 
 /*
  * A panel anchored to a trigger and drawn at the top of the page (portal + position: fixed), so no
  * dialog, sheet, card or scroll area can clip it and it always sits above them (--z-floating).
- * It opens below the trigger, or above when there's more room there; stays inside the window;
+ * It opens below the trigger, or above when there's more room there; stays inside the window and
+ * clear of the safe-area insets (notch, home indicator, a Duo's side column: ./safeArea.js);
  * follows the trigger on scroll and resize; and Esc closes it without closing what's under it.
  * Selects, dropdown menus, popovers and pickers all use it.
  */
@@ -57,16 +59,17 @@ export const Floating = React.forwardRef(function Floating({
       const r = a.getBoundingClientRect();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
+      const safe = safeInsets();
       const natural = p.scrollHeight;
-      const below = vh - r.bottom - gap - MARGIN;
-      const above = r.top - gap - MARGIN;
+      const below = vh - safe.bottom - r.bottom - gap - MARGIN;
+      const above = r.top - safe.top - gap - MARGIN;
       const up = side === 'top' ? !(natural > above && below > above) : natural > below && above > below;
       const room = Math.max(80, up ? above : below);
       const maxH = Math.min(maxHeight || Infinity, room);
       const h = Math.min(natural, maxH);
       const pw = p.offsetWidth;
       let left = align === 'end' ? r.right - pw : align === 'center' ? r.left + r.width / 2 - pw / 2 : r.left;
-      left = Math.max(MARGIN, Math.min(left, vw - MARGIN - pw));
+      left = Math.max(MARGIN + safe.left, Math.min(left, vw - MARGIN - safe.right - pw));
       const top = up ? r.top - gap - h : r.bottom + gap;
       const next = { top: Math.round(top), left: Math.round(left), maxH: maxH === Infinity ? undefined : Math.floor(maxH), minW: matchWidth ? Math.round(r.width) : undefined, up };
       setPos((prev) => (prev && prev.top === next.top && prev.left === next.left && prev.maxH === next.maxH && prev.minW === next.minW ? prev : next));

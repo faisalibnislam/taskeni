@@ -21,6 +21,7 @@
  * On mount it posts { type: 'shell', version: 1 } so the app knows this page handles all of this.
  */
 import { useEffect, useSyncExternalStore } from 'react';
+import { nativeShell, postNative } from '@/shared/nativeShell';
 
 const INTERACTIVE = [
   'a', 'button', 'input', 'textarea', 'select', 'option', 'label', 'summary', 'video', 'audio', 'iframe',
@@ -32,16 +33,13 @@ const INTERACTIVE = [
   '[data-tk-nodrag]',
 ].join(',');
 
-const handler = () => (typeof window !== 'undefined' && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.taskeni) || null;
-
 /** True inside the Taskeni Mac app. */
 export function isMacShell() {
-  return typeof window !== 'undefined' && !!handler() && !!window.TaskeniNative && window.TaskeniNative.platform === 'macos';
+  const shell = nativeShell();
+  return !!shell && shell.platform === 'macos';
 }
 
-function post(msg) {
-  try { handler().postMessage(msg); } catch { /* the app went away */ }
-}
+const post = (msg) => { postNative(msg); };
 
 /** Whether a mousedown on `target` should move the window. */
 export function isDragTarget(target) {

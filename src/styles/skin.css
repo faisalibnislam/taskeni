@@ -84,7 +84,8 @@
     .tk-board-hbar-thumb { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 999px; background: color-mix(in srgb, var(--text-tertiary) 50%, var(--surface-muted)); cursor: grab; transition: background var(--duration-fast) var(--ease-standard); }
     .tk-board-hbar-thumb:hover { background: color-mix(in srgb, var(--text-tertiary) 80%, var(--surface-muted)); }
     .tk-board-hbar-thumb:active { background: var(--text-secondary); cursor: grabbing; }
-    @media (max-width: 767px), (pointer: coarse) { .tk-board-hbar { display: none; } }
+    @media (max-width: 599px), (pointer: coarse) { .tk-board-hbar { display: none; } }
+    :root[data-size="compact"] .tk-board-hbar { display: none; }
     body.tk-dragging, body.tk-dragging * { cursor: grabbing !important; user-select: none !important; touch-action: none !important; }
     body.tk-dragging { overscroll-behavior: contain; }
     /* Darker stroke on outlined controls (token override, so transparent borders stay transparent) */
@@ -123,7 +124,9 @@
     @keyframes tk-slot { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
     .tkdemonote { display: none; }
     @media (min-width: 1180px) { .tkdemonote { display: inline; } }
-    @media (max-width: 767px) { .tkpage { padding-bottom: 120px; } .tkboard { padding-bottom: 96px; } }
+    @media (max-width: 599px) { .tkpage { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); } .tkboard { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } }
+    :root[data-size="compact"] .tkpage { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
+    :root[data-size="compact"] .tkboard { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 
 /* Page and board titles: wrap long words instead of overflowing narrow screens. */
 h1, [title="Rename board"] { overflow-wrap: anywhere; }

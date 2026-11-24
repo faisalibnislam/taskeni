@@ -58,6 +58,7 @@ export function IconButton({
       type="button"
       aria-label={label}
       aria-pressed={selected || undefined}
+      data-tk-hit=""
       disabled={inactive}
       onClick={onClick}
       onMouseEnter={() => setHover(true)}

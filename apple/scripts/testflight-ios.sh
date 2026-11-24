@@ -5,6 +5,8 @@
 #   scripts/testflight-ios.sh            archive + export build/testflight/Taskeni.ipa, and validate it
 #                                        with App Store Connect (nothing is uploaded)
 #   scripts/testflight-ios.sh --upload   …then upload it; it appears in TestFlight after processing
+#   scripts/testflight-ios.sh --shell    the web-view shell (Taskeni-iOSShell, docs/CROSS_PLATFORM.md)
+#                                        instead of the native app; same bundle id, so it replaces it
 #
 # Needs: Config/Team.xcconfig, Xcode signed in to the team (automatic signing creates the App IDs
 # and profiles), the app record for app.taskeni.ios in App Store Connect, and the App Store Connect
@@ -13,10 +15,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-UPLOAD=0; VERSION=""
+UPLOAD=0; VERSION=""; SCHEME="Taskeni-iOS"; PRODUCT="Taskeni"
 while [ $# -gt 0 ]; do
   case "$1" in
     --upload) UPLOAD=1 ;;
+    --shell) SCHEME="Taskeni-iOSShell"; PRODUCT="TaskeniShell" ;;
     --version) VERSION="$2"; shift ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
@@ -32,29 +35,45 @@ KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
 echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0[0-9]|[1-9][0-9]+)$' || { echo "Version \"$VERSION\" isn't MAJOR.UPDATE.PATCH (for example 1.0.00 or 1.10.100)." >&2; exit 1; }
 BUILD_NUMBER="$(git rev-list --count HEAD)"
 OUT="build/testflight"
-ARCHIVE="$OUT/Taskeni-iOS.xcarchive"
-IPA="$OUT/Taskeni.ipa"
+ARCHIVE="$OUT/$SCHEME.xcarchive"
+IPA="$OUT/$PRODUCT.ipa"
 
 [ -f Config/Team.xcconfig ] || { echo "Config/Team.xcconfig is missing." >&2; exit 1; }
 [ -f "$KEY_PATH" ] || { echo "Missing $KEY_PATH." >&2; exit 1; }
 TEAM="$(sed -n 's/^TASKENI_TEAM *= *//p' Config/Team.xcconfig | tr -d '[:space:]')"
 
-echo "▸ Taskeni for iPhone and iPad $VERSION"
+echo "▸ Taskeni for iPhone and iPad $VERSION ($SCHEME, build $BUILD_NUMBER)"
 rm -rf "$OUT" && mkdir -p "$OUT"
+# The shell signs with manually managed App Store profiles: its Associated Domains capability
+# (app links) isn't in the Xcode-managed ones, and this Mac can't regenerate those (no Xcode
+# account; the API key's Developer role can't cloud-sign). They live in the developer portal as
+# "Taskeni iOS App Store", "Taskeni iOS Share App Store" and "Taskeni iOS Widgets App Store" and
+# must be installed in ~/Library/Developer/Xcode/UserData/Provisioning Profiles.
+if [ "$SCHEME" = "Taskeni-iOSShell" ]; then
+  SIGNING='  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>provisioningProfiles</key><dict>
+    <key>app.taskeni.ios</key><string>Taskeni iOS App Store</string>
+    <key>app.taskeni.ios.share</key><string>Taskeni iOS Share App Store</string>
+    <key>app.taskeni.ios.widgets</key><string>Taskeni iOS Widgets App Store</string>
+  </dict>'
+else
+  SIGNING='  <key>signingStyle</key><string>automatic</string>'
+fi
 cat > "$OUT/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>method</key><string>app-store-connect</string>
   <key>teamID</key><string>${TEAM}</string>
-  <key>signingStyle</key><string>automatic</string>
+${SIGNING}
   <key>uploadSymbols</key><true/>
   <key>manageAppVersionAndBuildNumber</key><false/>
 </dict></plist>
 PLIST
 
 echo "▸ Archiving (Release)…"
-xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-iOS -configuration Release -derivedDataPath build/DerivedData \
+xcodebuild -project Taskeni.xcodeproj -scheme "$SCHEME" -configuration Release -derivedDataPath build/DerivedData \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" -allowProvisioningUpdates \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" archive -quiet
 
@@ -64,7 +83,7 @@ xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$OUT" -exportOpti
 # Push from TestFlight and App Store builds needs the production APNs entitlement.
 APP_DIR="$(mktemp -d)"
 ditto -x -k "$IPA" "$APP_DIR"
-codesign -d --entitlements :- "$APP_DIR/Payload/Taskeni.app" 2>/dev/null | grep -A1 "aps-environment" | grep -q production \
+codesign -d --entitlements :- "$APP_DIR/Payload/$PRODUCT.app" 2>/dev/null | grep -A1 "aps-environment" | grep -q production \
   || { echo "The exported app isn't signed for production push (aps-environment)." >&2; exit 1; }
 rm -rf "$APP_DIR"
 

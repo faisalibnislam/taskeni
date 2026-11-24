@@ -116,7 +116,7 @@ export function Palette({ app, actions, onClose, onAsk, initialQuery = '' }) {
 
   let lastGroup = null;
   return (
-    <div role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} style={{ position: 'fixed', inset: 0, zIndex: 90, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: 'min(14vh, 120px) 16px 16px', background: 'var(--surface-scrim)' }}>
+    <div role="presentation" className="tk-fold-left" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} style={{ position: 'fixed', inset: 0, zIndex: 90, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: 'min(14vh, 120px) 16px 16px', background: 'var(--surface-scrim)' }}>
       <div role="dialog" aria-modal="true" aria-label="Command palette" className="tk-anim-pop" style={{ width: '100%', maxWidth: 580, background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-dialog)', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px', height: 'var(--control-height-2xl, 52px)', borderBottom: '1px solid var(--border-subtle)' }}>
           <DS.Icon name="search" size={17} color="var(--text-tertiary)" />

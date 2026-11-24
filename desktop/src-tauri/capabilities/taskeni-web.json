@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/remote-schema.json",
+  "identifier": "taskeni-web",
+  "description": "The web app (app.taskeni.app; localhost:3100 for local work) may call taskeni_message, the bridge, and nothing else.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://app.taskeni.app/*", "http://localhost:3100/*"]
+  },
+  "permissions": ["allow-taskeni-message"]
+}

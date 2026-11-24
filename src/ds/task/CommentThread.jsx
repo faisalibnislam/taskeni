@@ -25,7 +25,7 @@ export function Comment({ author, time, body, bodyNode, mentions = [], edited = 
           <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{time}{edited ? ' · edited' : ''}</span>
           <div style={{ flex: 1 }} />
           {actions ? (
-            <div style={{ display: 'flex', gap: 2, opacity: hover ? 1 : 0, transition: 'opacity var(--duration-fast) var(--ease-standard)' }}>
+            <div data-tk-reveal="" style={{ display: 'flex', gap: 2, opacity: hover ? 1 : 0, transition: 'opacity var(--duration-fast) var(--ease-standard)' }}>
               {actions}
             </div>
           ) : null}

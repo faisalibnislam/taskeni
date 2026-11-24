@@ -14,3 +14,98 @@
 /* Search fields bring their own clear button; hide the browser's so there is only one. */
 input[type="search"]::-webkit-search-cancel-button,
 input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+
+/* ───────── Size classes, safe areas, touch and folds (docs/CROSS_PLATFORM.md › Layout) ─────────
+   compact < 600px: bottom tab bar, full-screen sheets; medium 600–1023px; expanded >= 1024px
+   (src/shared/layout.ts). viewport-fit=cover (src/app/(app)/layout.tsx) lets the page run under the
+   notch and home indicator, so the shell pads itself with the safe-area insets. */
+.tk-shell {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+}
+.tk-sidebar-wrap { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; }
+.tk-dialog-scrim, .tk-taskopen-modal {
+  padding-top: max(24px, env(safe-area-inset-top, 0px)) !important;
+  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)) !important;
+}
+
+@media (max-width: 599px) {
+  /* Dialogs become sheets from the bottom edge; forms (wide dialogs) and the task take the whole screen. */
+  .tk-dialog-scrim { padding: 0 !important; align-items: flex-end !important; }
+  .tk-dialog-scrim > [data-tk-sheet] {
+    max-width: none !important; box-sizing: border-box;
+    border-radius: var(--radius-3xl) var(--radius-3xl) 0 0 !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .tk-dialog-scrim > [data-tk-sheet="large"] {
+    height: 100dvh; max-height: none !important; border-radius: 0 !important;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .tk-dialog-footer > * { flex: 1 1 auto; }
+  .tk-drawer-scrim > aside {
+    width: 100% !important; box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .tk-taskopen-modal { padding: 0 !important; }
+  .tk-taskopen-modal > .tk-taskopen-sheet {
+    width: 100% !important; height: 100dvh !important; border-radius: 0 !important; box-sizing: border-box;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    background: var(--surface-default);
+  }
+  .tk-taskopen-modal > .tk-taskopen-sheet > aside { border-radius: 0 !important; box-shadow: none !important; }
+}
+/* The same when the layout is compact but the window isn't (folded open: the controller sets data-size from the segment). */
+:root[data-size="compact"] .tk-dialog-scrim { padding: 0 !important; align-items: flex-end !important; }
+:root[data-size="compact"] .tk-dialog-scrim > [data-tk-sheet] { max-width: none !important; box-sizing: border-box; border-radius: var(--radius-3xl) var(--radius-3xl) 0 0 !important; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px) !important; padding-bottom: env(safe-area-inset-bottom, 0px); }
+:root[data-size="compact"] .tk-dialog-scrim > [data-tk-sheet="large"] { height: 100dvh; max-height: none !important; border-radius: 0 !important; padding-top: env(safe-area-inset-top, 0px); }
+:root[data-size="compact"] .tk-dialog-footer > * { flex: 1 1 auto; }
+:root[data-size="compact"] .tk-drawer-scrim > aside { width: 100% !important; box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+:root[data-size="compact"] .tk-taskopen-modal { padding: 0 !important; }
+:root[data-size="compact"] .tk-taskopen-modal > .tk-taskopen-sheet { width: 100% !important; height: 100dvh !important; border-radius: 0 !important; box-sizing: border-box; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--surface-default); }
+:root[data-size="compact"] .tk-taskopen-modal > .tk-taskopen-sheet > aside { border-radius: 0 !important; box-shadow: none !important; }
+
+/* Touch: 16px text in fields (iOS zooms into smaller ones), and every button at least 44 × 44
+   to the finger without changing how it looks (an invisible ::after grows the hit area). */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select, [contenteditable="true"] {
+    font-size: max(16px, 1em) !important;
+  }
+  [data-tk-field] { height: auto !important; min-height: var(--tap-target-min); }
+  /* :where() keeps these at zero specificity, so a component's own position or ::after wins. */
+  :where([data-tk-hit], button, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"]):not([data-task-id], .tk-keni-resize, [role="menuitem"], [role="option"], [data-nav-section]) { position: relative; }
+  :where([data-tk-hit], button, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"]):not([data-task-id], .tk-keni-resize, [role="menuitem"], [role="option"], [data-nav-section])::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: max(100%, var(--tap-target-min)); height: max(100%, var(--tap-target-min));
+    transform: translate(-50%, -50%);
+  }
+  /* Rows in menus, lists and the sidebar stack, so they grow instead (overlapping hit areas would steal taps). */
+  :where([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [data-nav-section]) { min-height: var(--tap-target-min) !important; }
+}
+/* No hover on touch screens: actions that appear on hover are always shown. */
+@media (hover: none) {
+  [data-tk-reveal], .tk-msg-time { opacity: 1 !important; }
+}
+
+/* Folded open side by side (iPhone Duo, book foldables; <html data-fold="h">, set by the controller
+   from the Viewport Segments API or the shell's `fold` event): the app lives in the left segment,
+   the task detail in the right one, and nothing crosses the hinge. */
+:root[data-fold="h"] .tk-shell { width: var(--tk-seg-l-w); }
+:root[data-fold="h"] .tk-tabbar,
+:root[data-fold="h"] .tk-dialog-scrim,
+:root[data-fold="h"] .tk-drawer-scrim,
+:root[data-fold="h"] .tk-fold-left,
+:root[data-fold="h"] .tk-keni-sheet,
+:root[data-fold="h"] .tk-keni-overlay { right: auto !important; width: var(--tk-seg-l-w) !important; max-width: var(--tk-seg-l-w) !important; }
+:root[data-fold="h"] .tk-fold-pane,
+:root[data-fold="h"] .tk-taskopen {
+  position: fixed !important; top: 0 !important; bottom: 0 !important; right: auto !important;
+  left: var(--tk-seg-r-x) !important; width: var(--tk-seg-r-w) !important; box-sizing: border-box;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) 12px !important;
+}
+.tk-fold-pane { display: flex; align-items: center; justify-content: center; background: var(--surface-page); z-index: 1; }
+:root.tk-docked[data-fold="h"] .tkpage { padding-right: var(--pad-page-x) !important; }
+/* Page gutters by size class. */
+@media (max-width: 599px) { :root { --pad-page-x: 16px; } }
+:root[data-size="compact"] { --pad-page-x: 16px; }
+@media (min-width: 600px) and (max-width: 1023px) { :root { --pad-page-x: 24px; } }

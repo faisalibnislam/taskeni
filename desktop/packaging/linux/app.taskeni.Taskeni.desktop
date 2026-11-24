@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=Taskeni
+GenericName=Task Manager
+Comment=Plan, track and finish work with your team
+Exec=taskeni %U
+Icon=app.taskeni.Taskeni
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=tasks;todo;to-do;projects;boards;kanban;team;
+MimeType=x-scheme-handler/taskeni;
+StartupNotify=true
+StartupWMClass=taskeni
+SingleMainWindow=true
+Actions=new-task;
+
+[Desktop Action new-task]
+Name=New Task
+Exec=taskeni taskeni://quick-add

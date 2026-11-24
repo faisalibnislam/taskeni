@@ -81,6 +81,7 @@ export function Button({
   return (
     <button
       type={type}
+      data-tk-hit=""
       disabled={inactive}
       onClick={onClick}
       onMouseEnter={() => setHover(true)}

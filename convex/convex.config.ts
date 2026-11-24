@@ -53,6 +53,11 @@ const app = defineApp({
     AUTH_APPLE_KEY_ID: v.optional(v.string()),
     AUTH_APPLE_PRIVATE_KEY: v.optional(v.string()),
     AUTH_APPLE_BUNDLE_ID: v.optional(v.string()),
+    // Android push (FCM) goes through the web app's relay (src/app/api/push/fcm/route.ts), which
+    // proves itself to Google with Vercel OIDC (no key). FCM_RELAY_SECRET is shared with Vercel
+    // production; FCM_RELAY_URL defaults to https://app.taskeni.app/api/push/fcm.
+    FCM_RELAY_URL: v.optional(v.string()),
+    FCM_RELAY_SECRET: v.optional(v.string()),
     // Web Push.
     VAPID_PUBLIC_KEY: v.optional(v.string()),
     VAPID_PRIVATE_KEY: v.optional(v.string()),

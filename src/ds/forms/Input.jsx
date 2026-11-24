@@ -59,6 +59,7 @@ export function Input({
         </label>
       ) : null}
       <div
+        data-tk-field=""
         style={fieldShellStyle({ size, focused, invalid: !!error, disabled, hover })}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
@@ -75,7 +76,8 @@ export function Input({
           onBlur={() => setFocused(false)}
           aria-invalid={error ? true : undefined}
           style={{
-            flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent',
+            // Full height, so a tap anywhere on the field lands in it.
+            flex: 1, minWidth: 0, alignSelf: 'stretch', border: 'none', outline: 'none', background: 'transparent',
             font: 'inherit', color: 'inherit', padding: 0,
           }}
           {...rest}

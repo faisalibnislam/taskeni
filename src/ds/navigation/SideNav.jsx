@@ -133,7 +133,7 @@ function SectionHead({ sec, onPress, dragging }) {
         </button>
       ) : <div style={head}>{title}</div>}
       {sec.actions && sec.actions.length ? (
-        <span data-nav-actions="" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, flex: '0 0 auto', paddingRight: 2, opacity: sec.showActions ? 1 : 0, transition: 'opacity var(--duration-fast, 120ms) var(--ease-standard)' }}>
+        <span data-nav-actions="" data-tk-reveal="" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, flex: '0 0 auto', paddingRight: 2, opacity: sec.showActions ? 1 : 0, transition: 'opacity var(--duration-fast, 120ms) var(--ease-standard)' }}>
           {sec.actions}
         </span>
       ) : null}

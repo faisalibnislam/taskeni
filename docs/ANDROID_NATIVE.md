@@ -234,21 +234,21 @@ The owner's plan: merge everything into `main` after all tests pass, then releas
 | Item | State |
 | --- | --- |
 | Package name | `app.taskeni.android` (final: it can never change once on Play) |
-| Version | Name from `VERSION` (1.2.06), code = git commit count (as the Apple builds); `-PversionCode=<n>` overrides |
-| Release build | `./gradlew :app:bundleRelease` → `app/build/outputs/bundle/release/app-release.aab` (R8, ~8.5 MB AAB, ~6.2 MB APK, targetSdk 37, no native code so 16 KB pages are fine) |
-| Signing config | Ready in `app/build.gradle.kts`, following the Involets convention: `~/.android-keys/taskeni-upload.jks`, alias `taskeni-upload`, password in `TASKENI_UPLOAD_PASSWORD` (path override `TASKENI_UPLOAD_STORE`). Without them a release is signed with the debug key (Play refuses it) |
-| Play Console account | Owner's **personal** account exists (owner, 2026-11-23) |
+| Version | Name from `VERSION`, code = git commit count (as the Apple builds); `-PversionCode=<n>` overrides. Play refuses a code it has seen, so every upload needs a new commit |
+| Release build | `./gradlew :app:bundleRelease` → `app/build/outputs/bundle/release/app-release.aab` (R8, ~8.5 MB AAB, ~6.2 MB APK, targetSdk 37). Play notes the bundle has some native code from libraries and suggests uploading debug symbols; a warning only |
+| Signing config | In `app/build.gradle.kts`, following the Involets convention: `~/.android-keys/taskeni-upload.jks`, alias `taskeni-upload`, password in `TASKENI_UPLOAD_PASSWORD` (path override `TASKENI_UPLOAD_STORE`). Without them a release is signed with the debug key (Play refuses it) |
+| Play Console account | Owner's **personal** account "Airly.io" (ID 5446364968994450323), Google account faisalibnislam@gmail.com |
+| **Taskeni app in Play Console** | Created 2026-11-24 with the owner's OK: name Taskeni, `app.taskeni.android`, App, Free, English (US), the two declarations accepted, Google's automatic protection left on. App ID 4972335439279822983 |
+| **Play App Signing** | On (Google holds the app signing key; we keep the upload key). The first upload proved Play accepts our upload key |
+| **Internal testing** | Active. Testers: the existing email list "Involets testers" (the owner's Google account). Opt-in link https://play.google.com/apps/internaltest/4701148231152177798 . Testers see the temporary name "app.taskeni.android (unreviewed)" until the store listing is set up and reviewed |
+| **Releases** | `1.3.06 (644) first internal test`, built from `main` 4d7642d, published 2026-11-24 12:28. Build 643 (1.2.06) was uploaded by mistake and removed from the release; it stays in the bundle library, unused |
 
-### What does not exist yet (needs the owner)
+### Still to do (owner)
 
 | Item | Why |
 | --- | --- |
-| ~~Upload key~~ | **Created 2026-11-24 with the owner's OK** — see "Upload key" below |
-| **The Taskeni app in Play Console** | Create app → name "Taskeni", default language, App, Free. Only the owner can (the Console has no API for this) |
-| **Play App Signing** | Automatic for new apps on the first upload: Google holds the app signing key, we keep only the upload key. Nothing to set up beyond accepting it |
-| **First upload** | The first AAB of a new app must be uploaded in the Console (Testing › Internal testing › Create release). Later uploads can be scripted |
-| **Internal testers** | An email list (up to 100) on the internal testing track, then the opt-in link |
-| **App content declarations** | Before a release rolls out even to internal testers, the Console asks for: privacy policy URL (https://taskeni.app/privacy), Data safety form, app access (sign-in needed: give reviewers a test account or say all features need an account), ads (none), content rating questionnaire, target audience (18+ / business) |
+| **Store listing and app content** | Needed before review (and before the temporary name goes away): privacy policy URL (https://taskeni.app/privacy), Data safety form, app access (sign-in needed: give reviewers a test account), ads (none), content rating questionnaire, target audience (18+ / business), short and full description, icon, screenshots (in `.claude/android-screens/`). Internal testing did not need them |
+| **More testers** | Add a "Taskeni testers" email list (up to 100) on the internal testing track |
 | **Later scripted uploads** (optional) | A Google Cloud service account with Play Console access, its JSON key at `~/.android-keys/taskeni-play-service-account.json` (never in git), and either Gradle Play Publisher or a small Publishing API script |
 | **Production** (later) | Personal accounts made after Nov 2023 need a closed test with 12 testers for 14 days first |
 
@@ -273,6 +273,7 @@ The owner's plan: merge everything into `main` after all tests pass, then releas
 2. `export TASKENI_UPLOAD_PASSWORD=$(security find-generic-password -s taskeni-upload -w)` then
    `./gradlew :app:bundleRelease` from a committed tree on `main`; check with
    `scripts/check-release-keeps.sh`.
-3. Owner creates the app in Play Console and uploads `app-release.aab` to Internal testing (first
-   time), adds testers, fills the declarations, rolls out.
-4. Later builds: the same AAB command, uploaded in the Console or by the service-account script.
+3. ~~Create the app, first upload, testers, roll out~~ (done 2026-11-24, build 644).
+4. Later builds: the same AAB command from a newer `main` commit, then Play Console › Taskeni › Test and
+   release › Internal testing › Create new release, upload, Next, Save and publish (or the
+   service-account script). Testers get the update from the Play Store.

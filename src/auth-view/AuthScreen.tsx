@@ -11,7 +11,9 @@ import { ConvexError } from "convex/values";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
+import { postNative, shellFeature } from "@/shared/nativeShell";
 import AuthView from "./generated/AuthView";
+import { shouldStepBack } from "./backNav";
 
 type Step = "signin" | "signup" | "forgot" | "reset" | "twofa";
 
@@ -35,12 +37,6 @@ function afterSignIn(): string {
   return "/home";
 }
 
-/** What the app around this page can do (window.TaskeniNative.features). */
-function shellFeature(name: string): boolean {
-  if (typeof window === "undefined") return false;
-  const shell = (window as unknown as { TaskeniNative?: { features?: string[] } }).TaskeniNative;
-  return !!(shell && Array.isArray(shell.features) && shell.features.includes(name));
-}
 
 /** Apps that run Google and Apple sign-in outside their web view (Google refuses web views). */
 const shellOAuth = () => shellFeature("oauth");
@@ -56,9 +52,9 @@ function oauthRedirectTo(): string {
   const q = params.toString();
   const here = window.location.pathname + (q ? "?" + q : "");
   if (!shellOAuth()) return here;
-  // The iPhone/iPad sign-in sheet closes itself on the redirect back to the app, so /oauth/done
-  // skips its page there (app=ios); the Mac's browser tab shows it.
-  return "/oauth/done?" + (shellFeature("appleNative") ? "app=ios&" : "") + "path=" + encodeURIComponent(here);
+  // The iPhone/iPad sign-in sheet (and Android's Custom Tab, "oauthRedirect") closes itself on the
+  // redirect back to the app, so /oauth/done skips its page there (app=ios); a desktop browser tab shows it.
+  return "/oauth/done?" + (shellFeature("appleNative") || shellFeature("oauthRedirect") ? "app=ios&" : "") + "path=" + encodeURIComponent(here);
 }
 
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -83,9 +79,7 @@ async function nativeAppleCredential(): Promise<{ identityToken: string; nonce: 
         : null);
     };
     window.addEventListener("taskeni-native", onEvent);
-    const bridge = (window as unknown as { webkit?: { messageHandlers?: { taskeni?: { postMessage(m: unknown): void } } } }).webkit?.messageHandlers?.taskeni;
-    if (bridge) bridge.postMessage({ type: "appleSignIn", nonce: hashed });
-    else { window.removeEventListener("taskeni-native", onEvent); resolve(null); }
+    if (!postNative({ type: "appleSignIn", nonce: hashed })) { window.removeEventListener("taskeni-native", onEvent); resolve(null); }
   });
 }
 
@@ -139,9 +133,25 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
     return () => clearTimeout(t);
   }, [cooldown]);
 
+  // Signed in already when the page settled (not signed in here): this visit came from history or a link.
+  // (Declared before the redirect effect below, so it runs first.)
+  const arrivedSignedIn = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (arrivedSignedIn.current === null && !isLoading) arrivedSignedIn.current = isAuthenticated;
+  }, [isLoading, isAuthenticated]);
+  const steppedBack = useRef(false);
+
   // Once signed in: the second step if the account has one, then the invite, then ?next= or the app.
   useEffect(() => {
     if (!isAuthenticated || !boot || !boot.signedIn || boot.mfaRequired) return;
+    // Back onto this page while signed in: keep going back (Back must not lead into a loop);
+    // the app opens anyway if there's nothing earlier to go back to.
+    if (!inviteToken && !steppedBack.current && shouldStepBack(!!arrivedSignedIn.current)) {
+      steppedBack.current = true;
+      window.history.back();
+      const t = setTimeout(() => router.replace(afterSignIn()), 700);
+      return () => clearTimeout(t);
+    }
     if (inviteToken && inviteOk && !accepting.current) {
       accepting.current = true;
       acceptInvitation({ token: inviteToken })
@@ -184,8 +194,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
   // Apple buttons): the app shows problems natively.
   useEffect(() => {
     if (!error || !shellFeature("appleNative")) return;
-    const bridge = (window as unknown as { webkit?: { messageHandlers?: { taskeni?: { postMessage(m: unknown): void } } } }).webkit?.messageHandlers?.taskeni;
-    bridge?.postMessage({ type: "authError", message: error });
+    postNative({ type: "authError", message: error });
   }, [error]);
 
   const v = useMemo(() => {

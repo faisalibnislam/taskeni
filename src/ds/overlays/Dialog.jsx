@@ -17,7 +17,7 @@ export function Dialog({ open = false, onClose, title, description, children, fo
   if (!open) return null;
 
   const sheet = (
-    <div id={titleId + "-dialog"} data-tk-modal ref={sheetRef} role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby={titleId} aria-describedby={description ? descId : undefined} tabIndex={-1} className={inline ? undefined : 'tk-anim-sheet'} style={{
+    <div id={titleId + "-dialog"} data-tk-modal data-tk-sheet={inline ? undefined : width >= 480 ? 'large' : 'small'} ref={sheetRef} role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby={titleId} aria-describedby={description ? descId : undefined} tabIndex={-1} className={inline ? undefined : 'tk-anim-sheet'} style={{
       width: '100%', maxWidth: width, background: 'var(--surface-default)',
       borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-dialog)', overflowY: 'auto', maxHeight: inline ? undefined : 'calc(100dvh - 48px)', overscrollBehavior: 'contain', ...style,
     }}>
@@ -30,7 +30,7 @@ export function Dialog({ open = false, onClose, title, description, children, fo
       </div>
       {children ? <div style={{ padding: footer ? '16px 24px 0' : '16px 24px 22px' }}>{children}</div> : null}
       {footer ? (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '20px 24px 20px', marginTop: 20, borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)' }}>
+        <div className="tk-dialog-footer" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, padding: '20px 24px 20px', marginTop: 20, borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)' }}>
           {footer}
         </div>
       ) : <div style={{ height: 20 }} />}
@@ -40,7 +40,7 @@ export function Dialog({ open = false, onClose, title, description, children, fo
   if (inline) return sheet;
 
   return (
-    <div className="tk-anim-scrim" onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }} style={{
+    <div className="tk-anim-scrim tk-dialog-scrim" onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }} style={{
       position: 'fixed', inset: 0, zIndex: 'var(--z-dialog)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
       background: 'var(--surface-scrim)',

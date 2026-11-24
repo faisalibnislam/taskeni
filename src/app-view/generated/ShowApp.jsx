@@ -22,7 +22,8 @@ export default function ShowApp({ v }) {
   const dock = useKeniDock();
   const keniFull = dock.open && dock.expanded && !v.app?.isMobile;
   return (
-    <div data-tk-drag="self" style={{ position: "relative", isolation: "isolate", display: "flex", height: "100vh", minHeight: "0", background: "var(--surface-page)" }}>
+    // .tk-shell: safe-area insets and, folded open, the left segment only (src/styles/responsive.css).
+    <div className="tk-shell" data-tk-drag="self" style={{ position: "relative", isolation: "isolate", display: "flex", height: "100dvh", minHeight: "0", background: "var(--surface-page)" }}>
         {v.app?.showSidebar ? (
           <div className="tk-sidebar-wrap" data-rail={v.app?.collapsed ? "collapsed" : "expanded"} data-tk-drag="self" style={{ flex: "0 0 auto", padding: "12px 0 12px 12px", height: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
             <div className="tk-sidebar" style={{ height: "auto", maxHeight: "100%", minHeight: "0", width: v.app?.railWidth, display: "flex", flexDirection: "column", borderRadius: "var(--radius-3xl)", boxShadow: "var(--shadow-card)", overflow: "hidden", background: "var(--surface-default)" }}>
@@ -133,7 +134,7 @@ export default function ShowApp({ v }) {
             {v.scr?.settings ? <ScrSettings v={v} /> : null}
           </div>
           {v.app?.isMobile ? (
-            <div style={{ position: "fixed", left: "0", right: "0", bottom: "18px", display: "flex", justifyContent: "center", zIndex: "40", pointerEvents: "none" }}>
+            <div className="tk-tabbar" style={{ position: "fixed", left: "0", right: "0", bottom: "calc(18px + env(safe-area-inset-bottom, 0px))", display: "flex", justifyContent: "center", zIndex: "40", pointerEvents: "none" }}>
               <span style={{ pointerEvents: "auto" }}>
                 <DS.MobileNav items={v.app?.mobileItems} active={v.app?.mobileActive} onSelect={v.app?.onMobileNav} />
               </span>
@@ -141,6 +142,12 @@ export default function ShowApp({ v }) {
           ) : null}
         </main>
         {v.ctrl ? <KeniDock app={v.ctrl} /> : null}
+        {v.app?.fold && !v.task?.open ? (
+          // Folded open: the right segment waits for a task (TaskOpen docks there).
+          <aside className="tk-fold-pane" aria-label="Task detail">
+            <DS.EmptyState icon="circle-check" title="Open a task" description="Pick a task on the left to see it here." size="lg" />
+          </aside>
+        ) : null}
       </div>
   );
 }
