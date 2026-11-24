@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import app.taskeni.shell.BuildConfig
 import app.taskeni.shell.DeviceStore
+import app.taskeni.shell.LaunchCommand
 import app.taskeni.shell.ShellNotifications
 import app.taskeni.shell.TaskeniApi
 import com.google.firebase.FirebaseApp
@@ -66,8 +67,10 @@ object Push {
 }
 
 /**
- * Receives FCM messages. The server's payload (data message): `title`, `body`, optional `path`
- * (an app page such as `/b/<board>/t/<task>`) and `badge`.
+ * Receives FCM messages while the app is in the foreground (in the background Android shows the
+ * notification itself, and a tap opens the app with the data as extras: [LaunchCommand.from]).
+ * The relay (src/server/fcm.ts) sends `notification { title, body }` and `data { url, tag?, badge?, taskKey? }`,
+ * `url` being an app path such as `/b/<board>/t/<task>`.
  */
 class TaskeniMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
@@ -77,10 +80,10 @@ class TaskeniMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
-        val title = data["title"] ?: message.notification?.title ?: "Taskeni"
-        val body = data["body"] ?: message.notification?.body ?: ""
-        val id = (data["id"] ?: message.messageId ?: title + body).hashCode()
-        ShellNotifications.showPush(this, id, title, body, data["path"])
+        val title = message.notification?.title ?: data["title"] ?: "Taskeni"
+        val body = message.notification?.body ?: data["body"] ?: ""
+        val id = (data["tag"] ?: message.messageId ?: title + body).hashCode()
+        ShellNotifications.showPush(this, id, title, body, LaunchCommand.pushPath(data["url"] ?: data["path"]))
         data["badge"]?.toIntOrNull()?.let { DeviceStore(this).badge = it }
     }
 }
