@@ -23,8 +23,20 @@ menus, updates.
 | Windows | Tauri 2 | WebView2 | NSIS `.exe` and `.msi` (unsigned for now), winget manifest | Tauri updater |
 | Linux | Tauri 2 | WebKitGTK | AppImage, `.deb`, `.rpm`, Flatpak (Flathub), Snap | Tauri updater (AppImage), the stores otherwise |
 
-Web content always loads live from taskeni.app, so a web deploy updates every app at once. Only
+Web content always loads live from the web app, so a web deploy updates every app at once. Only
 the shells go through stores and updaters.
+
+**The URL every shell loads is `https://app.taskeni.app`** (start at `/home`; any app path works,
+the client reads the path itself). `https://taskeni.app` is the marketing site: never load it in a
+shell. Links to `taskeni.app/signin` and `/signup` redirect to the app host. In development the app
+runs on `http://localhost:<port>` and the site on `http://taskeni.localhost:<port>`.
+
+**App links:** `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` are
+served on both hosts (`src/app/.well-known/*`, contents in `src/site/appLinks.ts`). On
+app.taskeni.app every path opens in the iOS app (`7K32QQ2FX8.app.taskeni.ios`) except `/oauth/*`,
+`/connect`, `/f/*`, `/s/*` and `/api/*`; taskeni.app only shares passwords (`webcredentials`), so
+marketing pages keep opening in the browser. Android's statement stays `[]` until its signing
+fingerprints are added to `ANDROID_CERT_SHA256`.
 
 ## The bridge (one contract for every shell)
 

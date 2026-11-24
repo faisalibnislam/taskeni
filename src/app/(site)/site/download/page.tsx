@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppsShowcase } from "@/site/landing/home/Home";
 import { macRelease, type MacRelease } from "@/site/macRelease";
+import { LINUX_STORES_LIVE, linuxPackage, linuxRelease } from "@/site/linuxRelease";
 import { APP_STORE_URL, APP_URL, IOS_LIVE, ButtonLink, CtaBand, Divider, Faq, FILLS, Icon, JsonLd, PageHeader, Section, SectionHead, SITE_URL, T } from "@/site/ui";
 
 export const metadata: Metadata = {
@@ -43,9 +44,48 @@ const MAC_FEATURES: { icon: string; title: string; body: string }[] = [
 /** Apps on the way (docs/CROSS_PLATFORM.md): placeholders until each has a download. */
 const COMING_SOON: { icon: string; title: string; body: string }[] = [
   { icon: "monitor", title: "Windows", body: "A Taskeni app for Windows 10 and 11, with a tray icon, quick add and notifications." },
-  { icon: "monitor", title: "Linux", body: "Taskeni as an AppImage, .deb and .rpm, and on Flathub and the Snap Store." },
   { icon: "smartphone", title: "Android", body: "Taskeni for Android phones, tablets and foldables on Google Play, with widgets and sharing." },
 ];
+
+/** The Linux card: downloads once linux/latest.json lists a release, "Coming soon" before that. */
+async function LinuxCard() {
+  const release = await linuxRelease();
+  const appimage = linuxPackage(release);
+  const arm = linuxPackage(release, "appimage", "aarch64");
+  const deb = linuxPackage(release, "deb");
+  const rpm = linuxPackage(release, "rpm");
+  const stores = release ? [
+    LINUX_STORES_LIVE.flathub && release.stores.flathub ? { href: release.stores.flathub, label: "Get it on Flathub" } : null,
+    LINUX_STORES_LIVE.snap && release.stores.snap ? { href: release.stores.snap, label: "Get it from the Snap Store" } : null,
+  ].filter((x): x is { href: string; label: string } => !!x) : [];
+  const link = { color: "var(--s-ink)", textDecoration: "underline", textUnderlineOffset: 3 } as const;
+  return (
+    <div className="site-card">
+      <Icon name="monitor" size={20} color="var(--s-ink)" />
+      <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>Linux</h3>
+      {!release || !appimage ? (
+        <>
+          <p style={{ ...T.body, marginTop: 8 }}>Taskeni as an AppImage, .deb and .rpm, and on Flathub and the Snap Store.</p>
+          <p style={{ ...T.meta, marginTop: 10 }}>Coming soon</p>
+        </>
+      ) : (
+        <>
+          <p style={{ ...T.body, marginTop: 8 }}>Version {release.version}, with a tray icon, quick add and notifications.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
+            <a href="/download/linux" className="site-btn site-btn-dark" download><Icon name="download" size={16} color="var(--s-on-ink)" />AppImage{mb(appimage.size) ? ` · ${mb(appimage.size)}` : ""}</a>
+            {stores.map((st) => <ButtonLink key={st.href} href={st.href} tone="light">{st.label}</ButtonLink>)}
+          </div>
+          <p style={{ ...T.body, marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+            {arm ? <a href="/download/linux?arch=aarch64" style={link}>AppImage for ARM64</a> : null}
+            {deb ? <a href="/download/linux?format=deb" style={link}>Ubuntu / Debian (.deb)</a> : null}
+            {rpm ? <a href="/download/linux?format=rpm" style={link}>Fedora / openSUSE (.rpm)</a> : null}
+          </p>
+          <p style={{ ...T.meta, marginTop: 10 }}>AppImage: make it executable (chmod +x) and run it; the .deb and .rpm update themselves. 64-bit Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later).</p>
+        </>
+      )}
+    </div>
+  );
+}
 
 /** The download button and what's in the newest release (read from the store, so it streams in). */
 async function MacDownloadLive() {
@@ -188,6 +228,7 @@ export default function DownloadPage() {
               <p style={{ ...T.meta, marginTop: 10 }}>Coming soon</p>
             </div>
           ))}
+          <Suspense fallback={<div className="site-card" aria-hidden style={{ minHeight: 180 }} />}><LinuxCard /></Suspense>
         </div>
       </Section>
 
