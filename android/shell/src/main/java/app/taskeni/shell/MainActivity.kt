@@ -244,7 +244,12 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
 
         Box(Modifier.fillMaxSize().background(page)) {
             if (ready) AndroidView(
-                factory = { shell.webView.also { (it.parent as? ViewGroup)?.removeView(it) } },
+                factory = {
+                    shell.webView.also {
+                        (it.parent as? ViewGroup)?.removeView(it)
+                        it.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    }
+                },
                 modifier = Modifier.fillMaxSize().padding(pad),
             )
             if (loading && firstPageDone) {

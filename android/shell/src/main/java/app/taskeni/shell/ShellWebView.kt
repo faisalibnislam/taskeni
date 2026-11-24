@@ -124,6 +124,9 @@ class ShellWebView private constructor(
         }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)
+        // MATCH_PARENT, never WRAP_CONTENT (AndroidView's default): with a wrap-content height WebView
+        // sizes the page to its content, so `height: 100%` and `100dvh` become 0 and the app collapses.
+        webView.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         webView.isVerticalScrollBarEnabled = false
         webView.overScrollMode = WebView.OVER_SCROLL_NEVER
 
