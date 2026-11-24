@@ -1,6 +1,7 @@
 package app.taskeni.android.feature.search
 
 import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.taskeni.android.data.UserMessages
@@ -60,10 +61,12 @@ private data class Found(val phase: SearchPhase = SearchPhase.Idle, val tasks: L
 class SearchViewModel @Inject constructor(
     private val source: SearchSource,
     private val messages: UserMessages,
+    /** Keeps the search text when Android stops the app in the background. */
+    private val saved: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel(), SearchActions {
     internal var today: () -> String = { LocalDate.now(ZoneId.systemDefault()).toString() }
 
-    private val query = MutableStateFlow("")
+    private val query = MutableStateFlow(saved.get<String>(QUERY_KEY).orEmpty())
     private val found = MutableStateFlow(Found())
     private var job: Job? = null
 
@@ -82,10 +85,13 @@ class SearchViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { runCatching { source.refreshBoards() } }
+        // A search restored after the app was stopped runs again straight away.
+        if (query.value.isNotBlank()) search(query.value.trim(), debounce = false)
     }
 
     override fun setQuery(query: String) {
         this.query.value = query
+        saved[QUERY_KEY] = query
         search(query.trim(), debounce = true)
     }
 
@@ -160,5 +166,6 @@ class SearchViewModel @Inject constructor(
 
     companion object {
         const val DEBOUNCE_MS = 250L
+        private const val QUERY_KEY = "search.query"
     }
 }

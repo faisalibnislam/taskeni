@@ -1,5 +1,6 @@
 package app.taskeni.android.feature.search
 
+import androidx.lifecycle.SavedStateHandle
 import app.taskeni.android.data.DemoApi
 import app.taskeni.android.data.UserMessage
 import app.taskeni.android.data.UserMessages
@@ -96,12 +97,12 @@ class SearchViewModelTest {
         val state get() = vm.state.value
     }
 
-    private fun test(block: suspend TestScope.(Env) -> Unit) = runTest(main) {
+    private fun test(saved: SavedStateHandle = SavedStateHandle(), block: suspend TestScope.(Env) -> Unit) = runTest(main) {
         val source = FakeSearchSource()
         val messages = UserMessages()
         val shown = mutableListOf<UserMessage>()
         backgroundScope.launch { messages.messages.collect { shown += it } }
-        val vm = SearchViewModel(source, messages)
+        val vm = SearchViewModel(source, messages, saved)
         backgroundScope.launch { vm.state.collect {} }
         advanceUntilIdle()
         block(Env(source, vm, shown))
@@ -203,5 +204,16 @@ class SearchViewModelTest {
         advanceUntilIdle()
         assertFalse(env.state.results.first { it.id == "t3" }.done)
         assertEquals("You can't edit this board.", env.shown.last().text)
+    }
+
+    @Test fun searchTextSurvivesTheAppBeingStopped() {
+        val saved = SavedStateHandle()
+        test(saved) { env -> env.vm.setQuery("launch"); advanceUntilIdle() }
+        // A new view model with the saved state (as after Android stops the app) searches again.
+        test(saved) { env ->
+            assertEquals("launch", env.state.query)
+            assertEquals(SearchPhase.Done("launch"), env.state.phase)
+            assertEquals(listOf("launch"), env.source.searches)
+        }
     }
 }
