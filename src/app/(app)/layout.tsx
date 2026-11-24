@@ -13,6 +13,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // The page runs edge to edge (under the notch and home indicator) and pads itself with
+  // env(safe-area-inset-*) (src/styles/responsive.css).
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#EEF0EE" },
     { media: "(prefers-color-scheme: dark)", color: "#121514" },

@@ -7,7 +7,7 @@ import { env, internalAction } from "./_generated/server";
 import type { ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 
-/** Sends one notification to every browser and iOS/Mac app the person allowed. Gone ones are removed. */
+/** Sends one notification to every browser, Apple app and Android app the person allowed. Gone ones are removed. */
 export const send = internalAction({
   args: { cid: v.string() },
   handler: async (ctx, { cid }) => {
@@ -52,9 +52,41 @@ export const send = internalAction({
         }
       }
     }
+    if (d.fcm.length && env.FCM_RELAY_SECRET) await sendFcm(ctx, d);
     return null;
   },
 });
+
+type Payload = { fcm: string[]; taskKey: string | null; payload: { title: string; body: string; url: string; tag: string; badge: number } };
+
+/*
+ * Android: Google only trusts the Vercel production deployment (workload identity federation, no
+ * key), so the web app's relay sends for us (src/app/api/push/fcm/route.ts). Tokens FCM calls
+ * unregistered are dropped; other failures are only logged.
+ */
+async function sendFcm(ctx: ActionCtx, d: Payload) {
+  const url = env.FCM_RELAY_URL || "https://app.taskeni.app/api/push/fcm";
+  const messages = d.fcm.map((token) => ({ token, ...d.payload, taskKey: d.taskKey }));
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.FCM_RELAY_SECRET}` },
+      body: JSON.stringify({ messages }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) {
+      console.warn("fcm relay failed", res.status, (await res.text()).slice(0, 200));
+      return;
+    }
+    const { results } = (await res.json()) as { results?: { token: string; ok: boolean; unregistered: boolean; status: number }[] };
+    for (const r of results ?? []) {
+      if (r.unregistered) await ctx.runMutation(internal.devices.dropApns, { token: r.token });
+      else if (!r.ok) console.warn("fcm send failed", r.status);
+    }
+  } catch (e) {
+    console.warn("fcm relay unreachable", String(e).slice(0, 200));
+  }
+}
 
 function post(session: http2.ClientHttp2Session, path: string, headers: Record<string, string>, body: string) {
   return new Promise<{ status: number; body: string }>((resolve, reject) => {

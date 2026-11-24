@@ -18,7 +18,7 @@ export function FilePreviewOverlay({ open = false, name, meta, index, total, chi
   }, [open, inline]);
   if (!open) return null;
   return (
-    <div ref={panelRef} role={inline ? undefined : 'dialog'} aria-modal={inline ? undefined : 'true'} aria-label={name ? 'Preview: ' + name : 'File preview'} tabIndex={-1} data-tk-modal={inline ? undefined : true} style={{
+    <div ref={panelRef} role={inline ? undefined : 'dialog'} aria-modal={inline ? undefined : 'true'} aria-label={name ? 'Preview: ' + name : 'File preview'} tabIndex={-1} data-tk-modal={inline ? undefined : true} className={inline ? undefined : 'tk-fold-left'} style={{
       display: 'flex', flexDirection: 'column',
       ...(inline
         ? { position: 'relative', height: 320, borderRadius: 'var(--radius-2xl)', overflow: 'hidden' }

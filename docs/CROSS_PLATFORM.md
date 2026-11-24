@@ -23,8 +23,20 @@ menus, updates.
 | Windows | Tauri 2 | WebView2 | NSIS `.exe` and `.msi` (unsigned for now), winget manifest | Tauri updater |
 | Linux | Tauri 2 | WebKitGTK | AppImage, `.deb`, `.rpm`, Flatpak (Flathub), Snap | Tauri updater (AppImage), the stores otherwise |
 
-Web content always loads live from taskeni.app, so a web deploy updates every app at once. Only
+Web content always loads live from the web app, so a web deploy updates every app at once. Only
 the shells go through stores and updaters.
+
+**The URL every shell loads is `https://app.taskeni.app`** (start at `/home`; any app path works,
+the client reads the path itself). `https://taskeni.app` is the marketing site: never load it in a
+shell. Links to `taskeni.app/signin` and `/signup` redirect to the app host. In development the app
+runs on `http://localhost:<port>` and the site on `http://taskeni.localhost:<port>`.
+
+**App links:** `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` are
+served on both hosts (`src/app/.well-known/*`, contents in `src/site/appLinks.ts`). On
+app.taskeni.app every path opens in the iOS app (`7K32QQ2FX8.app.taskeni.ios`) except `/oauth/*`,
+`/connect`, `/f/*`, `/s/*` and `/api/*`; taskeni.app only shares passwords (`webcredentials`), so
+marketing pages keep opening in the browser. Android's statement stays `[]` until its signing
+fingerprints are added to `ANDROID_CERT_SHA256`.
 
 ## The bridge (one contract for every shell)
 
@@ -47,8 +59,88 @@ Today's contract lives in `src/app-view/features/NativeBridge.jsx` (read its hea
   extensions and shortcuts can call the REST API without the web view. Its `platform` accepts
   every value above.
 
-The web session generalizes `nativeShell()` / `postNative()` and `devices.link` first, so the
-shells can rely on it.
+The web side lives in `src/shared/nativeShell.ts` (`nativeShell()`, `nativeTransport()`,
+`postNative()`, `shellFeature()`, unit-tested in `nativeShell.test.ts`), used by
+`src/app-view/features/NativeBridge.jsx`, `MacShell.jsx` and `src/auth-view/AuthScreen.tsx`.
+Shipped 2026-11-24.
+
+### The contract, exactly
+
+**Injected before any page script (document start, main frame only):**
+
+```js
+window.TaskeniNative = {
+  platform: 'macos' | 'ios' | 'android' | 'windows' | 'linux',   // required for Tauri shells
+  version: '1.3.07',              // the shell's own MAJOR.UPDATE.PATCH (shown in Settings when it differs from the web's)
+  deviceId: 'A1B2C3D4-…',         // stable per install, /^[A-Za-z0-9-]{8,80}$/
+  deviceName: 'Pixel 9',          // shown in Settings → API tokens ("Pixel 9 · Android app")
+  linkedWorkspaceId: 'ws_…' | null, // the workspace the device token points at, so the page doesn't link again
+  features: ['oauth', …],         // optional, see below
+}
+```
+
+`features`: `oauth` (the shell runs Google/Apple sign-in in the system browser and takes the
+`taskeni://auth-callback?path=…&code=…` deep link back; without it the sign-in page hides those
+buttons inside a shell), `oauthRedirect` (that browser closes itself on the redirect, as Android
+Custom Tabs and the iOS sheet do, so `/oauth/done` redirects at once instead of showing a page),
+`appleNative` (iOS: sign in with Apple through the native sheet, plus `authError` messages).
+
+**Transport, page → shell** (chosen by `platform`; a shell without a platform is taken by the
+transport it offers, webkit = `ios`):
+
+| Shell | Call |
+| --- | --- |
+| macos, ios | `window.webkit.messageHandlers.taskeni.postMessage(msg)` (the object) |
+| android | `window.taskeniAndroid.postMessage(JSON.stringify(msg))` (a string; `addWebMessageListener` with origin rule `https://taskeni.app`, `https://app.taskeni.app`) |
+| windows, linux | `window.__TAURI_INTERNALS__.invoke('taskeni_message', { msg })` (Tauri command `taskeni_message(msg: serde_json::Value)`) |
+
+**Messages, page → shell** (every shell unless noted; shells ignore types they don't know):
+
+| type | Fields | When |
+| --- | --- | --- |
+| `link` | `token` (device API token), `apiBase` (Convex site URL for the REST API, `…/api/v1`), `workspaceId`, `workspaceName`, `userName` | someone is signed in and the open workspace isn't `linkedWorkspaceId`; again when the workspace changes or on `requestLink` |
+| `unlinked` | — | sign-out: drop the token, widgets, push registration |
+| `timer` | `state: 'started'`, `taskKey`, `taskTitle`, `boardName`, `startedAt` (ms) | my timer starts (Live Activity, menu/tray timer, ongoing notification) |
+| `timer` | `state: 'stopped'`, `taskKey` | it stops |
+| `badge` | `count` | unread Inbox count changes (app icon badge) |
+| `boards` | `workspaceId`, `boards: [{ id, name, color: '#RRGGBB', section }]` | desktop shells (macos, windows, linux): the sidebar's boards in order, `section` = `Starred`, a category name or `Boards` |
+| `shell` | `version: 1` | macos: the page handles the inset title bar (MacShell) |
+| `windowDrag`, `titlebarDoubleClick` | — | macos: mousedown / double click on an empty top area |
+| `appleSignIn` | `nonce` (SHA-256 hex of the page's nonce) | ios with `appleNative`: show Apple's sheet |
+| `authError` | `message` | ios with `appleNative`: a sign-in error to show natively |
+
+**Events, shell → page:** `window.dispatchEvent(new CustomEvent('taskeni-native', { detail }))`.
+A listener that acts sets `detail.handled = true`, so the shell can fall back (e.g. load the URL).
+
+| detail.type | Fields | Effect |
+| --- | --- | --- |
+| `requestLink` | — | send `link` again |
+| `navigate` | `path` (starts with `/`, not `//`) | route in-app (menus, Dock, tray, notifications, deep links, shortcuts) |
+| `newTask` | — | open quick add (on the open board if any) |
+| `toggleSidebar` | — | collapse or expand the sidebar |
+| `stopTimer` | `taskKey` (optional) | stop my running timer and log the time |
+| `appleCredential` | `identityToken`, `name` | ios: the Apple sheet's result |
+| `appleCancelled` | — | ios: the sheet was closed |
+| `fold` | `segments: [{ x, y, width, height }, …]` or `null` | the window's display segments in CSS px, when the web view has no Viewport Segments API (iPhone Duo, Android `FoldingFeature`); two side by side put the app in the left one and tasks in the right; `null` when flat or closed |
+| `fullscreen` | `on` | macos: window entered/left full screen |
+| `titlebar` | `inset`, `buttonsRight` | macos: title bar mode and the window buttons' right edge |
+
+**Device link and push (REST, with the device token as `Authorization: Bearer`):**
+
+- `devices.link` (Convex mutation, called by the page): `platform` is any of the five values.
+- `POST /api/v1/devices/push` `{ provider: 'apns' | 'fcm' (default 'apns'), token, platform,
+  bundleId, environment: 'sandbox' | 'production' }`. APNs tokens are hex; FCM registration
+  tokens are stored as given, with the package name as `bundleId`.
+- **Sending to Android (FCM), keyless:** `convex/pushNode.ts` posts the notification to the web
+  app's relay `POST https://app.taskeni.app/api/push/fcm` (`src/app/api/push/fcm/route.ts`,
+  logic in `src/server/fcm.ts`) with the shared secret `FCM_RELAY_SECRET`. The relay exchanges the
+  production deployment's Vercel OIDC token at Google STS (pool `vercel` in GCP project `taskeni`,
+  325676890594; only `…:environment:production` is trusted), impersonates
+  `fcm-sender@taskeni.iam.gserviceaccount.com` for an FCM token (cached until 5 minutes before it
+  expires) and sends through FCM v1 (`projects/taskeni`). Tokens FCM reports as unregistered are
+  dropped. The Android app's notification gets `data.url` (the path to open), `data.tag`,
+  `data.taskKey` and `data.badge`. Firebase App ID `1:325676890594:android:4292b6c593dd989b7621bb`.
+- `POST /api/v1/devices/push/remove` `{ token }`, `POST /api/v1/token/revoke` (unlink).
 
 ## Layout: one responsive web app
 
@@ -66,6 +158,22 @@ inputs at 16 px or larger so iOS doesn't zoom; hover-only affordances get a touc
 `prefers-reduced-motion`, `prefers-contrast` and dark mode respected. The type scale is
 docs/TYPE_SCALE.md.
 
+How it's built (shipped 2026-11-24):
+
+- `src/shared/layout.ts` holds the numbers (`COMPACT_MAX` 600, `EXPANDED_MIN` 1024), `sizeClass()`
+  and the fold detection. The controller (`measure()`) sets `state.w`, `<html data-size>` and, when
+  folded, `<html data-fold="h">` plus `--tk-seg-l-w`, `--tk-seg-r-x`, `--tk-seg-r-w`.
+- Phone rules live in `src/styles/responsive.css` twice: under `@media (max-width: 599px)` and under
+  `:root[data-size="compact"]` (a folded device is compact per segment while the window is wide).
+- Folded open side by side, the shell takes the left segment, tasks dock in the right one (an
+  "Open a task" placeholder otherwise), and dialogs, the palette, Keni and the tab bar stay left.
+  Segments come from the shell's `fold` event or `window.viewport.segments`.
+- Touch (`pointer: coarse`): fields at 16 px and at least 44 px tall; buttons, tabs and switches get
+  an invisible 44 × 44 hit area (`::after`); menu, list and sidebar rows grow to 44 px instead.
+  `hover: none` shows the actions that otherwise appear on hover (`data-tk-reveal`).
+- Safe areas: `viewport-fit=cover`; `.tk-shell` pads with the insets; the tab bar, sheets and the
+  phone task view add the bottom inset.
+
 ## Offline: read and edit
 
 `public/sw.js`, `public/offline.html`, `src/app-view/saveQueue.js`, `src/app-view/sync.js` and
@@ -79,6 +187,31 @@ docs/TYPE_SCALE.md.
 
 WKWebView, Android WebView, WebView2 and WebKitGTK all support service workers for an https
 origin; each shell must keep the site's storage persistent (no ephemeral data stores).
+
+How it's built (shipped 2026-11-24):
+
+- `public/sw.js` (v2) keeps the last good app page, the route's RSC payloads (Next 16 loads the
+  page content with segment prefetches right after the HTML, so those are cached by exact `?_rsc`
+  URL, plus the last one per segment for app paths not visited yet), every content-hashed chunk,
+  the logo files and the Geist font. `/demo` never stands in for the app.
+- `src/app-view/offline.js`: one IndexedDB store (`taskeni-offline`). `snap:<user>:<ws>` is the
+  live data of each workspace opened (AppRoot saves it 2 s after it settles), `last` says which to
+  open, `out:<user>:<seq>` holds unsent edit batches in order.
+- AppRoot opens the saved copy when the browser says offline or nothing connects within 2.5 s while
+  the session is still unconfirmed (Convex Auth stays "loading" offline, so it never redirects to
+  sign-in). Live data replaces it in place; the controller keeps running.
+- The controller writes every batch to the outbox before sending it with a `batchId`; the server
+  (`convex/sync.ts` `apply`, table `syncBatches`, pruned after 30 days) skips a batch it already
+  applied, so a resend after a reload can't undo a later edit. Started from the saved copy, nothing
+  is sent until live data (a confirmed session) arrives. Batches left by an earlier visit go first.
+- A batch the server refuses is removed with an error toast; signing out with edits waiting asks
+  first, then clears that person's copy and outbox.
+- Verified 2026-11-24 in a production build with the web server and the Convex backend both
+  stopped: the app opened from IndexedDB with the offline banner, an edit was queued ("1 change will
+  sync"), survived an offline reload, and stayed queued when the server came back with a rejected
+  session. Sending on reconnect, ordering and de-duplication are covered by vitest
+  (`controller.test.jsx`, `offline.test.js`, `convex/sync.test.ts`); a signed-in round trip on a
+  real deployment is still to do.
 
 ## What each shell adds
 

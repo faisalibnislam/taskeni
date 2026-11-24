@@ -163,16 +163,17 @@ export const handle = httpAction(async (ctx, req) => {
   try {
     const [a, b, c] = parts;
     if (req.method === "GET" && a === "me" && !b) return json(await ctx.runQuery(internal.rest.me, { userId: who.userId, wsId: who.wsId }));
-    // The iOS/Mac apps (convex/devices.ts).
+    // The native apps (convex/devices.ts). provider: "apns" (default) or "fcm".
     if (req.method === "POST" && a === "devices" && b === "push" && !c) {
       const x = await body(req);
-      await ctx.runMutation(internal.devices.registerApns, {
-        tokenId: who.tokenId, token: str(x.token) ?? "", environment: str(x.environment) ?? "sandbox", bundleId: str(x.bundleId) ?? "", platform: str(x.platform) ?? "ios",
+      await ctx.runMutation(internal.devices.registerPush, {
+        tokenId: who.tokenId, token: str(x.token) ?? "", environment: str(x.environment) ?? "sandbox", bundleId: str(x.bundleId) ?? "",
+        platform: str(x.platform) ?? "ios", provider: str(x.provider) ?? "apns",
       });
       return json({ ok: true });
     }
     if (req.method === "POST" && a === "devices" && b === "push" && c === "remove") {
-      await ctx.runMutation(internal.devices.removeApns, { tokenId: who.tokenId, token: str((await body(req)).token) ?? "" });
+      await ctx.runMutation(internal.devices.removePush, { tokenId: who.tokenId, token: str((await body(req)).token) ?? "" });
       return json({ ok: true });
     }
     if (req.method === "POST" && a === "token" && b === "revoke" && !c) {

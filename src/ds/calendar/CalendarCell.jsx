@@ -58,6 +58,7 @@ export function CalendarCell({ day, weekday, today = false, outside = false, sel
         <span
           role="button"
           aria-label="Add task"
+          data-tk-reveal=""
           onClick={(e) => { e.stopPropagation(); if (onAdd) onAdd(); }}
           style={{ font: 'var(--text-sm)', lineHeight: 1, color: 'var(--text-tertiary)', opacity: hover ? 1 : 0, transition: 'opacity var(--duration-fast) var(--ease-standard)' }}
         >+</span>

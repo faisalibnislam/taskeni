@@ -1,5 +1,5 @@
-import { v } from "convex/values";
-import { mutation } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import { internalMutation, mutation } from "./_generated/server";
 import { requireViewer } from "./lib/viewer";
 import { applyOps, type Op } from "./lib/service";
 
@@ -41,11 +41,34 @@ const op = v.object({
   f: v.optional(v.any()),
 });
 
+/**
+ * `batchId` (optional) makes a batch safe to send twice: the web app keeps unsent edits on the
+ * device (src/app-view/offline.js) and sends them again after a reload or when it comes back
+ * online, which may repeat a batch whose first answer never arrived. A batch already applied for
+ * this person is skipped.
+ */
 export const apply = mutation({
-  args: { ops: v.array(op) },
-  handler: async (ctx, { ops }) => {
+  args: { ops: v.array(op), batchId: v.optional(v.string()) },
+  handler: async (ctx, { ops, batchId }) => {
     const me = await requireViewer(ctx);
+    if (batchId !== undefined) {
+      if (!/^[A-Za-z0-9_-]{8,80}$/.test(batchId)) throw new ConvexError("That batch id isn't valid.");
+      const seen = await ctx.db.query("syncBatches").withIndex("by_userId_and_batchId", (q) => q.eq("userId", me.userId).eq("batchId", batchId)).unique();
+      if (seen) return { generated: 0, duplicate: true };
+    }
     const { generated } = await applyOps(ctx, me, ops as Op[], { source: "app" });
+    if (batchId !== undefined) await ctx.db.insert("syncBatches", { userId: me.userId, batchId, at: Date.now() });
     return { generated };
+  },
+});
+
+/** Batch ids only matter while a device may still resend; a month covers a long time offline. */
+export const pruneSyncBatches = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - 30 * 86400e3;
+    const old = await ctx.db.query("syncBatches").withIndex("by_at", (q) => q.lt("at", cutoff)).take(1000);
+    for (const b of old) await ctx.db.delete(b._id);
+    return null;
   },
 });

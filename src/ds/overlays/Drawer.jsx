@@ -42,7 +42,7 @@ export function Drawer({ open = false, onClose, title, subtitle, children, foote
   if (inline) return panel;
 
   return (
-    <div onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }} style={{
+    <div className="tk-drawer-scrim" onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }} style={{
       position: 'fixed', inset: 0, zIndex: 'var(--z-drawer)', display: 'flex', justifyContent: 'flex-end',
       background: 'var(--surface-scrim)',
     }}>{panel}</div>

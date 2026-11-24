@@ -145,7 +145,8 @@ export function chooseReleaseType({ requested, suggested }: { requested?: Releas
 export function versionLabel(web: string | undefined, app?: { platform?: string; version?: string } | null): string {
   const label = validateVersion(web) ? `Version ${web}` : "Version unknown";
   if (!app || !validateVersion(app.version) || app.version === web) return label;
-  return `${label} · ${app.platform === "macos" ? "Mac app" : "iPhone and iPad app"} ${app.version}`;
+  const names: Record<string, string> = { macos: "Mac app", android: "Android app", windows: "Windows app", linux: "Linux app" };
+  return `${label} · ${(app.platform && names[app.platform]) || "iPhone and iPad app"} ${app.version}`;
 }
 
 /** The Git tag for a release: v1.10.100. */

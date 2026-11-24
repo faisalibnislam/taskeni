@@ -219,6 +219,8 @@ describe("labels and tags", () => {
     expect(versionLabel("1.2.02", { platform: "macos", version: "1.2.01" })).toBe("Version 1.2.02 · Mac app 1.2.01");
     expect(versionLabel("1.2.02", { platform: "ios", version: "1.3.02" })).toBe("Version 1.2.02 · iPhone and iPad app 1.3.02");
     expect(versionLabel("1.2.02", { platform: "macos", version: "1.0" })).toBe("Version 1.2.02");
+    expect(versionLabel("1.2.02", { platform: "android", version: "1.3.02" })).toBe("Version 1.2.02 · Android app 1.3.02");
+    expect(versionLabel("1.2.02", { platform: "windows", version: "1.3.02" })).toBe("Version 1.2.02 · Windows app 1.3.02");
     expect(versionLabel(undefined)).toBe("Version unknown");
     expect(RELEASE_LABELS).toEqual({ major: "Major", update: "Big Update", patch: "Small Update" });
   });

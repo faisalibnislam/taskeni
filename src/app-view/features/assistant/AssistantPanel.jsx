@@ -19,6 +19,7 @@ import { applyChanges, coversUndo } from './apply';
 import { KeniLive, keniReact, keniRun, thinkingWhile } from './motion';
 import { DOCK_MIN_WINDOW, keniDock, MAX_WIDTH, MIN_WIDTH, useKeniDock } from './dock';
 import { chatStamp, dayDivider, msgTime, sameDay } from './chatTime';
+import { COMPACT_MAX } from '@/shared/layout';
 
 const EXAMPLES = ['What’s overdue for me this week?', 'Move everything tagged launch to next Monday', 'Set up a board for our product launch'];
 
@@ -51,7 +52,7 @@ export function KeniDock({ app }) {
 
 function KeniPanel({ app, dock, wsId }) {
   const w = app.state.w;
-  const mode = w < 768 ? 'sheet' : dock.expanded ? 'full' : w < DOCK_MIN_WINDOW ? 'overlay' : 'docked';
+  const mode = w < COMPACT_MAX ? 'sheet' : dock.expanded ? 'full' : w < DOCK_MIN_WINDOW ? 'overlay' : 'docked';
   const width = mode === 'docked' ? Math.max(MIN_WIDTH, Math.min(dock.width, w - 700)) : Math.min(dock.width, w - 24);
   const [now] = useState(() => Date.now());
   const status = useQuery(api.ai.status, { wsId, now });

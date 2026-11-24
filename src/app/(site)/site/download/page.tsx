@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppsShowcase } from "@/site/landing/home/Home";
 import { macRelease, type MacRelease } from "@/site/macRelease";
+import { LINUX_STORES_LIVE, linuxPackage, linuxRelease } from "@/site/linuxRelease";
+import { windowsLabel, windowsRelease } from "@/site/windowsRelease";
 import { APP_STORE_URL, APP_URL, IOS_LIVE, ButtonLink, CtaBand, Divider, Faq, FILLS, Icon, JsonLd, PageHeader, Section, SectionHead, SITE_URL, T } from "@/site/ui";
 
 export const metadata: Metadata = {
@@ -39,6 +41,97 @@ const MAC_FEATURES: { icon: string; title: string; body: string }[] = [
   { icon: "share-2", title: "Share to Taskeni", body: "Send a page or some text from Safari or any app to a board with the Share menu." },
   { icon: "rocket", title: "Shortcuts and Spotlight", body: "Add, open and complete tasks from Shortcuts, Siri and Spotlight." },
 ];
+
+/** Apps on the way (docs/CROSS_PLATFORM.md): placeholders until each has a download. */
+const COMING_SOON: { icon: string; title: string; body: string }[] = [
+  { icon: "smartphone", title: "Android", body: "Taskeni for Android phones, tablets and foldables on Google Play, with widgets and sharing." },
+];
+
+/** The Windows card: the installers from windows/latest.json, "Coming soon" before the first release. */
+async function WindowsCard() {
+  const release = await windowsRelease();
+  const main = release && (release.exe || release.msi);
+  return (
+    <div className="site-card">
+      <Icon name="monitor" size={20} color="var(--s-ink)" />
+      <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>Windows</h3>
+      {!release || !main ? (
+        <>
+          <p style={{ ...T.body, marginTop: 8 }}>A Taskeni app for Windows 10 and 11, with a tray icon, quick add and notifications.</p>
+          <p style={{ ...T.meta, marginTop: 10 }}>Coming soon</p>
+        </>
+      ) : (
+        <>
+          <JsonLd data={{
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            name: "Taskeni for Windows",
+            operatingSystem: windowsLabel(release.minimumSystemVersion),
+            applicationCategory: "BusinessApplication",
+            softwareVersion: release.version,
+            downloadUrl: `${SITE_URL}/download/windows`,
+            fileSize: mb(main.size),
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          }} />
+          <p style={{ ...T.body, marginTop: 8 }}>Version {release.version}, with a tray icon, quick add and notifications.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
+            <a href={release.exe ? "/download/windows" : "/download/windows?type=msi"} className="site-btn site-btn-dark" download>
+              <Icon name="download" size={16} color="var(--s-on-ink)" />Download for Windows{mb(main.size) ? ` · ${mb(main.size)}` : ""}
+            </a>
+          </div>
+          {release.exe && release.msi ? (
+            <p style={{ ...T.body, marginTop: 12 }}>
+              <a href="/download/windows?type=msi" style={{ color: "var(--s-ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>MSI installer for IT</a> (installs for everyone on the PC)
+            </p>
+          ) : null}
+          <p style={{ ...T.meta, marginTop: 10 }}>
+            {windowsLabel(release.minimumSystemVersion)}, 64-bit. The installer isn&apos;t code-signed yet, so Windows may show a SmartScreen warning: choose More info, then Run anyway. Taskeni updates itself after that.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The Linux card: downloads once linux/latest.json lists a release, "Coming soon" before that. */
+async function LinuxCard() {
+  const release = await linuxRelease();
+  const appimage = linuxPackage(release);
+  const arm = linuxPackage(release, "appimage", "aarch64");
+  const deb = linuxPackage(release, "deb");
+  const rpm = linuxPackage(release, "rpm");
+  const stores = release ? [
+    LINUX_STORES_LIVE.flathub && release.stores.flathub ? { href: release.stores.flathub, label: "Get it on Flathub" } : null,
+    LINUX_STORES_LIVE.snap && release.stores.snap ? { href: release.stores.snap, label: "Get it from the Snap Store" } : null,
+  ].filter((x): x is { href: string; label: string } => !!x) : [];
+  const link = { color: "var(--s-ink)", textDecoration: "underline", textUnderlineOffset: 3 } as const;
+  return (
+    <div className="site-card">
+      <Icon name="monitor" size={20} color="var(--s-ink)" />
+      <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>Linux</h3>
+      {!release || !appimage ? (
+        <>
+          <p style={{ ...T.body, marginTop: 8 }}>Taskeni as an AppImage, .deb and .rpm, and on Flathub and the Snap Store.</p>
+          <p style={{ ...T.meta, marginTop: 10 }}>Coming soon</p>
+        </>
+      ) : (
+        <>
+          <p style={{ ...T.body, marginTop: 8 }}>Version {release.version}, with a tray icon, quick add and notifications.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
+            <a href="/download/linux" className="site-btn site-btn-dark" download><Icon name="download" size={16} color="var(--s-on-ink)" />AppImage{mb(appimage.size) ? ` · ${mb(appimage.size)}` : ""}</a>
+            {stores.map((st) => <ButtonLink key={st.href} href={st.href} tone="light">{st.label}</ButtonLink>)}
+          </div>
+          <p style={{ ...T.body, marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+            {arm ? <a href="/download/linux?arch=aarch64" style={link}>AppImage for ARM64</a> : null}
+            {deb ? <a href="/download/linux?format=deb" style={link}>Ubuntu / Debian (.deb)</a> : null}
+            {rpm ? <a href="/download/linux?format=rpm" style={link}>Fedora / openSUSE (.rpm)</a> : null}
+          </p>
+          <p style={{ ...T.meta, marginTop: 10 }}>AppImage: make it executable (chmod +x) and run it; the .deb and .rpm update themselves. 64-bit Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later).</p>
+        </>
+      )}
+    </div>
+  );
+}
 
 /** The download button and what's in the newest release (read from the store, so it streams in). */
 async function MacDownloadLive() {
@@ -171,14 +264,24 @@ export default function DownloadPage() {
           <a href={APP_URL} className="site-card" style={{ display: "block" }}>
             <Icon name="globe" size={20} color="var(--s-ink)" />
             <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>Any browser</h3>
-            <p style={{ ...T.body, marginTop: 8 }}>Taskeni runs at app.taskeni.app. Install it from Chrome or Edge to get its own window and notifications. There&apos;s no native Android app yet.</p>
+            <p style={{ ...T.body, marginTop: 8 }}>Taskeni runs at app.taskeni.app. Install it from Chrome or Edge to get its own window and notifications.</p>
           </a>
+          <Suspense fallback={<div className="site-card" aria-hidden style={{ minHeight: 180 }} />}><WindowsCard /></Suspense>
+          <Suspense fallback={<div className="site-card" aria-hidden style={{ minHeight: 180 }} />}><LinuxCard /></Suspense>
+          {COMING_SOON.map((c) => (
+            <div key={c.title} className="site-card">
+              <Icon name={c.icon} size={20} color="var(--s-ink)" />
+              <h3 style={{ ...T.h3, marginTop: 14, fontSize: 20 }}>{c.title}</h3>
+              <p style={{ ...T.body, marginTop: 8 }}>{c.body}</p>
+              <p style={{ ...T.meta, marginTop: 10 }}>Coming soon</p>
+            </div>
+          ))}
         </div>
       </Section>
 
       <Faq items={[
         { q: "Do the apps cost anything?", a: "No. They're free with every Taskeni plan, Free included, and use the same account, workspaces and boards as the web app." },
-        { q: "Which devices are supported?", a: "iPhone and iPad on iOS and iPadOS 26.1 or later, and Macs with Apple silicon or an Intel processor on macOS 26 Tahoe or later." },
+        { q: "Which devices are supported?", a: "iPhone and iPad on iOS and iPadOS 26.1 or later, Macs with Apple silicon or an Intel processor on macOS 26 Tahoe or later, and 64-bit PCs on Windows 10 version 1809 or later, including Windows 11." },
         { q: "How does the Mac app stay up to date?", a: "Taskeni checks for a new version once a day and asks before installing it. You can also choose Taskeni › Check for Updates… at any time. The iPhone and iPad app updates through the App Store." },
         { q: "Is the Mac app safe to install?", a: "Yes. It's signed with our Apple Developer ID and notarized by Apple, so macOS checks it before it opens. Updates are signed too." },
         { q: "Is everything from the web in the apps?", a: "Your boards, tasks, Inbox, search, time tracking and Keni AI are. A few of the newest board features, like swimlanes, number totals, formulas and the board guide, are on the web for now." },

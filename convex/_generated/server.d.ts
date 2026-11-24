@@ -43,6 +43,8 @@ type Env = {
   readonly EMAIL_DEV_LOG: string | undefined;
   readonly EMAIL_DEV_TO: string | undefined;
   readonly EMAIL_FROM: string | undefined;
+  readonly FCM_RELAY_SECRET: string | undefined;
+  readonly FCM_RELAY_URL: string | undefined;
   readonly GEMINI_API_KEY: string | undefined;
   readonly GEMINI_MODEL: string | undefined;
   readonly GEMINI_MODEL_FAST: string | undefined;

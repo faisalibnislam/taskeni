@@ -1,9 +1,12 @@
 /*
- * The web app's side of the iOS/Mac apps (apple/). Only active inside the native shell, which
- * injects `window.TaskeniNative = { platform, version, deviceId, deviceName, linkedWorkspaceId }`
- * and listens on `window.webkit.messageHandlers.taskeni`.
+ * The web app's side of the native shells (apple/, android/, desktop/). Only active inside a shell,
+ * which injects `window.TaskeniNative = { platform, version, deviceId, deviceName, linkedWorkspaceId,
+ * features }` before any page script runs. platform: 'macos' | 'ios' | 'android' | 'windows' | 'linux'.
+ * postNative() (src/shared/nativeShell.ts) picks the transport: Apple webkit.messageHandlers.taskeni,
+ * Android window.taskeniAndroid.postMessage(JSON string), Tauri invoke('taskeni_message', { msg }).
+ * The full contract, with every field, is in docs/CROSS_PLATFORM.md › The bridge.
  *
- * Messages to the app:
+ * Messages to the app (all shells unless noted):
  *   { type: 'link', token, apiBase, workspaceId, workspaceName, userName }  as soon as someone is
  *        signed in inside the app (signing in there is the consent; the device is listed, and can be
  *        disconnected, in Settings → API & agents), then whenever the open workspace changes
@@ -11,22 +14,27 @@
  *   { type: 'unlinked' }                     on sign-out (AppRoot)
  *   { type: 'timer', state: 'started' | 'stopped', taskKey, taskTitle, boardName, startedAt }
  *   { type: 'badge', count }
- *   { type: 'boards', workspaceId, boards: [{ id, name, color: '#RRGGBB', section }] }   Mac: the open workspace's
- *        boards in sidebar order, under their section (Starred, a category, Boards), whenever they change (Go menu, Dock menu)
+ *   { type: 'boards', workspaceId, boards: [{ id, name, color: '#RRGGBB', section }] }   desktop shells
+ *        (macos, windows, linux): the open workspace's boards in sidebar order, under their section
+ *        (Starred, a category, Boards), whenever they change (Go menu, Dock/tray menu)
  *   Mac window chrome, from features/MacShell: { type: 'shell', version } once per page load,
  *        { type: 'windowDrag' } and { type: 'titlebarDoubleClick' } from the empty top areas
+ *   Sign-in page (auth-view/AuthScreen): { type: 'appleSignIn', nonce } and { type: 'authError', message }
  * Events from the app (window 'taskeni-native'): { type: 'requestLink' }, { type: 'stopTimer', taskKey },
- * and on the Mac { type: 'navigate', path } (menus, Dock, notifications: route in-app with go()),
- * { type: 'newTask' } (File › New Task: the quick add dialog), { type: 'toggleSidebar' },
- * plus { type: 'fullscreen', on } and { type: 'titlebar', inset } (MacShell). A listener that acts
- * on an event sets event.detail.handled = true, so the app can fall back (e.g. load the page).
+ * { type: 'navigate', path } (menus, Dock, tray, notifications, deep links: route in-app with go()),
+ * { type: 'newTask' } (quick add), { type: 'toggleSidebar' }, plus on the Mac { type: 'fullscreen', on }
+ * and { type: 'titlebar', inset } (MacShell). A listener that acts on an event sets
+ * event.detail.handled = true, so the app can fall back (e.g. load the page).
  */
 import { useCallback, useEffect, useRef } from 'react';
 import { api } from '../../../convex/_generated/api';
 import { uid } from '@/shared/core';
 import { sidebarModel } from './sidebar';
+import { COMPACT_MAX, EXPANDED_MIN } from '@/shared/layout';
 
-export const nativeShell = () => (typeof window !== 'undefined' && window.TaskeniNative && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.taskeni ? window.TaskeniNative : null);
+import { nativeShell, postNative, isDesktopShell } from '@/shared/nativeShell';
+
+export { nativeShell, postNative };
 
 /** The sidebar's boards in order, each with the section it's under (a starred board twice). */
 function macBoards(app, S, me) {
@@ -35,12 +43,6 @@ function macBoards(app, S, me) {
   return side.starred.map(row('Starred'))
     .concat(...side.categories.map((c) => c.boards.map(row(c.category.name))))
     .concat(side.boards.map(row('Boards')));
-}
-
-export function postNative(msg) {
-  const shell = nativeShell();
-  if (!shell) return;
-  try { window.webkit.messageHandlers.taskeni.postMessage(msg); } catch { /* the app went away */ }
 }
 
 export function NativeBridge({ app }) {
@@ -57,7 +59,7 @@ export function NativeBridge({ app }) {
   const link = useCallback(async () => {
     if (!shell || !wsId || !app.props.api || !app.props.api.convex) return;
     try {
-      const r = await app.props.api.convex.mutation(api.devices.link, { wsId, deviceId: shell.deviceId, deviceName: shell.deviceName || '', platform: shell.platform === 'macos' ? 'macos' : 'ios' });
+      const r = await app.props.api.convex.mutation(api.devices.link, { wsId, deviceId: shell.deviceId, deviceName: shell.deviceName || '', platform: shell.platform });
       postNative({
         type: 'link', token: r.token, apiBase: process.env.NEXT_PUBLIC_CONVEX_SITE_URL || '',
         workspaceId: wsId, workspaceName: r.workspaceName, userName: (app.me && app.me.name) || '',
@@ -93,7 +95,7 @@ export function NativeBridge({ app }) {
       if (d.type === 'toggleSidebar') {
         const prefs = app.S.prefs;
         const w = app.state.w;
-        const collapsed = prefs.sidebarTouched ? !!prefs.sidebarCollapsed : w >= 768 && w < 1024;
+        const collapsed = prefs.sidebarTouched ? !!prefs.sidebarCollapsed : w >= COMPACT_MAX && w < EXPANDED_MIN;
         prefs.sidebarCollapsed = !collapsed;
         prefs.sidebarTouched = true;
         app.touch();
@@ -130,9 +132,9 @@ export function NativeBridge({ app }) {
   const unread = shell ? S.notifications.filter((n) => n.userId === me && !n.read).length : 0;
   useEffect(() => { if (shell) postNative({ type: 'badge', count: unread }); }, [shell, unread]);
 
-  // Mac: the boards for the Go menu and the Dock menu (with their tile colours), grouped like the
-  // sidebar (Starred, categories, Boards), when the list, a name, a colour or the grouping changes.
-  const boardsJSON = shell && shell.platform === 'macos' && me ? JSON.stringify(macBoards(app, S, me)) : '';
+  // Desktop shells: the boards for the Go menu and the Dock/tray menu (with their tile colours), grouped
+  // like the sidebar (Starred, categories, Boards), when the list, a name, a colour or the grouping changes.
+  const boardsJSON = shell && isDesktopShell(shell.platform) && me ? JSON.stringify(macBoards(app, S, me)) : '';
   useEffect(() => {
     if (boardsJSON) postNative({ type: 'boards', workspaceId: wsId || null, boards: JSON.parse(boardsJSON) });
   }, [boardsJSON, wsId]);
