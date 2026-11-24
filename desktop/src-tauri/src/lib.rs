@@ -137,8 +137,13 @@ fn create_main_window<R: Runtime>(app: &AppHandle<R>, hidden: bool) -> tauri::Re
         .on_page_load(move |_window, payload| match payload.event() {
             PageLoadEvent::Started => bridge::page_started(&load_app),
             PageLoadEvent::Finished => bridge::page_finished(&load_app),
-        })
-        .build()?;
+        });
+    #[cfg(windows)]
+    let window = match platform::browser_args() {
+        Some(args) => window.additional_browser_args(&args),
+        None => window,
+    };
+    let window = window.build()?;
     if !hidden {
         window.show()?;
         window.set_focus()?;
