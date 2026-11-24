@@ -59,7 +59,7 @@ struct NotificationsSettingsPane: View {
             } header: {
                 Text("What You're Told About")
             } footer: {
-                Text("Applies everywhere you use Taskeni.").font(.footnote).foregroundStyle(Palette.secondary)
+                Text("Applies everywhere you use Taskeni.").font(.subheadline).foregroundStyle(Palette.secondary)
             }
 
             Section {
@@ -159,7 +159,7 @@ struct AppearanceSettingsPane: View {
                 Text("Appearance")
             } footer: {
                 Text("Automatic follows your Mac's setting. The choice is shared with Taskeni on the web.")
-                    .font(.footnote).foregroundStyle(Palette.secondary)
+                    .font(.subheadline).foregroundStyle(Palette.secondary)
             }
         }
         .settingsPane(height: 260)

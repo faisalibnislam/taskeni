@@ -128,7 +128,7 @@ struct CommandPalette: View {
             Spacer()
             HStack(spacing: 4) { PaletteKey("esc"); Text("to close") }
         }
-        .font(.caption)
+        .font(.subheadline)
         .foregroundStyle(Palette.secondary)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -372,7 +372,7 @@ private struct PaletteRow: View {
             Spacer(minLength: 8)
             if let hint = item.hint, !hint.isEmpty {
                 Text(hint)
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.tertiary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -400,7 +400,7 @@ private struct PaletteKey: View {
 
     var body: some View {
         Text(text)
-            .font(.caption.weight(.medium))
+            .font(.subheadline.weight(.medium))
             .monospacedDigit()
             .foregroundStyle(Palette.secondary)
             .padding(.horizontal, 5)

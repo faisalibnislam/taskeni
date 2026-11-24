@@ -67,14 +67,14 @@ private struct HomeDayBar: View {
     let day: MyHomeData.Day
     let peak: Int
     let action: () -> Void
-    @ScaledMetric(relativeTo: .caption) private var barMax: CGFloat = 90
+    @ScaledMetric(relativeTo: .subheadline) private var barMax: CGFloat = 90
     @State private var hovering = false
 
     var body: some View {
         let n = day.tasks.count
         Button(action: action) {
             VStack(spacing: 5) {
-                Text(n == 0 ? " " : "\(n)").font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.ink)
+                Text(n == 0 ? " " : "\(n)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.ink)
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .fill(index == 0 ? Palette.accent : day.weekend ? Palette.track : Palette.data[1])
                     .opacity(hovering && n > 0 ? 0.75 : 1)
@@ -125,7 +125,7 @@ struct HomeWaitingCard: View {
                         MineTaskLink(key: b.task.key) {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(b.task.title).font(.taskNameSmall).foregroundStyle(Palette.ink).lineLimit(1)
-                                Text(holding(b)).font(.footnote).foregroundStyle(late ? Palette.danger : Palette.secondary).lineLimit(2)
+                                Text(holding(b)).font(.subheadline).foregroundStyle(late ? Palette.danger : Palette.secondary).lineLimit(2)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             AvatarStack(names: Array(Set(b.waiting.flatMap(\.assigneeIds))).sorted().compactMap(HomeFormat.fullName), size: 20)
@@ -140,7 +140,7 @@ struct HomeWaitingCard: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(t.title).font(.taskNameSmall).foregroundStyle(Palette.ink).lineLimit(1)
                             Text([t.list, t.board, t.updatedAt.map { String(localized: "moved \(RelTime.text($0))") }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.footnote).foregroundStyle(Palette.secondary).lineLimit(1)
+                                .font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(1)
                         }
                     }
                 }
@@ -195,7 +195,7 @@ struct HomeDoneCard: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(t.title).font(.taskNameSmall).foregroundStyle(Palette.ink).lineLimit(1)
                             Text([t.board, t.completedAt.map { String(localized: "done \(RelTime.text($0))") }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.footnote).foregroundStyle(Palette.secondary).lineLimit(1)
+                                .font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(1)
                         }
                     }
                 }
@@ -261,7 +261,7 @@ struct HomeRecordCard: View {
                         .foregroundStyle(band.color)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(band.label).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
-                        Text("\(r.reason) · \(band.rule)").font(.footnote).foregroundStyle(Palette.secondary)
+                        Text("\(r.reason) · \(band.rule)").font(.subheadline).foregroundStyle(Palette.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -275,7 +275,7 @@ struct HomeRecordCard: View {
                             Text("\(n)").font(.title3.weight(.semibold)).monospacedDigit()
                                 .contentTransition(.numericText(value: Double(n)))
                                 .foregroundStyle(danger && n > 0 ? Palette.danger : Palette.ink)
-                            Text(label).font(.caption).foregroundStyle(Palette.secondary)
+                            Text(label).font(.subheadline).foregroundStyle(Palette.secondary)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -351,7 +351,7 @@ struct HomeTimeCard: View {
                     Text("Estimate a task and log time on it to compare the two here.")
                 }
             }
-            .font(.footnote)
+            .font(.subheadline)
             .foregroundStyle(Palette.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -382,7 +382,7 @@ struct HomeBoardsCard: View {
                                 Spacer(minLength: 8)
                                 HomeTag(text: health.label, ink: health.ink, fill: health.fill)
                             }
-                            Text(detail(b)).font(.footnote).foregroundStyle(b.mineOverdue > 0 ? Palette.danger : Palette.secondary).lineLimit(1)
+                            Text(detail(b)).font(.subheadline).foregroundStyle(b.mineOverdue > 0 ? Palette.danger : Palette.secondary).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -420,7 +420,7 @@ struct HomeFollowingCard: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("\(x.who?.name.split(separator: " ").first.map(String.init) ?? "") \(x.text)")
                                 .font(.subheadline).foregroundStyle(Palette.ink).lineLimit(1)
-                            Text("\(x.task.title) · \(RelTime.text(x.at))").font(.footnote).foregroundStyle(Palette.secondary).lineLimit(1)
+                            Text("\(x.task.title) · \(RelTime.text(x.at))").font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }

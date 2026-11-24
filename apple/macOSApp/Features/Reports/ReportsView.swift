@@ -106,7 +106,7 @@ struct ReportsView: View {
                 Text("Weeks end on \(store.rows.last.map { AClock.short($0.end) } ?? "") in the workspace's time zone. Private boards you aren't on are never counted.")
                     .foregroundStyle(Palette.secondary)
             }
-            .font(.footnote)
+            .font(.subheadline)
             .padding(.horizontal, 4)
         }
     }
@@ -156,7 +156,7 @@ private struct ReportsNumber: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(value).font(.bigNumber(.title)).foregroundStyle(tone).monospacedDigit()
-            Text(caption).font(.footnote).foregroundStyle(Palette.secondary)
+            Text(caption).font(.subheadline).foregroundStyle(Palette.secondary)
         }
         .accessibilityElement(children: .combine)
     }
@@ -259,7 +259,7 @@ private struct ReportsTip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
-                Text(l).font(i == 0 ? .caption.weight(.semibold) : .caption).foregroundStyle(i == 0 ? Palette.ink : Palette.secondary)
+                Text(l).font(i == 0 ? .subheadline.weight(.semibold) : .subheadline).foregroundStyle(i == 0 ? Palette.ink : Palette.secondary)
             }
         }
         .padding(8)
@@ -337,7 +337,7 @@ private struct ReportsColumnsCard: View {
                             TeamBar(fraction: max(0.02, c.avgDays / peak), color: c.id == longest?.id ? Palette.highlight : Palette.data[1], height: 10)
                                 .frame(minWidth: 80)
                             Text("\(ReportsFormat.days(c.avgDays)) · \(c.tasks == 1 ? String(localized: "1 task") : String(localized: "\(c.tasks) tasks"))")
-                                .font(.footnote).foregroundStyle(Palette.secondary).monospacedDigit()
+                                .font(.subheadline).foregroundStyle(Palette.secondary).monospacedDigit()
                                 .gridColumnAlignment(.trailing)
                         }
                         .accessibilityElement(children: .ignore)

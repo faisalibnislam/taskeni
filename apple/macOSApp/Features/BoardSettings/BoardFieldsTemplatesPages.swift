@@ -23,7 +23,7 @@ struct BoardFieldsPage: View {
                             Icon(BoardField.icon(f.type), size: 15).foregroundStyle(Palette.secondary).frame(width: 20)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(f.name).foregroundStyle(Palette.ink)
-                                Text(detail(f)).font(.caption).foregroundStyle(Palette.secondary).lineLimit(2)
+                                Text(detail(f)).font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(2)
                             }
                             Spacer()
                             Button("Edit…") { editing = f }.buttonStyle(.borderless)
@@ -247,7 +247,7 @@ struct BoardTemplatesPage: View {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(t.name).foregroundStyle(Palette.ink)
-                                Text(t.summary).font(.caption).foregroundStyle(Palette.secondary)
+                                Text(t.summary).font(.subheadline).foregroundStyle(Palette.secondary)
                             }
                             Spacer()
                             Button("Edit…") { editing = t }.buttonStyle(.borderless)

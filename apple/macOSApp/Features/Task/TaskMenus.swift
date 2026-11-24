@@ -206,7 +206,7 @@ struct TaskBoardPickerSheet: View {
                     }
                     .disabled(board == nil)
                 } footer: {
-                    Text(footer).font(.footnote).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(footer).font(.subheadline).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .formStyle(.grouped)

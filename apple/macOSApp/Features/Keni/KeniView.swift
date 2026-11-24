@@ -173,12 +173,12 @@ struct KeniView: View {
             } else {
                 if !network.online {
                     Label("You're offline. Keni AI needs a connection.", lucide: "cloud-off")
-                        .font(.footnote)
+                        .font(.subheadline)
                         .foregroundStyle(Palette.warning)
                 }
                 composer
                 Text("Keni can get things wrong. Check before you apply.")
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.secondary)
             }
         }
@@ -279,7 +279,7 @@ private struct KeniConversation: View {
                             let m = row.message
                             let day = KeniTime.date(m.createdAt).map(KeniTime.day)
                             if let day, day != row.dayBefore {
-                                Text(day).font(.caption.weight(.semibold)).foregroundStyle(Palette.secondary)
+                                Text(day).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.secondary)
                                     .frame(maxWidth: .infinity).padding(.top, 2)
                                     .accessibilityAddTraits(.isHeader)
                             }
@@ -336,10 +336,10 @@ private struct KeniWelcome: View {
                 .font(.body).foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Keni AI sends your question and the work it needs, only what you can see, to a third-party model provider.")
-                .font(.footnote).foregroundStyle(Palette.secondary)
+                .font(.subheadline).foregroundStyle(Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Link(destination: URL(string: "https://taskeni.app/help/ai/what-data-ai-helpers-send")!) {
-                Label("How Keni AI Uses Your Data", lucide: "arrow-up-right").font(.footnote.weight(.medium))
+                Label("How Keni AI Uses Your Data", lucide: "arrow-up-right").font(.subheadline.weight(.medium))
             }
             .tint(Palette.info)
             .help("Opens taskeni.app")
@@ -441,7 +441,7 @@ private struct KeniAnswer: View {
                                 LabelChip(name: String(localized: String.LocalizationValue(tag.label)), tone: tag.tone)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(c.line).font(.subheadline).foregroundStyle(Palette.ink)
-                                    if let n = c.stateNote { Text(n).font(.footnote).foregroundStyle(Palette.secondary) }
+                                    if let n = c.stateNote { Text(n).font(.subheadline).foregroundStyle(Palette.secondary) }
                                 }
                             }
                             .accessibilityElement(children: .combine)
@@ -451,7 +451,7 @@ private struct KeniAnswer: View {
                 if let links = store.links[m.id] {
                     ForEach(links, id: \.index) { l in
                         HStack {
-                            Text(l.url.absoluteString).font(.footnote.monospaced()).lineLimit(1).truncationMode(.middle)
+                            Text(l.url.absoluteString).font(.subheadline.monospaced()).lineLimit(1).truncationMode(.middle)
                             Spacer()
                             Button {
                                 Clipboard.copy(l.url)
@@ -470,12 +470,12 @@ private struct KeniAnswer: View {
                 }
                 if !m.dropped.isEmpty {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Left out").font(.footnote.weight(.semibold)).foregroundStyle(Palette.secondary)
-                        ForEach(m.dropped, id: \.self) { Text("• \($0)").font(.footnote).foregroundStyle(Palette.secondary) }
+                        Text("Left out").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.secondary)
+                        ForEach(m.dropped, id: \.self) { Text("• \($0)").font(.subheadline).foregroundStyle(Palette.secondary) }
                     }
                 }
-                if let note = m.note { Text(note).font(.footnote).foregroundStyle(Palette.secondary) }
-                if let c = m.credits { Text("Used \(KeniText.credits(c)).").font(.caption).foregroundStyle(Palette.tertiary) }
+                if let note = m.note { Text(note).font(.subheadline).foregroundStyle(Palette.secondary) }
+                if let c = m.credits { Text("Used \(KeniText.credits(c)).").font(.subheadline).foregroundStyle(Palette.tertiary) }
             }
         }
     }
@@ -502,9 +502,9 @@ private struct KeniProposed: View {
                         Text(c.line).font(.subheadline).foregroundStyle(Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
                         if let w = c.warn {
-                            Text(w).font(.footnote).foregroundStyle(Palette.warning)
+                            Text(w).font(.subheadline).foregroundStyle(Palette.warning)
                         } else if !c.coversUndo {
-                            Text("Undo doesn't cover this.").font(.footnote).foregroundStyle(Palette.secondary)
+                            Text("Undo doesn't cover this.").font(.subheadline).foregroundStyle(Palette.secondary)
                         }
                     }
                 }
@@ -514,7 +514,7 @@ private struct KeniProposed: View {
             }
             Text(String(localized: "Nothing changes until you click Apply. ") + (notUndoable == 0 ? String(localized: "One Undo reverts the whole batch.")
                     : notUndoable == chosen.count ? String(localized: "Undo doesn't cover these.") : String(localized: "One Undo reverts the rest of the batch.")))
-                .font(.footnote)
+                .font(.subheadline)
                 .foregroundStyle(Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {

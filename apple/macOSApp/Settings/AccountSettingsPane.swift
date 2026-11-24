@@ -121,7 +121,7 @@ struct AccountSettingsPane: View {
             Text("Profile")
         } footer: {
             Text("Changes save as you make them. Contact support to change your email.")
-                .font(.footnote).foregroundStyle(Palette.secondary)
+                .font(.subheadline).foregroundStyle(Palette.secondary)
         }
     }
 
@@ -194,7 +194,7 @@ struct AccountSettingsPane: View {
             }
         } footer: {
             Text("Deleting your account removes you from every workspace.")
-                .font(.footnote).foregroundStyle(Palette.secondary)
+                .font(.subheadline).foregroundStyle(Palette.secondary)
         }
     }
 
@@ -377,7 +377,7 @@ private struct ChangePasswordSheet: View {
                     .onSubmit { if canSave { save() } }
             } footer: {
                 Text(mismatch ? "The new passwords don't match." : "8 or more characters, with at least one letter and one number.")
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(mismatch ? Palette.danger : Palette.secondary)
             }
         } buttons: {
@@ -593,7 +593,7 @@ private struct DeleteAccountSheet: View {
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("settings.delete.email")
                 } footer: {
-                    Text("Type your email address to confirm.").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("Type your email address to confirm.").font(.subheadline).foregroundStyle(Palette.secondary)
                 }
             }
         } buttons: {

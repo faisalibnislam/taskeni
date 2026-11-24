@@ -97,7 +97,7 @@ struct ShortcutsSettingsPane: View {
                     Link("Keyboard Shortcuts Help", destination: URL(string: "https://taskeni.app/help/keyboard-shortcuts")!)
                 }
             } footer: {
-                Text("Change the Quick Add shortcut in General.").font(.footnote).foregroundStyle(Palette.secondary)
+                Text("Change the Quick Add shortcut in General.").font(.subheadline).foregroundStyle(Palette.secondary)
             }
         }
         .settingsPane(height: 600)

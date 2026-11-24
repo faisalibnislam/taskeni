@@ -106,7 +106,7 @@ struct SearchView: View {
                 ForEach(tasks, id: \.key) { t in
                     VStack(alignment: .leading, spacing: 1) {
                         Text(t.title).font(.taskName).foregroundStyle(Palette.ink)
-                        Text(t.detail).font(.footnote).foregroundStyle(Palette.secondary)
+                        Text(t.detail).font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                     .padding(.vertical, 2)
                     .tag("t:" + t.key)
@@ -150,7 +150,7 @@ struct SearchView: View {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(p.name).foregroundStyle(Palette.ink)
                             if let detail = p.title ?? p.email {
-                                Text(detail).font(.footnote).foregroundStyle(Palette.secondary)
+                                Text(detail).font(.subheadline).foregroundStyle(Palette.secondary)
                             }
                         }
                     }
@@ -191,7 +191,7 @@ struct SearchView: View {
             BoardTile(id: b.id, icon: b.icon, color: b.colorHex, size: 22)
             Text(b.name).foregroundStyle(Palette.ink)
             if b.private {
-                Icon("lock", size: 12, relativeTo: .footnote).foregroundStyle(Palette.secondary)
+                Icon("lock", size: 12, relativeTo: .subheadline).foregroundStyle(Palette.secondary)
                     .accessibilityLabel("Private")
             }
             Spacer()
@@ -310,7 +310,7 @@ struct SearchHitRow: View {
             Icon(icon, size: 14).foregroundStyle(Palette.tertiary).padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
                 Text(t.title).font(.taskName).foregroundStyle(Palette.ink).lineLimit(1)
-                Text(detail).font(.footnote).foregroundStyle(Palette.secondary).lineLimit(1)
+                Text(detail).font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(1)
                 if !hit.snippet.isEmpty {
                     Text(hit.snippet).font(.callout).foregroundStyle(Palette.secondary).lineLimit(2)
                         .padding(.top, 2)

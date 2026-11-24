@@ -204,7 +204,7 @@ private struct TeamSkeleton: View {
                         Circle().fill(Palette.raised).frame(width: 28, height: 28)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Someone on the team").font(.callout)
-                            Text("80% on time · 1 overdue").font(.footnote)
+                            Text("80% on time · 1 overdue").font(.subheadline)
                         }
                         Spacer()
                     }
@@ -337,11 +337,11 @@ private struct TeamPeopleTab<Header: View>: View {
                         }
                         Spacer()
                         Text(rows.count == 1 ? String(localized: "1 person") : String(localized: "\(rows.count) people"))
-                            .font(.footnote).foregroundStyle(Palette.secondary)
+                            .font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                     if screen.truncated {
                         Label(String(localized: "This workspace has more tasks than one read covers, so the oldest may be missing. Pick fewer boards or a shorter period for exact numbers."), lucide: "triangle-alert")
-                            .font(.footnote)
+                            .font(.subheadline)
                             .foregroundStyle(Palette.warning)
                     }
                 }
@@ -372,7 +372,7 @@ private struct TeamPeopleTab<Header: View>: View {
                     Spacer(minLength: 4)
                     Text("\(records.count)").font(.bigNumber(.title2)).monospacedDigit().foregroundStyle(b == "support" && !records.isEmpty ? Palette.danger : Palette.ink)
                 }
-                Text(TeamBand.rule(b)).font(.caption).foregroundStyle(Palette.secondary)
+                Text(TeamBand.rule(b)).font(.subheadline).foregroundStyle(Palette.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !records.isEmpty {
                     AvatarStack(names: records.prefix(5).map(\.name), size: 18).padding(.top, 2)
@@ -403,7 +403,7 @@ private struct TeamPeopleTab<Header: View>: View {
                     Avatar(name: r.name, color: r.color, image: r.avatar, size: 22)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(r.name).fontWeight(.medium)
-                        if !r.title.isEmpty { Text(r.title).font(.caption).foregroundStyle(Palette.secondary) }
+                        if !r.title.isEmpty { Text(r.title).font(.subheadline).foregroundStyle(Palette.secondary) }
                     }
                 }
                 .accessibilityIdentifier("team.person.\(r.id)")
@@ -418,7 +418,7 @@ private struct TeamPeopleTab<Header: View>: View {
                 HStack(spacing: 6) {
                     Text(TeamFormat.percent(r.hasRate ? r.rate : nil)).monospacedDigit().fontWeight(.semibold)
                         .foregroundStyle(r.overdue >= 3 ? Palette.danger : Palette.ink)
-                    if r.due > 0 { Text("\(r.onTime) of \(r.due)").font(.caption).foregroundStyle(Palette.secondary).monospacedDigit() }
+                    if r.due > 0 { Text("\(r.onTime) of \(r.due)").font(.subheadline).foregroundStyle(Palette.secondary).monospacedDigit() }
                 }
             }
             .width(min: 90, ideal: 110)
@@ -534,7 +534,7 @@ private struct TeamStandupCard: View {
                             TeamPersonButton(userId: r.userId, size: 22)
                             Spacer()
                             if !r.overdue.isEmpty {
-                                Text("\(r.overdue.count) overdue").font(.footnote.weight(.semibold)).foregroundStyle(Palette.danger)
+                                Text("\(r.overdue.count) overdue").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.danger)
                             }
                         }
                         TeamStandupLine(label: screen.standup.sinceLabel, ids: r.done, empty: String(localized: "Nothing finished"))
@@ -566,15 +566,15 @@ struct TeamStandupLine: View {
     var body: some View {
         let tasks = TeamStore.shared.tasks(ids)
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(label).font(.footnote.weight(.semibold)).foregroundStyle(tone)
+            Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(tone)
                 .frame(width: 84, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
                 if tasks.isEmpty {
-                    Text(empty).font(.footnote).foregroundStyle(Palette.tertiary)
+                    Text(empty).font(.subheadline).foregroundStyle(Palette.tertiary)
                 }
                 ForEach(tasks.prefix(max)) { t in
                     Button { router.openTask(t.key) } label: {
-                        Text(t.title).font(.footnote).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                        Text(t.title).font(.subheadline).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
                             .contentShape(Rectangle())
                     }
@@ -584,7 +584,7 @@ struct TeamStandupLine: View {
                     .accessibilityLabel("\(label): \(t.title)")
                 }
                 if tasks.count > max {
-                    Text("+\(tasks.count - max) more").font(.caption).foregroundStyle(Palette.secondary)
+                    Text("+\(tasks.count - max) more").font(.subheadline).foregroundStyle(Palette.secondary)
                 }
             }
         }
@@ -880,14 +880,14 @@ private struct TeamGridCard: View {
                                 .accessibilityLabel(b.name)
                                 .accessibilityHint("Opens the board")
                             }
-                            Text("Open").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondary).frame(width: 52)
+                            Text("Open").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.secondary).frame(width: 52)
                         }
                         ForEach(Array(people), id: \.0.id) { p, mine in
                             GridRow {
                                 Button { router.openPerson(p.id) } label: {
                                     HStack(spacing: 6) {
                                         Avatar(name: p.name, color: p.color, size: 20)
-                                        Text(p.name).font(.footnote.weight(.medium)).foregroundStyle(Palette.ink).lineLimit(1)
+                                        Text(p.name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink).lineLimit(1)
                                     }
                                     .frame(width: 120, alignment: .leading)
                                     .contentShape(Rectangle())
@@ -973,7 +973,7 @@ private struct TeamTimeCard: View {
                                     Avatar(name: p.name, color: p.color, image: p.avatar, size: 20)
                                     Text(p.name).font(.callout.weight(.medium)).foregroundStyle(Palette.ink)
                                     Spacer()
-                                    Text("\(TeamFormat.minutes(r.logged)) / \(TeamFormat.minutes(r.estimated))").font(.footnote).monospacedDigit()
+                                    Text("\(TeamFormat.minutes(r.logged)) / \(TeamFormat.minutes(r.estimated))").font(.subheadline).monospacedDigit()
                                         .foregroundStyle(ratio > 1.25 ? Palette.warning : Palette.secondary)
                                 }
                                 TeamBar(fraction: ratio / top, color: ratio > 1.25 ? Palette.data[3] : Palette.data[1], marker: 1 / top)

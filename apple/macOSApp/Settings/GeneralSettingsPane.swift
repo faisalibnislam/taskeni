@@ -177,7 +177,7 @@ struct GeneralSettingsPane: View {
 
     private func footnote(_ text: LocalizedStringKey, warning: Bool = false) -> some View {
         Text(text)
-            .font(.footnote)
+            .font(.subheadline)
             .foregroundStyle(warning ? Palette.warning : Palette.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }

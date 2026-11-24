@@ -53,7 +53,7 @@ struct BoardTimelineMode: View {
                 }
                 if tl.undatedCount > 0 {
                     Text(tl.undatedCount == 1 ? "1 task has no dates, so it isn't shown." : "\(tl.undatedCount) tasks have no dates, so they aren't shown.")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(Palette.tertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, Metrics.pageMargin)
@@ -100,7 +100,7 @@ private struct TimelineHeader: View {
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(Palette.secondary)
                     Text("\(num)")
-                        .font(.caption.weight(i == tl.todayIndex ? .bold : .regular))
+                        .font(.subheadline.weight(i == tl.todayIndex ? .bold : .regular))
                         .monospacedDigit()
                         .foregroundStyle(i == tl.todayIndex ? Palette.onAccent : Palette.secondary)
                         .frame(minWidth: 20, minHeight: 18)
@@ -186,7 +186,7 @@ private struct TimelineRow: View {
             Color.clear.frame(width: m.width, height: m.rowHeight)
             HStack(spacing: 4) {
                 if barWidth >= 64 {
-                    Text(t.title).font(.caption.weight(.medium)).lineLimit(1).strikethrough(t.done).foregroundStyle(Palette.inkFixed)
+                    Text(t.title).font(.subheadline.weight(.medium)).lineLimit(1).strikethrough(t.done).foregroundStyle(Palette.inkFixed)
                 }
             }
             .padding(.horizontal, 6)
@@ -195,7 +195,7 @@ private struct TimelineRow: View {
             .overlay { if focused { RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Palette.accent, lineWidth: 1.5) } }
             .overlay(alignment: .leading) {
                 if barWidth < 64 {
-                    Text(t.title).font(.caption).lineLimit(1).foregroundStyle(Palette.secondary).fixedSize().offset(x: barWidth + 6)
+                    Text(t.title).font(.subheadline).lineLimit(1).foregroundStyle(Palette.secondary).fixedSize().offset(x: barWidth + 6)
                 }
             }
             .offset(x: m.nameWidth + CGFloat(row.start) * m.dayWidth + 2)

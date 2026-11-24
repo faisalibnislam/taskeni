@@ -102,7 +102,7 @@ struct BoardCalendarMode: View {
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(weekdays.indices, id: \.self) { i in
                     Text(weekdays[i].uppercased())
-                        .font(.caption.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Palette.tertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 4)
@@ -215,7 +215,7 @@ private struct DayCell: View, Equatable {
             if tasks.count > limit && !expanded {
                 Button(String(localized: "+\(tasks.count - limit) More")) { Motion.perform { expanded = true } }
                     .buttonStyle(.plain)
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.secondary)
             }
             ForEach(projected.prefix(2)) { ProjectedEvent(series: $0, wide: false) }
@@ -265,10 +265,10 @@ private struct CalendarEvent: View {
     var body: some View {
         let tone = model.store.labels(task.labelIds).first.map { Tone.of($0.tone) } ?? Tone.of("gray")
         HStack(spacing: 4) {
-            if task.done { Icon("circle-check", size: 11, relativeTo: .caption).foregroundStyle(Palette.success) }
+            if task.done { Icon("circle-check", size: 11, relativeTo: .subheadline).foregroundStyle(Palette.success) }
             if let time = DueText.time(task.dueTime) { Text(time).font(.caption2).monospacedDigit().foregroundStyle(tone.ink.opacity(0.8)) }
             Text(task.title)
-                .font(.caption)
+                .font(.subheadline)
                 .lineLimit(1)
                 .strikethrough(task.done)
                 .foregroundStyle(overdue ? Palette.danger : tone.ink)
@@ -299,11 +299,11 @@ private struct ProjectedEvent: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Icon("repeat", size: 11, relativeTo: .caption)
+            Icon("repeat", size: 11, relativeTo: .subheadline)
             Text(series.title).lineLimit(1)
             if wide { Text("projected").foregroundStyle(Palette.tertiary) }
         }
-        .font(.caption)
+        .font(.subheadline)
         .foregroundStyle(Palette.secondary)
         .padding(.horizontal, 5)
         .padding(.vertical, 2)
@@ -359,7 +359,7 @@ private struct UnscheduledTray: View {
                 Text("Unscheduled").font(.headline).accessibilityAddTraits(.isHeader)
                 Text("\(tasks.count)").font(.subheadline).monospacedDigit().foregroundStyle(Palette.secondary)
             }
-            Text("Drag a task onto a day to schedule it.").font(.caption).foregroundStyle(Palette.tertiary)
+            Text("Drag a task onto a day to schedule it.").font(.subheadline).foregroundStyle(Palette.tertiary)
             if tasks.isEmpty {
                 Text("Every open task has a date.").font(.callout).foregroundStyle(Palette.tertiary).padding(.top, 4)
             }

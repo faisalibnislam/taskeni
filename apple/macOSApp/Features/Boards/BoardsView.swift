@@ -131,10 +131,10 @@ private struct BoardsTile: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
                             Text(board.name).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
-                            if board.private { Icon("lock", size: 12, relativeTo: .caption, label: String(localized: "Private")).foregroundStyle(Palette.secondary) }
+                            if board.private { Icon("lock", size: 12, relativeTo: .subheadline, label: String(localized: "Private")).foregroundStyle(Palette.secondary) }
                         }
                         if let c = board.category, !c.isEmpty {
-                            Text(c).font(.caption).foregroundStyle(Palette.secondary).lineLimit(1)
+                            Text(c).font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 0)
@@ -155,7 +155,7 @@ private struct BoardsTile: View {
                         Text("\(board.open) open · \(board.done) done")
                         if board.overdue > 0 { Text("· \(board.overdue) overdue").foregroundStyle(Palette.danger) }
                     }
-                    .font(.caption)
+                    .font(.subheadline)
                     .monospacedDigit()
                     .foregroundStyle(Palette.secondary)
                 }
@@ -351,7 +351,7 @@ private struct ArchivedBoards: View {
                         .opacity(0.6)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(b.name).foregroundStyle(Palette.ink)
-                        Text(b.visibility == "private" ? "Private" : "Everyone in the workspace").font(.caption).foregroundStyle(Palette.secondary)
+                        Text(b.visibility == "private" ? "Private" : "Everyone in the workspace").font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                     Spacer()
                     Button("Restore") { BoardsActions.restore(b.id, name: b.name) }

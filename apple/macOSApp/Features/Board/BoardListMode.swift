@@ -130,17 +130,17 @@ struct BoardListModeRow: View {
                 .strikethrough(task.done, color: Palette.tertiary)
                 .lineLimit(1)
             if !task.key.isEmpty {
-                Text(task.key).font(.caption).monospacedDigit().foregroundStyle(Palette.tertiary)
+                Text(task.key).font(.subheadline).monospacedDigit().foregroundStyle(Palette.tertiary)
             }
             Spacer(minLength: 8)
             ForEach(labels.prefix(2)) { LabelChip(name: $0.name, tone: $0.tone) }
             if task.checklistTotal > 0 { ProgressTag(done: task.checklistDone, total: task.checklistTotal) }
             if model.extras.votesOn, model.extras.voteCount(task.id) > 0 {
-                HStack(spacing: 2) { Icon("thumbs-up", size: 12, relativeTo: .caption); Text("\(model.extras.voteCount(task.id))").monospacedDigit() }
-                    .font(.caption).foregroundStyle(Palette.secondary)
+                HStack(spacing: 2) { Icon("thumbs-up", size: 12, relativeTo: .subheadline); Text("\(model.extras.voteCount(task.id))").monospacedDigit() }
+                    .font(.subheadline).foregroundStyle(Palette.secondary)
             }
             if task.dueDate != nil {
-                DueBadge(status: DueStatus(due: task.dueDate, time: task.dueTime, done: task.done, today: store.today), font: .caption)
+                DueBadge(status: DueStatus(due: task.dueDate, time: task.dueTime, done: task.done, today: store.today), font: .subheadline)
             }
             if !people.isEmpty { AvatarStack(names: people.map(\.name), size: 18) }
         }

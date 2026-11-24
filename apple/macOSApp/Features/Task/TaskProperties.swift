@@ -204,7 +204,7 @@ struct TaskListPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Move To").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondary).padding(.horizontal, 8).padding(.bottom, 4)
+            Text("Move To").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.secondary).padding(.horizontal, 8).padding(.bottom, 4)
             ForEach(board?.lists ?? []) { l in
                 Button {
                     TaskEngine.shared.move(task, toList: l.id)
@@ -254,7 +254,7 @@ struct TaskPeoplePopover: View {
                                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 22)
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(p.name)
-                                    if id == engine.me { Text("You").font(.caption).foregroundStyle(Palette.secondary) }
+                                    if id == engine.me { Text("You").font(.subheadline).foregroundStyle(Palette.secondary) }
                                 }
                                 Spacer(minLength: 12)
                                 if on { Icon("check", size: 13) }
@@ -497,7 +497,7 @@ struct TaskFieldsSection: View {
                         HStack(spacing: 6) {
                             editor(f, formulas: formulas)
                             if let r = rollup(f, subs: subs, fields: fields) {
-                                Text("+ \(TaskFormula.format(r))").font(.caption).foregroundStyle(Palette.secondary)
+                                Text("+ \(TaskFormula.format(r))").font(.subheadline).foregroundStyle(Palette.secondary)
                                     .help(String(localized: "In \(subs.count) subtasks"))
                             }
                         }

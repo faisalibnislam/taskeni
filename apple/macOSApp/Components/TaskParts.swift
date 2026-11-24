@@ -82,12 +82,12 @@ struct DueStatus {
 /// A due date with a calendar glyph, coloured by status.
 struct DueBadge: View {
     let status: DueStatus
-    var font: Font = .footnote
+    var font: Font = .subheadline
 
     var body: some View {
         if status.kind != .none {
             HStack(spacing: 3) {
-                Icon(status.kind == .overdue ? "triangle-alert" : "calendar", size: 11, relativeTo: .footnote)
+                Icon(status.kind == .overdue ? "triangle-alert" : "calendar", size: 11, relativeTo: .subheadline)
                 Text(status.text)
             }
             .font(font)
@@ -111,10 +111,10 @@ struct PriorityFlag: View {
         if priority != "none", !priority.isEmpty {
             let look = Palette.priority(priority)
             HStack(spacing: 3) {
-                Icon(look.icon, size: 11, weight: 2.25, relativeTo: .footnote)
+                Icon(look.icon, size: 11, weight: 2.25, relativeTo: .subheadline)
                 if showsLabel || withoutColor { Text(look.label) }
             }
-            .font(.footnote)
+            .font(.subheadline)
             .foregroundStyle(look.ink)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "\(look.label) priority"))
@@ -130,7 +130,7 @@ struct LabelChip: View {
     var body: some View {
         let t = tone.map(Tone.of) ?? Tone.hashed(name)
         Text(name)
-            .font(.caption.weight(.medium))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(t.ink)
             .lineLimit(1)
             .padding(.horizontal, 6)
@@ -175,10 +175,10 @@ struct ProgressTag: View {
     var body: some View {
         if total > 0 {
             HStack(spacing: 3) {
-                Icon(icon, size: 11, relativeTo: .footnote)
+                Icon(icon, size: 11, relativeTo: .subheadline)
                 Text("\(done)/\(total)").monospacedDigit()
             }
-            .font(.footnote)
+            .font(.subheadline)
             .foregroundStyle(done == total ? Palette.success : Palette.secondary)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "\(done) of \(total) done"))

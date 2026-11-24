@@ -146,7 +146,7 @@ private struct WorkspaceHeaderRow: View {
             WorkspaceTile(name: name, picture: account.workspacePicture, size: 32)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
-                Text(count == 1 ? "1 member" : "\(count) members").font(.caption).foregroundStyle(Palette.secondary)
+                Text(count == 1 ? "1 member" : "\(count) members").font(.subheadline).foregroundStyle(Palette.secondary)
             }
         }
         .padding(.vertical, 4)

@@ -147,7 +147,7 @@ struct HomeTaskDeck: View {
                             Text(t.title).font(.taskNameSmall).foregroundStyle(Palette.ink).lineLimit(1)
                             Spacer(minLength: 8)
                             Text(t.dueDate.map(DueText.short) ?? String(localized: "No date"))
-                                .font(.footnote).foregroundStyle(Palette.secondary)
+                                .font(.subheadline).foregroundStyle(Palette.secondary)
                         }
                         .accessibilityHint("Shows this task on the card")
                     }
@@ -200,7 +200,7 @@ struct HomeTaskDeck: View {
             .simultaneousGesture(TapGesture(count: 2).onEnded { router.openTaskPage(t.ref) })
             .accessibilityHint("Shows the task in the panel")
             Text([t.board, t.dueDate.map { String(localized: "due \(DueText.short($0))") }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.footnote)
+                .font(.subheadline)
                 .foregroundStyle(Palette.secondary)
                 .lineLimit(1)
             HStack(spacing: 8) {

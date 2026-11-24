@@ -80,7 +80,7 @@ struct WorkloadView: View {
             }
             Text("Open").frame(width: 52, alignment: .leading)
         }
-        .font(.caption.weight(.semibold))
+        .font(.subheadline.weight(.semibold))
         .foregroundStyle(Palette.secondary)
         .padding(.horizontal, 8)
         .padding(.bottom, 6)
@@ -144,9 +144,9 @@ struct WorkloadView: View {
             VStack(alignment: .leading, spacing: 1) {
                 if n > 0 {
                     Text("\(n)").font(.callout.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.ink)
-                    if c.minutes > 0 { Text(Workload.hours(c.minutes)).font(.caption).foregroundStyle(Palette.secondary).monospacedDigit() }
+                    if c.minutes > 0 { Text(Workload.hours(c.minutes)).font(.subheadline).foregroundStyle(Palette.secondary).monospacedDigit() }
                 } else {
-                    Text("—").font(.caption).foregroundStyle(Palette.tertiary)
+                    Text("—").font(.subheadline).foregroundStyle(Palette.tertiary)
                 }
             }
             .padding(.horizontal, 8)
@@ -226,7 +226,7 @@ private struct WorkloadTray: View {
                     .accessibilityLabel("Close")
             }
             Text("Drag a task onto someone else to reassign it. Moving a task takes \(TeamFormat.first(name)) off it and assigns the person you pick.")
-                .font(.footnote).foregroundStyle(Palette.secondary)
+                .font(.subheadline).foregroundStyle(Palette.secondary)
             ScrollView {
                 WorkloadFlow(spacing: 8) {
                     ForEach(tasks) { t in chip(t) }
@@ -245,9 +245,9 @@ private struct WorkloadTray: View {
     private func chip(_ t: Workload.Task) -> some View {
         HStack(spacing: 6) {
             Image(lucide: "grip-vertical", size: 11).foregroundStyle(Palette.tertiary)
-            Text(t.key).font(.caption).foregroundStyle(Palette.secondary).monospacedDigit()
+            Text(t.key).font(.subheadline).foregroundStyle(Palette.secondary).monospacedDigit()
             Text(t.title).font(.callout).foregroundStyle(Palette.ink).lineLimit(1)
-            if let e = t.estimate, e > 0 { Text(Workload.hours(e)).font(.caption).foregroundStyle(Palette.tertiary) }
+            if let e = t.estimate, e > 0 { Text(Workload.hours(e)).font(.subheadline).foregroundStyle(Palette.tertiary) }
             Menu {
                 ForEach(people.filter { $0.id != userId }) { p in
                     Button(p.name) { store.move(t, from: userId, to: p.id) }

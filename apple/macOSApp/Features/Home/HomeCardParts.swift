@@ -170,7 +170,7 @@ struct HomeTag: View {
 
     var body: some View {
         Text(text)
-            .font(.caption.weight(.semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(ink)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)

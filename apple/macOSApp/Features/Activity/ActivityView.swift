@@ -83,7 +83,7 @@ struct ActivityView: View {
                         Text(dayTitle(d.iso)).font(.headline).foregroundStyle(Palette.ink)
                             .accessibilityAddTraits(.isHeader)
                         Spacer()
-                        Text(daySummary(d)).font(.footnote).foregroundStyle(Palette.secondary)
+                        Text(daySummary(d)).font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                 }
             }
@@ -157,7 +157,7 @@ struct ActivityView: View {
                 Spacer()
                 if store.truncated {
                     Label(String(localized: "Showing the newest \(store.entries.count) updates in this range."), lucide: "info")
-                        .font(.footnote).foregroundStyle(Palette.secondary)
+                        .font(.subheadline).foregroundStyle(Palette.secondary)
                 }
             }
             ScrollView(.horizontal) {
@@ -395,7 +395,7 @@ private struct ActivityRow: View {
                     HStack(alignment: .firstTextBaseline) {
                         ActivityChangeText(entry: e).font(.callout)
                         Spacer()
-                        Text(e.date.formatted(date: .omitted, time: .shortened)).font(.footnote).foregroundStyle(Palette.secondary)
+                        Text(e.date.formatted(date: .omitted, time: .shortened)).font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                     .padding(.vertical, 2)
                     .tag(e.id)
@@ -455,7 +455,7 @@ private struct ActivityRowContent: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(entry?.task.title ?? "A task on a board").font(.taskNameSmall).foregroundStyle(Palette.ink)
-                    Text("\(entry?.task.key ?? "TSK-1") · \(boardName ?? "Board")").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("\(entry?.task.key ?? "TSK-1") · \(boardName ?? "Board")").font(.subheadline).foregroundStyle(Palette.secondary)
                 }
                 Group {
                     if burst > 1 {
@@ -477,7 +477,7 @@ private struct ActivityRowContent: View {
             }
             Spacer(minLength: 4)
             Text(entry.map { $0.date.formatted(date: .omitted, time: .shortened) } ?? "9:41 AM")
-                .font(.footnote).foregroundStyle(Palette.secondary).monospacedDigit()
+                .font(.subheadline).foregroundStyle(Palette.secondary).monospacedDigit()
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -543,7 +543,7 @@ private struct ActivityChip: View {
     let text: String
     var body: some View {
         Text(text)
-            .font(.caption.weight(.medium))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 6)
             .padding(.vertical, 1)

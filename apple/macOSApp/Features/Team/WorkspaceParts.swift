@@ -65,7 +65,7 @@ struct TeamCaption: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.footnote).foregroundStyle(Palette.secondary)
+        Text(text).font(.subheadline).foregroundStyle(Palette.secondary)
     }
 }
 
@@ -155,7 +155,7 @@ struct TeamTag: View {
 
     var body: some View {
         Text(text)
-            .font(.caption.weight(.semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(ink)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
@@ -262,7 +262,7 @@ struct TeamStat: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label).font(.callout).foregroundStyle(Palette.secondary)
             Text(value).font(.bigNumber(.title)).foregroundStyle(tone).monospacedDigit()
-            if let detail { Text(detail).font(.footnote).foregroundStyle(Palette.secondary) }
+            if let detail { Text(detail).font(.subheadline).foregroundStyle(Palette.secondary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
@@ -370,7 +370,7 @@ struct TeamTaskLine<Trailing: View>: View {
                     Text(task.title).font(.taskNameSmall).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                     HStack(spacing: 8) {
                         Text(detail ?? "\(task.key) · \(TeamStore.shared.boardName(task.boardId)) · \(task.list)")
-                            .font(.footnote).foregroundStyle(detailTone)
+                            .font(.subheadline).foregroundStyle(detailTone)
                         if !task.done { DueBadge(status: DueStatus(due: task.dueDate, today: today)) }
                     }
                 }
@@ -402,7 +402,7 @@ struct TaskSetPopover: View {
                 Text(title).font(.headline).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text(tasks.count == 1 ? String(localized: "1 task") : String(localized: "\(tasks.count) tasks"))
-                    .font(.footnote).foregroundStyle(Palette.secondary).monospacedDigit()
+                    .font(.subheadline).foregroundStyle(Palette.secondary).monospacedDigit()
             }
             if tasks.count > 8 {
                 TextField("Search these tasks", text: $query)
@@ -440,7 +440,7 @@ struct TaskSetPopover: View {
                     .strikethrough(t.done, color: Palette.tertiary)
                     .multilineTextAlignment(.leading)
                 HStack(spacing: 8) {
-                    Text(t.detail.isEmpty ? t.key : t.detail).font(.footnote).foregroundStyle(Palette.secondary).lineLimit(1)
+                    Text(t.detail.isEmpty ? t.key : t.detail).font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(1)
                     DueBadge(status: DueStatus(due: t.dueDate, done: t.done, today: today))
                     PriorityFlag(priority: t.priority)
                 }
@@ -545,7 +545,7 @@ struct PersonPickerPopover: View {
                                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 22)
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(p.name).font(.callout).foregroundStyle(Palette.ink)
-                                    if let d = p.detail, !d.isEmpty { Text(d).font(.caption).foregroundStyle(Palette.secondary) }
+                                    if let d = p.detail, !d.isEmpty { Text(d).font(.subheadline).foregroundStyle(Palette.secondary) }
                                 }
                                 Spacer()
                             }

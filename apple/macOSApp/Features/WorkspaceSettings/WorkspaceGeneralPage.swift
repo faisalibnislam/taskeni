@@ -333,7 +333,7 @@ struct WorkspaceStatsRow: View {
                     ForEach(stats[start..<min(start + columns, stats.count)], id: \.0) { s in
                         VStack(spacing: 2) {
                             Text("\(s.1)").font(.title2.monospacedDigit().weight(.semibold)).foregroundStyle(Palette.ink)
-                            Text(s.0).font(.caption).foregroundStyle(Palette.secondary).multilineTextAlignment(.center)
+                            Text(s.0).font(.subheadline).foregroundStyle(Palette.secondary).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity)
                         .accessibilityElement(children: .ignore)

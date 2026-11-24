@@ -149,10 +149,10 @@ struct MenuQuickAddChip: View {
         default: (Palette.ink, Palette.raised)
         }
         HStack(spacing: 4) {
-            Icon(MenuQuickAddComposer.icon(token.kind), size: 12, relativeTo: .caption)
+            Icon(MenuQuickAddComposer.icon(token.kind), size: 12, relativeTo: .subheadline)
             Text(token.display).lineLimit(1)
         }
-        .font(.caption.weight(.medium))
+        .font(.subheadline.weight(.medium))
         .foregroundStyle(tint.ink)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
@@ -213,7 +213,7 @@ struct MenuBoardPill: View {
                 }
                 Text(composer.boardName).lineLimit(1)
             }
-            .font(.caption)
+            .font(.subheadline)
             .frame(maxWidth: 150)
         }
         .menuStyle(.button)
@@ -248,26 +248,26 @@ struct MenuQuickAddStatusLine: View {
         switch status {
         case .added(let key, let title, let note):
             HStack(spacing: 4) {
-                Icon("circle-check", size: 12, relativeTo: .caption).foregroundStyle(Palette.success)
+                Icon("circle-check", size: 12, relativeTo: .subheadline).foregroundStyle(Palette.success)
                 Text("Added")
                 Button(key) { open(key) }
                     .buttonStyle(.link)
                     .help("Open \(key)")
                 Text(note ?? title).foregroundStyle(Palette.secondary).lineLimit(1)
             }
-            .font(.caption)
+            .font(.subheadline)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("quickadd.added")
         case .queued:
             Label("Saved offline. It's sent when you're back online.", lucide: "cloud-off")
-                .font(.caption)
+                .font(.subheadline)
                 .foregroundStyle(Palette.secondary)
         case .failed(let message):
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Icon("circle-alert", size: 12, relativeTo: .caption)
+                Icon("circle-alert", size: 12, relativeTo: .subheadline)
                 Text(message).fixedSize(horizontal: false, vertical: true)
             }
-            .font(.caption)
+            .font(.subheadline)
             .foregroundStyle(Palette.danger)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("quickadd.error")

@@ -72,7 +72,7 @@ private struct HomeInboxRow: View {
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                 Text("\(HomeInboxActions.line(n)) · \(RelTime.text(n.at))")
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.secondary)
                     .lineLimit(1)
             }
@@ -183,7 +183,7 @@ struct HomePendingRow: View {
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.taskNameSmall).foregroundStyle(Palette.ink)
-                Text(status).font(.footnote).foregroundStyle(item.failure == nil ? Palette.secondary : Palette.danger)
+                Text(status).font(.subheadline).foregroundStyle(item.failure == nil ? Palette.secondary : Palette.danger)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if item.owner == nil {

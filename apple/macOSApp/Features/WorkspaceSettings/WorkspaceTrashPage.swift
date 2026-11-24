@@ -41,7 +41,7 @@ struct WorkspaceTrashPage: View {
             TableColumn("Task", value: \.title) { t in
                 VStack(alignment: .leading, spacing: 1) {
                     Text(t.title).font(.taskName).foregroundStyle(Palette.ink).lineLimit(1)
-                    Text(t.key).font(.caption.monospacedDigit()).foregroundStyle(Palette.secondary)
+                    Text(t.key).font(.subheadline.monospacedDigit()).foregroundStyle(Palette.secondary)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("trash.row.\(t.key)")

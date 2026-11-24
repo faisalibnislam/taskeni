@@ -292,7 +292,7 @@ struct BoardColumnHeader: View {
             }
             Spacer(minLength: 4)
             if let total = model.total(shown) {
-                Text(total).font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.secondary)
+                Text(total).font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(Palette.secondary)
             }
             Button { model.composerList = list.id } label: {
                 Image(lucide: "plus", size: 15).frame(width: 22, height: 22).contentShape(Rectangle())
@@ -556,7 +556,7 @@ private struct LaneRowView: View {
                     Text("\(row.count)").font(.subheadline).monospacedDigit().foregroundStyle(Palette.secondary)
                         .contentTransition(.numericText(value: Double(row.count)))
                     if let total = model.total(row.cells.values.flatMap { $0 }) {
-                        Text(total).font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.secondary)
+                        Text(total).font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(Palette.secondary)
                     }
                 }
                 .contentShape(Rectangle())

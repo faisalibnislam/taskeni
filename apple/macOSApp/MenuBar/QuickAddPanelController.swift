@@ -231,7 +231,7 @@ struct FloatingQuickAddBar: View {
                     }
                     if composer.status == .idle {
                         Text("Return to add to \(composer.boardName) · ⌘Return to add another")
-                            .font(.caption)
+                            .font(.subheadline)
                             .foregroundStyle(Palette.secondary)
                     }
                 }

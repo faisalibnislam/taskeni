@@ -113,7 +113,7 @@ struct HomeTaskSetSheet: View {
             Divider()
             HStack {
                 Text("Click a task to show it beside the list; double-click to open it.")
-                    .font(.footnote).foregroundStyle(Palette.secondary)
+                    .font(.subheadline).foregroundStyle(Palette.secondary)
                 Spacer()
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)

@@ -34,7 +34,7 @@ struct BoardCard: View {
                 HStack(spacing: 4) {
                     ForEach(labels.prefix(3)) { LabelChip(name: $0.name, tone: $0.tone) }
                     if labels.count > 3 {
-                        Text("+\(labels.count - 3)").font(.caption).foregroundStyle(Palette.secondary)
+                        Text("+\(labels.count - 3)").font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                 }
             }
@@ -52,18 +52,18 @@ struct BoardCard: View {
             if hasMeta || votes > 0 || !people.isEmpty {
                 HStack(spacing: 8) {
                     if task.dueDate != nil {
-                        DueBadge(status: DueStatus(due: task.dueDate, time: task.dueTime, done: task.done, today: store.today), font: .caption)
+                        DueBadge(status: DueStatus(due: task.dueDate, time: task.dueTime, done: task.done, today: store.today), font: .subheadline)
                     }
                     if task.priority != "none" { PriorityFlag(priority: task.priority) }
                     if task.checklistTotal > 0 { ProgressTag(done: task.checklistDone, total: task.checklistTotal) }
                     if task.subtasksTotal > 0 { ProgressTag(done: task.subtasksDone, total: task.subtasksTotal, icon: "git-branch") }
                     if task.files > 0 {
-                        HStack(spacing: 2) { Icon("paperclip", size: 12, relativeTo: .caption); Text("\(task.files)") }
-                            .font(.caption).foregroundStyle(Palette.secondary)
+                        HStack(spacing: 2) { Icon("paperclip", size: 12, relativeTo: .subheadline); Text("\(task.files)") }
+                            .font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                     if votes > 0 {
-                        HStack(spacing: 2) { Icon("thumbs-up", size: 12, relativeTo: .caption); Text("\(votes)").monospacedDigit() }
-                            .font(.caption).foregroundStyle(Palette.secondary)
+                        HStack(spacing: 2) { Icon("thumbs-up", size: 12, relativeTo: .subheadline); Text("\(votes)").monospacedDigit() }
+                            .font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                     Spacer(minLength: 0)
                     if !people.isEmpty { AvatarStack(names: people.map(\.name), size: 18, ring: Palette.card) }

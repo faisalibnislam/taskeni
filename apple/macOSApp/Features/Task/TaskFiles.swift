@@ -58,9 +58,9 @@ struct TaskFilesSection: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(u.name).lineLimit(1)
                 if let e = u.error {
-                    Text(e).font(.footnote).foregroundStyle(Palette.danger)
+                    Text(e).font(.subheadline).foregroundStyle(Palette.danger)
                 } else {
-                    Text("Uploading…").font(.footnote).foregroundStyle(Palette.secondary)
+                    Text("Uploading…").font(.subheadline).foregroundStyle(Palette.secondary)
                 }
             }
             Spacer()
@@ -85,9 +85,9 @@ struct TaskFilesSection: View {
                     Text(a.name).lineLimit(1).truncationMode(.middle)
                     if isCover { LabelChip(name: String(localized: "Cover"), tone: "gray") }
                 }
-                Text(meta(a)).font(.footnote).foregroundStyle(Palette.secondary).lineLimit(1)
+                Text(meta(a)).font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(1)
                 if open > 0 {
-                    Text(open == 1 ? String(localized: "1 open pin") : String(localized: "\(open) open pins")).font(.footnote).foregroundStyle(Palette.highlight)
+                    Text(open == 1 ? String(localized: "1 open pin") : String(localized: "\(open) open pins")).font(.subheadline).foregroundStyle(Palette.highlight)
                 }
             }
             Spacer(minLength: 4)
@@ -353,7 +353,7 @@ struct TaskProofSheet: View {
             } else if let c = visible.first(where: { $0.id == active }), let pin = c.pin {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Pin \(pin.n) · \(engine.name(c.authorId))" + (pin.resolved ? String(localized: " · resolved") : ""))
-                        .font(.caption).foregroundStyle(Palette.secondary)
+                        .font(.subheadline).foregroundStyle(Palette.secondary)
                     MarkdownText(c.body)
                     HStack {
                         Spacer()
@@ -368,7 +368,7 @@ struct TaskProofSheet: View {
                 .background(Palette.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             HStack {
-                Text("Pins stay where you put them. Each one is a comment on the task.").font(.footnote).foregroundStyle(Palette.secondary)
+                Text("Pins stay where you put them. Each one is a comment on the task.").font(.subheadline).foregroundStyle(Palette.secondary)
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -385,7 +385,7 @@ struct TaskProofSheet: View {
         let pin = c.pin!
         return Button { active = active == c.id ? nil : c.id } label: {
             Text("\(pin.n)")
-                .font(.caption.weight(.semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(pin.resolved ? Palette.secondary : Palette.onAccent)
                 .frame(width: 24, height: 24)
                 .background(pin.resolved ? Palette.raised : Palette.accent, in: UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 3, bottomTrailingRadius: 12, topTrailingRadius: 12))

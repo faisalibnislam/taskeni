@@ -52,7 +52,7 @@ struct TaskTimeSection: View {
             Text("+ " + [logged > 0 ? String(localized: "\(TimerStore.format(logged)) tracked") : nil,
                          estimated > 0 ? String(localized: "\(TimerStore.format(estimated)) estimated") : nil].compactMap { $0 }.joined(separator: ", ")
                  + String(localized: " in subtasks"))
-                .font(.footnote)
+                .font(.subheadline)
                 .foregroundStyle(Palette.secondary)
                 .help(String(localized: "With them: \(TimerStore.format(tracked + logged)) tracked"))
         }
@@ -95,7 +95,7 @@ struct TaskTimeSection: View {
             Spacer()
             if let run, run.userId != me {
                 Label(String(localized: "\(engine.firstName(run.userId)) is tracking time"), lucide: "timer")
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.secondary)
             }
         }
@@ -106,7 +106,7 @@ struct TaskTimeSection: View {
         let mine = l.userId == engine.me
         return HStack(spacing: 8) {
             Text(TimerStore.format(l.minutes)).monospacedDigit().frame(minWidth: 52, alignment: .leading)
-            Text("\(engine.name(l.userId)) · \(RelTime.text(l.at))").font(.footnote).foregroundStyle(Palette.secondary).lineLimit(1)
+            Text("\(engine.name(l.userId)) · \(RelTime.text(l.at))").font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(1)
             Spacer()
             Button { if mine { engine.toggleBillable(task, l) } } label: {
                 Icon("circle-dollar-sign", size: 14).foregroundStyle(l.billable ? Palette.success : Palette.tertiary)
@@ -184,7 +184,7 @@ struct TaskSeriesEditor: View {
                     }
                 } footer: {
                     if rule.monthlyish, rule.monthDay > 28 {
-                        Text("If a month is shorter, it lands on that month's last day.").font(.footnote).foregroundStyle(Palette.secondary)
+                        Text("If a month is shorter, it lands on that month's last day.").font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                 }
                 Section {
@@ -217,7 +217,7 @@ struct TaskSeriesEditor: View {
                     }
                 } footer: {
                     Text("Each occurrence is its own task, with its own completion, comments and history. Scheduled in the workspace's time zone.")
-                        .font(.footnote).foregroundStyle(Palette.secondary)
+                        .font(.subheadline).foregroundStyle(Palette.secondary)
                 }
                 if existing != nil {
                     Section {

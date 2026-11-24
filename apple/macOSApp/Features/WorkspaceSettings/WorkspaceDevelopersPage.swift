@@ -262,7 +262,7 @@ struct WorkspaceDevelopersPage: View {
                     ForEach(Self.endpoints, id: \.1) { e in
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(e.0) \(e.1)").font(.callout.monospaced()).foregroundStyle(Palette.ink)
-                            Text(e.2).font(.caption).foregroundStyle(Palette.secondary)
+                            Text(e.2).font(.subheadline).foregroundStyle(Palette.secondary)
                         }
                         .textSelection(.enabled)
                     }

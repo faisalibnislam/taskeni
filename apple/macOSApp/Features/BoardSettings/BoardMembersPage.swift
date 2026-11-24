@@ -63,7 +63,7 @@ struct BoardMembersPage: View {
                                 Avatar(name: i.email, color: "gray", image: nil, size: 28)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(i.email).foregroundStyle(Palette.ink)
-                                    Text(inviteMeta(i)).font(.caption).foregroundStyle(Palette.secondary)
+                                    Text(inviteMeta(i)).font(.subheadline).foregroundStyle(Palette.secondary)
                                 }
                                 Spacer()
                                 if let token = i.token {
@@ -205,7 +205,7 @@ struct BoardPersonRow<Actions: View>: View {
                     ForEach(badges, id: \.0) { BoardSettingsTag(text: $0.0, tone: $0.1) }
                 }
                 if let line = [person.title, person.email].compactMap({ $0 }).filter({ !$0.isEmpty }).joined(separator: " · ").nilIfEmpty {
-                    Text(line).font(.caption).foregroundStyle(Palette.secondary)
+                    Text(line).font(.subheadline).foregroundStyle(Palette.secondary)
                 }
             }
             Spacer(minLength: 8)

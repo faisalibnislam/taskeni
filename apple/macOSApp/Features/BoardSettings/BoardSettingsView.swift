@@ -124,7 +124,7 @@ struct BoardSettingsView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(b.name).font(.headline).foregroundStyle(Palette.ink).lineLimit(2)
                     Text(b.isPrivate ? "Private board" : "Visible to the workspace")
-                        .font(.caption).foregroundStyle(Palette.secondary)
+                        .font(.subheadline).foregroundStyle(Palette.secondary)
                 }
             }
             .padding(.vertical, 6)
@@ -245,7 +245,7 @@ struct BoardSettingsTag: View {
     var body: some View {
         let t = Tone.of(tone)
         Text(text)
-            .font(.caption.weight(.medium))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(t.ink)
             .padding(.horizontal, 6)
             .padding(.vertical, 1)

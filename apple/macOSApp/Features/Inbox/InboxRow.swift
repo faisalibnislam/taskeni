@@ -39,7 +39,7 @@ struct InboxRow: View, Equatable {
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Text(InboxTime.short(latest.at))
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(group.unread ? Palette.ink : Palette.secondary)
                         .monospacedDigit()
                         .fixedSize()
@@ -54,7 +54,7 @@ struct InboxRow: View, Equatable {
                 HStack(spacing: 6) {
                     if let t = group.task {
                         Text([t.key, t.board].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(.caption)
+                            .font(.subheadline)
                             .foregroundStyle(Palette.tertiary)
                             .lineLimit(1)
                     }
@@ -94,10 +94,10 @@ struct InboxRow: View, Equatable {
 
     @ViewBuilder private var marks: some View {
         if reminder != nil {
-            Icon("alarm-clock", size: 12, relativeTo: .caption, filled: true).foregroundStyle(Palette.info)
+            Icon("alarm-clock", size: 12, relativeTo: .subheadline, filled: true).foregroundStyle(Palette.info)
         }
         if group.bookmarked {
-            Icon("bookmark", size: 12, relativeTo: .caption, filled: true).foregroundStyle(Palette.highlight)
+            Icon("bookmark", size: 12, relativeTo: .subheadline, filled: true).foregroundStyle(Palette.highlight)
         }
         if group.items.count > 1 {
             Text("\(group.items.count)")

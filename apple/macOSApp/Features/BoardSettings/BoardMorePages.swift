@@ -204,7 +204,7 @@ struct BoardGuidePage: View {
                         HStack {
                             Text(draft.count > Self.maxLength ? String(localized: "\((draft.count - Self.maxLength).formatted()) characters over")
                                  : String(localized: "Markdown works. Everyone on the board sees it once after you change it."))
-                                .font(.caption)
+                                .font(.subheadline)
                                 .foregroundStyle(draft.count > Self.maxLength ? Palette.danger : Palette.tertiary)
                             Spacer()
                             Button("Cancel") { self.draft = nil }

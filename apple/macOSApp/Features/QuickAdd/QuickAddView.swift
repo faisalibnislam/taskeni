@@ -116,10 +116,10 @@ struct QuickAddView: View {
 
                 if multi {
                     Label(String(localized: "\(lines.count) lines. Create them as separate tasks, or let Keni AI find the action items."), lucide: "list")
-                        .font(.footnote).foregroundStyle(Palette.secondary)
+                        .font(.subheadline).foregroundStyle(Palette.secondary)
                 } else if parsed.tokens.isEmpty {
                     Text("Add details as you type: @person  #label  !priority  “tomorrow 3pm”  “every monday”. ⌘↩ adds and keeps this open.")
-                        .font(.footnote).foregroundStyle(Palette.secondary)
+                        .font(.subheadline).foregroundStyle(Palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     QuickAddFlow(spacing: 6) {
@@ -142,7 +142,7 @@ struct QuickAddView: View {
                             Text("· set the repeat on the task after adding it").foregroundStyle(Palette.secondary)
                         }
                     }
-                    .font(.footnote)
+                    .font(.subheadline)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Title: \(applied.title)"))
                     .accessibilityIdentifier("quickAdd.title")
@@ -401,13 +401,13 @@ private struct QuickAddChip: View {
         }
         Button(action: toggle) {
             HStack(spacing: 4) {
-                Icon(QuickAddChips.icon(token.kind), size: 12, relativeTo: .footnote)
+                Icon(QuickAddChips.icon(token.kind), size: 12, relativeTo: .subheadline)
                 Text(token.display).lineLimit(1).strikethrough(off)
                 if !off {
                     Image(lucide: "x", size: 10).opacity(0.6).accessibilityHidden(true)
                 }
             }
-            .font(.footnote.weight(.medium))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(off ? Palette.tertiary : tint.ink)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)

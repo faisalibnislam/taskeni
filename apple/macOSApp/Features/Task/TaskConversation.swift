@@ -51,9 +51,9 @@ private struct TaskCommentRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(mine ? String(localized: "You") : who.name).font(.subheadline.weight(.semibold))
-                    Text(RelTime.text(comment.createdAt)).font(.footnote).foregroundStyle(Palette.secondary)
+                    Text(RelTime.text(comment.createdAt)).font(.subheadline).foregroundStyle(Palette.secondary)
                         .help(Date(ms: comment.createdAt).formatted(date: .abbreviated, time: .shortened))
-                    if comment.editedAt != nil { Text("· edited").font(.footnote).foregroundStyle(Palette.secondary) }
+                    if comment.editedAt != nil { Text("· edited").font(.subheadline).foregroundStyle(Palette.secondary) }
                     if comment.pending { ProgressView().controlSize(.mini).accessibilityLabel("Sending") }
                     Spacer(minLength: 4)
                     if hovering && !editing {
@@ -70,7 +70,7 @@ private struct TaskCommentRow: View {
                     Button { if let file { store.proof = file } } label: {
                         Label(String(localized: "Pin \(pin.n)") + (file.map { String(localized: " on \($0.name)") } ?? "") + (pin.resolved ? String(localized: " · resolved") : ""),
                               lucide: "map-pin")
-                            .font(.caption.weight(.medium))
+                            .font(.subheadline.weight(.medium))
                             .foregroundStyle(Palette.secondary)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
@@ -120,10 +120,10 @@ private struct TaskCommentRow: View {
                 if !who.isEmpty || hovering {
                     Button { engine.toggleReaction(comment, r.key) } label: {
                         HStack(spacing: 3) {
-                            Icon(r.icon, size: 11, relativeTo: .caption)
+                            Icon(r.icon, size: 11, relativeTo: .subheadline)
                             Text(who.isEmpty ? r.label : "\(who.count)").monospacedDigit()
                         }
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(on ? Palette.ink : Palette.secondary)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
@@ -301,7 +301,7 @@ struct TaskComposer: View {
                 .padding(.bottom, 2)
             }
             if focused {
-                Text("⌘↩ to post · @ to mention · paste a screenshot to attach it").font(.caption).foregroundStyle(Palette.secondary)
+                Text("⌘↩ to post · @ to mention · paste a screenshot to attach it").font(.subheadline).foregroundStyle(Palette.secondary)
                     .padding(.leading, 32)
             }
         }
@@ -367,7 +367,7 @@ struct TaskHistorySection: View {
                         Text("\(Text(a.who).fontWeight(.medium)) \(a.text)")
                             .font(.callout)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(RelTime.text(a.at)).font(.footnote).foregroundStyle(Palette.secondary)
+                        Text(RelTime.text(a.at)).font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                     .id("a-\(a.id)")
                     .listRowBackground(store.flash == "a-\(a.id)" ? Palette.highlightFill : nil)
@@ -424,11 +424,11 @@ struct TaskKeniSection: View {
                             Text("•")
                             Text(p.text).frame(maxWidth: .infinity, alignment: .leading)
                             ForEach(Array(p.refs.prefix(3).enumerated()), id: \.offset) { i, ref in
-                                Button("[\(i + 1)]") { jump(ref) }.buttonStyle(.link).font(.caption)
+                                Button("[\(i + 1)]") { jump(ref) }.buttonStyle(.link).font(.subheadline)
                             }
                         }
                     }
-                    Text("Keni AI summary. Each point links to the comment or change it came from.").font(.caption).foregroundStyle(Palette.secondary)
+                    Text("Keni AI summary. Each point links to the comment or change it came from.").font(.subheadline).foregroundStyle(Palette.secondary)
                 }
                 .padding(10)
                 .background(Palette.raised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -532,7 +532,7 @@ struct TaskWhereSection: View {
                             Icon("git-pull-request", size: 14).foregroundStyle(Palette.secondary)
                             Text(p.title).lineLimit(1)
                             Spacer(minLength: 6)
-                            Text("\(p.repo)#\(p.number)").font(.caption).foregroundStyle(Palette.secondary).lineLimit(1)
+                            Text("\(p.repo)#\(p.number)").font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(1)
                             LabelChip(name: p.state, tone: ["merged": "lavender", "open": "teal"][p.state] ?? "gray")
                         }
                         .contentShape(Rectangle())

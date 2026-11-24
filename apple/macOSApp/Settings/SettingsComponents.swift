@@ -108,7 +108,7 @@ struct SettingsTag: View {
     var body: some View {
         let t = Tone.of(tone)
         Text(text)
-            .font(.caption.weight(.medium))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(t.ink)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
@@ -315,7 +315,7 @@ struct SettingsTimeZonePicker: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(SettingsTimeZoneRow.label(id))
-                            Text(id.replacingOccurrences(of: "_", with: " ")).font(.caption).foregroundStyle(Palette.secondary)
+                            Text(id.replacingOccurrences(of: "_", with: " ")).font(.subheadline).foregroundStyle(Palette.secondary)
                         }
                         Spacer()
                         if id == selection { Image(lucide: "check", size: 14).foregroundStyle(Palette.accent) }

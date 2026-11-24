@@ -111,7 +111,7 @@ struct BoardPrintView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.name).font(.title2.weight(.semibold))
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
             }
             if asBoard {
                 HStack(alignment: .top, spacing: 10) {
@@ -139,7 +139,7 @@ struct BoardPrintView: View {
                         ForEach(group.tasks) { t in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(t.done ? "☑" : "☐")
-                                Text(t.key).font(.caption.monospacedDigit()).frame(width: 60, alignment: .leading)
+                                Text(t.key).font(.subheadline.monospacedDigit()).frame(width: 60, alignment: .leading)
                                 Text(t.title).font(.callout).strikethrough(t.done)
                                 Spacer()
                                 meta(t)
@@ -175,6 +175,6 @@ struct BoardPrintView: View {
         if !people.isEmpty { bits.append(people.joined(separator: ", ")) }
         let labels = store.labels(t.labelIds).map(\.name)
         if !labels.isEmpty { bits.append(labels.joined(separator: ", ")) }
-        return Text(bits.joined(separator: " · ")).font(.caption).foregroundStyle(.black.opacity(0.7))
+        return Text(bits.joined(separator: " · ")).font(.subheadline).foregroundStyle(.black.opacity(0.7))
     }
 }

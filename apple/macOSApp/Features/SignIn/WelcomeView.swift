@@ -88,7 +88,7 @@ struct WelcomeView: View {
     private var serverNote: some View {
         if state.server.mode != .production {
             Text("Server: \(state.server.mode.label) (\(state.server.appURL.host() ?? ""))")
-                .font(.footnote)
+                .font(.subheadline)
                 .foregroundStyle(Palette.tertiary)
         }
     }
@@ -414,7 +414,7 @@ private struct WelcomeNextStep: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(inv.workspaceName).foregroundStyle(Palette.ink)
                                 if let by = inv.invitedBy {
-                                    Text("Invited by \(by)").font(.caption).foregroundStyle(Palette.secondary)
+                                    Text("Invited by \(by)").font(.subheadline).foregroundStyle(Palette.secondary)
                                 }
                             }
                             Spacer(minLength: 8)
@@ -440,7 +440,7 @@ private struct WelcomeNextStep: View {
                                 WorkspaceTile(name: ws.name, size: 28)
                                 Text(ws.name).foregroundStyle(Palette.ink)
                                 Spacer(minLength: 8)
-                                if ws.id == current { Text("Last Used").font(.caption).foregroundStyle(Palette.secondary) }
+                                if ws.id == current { Text("Last Used").font(.subheadline).foregroundStyle(Palette.secondary) }
                                 Image(lucide: "chevron-right", size: 13).foregroundStyle(Palette.tertiary)
                             }
                             .padding(.vertical, 4)

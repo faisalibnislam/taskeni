@@ -324,7 +324,7 @@ private struct BoardRuleRow: View {
                         Text(runs).foregroundStyle(Palette.tertiary)
                     }
                 }
-                .font(.caption)
+                .font(.subheadline)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

@@ -28,7 +28,7 @@ struct AdvancedSettingsPane: View {
                 } else {
                     LabeledContent("Web App", value: (mode == .local ? ServerConfig.localDev : ServerConfig.production).appURL.absoluteString)
                 }
-                if let serverError { Text(serverError).font(.footnote).foregroundStyle(Palette.danger) }
+                if let serverError { Text(serverError).font(.subheadline).foregroundStyle(Palette.danger) }
                 LabeledContent {
                     Button("Apply") { apply() }
                         .disabled(mode == state.prefs.serverMode && mode != .custom)
@@ -39,7 +39,7 @@ struct AdvancedSettingsPane: View {
                 Text("Server")
             } footer: {
                 Text(mode == .local ? "Local dev: http://localhost:3100 and the Convex site at http://127.0.0.1:3213." : "Switching server signs this Mac out of the current one.")
-                    .font(.footnote).foregroundStyle(Palette.secondary)
+                    .font(.subheadline).foregroundStyle(Palette.secondary)
             }
 
             Section {
@@ -49,7 +49,7 @@ struct AdvancedSettingsPane: View {
                         .disabled(token.trimmingCharacters(in: .whitespaces).isEmpty)
                 } label: {
                     if let tokenMessage {
-                        Text(tokenMessage).font(.footnote).foregroundStyle(tokenFailed ? Palette.danger : Palette.success)
+                        Text(tokenMessage).font(.subheadline).foregroundStyle(tokenFailed ? Palette.danger : Palette.success)
                     }
                 }
                 LabeledContent("Share Extension", value: SharedStore.isShared ? String(localized: "Shared") : String(localized: "Needs App Group"))
@@ -57,7 +57,7 @@ struct AdvancedSettingsPane: View {
                 Text("Paste a Token")
             } footer: {
                 Text("For testing. Create a token in Workspace Settings › API & Agents.")
-                    .font(.footnote).foregroundStyle(Palette.secondary)
+                    .font(.subheadline).foregroundStyle(Palette.secondary)
             }
         }
         .settingsPane(height: 420)

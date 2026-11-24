@@ -253,7 +253,7 @@ private struct PersonNotesCard: View {
                     }
                     .accessibilityIdentifier("person.noteField")
                 HStack {
-                    Text("⌘↩ adds the note").font(.caption).foregroundStyle(Palette.tertiary)
+                    Text("⌘↩ adds the note").font(.subheadline).foregroundStyle(Palette.tertiary)
                     Spacer()
                     Button("Add Note") { Task { await add() } }
                         .buttonStyle(.prominent)
@@ -282,7 +282,7 @@ private struct PersonNotesCard: View {
     @ViewBuilder private func noteRow(_ n: TeamNote) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text(stamp(n)).font(.footnote).foregroundStyle(Palette.secondary)
+                Text(stamp(n)).font(.subheadline).foregroundStyle(Palette.secondary)
                 Spacer()
                 if editing != n.id {
                     Button { editText = n.body; editing = n.id } label: { Image(lucide: "pencil", size: 13) }

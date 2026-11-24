@@ -289,9 +289,9 @@ struct MenuBarPanel: View {
                     Label {
                         Text(error).fixedSize(horizontal: false, vertical: true)
                     } icon: {
-                        Icon("triangle-alert", size: 12, relativeTo: .caption)
+                        Icon("triangle-alert", size: 12, relativeTo: .subheadline)
                     }
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.danger)
                     .padding(8)
                 }
@@ -393,7 +393,7 @@ struct MenuTimerCard: View {
                     Text(timerInterval: timer.startedAt...Date.distantFuture, countsDown: false)
                         .monospacedDigit()
                 }
-                .font(.caption)
+                .font(.subheadline)
                 .foregroundStyle(Palette.secondary)
             }
             Spacer()

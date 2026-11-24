@@ -36,7 +36,7 @@ struct TaskDescriptionSection: View {
                             .onExitCommand { editing = false }
                             .accessibilityIdentifier("task.description.editor")
                         HStack {
-                            Text("Markdown works: **bold**, lists, `code`, links.").font(.caption).foregroundStyle(Palette.secondary)
+                            Text("Markdown works: **bold**, lists, `code`, links.").font(.subheadline).foregroundStyle(Palette.secondary)
                             Spacer()
                             Button("Cancel") { editing = false }
                             Button("Save", action: save).buttonStyle(.prominent).help("Save (⌘↩)")
@@ -47,7 +47,7 @@ struct TaskDescriptionSection: View {
                     Button(action: start) {
                         VStack(alignment: .leading, spacing: 3) {
                             Label("Add a Description", lucide: "pencil").foregroundStyle(Palette.ink)
-                            Text("What does done look like? Markdown works.").font(.footnote).foregroundStyle(Palette.secondary)
+                            Text("What does done look like? Markdown works.").font(.subheadline).foregroundStyle(Palette.secondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
@@ -354,7 +354,7 @@ struct TaskRefRow: View {
                         .foregroundStyle(task.done ? Palette.secondary : Palette.ink)
                         .strikethrough(task.done, color: Palette.tertiary)
                         .lineLimit(2)
-                    if showsKey, !task.key.isEmpty { Text(task.key).font(.caption).foregroundStyle(Palette.secondary).monospacedDigit() }
+                    if showsKey, !task.key.isEmpty { Text(task.key).font(.subheadline).foregroundStyle(Palette.secondary).monospacedDigit() }
                     Spacer(minLength: 4)
                     if let tag { LabelChip(name: tag.text, tone: tag.tone) }
                     if let d = task.dueDate { DueBadge(status: DueStatus(due: d, time: task.dueTime, done: task.done, today: engine.today)) }
@@ -449,7 +449,7 @@ private struct TaskBlockerPicker: View {
                                 Icon(c.done ? "circle-check" : "circle", size: 13).foregroundStyle(c.done ? Palette.success : Palette.tertiary)
                                 Text(c.title).lineLimit(1)
                                 Spacer(minLength: 8)
-                                Text(c.key).font(.caption).foregroundStyle(Palette.secondary)
+                                Text(c.key).font(.subheadline).foregroundStyle(Palette.secondary)
                             }
                             .padding(.horizontal, 6)
                             .padding(.vertical, 4)

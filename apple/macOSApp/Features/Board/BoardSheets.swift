@@ -410,7 +410,7 @@ private struct BoardGuideSheet: View {
                     .scrollContentBackground(.hidden)
                     .padding(6)
                     .background(Palette.raised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                Text("\(draft.count) of \(BoardGuideText.maxLength) characters · Markdown").font(.caption).foregroundStyle(Palette.tertiary)
+                Text("\(draft.count) of \(BoardGuideText.maxLength) characters · Markdown").font(.subheadline).foregroundStyle(Palette.tertiary)
             } else if guide.isEmpty {
                 EmptyState("No Guide Yet", icon: "book-open", message: canEdit ? "Write down how this board works: what each list means, who picks up what, which labels to use." : "The board's members haven't written one yet.")
                     .frame(minHeight: 200)
@@ -548,7 +548,7 @@ private struct BoardArchivedSheet: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(t.title).font(.taskName)
                                         Text([t.key, model.store.listName(t.listId)].filter { !$0.isEmpty }.joined(separator: " · "))
-                                            .font(.caption).foregroundStyle(Palette.secondary)
+                                            .font(.subheadline).foregroundStyle(Palette.secondary)
                                     }
                                     Spacer()
                                     Button("Restore") { model.restore([t.id]) }

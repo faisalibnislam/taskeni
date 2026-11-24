@@ -390,10 +390,10 @@ struct TaskHeader: View {
             if let parentId = task.parentId, let parent = engine.task(parentId) {
                 Button { router.openTask(parent.ref) } label: {
                     HStack(spacing: 4) {
-                        Icon("arrow-left", size: 12, relativeTo: .footnote)
+                        Icon("arrow-left", size: 12, relativeTo: .subheadline)
                         Text(parent.title).lineLimit(1)
                     }
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.secondary)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
@@ -450,14 +450,14 @@ struct TaskHeader: View {
             }
             .buttonStyle(.plain)
             .help(String(localized: "Open \(board?.name ?? "")"))
-            Icon("chevron-right", size: 11, relativeTo: .footnote).foregroundStyle(Palette.tertiary)
+            Icon("chevron-right", size: 11, relativeTo: .subheadline).foregroundStyle(Palette.tertiary)
             Button { store.picker = .move } label: {
                 Text(board?.lists.first { $0.id == task.listId }?.name ?? String(localized: "List")).lineLimit(1)
             }
             .buttonStyle(.plain)
             .help("Move to Another List (M)")
             if !task.key.isEmpty, task.parentId == nil {
-                Icon("chevron-right", size: 11, relativeTo: .footnote).foregroundStyle(Palette.tertiary)
+                Icon("chevron-right", size: 11, relativeTo: .subheadline).foregroundStyle(Palette.tertiary)
                 Button {
                     Clipboard.copy(task.key)
                     AppState.shared.toast = ToastMessage(text: String(localized: "Copied \(task.key)"), icon: "copy")
@@ -469,7 +469,7 @@ struct TaskHeader: View {
                 .accessibilityIdentifier("task.key")
             }
         }
-        .font(.footnote.weight(.medium))
+        .font(.subheadline.weight(.medium))
         .foregroundStyle(Palette.secondary)
     }
 
@@ -481,7 +481,7 @@ struct TaskHeader: View {
                     .accessibilityLabel(String(localized: "Here now: \(store.present.map(engine.name).formatted(.list(type: .and)))"))
             }
             Text(createdLine)
-                .font(.footnote)
+                .font(.subheadline)
                 .foregroundStyle(Palette.secondary)
                 .lineLimit(2)
         }
@@ -530,8 +530,8 @@ struct TaskNotice<Action: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Icon(icon, size: 13, relativeTo: .footnote).foregroundStyle(tone)
-            Text(text).font(.footnote).foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
+            Icon(icon, size: 13, relativeTo: .subheadline).foregroundStyle(tone)
+            Text(text).font(.subheadline).foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             action
         }

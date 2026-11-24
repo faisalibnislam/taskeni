@@ -97,13 +97,13 @@ struct MenuTaskRow: View {
             BoardTile(id: task.boardId, icon: state.boards.first { $0.id == task.boardId }?.icon, color: state.boards.first { $0.id == task.boardId }?.colorHex, size: 12)
             Text(task.board).lineLimit(1)
             if showsDay || task.dueTime != nil {
-                DueBadge(status: DueStatus(due: task.dueDate, time: task.dueTime, done: task.done, today: today), font: .caption)
+                DueBadge(status: DueStatus(due: task.dueDate, time: task.dueTime, done: task.done, today: today), font: .subheadline)
             }
             if let label = task.labels.first {
                 Text("#\(label)").lineLimit(1)
             }
         }
-        .font(.caption)
+        .font(.subheadline)
         .foregroundStyle(Palette.secondary)
     }
 
@@ -193,7 +193,7 @@ struct MenuInboxRow: View {
                         .lineLimit(2)
                     Spacer(minLength: 4)
                     Text(item.date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(Palette.tertiary)
                         .lineLimit(1)
                         .fixedSize()
@@ -203,12 +203,12 @@ struct MenuInboxRow: View {
                         BoardTile(id: t.boardId, icon: t.boardIcon, color: t.boardColorHex, size: 12)
                         Text(t.title).lineLimit(1)
                     }
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.secondary)
                 }
                 if let body = item.comment?.body, !body.isEmpty {
                     Text(body)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(Palette.secondary)
                         .lineLimit(2)
                 }
@@ -263,7 +263,7 @@ struct MenuInboxRow: View {
         if let a = item.actor {
             Avatar(name: a.name, color: a.color, image: a.avatar, size: 24)
         } else {
-            Icon(Self.icon(item.kind), size: 12, relativeTo: .caption)
+            Icon(Self.icon(item.kind), size: 12, relativeTo: .subheadline)
                 .foregroundStyle(Palette.secondary)
                 .frame(width: 24, height: 24)
                 .background(Palette.raised, in: Circle())

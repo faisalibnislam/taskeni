@@ -39,7 +39,7 @@ struct NewBoardSheet: View {
                                 BoardTile(id: t.id, icon: t.icon, size: 28)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(t.name).foregroundStyle(Palette.ink)
-                                    Text(t.lists.joined(separator: " · ")).font(.caption).foregroundStyle(Palette.secondary)
+                                    Text(t.lists.joined(separator: " · ")).font(.subheadline).foregroundStyle(Palette.secondary)
                                 }
                                 Spacer()
                                 if template == t.id { Image(lucide: "check", size: 15, weight: 2.25).foregroundStyle(Palette.accent) }

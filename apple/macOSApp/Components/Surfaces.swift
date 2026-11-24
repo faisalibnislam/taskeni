@@ -103,7 +103,7 @@ struct OfflineNotice: View {
                 Text("You're offline").font(.subheadline.weight(.semibold))
                 Text(pending == 0 ? String(localized: "Changes you make will be sent when you're back online.")
                                   : String(localized: "\(pending) changes will be sent when you're back online."))
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.secondary)
             }
         } icon: {

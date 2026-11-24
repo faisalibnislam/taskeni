@@ -124,12 +124,12 @@ struct TaskRowContent: View {
                 if let first = labels.first {
                     LabelChip(name: first.name, tone: first.tone)
                     if labels.count > 1 {
-                        Text("+\(labels.count - 1)").font(.caption).foregroundStyle(Palette.secondary)
+                        Text("+\(labels.count - 1)").font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                 }
                 if let board, !board.isEmpty {
                     Text(board)
-                        .font(.footnote)
+                        .font(.subheadline)
                         .foregroundStyle(Palette.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)

@@ -102,7 +102,7 @@ struct InboxThreadPanel: View {
             .textSelection(.enabled)
         if t.done {
             Text("Done")
-                .font(.caption.weight(.medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(Palette.success)
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(Palette.successFill, in: Capsule())
@@ -173,7 +173,7 @@ private struct InboxUpdateView: View {
                     }
                     Spacer(minLength: 8)
                     Text(RelTime.text(item.at))
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(Palette.secondary)
                         .help(InboxTime.long(item.at))
                 }
@@ -207,9 +207,9 @@ private struct InboxLikeButton: View {
             Label {
                 Text(comment.likes > 0 ? "\(comment.likes)" : String(localized: "Like")).monospacedDigit()
             } icon: {
-                Icon("thumbs-up", size: 13, relativeTo: .footnote)
+                Icon("thumbs-up", size: 13, relativeTo: .subheadline)
             }
-            .font(.footnote.weight(comment.liked ? .semibold : .regular))
+            .font(.subheadline.weight(comment.liked ? .semibold : .regular))
             .foregroundStyle(comment.liked ? Palette.ink : Palette.secondary)
             .contentShape(Rectangle())
         }
@@ -228,9 +228,9 @@ struct InboxReminderPill: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Icon("alarm-clock", size: 13, relativeTo: .footnote, filled: true)
+            Icon("alarm-clock", size: 13, relativeTo: .subheadline, filled: true)
             Text("Reminder \(reminder.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))")
-                .font(.footnote.weight(.medium))
+                .font(.subheadline.weight(.medium))
             Button(action: clear) { Image(lucide: "x", size: 12) }
                 .buttonStyle(.borderless)
                 .foregroundStyle(Palette.info)
@@ -309,7 +309,7 @@ struct InboxRemindPopover: View {
                 .datePickerStyle(.graphical)
                 .labelsHidden()
             Text(date <= .now ? String(localized: "Pick a time in the future.") : String(localized: "The task comes back to the top of your Inbox then."))
-                .font(.caption)
+                .font(.subheadline)
                 .foregroundStyle(date <= .now ? Palette.danger : Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
@@ -369,7 +369,7 @@ struct InboxReplyBox: View {
                         .accessibilityLabel(String(localized: "Mention \(p.name)"))
                     }
                     if matches.count > 0 {
-                        Text("Tab to complete").font(.caption).foregroundStyle(Palette.tertiary)
+                        Text("Tab to complete").font(.subheadline).foregroundStyle(Palette.tertiary)
                     }
                 }
                 .accessibilityIdentifier("inbox.reply.mentions")
@@ -412,7 +412,7 @@ struct InboxReplyBox: View {
             }
             HStack {
                 Text("Type @ and a first name to mention someone.")
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(Palette.secondary)
                     .lineLimit(2)
                 Spacer(minLength: 8)

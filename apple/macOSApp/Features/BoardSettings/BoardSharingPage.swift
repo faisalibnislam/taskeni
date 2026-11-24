@@ -139,7 +139,7 @@ struct BoardShareLinksSections: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: "…/s/\(l.prefix)…").font(.body.monospaced()).foregroundStyle(Palette.ink)
-                        Text(meta(l)).font(.caption).foregroundStyle(Palette.secondary)
+                        Text(meta(l)).font(.subheadline).foregroundStyle(Palette.secondary)
                     }
                     Spacer()
                     if let t = tokens[l.id] {

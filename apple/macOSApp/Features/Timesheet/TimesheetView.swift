@@ -119,10 +119,10 @@ private struct TimesheetContent: View {
                 Spacer()
             }
             Text("Hours logged each day, in the workspace's time zone (\(TimesheetStore.zone.identifier)). Click a number to see the entries behind it. Each entry counts on the day it was logged; mark entries billable in a task's Time section. Private boards you aren't on are never counted.")
-                .font(.footnote).foregroundStyle(Palette.secondary)
+                .font(.subheadline).foregroundStyle(Palette.secondary)
             if sheet.truncated {
                 Label(String(localized: "This workspace has more tasks than one timesheet reads, so some time may be missing. Filter by board for exact numbers."), lucide: "triangle-alert")
-                    .font(.footnote).foregroundStyle(Palette.warning)
+                    .font(.subheadline).foregroundStyle(Palette.warning)
             }
         }
         .padding(.horizontal, 20)
@@ -132,7 +132,7 @@ private struct TimesheetContent: View {
 
     private func stat(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(label).font(.footnote).foregroundStyle(Palette.secondary)
+            Text(label).font(.subheadline).foregroundStyle(Palette.secondary)
             Text(value).font(.bigNumber(.title2)).monospacedDigit().foregroundStyle(Palette.ink)
         }
         .accessibilityElement(children: .combine)
@@ -311,7 +311,7 @@ private struct TimesheetEntriesPopover: View {
                                     Text(t?.title ?? String(localized: "Task")).font(.taskNameSmall).foregroundStyle(Palette.ink).lineLimit(2)
                                     Text([t?.key ?? "", pick.userId == nil ? TimesheetStore.name(e.userId) : "", pick.day == nil ? AClock.short(e.day) : "",
                                           e.billable ? String(localized: "Billable") : ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                                        .font(.footnote).foregroundStyle(Palette.secondary)
+                                        .font(.subheadline).foregroundStyle(Palette.secondary)
                                 }
                                 Spacer(minLength: 0)
                             }
@@ -364,7 +364,7 @@ private struct TimesheetEstimatesTable: View {
                 Table(rows, selection: $selection, sortOrder: $sort) {
                     TableColumn("Task", value: \.title) { r in
                         HStack(spacing: 8) {
-                            Text(r.task.key).font(.footnote).foregroundStyle(Palette.tertiary).monospacedDigit()
+                            Text(r.task.key).font(.subheadline).foregroundStyle(Palette.tertiary).monospacedDigit()
                             Text(r.title).font(.taskNameSmall)
                         }
                     }
