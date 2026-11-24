@@ -44,13 +44,29 @@ TEAM="$(sed -n 's/^TASKENI_TEAM *= *//p' Config/Team.xcconfig | tr -d '[:space:]
 
 echo "▸ Taskeni for iPhone and iPad $VERSION ($SCHEME, build $BUILD_NUMBER)"
 rm -rf "$OUT" && mkdir -p "$OUT"
+# The shell signs with manually managed App Store profiles: its Associated Domains capability
+# (app links) isn't in the Xcode-managed ones, and this Mac can't regenerate those (no Xcode
+# account; the API key's Developer role can't cloud-sign). They live in the developer portal as
+# "Taskeni iOS App Store", "Taskeni iOS Share App Store" and "Taskeni iOS Widgets App Store" and
+# must be installed in ~/Library/Developer/Xcode/UserData/Provisioning Profiles.
+if [ "$SCHEME" = "Taskeni-iOSShell" ]; then
+  SIGNING='  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>provisioningProfiles</key><dict>
+    <key>app.taskeni.ios</key><string>Taskeni iOS App Store</string>
+    <key>app.taskeni.ios.share</key><string>Taskeni iOS Share App Store</string>
+    <key>app.taskeni.ios.widgets</key><string>Taskeni iOS Widgets App Store</string>
+  </dict>'
+else
+  SIGNING='  <key>signingStyle</key><string>automatic</string>'
+fi
 cat > "$OUT/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>method</key><string>app-store-connect</string>
   <key>teamID</key><string>${TEAM}</string>
-  <key>signingStyle</key><string>automatic</string>
+${SIGNING}
   <key>uploadSymbols</key><true/>
   <key>manageAppVersionAndBuildNumber</key><false/>
 </dict></plist>
