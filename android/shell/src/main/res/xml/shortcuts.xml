@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon. Board shortcuts are added at run time (ShortcutsPublisher). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="new-task" android:enabled="true" android:icon="@drawable/sc_plus"
+        android:shortcutShortLabel="@string/shortcut_new_task">
+        <intent android:action="app.taskeni.shell.NEW_TASK"
+            android:targetPackage="app.taskeni.android" android:targetClass="app.taskeni.shell.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="my-tasks" android:enabled="true" android:icon="@drawable/sc_check"
+        android:shortcutShortLabel="@string/shortcut_my_tasks">
+        <intent android:action="app.taskeni.shell.NAVIGATE"
+            android:targetPackage="app.taskeni.android" android:targetClass="app.taskeni.shell.MainActivity">
+            <extra android:name="path" android:value="/my" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="inbox" android:enabled="true" android:icon="@drawable/sc_inbox"
+        android:shortcutShortLabel="@string/shortcut_inbox">
+        <intent android:action="app.taskeni.shell.NAVIGATE"
+            android:targetPackage="app.taskeni.android" android:targetClass="app.taskeni.shell.MainActivity">
+            <extra android:name="path" android:value="/inbox" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@drawable/sc_search"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent android:action="app.taskeni.shell.NAVIGATE"
+            android:targetPackage="app.taskeni.android" android:targetClass="app.taskeni.shell.MainActivity">
+            <extra android:name="path" android:value="/search" />
+        </intent>
+    </shortcut>
+</shortcuts>
