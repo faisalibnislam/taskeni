@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Taskeni bridge test</title>
+<h1>Taskeni bridge test</h1>
+<pre id="out"></pre>
+<script>
+  // Reports what the shell gives this page, the way the real web app uses it (docs/CROSS_PLATFORM.md).
+  const out = document.getElementById('out');
+  function report(line) {
+    out.textContent += line + '\n';
+    fetch('/report', { method: 'POST', body: line }).catch(() => {});
+  }
+  const n = window.TaskeniNative;
+  report('native ' + (n ? JSON.stringify({ platform: n.platform, version: n.version, hasDevice: !!n.deviceId, deviceName: n.deviceName, linked: n.linkedWorkspaceId }) : 'missing'));
+  const tauri = window.__TAURI_INTERNALS__;
+  report('transport ' + (tauri && typeof tauri.invoke === 'function' ? 'tauri' : 'missing'));
+  function post(msg) {
+    return tauri.invoke('taskeni_message', { msg }).then(() => 'ok', (e) => 'error ' + e);
+  }
+  window.addEventListener('taskeni-native', (e) => {
+    e.detail.handled = true;
+    report('event ' + JSON.stringify(e.detail));
+  });
+  if (tauri) {
+    post({ type: 'badge', count: 3 }).then((r) => report('invoke badge ' + r));
+    post({ type: 'boards', workspaceId: 'w1', boards: [{ id: 'b1', name: 'Launch', color: '#4f46e5', section: 'Starred' }] }).then((r) => report('invoke boards ' + r));
+    post({ type: 'timer', state: 'started', taskKey: 'TSK-1', taskTitle: 'Smoke test' }).then((r) => report('invoke timer ' + r));
+    post({ type: 'somethingNew' }).then((r) => report('invoke unknown ' + r));
+    // Any other command must be refused (the capability allows only taskeni_message).
+    tauri.invoke('plugin:opener|open_url', { url: 'https://example.com' }).then(() => report('other command allowed'), () => report('other command refused'));
+  }
+</script>

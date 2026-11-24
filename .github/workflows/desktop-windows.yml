@@ -69,7 +69,7 @@ jobs:
           Get-ChildItem $out | ForEach-Object { "{0}  {1:N1} MB  {2}" -f $_.Name, ($_.Length / 1MB), (Get-FileHash $_.FullName -Algorithm SHA256).Hash }
           "${{ github.sha }}" | Out-File -Encoding ascii "$out/commit.txt"
 
-      - name: Smoke test (install, launch, deep link, single instance)
+      - name: Smoke test (install, bridge, deep links, single instance)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -84,19 +84,28 @@ jobs:
           if (-not $scheme) { throw 'taskeni:// is not registered' }
           "taskeni:// handler: " + (Get-ItemProperty 'Registry::HKEY_CURRENT_USER\Software\Classes\taskeni\shell\open\command').'(default)'
 
+          # A stand-in for the web app on http://localhost:3100 (allowed by the capability) that
+          # reports what the bridge does to $log.
+          $log = "$env:RUNNER_TEMP/bridge.log"
+          $server = Start-Process -FilePath node -ArgumentList 'tests/bridge/server.mjs', $log -PassThru -NoNewWindow
+          Start-Sleep -Seconds 2
+
           $name = [IO.Path]::GetFileNameWithoutExtension($exe.Name)
+          $env:TASKENI_APP_URL = 'http://localhost:3100'
           Start-Process -FilePath $exe.FullName
+          Remove-Item Env:TASKENI_APP_URL
           Start-Sleep -Seconds 20
           $first = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
           if ($first.Count -ne 1) { throw "Expected one running app, found $($first.Count)" }
-          if (-not @(Get-Process -Name msedgewebview2 -ErrorAction SilentlyContinue).Count) { throw 'WebView2 is not running' }
 
-          # A link while running goes to the running app (single instance), which stays up.
-          Start-Process 'taskeni://open?path=%2Fsignin'
-          Start-Sleep -Seconds 8
+          # Links while running go to the running app (single instance), which sends them to the page.
+          Start-Process 'taskeni://open?path=%2Fbridge-check'
+          Start-Sleep -Seconds 6
+          Start-Process 'taskeni://quick-add'
+          Start-Sleep -Seconds 6
           $after = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
           if ($after.Count -ne 1 -or $after[0].Id -ne $first[0].Id) { throw "Single instance failed: $($after.Count) processes" }
-          "Running as PID $($first[0].Id) after the deep link"
+          "Still one app (PID $($first[0].Id)) after two deep links"
 
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -104,8 +113,26 @@ jobs:
           [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $bmp.Save("$env:RUNNER_TEMP/taskeni-smoke.png")
 
+          "--- bridge log ---"
+          $lines = Get-Content $log
+          $lines
+          $expect = @(
+            'native {"platform":"windows"',
+            'transport tauri',
+            'invoke badge ok',
+            'invoke boards ok',
+            'invoke timer ok',
+            'invoke unknown ok',
+            'other command refused',
+            'event {"type":"navigate","path":"/bridge-check"',
+            'event {"type":"newTask"'
+          )
+          $missing = $expect | Where-Object { $e = $_; -not ($lines | Where-Object { $_.StartsWith($e) }) }
           Stop-Process -Id $first[0].Id
+          Stop-Process -Id $server.Id
           Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+          if ($missing) { throw "Bridge check failed, missing: $($missing -join '; ')" }
+          'Bridge check passed'
 
       - uses: actions/upload-artifact@v4
         with:

@@ -10,7 +10,9 @@
     "withGlobalTauri": false,
     "security": {
       "csp": null,
-      "capabilities": ["taskeni-web"]
+      "capabilities": [
+        "taskeni-web"
+      ]
     }
   },
   "bundle": {
@@ -31,7 +33,9 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
       "nsis": {
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico"
@@ -40,14 +44,21 @@
   },
   "plugins": {
     "deep-link": {
-      "desktop": { "schemes": ["taskeni"] }
+      "desktop": {
+        "schemes": [
+          "taskeni"
+        ]
+      }
     },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZFNzM0MUNFRDMxMjhCREUKUldUZWl4TFR6a0Z6L25HenlBK0pHanllblUrRkhtUUZ6dm50NUZQcVBXT2VzeEZSNFRwOGlScm4K",
       "endpoints": [
         "https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/{{target}}/latest.json"
       ],
-      "windows": { "installMode": "passive" }
+      "windows": {
+        "installMode": "passive"
+      },
+      "requireSignedVersion": true
     }
   }
 }
