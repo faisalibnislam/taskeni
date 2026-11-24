@@ -60,6 +60,31 @@ object Shortcuts {
     }
 
     /** For `Activity.onProvideKeyboardShortcuts`. */
+    /**
+     * Shortcuts the screens handle themselves (boards, the task page, Quick add), listed in the system
+     * shortcuts helper so people can find them. Display only: each screen owns its key handling.
+     */
+    fun screenGroup(): KeyboardShortcutGroup {
+        val shift = KeyEvent.META_SHIFT_ON
+        val info = { label: String, key: Int, mods: Int -> KeyboardShortcutInfo(label, key, mods) }
+        return KeyboardShortcutGroup(
+            "Boards and tasks",
+            listOf(
+                info("Board view", KeyEvent.KEYCODE_1, CTRL or shift),
+                info("List view", KeyEvent.KEYCODE_2, CTRL or shift),
+                info("Calendar view", KeyEvent.KEYCODE_3, CTRL or shift),
+                info("Previous month (Calendar)", KeyEvent.KEYCODE_PAGE_UP, 0),
+                info("Next month (Calendar)", KeyEvent.KEYCODE_PAGE_DOWN, 0),
+                info("Move card to the previous list", KeyEvent.KEYCODE_DPAD_LEFT, CTRL or shift),
+                info("Move card to the next list", KeyEvent.KEYCODE_DPAD_RIGHT, CTRL or shift),
+                info("Move card up", KeyEvent.KEYCODE_DPAD_UP, CTRL or shift),
+                info("Move card down", KeyEvent.KEYCODE_DPAD_DOWN, CTRL or shift),
+                info("Card or task menu", KeyEvent.KEYCODE_F10, shift),
+                info("Send comment, save, create task", KeyEvent.KEYCODE_ENTER, CTRL),
+            ),
+        )
+    }
+
     fun helperGroup(): KeyboardShortcutGroup =
         KeyboardShortcutGroup("Taskeni", all.map { KeyboardShortcutInfo(it.label, it.keyCode, it.modifiers) })
 }

@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
     /** Lists Taskeni's shortcuts in the system's keyboard shortcuts helper (Meta + /). */
     override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
         data.add(Shortcuts.helperGroup())
+        data.add(Shortcuts.screenGroup())
         super.onProvideKeyboardShortcuts(data, menu, deviceId)
     }
 }
