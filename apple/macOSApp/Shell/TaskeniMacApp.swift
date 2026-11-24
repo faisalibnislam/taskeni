@@ -44,6 +44,9 @@ extension TaskeniMacApp {
             // window can reach is one the layouts were designed for.
             .frame(minWidth: 960, minHeight: 600)
             .onOpenURL { delegate.handle($0) }
+            // Handoff from another device (iPhone, iPad or another Mac): the task or page it had open.
+            .onContinueUserActivity("app.taskeni.task.view") { delegate.continueActivity($0) }
+            .onContinueUserActivity("app.taskeni.page.view") { delegate.continueActivity($0) }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard state.isLinked else { return }
                 Task {

@@ -344,6 +344,16 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         handle(url)
     }
 
+    /// Handoff (`app.taskeni.task.view`, `app.taskeni.page.view`): a task by its key, else the
+    /// task or page by its web address.
+    func continueActivity(_ activity: NSUserActivity) {
+        if activity.activityType == "app.taskeni.task.view", let key = activity.userInfo?["key"] as? String, !key.isEmpty {
+            handle(DeepLink.openTask(key).url)
+        } else if let url = activity.webpageURL {
+            handle(url)
+        }
+    }
+
     /// taskeni:// links and web app addresses: a quick add, a task, a page, or a shared task.
     func handle(_ url: URL) {
         if url.scheme == DeepLink.scheme, let link = DeepLink(url: url) {
