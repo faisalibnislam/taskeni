@@ -14,12 +14,12 @@ Installers:
 - Architecture: x64
   InstallerType: nullsoft
   Scope: user
-  InstallerUrl: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/windows/b653/Taskeni-1.3.07-Setup.exe
-  InstallerSha256: 31340BFE11AC24F078B4A3263003CAAD7EC9C04417C871027BCB9D448D4DC101
+  InstallerUrl: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/windows/b656/Taskeni-1.3.07-Setup.exe
+  InstallerSha256: FF7808D1DAC469D2B5DC027A9A5168745FE28408800FBC5281EB0E5C24A7FB42
 - Architecture: x64
   InstallerType: wix
   Scope: machine
-  InstallerUrl: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/windows/b653/Taskeni-1.3.07.msi
-  InstallerSha256: E6177B02A1D345FBA02EA77AA3DC0A8938D4AC45CE3BD2F5773A291FDA2D0F3B
+  InstallerUrl: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/windows/b656/Taskeni-1.3.07.msi
+  InstallerSha256: 4B689658AAEEE8E4EDC2698A608BD8AAD5828916FFC17327C4BAD0FB0251162A
 ManifestType: installer
 ManifestVersion: 1.10.0
