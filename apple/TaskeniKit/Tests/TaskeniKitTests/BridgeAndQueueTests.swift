@@ -77,6 +77,16 @@ struct BridgeTests {
         #expect(BridgeMessage(body: ["type": "titlebarDoubleClick"]) == .titlebarDoubleClick)
     }
 
+    /// The iOS web-view shell sends its own version and feature list (docs/CROSS_PLATFORM.md).
+    @Test func shellVersionAndFeatures() {
+        let s = NativeBridge.bootstrapScript(platform: .ios, deviceId: "d", deviceName: "Phone", linkedWorkspaceId: nil,
+                                             shellVersion: "1.3.07", features: ["oauth", "oauthRedirect", "appleNative"])
+        #expect(s.contains(#""version":"1.3.07""#))
+        #expect(s.contains(#""features":["oauth","oauthRedirect","appleNative"]"#))
+        #expect(NativeBridge.bootstrapScript(platform: .macos, deviceId: "d", deviceName: "Mac", linkedWorkspaceId: nil)
+            .contains(#""version":"\#(NativeBridge.version)""#))
+    }
+
     @Test func macScripts() {
         let mac = NativeBridge.bootstrapScript(platform: .macos, deviceId: "d", deviceName: "Mac", linkedWorkspaceId: "ws_1")
         #expect(mac.contains(#"setAttribute("data-shell", "mac")"#))

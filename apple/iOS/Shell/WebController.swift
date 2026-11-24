@@ -140,7 +140,11 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         let ucc = webView.configuration.userContentController
         ucc.removeAllUserScripts()
         let script = NativeBridge.bootstrapScript(platform: .ios, deviceId: DeviceIdentity.id(), deviceName: UIDevice.current.name,
-                                                  linkedWorkspaceId: model.session.linkInfo?.workspaceId)
+                                                  linkedWorkspaceId: model.session.linkInfo?.workspaceId,
+                                                  shellVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+                                                  // Google/Apple sign-in in the system sheet, which closes itself on the
+                                                  // redirect (oauthRedirect); Sign in with Apple natively (appleNative).
+                                                  features: ["oauth", "oauthRedirect", "appleNative"])
         ucc.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
