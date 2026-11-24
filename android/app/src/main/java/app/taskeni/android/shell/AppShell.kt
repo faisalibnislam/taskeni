@@ -119,9 +119,14 @@ private val QuickAddSaver = Saver<QuickAddRequest?, ArrayList<String?>>(
     restore = { QuickAddRequest(it.getOrNull(0), it.getOrNull(1), it.getOrNull(2)) },
 )
 
-/** The navigation component for a window: short bar on phones, collapsed rail on medium, expanded rail on wide. */
+/**
+ * The navigation component for a window: short bar on phones, collapsed rail on medium windows and on
+ * short wide ones (a phone in landscape: the labelled rail would eat a third of the width), expanded
+ * rail on tablets, Chromebooks and desktop windows.
+ */
 internal fun navigationTypeFor(sizeClass: WindowSizeClass): NavigationSuiteType = when {
-    sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) -> NavigationSuiteType.WideNavigationRailExpanded
+    sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) &&
+        sizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND) -> NavigationSuiteType.WideNavigationRailExpanded
     sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) -> NavigationSuiteType.WideNavigationRailCollapsed
     else -> NavigationSuiteType.ShortNavigationBarCompact
 }
@@ -198,12 +203,20 @@ fun MainShell(vm: RootViewModel, keys: ShellKeyRouter? = null) {
                 val safe = LaunchIntents.safePath(path) ?: return
                 val parts = safe.trim('/').split('/')
                 when {
-                    parts.size == 4 && parts[0] == "b" -> push(TaskKey(parts[3]))
+                    // A task on a board: Boards › board › task, so Back walks up to the board.
+                    parts.size == 4 && parts[0] == "b" -> { showBoard(parts[1]); push(TaskKey(parts[3])) }
                     parts.size == 2 && parts[0] == "t" -> push(TaskKey(parts[1]))
-                    parts.size == 2 && parts[0] == "b" -> { tabSetter(Tab.Boards); push(BoardKey(parts[1])) }
+                    parts.size == 2 && parts[0] == "b" -> showBoard(parts[1])
                     parts[0] == "inbox" -> tabSetter(Tab.Inbox)
                     parts[0] == "settings" -> push(SettingsKey)
                 }
+            }
+            /** Boards tab with [id] on top: reuses the board if it's already in the stack. */
+            private fun showBoard(id: String) {
+                tabSetter(Tab.Boards)
+                val s = stacks.getValue(Tab.Boards)
+                val at = s.indexOfLast { it is BoardKey && it.id == id }
+                if (at >= 0) while (s.size > at + 1) s.removeAt(s.lastIndex) else s.add(BoardKey(id))
             }
             private fun tabSetter(t: Tab) { tab = t }
         }

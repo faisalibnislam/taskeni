@@ -53,6 +53,8 @@ class ShellInputTest {
         assertEquals(NavigationSuiteType.WideNavigationRailCollapsed, type(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND))
         assertEquals(NavigationSuiteType.WideNavigationRailExpanded, type(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND))
         assertEquals(NavigationSuiteType.WideNavigationRailExpanded, type(WindowSizeClass.WIDTH_DP_EXTRA_LARGE_LOWER_BOUND))
+        // A phone in landscape: wide but short, so the compact rail.
+        assertEquals(NavigationSuiteType.WideNavigationRailCollapsed, navigationTypeFor(WindowSizeClass(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND, 0)))
     }
 
     @Test fun listPaneWidthGrowsWithTheWindowWithinBounds() {
