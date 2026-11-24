@@ -2,7 +2,7 @@
 
 > Read this first if you are a Claude (or any agent) picking this project up, on this Mac or another one. Then read CLAUDE.md / AGENTS.md. Keep this file current: after every change to the project, update "Current state", "Next steps" and "Change log", and commit it.
 
-Last updated: 2026-11-21 (iOS rebuild) · Written on: Faisal's MacBook Pro M5
+Last updated: 2026-11-24 · Written on: Faisal's MacBook Pro M5
 
 ## 1. What this is
 
@@ -329,6 +329,13 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — All branches synced and ready to push; nothing pushed yet. `claude/ios-rebuild-5e4c0f` merges in the native Mac redesign (`3feea15`) and the native Android app (`1227838`). Local `main`, `claude/mac-native-redesign-0d11dc` and `claude/android-native-app-17a807` are fast-forwarded to it, so all four agree. `mac-menu-bar-revamp` (the site revamp) has the same merged in on top and stays off `main`, as the owner decided.
+  Checks on the merged code:
+  - iPhone 73 passed, iPad 69 passed, 0 failed;
+  - Mac unit 128 passed, and the Mac Release build compiles;
+  - TaskeniKit 82 passed;
+  - Android unit 484 passed.
+  Web and Convex code are identical to `origin/main`. Left out on purpose: `ios-polish` (superseded, one handoff note), and `claude/glass-motion-dc0419`, whose extra commit only adds screen recordings and images.
 - 2026-11-24 — iOS modal and type pass committed, not pushed. Pickers are popovers on iPad, text-entry alerts became sheets, confirmations attach to their source, unsaved edits ask before discarding, and semibold dropped from 69 uses to 14 with no bold. Tests: iPhone UI 60 passed, iPad 69 passed. Before and after screenshots are in the main checkout's `.claude/type-screens-before` and `.claude/type-screens-after`. Waiting for the Mac session's DONE report before the merge and releases.
 - 2026-11-24 — The Android session reported DONE. Its tip is `a3e7591` on `claude/android-native-app-17a807`, rebased on `e560846`, not pushed. 484 tests pass, the release AAB builds (versionCode 468), and an emulator tour of 75 screens is clean.
   Google Play internal testing still needs the owner to:
