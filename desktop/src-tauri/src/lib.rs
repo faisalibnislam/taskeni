@@ -103,6 +103,12 @@ pub fn run() {
             // Closing the window keeps Taskeni in the tray (notifications, quick add); Quit is in
             // the tray menu.
             if let WindowEvent::CloseRequested { api, .. } = event {
+                // No tray to come back from (plain GNOME without the AppIndicator extension):
+                // closing quits instead of leaving an app nobody can reach.
+                if window.label() == MAIN && !platform::keep_running_on_close() {
+                    window.app_handle().exit(0);
+                    return;
+                }
                 if window.label() == MAIN {
                     api.prevent_close();
                     let _ = window.hide();

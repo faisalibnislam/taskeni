@@ -45,3 +45,8 @@ pub fn register_quick_add<R: Runtime>(_app: &AppHandle<R>, _keys: &str) -> bool 
 pub fn on_message<R: Runtime>(_app: &AppHandle<R>, _msg: &serde_json::Value) -> bool {
     false
 }
+
+/// Closing the window keeps the app running in the tray (the Windows tray is always there).
+pub fn keep_running_on_close() -> bool {
+    true
+}

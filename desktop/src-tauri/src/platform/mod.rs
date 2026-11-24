@@ -11,6 +11,7 @@
 //! - `notify(app, notice) -> bool`: show a notification the platform's own way (true = shown)
 //! - `register_quick_add(app, keys) -> bool`: the quick-add shortcut the platform's own way
 //! - `on_message(app, msg) -> bool`: page messages the core doesn't know
+//! - `keep_running_on_close()`: false = closing the window quits (no tray to come back from)
 //!
 //! windows.rs belongs to the Windows work, linux.rs to the Linux work. `other.rs` only lets the
 //! core build and run on a Mac for development; the Mac app itself is apple/macOS.
