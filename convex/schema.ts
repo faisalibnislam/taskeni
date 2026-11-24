@@ -560,7 +560,8 @@ export default defineSchema({
     createdAt: v.number(),
     lastUsedAt: v.optional(v.number()),
     revokedAt: v.optional(v.number()),
-    // Set on tokens the iOS/Mac apps get by linking (convex/devices.ts); one live token per device.
+    // Set on tokens the native apps get by linking (convex/devices.ts); one live token per device.
+    // platform: macos | ios | android | windows | linux.
     deviceId: v.optional(v.string()),
     platform: v.optional(v.string()),
   })
@@ -670,13 +671,15 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_endpoint", ["endpoint"]),
 
-  /* Apple Push devices from the iOS/Mac apps, registered with the app's device token. */
+  /* Push registrations from the native apps, made with the app's device token (convex/devices.ts).
+     Named for APNs, its first provider; `provider` says which service delivers (missing = "apns"). */
   apnsDevices: defineTable({
     userId: v.id("users"),
-    token: v.string(), // APNs device token (hex)
-    environment: v.union(v.literal("sandbox"), v.literal("production")),
-    bundleId: v.string(),
-    platform: v.string(),
+    token: v.string(), // APNs device token (hex) or FCM registration token
+    environment: v.union(v.literal("sandbox"), v.literal("production")), // APNs only; FCM rows say "production"
+    bundleId: v.string(), // the app's bundle id (Apple) or package name (Android)
+    platform: v.string(), // macos | ios | android | windows | linux
+    provider: v.optional(v.union(v.literal("apns"), v.literal("fcm"))),
     apiTokenId: v.id("apiTokens"),
     createdAt: v.number(),
   })

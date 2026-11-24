@@ -49,7 +49,8 @@ export const payloadFor = internalQuery({
     const user = await ctx.db.get(n.userId as Id<"users">);
     if (!user || prefsOf(user).push === false) return null;
     const subs = await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", user._id)).take(20);
-    const apple = await ctx.db.query("apnsDevices").withIndex("by_user", (q) => q.eq("userId", user._id)).take(20);
+    // FCM registrations (Android) are kept but not sent to yet: only APNs goes out (convex/pushNode.ts).
+    const apple = (await ctx.db.query("apnsDevices").withIndex("by_user", (q) => q.eq("userId", user._id)).take(20)).filter((d) => (d.provider ?? "apns") === "apns");
     if (!subs.length && !apple.length) return null;
     const actor = n.actorId ? await ctx.db.get(n.actorId as Id<"users">) : null;
     const task = n.taskId ? await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", n.taskId!)).unique() : null;

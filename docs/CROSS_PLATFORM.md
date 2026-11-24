@@ -47,8 +47,79 @@ Today's contract lives in `src/app-view/features/NativeBridge.jsx` (read its hea
   extensions and shortcuts can call the REST API without the web view. Its `platform` accepts
   every value above.
 
-The web session generalizes `nativeShell()` / `postNative()` and `devices.link` first, so the
-shells can rely on it.
+The web side lives in `src/shared/nativeShell.ts` (`nativeShell()`, `nativeTransport()`,
+`postNative()`, `shellFeature()`, unit-tested in `nativeShell.test.ts`), used by
+`src/app-view/features/NativeBridge.jsx`, `MacShell.jsx` and `src/auth-view/AuthScreen.tsx`.
+Shipped 2026-11-24.
+
+### The contract, exactly
+
+**Injected before any page script (document start, main frame only):**
+
+```js
+window.TaskeniNative = {
+  platform: 'macos' | 'ios' | 'android' | 'windows' | 'linux',   // required for Tauri shells
+  version: '1.3.07',              // the shell's own MAJOR.UPDATE.PATCH (shown in Settings when it differs from the web's)
+  deviceId: 'A1B2C3D4-…',         // stable per install, /^[A-Za-z0-9-]{8,80}$/
+  deviceName: 'Pixel 9',          // shown in Settings → API tokens ("Pixel 9 · Android app")
+  linkedWorkspaceId: 'ws_…' | null, // the workspace the device token points at, so the page doesn't link again
+  features: ['oauth', …],         // optional, see below
+}
+```
+
+`features`: `oauth` (the shell runs Google/Apple sign-in in the system browser and takes the
+`taskeni://auth-callback?path=…&code=…` deep link back; without it the sign-in page hides those
+buttons inside a shell), `oauthRedirect` (that browser closes itself on the redirect, as Android
+Custom Tabs and the iOS sheet do, so `/oauth/done` redirects at once instead of showing a page),
+`appleNative` (iOS: sign in with Apple through the native sheet, plus `authError` messages).
+
+**Transport, page → shell** (chosen by `platform`; a shell without a platform is taken by the
+transport it offers, webkit = `ios`):
+
+| Shell | Call |
+| --- | --- |
+| macos, ios | `window.webkit.messageHandlers.taskeni.postMessage(msg)` (the object) |
+| android | `window.taskeniAndroid.postMessage(JSON.stringify(msg))` (a string; `addWebMessageListener` with origin rule `https://taskeni.app`, `https://app.taskeni.app`) |
+| windows, linux | `window.__TAURI_INTERNALS__.invoke('taskeni_message', { msg })` (Tauri command `taskeni_message(msg: serde_json::Value)`) |
+
+**Messages, page → shell** (every shell unless noted; shells ignore types they don't know):
+
+| type | Fields | When |
+| --- | --- | --- |
+| `link` | `token` (device API token), `apiBase` (Convex site URL for the REST API, `…/api/v1`), `workspaceId`, `workspaceName`, `userName` | someone is signed in and the open workspace isn't `linkedWorkspaceId`; again when the workspace changes or on `requestLink` |
+| `unlinked` | — | sign-out: drop the token, widgets, push registration |
+| `timer` | `state: 'started'`, `taskKey`, `taskTitle`, `boardName`, `startedAt` (ms) | my timer starts (Live Activity, menu/tray timer, ongoing notification) |
+| `timer` | `state: 'stopped'`, `taskKey` | it stops |
+| `badge` | `count` | unread Inbox count changes (app icon badge) |
+| `boards` | `workspaceId`, `boards: [{ id, name, color: '#RRGGBB', section }]` | desktop shells (macos, windows, linux): the sidebar's boards in order, `section` = `Starred`, a category name or `Boards` |
+| `shell` | `version: 1` | macos: the page handles the inset title bar (MacShell) |
+| `windowDrag`, `titlebarDoubleClick` | — | macos: mousedown / double click on an empty top area |
+| `appleSignIn` | `nonce` (SHA-256 hex of the page's nonce) | ios with `appleNative`: show Apple's sheet |
+| `authError` | `message` | ios with `appleNative`: a sign-in error to show natively |
+
+**Events, shell → page:** `window.dispatchEvent(new CustomEvent('taskeni-native', { detail }))`.
+A listener that acts sets `detail.handled = true`, so the shell can fall back (e.g. load the URL).
+
+| detail.type | Fields | Effect |
+| --- | --- | --- |
+| `requestLink` | — | send `link` again |
+| `navigate` | `path` (starts with `/`, not `//`) | route in-app (menus, Dock, tray, notifications, deep links, shortcuts) |
+| `newTask` | — | open quick add (on the open board if any) |
+| `toggleSidebar` | — | collapse or expand the sidebar |
+| `stopTimer` | `taskKey` (optional) | stop my running timer and log the time |
+| `appleCredential` | `identityToken`, `name` | ios: the Apple sheet's result |
+| `appleCancelled` | — | ios: the sheet was closed |
+| `fullscreen` | `on` | macos: window entered/left full screen |
+| `titlebar` | `inset`, `buttonsRight` | macos: title bar mode and the window buttons' right edge |
+
+**Device link and push (REST, with the device token as `Authorization: Bearer`):**
+
+- `devices.link` (Convex mutation, called by the page): `platform` is any of the five values.
+- `POST /api/v1/devices/push` `{ provider: 'apns' | 'fcm' (default 'apns'), token, platform,
+  bundleId, environment: 'sandbox' | 'production' }`. APNs tokens are hex; FCM registration
+  tokens are stored as given, with the package name as `bundleId`. FCM registrations are kept but
+  not sent to until the Firebase project exists and `convex/pushNode.ts` learns FCM.
+- `POST /api/v1/devices/push/remove` `{ token }`, `POST /api/v1/token/revoke` (unlink).
 
 ## Layout: one responsive web app
 

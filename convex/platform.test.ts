@@ -704,6 +704,38 @@ describe("iOS and Mac apps", () => {
     expect((await t.fetch("/api/v1/me", { headers })).status).toBe(401);
   });
 
+  test("every shell platform can link, and the token is named for it", async () => {
+    const { owner } = await setup();
+    for (const [i, platform] of (["android", "windows", "linux", "macos"] as const).entries()) {
+      await owner.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: `${device.slice(0, -1)}${i}`, deviceName: "Box", platform });
+    }
+    const names = (await owner.as.query(api.rest.listTokens, {})).map((x) => x.name);
+    for (const label of ["Android app", "Windows app", "Linux app", "Mac app"]) expect(names.some((n) => n.endsWith(label))).toBe(true);
+    await expect(owner.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: device, deviceName: "x", platform: "tv" as never })).rejects.toThrow();
+  });
+
+  test("push registrations carry a provider; FCM is kept but not pushed to yet", async () => {
+    const { t, owner } = await setup();
+    const { token } = await owner.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: device, deviceName: "Pixel", platform: "android" });
+    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    const fcm = "dQw4w9WgXcQ:APA91b" + "x".repeat(120);
+    const reg = await t.fetch("/api/v1/devices/push", { method: "POST", headers, body: JSON.stringify({ provider: "fcm", platform: "android", token: fcm, environment: "production", bundleId: "app.taskeni.android" }) });
+    expect(reg.status).toBe(200);
+    const apns = "c".repeat(64);
+    await t.fetch("/api/v1/devices/push", { method: "POST", headers, body: JSON.stringify({ platform: "ios", token: apns, environment: "sandbox", bundleId: "app.taskeni.ios" }) });
+    const rows = await t.run((ctx) => ctx.db.query("apnsDevices").collect());
+    expect(rows.map((r) => [r.provider, r.platform, r.token]).sort()).toEqual([["apns", "ios", apns], ["fcm", "android", fcm]].sort());
+    const bad = await t.fetch("/api/v1/devices/push", { method: "POST", headers, body: JSON.stringify({ provider: "pigeon", token: apns, bundleId: "app.taskeni.ios" }) });
+    expect(bad.status).toBeGreaterThanOrEqual(400);
+    // Only APNs rows reach the sender.
+    const cid = "n_push_test";
+    await t.run((ctx) => ctx.db.insert("notifications", { cid, userId: owner.userId, wsId: "ws_a", kind: "mention", text: "mentioned you", read: false, at: Date.now() }));
+    const p = await t.query(internal.push.payloadFor, { cid });
+    expect(p && p.apple.map((d) => d.token)).toEqual([apns]);
+    expect((await t.fetch("/api/v1/devices/push/remove", { method: "POST", headers, body: JSON.stringify({ token: fcm }) })).status).toBe(200);
+    expect(await t.run((ctx) => ctx.db.query("apnsDevices").collect())).toHaveLength(1);
+  });
+
   test("someone else's session can't link a workspace they aren't in", async () => {
     const { t } = await setup();
     const { userId } = await t.run(async (ctx) => {

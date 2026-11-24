@@ -7,18 +7,22 @@ import { getViewer, requireRole, requireViewer } from "./lib/viewer";
 import { randomToken, sha256Hex } from "./lib/random";
 
 /*
- * The iOS and Mac apps. People sign in inside the app's web view as usual; the web app then asks
- * once ("Allow this iPhone…") and hands the app a device token over the native bridge
- * (src/app-view/features/NativeBridge.jsx). The token is an ordinary write-scope API token
- * marked with the device id, so it shows up (and can be revoked) in Settings → API tokens, and
- * the native screens, widgets and extensions use the REST API with it. One live token per device:
+ * The native apps (Mac, iPhone/iPad, Android, Windows, Linux; docs/CROSS_PLATFORM.md). People sign
+ * in inside the app's web view as usual; the web app then hands the app a device token over the
+ * native bridge (src/app-view/features/NativeBridge.jsx). The token is an ordinary write-scope API
+ * token marked with the device id, so it shows up (and can be revoked) in Settings → API tokens, and
+ * widgets, share extensions and shortcuts use the REST API with it. One live token per device:
  * linking again (another workspace, or after a reinstall) revokes the previous one.
  */
 
-const PLATFORM_NAMES: Record<string, string> = { ios: "iPhone/iPad app", macos: "Mac app" };
+export const platformValidator = v.union(v.literal("macos"), v.literal("ios"), v.literal("android"), v.literal("windows"), v.literal("linux"));
+
+const PLATFORM_NAMES: Record<string, string> = {
+  ios: "iPhone/iPad app", macos: "Mac app", android: "Android app", windows: "Windows app", linux: "Linux app",
+};
 
 export const link = mutation({
-  args: { wsId: v.string(), deviceId: v.string(), deviceName: v.string(), platform: v.union(v.literal("ios"), v.literal("macos")) },
+  args: { wsId: v.string(), deviceId: v.string(), deviceName: v.string(), platform: platformValidator },
   handler: async (ctx, { wsId, deviceId, deviceName, platform }) => {
     const me = await requireViewer(ctx);
     await requireRole(ctx, wsId, me.userId);
@@ -98,32 +102,44 @@ export const confirmDeviceSession = mutation({
 
 /* ───────── called by the REST API (convex/rest.ts) with the device's token ───────── */
 
-export const registerApns = internalMutation({
-  args: { tokenId: v.string(), token: v.string(), environment: v.string(), bundleId: v.string(), platform: v.string() },
+/**
+ * A push registration from an app. provider "apns" (Apple: hex device token, sandbox or production,
+ * the bundle id) or "fcm" (Firebase Cloud Messaging, Android: the registration token, the package
+ * name as bundleId). FCM registrations are stored now so the Android app can register before the
+ * server sends through FCM; convex/pushNode.ts only sends APNs so far.
+ */
+export const registerPush = internalMutation({
+  args: { tokenId: v.string(), token: v.string(), environment: v.string(), bundleId: v.string(), platform: v.string(), provider: v.string() },
   handler: async (ctx, a) => {
     const tokenId = a.tokenId as Id<"apiTokens">;
     const row = await ctx.db.get(tokenId);
     if (!row || row.revokedAt) throw new ConvexError("That token was revoked.");
-    if (!/^[0-9a-fA-F]{32,200}$/.test(a.token)) throw new ConvexError("Send the APNs device token as hex.");
-    if (!/^[A-Za-z0-9.-]{3,100}$/.test(a.bundleId)) throw new ConvexError("Send the app's bundle id.");
+    if (a.provider !== "apns" && a.provider !== "fcm") throw new ConvexError("provider must be apns or fcm.");
+    const provider = a.provider;
+    if (provider === "apns" && !/^[0-9a-fA-F]{32,200}$/.test(a.token)) throw new ConvexError("Send the APNs device token as hex.");
+    if (provider === "fcm" && !/^[A-Za-z0-9_:.-]{20,4096}$/.test(a.token)) throw new ConvexError("Send the FCM registration token.");
+    if (!/^[A-Za-z0-9._-]{3,100}$/.test(a.bundleId)) throw new ConvexError("Send the app's bundle id.");
     const environment = a.environment === "production" ? "production" : "sandbox";
-    const token = a.token.toLowerCase();
+    const token = provider === "apns" ? a.token.toLowerCase() : a.token;
+    const platform = PLATFORM_NAMES[a.platform] ? a.platform : provider === "fcm" ? "android" : "ios";
     // A device token belongs to one install: move it to this person if it was someone else's.
     for (const d of await ctx.db.query("apnsDevices").withIndex("by_token", (q) => q.eq("token", token)).take(10)) await ctx.db.delete(d._id);
     await ctx.db.insert("apnsDevices", {
-      userId: row.userId, token, environment, bundleId: a.bundleId, platform: a.platform === "macos" ? "macos" : "ios",
+      userId: row.userId, token, environment, bundleId: a.bundleId, platform, provider,
       apiTokenId: tokenId, createdAt: Date.now(),
     });
     return null;
   },
 });
 
-export const removeApns = internalMutation({
+export const removePush = internalMutation({
   args: { tokenId: v.string(), token: v.string() },
   handler: async (ctx, a) => {
     const row = await ctx.db.get(a.tokenId as Id<"apiTokens">);
-    for (const d of await ctx.db.query("apnsDevices").withIndex("by_token", (q) => q.eq("token", a.token.toLowerCase())).take(10)) {
-      if (row && d.userId === row.userId) await ctx.db.delete(d._id);
+    for (const t of new Set([a.token, a.token.toLowerCase()])) {
+      for (const d of await ctx.db.query("apnsDevices").withIndex("by_token", (q) => q.eq("token", t)).take(10)) {
+        if (row && d.userId === row.userId) await ctx.db.delete(d._id);
+      }
     }
     return null;
   },
