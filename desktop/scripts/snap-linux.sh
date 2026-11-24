@@ -40,6 +40,12 @@ cp "$SRC/app.taskeni.Taskeni.desktop" "$SRC/app.taskeni.Taskeni.metainfo.xml" "$
 cp -R "$SRC/icons" "$STAGE/icons"
 cp "$DEB" "$STAGE/taskeni-$SNAPARCH.deb"
 
+# Docker's firewall drops forwarded traffic, which cuts LXD's build containers off the network.
+if command -v iptables >/dev/null && sudo -n iptables -L DOCKER-USER >/dev/null 2>&1; then
+  sudo iptables -C DOCKER-USER -i lxdbr0 -j ACCEPT 2>/dev/null || sudo iptables -I DOCKER-USER -i lxdbr0 -j ACCEPT
+  sudo iptables -C DOCKER-USER -o lxdbr0 -j ACCEPT 2>/dev/null || sudo iptables -I DOCKER-USER -o lxdbr0 -j ACCEPT
+fi
+
 echo "▸ Building the Snap ($SNAPARCH, Taskeni $VERSION)…"
 cd "$STAGE"
 snapcraft pack --build-for="$SNAPARCH" --use-lxd -o "taskeni_${VERSION}_$SNAPARCH.snap"

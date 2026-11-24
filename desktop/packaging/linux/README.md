@@ -41,18 +41,20 @@ Fedora, openSUSE, Arch, Mint 21+ and their relatives.
   "category": "Productivity", "createUpdaterArtifacts": true,
   "linux": {
     "appimage": { "bundleMediaFramework": false },
-    "deb": { "section": "utils", "recommends": ["libayatana-appindicator3-1"],
+    "deb": { "section": "utils",
              "desktopTemplate": "../packaging/linux/taskeni.desktop.hbs",
              "files": { "/usr/share/metainfo/app.taskeni.Taskeni.metainfo.xml": "../packaging/linux/app.taskeni.Taskeni.metainfo.xml" } },
     "rpm": { "release": "1",
-             "depends": ["libwebkit2gtk-4.1.so.0()(64bit)", "libgtk-3.so.0()(64bit)"],
-             "recommends": ["libayatana-appindicator3.so.1()(64bit)"],
              "desktopTemplate": "../packaging/linux/taskeni.desktop.hbs",
              "files": { "/usr/share/metainfo/app.taskeni.Taskeni.metainfo.xml": "../packaging/linux/app.taskeni.Taskeni.metainfo.xml" } }
   }
 },
 "plugins": { "deep-link": { "desktop": { "schemes": ["taskeni"] } } }
 ```
+
+The bundler adds the package dependencies itself: WebKitGTK 4.1, GTK 3 and
+libayatana-appindicator (as package names in the .deb, as library sonames in the .rpm, so the
+.rpm installs on Fedora and openSUSE alike).
 
 ## Building and testing on a Mac
 

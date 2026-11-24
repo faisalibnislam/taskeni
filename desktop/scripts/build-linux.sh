@@ -7,6 +7,8 @@
 #   desktop/scripts/build-linux.sh --sign             sign the updater artifacts (.sig files): needs
 #                                                     TAURI_SIGNING_PRIVATE_KEY(_PASSWORD) in the env
 #   desktop/scripts/build-linux.sh --native           build on this Linux machine, no container (CI)
+#   desktop/scripts/build-linux.sh --fast             thin LTO and parallel codegen: minutes instead of
+#                                                     ~20 min per arch; for testing, never for releases
 #   desktop/scripts/build-linux.sh --src DIR          build another desktop/ folder (testing)
 #
 # Where it runs:
@@ -17,13 +19,14 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DESKTOP="$(cd "$HERE/.." && pwd)"
-ARCHES="x86_64 aarch64"; SIGN=0; NATIVE=0; SRC="$DESKTOP"
+ARCHES="x86_64 aarch64"; SIGN=0; NATIVE=0; FAST=0; SRC="$DESKTOP"
 ARGS=("$@")
 while [ $# -gt 0 ]; do
   case "$1" in
     --arch) ARCHES="$2"; shift ;;
     --sign) SIGN=1 ;;
     --native) NATIVE=1 ;;
+    --fast) FAST=1 ;;
     --src) SRC="$(cd "$2" && pwd)"; shift ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
@@ -52,6 +55,10 @@ fi
 # The app's version is the repository's VERSION (scripts/version.mjs turns 1.3.07 into 1.3.7).
 TASKENI_VERSION="$(tr -d '[:space:]' < "$SRC/../VERSION" 2>/dev/null || true)"
 
+# --fast: Cargo reads these over Cargo.toml's release profile.
+PROFILE_ENV=""
+[ "$FAST" = 1 ] && PROFILE_ENV="CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16"
+
 # The commands that build one arch inside /work/desktop (a copy of the source).
 read -r -d '' BUILD <<'SH' || true
 set -euo pipefail
@@ -64,7 +71,7 @@ if [ -f scripts/version.mjs ]; then
 else
   echo '{}' > src-tauri/tauri.version.json
 fi
-npx tauri build --bundles appimage,deb,rpm --config src-tauri/tauri.version.json
+env $PROFILE_ENV npx tauri build --bundles appimage,deb,rpm --config src-tauri/tauri.version.json
 B=src-tauri/target/release/bundle
 rm -rf "${OUT_DIR:?}"/* && cp $B/appimage/*.AppImage* $B/deb/*.deb* $B/rpm/*.rpm* "$OUT_DIR/"
 ls -la "$OUT_DIR"
@@ -82,7 +89,7 @@ for ARCH in $ARCHES; do
     [ "$(uname -m)" = "$ARCH" ] || { echo "--native builds only for this machine's arch ($(uname -m))." >&2; exit 1; }
     # A fixed work folder keeps Cargo's target between runs (and in the CI cache).
     WORK="${TASKENI_LINUX_WORK:-$HOME/.cache/taskeni-linux/desktop}"; mkdir -p "$WORK"
-    SRC_DIR="$SRC" WORK_DIR="$WORK" OUT_DIR="$OUT" VERSION_ARGS="$VERSION_ARGS" TASKENI_VERSION="$TASKENI_VERSION" bash -c "$BUILD"
+    SRC_DIR="$SRC" WORK_DIR="$WORK" OUT_DIR="$OUT" VERSION_ARGS="$VERSION_ARGS" TASKENI_VERSION="$TASKENI_VERSION" PROFILE_ENV="$PROFILE_ENV" bash -c "$BUILD"
     continue
   fi
   ENGINE="$(command -v docker || command -v podman)" || { echo "Docker or Podman is needed (or pass --native)." >&2; exit 1; }
@@ -93,7 +100,7 @@ for ARCH in $ARCHES; do
     -v "$SRC:/src:ro" -v "$OUT:/out" \
     -v "taskeni-target-$ARCH:/work/desktop/src-tauri/target" \
     -v "taskeni-cargo-$ARCH:/opt/cargo/registry" -v "taskeni-npm-$ARCH:/root/.npm" \
-    -e SRC_DIR=/src -e WORK_DIR=/work/desktop -e OUT_DIR=/out -e VERSION_ARGS="$VERSION_ARGS" -e TASKENI_VERSION="$TASKENI_VERSION" \
+    -e SRC_DIR=/src -e WORK_DIR=/work/desktop -e OUT_DIR=/out -e VERSION_ARGS="$VERSION_ARGS" -e TASKENI_VERSION="$TASKENI_VERSION" -e PROFILE_ENV="$PROFILE_ENV" \
     -e TAURI_SIGNING_PRIVATE_KEY -e TAURI_SIGNING_PRIVATE_KEY_PASSWORD \
     "$IMAGE" bash -c "$BUILD"
   echo "✓ $OUT"

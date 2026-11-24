@@ -27,7 +27,11 @@ a calendar and a timeline, with checklists, time tracking, reminders and comment
   StatusNotifierWatcher for the tray and `xdg-run/tray-icon` so the tray can read the icon
   picture. No filesystem, no other D-Bus names. In-app self-updates are switched off inside
   the Flatpak.
-- `libayatana-appindicator` comes from `shared-modules` for the tray.
+- The tray library is `shared-modules`' libayatana-appindicator module, copied as
+  `libayatana-appindicator-gtk3.json` with `-DCMAKE_INSTALL_LIBDIR=lib` added to its CMake modules:
+  with the GNOME 51 SDK they otherwise install to `lib64` and libayatana-indicator can't find
+  ayatana-ido. Sources, patches and intltool still come from the shared-modules submodule. (Happy
+  to send that fix to shared-modules instead.)
 - Tested with `flatpak-builder-lint` (manifest, appstream, repo) and run on GNOME (Wayland) and
   X11, x86_64 and aarch64.
 

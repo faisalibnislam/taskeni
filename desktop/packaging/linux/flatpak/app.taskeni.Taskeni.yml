@@ -27,8 +27,10 @@ finish-args:
   # in the Flatpak (platform/linux.rs); Flathub updates it.
 
 modules:
-  # The tray icon library and its dependencies (Flathub's shared-modules submodule).
-  - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
+  # The tray icon library and its dependencies: Flathub's shared module (its sources, patches and
+  # intltool come from the shared-modules submodule), with CMAKE_INSTALL_LIBDIR=lib added, since
+  # CMake in the GNOME 51 SDK otherwise installs to lib64 and libayatana-indicator can't find ido.
+  - libayatana-appindicator-gtk3.json
 
   - name: taskeni
     buildsystem: simple
@@ -68,4 +70,4 @@ modules:
       - install -Dm755 deb/usr/bin/taskeni /app/bin/taskeni
       - install -Dm644 app.taskeni.Taskeni.desktop /app/share/applications/app.taskeni.Taskeni.desktop
       - install -Dm644 app.taskeni.Taskeni.metainfo.xml /app/share/metainfo/app.taskeni.Taskeni.metainfo.xml
-      - cp -r icons/hicolor /app/share/icons/
+      - mkdir -p /app/share/icons && cp -r icons/hicolor /app/share/icons/

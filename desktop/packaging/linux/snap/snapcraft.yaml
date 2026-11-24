@@ -18,7 +18,7 @@ description: |
   A Taskeni account is required. The free plan has no time limit.
 grade: stable
 confinement: strict
-license: Proprietary
+# license: not set; snap pack accepts only SPDX ids. The Store listing says "Other" (proprietary).
 website: https://taskeni.app
 contact: https://taskeni.app/contact
 issues: https://taskeni.app/contact

@@ -16,4 +16,4 @@ Actions=new-task;
 
 [Desktop Action new-task]
 Name=New Task
-Exec=taskeni taskeni://new-task
+Exec=taskeni taskeni://quick-add

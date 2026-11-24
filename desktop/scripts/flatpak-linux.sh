@@ -35,7 +35,7 @@ SRC="$DESKTOP/packaging/linux"
 BUILD="$SRC/build"
 STAGE="$BUILD/flathub"
 rm -rf "$STAGE" && mkdir -p "$STAGE"
-cp "$SRC/flatpak/$ID.yml" "$SRC/$ID.desktop" "$SRC/$ID.metainfo.xml" "$STAGE/"
+cp "$SRC/flatpak/$ID.yml" "$SRC/flatpak/"*.json "$SRC/$ID.desktop" "$SRC/$ID.metainfo.xml" "$STAGE/"
 cp -R "$SRC/icons" "$STAGE/icons"
 # Flathub's shared modules (a git submodule in the Flathub repo; a plain copy for local builds).
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/taskeni-linux/shared-modules"
@@ -48,8 +48,9 @@ Files for the Flathub submission of app.taskeni.Taskeni (see desktop/packaging/l
 `git submodule add https://github.com/flathub/shared-modules.git` instead of this copy.
 MD
 
+flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 # Flathub's linter (in the org.flatpak.Builder app).
-flatpak --user install -y --noninteractive flathub org.flatpak.Builder >/dev/null 2>&1 || true
+flatpak --user install -y --noninteractive flathub org.flatpak.Builder >/dev/null
 lint() { flatpak run --command=flatpak-builder-lint org.flatpak.Builder "$@" || LINT_FAIL=1; }
 LINT_FAIL=0
 echo "▸ Linting the manifest and AppStream file…"
@@ -77,7 +78,9 @@ PY
 
 echo "▸ Building the Flatpak ($ARCH)…"
 cd "$STAGE"
-flatpak-builder --user --arch="$ARCH" --install-deps-from=flathub --force-clean --ccache \
+# Flathub's own builder (org.flatpak.Builder), not the distribution's flatpak-builder, so the
+# build matches Flathub's (the distro's 1.4 puts CMake libraries in lib64 on arm64, for one).
+flatpak run org.flatpak.Builder --user --arch="$ARCH" --install-deps-from=flathub --force-clean --ccache \
   --state-dir="$BUILD/.flatpak-builder" --repo="$BUILD/flatpak-repo" "$BUILD/flatpak-build-$ARCH" "$ID.local.yml"
 flatpak build-bundle --arch="$ARCH" --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
   "$BUILD/flatpak-repo" "$BUILD/$ARCH/taskeni.flatpak" "$ID"

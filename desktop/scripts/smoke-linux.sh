@@ -20,7 +20,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DESKTOP="$(cd "$HERE/.." && pwd)"
-ARCH=x86_64; ONLY="appimage deb rpm flatpak snap wayland"; WAIT="${SMOKE_WAIT:-35}"
+ARCH=x86_64; ONLY="appimage deb rpm flatpak snap wayland"; WAIT="${SMOKE_WAIT:-40}"
 ARGS=("$@")
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -51,12 +51,26 @@ start_display() {
 }
 stop_display() { kill "$XVFB_PID" 2>/dev/null || true; wait "$XVFB_PID" 2>/dev/null || true; }
 
+# shoot_when_up LOG PNG PID — waits until the app has started (its "taskeni-smoke-env" line; package
+# installs come first and take a while), gives the page time to load, then takes the screenshot.
+shoot_when_up() {
+  local log="$1" png="$2" pid="$3" i
+  for i in $(seq 1 300); do
+    grep -q '^taskeni-smoke-env' "$log" 2>/dev/null && break
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 1
+  done
+  sleep $((WAIT - 12))
+  import -display ":$DISPLAY_NO" -window root "$png" 2>/dev/null || true
+}
+
 # check NAME LOGFILE — reads the smoke line, saves the verdict.
 check() {
   local name="$1" log="$2" line verdict
-  line="$(grep '^taskeni-smoke: ' "$log" | tail -1 || true)"
+  # Complete lines only (the timeout can cut the last one).
+  line="$(grep '^taskeni-smoke: {.*}$' "$log" | tail -1 || true)"
   if [ -z "$line" ]; then verdict="FAIL (no bridge message; see $log)"
-  elif echo "$line" | grep -q '"signIn":true'; then verdict="PASS"
+  elif grep -q '^taskeni-smoke: {.*"signIn":true.*}$' "$log"; then verdict="PASS"
   else verdict="WARN (bridge answered but no sign-in form): ${line#taskeni-smoke: }"
   fi
   RESULTS+=("$name: $verdict")
@@ -70,13 +84,12 @@ run_container() {
   start_display
   "$ENGINE" run --rm --platform "$PLATFORM" --name "taskeni-smoke" \
     -v "$PKG:/pkg:ro" -v /tmp/.X11-unix:/tmp/.X11-unix -e DISPLAY=":$DISPLAY_NO" \
-    --shm-size=1g \
+    --ipc=host \
     "$image" bash -c "set -e; ($install) >/tmp/install.log 2>&1 || { cat /tmp/install.log; exit 3; }
       useradd -m tester 2>/dev/null || true
       su tester -c 'cd ~ && env DISPLAY=:$DISPLAY_NO TASKENI_SMOKE_TEST=1 APPIMAGE_EXTRACT_AND_RUN=1 NO_AT_BRIDGE=1 ${SMOKE_EXTRA_ENV:-} timeout $WAIT dbus-run-session -- $run' 2>&1 || true" >"$log" 2>&1 &
   local pid=$!
-  sleep $((WAIT - 3))
-  import -display ":$DISPLAY_NO" -window root "$SHOTS/$name.png" 2>/dev/null || true
+  shoot_when_up "$log" "$SHOTS/$name.png" "$pid"
   wait "$pid" || true
   stop_display
   check "$name" "$log"
@@ -90,11 +103,13 @@ APT_BASE="apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y
 for f in $ONLY; do case "$f" in
 appimage)
   [ -n "$APPIMAGE" ] || { RESULTS+=("appimage: SKIP (no AppImage in $PKG)"); continue; }
-  # An AppImage brings its own GTK and WebKitGTK; the system supplies the base (glibc, libGL, fonts).
-  run_container appimage-ubuntu-22.04 ubuntu:22.04 "$APT_BASE libgl1 libegl1 libfontconfig1" "/pkg/$APPIMAGE"
-  run_container appimage-debian-13 debian:13 "$APT_BASE libgl1 libegl1 libfontconfig1" "/pkg/$APPIMAGE"
-  run_container appimage-fedora fedora:latest "dnf -yq install dbus-daemon dbus-tools mesa-libGL mesa-libEGL fontconfig dejavu-sans-fonts util-linux shadow-utils which" "/pkg/$APPIMAGE"
-  run_container appimage-arch archlinux:latest "pacman -Syu --noconfirm dbus mesa fontconfig ttf-dejavu" "/pkg/$APPIMAGE"
+  # An AppImage brings WebKitGTK and its own copies of most libraries, and expects the base every
+  # desktop has (glibc, libGL, fonts, GTK's own dependencies), so each container gets GTK 3 to
+  # stand in for a desktop.
+  run_container appimage-ubuntu-22.04 ubuntu:22.04 "$APT_BASE libgtk-3-0 libgl1 libegl1 libgpg-error0" "/pkg/$APPIMAGE"
+  run_container appimage-debian-13 debian:13 "$APT_BASE libgtk-3-0 libgl1 libegl1 libgpg-error0" "/pkg/$APPIMAGE"
+  run_container appimage-fedora fedora:latest "dnf -yq install gtk3 dbus-daemon dbus-tools mesa-libGL mesa-libEGL dejavu-sans-fonts util-linux shadow-utils" "/pkg/$APPIMAGE"
+  [ "$ARCH" = x86_64 ] && run_container appimage-arch archlinux:latest "pacman -Syu --noconfirm gtk3 dbus mesa ttf-dejavu" "/pkg/$APPIMAGE"
   ;;
 deb)
   [ -n "$DEB" ] || { RESULTS+=("deb: SKIP (no .deb in $PKG)"); continue; }
@@ -104,8 +119,8 @@ deb)
   ;;
 rpm)
   [ -n "$RPM" ] || { RESULTS+=("rpm: SKIP (no .rpm in $PKG)"); continue; }
-  run_container rpm-fedora fedora:latest "dnf -yq install dbus-daemon dbus-tools dejavu-sans-fonts shadow-utils /pkg/$RPM" taskeni
-  run_container rpm-opensuse-tumbleweed opensuse/tumbleweed "zypper -nq --gpg-auto-import-keys install --allow-unsigned-rpm dbus-1 dejavu-fonts shadow /pkg/$RPM" taskeni
+  run_container rpm-fedora fedora:latest "dnf -yq install dbus-daemon dbus-tools dejavu-sans-fonts shadow-utils util-linux /pkg/$RPM" taskeni
+  run_container rpm-opensuse-tumbleweed opensuse/tumbleweed "zypper -nq --gpg-auto-import-keys install --allow-unsigned-rpm dbus-1 dbus-1-daemon dbus-1-tools dejavu-fonts shadow util-linux /pkg/$RPM" taskeni
   ;;
 flatpak)
   BUNDLE="$PKG/taskeni.flatpak"
@@ -115,7 +130,7 @@ flatpak)
   flatpak --user install -y --noninteractive --reinstall --bundle "$BUNDLE" >/dev/null
   start_display
   DISPLAY=":$DISPLAY_NO" WAYLAND_DISPLAY= timeout "$WAIT" dbus-run-session -- flatpak run --env=TASKENI_SMOKE_TEST=1 app.taskeni.Taskeni >"$SHOTS/flatpak.log" 2>&1 &
-  sleep $((WAIT - 3)); import -display ":$DISPLAY_NO" -window root "$SHOTS/flatpak.png" 2>/dev/null || true
+  shoot_when_up "$SHOTS/flatpak.log" "$SHOTS/flatpak.png" $!
   wait || true; stop_display
   check flatpak "$SHOTS/flatpak.log"
   ;;
@@ -126,7 +141,7 @@ snap)
   sudo snap install --dangerous "$SNAP_FILE" >/dev/null
   start_display
   DISPLAY=":$DISPLAY_NO" WAYLAND_DISPLAY= TASKENI_SMOKE_TEST=1 timeout "$WAIT" dbus-run-session -- snap run taskeni >"$SHOTS/snap.log" 2>&1 &
-  sleep $((WAIT - 3)); import -display ":$DISPLAY_NO" -window root "$SHOTS/snap.png" 2>/dev/null || true
+  shoot_when_up "$SHOTS/snap.log" "$SHOTS/snap.png" $!
   wait || true; stop_display
   check snap "$SHOTS/snap.log"
   ;;
@@ -140,7 +155,7 @@ wayland)
   WPID=$!; sleep 3
   WAYLAND_DISPLAY=taskeni-wl GDK_BACKEND=wayland DISPLAY= TASKENI_SMOKE_TEST=1 APPIMAGE_EXTRACT_AND_RUN=1 \
     timeout "$WAIT" dbus-run-session -- "$PKG/$APPIMAGE" >"$SHOTS/wayland.log" 2>&1 &
-  sleep $((WAIT - 3)); import -display ":$DISPLAY_NO" -window root "$SHOTS/wayland.png" 2>/dev/null || true
+  shoot_when_up "$SHOTS/wayland.log" "$SHOTS/wayland.png" $!
   wait %2 2>/dev/null || true; kill "$WPID" 2>/dev/null || true; stop_display
   check wayland "$SHOTS/wayland.log"
   ;;
