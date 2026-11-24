@@ -39,5 +39,9 @@ struct WindowToolbar: ToolbarContent {
             .help("Task Panel (⌃⌘I)")
             .accessibilityIdentifier("toolbar.inspector")
         }
+
+        // A gap before the page's own items (a board's filters, the Inbox's card actions), so the
+        // window's actions and the page's read as separate groups.
+        ToolbarSpacer(.fixed, placement: .primaryAction)
     }
 }

@@ -194,13 +194,14 @@ struct MainSplitView: View {
                     .navigationDestination(for: Route.self) { RouteView(route: $0) }
             }
             .id(router.section)
+            // New Task, Keni and the panel, then a gap, then the page's own items.
+            .toolbar { WindowToolbar(router: router) }
             .overlay(alignment: .top) { ToastOverlay(state: state) }
         }
         .inspector(isPresented: $router.showInspector) {
             InspectorPanel(router: router)
                 .inspectorColumnWidth(min: Metrics.inspectorMin, ideal: Metrics.inspectorIdeal, max: Metrics.inspectorMax)
         }
-        .toolbar { WindowToolbar(router: router) }
         .searchable(text: $router.searchText, placement: .toolbar, prompt: Text("Search"))
         .searchFocused($searchFocused)
         .focusedSceneValue(\.focusWindowSearch, WindowAction { searchFocused = true })
