@@ -1,12 +1,14 @@
-import { SUPPORT_EMAIL } from "./ui";
+import { APP_URL, SUPPORT_EMAIL } from "./ui";
+import { APP_STORE_URL, PLAY_STORE_URL } from "./apps";
 
 /*
  * The site-wide footer, light like the app's page: the mark, one line, a way to reach a person,
- * the site's links in four columns, and the legal row.
+ * the site's links in five columns (one per app in Apps, src/site/apps.ts), and the legal row.
  */
 
 const COLUMNS: { title: string; links: [string, string][] }[] = [
-  { title: "Product", links: [["/features", "Features"], ["/features/built-in", "Built in"], ["/features/ai", "Keni AI"], ["/pricing", "Pricing"], ["/download", "iPhone, iPad and Mac"], ["/changelog", "Changelog"], ["/security", "Security"]] },
+  { title: "Product", links: [["/features", "Features"], ["/features/built-in", "Built in"], ["/features/ai", "Keni AI"], ["/pricing", "Pricing"], ["/download", "All apps"], ["/changelog", "Changelog"], ["/security", "Security"]] },
+  { title: "Apps", links: [["/download#mac", "Mac"], ["/download#windows", "Windows"], ["/download#linux", "Linux"], [APP_STORE_URL || "/download#ios", "iPhone and iPad"], [PLAY_STORE_URL || "/download#android", "Android"], [APP_URL, "Open in browser"]] },
   { title: "Teams", links: [["/teams/marketing", "Marketing"], ["/teams/design", "Design"], ["/teams/development", "Development"], ["/teams/agencies", "Agencies"]] },
   { title: "Compare", links: [["/compare/trello", "vs Trello"], ["/compare/asana", "vs Asana"], ["/compare/clickup", "vs ClickUp"], ["/compare/monday", "vs monday.com"], ["/compare/notion", "vs Notion"], ["/compare", "All comparisons"]] },
   { title: "Resources", links: [["/help", "Help center"], ["/blog", "Blog"], ["/contact", "Contact"], ["/features/mcp", "MCP server"], ["/features/integrations", "Integrations"]] },

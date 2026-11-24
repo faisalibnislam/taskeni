@@ -9,6 +9,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Icon, SIGNUP } from '@/site/ui';
+import { availability, listNames } from '@/site/apps';
+import { AppPills, DownloadButton } from '@/site/PlatformDownload';
 import { Scaled, useReducedMotion, money } from '../bits';
 import { KeniStory } from '../keni/KeniStory';
 import {
@@ -185,16 +187,17 @@ function PhoneHome() {
   );
 }
 
-function Hero({ release, appStoreUrl }) {
+function Hero({ release, apps }) {
+  const { live, soon } = availability(apps);
   return (
     <section className="hm-hero" aria-labelledby="hm-h1">
       <div className="hm-wrap hm-hero-copy">
-        <a className="hm-pill" href="/download"><span className="hm-live" />{appStoreUrl ? 'Now on iPhone, iPad and Mac' : 'Now on Mac · iPhone and iPad coming soon'}<Icon name="arrow-right" size={13} /></a>
+        <a className="hm-pill" href="/download"><span className="hm-live" />{'Now on ' + listNames(live) + (soon.length ? ' · ' + listNames(soon) + ' coming soon' : '')}<Icon name="arrow-right" size={13} /></a>
         <h1 id="hm-h1" className="hm-h1">All the work. Every view. <span className="hm-hi">Every screen.</span></h1>
-        <p className="hm-lead">Boards, lists, tables, calendars and timelines for teams of 3 to 50, with Keni AI to clear the busywork. Free for up to 10 people, on the web and on your iPhone, iPad and Mac.</p>
+        <p className="hm-lead">Boards, lists, tables, calendars and timelines for teams of 3 to 50, with Keni AI to clear the busywork. Free for up to 10 people, in the browser and in the {listNames(live)} {live.length === 1 ? 'app' : 'apps'}.</p>
         <div className="hm-ctas">
           <a className="hm-btn hm-btn-ink" href={SIGNUP}>Start free<Icon name="arrow-right" size={16} /></a>
-          <a className="hm-btn hm-btn-line" href="/download">Get the apps</a>
+          <DownloadButton apps={apps} className="hm-btn hm-btn-line" />
         </div>
         <p className="hm-fine">No card. Every view on Free.{release ? <> Version <a href="/changelog">{release.version}</a>, shipped {release.date}.</> : null}</p>
       </div>
@@ -210,20 +213,12 @@ function Hero({ release, appStoreUrl }) {
 
 /* ───────── apps live strip ───────── */
 
-function AppsStrip({ appStoreUrl }) {
-  const items = [
-    ['smartphone', 'iPhone', appStoreUrl || '/download#ios'],
-    ['tablet', 'iPad', appStoreUrl || '/download#ios'],
-    ['monitor', 'Mac', '/download#mac'],
-    ['globe', 'Web', SIGNUP],
-  ];
+function AppsStrip({ apps }) {
   return (
     <section className="hm-strip" aria-label="Where Taskeni runs">
       <div className="hm-wrap hm-strip-in">
-        <p className="hm-strip-lead"><span className="hm-live" />Available now. Native apps, same boards, in sync with the web.</p>
-        <ul className="hm-strip-list">
-          {items.map(([i, n, href]) => <li key={n}><a href={href}><Icon name={i} size={18} />{n}</a></li>)}
-        </ul>
+        <p className="hm-strip-lead"><span className="hm-live" />Every screen, the same boards, in sync with the web.</p>
+        <AppPills apps={apps} className="hm-strip-list" soonClassName="hm-soon" />
       </div>
     </section>
   );
@@ -549,12 +544,13 @@ function PhoneTask() {
   );
 }
 
-function Apps({ appStoreUrl }) {
+function Apps({ apps }) {
+  const { live, soon } = availability(apps);
   return (
     <section className="hm-sec hm-apps" aria-labelledby="hm-apps-h" id="apps">
       <div className="hm-wrap">
-        <Head id="hm-apps-h" label="iPhone · iPad · Mac" title={appStoreUrl ? 'Native apps. Live now.' : 'Native apps. Mac now, iPhone and iPad soon.'}>
-          The same boards on every screen, in sync with the web. On iPhone, Home shows what’s overdue, due today and coming up. On iPad, Keni opens beside your work. On the Mac, Taskeni lives in your menu bar.
+        <Head id="hm-apps-h" label="Mac · Windows · Linux · iPhone · iPad · Android" title={soon.length ? `${listNames(live)} now. ${listNames(soon)} soon.` : 'Apps for every screen. Live now.'}>
+          The same boards on every screen, in sync with the web. On the Mac, Taskeni lives in your menu bar; on Windows and Linux, in the tray. On iPhone, Home shows what’s overdue, due today and coming up. On iPad, Keni opens beside your work.
         </Head>
         <div className="hm-apps-stage">
           <div className="hm-apps-mac"><Scaled width={560} height={470}><MenuBar /></Scaled></div>
@@ -563,12 +559,12 @@ function Apps({ appStoreUrl }) {
         <ul className="hm-apps-facts">
           <li><b>Quick add from anywhere</b><span>Press ⌃⌥Space in any Mac app. Dates, times, people and labels are read as you type.</span></li>
           <li><b>Today, Upcoming and Inbox</b><span>In the menu bar, with the running timer. Tick work off without opening a window.</span></li>
-          <li><b>Windows and tabs</b><span>A real Mac app that reopens your boards where you left them.</span></li>
+          <li><b>Windows and Linux too</b><span>A tray icon with quick add, notifications while it runs, and updates that install themselves.</span></li>
           <li><b>Swipe, search, share</b><span>On iPhone and iPad: swipe to complete, search everything, share pages into a board.</span></li>
         </ul>
         <div className="hm-ctas">
-          {appStoreUrl ? <a className="hm-btn hm-btn-ink" href={appStoreUrl}><Icon name="smartphone" size={16} />Download on the App Store</a> : <a className="hm-btn hm-btn-ink" href="/download#ios"><Icon name="smartphone" size={16} />iPhone and iPad: coming soon</a>}
-          <a className="hm-btn hm-btn-line" href="/download#mac"><Icon name="download" size={16} />Download for Mac</a>
+          <DownloadButton apps={apps} className="hm-btn hm-btn-ink" />
+          <a className="hm-btn hm-btn-line" href="/download">All apps<Icon name="arrow-right" size={16} /></a>
         </div>
       </div>
     </section>
@@ -716,7 +712,7 @@ function Close() {
       <div className="hm-wrap">
         <KeniMark size={40} />
         <h2 id="hm-close-h" className="hm-h2">Your team’s next board starts here.</h2>
-        <p>Free for up to 10 people. On the web, iPhone, iPad and Mac.</p>
+        <p>Free for up to 10 people. On the web and in an app for every screen.</p>
         <div className="hm-ctas hm-ctas-c">
           <a className="hm-btn hm-btn-sun" href={SIGNUP}>Start free<Icon name="arrow-right" size={16} /></a>
           <a className="hm-btn hm-btn-ghost" href="/download">Get the apps</a>
@@ -738,16 +734,16 @@ export function AppsShowcase() {
   );
 }
 
-export default function Home({ prices, faq, releases, appStoreUrl }) {
+export default function Home({ prices, faq, releases, apps }) {
   return (
     <div className="hm">
-      <Hero release={releases?.[0]} appStoreUrl={appStoreUrl} />
-      <AppsStrip appStoreUrl={appStoreUrl} />
+      <Hero release={releases?.[0]} apps={apps} />
+      <AppsStrip apps={apps} />
       <Views />
       <BuiltIn />
       <KeniStory />
       <Inflow />
-      <Apps appStoreUrl={appStoreUrl} />
+      <Apps apps={apps} />
       <Digest />
       <Shipping releases={releases} />
       <Switch />

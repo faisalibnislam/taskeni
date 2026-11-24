@@ -174,7 +174,7 @@ a.site-card:hover { color: var(--s-ink); box-shadow: var(--s-shadow); transform:
 /* ───────── footer ───────── */
 .site-foot { background: var(--s-page); color: var(--s-ink); border-top: 1px solid var(--s-line); }
 .site-foot-top { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; align-items: start; }
-.site-foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.site-foot-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
 .site-foot-btn { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; margin-top: 22px; border-radius: 5px; border: 1px solid var(--s-line-2); background: var(--s-panel); color: var(--s-ink); font: 500 14px/1 var(--font-core); text-decoration: none; transition: background-color 160ms ease, transform 140ms ease; }
 .site-foot-btn:hover { background: var(--s-muted); color: var(--s-ink); }
 .site-foot-btn:active { transform: scale(.97); }
@@ -186,3 +186,11 @@ a.site-card:hover { color: var(--s-ink); box-shadow: var(--s-shadow); transform:
   .site-foot-top { grid-template-columns: 1fr; gap: 48px; }
   .site-foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Every app as a pill (src/site/PlatformDownload.tsx AppPills), on the download page. */
+.site-app-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.site-app-pills a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--s-panel); border: 1px solid var(--s-line); color: var(--s-ink); text-decoration: none; font: 500 14.5px/1 var(--font-core); }
+.site-app-pills a:hover { background: var(--s-muted); }
+.site-soon { margin-left: 2px; padding: 2px 7px; border-radius: 999px; background: var(--s-muted); color: var(--s-ink-2); font: 500 11.5px/1.3 var(--font-core); }
+/* A download button inside a narrow card (download page grid): wraps instead of overflowing. */
+.site-btn-card { white-space: normal; height: auto; min-height: 44px; padding: 10px 16px; max-width: 100%; text-align: left; line-height: 1.25; }
