@@ -318,9 +318,44 @@ Deferred, because they need shared code or a new target (to agree with the iOS s
 - Tasks in Spotlight and Shortcuts as `IndexedEntity`, `supportedModes` instead of the deprecated
   `openAppWhenRun` (`apple/Shared/TaskeniIntents.swift`).
 - Mac widgets and Control Center/menu bar controls (a macOS widget target in `project.yml`).
-- Animating server reloads (`BoardStore.load`), toast Undo through `ToastMessage.undoName`.
+- Animating server reloads (`BoardStore.load`).
 - Menu bar values as observable controllers so menus stop rebuilding on every render.
 - App text size (open question below); a separate Debug bundle ID.
+
+## Modals and type (owner, 2026-11-24)
+
+Owner: the modals "work, but they feel like they are not properly designed", and some fonts are
+too bold for macOS. Type follows `docs/TYPE_SCALE.md` (macOS column).
+
+- **One dialog system** (`Components/Dialogs.swift`):
+  - `DialogSheet` is a title at top left (Title 3, 15 pt Semibold) with an optional Callout
+    subtitle and a grouped form on the sheet's own material. Sizes are small 440, form 520 and
+    large 680, either fitted or scrolling.
+  - `DialogButtons` puts extra or destructive actions on the left, then Cancel (Esc) and the
+    default button (Return, disabled until the input is valid) at bottom right.
+  - Popovers get `DialogPopoverTitle` and `.dialogPopover`.
+  - About 60 sheets, 15 popovers and the alerts moved to these (board, task, board settings,
+    workspace settings, account, quick add, Home and Analytics task sets).
+  - Fixes along the way:
+    - disabled default buttons had invisible labels;
+    - the task dialog presenter could crash in a constraint loop;
+    - sheets that showed their title only in `.navigationTitle` showed no title;
+    - My Tasks asked before deleting a single task. It now asks at 5 or more, like boards; fewer go
+      to Trash with Undo.
+- **Screenshots:** before and after (light) and after (dark) in
+  `.claude/mac-native-screens/modals/`, with side-by-side `compare-*.jpg` sheets.
+  `ModalTourUITests` opens each modal through the Debug-only `--modal <name>` argument
+  (`Support/DebugModal.swift`).
+- **Weights:**
+  - macOS `.headline` is Bold, so it is gone from the Mac app; headings are `.body` Semibold.
+  - Semibold is kept only for headings, sheet titles, unread rows and the toast's Undo.
+  - Chips, counts, totals, names in tables and small section labels are Medium. Everything else is
+    Regular.
+  - No Bold, Heavy or Black anywhere.
+- **Release build:** it had stopped compiling. The Mac code read Debug-only sample-data members of
+  the shared `AppState` (`isDemo`, `demoBoardTasks`) and the Debug-only `DebugModal.once`.
+  `Support/ReleaseDemoStubs.swift` answers "no" in Release. `xcodebuild … -configuration Release`
+  now succeeds.
 
 ## Known gaps and differences
 
@@ -337,7 +372,9 @@ Deferred, because they need shared code or a new target (to agree with the iOS s
 - No Forward (⌘]) history yet: the router keeps only a back stack.
 - To check by hand: the menu bar panel on macOS 27 (and flip `usesExpandedInterfaceSession` if it
   behaves), window and tab restoration with real saved state, dragging attachments into Finder
-  and Mail, and Handoff to iPhone (the iOS app must declare and continue both activity types).
+  and Mail, and Handoff both ways. The Mac continues `app.taskeni.task.view` and
+  `app.taskeni.page.view` (`onContinueUserActivity` → `MacAppDelegate.continueActivity`); the iOS
+  app must declare and continue the same types.
 - The Debug build shares `app.taskeni.mac` defaults with an installed Taskeni, so UI tests write
   view preferences there.
 
