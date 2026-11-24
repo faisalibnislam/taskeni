@@ -2,8 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Normal permissions: the API, and the offline banner / sync on reconnect. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!--
+      Runtime permission (Android 13+), for reminders and inbox notifications. It is only ever asked
+      for in context (Settings › Notifications or the first reminder), never at launch.
+    -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Keyboard, mouse and trackpad are welcome; touch isn't required (Chromebooks, desktop windows). -->
@@ -12,6 +17,8 @@
     <application
         android:name=".TaskeniApplication"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -20,13 +27,17 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Taskeni.Starting">
 
+        <!--
+          Exported for the launcher, taskeni:// links and Share; everything it reads from an intent is
+          validated in shell/LaunchIntents.kt. No configChanges and no screenOrientation: it recreates
+          on rotation, folding and resizing, and the shell restores its state.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale|fontWeightAdjustment">
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

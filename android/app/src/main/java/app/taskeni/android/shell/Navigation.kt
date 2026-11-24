@@ -3,6 +3,8 @@ package app.taskeni.android.shell
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.Serializable
 
 /*
@@ -57,3 +59,9 @@ interface Navigator {
 }
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No Navigator") }
+
+/**
+ * Emits when the Search field should take focus (Ctrl+K or Ctrl+F, also while Search is already
+ * open). The Search screen collects it: `LaunchedEffect(Unit) { requests.collect { focus.requestFocus() } }`.
+ */
+val LocalSearchFocusRequests = staticCompositionLocalOf<Flow<Unit>> { emptyFlow() }
