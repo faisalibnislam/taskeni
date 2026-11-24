@@ -26,6 +26,8 @@ struct TaskeniShellApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: .taskeniShowQuickAdd)) { _ in
                     model.newTask()
                 }
+                // onChange(of: scenePhase) doesn't fire for the first activation after launch.
+                .task { await model.refreshWidgets() }
                 .onAppear {
                     model.web.start()
                     if let item = ShellSceneDelegate.launchShortcut {

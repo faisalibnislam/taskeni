@@ -176,6 +176,7 @@
 		C70540ABE77AA2530225C979 /* Geist-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5BF4958297AAF1BF0F3355B4 /* Geist-OFL.txt */; };
 		C8E364BC08FD483FB9386875 /* ImportPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44E06B0056443296A56C11C1 /* ImportPlan.swift */; };
 		C8FEA7596556C48EEBD4DE22 /* TimerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0F438B2B099FB9D44D4245C /* TimerStore.swift */; };
+		C92ACA248E5C65BE97CABB71 /* ShellSignedInUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D808B0D23EE0FF811E3700 /* ShellSignedInUITests.swift */; };
 		CA466D071567D447D851016A /* TimerStopObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A015F8E74DE8ACD5CB843B30 /* TimerStopObserver.swift */; };
 		CA5D614D3BC86F927A96D7F1 /* TimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECF0BB725EDCB24BCCA103C1 /* TimerLiveActivity.swift */; };
 		CAACC5742677B47CE6A488E8 /* AppModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E188432965DD9C6AC2E22D5D /* AppModelTests.swift */; };
@@ -472,6 +473,7 @@
 		B6DE24C7619AC0DF0467C145 /* InboxCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxCard.swift; sourceTree = "<group>"; };
 		B79A840C8F075A92B696BD5C /* Icons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Icons.swift; sourceTree = "<group>"; };
 		B7A13786C885340CF2BC8536 /* HomeCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCards.swift; sourceTree = "<group>"; };
+		B8D808B0D23EE0FF811E3700 /* ShellSignedInUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellSignedInUITests.swift; sourceTree = "<group>"; };
 		B97E7C431A4C200298A97346 /* MainWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowController.swift; sourceTree = "<group>"; };
 		B9C0B336C4C377776268A13A /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
 		BA5AF3450184D94E1A665FCC /* Geist-Light.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Geist-Light.ttf"; sourceTree = "<group>"; };
@@ -1171,6 +1173,7 @@
 		E1E0B214155674D8752AB891 /* ShellUITests */ = {
 			isa = PBXGroup;
 			children = (
+				B8D808B0D23EE0FF811E3700 /* ShellSignedInUITests.swift */,
 				8C13DC36000A2A97BE1E7F1E /* ShellUITests.swift */,
 			);
 			path = ShellUITests;
@@ -1821,6 +1824,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C92ACA248E5C65BE97CABB71 /* ShellSignedInUITests.swift in Sources */,
 				4CFA581A59BA0CAE175BF819 /* ShellUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

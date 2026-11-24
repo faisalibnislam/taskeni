@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 import TaskeniKit
 import UIKit
 import UserNotifications
@@ -18,11 +19,13 @@ final class ShellModel {
     @ObservationIgnored let session = TaskeniSession()
     private(set) var server: ServerConfig
     private(set) var linkInfo: LinkInfo?
-    /// A short message shown over the page (a shared task was added, a link couldn't open).
-    var notice: String?
+    /// A short alert over the page (a link couldn't open, a shared task couldn't be added).
+    struct Notice: Equatable { var title: String; var message: String }
+    var notice: Notice?
 
     @ObservationIgnored private(set) lazy var web = WebController(model: self)
     @ObservationIgnored private var lastWidgetTasks: [TaskSummary]?
+    @ObservationIgnored private var lastWidgetRefresh: Date?
 
     private init() {
         server = session.server
@@ -37,18 +40,24 @@ final class ShellModel {
         switch msg {
         case .link(let link):
             web.endSignIn()
-            do { try session.link(link, from: pageURL) } catch { return }
+            do { try session.link(link, from: pageURL) } catch {
+                ShellLog.shell.error("Link refused: \(error.localizedDescription, privacy: .public)")
+                return
+            }
+            ShellLog.shell.notice("Linked to workspace \(link.workspaceId, privacy: .public)")
             refreshLinkState()
             web.installUserScripts()
             WidgetCenter.shared.reloadAllTimelines()
+            // Widgets first: the notification prompt below waits for the person's answer.
+            Task { await refreshWidgets(force: true) }
             Task {
                 await askForNotificationsOnce()
                 await PushRegistrar.shared.registerIfPossible()
-                await refreshWidgets()
             }
         case .unlinked:
             Task { await signedOut() }
         case .timerStarted(let info):
+            ShellLog.shell.notice("Timer started on \(info.taskKey, privacy: .public)")
             Task { await TimerActivityController.shared.start(info) }
         case .timerStopped(let key):
             Task { await TimerActivityController.shared.stop(taskKey: key) }
@@ -81,6 +90,7 @@ final class ShellModel {
         web.installUserScripts()
         SharedStore.clearSnapshot()
         lastWidgetTasks = nil
+        lastWidgetRefresh = nil
         WidgetCenter.shared.reloadAllTimelines()
         await TimerActivityController.shared.endAll()
         await Self.setBadge(0)
@@ -90,7 +100,7 @@ final class ShellModel {
     /// moment the person has just chosen to use Taskeni here. Later changes go through Settings.
     private func askForNotificationsOnce() async {
         let key = "askedForNotifications"
-        guard !UserDefaults.standard.bool(forKey: key), !ShellLaunch.isUITest else { return }
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         guard status == .notDetermined else { return }
@@ -121,7 +131,7 @@ final class ShellModel {
             let task = try await api.task(key)
             web.show(path: Self.pathAndQuery(of: server.taskURL(boardId: task.boardId, taskId: task.id)))
         } catch {
-            notice = String(localized: "Couldn't open \(key). \(error.localizedDescription)")
+            notice = Notice(title: String(localized: "Couldn't Open \(key)"), message: error.localizedDescription)
         }
     }
 
@@ -135,12 +145,15 @@ final class ShellModel {
             let api = try session.requireAPI()
             var board = session.prefs.defaultBoardID
             if board == nil { board = try await api.boards().boards.first?.id }
-            guard let board else { notice = String(localized: "Make a board first, then share again."); return }
+            guard let board else {
+                notice = Notice(title: String(localized: "No Board Yet"), message: String(localized: "Make a board in Taskeni first, then share again."))
+                return
+            }
             let task = try await api.createTask(NewTask(board: board, title: title, description: description))
             web.show(path: Self.pathAndQuery(of: server.taskURL(boardId: task.boardId, taskId: task.id)))
-            await refreshWidgets()
+            await refreshWidgets(force: true)
         } catch {
-            notice = String(localized: "Couldn't add the shared task. \(error.localizedDescription)")
+            notice = Notice(title: String(localized: "Couldn't Add the Shared Task"), message: error.localizedDescription)
         }
     }
 
@@ -156,9 +169,20 @@ final class ShellModel {
 
     /// Saves what the widgets show (tasks due today and overdue) from the API, and reloads them
     /// only when that changed, so the widgets' refresh budget isn't spent for nothing.
-    func refreshWidgets() async {
-        guard let api = session.api(), !ShellLaunch.isUITest else { return }
-        guard let home = try? await api.home() else { return }
+    func refreshWidgets(force: Bool = false) async {
+        // Coming back to the app often shouldn't mean a request each time; the widgets trust a
+        // snapshot for 10 minutes and fetch for themselves after that.
+        if !force, let last = lastWidgetRefresh, Date().timeIntervalSince(last) < 120 { return }
+        guard let api = session.api() else {
+            ShellLog.shell.notice("Widget refresh skipped: not linked (linkInfo \(self.session.linkInfo != nil, privacy: .public))")
+            return
+        }
+        let home: HomeData
+        do { home = try await api.home() } catch {
+            ShellLog.shell.error("Widget refresh failed: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        lastWidgetRefresh = Date()
         let tasks = home.overdue + home.dueToday
         SharedStore.saveSnapshot(WidgetSnapshot(today: home.today, tasks: tasks, appURL: server.appURL))
         guard tasks != lastWidgetTasks else { return }
@@ -172,6 +196,10 @@ final class ShellModel {
         guard status == .authorized || status == .provisional || status == .ephemeral else { return }
         try? await UNUserNotificationCenter.current().setBadgeCount(count)
     }
+}
+
+enum ShellLog {
+    static let shell = Logger(subsystem: "app.taskeni.ios", category: "shell")
 }
 
 /// Launch arguments for tests and screenshots (Debug and UI tests only change where the shell points).

@@ -30,9 +30,9 @@ struct ShellView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.smooth, value: web.hasLoadedOnce)
-        .animation(.smooth, value: web.signInPhase)
-        .animation(.smooth, value: web.loadError)
+        .animation(TKMotion.crossfade, value: web.hasLoadedOnce)
+        .animation(TKMotion.crossfade, value: web.signInPhase)
+        .animation(TKMotion.crossfade, value: web.loadError)
         .sheet(item: $web.safariURL) { url in
             SafariView(url: url).ignoresSafeArea()
         }
@@ -44,9 +44,22 @@ struct ShellView: View {
         } message: {
             Text(web.signInError ?? "")
         }
-        .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
+        .alert(model.notice?.title ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button(String(localized: "OK"), role: .cancel) {}
+        } message: {
+            Text(model.notice?.message ?? "")
         }
+        // The page keeps its own Light/Dark setting: the status bar, alerts and sheets follow
+        // the page, so the clock stays readable over a dark page on a phone set to light.
+        .preferredColorScheme(pageScheme)
+    }
+
+    /// Light or dark from the page's background (nil until the first page is up: the system's).
+    private var pageScheme: ColorScheme? {
+        guard let color = web.pageBackground else { return nil }
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard color.resolvedColor(with: .current).getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.5 else { return nil }
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.5 ? .dark : .light
     }
 
     /// The page's own background behind the bars, so the status bar area matches the page.
@@ -82,7 +95,7 @@ private struct LaunchCover: View {
         }
         .task {
             try? await Task.sleep(for: .seconds(1.5))
-            withAnimation(.smooth) { slow = true }
+            withAnimation(TKMotion.crossfade) { slow = true }
         }
         .accessibilityIdentifier("launchCover")
     }

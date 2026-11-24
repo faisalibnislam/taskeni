@@ -193,9 +193,19 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
     }
 
     /// Loads the page that started a Google sign-in with its code (OAuthSignIn).
+    /// Replaces the current history entry when a page is up, so Back never returns to the
+    /// sign-in page the code came back to.
     func finishSignIn(loading url: URL) {
         markFinishing()
-        load(url)
+        guard hasLoadedOnce, let current = webView.url, model.server.isAppOrigin(current),
+              let json = try? JSONSerialization.data(withJSONObject: [url.absoluteString]),
+              let literal = String(data: json, encoding: .utf8) else {
+            load(url)
+            return
+        }
+        webView.evaluateJavaScript("location.replace(\(literal)[0])") { [weak self] _, error in
+            MainActor.assumeIsolated { if error != nil { self?.load(url) } }
+        }
     }
 
     func endSignIn(error: String? = nil) {
@@ -358,7 +368,7 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
         downloadTargets.removeValue(forKey: ObjectIdentifier(download))
-        model.notice = String(localized: "Download failed. \(error.localizedDescription)")
+        model.notice = ShellModel.Notice(title: String(localized: "Download Failed"), message: error.localizedDescription)
     }
 }
 
