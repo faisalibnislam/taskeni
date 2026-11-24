@@ -24,6 +24,12 @@ enum Palette {
         Color(platform: .dynamic(light: PlatformColor(hex: light), dark: PlatformColor(hex: dark),
                                  lightHC: PlatformColor(hex: lightHC), darkHC: PlatformColor(hex: darkHC)))
     }
+    /// A surface colour with a lifted dark value for elevated content (sheets, popovers).
+    private static func c(_ light: UInt32, _ dark: UInt32, hc lightHC: UInt32, _ darkHC: UInt32, elevated darkElevated: UInt32, _ darkElevatedHC: UInt32) -> Color {
+        Color(platform: .dynamic(light: PlatformColor(hex: light), dark: PlatformColor(hex: dark),
+                                 lightHC: PlatformColor(hex: lightHC), darkHC: PlatformColor(hex: darkHC),
+                                 darkElevated: PlatformColor(hex: darkElevated), darkElevatedHC: PlatformColor(hex: darkElevatedHC)))
+    }
     private static func ca(_ light: UInt32, _ la: CGFloat, _ dark: UInt32, _ da: CGFloat, hc lha: CGFloat, _ dha: CGFloat) -> Color {
         Color(platform: .dynamic(light: PlatformColor(hex: light, alpha: la), dark: PlatformColor(hex: dark, alpha: da),
                                  lightHC: PlatformColor(hex: light, alpha: lha), darkHC: PlatformColor(hex: dark, alpha: dha)))
@@ -31,11 +37,13 @@ enum Palette {
 
     // MARK: surfaces
     /// The grouped page behind lists, forms and cards.
-    static let background = c(0xEEF0EE, 0x121514, hc: 0xE6E9E6, 0x0B0D0C)
+    /// In dark mode it lifts on elevated content (a sheet), as the system's grouped background does,
+    /// so a sheet separates from the page under it.
+    static let background = c(0xEEF0EE, 0x121514, hc: 0xE6E9E6, 0x0B0D0C, elevated: 0x1A1E1C, 0x141716)
     /// Cells, cards and sheets on the page.
-    static let surface = c(0xFFFFFF, 0x1A1E1C, hc: 0xFFFFFF, 0x202523)
+    static let surface = c(0xFFFFFF, 0x1A1E1C, hc: 0xFFFFFF, 0x202523, elevated: 0x232826, 0x2A302D)
     /// A second level inside a surface (a well, a row inside a card).
-    static let raised = c(0xF6F7F6, 0x222725, hc: 0xEEF0EE, 0x2A302D)
+    static let raised = c(0xF6F7F6, 0x222725, hc: 0xEEF0EE, 0x2A302D, elevated: 0x2B312E, 0x343B38)
     /// Board columns and other recessed areas.
     static let sunken = c(0xE3E7E4, 0x0E100F, hc: 0xD8DDD9, 0x060707)
     /// Plain page (ungrouped screens, the board canvas).
@@ -51,15 +59,17 @@ enum Palette {
 
     // MARK: accents
     /// The tint: toggles, selection, links, prominent buttons.
-    static let accent = c(0x1E2120, 0xEEF2EF)
-    /// A switch's "on" track: ink in light mode; in dark mode the palette's olive (`success`'s light
-    /// value), because the near-white tint would hide the switch's white knob.
-    static let toggle = c(0x1E2120, 0x4F6A2E)
+    static let accent = c(0x1E2120, 0xEEF2EF, hc: 0x000000, 0xFFFFFF)
+    /// A switch's "on" track: the brand olive in both modes (owner, 2026-11-24).
+    /// Light: 6.1:1 on a card, and the white knob 6.1:1 on it. Dark: lifted to 3.5:1 on a card and
+    /// 3.2:1 on a sheet's cell, knob 4.8:1. Increase Contrast: a deeper olive in light (9:1), the
+    /// lighter one in dark (3.5:1 on a card, knob 4.5:1).
+    static let toggle = c(0x4F6A2E, 0x5E7C38, hc: 0x3A4F20, 0x62803A)
     /// Text and glyphs on `accent`.
     static let onAccent = c(0xFFFFFF, 0x121514)
     /// Terracotta. Fills, bars and dots; dark ink on it is 4.9:1, never white text.
     static let highlight = c(0xCF7656, 0xE3A58C)
-    static let highlightFill = c(0xF7E6DE, 0x2E1F19)
+    static let highlightFill = c(0xF7E6DE, 0x2E1F19, hc: 0xF5E0D6, 0x452F26)
     /// Keni AI's yellow (its tile and Catch me up). Ink text only.
     static let keni = Color(platform: PlatformColor(hex: 0xF8E77F))
     /// Ink that stays dark in both modes (on pastel tiles and the Keni yellow).
@@ -70,10 +80,11 @@ enum Palette {
     static let success = c(0x4F6A2E, 0xB5D38C, hc: 0x3A4F20, 0xCDEAA6)
     static let warning = c(0x7A5A12, 0xE3C987, hc: 0x5C430A, 0xF4DEA6)
     static let info = c(0x36707A, 0x9FD0D5, hc: 0x24525A, 0xBFE6EA)
-    static let dangerFill = c(0xFBEDE8, 0x2E1D17)
-    static let successFill = c(0xEEF4E6, 0x1D2519)
-    static let warningFill = c(0xF8F1DF, 0x2A2414)
-    static let infoFill = c(0xEAF3F4, 0x162527)
+    /// Washes; stronger under Increase Contrast (their text stays 6.8:1 and up).
+    static let dangerFill = c(0xFBEDE8, 0x2E1D17, hc: 0xF8DFD7, 0x492E25)
+    static let successFill = c(0xEEF4E6, 0x1D2519, hc: 0xDDE9CD, 0x2E3A27)
+    static let warningFill = c(0xF8F1DF, 0x2A2414, hc: 0xF2E4C2, 0x3F361E)
+    static let infoFill = c(0xEAF3F4, 0x162527, hc: 0xD6E8E9, 0x21383B)
     /// Unread badges and dots.
     static let unread = c(0xA23F28, 0xF2AE97)
     /// Filled swipe actions (white labels on them pass AA in both modes).
@@ -81,9 +92,20 @@ enum Palette {
     static let swipeLater = Color(platform: PlatformColor(hex: 0x7A5A12))
     static let swipeInfo = Color(platform: PlatformColor(hex: 0x36707A))
     static let swipeDestructive = Color(platform: PlatformColor(hex: 0xA23F28))
+    /// A neutral action beside a coloured one (Settings beside Archive).
+    static let swipeNeutral = Color(platform: PlatformColor(hex: 0x5B635E))
 
-    /// Chart series (the web's data palette).
-    static let data: [Color] = [c(0xE3A58C, 0xDDA088), c(0xA9D0D4, 0x97C3C7), c(0xB4D18E, 0xA3C27E), c(0xE2C680, 0xD9BE78), c(0xE6B8C4, 0xD9A9B6), c(0xC9C3E3, 0xB4AED6)]
+    /// Chart series (the web's data palette). Under Increase Contrast the light values darken to
+    /// 3:1 on a card (dark values are 7.5:1 already).
+    static let data: [Color] = [c(0xE3A58C, 0xDDA088, hc: 0xD67B57, 0xDDA088), c(0xA9D0D4, 0x97C3C7, hc: 0x539EA6, 0x97C3C7),
+                                c(0xB4D18E, 0xA3C27E, hc: 0x769F41, 0xA3C27E), c(0xE2C680, 0xD9BE78, hc: 0xB48D29, 0xD9BE78),
+                                c(0xE6B8C4, 0xD9A9B6, hc: 0xCF788F, 0xD9A9B6), c(0xC9C3E3, 0xB4AED6, hc: 0x978BC9, 0xB4AED6)]
+    /// Stronger series for charts whose parts sit side by side (stacked bars): the tone dots, in
+    /// the order of `data` (peach, blue, green, yellow, pink, lavender). 3:1 on a card under
+    /// Increase Contrast.
+    static let series: [Color] = [c(0xE8A06A, 0xC98552, hc: 0xDE792C, 0xC98552), c(0x7AB5BA, 0x5E9AA0, hc: 0x56A0A6, 0x5E9AA0),
+                                  c(0x92A96B, 0x7E9A55, hc: 0x839B5A, 0x7E9A55), c(0xE3C534, 0xC9AE33, hc: 0xA99017, 0xC9AE33),
+                                  c(0xE295AA, 0xC07A8D, hc: 0xD97590, 0xC07A8D), c(0xA99DD6, 0x8C80BE, hc: 0x998BCE, 0x8C80BE)]
     /// Neutral chart remainder (a gauge's track).
     static let track = ca(0x1E2120, 0.10, 0xEEF2EF, 0.12, hc: 0.25, 0.3)
 
@@ -92,10 +114,10 @@ enum Palette {
 
     static func priority(_ p: String) -> PriorityLook {
         switch p {
-        case "urgent": return PriorityLook(dot: c(0xB4553B, 0xE5876C), ink: c(0x96391F, 0xF4AA95), label: String(localized: "Urgent"), icon: "flag")
-        case "high": return PriorityLook(dot: c(0xC8692A, 0xEC9C5F), ink: c(0x8A4512, 0xF2B585), label: String(localized: "High"), icon: "flag")
-        case "medium": return PriorityLook(dot: c(0x4A8C93, 0x7FBDC3), ink: c(0x2D676D, 0x9FD0D5), label: String(localized: "Medium"), icon: "flag")
-        case "low": return PriorityLook(dot: c(0x6A8642, 0xA3C27A), ink: c(0x4A622C, 0xB9D68B), label: String(localized: "Low"), icon: "flag")
+        case "urgent": return PriorityLook(dot: c(0xB4553B, 0xE5876C), ink: c(0x96391F, 0xF4AA95), label: String(localized: "Urgent"), icon: "chevrons-up")
+        case "high": return PriorityLook(dot: c(0xC8692A, 0xEC9C5F), ink: c(0x8A4512, 0xF2B585), label: String(localized: "High"), icon: "chevron-up")
+        case "medium": return PriorityLook(dot: c(0x4A8C93, 0x7FBDC3), ink: c(0x2D676D, 0x9FD0D5), label: String(localized: "Medium"), icon: "minus")
+        case "low": return PriorityLook(dot: c(0x6A8642, 0xA3C27A), ink: c(0x4A622C, 0xB9D68B), label: String(localized: "Low"), icon: "chevron-down")
         default: return PriorityLook(dot: c(0x7D857F, 0x7F8782), ink: c(0x4F5652, 0xBFC6C1), label: String(localized: "No priority"), icon: "flag")
         }
     }
@@ -117,20 +139,23 @@ struct Tone: Equatable {
         "pink": "pink", "lavender": "lavender", "purple": "lavender", "danger": "red", "red": "red",
     ]
 
-    private static func make(_ l: (UInt32, UInt32, UInt32, UInt32), _ d: (UInt32, UInt32, UInt32, UInt32)) -> Tone {
+    /// `hcDot`: the dot under Increase Contrast (light, dark), 3:1 and up on a card.
+    private static func make(_ l: (UInt32, UInt32, UInt32, UInt32), _ d: (UInt32, UInt32, UInt32, UInt32), hcDot: (UInt32, UInt32)) -> Tone {
         func c(_ a: UInt32, _ b: UInt32) -> Color { Color(platform: .dynamic(light: PlatformColor(hex: a), dark: PlatformColor(hex: b))) }
-        return Tone(fill: c(l.0, d.0), ink: c(l.1, d.1), dot: c(l.2, d.2), solid: c(l.3, d.3))
+        let dot = Color(platform: .dynamic(light: PlatformColor(hex: l.2), dark: PlatformColor(hex: d.2),
+                                           lightHC: PlatformColor(hex: hcDot.0), darkHC: PlatformColor(hex: hcDot.1)))
+        return Tone(fill: c(l.0, d.0), ink: c(l.1, d.1), dot: dot, solid: c(l.3, d.3))
     }
 
     private static let table: [String: Tone] = [
-        "gray": make((0xE3E7E4, 0x4A514D, 0x98A19B, 0xC9D0CB), (0x262B29, 0xBFC6C1, 0x5E6662, 0xA3ABA6)),
-        "yellow": make((0xFEF6CC, 0x6B5800, 0xE3C534, 0xFBE77C), (0x2E2A14, 0xEBD56A, 0xC9AE33, 0xDCCB6C)),
-        "green": make((0xEDF4DE, 0x4E6630, 0x92A96B, 0xBEDC8C), (0x1F2818, 0xB9D68B, 0x7E9A55, 0xA9C77C)),
-        "blue": make((0xE2F0F1, 0x2F6B71, 0x7AB5BA, 0xAED8DC), (0x172628, 0x9FD0D5, 0x5E9AA0, 0x9CC6CA)),
-        "peach": make((0xFDEADB, 0x8A4A1C, 0xE8A06A, 0xF8C59C), (0x2E2017, 0xF0B587, 0xC98552, 0xE3B188)),
-        "pink": make((0xFBE6ED, 0x8C3650, 0xE295AA, 0xF4C2CE), (0x2E1A21, 0xEDAFC0, 0xC07A8D, 0xDDA9B6)),
-        "lavender": make((0xEDEAF7, 0x4E4582, 0xA99DD6, 0xD2CBEA), (0x221F31, 0xC3BAE8, 0x8C80BE, 0xB9B1D8)),
-        "red": make((0xFBEBE6, 0x963B2B, 0xC68577, 0xF2AE9F), (0x2E1B17, 0xF2AE9F, 0xB5705F, 0xE09A8B)),
+        "gray": make((0xE3E7E4, 0x4A514D, 0x98A19B, 0xC9D0CB), (0x262B29, 0xBFC6C1, 0x5E6662, 0xA3ABA6), hcDot: (0x8D9791, 0x636B67)),
+        "yellow": make((0xFEF6CC, 0x6B5800, 0xE3C534, 0xFBE77C), (0x2E2A14, 0xEBD56A, 0xC9AE33, 0xDCCB6C), hcDot: (0xA99017, 0xC9AE33)),
+        "green": make((0xEDF4DE, 0x4E6630, 0x92A96B, 0xBEDC8C), (0x1F2818, 0xB9D68B, 0x7E9A55, 0xA9C77C), hcDot: (0x839B5A, 0x7E9A55)),
+        "blue": make((0xE2F0F1, 0x2F6B71, 0x7AB5BA, 0xAED8DC), (0x172628, 0x9FD0D5, 0x5E9AA0, 0x9CC6CA), hcDot: (0x56A0A6, 0x5E9AA0)),
+        "peach": make((0xFDEADB, 0x8A4A1C, 0xE8A06A, 0xF8C59C), (0x2E2017, 0xF0B587, 0xC98552, 0xE3B188), hcDot: (0xDE792C, 0xC98552)),
+        "pink": make((0xFBE6ED, 0x8C3650, 0xE295AA, 0xF4C2CE), (0x2E1A21, 0xEDAFC0, 0xC07A8D, 0xDDA9B6), hcDot: (0xD97590, 0xC07A8D)),
+        "lavender": make((0xEDEAF7, 0x4E4582, 0xA99DD6, 0xD2CBEA), (0x221F31, 0xC3BAE8, 0x8C80BE, 0xB9B1D8), hcDot: (0x998BCE, 0x8C80BE)),
+        "red": make((0xFBEBE6, 0x963B2B, 0xC68577, 0xF2AE9F), (0x2E1B17, 0xF2AE9F, 0xB5705F, 0xE09A8B), hcDot: (0xC48273, 0xB5705F)),
     ]
 
     static func of(_ name: String?) -> Tone {

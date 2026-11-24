@@ -181,7 +181,7 @@ private struct InboxReminderPill: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Icon("alarm-clock", size: 15, relativeTo: .footnote)
+            Icon("alarm-clock", size: 15, relativeTo: .footnote, filled: true)
             Text("Reminder \(reminder.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))")
                 .font(.footnote.weight(.medium))
             Button(action: clear) {
@@ -248,8 +248,10 @@ private struct InboxReplyBox: View {
     }
 }
 
-/// Reply, Mark Done, Bookmark, Remind, Read/Unread and Archive. Icons on iPhone; labels where
-/// there's room (iPad), falling back to icons.
+/// Reply and Mark as Done, labelled, then a More menu with Bookmark, Remind Me, Mark as Read or
+/// Unread, and Archive (all of which are also in the card's context menu, and Read and Archive in
+/// its swipe actions). A bookmarked card shows a filled bookmark beside More, which removes it.
+/// Labels where there's room, icons at the largest text sizes.
 private struct InboxActionBar: View {
     let group: InboxGroup
     let reminder: InboxReminder?
@@ -269,51 +271,79 @@ private struct InboxActionBar: View {
                 item(String(localized: "Reply"), icon: "message-square", labels: labels, id: "reply") { actions.reply() }
             }
             if let t = group.task, t.mine == true, !t.done {
-                item(String(localized: "Mark Done"), icon: "circle-check", labels: labels, id: "done") {
+                item(String(localized: "Mark as Done"), icon: "circle-check", labels: labels, id: "done") {
                     AppState.shared.markDone(taskKey: t.key, taskId: t.id)
                 }
             }
-            item(group.bookmarked ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"),
-                 icon: "bookmark", labels: labels, id: "bookmark", on: group.bookmarked) { InboxActions.bookmark(group) }
-            if let t = group.task {
-                Menu {
-                    InboxRemindMenuItems(taskId: t.id, hasReminder: reminder != nil, custom: actions.remindCustom)
-                } label: {
-                    itemLabel(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"), icon: "alarm-clock", labels: labels, on: reminder != nil)
+            Spacer(minLength: 0)
+            if group.bookmarked {
+                Button { InboxActions.bookmark(group) } label: {
+                    Icon("bookmark", size: 18, relativeTo: .footnote, filled: true)
+                        .foregroundStyle(Palette.accent)
+                        .frame(minWidth: Metrics.touch, minHeight: Metrics.touch)
+                        .contentShape(Rectangle())
                 }
-                .accessibilityLabel(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"))
-                .accessibilityIdentifier("inbox.action.remind")
+                .accessibilityLabel("Bookmarked")
+                .accessibilityHint("Removes the bookmark")
+                .accessibilityAddTraits(.isSelected)
+                .accessibilityIdentifier("inbox.action.bookmarked")
             }
-            item(group.unread ? String(localized: "Mark as Read") : String(localized: "Mark as Unread"),
-                 icon: group.unread ? "eye" : "mail", labels: labels, id: "read") { InboxActions.toggleRead(group) }
-            item(archiveTab ? String(localized: "Move to Inbox") : String(localized: "Archive"),
-                 icon: archiveTab ? "archive-restore" : "archive", labels: labels, id: "archive") { InboxActions.archive(group, back: archiveTab) }
-            if !labels { Spacer(minLength: 0) }
+            more
         }
         .buttonStyle(.borderless)
         .labelStyle(.titleAndIcon)
     }
 
-    private func item(_ title: String, icon: String, labels: Bool, id: String, on: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) { itemLabel(title, icon: icon, labels: labels, on: on) }
-            .accessibilityLabel(title)
-            .accessibilityIdentifier("inbox.action.\(id)")
+    private var more: some View {
+        Menu {
+            Button { InboxActions.bookmark(group) } label: {
+                Label(group.bookmarked ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark", filled: group.bookmarked)
+            }
+            .accessibilityIdentifier("inbox.action.bookmark")
+            if let t = group.task {
+                Menu {
+                    InboxRemindMenuItems(taskId: t.id, hasReminder: reminder != nil, custom: actions.remindCustom)
+                } label: {
+                    Label(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"), lucide: "alarm-clock", filled: reminder != nil)
+                }
+                .accessibilityIdentifier("inbox.action.remind")
+            }
+            Button { InboxActions.toggleRead(group) } label: {
+                Label(group.unread ? String(localized: "Mark as Read") : String(localized: "Mark as Unread"), lucide: group.unread ? "mail-open" : "mail")
+            }
+            .accessibilityIdentifier("inbox.action.read")
+            Divider()
+            Button { InboxActions.archive(group, back: archiveTab) } label: {
+                Label(archiveTab ? String(localized: "Move to Inbox") : String(localized: "Archive"), lucide: archiveTab ? "archive-restore" : "archive")
+            }
+            .accessibilityIdentifier("inbox.action.archive")
+        } label: {
+            Icon("ellipsis", size: 19)
+                .foregroundStyle(Palette.secondary)
+                .frame(minWidth: Metrics.touch, minHeight: Metrics.touch)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("More")
+        .accessibilityIdentifier("inbox.action.more")
     }
 
-    @ViewBuilder private func itemLabel(_ title: String, icon: String, labels: Bool, on: Bool) -> some View {
-        Group {
-            if labels {
-                Label { Text(title).lineLimit(1) } icon: { Icon(icon, size: 16, relativeTo: .footnote) }
-                    .font(.footnote.weight(.medium))
-                    .padding(.horizontal, 10)
-            } else {
-                Icon(icon, size: 19)
-                    .frame(maxWidth: .infinity)
+    private func item(_ title: String, icon: String, labels: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Group {
+                if labels {
+                    Label { Text(title).lineLimit(1) } icon: { Icon(icon, size: 16, relativeTo: .footnote) }
+                        .font(.footnote.weight(.medium))
+                        .padding(.horizontal, 10)
+                } else {
+                    Icon(icon, size: 19)
+                }
             }
+            .foregroundStyle(Palette.secondary)
+            .frame(minWidth: Metrics.touch, minHeight: Metrics.touch)
+            .contentShape(Rectangle())
         }
-        .foregroundStyle(on ? Palette.accent : Palette.secondary)
-        .frame(minWidth: Metrics.touch, minHeight: Metrics.touch)
-        .contentShape(Rectangle())
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("inbox.action.\(id)")
     }
 }
 

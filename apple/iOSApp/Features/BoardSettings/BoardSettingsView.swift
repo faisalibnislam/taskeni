@@ -82,19 +82,19 @@ struct BoardSettingsView: View {
 
             Section {
                 NavigationLink {
-                    BoardSettingsListsPage(boardId: boardId)
+                    BoardSettingsListsPage(boardId: boardId).toastHost()
                 } label: {
-                    BoardSettingsLabel("Lists", icon: "columns-3", value: "\(model.lists(of: boardId).count)")
+                    BoardSettingsLabel("Lists", icon: "columns-3", tone: "blue", value: "\(model.lists(of: boardId).count)")
                 }
                 .accessibilityIdentifier("boardsettings.lists")
                 NavigationLink {
-                    BoardSettingsLabelsPage(boardId: boardId)
+                    BoardSettingsLabelsPage(boardId: boardId).toastHost()
                 } label: {
-                    BoardSettingsLabel("Labels", icon: "tag", value: "\(b.labels.count)")
+                    BoardSettingsLabel("Labels", icon: "tag", tone: "pink", value: "\(b.labels.count)")
                 }
                 .accessibilityIdentifier("boardsettings.labels")
                 Toggle(isOn: Binding(get: { model.isStarred(boardId) }, set: { BoardsStars.shared.set(boardId, $0) })) {
-                    BoardSettingsLabel("Starred", icon: "star")
+                    BoardSettingsLabel("Starred", icon: "star", tone: "yellow")
                 }.toggleStyle(TaskeniSwitchStyle())
             }
             .cellBackground()
@@ -106,13 +106,13 @@ struct BoardSettingsView: View {
                         Text("Everyone Here").tag("workspace")
                         Text("Only People Added").tag("private")
                     } label: {
-                        BoardSettingsLabel("Visible To", icon: visibility == "private" ? "lock" : "users")
+                        BoardSettingsLabel("Visible To", icon: visibility == "private" ? "lock" : "users", tone: "green")
                     }
                     if visibility == "private" {
                         NavigationLink {
-                            BoardSettingsPeoplePage(boardId: boardId)
+                            BoardSettingsPeoplePage(boardId: boardId).toastHost()
                         } label: {
-                            BoardSettingsLabel("People", icon: "user", value: "\(b.memberIds.count)")
+                            BoardSettingsLabel("People", icon: "user", tone: "blue", value: "\(b.memberIds.count)")
                         }
                     }
                 } footer: {
@@ -124,22 +124,22 @@ struct BoardSettingsView: View {
             if !model.isGuest {
                 Section {
                     NavigationLink {
-                        BoardSettingsAutomationsPage(boardId: boardId)
+                        BoardSettingsAutomationsPage(boardId: boardId).toastHost()
                     } label: {
-                        BoardSettingsLabel("Automations", icon: "zap")
+                        BoardSettingsLabel("Automations", icon: "zap", tone: "lavender")
                     }
                     .accessibilityIdentifier("boardsettings.automations")
                     NavigationLink {
-                        BoardSettingsFormPage(boardId: boardId)
+                        BoardSettingsFormPage(boardId: boardId).toastHost()
                     } label: {
-                        BoardSettingsLabel("Request Form", icon: "inbox")
+                        BoardSettingsLabel("Request Form", icon: "inbox", tone: "peach")
                     }
                     .accessibilityIdentifier("boardsettings.form")
                     if visibility != "private" {
                         NavigationLink {
-                            BoardSettingsShareLinksPage(boardId: boardId)
+                            BoardSettingsShareLinksPage(boardId: boardId).toastHost()
                         } label: {
-                            BoardSettingsLabel("Share with Clients", icon: "link")
+                            BoardSettingsLabel("Share with Clients", icon: "link", tone: "pink")
                         }
                         .accessibilityIdentifier("boardsettings.share")
                     }
@@ -153,7 +153,7 @@ struct BoardSettingsView: View {
 
             Section {
                 Button { confirmArchive = true } label: {
-                    Label("Archive Board", lucide: "archive").foregroundStyle(Palette.ink)
+                    BoardSettingsLabel("Archive Board", icon: "archive", tone: "gray")
                 }
                 .confirmationDialog(String(localized: "Archive \(b.name)?"), isPresented: $confirmArchive, titleVisibility: .visible) {
                     Button("Archive Board", role: .destructive, action: archive)
@@ -162,7 +162,7 @@ struct BoardSettingsView: View {
                 }
                 if model.canDelete(b) {
                     Button(role: .destructive) { confirmDelete = true } label: {
-                        Label("Delete Board…", lucide: "trash").foregroundStyle(Palette.danger)
+                        Label { Text("Delete Board…").foregroundStyle(Palette.danger) } icon: { SettingsTile(icon: "trash", tone: "red") }
                     }
                     .confirmationDialog(String(localized: "Delete \(b.name)?"), isPresented: $confirmDelete, titleVisibility: .visible) {
                         Button("Delete Board", role: .destructive, action: delete)
@@ -220,7 +220,8 @@ struct BoardSettingsView: View {
             do {
                 try await model.setArchived(boardId, true)
                 let id = boardId
-                AppState.shared.toast = ToastMessage(text: String(localized: "Board archived"), icon: "archive", undoTitle: String(localized: "Undo")) {
+                AppState.shared.toast = ToastMessage(text: String(localized: "Board archived"), icon: "archive", undoTitle: String(localized: "Undo"),
+                                                     undoName: String(localized: "Archive Board")) {
                     Task { try? await BoardSettingsModel.shared.setArchived(id, false) }
                 }
                 leaveBoard()
@@ -248,15 +249,18 @@ struct BoardSettingsView: View {
     }
 }
 
-/// A settings row's title with its Lucide icon, and an optional value.
+/// A settings row's title beside its coloured tile (the same `SettingsTile` as Settings), and an
+/// optional value.
 struct BoardSettingsLabel: View {
     let title: LocalizedStringKey
     let icon: String
+    var tone: String
     var value: String? = nil
 
-    init(_ title: LocalizedStringKey, icon: String, value: String? = nil) {
+    init(_ title: LocalizedStringKey, icon: String, tone: String = "gray", value: String? = nil) {
         self.title = title
         self.icon = icon
+        self.tone = tone
         self.value = value
     }
 
@@ -265,10 +269,14 @@ struct BoardSettingsLabel: View {
             LabeledContent {
                 Text(value).monospacedDigit()
             } label: {
-                Label { Text(title) } icon: { Icon(icon, size: 20).foregroundStyle(Palette.secondary) }
+                label
             }
         } else {
-            Label { Text(title) } icon: { Icon(icon, size: 20).foregroundStyle(Palette.secondary) }
+            label
         }
+    }
+
+    private var label: some View {
+        Label { Text(title).foregroundStyle(Palette.ink) } icon: { SettingsTile(icon: icon, tone: tone) }
     }
 }

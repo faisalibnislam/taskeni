@@ -87,14 +87,18 @@ struct SettingsPlanView: View {
     }
 }
 
-/// Settings › Export Data: download what Taskeni holds about you, or the whole workspace, as JSON.
+/// Your data or the workspace's, as JSON.
+/// - `mine` (Settings › Export My Data): what Taskeni holds about you.
+/// - `workspace` (Workspace › Data and Trash): the whole workspace, with Import and Trash, as the
+///   web's "Data & Trash".
 struct SettingsDataView: View {
-    private enum Kind { case mine, workspace }
+    enum Kind { case mine, workspace }
     private struct Exported: Identifiable {
         let url: URL
         var id: String { url.path }
     }
 
+    let scope: Kind
     private var account: AccountStore { AccountStore.shared }
     @State private var working: Kind?
     @State private var exported: Exported?
@@ -102,30 +106,40 @@ struct SettingsDataView: View {
 
     var body: some View {
         Form {
-            Section {
-                SettingsActionButton(title: String(localized: "Download My Data"), icon: "download", working: working == .mine) { export(.mine) }
-                    .disabled(working != nil)
-                    .accessibilityIdentifier("settings.data.mine")
-            } footer: {
-                Text("Your profile, tasks and comments, as JSON.")
+            if scope == .mine {
+                Section {
+                    SettingsActionButton(title: String(localized: "Download My Data"), icon: "download", working: working == .mine) { export(.mine) }
+                        .disabled(working != nil)
+                        .accessibilityIdentifier("settings.data.mine")
+                } footer: {
+                    Text("Your profile, tasks and comments, as JSON.")
+                }
+                .cellBackground()
+            } else {
+                Section {
+                    SettingsActionButton(title: String(localized: "Export \(account.workspace?.name ?? String(localized: "Workspace"))"), icon: "file-down", working: working == .workspace) { export(.workspace) }
+                        .disabled(working != nil)
+                        .accessibilityIdentifier("settings.data.workspace")
+                } footer: {
+                    Text("Boards, lists, tasks, comments and recent activity, as JSON. Attachments aren't included.")
+                }
+                .cellBackground()
+                Section {
+                    NavigationLink(value: Route.section(.admin(.importData))) {
+                        SettingsRowLabel(String(localized: "Import from Trello or a Taskeni File"), icon: "file-up", tone: "green")
+                    }
+                    .accessibilityIdentifier("settings.row.importData")
+                    NavigationLink(value: Route.section(.admin(.trash))) {
+                        SettingsRowLabel(String(localized: "Trash"), icon: "trash", tone: "red")
+                    }
+                    .accessibilityIdentifier("settings.row.trash")
+                } footer: {
+                    Text("Deleted tasks stay in Trash for 30 days, so you can put them back.")
+                }
+                .cellBackground()
             }
-            .cellBackground()
-            Section {
-                SettingsActionButton(title: String(localized: "Export \(account.workspace?.name ?? String(localized: "Workspace"))"), icon: "file-down", working: working == .workspace) { export(.workspace) }
-                    .disabled(working != nil)
-            } footer: {
-                Text("Boards, lists, tasks, comments and recent activity, as JSON. Attachments aren't included.")
-            }
-            .cellBackground()
-            Section {
-                NavigationLink(value: SettingsPage.importData) { Label("Import from Trello or a Taskeni File", lucide: "file-up") }
-                NavigationLink(value: SettingsPage.trash) { Label("Trash", lucide: "trash") }
-            } footer: {
-                Text("Deleted tasks stay in Trash for 30 days, so you can put them back.")
-            }
-            .cellBackground()
         }
-        .settingsPage(String(localized: "Export Data"))
+        .settingsPage(scope == .mine ? String(localized: "Export My Data") : SettingsPage.workspaceData.workspaceTitle)
         .sheet(item: $exported) { file in
             NavigationStack {
                 SettingsExportedFile(url: file.url)
@@ -183,7 +197,7 @@ private struct SettingsExportedFile: View {
             }
             .cellBackground()
         }
-        .groupedPage()
+        .groupedSheet()
         .navigationTitle("Export Ready")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", role: .confirm) { dismiss() } } }

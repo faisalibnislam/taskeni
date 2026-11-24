@@ -2,7 +2,7 @@ import PhotosUI
 import SwiftUI
 import TaskeniKit
 
-/// Settings › Workspace: picture, name, time zone and default visibility (owners and admins),
+/// Workspace › Workspace Settings: picture, name, time zone and default visibility (owners and admins),
 /// team numbers, Keni AI, ownership, a new workspace, and deleting or leaving.
 struct SettingsWorkspaceView: View {
     private var account: AccountStore { AccountStore.shared }
@@ -36,7 +36,7 @@ struct SettingsWorkspaceView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Palette.background)
             }
         }
-        .settingsPage(String(localized: "Workspace"))
+        .settingsPage(SettingsPage.workspace.workspaceTitle)
         .task {
             await SettingsLoader.load()
             if !SettingsDemo.isOn { await account.loadWorkspace() }
@@ -125,7 +125,7 @@ struct SettingsWorkspaceView: View {
                     (String(localized: "Boards"), account.boardCount),
                     (String(localized: "Private"), account.privateBoardCount),
                 ])
-                NavigationLink(value: SettingsPage.members) { Text("Members and Invitations") }
+                NavigationLink(value: Route.section(.admin(.members))) { Text("Members and Invitations") }
             }
             .cellBackground()
 
@@ -320,7 +320,7 @@ struct SettingsNewWorkspaceSheet: View {
                 }
                 .cellBackground()
             }
-            .groupedPage()
+            .groupedSheet()
             .navigationTitle("New Workspace")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -22,6 +22,12 @@ final class InboxUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
+    /// A card action in the first card's More menu (Bookmark, Remind Me, Read, Archive).
+    private func moreAction(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        UITest.wait(any(app, "inbox.action.more")).tap()
+        return UITest.wait(any(app, id))
+    }
+
     func testCardsAndTabs() {
         let app = launch()
         UITest.wait(cards(app).firstMatch)
@@ -42,9 +48,14 @@ final class InboxUITests: XCTestCase {
     func testArchiveWithUndo() {
         let app = launch()
         UITest.wait(cards(app).firstMatch)
-        any(app, "inbox.action.archive").tap()
+        moreAction(app, "inbox.action.archive").tap()
         UITest.wait(app.buttons["Undo"])
         XCTAssertEqual(cards(app).count, 2)
+        // One toast, under the navigation bar rather than over its buttons.
+        XCTAssertEqual(app.buttons.matching(identifier: "Undo").count, 1)
+        let bar = app.navigationBars["Inbox"].frame
+        XCTAssertGreaterThanOrEqual(app.buttons["Undo"].frame.minY, bar.maxY - 1, "The toast sits below the bar")
+        UITest.snap("inbox archive toast", in: self)
         app.buttons["Undo"].tap()
         let back = NSPredicate(format: "count == 3")
         expectation(for: back, evaluatedWith: cards(app))
@@ -54,10 +65,10 @@ final class InboxUITests: XCTestCase {
     func testMarkReadAndUnread() {
         let app = launch()
         UITest.wait(cards(app).firstMatch)
-        let read = any(app, "inbox.action.read")
+        let read = moreAction(app, "inbox.action.read")
         XCTAssertEqual(read.label, "Mark as Read")
         read.tap()
-        XCTAssertTrue(app.buttons["Mark as Unread"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertEqual(moreAction(app, "inbox.action.read").label, "Mark as Unread")
     }
 
     func testFiltersUnreadOnly() {

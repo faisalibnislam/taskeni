@@ -223,6 +223,7 @@ struct SettingsDevelopersView: View {
                 ForEach(list, id: \.rowID) { h in
                     NavigationLink {
                         SettingsWebhookDetailView(hookId: h["id"].string ?? "", events: hooks["events"].array.compactMap(\.string), initial: h) { await load() }
+                            .toastHost()
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(h["url"].string ?? "").foregroundStyle(Palette.ink).lineLimit(1).truncationMode(.middle)

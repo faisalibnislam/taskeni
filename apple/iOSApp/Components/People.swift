@@ -4,14 +4,18 @@ import UIKit
 
 /// A person's photo, or their initials on their tone. A circle, as Contacts draws people.
 /// Callers that only know a name (a task's assignees) still get the person's photo and colour.
+/// It grows with Dynamic Type up to 1.6 times (`scalesWithText: false` in bars, which don't).
 struct Avatar: View {
     let name: String
     var color: String? = nil
     var image: String? = nil
     var size: CGFloat = 28
+    var scalesWithText = true
     @Environment(\.colorScheme) private var scheme
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     var body: some View {
+        let size = scalesWithText ? self.size * min(max(scale, 1), 1.6) : self.size
         let known = image == nil ? AppState.shared.lookPerson(named: name) : nil
         let picture = image ?? known?.avatar
         let tone = Tone.of(known?.color ?? color ?? "gray")
@@ -44,11 +48,13 @@ struct Avatar: View {
 struct AvatarStack: View {
     let names: [String]
     var size: CGFloat = 22
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     var body: some View {
+        let size = self.size * min(max(scale, 1), 1.6)
         HStack(spacing: -size * 0.28) {
             ForEach(Array(names.prefix(3).enumerated()), id: \.offset) { _, name in
-                Avatar(name: name, size: size)
+                Avatar(name: name, size: size, scalesWithText: false)
                     .overlay { Circle().strokeBorder(Palette.surface, lineWidth: 1.5) }
             }
             if names.count > 3 {

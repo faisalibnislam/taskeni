@@ -47,43 +47,6 @@ func dismissKeyboard() {
 
 // MARK: - Rows
 
-/// The tinted rounded tile system Settings puts beside each row, with a Lucide glyph.
-struct SettingsTile: View {
-    let icon: String
-    var tone: String = "gray"
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 30
-
-    var body: some View {
-        let s = min(side, 48)
-        Image(lucide: icon, size: s * 0.62, weight: 2)
-            .foregroundStyle(Palette.inkFixed)
-            .frame(width: s, height: s)
-            .background(Tone.of(tone).solid, in: RoundedRectangle(cornerRadius: s * 0.26, style: .continuous))
-            .accessibilityHidden(true)
-    }
-}
-
-/// A Settings row's title beside its tile.
-struct SettingsRowLabel: View {
-    let title: String
-    let icon: String
-    var tone: String = "gray"
-
-    init(_ title: String, icon: String, tone: String = "gray") {
-        self.title = title
-        self.icon = icon
-        self.tone = tone
-    }
-
-    var body: some View {
-        Label {
-            Text(title).foregroundStyle(Palette.ink)
-        } icon: {
-            SettingsTile(icon: icon, tone: tone)
-        }
-    }
-}
-
 /// A small coloured chip ("Connected", "Read & write", a role).
 struct SettingsTag: View {
     let text: String
@@ -250,7 +213,7 @@ struct SettingsTimeZoneRow: View {
 
     var body: some View {
         NavigationLink {
-            SettingsTimeZonePicker(selection: $selection)
+            SettingsTimeZonePicker(selection: $selection).toastHost()
         } label: {
             LabeledContent("Time Zone", value: Self.label(selection))
         }

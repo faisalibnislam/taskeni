@@ -259,6 +259,39 @@ Waiting for the iOS session's push. These use shared code it is changing in `app
 - appearance stored per device (the owner's decision 1). That logic lives in `AccountStore` and
   only the iOS session changes it.
 
+## Best native Mac pass (owner, 2026-11-24)
+
+The owner asked for "the best native Mac app possible" using apple-hig, swiftui-animation,
+swiftui-expert and axiom-macos plus research. Five reviews (HIG, macOS platform, SwiftUI
+correctness/performance, motion, research on Things/OmniFocus/Linear/Apple apps and macOS 26–27)
+are in `docs/mac-native/reviews/2026-11-24-*.md`.
+
+Shared groundwork (`63be750`): `TaskDragItem` (`Components/TaskTransfer.swift`, own type
+`app.taskeni.task`, then the web link, then "KEY Title — link" text) for every drag and copy of a
+task; `MacUndo` (`Support/MacUndo.swift`) puts edits on the key window's undo stack (⌘Z/⇧⌘Z,
+named "Undo Mark as Done"); the "New Taskeni Task" Service is declared in Info.plist.
+
+Built in four areas in parallel:
+- Board: typed drag and drop (no more ids pasted into Mail or Quick Add), drop on sidebar boards,
+  undo for moves and edits, ⌘C/⌘X/⌘V, instant single clicks, cheaper cards and timeline,
+  selection vs focus look, insertion line.
+- Lists, Inbox, Home: multi-select and bulk actions in My Tasks and Search, copy and drag rows,
+  keyboard-reachable Home rows, Delete archives in the Inbox, cached Activity and My Tasks.
+- Task: the Task menu acts on the right task and gains Due Date, Priority, Move, Share, Timer,
+  Follow; undo for every field edit; Quick Look and drag-out for attachments; Handoff; Writing
+  Tools; motion for checklists, subtasks and comments.
+- Shell: Check for Updates and update settings, links that launch the app aren't lost, ⌘F focuses
+  search, sheets don't block Quit, a menu bar item that doesn't pull Taskeni forward, deterministic
+  tab restoration, the Services item, Handoff for pages, Reply from notifications.
+
+Deferred, because they need shared code or a new target (to agree with the iOS session):
+- Tasks in Spotlight and Shortcuts as `IndexedEntity`, `supportedModes` instead of the deprecated
+  `openAppWhenRun` (`apple/Shared/TaskeniIntents.swift`).
+- Mac widgets and Control Center/menu bar controls (a macOS widget target in `project.yml`).
+- Animating server reloads (`BoardStore.load`), toast Undo through `ToastMessage.undoName`.
+- Menu bar values as observable controllers so menus stop rebuilding on every render.
+- App text size (open question below); a separate Debug bundle ID.
+
 ## Known gaps and differences
 
 - Board: voting itself (counts only), formula fields shown as stored, editing custom-field values

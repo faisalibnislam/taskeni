@@ -1,8 +1,10 @@
 import SwiftUI
 import TaskeniKit
 
-/// Settings, as a sheet from the account button: its own navigation stack, the profile header,
-/// then grouped rows like the system Settings app. Opens at `start` when a link asks for a page.
+/// Settings, as a sheet from the account button: your own settings (profile, sign-in, notifications,
+/// appearance, your data, Quick add, help, sign out) in its own navigation stack, the profile
+/// header, then grouped rows like the system Settings app. Opens at `start` when a link asks for
+/// a page. The workspace's admin pages live in the Workspace section instead (owner, 2026-11-24).
 struct SettingsView: View {
     var start: SettingsPage = .root
     @State private var path = NavigationPath()
@@ -11,10 +13,11 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             SettingsRoot()
-                .navigationDestination(for: SettingsPage.self) { SettingsDestination(page: $0) }
+                .toastHost()
+                .navigationDestination(for: SettingsPage.self) { SettingsDestination(page: $0).toastHost() }
                 .navigationDestination(for: SettingsSubpage.self) { sub in
                     switch sub {
-                    case .workspaces: SettingsWorkspacesView()
+                    case .workspaces: SettingsWorkspacesView().toastHost()
                     }
                 }
         }
@@ -47,7 +50,8 @@ struct SettingsDestination: View {
         case .plan: SettingsPlanView()
         case .integrations: SettingsIntegrationsView()
         case .developers: SettingsDevelopersView()
-        case .data: SettingsDataView()
+        case .data: SettingsDataView(scope: .mine)
+        case .workspaceData: SettingsDataView(scope: .workspace)
         case .trash: TrashView()
         case .importData: ImportView()
         }
@@ -79,9 +83,6 @@ private struct SettingsRoot: View {
             .cellBackground()
 
             Section {
-                row(.workspace, "Workspace", icon: "briefcase", tone: "peach", value: account.workspace?.name ?? state.linkInfo?.workspaceName)
-                row(.members, "Members", icon: "users", tone: "blue", value: account.workspace?.memberIds.map { "\($0.count)" })
-                row(.plan, "Plan", icon: "sparkles", tone: "yellow", value: account.billing?["planName"].string)
                 NavigationLink(value: SettingsSubpage.workspaces) {
                     LabeledContent {
                         if !account.myInvitations.isEmpty {
@@ -93,20 +94,19 @@ private struct SettingsRoot: View {
                 }
                 .accessibilityIdentifier("settings.row.workspaces")
             } header: {
-                Text(account.workspace?.name ?? String(localized: "Workspace"))
-            }
-            .cellBackground()
-
-            Section("Connected Apps") {
-                row(.integrations, "Integrations", icon: "zap", tone: "pink")
-                row(.developers, "API and Agents", icon: "code", tone: "gray")
+                Text("Workspaces")
+            } footer: {
+                // Where the workspace's settings went.
+                if state.router.wide {
+                    Text("Workspace settings, members, plan, connected apps, import and trash are in the sidebar, under Workspace.")
+                } else {
+                    Text("Workspace settings, members, plan, connected apps, import and trash are on Home, under Workspace.")
+                }
             }
             .cellBackground()
 
             Section("Your Data") {
-                row(.data, "Export Data", icon: "database", tone: "blue")
-                row(.importData, "Import", icon: "file-up", tone: "green")
-                row(.trash, "Trash", icon: "trash", tone: "red")
+                row(.data, "Export My Data", icon: "database", tone: "blue")
             }
             .cellBackground()
 
