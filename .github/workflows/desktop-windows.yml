@@ -192,7 +192,10 @@ jobs:
           $exe = $env:TASKENI_EXE
           $name = [IO.Path]::GetFileNameWithoutExtension($exe)
           npm i --no-save --no-audit --no-fund --silent --prefix tests/live playwright-core@1
-          # WebView2's DevTools port, so the test can read and drive the live page in the app.
+          # WebView2's DevTools port, so the test can read and drive the live page in the app. The
+          # earlier phase's WebView2 processes must be gone, or the new app reuses them without the port.
+          Get-Process -Name $name, msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 3
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
           Start-Process -FilePath $exe
           Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS

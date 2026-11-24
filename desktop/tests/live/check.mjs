@@ -21,7 +21,15 @@ const check = (name, ok, detail = '') => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const openLink = (url) => spawnSync('powershell', ['-NoProfile', '-Command', `Start-Process '${url}'`], { stdio: 'inherit' });
 
-const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
+let browser;
+for (let i = 0; i < 30 && !browser; i++) {
+  browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => null);
+  if (!browser) await sleep(1000);
+}
+if (!browser) {
+  console.log('FAIL no DevTools port on 9222 (is WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS reaching WebView2?)');
+  process.exit(1);
+}
 let page;
 for (let i = 0; i < 60 && !page; i++) {
   page = browser.contexts().flatMap((c) => c.pages()).find((p) => p.url().startsWith(APP));
