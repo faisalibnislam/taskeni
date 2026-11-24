@@ -9,6 +9,27 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
+/*
+ * Versions. The name is the one Taskeni version (repo-root VERSION, changed only by scripts/release.mjs);
+ * the code is the git commit count, as for the Apple builds (so a release must come from a committed
+ * tree). Override with -PversionCode=<n>.
+ */
+val taskeniVersionName: String = rootProject.file("../VERSION").takeIf { it.exists() }?.readText()?.trim() ?: "0.0.0"
+val taskeniVersionCode: Int = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
+    ?: providers.exec { commandLine("git", "rev-list", "--count", "HEAD"); isIgnoreExitValue = true }
+        .standardOutput.asText.get().trim().toIntOrNull()
+    ?: 1
+
+/*
+ * Release signing with the Play upload key, the owner's convention (as Involets):
+ * ~/.android-keys/taskeni-upload.jks, alias "taskeni-upload", password in TASKENI_UPLOAD_PASSWORD
+ * (path override TASKENI_UPLOAD_STORE). Never in git. Without the key and password a release build is
+ * signed with the debug key: fine on this Mac, refused by Play.
+ */
+val uploadStore = file(System.getenv("TASKENI_UPLOAD_STORE") ?: "${System.getProperty("user.home")}/.android-keys/taskeni-upload.jks")
+val uploadPassword: String? = System.getenv("TASKENI_UPLOAD_PASSWORD")
+val canSignForPlay = uploadStore.exists() && !uploadPassword.isNullOrEmpty()
+
 android {
     namespace = "app.taskeni.android"
     compileSdk {
@@ -19,11 +40,22 @@ android {
         applicationId = "app.taskeni.android"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.2.06"
+        versionCode = taskeniVersionCode
+        versionName = taskeniVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Sample data on the device (no account): Debug and benchmark builds only, never Release.
         buildConfigField("boolean", "DEMO_ALLOWED", "false")
+    }
+
+    signingConfigs {
+        if (canSignForPlay) {
+            create("upload") {
+                storeFile = uploadStore
+                storePassword = uploadPassword
+                keyAlias = "taskeni-upload"
+                keyPassword = uploadPassword
+            }
+        }
     }
 
     buildTypes {
@@ -40,7 +72,7 @@ android {
             optimization {
                 enable = true
             }
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
     buildFeatures {
