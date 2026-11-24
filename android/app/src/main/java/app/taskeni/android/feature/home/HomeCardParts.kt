@@ -1,6 +1,10 @@
 package app.taskeni.android.feature.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -82,6 +86,7 @@ internal fun HomeCard(
  * A card's title, an optional note under it, an "About" button that shows [info] inline, and a
  * trailing control. At large text the control moves under the title.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun CardHeader(
     title: String,
@@ -103,8 +108,11 @@ internal fun CardHeader(
                     modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
                 if (info != null) {
-                    IconButton(onClick = { showsInfo = !showsInfo }, modifier = Modifier.size(40.dp)) {
-                        LucideIcon("info", if (showsInfo) "Hide about $title" else "About $title", tint = colors.secondary, size = 18.dp)
+                    val label = if (showsInfo) "Hide about $title" else "About $title"
+                    Tooltipped(label) {
+                        IconButton(onClick = { showsInfo = !showsInfo }, modifier = Modifier.size(40.dp).handCursor()) {
+                            LucideIcon("info", label, tint = colors.secondary, size = 18.dp)
+                        }
                     }
                 }
             }
@@ -124,7 +132,12 @@ internal fun CardHeader(
             }
         }
         if (info != null) {
-            AnimatedVisibility(showsInfo) {
+            val motion = MaterialTheme.motionScheme
+            AnimatedVisibility(
+                showsInfo,
+                enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+                exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+            ) {
                 Text(
                     info,
                     style = MaterialTheme.typography.bodyMedium,
@@ -153,7 +166,7 @@ internal fun LinkRow(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .then(if (onClick != null) Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.handCursor().clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else Modifier)
             .heightIn(min = Metrics.touch)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -246,7 +259,7 @@ internal fun RowScope.DayColumn(
         Modifier
             .weight(1f)
             .clip(RoundedCornerShape(12.dp))
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.handCursor().clickable(role = Role.Button, onClick = onClick) else Modifier)
             .heightIn(min = Metrics.touch)
             .padding(vertical = 4.dp)
             .semantics(mergeDescendants = true) { contentDescription = spoken },

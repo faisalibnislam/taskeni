@@ -5,7 +5,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.withKeyDown
+import app.taskeni.android.feature.home.FormFactors
+import app.taskeni.android.feature.home.pressBack
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -204,6 +216,69 @@ class InboxContentTest {
         compose.onNodeWithContentDescription("More").performClick()
         compose.onNodeWithText("Mark all read").performClick()
         assertEquals("markAllRead", actions.calls.last())
+    }
+
+    // ---- Adaptive behaviour ----
+
+    @Config(qualifiers = FormFactors.FOLDABLE)
+    @Test fun foldableLight() { show(state()); compose.captureScreen("inbox/inbox-foldable-light") }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopLight() { show(state()); compose.captureScreen("inbox/inbox-desktop-light") }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopDark() { show(state(), Appearance.Dark); compose.captureScreen("inbox/inbox-desktop-dark") }
+
+    /** Scrolled to the end on a phone: the last card clears the New task button. */
+    @Test fun phoneEndClearsTheFab() {
+        show(state())
+        repeat(6) { compose.onAllNodes(hasScrollToNodeAction()).onFirst().performTouchInput { swipeUp() } }
+        compose.captureScreen("inbox/inbox-phone-end")
+    }
+
+    @Test fun backClearsTheSearchOnPhones() {
+        show(state().copy(query = "brief"))
+        compose.pressBack()
+        assertEquals("query ", actions.calls.last())
+    }
+
+    @Test fun backWithoutASearchIsLeftToTheApp() {
+        show(state())
+        compose.pressBack()
+        assertTrue(actions.calls.none { it.startsWith("query") })
+    }
+
+    @Config(qualifiers = Windows.TABLET)
+    @Test fun backBelongsToTheTaskPaneOnWideWindows() {
+        show(state().copy(query = "brief"))
+        compose.pressBack()
+        assertTrue(actions.calls.none { it.startsWith("query") })
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun keyboardShortcuts() {
+        show(state())
+        val search = compose.onNode(hasSetTextAction())
+        search.performSemanticsAction(SemanticsActions.RequestFocus)
+        search.performKeyInput { pressKey(Key.F5) }
+        assertEquals("refresh", actions.calls.last())
+        search.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
+        assertEquals(2, actions.calls.count { it == "refresh" })
+    }
+
+    @Test fun overflowMenuSurvivesRecreation() {
+        val restore = StateRestorationTester(compose)
+        restore.setContent { Wrap(Appearance.Light, null) { InboxContent(state(), actions, onOpenTask = {}) } }
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Mark all read").assertIsDisplayed()
+        restore.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Mark all read").assertIsDisplayed()
+    }
+
+    @Test fun iconButtonsHaveTooltips() {
+        show(state())
+        compose.onNodeWithContentDescription("Filter").performTouchInput { longClick() }
+        compose.onNode(hasText("Filter") and hasAnyAncestor(isPopup())).assertIsDisplayed()
     }
 
     @Test fun reminderPillCancels() {

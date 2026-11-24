@@ -4,10 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -24,18 +25,12 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +40,7 @@ import app.taskeni.android.shell.LocalNavigator
 import app.taskeni.android.shell.NewTaskFab
 import app.taskeni.android.shell.RootTopBar
 import app.taskeni.android.shell.Tab
+import app.taskeni.android.shell.isWide
 
 /** What Home's content asks for. Tests pass no-ops; [HomeScreen] wires the view model and navigator. */
 @Stable
@@ -93,18 +89,15 @@ fun HomeScreen() {
     HomeContent(state, actions)
 }
 
-/** Two columns when the pane is wide enough for two readable cards, else one. */
-private class HomeColumns(private val fontScale: Float) : StaggeredGridCells {
-    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): IntArray {
-        val twoAt = (if (fontScale >= 1.5f) 960.dp else 700.dp).roundToPx()
-        val n = if (availableSize >= twoAt) 2 else 1
-        val cell = (availableSize - spacing * (n - 1)) / n
-        return IntArray(n) { cell }
-    }
+/**
+ * Home's columns: as many cards side by side as fit at [CardMin] each (one on phones and unfolded
+ * foldables, two on tablets, three in desktop windows); [CardMinLargeText] at about 150% text and up.
+ */
+private val CardMin = 360.dp
+private val CardMinLargeText = 480.dp
 
-    override fun equals(other: Any?) = other is HomeColumns && other.fontScale == fontScale
-    override fun hashCode() = fontScale.hashCode()
-}
+/** Home's content never gets wider than three comfortable columns. */
+private val HomeMaxWidth = 1480.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -112,16 +105,17 @@ fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = M
     val colors = TaskeniTheme.colors
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val refreshState = rememberPullToRefreshState()
-    var priorityFor by remember { mutableStateOf<WorkTask?>(null) }
-    val fontScale = LocalDensity.current.fontScale
-    val columns = remember(fontScale) { HomeColumns(fontScale) }
+    // The task whose priority is being picked: its id survives rotation, folding and window resizes.
+    var priorityId by rememberSaveable { mutableStateOf<String?>(null) }
+    val priorityFor = remember(priorityId, state.yourTasks, state.taskSet) { priorityId?.let { state.findTask(it) } }
+    val ask = remember { { t: WorkTask -> priorityId = t.id } }
+    val large = largeText()
+    val columns = remember(large) { StaggeredGridCells.Adaptive(if (large) CardMinLargeText else CardMin) }
 
     Scaffold(
         modifier = modifier
             .nestedScroll(scroll.nestedScrollConnection)
-            .onPreviewKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown && e.isCtrlPressed && e.key == Key.R) { actions.refresh(); true } else false
-            },
+            .refreshShortcut(actions.refresh),
         topBar = { RootTopBar("Home", scroll, subtitle = state.subtitle) },
         floatingActionButton = { NewTaskFab() },
         containerColor = colors.page,
@@ -130,7 +124,7 @@ fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = M
             isRefreshing = state.refreshing,
             onRefresh = actions.refresh,
             state = refreshState,
-            modifier = Modifier.padding(padding).fillMaxSize(),
+            modifier = Modifier.fillMaxSize().scaffoldSides(padding),
             indicator = {
                 PullToRefreshDefaults.LoadingIndicator(state = refreshState, isRefreshing = state.refreshing, modifier = Modifier.align(Alignment.TopCenter))
             },
@@ -143,27 +137,33 @@ fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = M
                 }
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                    HomeGrid(state, actions, columns, onAskPriority = { priorityFor = it })
+                    HomeGrid(state, actions, columns, bottom = listBottom(padding), onAskPriority = ask)
                 }
             }
         }
     }
 
     state.taskSet?.let { set ->
-        HomeTaskSetSheet(set, state.today, actions.tasks, onAskPriority = { priorityFor = it }, onDismiss = { actions.openSet(null) })
+        HomeTaskSetSheet(set, state.today, actions.tasks, onAskPriority = ask, onDismiss = { actions.openSet(null) })
     }
     priorityFor?.let { t ->
-        PriorityDialog(t, onPick = { p -> actions.tasks.setPriority(t, p); priorityFor = null }, onDismiss = { priorityFor = null })
+        PriorityDialog(t, onPick = { p -> actions.tasks.setPriority(t, p); priorityId = null }, onDismiss = { priorityId = null })
     }
 }
 
+/** A task shown on Home (Your tasks or the open task set) by id. */
+private fun HomeUiState.findTask(id: String): WorkTask? =
+    yourTasks.values.firstNotNullOfOrNull { list -> list.firstOrNull { it.id == id } } ?: taskSet?.tasks?.firstOrNull { it.id == id }
+
 @Composable
-private fun HomeGrid(state: HomeUiState, actions: HomeActions, columns: StaggeredGridCells, onAskPriority: (WorkTask) -> Unit) {
-    val wide = app.taskeni.android.shell.isWide()
+private fun HomeGrid(state: HomeUiState, actions: HomeActions, columns: StaggeredGridCells, bottom: Dp, onAskPriority: (WorkTask) -> Unit) {
+    val gutter = if (isWide()) 24.dp else 16.dp
+    val motion = rememberItemMotion()
     LazyVerticalStaggeredGrid(
         columns = columns,
-        modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize(),
-        contentPadding = PaddingValues(start = if (wide) 24.dp else 16.dp, end = if (wide) 24.dp else 16.dp, top = 8.dp, bottom = 104.dp),
+        state = rememberLazyStaggeredGridState(),
+        modifier = Modifier.widthIn(max = HomeMaxWidth).fillMaxSize(),
+        contentPadding = PaddingValues(start = gutter, end = gutter, top = 8.dp, bottom = bottom),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalItemSpacing = 16.dp,
     ) {
@@ -172,22 +172,26 @@ private fun HomeGrid(state: HomeUiState, actions: HomeActions, columns: Staggere
             items(4, key = { "loading$it" }, contentType = { "loading" }) { LoadingCard() }
             return@LazyVerticalStaggeredGrid
         }
-        item(key = "glance", contentType = "glance") { GlanceCard(glance, actions.openMyTasks, actions.openSet) }
+        item(key = "glance", contentType = "glance") { GlanceCard(glance, actions.openMyTasks, actions.openSet, cardMotion(motion)) }
         item(key = "tasks", contentType = "tasks") {
-            YourTasksCard(state.yourTasks, state.today, actions.tasks, onAskPriority, onSeeAll = actions.openMyTasks)
+            YourTasksCard(state.yourTasks, state.today, actions.tasks, onAskPriority, onSeeAll = actions.openMyTasks, modifier = cardMotion(motion))
         }
-        item(key = "inbox", contentType = "inbox") { InboxCard(state.inbox, actions.openInboxGroup, actions.openInbox) }
+        item(key = "inbox", contentType = "inbox") { InboxCard(state.inbox, actions.openInboxGroup, actions.openInbox, cardMotion(motion)) }
         val mine = state.mine
         if (mine == null) {
-            items(2, key = { "mineLoading$it" }, contentType = { "loading" }) { LoadingCard() }
+            items(2, key = { "mineLoading$it" }, contentType = { "loading" }) { LoadingCard(cardMotion(motion)) }
         } else {
-            item(key = "week", contentType = "week") { WeekCard(mine, actions.openSet) }
-            item(key = "waiting", contentType = "waiting") { WaitingCard(mine, actions.openTask) }
-            item(key = "done", contentType = "done") { DoneCard(mine.done, actions.openTask, actions.openSet) }
-            item(key = "time", contentType = "time") { TimeCard(mine.time, actions.openBoard) }
-            item(key = "boards", contentType = "boards") { BoardsCard(mine.boards, actions.openBoard) }
-            item(key = "following", contentType = "following") { FollowingCard(mine.following, actions.openTask) }
+            item(key = "week", contentType = "week") { WeekCard(mine, actions.openSet, cardMotion(motion)) }
+            item(key = "waiting", contentType = "waiting") { WaitingCard(mine, actions.openTask, cardMotion(motion)) }
+            item(key = "done", contentType = "done") { DoneCard(mine.done, actions.openTask, actions.openSet, cardMotion(motion)) }
+            item(key = "time", contentType = "time") { TimeCard(mine.time, actions.openBoard, cardMotion(motion)) }
+            item(key = "boards", contentType = "boards") { BoardsCard(mine.boards, actions.openBoard, cardMotion(motion)) }
+            item(key = "following", contentType = "following") { FollowingCard(mine.following, actions.openTask, cardMotion(motion)) }
         }
-        item(key = "workspace", contentType = "workspace") { WorkspaceCard() }
+        item(key = "workspace", contentType = "workspace") { WorkspaceCard(cardMotion(motion)) }
     }
 }
+
+/** Cards fade in and slide to their new place (Material 3 Expressive motion) as the data arrives. */
+private fun LazyStaggeredGridItemScope.cardMotion(motion: ItemMotion): Modifier =
+    Modifier.animateItem(fadeInSpec = motion.fade, placementSpec = motion.place, fadeOutSpec = motion.fade)

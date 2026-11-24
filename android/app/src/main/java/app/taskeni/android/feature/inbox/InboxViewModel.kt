@@ -1,6 +1,7 @@
 package app.taskeni.android.feature.inbox
 
 import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.taskeni.android.data.UserMessages
@@ -97,14 +98,16 @@ private data class Choice(val tab: InboxTab, val filters: InboxFilters, val word
 class InboxViewModel @Inject constructor(
     private val source: InboxSource,
     private val messages: UserMessages,
+    /** Keeps the tab and search text when Android stops the app in the background. */
+    private val saved: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel(), InboxActions {
     /** The clock and zone (tests set them). */
     internal var now: () -> Instant = Instant::now
     internal var zone: () -> ZoneId = ZoneId::systemDefault
 
-    private val tab = MutableStateFlow(InboxTab.All)
+    private val tab = MutableStateFlow(saved.get<String>(TAB_KEY)?.let { n -> InboxTab.entries.firstOrNull { it.name == n } } ?: InboxTab.All)
     private val filters = MutableStateFlow(InboxFilters())
-    private val query = MutableStateFlow("")
+    private val query = MutableStateFlow(saved.get<String>(QUERY_KEY).orEmpty())
     private val expanded = MutableStateFlow(emptySet<String>())
     private val flags = MutableStateFlow(Flags())
 
@@ -157,10 +160,14 @@ class InboxViewModel @Inject constructor(
 
     override fun selectTab(tab: InboxTab) {
         this.tab.value = tab
+        saved[TAB_KEY] = tab.name
         flags.update { it.copy(autoPages = 0) }
     }
 
-    override fun setQuery(query: String) { this.query.value = query }
+    override fun setQuery(query: String) {
+        this.query.value = query
+        saved[QUERY_KEY] = query
+    }
 
     override fun setFilters(filters: InboxFilters) {
         this.filters.value = filters
@@ -169,7 +176,7 @@ class InboxViewModel @Inject constructor(
 
     override fun clearFilters() {
         filters.value = InboxFilters()
-        query.value = ""
+        setQuery("")
     }
 
     // ---- Loading ----
@@ -341,5 +348,7 @@ class InboxViewModel @Inject constructor(
     companion object {
         /** Pages loaded by scrolling before "Load more" asks. */
         const val AUTO_PAGES = 3
+        private const val TAB_KEY = "inbox.tab"
+        private const val QUERY_KEY = "inbox.query"
     }
 }

@@ -1,6 +1,11 @@
 package app.taskeni.android.feature.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,18 +74,27 @@ import app.taskeni.android.designsystem.TaskeniTheme
 
 // ---- At a glance ----
 
+private val GaugeSize = 168.dp
+private val GaugeStroke = 5.dp
+/** About eight waves around the ring: a gentle swell, not a squiggle. */
+private val GaugeWavelength = 64.dp
+/** The wave drifts slowly (the default moves a whole wavelength a second). */
+private val GaugeWaveSpeed = 10.dp
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun GlanceCard(n: GlanceNumbers, onOpenMyTasks: () -> Unit, onOpenSet: (TaskSetSource) -> Unit, modifier: Modifier = Modifier) {
     val colors = TaskeniTheme.colors
     val progress by animateFloatAsState(n.fraction, WavyProgressIndicatorDefaults.ProgressAnimationSpec, label = "glance")
-    val stroke = with(LocalDensity.current) { Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round) }
+    val density = LocalDensity.current
+    val stroke = remember(density) { with(density) { Stroke(width = GaugeStroke.toPx(), cap = StrokeCap.Round) } }
     HomeCard(modifier) {
         CardHeader("At a glance")
         Column(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
+                .handCursor()
                 .clickable(onClickLabel = "Open My tasks", role = Role.Button, onClick = onOpenMyTasks)
                 .padding(vertical = 8.dp)
                 .clearAndSetSemantics {
@@ -93,18 +107,21 @@ internal fun GlanceCard(n: GlanceNumbers, onOpenMyTasks: () -> Unit, onOpenSet: 
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
+                // A refined ring: a thin stroke and a long, slow wave. The defaults are made for 48dp
+                // spinners and turn lumpy and loud at this size. (Material 3 1.5 draws amplitudes
+                // between 0 and 1 flat, so the wave is calmed by its length and stroke instead.)
                 CircularWavyProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.size(176.dp),
+                    modifier = Modifier.size(GaugeSize),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = colors.track,
                     stroke = stroke,
                     trackStroke = stroke,
-                    // A long, gentle wave: the default (made for 48dp spinners) turns lumpy at this size.
-                    wavelength = 48.dp,
                     gapSize = 6.dp,
+                    wavelength = GaugeWavelength,
+                    waveSpeed = GaugeWaveSpeed,
                 )
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(132.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(GaugeSize - 44.dp)) {
                     Text(
                         "${n.percent}%",
                         style = TaskeniTheme.type.bigNumber,
@@ -156,6 +173,7 @@ private fun GlanceWell(title: String, count: Int, icon: String, tint: androidx.c
         modifier
             .clip(RoundedCornerShape(16.dp))
             .background(colors.raised)
+            .handCursor()
             .clickable(onClickLabel = "Show these tasks", role = Role.Button, onClick = onClick)
             .heightIn(min = Metrics.touch)
             .padding(12.dp)
@@ -173,6 +191,7 @@ private fun GlanceWell(title: String, count: Int, icon: String, tint: androidx.c
 
 // ---- Your tasks ----
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun YourTasksCard(
     lists: Map<YourTasksTab, List<WorkTask>>,
@@ -184,28 +203,42 @@ internal fun YourTasksCard(
     initialTab: YourTasksTab = YourTasksTab.All,
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
-    val list = lists[tab].orEmpty()
     val shown = 5
     HomeCard(modifier, padding = PaddingValues(vertical = 16.dp)) {
         CardHeader("Your tasks", Modifier.padding(horizontal = 16.dp)) {
             TextButton(onClick = onSeeAll) { Text("See all") }
         }
         SegmentToggle(YourTasksTab.entries.map { it.label }, tab.ordinal, { tab = YourTasksTab.entries[it] }, Modifier.padding(horizontal = 16.dp))
-        if (list.isEmpty()) {
-            Box(Modifier.padding(horizontal = 16.dp)) { CardEmpty(tab.emptyMessage ?: "", title = tab.emptyTitle) }
-        } else {
-            DividedRows(list.take(shown), key = { it.id }) { t ->
-                val actions = remember(t, today, commands) { taskMenu(t, today, commands, onAskPriority) }
-                TaskRow(
-                    t.row, today,
-                    onClick = { commands.open(t) },
-                    onToggleDone = { commands.setDone(t, it) },
-                    onTomorrow = { commands.reschedule(t, app.taskeni.android.domain.DueText.add(1, today)) },
-                    actions = actions,
-                )
-            }
-            if (list.size > shown) {
-                TextButton(onClick = onSeeAll, modifier = Modifier.padding(horizontal = 4.dp)) { Text("See ${list.size - shown} more") }
+        val motion = MaterialTheme.motionScheme
+        // Switching tabs cross-fades the rows while the card eases to its new height.
+        AnimatedContent(
+            targetState = tab,
+            transitionSpec = {
+                (fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()))
+                    .using(SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() })
+            },
+            label = "yourTasks",
+        ) { shownTab ->
+            val rows = lists[shownTab].orEmpty()
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (rows.isEmpty()) {
+                    Box(Modifier.padding(horizontal = 16.dp)) { CardEmpty(shownTab.emptyMessage ?: "", title = shownTab.emptyTitle) }
+                } else {
+                    DividedRows(rows.take(shown), key = { it.id }) { t ->
+                        val actions = remember(t, today, commands) { taskMenu(t, today, commands, onAskPriority) }
+                        TaskRow(
+                            t.row, today,
+                            onClick = { commands.open(t) },
+                            onToggleDone = { commands.setDone(t, it) },
+                            onTomorrow = { commands.reschedule(t, app.taskeni.android.domain.DueText.add(1, today)) },
+                            actions = actions,
+                            modifier = Modifier.handCursor(),
+                        )
+                    }
+                    if (rows.size > shown) {
+                        TextButton(onClick = onSeeAll, modifier = Modifier.padding(horizontal = 4.dp)) { Text("See ${rows.size - shown} more") }
+                    }
+                }
             }
         }
     }

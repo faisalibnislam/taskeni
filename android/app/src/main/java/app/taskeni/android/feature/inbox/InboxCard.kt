@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,8 @@ import app.taskeni.android.designsystem.LucideIcon
 import app.taskeni.android.designsystem.Metrics
 import app.taskeni.android.designsystem.TaskeniTheme
 import app.taskeni.android.designsystem.tone
+import app.taskeni.android.feature.home.Tooltipped
+import app.taskeni.android.feature.home.handCursor
 import java.time.Instant
 import java.time.ZoneId
 
@@ -82,7 +85,7 @@ class InboxCardCallbacks(
 @Composable
 fun InboxCard(card: InboxCardModel, actions: InboxActions, callbacks: InboxCardCallbacks, modifier: Modifier = Modifier) {
     val colors = TaskeniTheme.colors
-    var menu by remember { mutableStateOf(false) }
+    var menu by rememberSaveable { mutableStateOf(false) }
     val swipe = rememberSwipeToDismissBoxState()
 
     LaunchedEffect(swipe.currentValue) {
@@ -153,6 +156,7 @@ fun InboxCard(card: InboxCardModel, actions: InboxActions, callbacks: InboxCardC
                                 }
                             }
                         }
+                        .handCursor()
                         .combinedClickable(onClick = { callbacks.open(card) }, onLongClick = { menu = true }, onLongClickLabel = "Actions")
                         .semantics(mergeDescendants = true) {
                             customActions = a11y
@@ -196,8 +200,10 @@ fun InboxCard(card: InboxCardModel, actions: InboxActions, callbacks: InboxCardC
                         Box(Modifier.padding(start = 8.dp, top = 9.dp).size(9.dp).clip(CircleShape).background(colors.unread))
                     }
                     Box {
-                        IconButton(onClick = { menu = true }) {
-                            LucideIcon("ellipsis-vertical", "More for ${card.title}", tint = colors.secondary, size = 20.dp)
+                        Tooltipped("More actions") {
+                            IconButton(onClick = { menu = true }, modifier = Modifier.handCursor()) {
+                                LucideIcon("ellipsis-vertical", "More for ${card.title}", tint = colors.secondary, size = 20.dp)
+                            }
                         }
                         InboxCardMenu(card, menu, onDismiss = { menu = false }, actions = actions, callbacks = callbacks)
                     }
@@ -258,6 +264,7 @@ private fun InboxUpdateRow(u: InboxUpdateModel, onOpen: () -> Unit, onLike: () -
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 32.dp)
+                    .handCursor()
                     .clickable(onClick = onOpen)
                     .semantics(mergeDescendants = true) { if (!u.read) stateDescription = "Unread" },
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -293,6 +300,7 @@ private fun LikeButton(liked: Boolean, likes: Int, onLike: () -> Unit) {
             .heightIn(min = Metrics.touch)
             .widthIn(min = Metrics.touch)
             .clip(RoundedCornerShape(12.dp))
+            .handCursor()
             .clickable(onClick = onLike, role = Role.Button)
             .clearAndSetSemantics {
                 role = Role.Button
@@ -324,7 +332,9 @@ private fun ReminderPill(text: String, onCancel: () -> Unit) {
         LucideIcon("alarm-clock", null, tint = colors.info, size = 15.dp)
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.labelLarge, color = colors.info, modifier = Modifier.weight(1f, fill = false))
-        IconButton(onClick = onCancel) { LucideIcon("x", "Cancel reminder", tint = colors.info, size = 16.dp) }
+        Tooltipped("Cancel reminder") {
+            IconButton(onClick = onCancel, modifier = Modifier.handCursor()) { LucideIcon("x", "Cancel reminder", tint = colors.info, size = 16.dp) }
+        }
     }
 }
 
@@ -332,7 +342,7 @@ private fun ReminderPill(text: String, onCancel: () -> Unit) {
 @Composable
 fun InboxCardMenu(card: InboxCardModel, expanded: Boolean, onDismiss: () -> Unit, actions: InboxActions, callbacks: InboxCardCallbacks) {
     val colors = TaskeniTheme.colors
-    var reminders by remember { mutableStateOf(false) }
+    var reminders by rememberSaveable { mutableStateOf(false) }
     val dismiss = { reminders = false; onDismiss() }
     DropdownMenu(expanded = expanded, onDismissRequest = dismiss) {
         @Composable
