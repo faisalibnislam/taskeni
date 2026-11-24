@@ -34,9 +34,12 @@ android {
             buildConfigField("boolean", "DEMO_ALLOWED", "true")
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // R8 (full mode) code shrinking, optimization and obfuscation, plus resource shrinking.
+            // No app keep rules are needed: kotlinx.serialization (API models, Navigation 3 keys),
+            // Room, Hilt and Compose ship their own. Add any in src/main/keepRules/*.keep.
+            optimization {
+                enable = true
+            }
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -89,7 +92,8 @@ dependencies {
     implementation(libs.navigation3.ui)
     implementation(libs.navigationevent.compose)
     implementation(libs.room3.runtime)
-    implementation(libs.sqlite.bundled)
+    // The platform's SQLite (minSdk 31 ships 3.32+): no native library per ABI in the APK.
+    implementation(libs.sqlite.framework)
     ksp(libs.room3.compiler)
     implementation(libs.datastore.preferences)
     implementation(libs.work.runtime)
