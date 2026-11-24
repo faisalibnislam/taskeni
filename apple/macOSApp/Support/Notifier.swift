@@ -12,6 +12,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     enum Kind: String { case download, created, summary, error }
 
     static let openAction = "OPEN"
+    nonisolated static let replyAction = "REPLY"
     static let createdCategory = "CREATED"
 
     /// Called when someone clicks a notification: a deep link or a file to reveal.
@@ -26,11 +27,16 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     func activate() {
         center.delegate = self
-        // Server pushes use category TASK with a "Mark as Done" action.
+        // Server pushes (mentions, comments, assignments, due dates) all use category TASK: Reply
+        // comments on the task, Mark as Done completes it, Open Task opens it.
+        let reply = UNTextInputNotificationAction(identifier: Self.replyAction, title: String(localized: "Reply"),
+                                                  options: [.authenticationRequired],
+                                                  textInputButtonTitle: String(localized: "Send"),
+                                                  textInputPlaceholder: String(localized: "Comment"))
         let done = UNNotificationAction(identifier: PushPayload.doneAction, title: String(localized: "Mark as Done"), options: [.authenticationRequired])
         let open = UNNotificationAction(identifier: Self.openAction, title: String(localized: "Open Task"), options: [.foreground])
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: PushPayload.taskCategory, actions: [done, open], intentIdentifiers: []),
+            UNNotificationCategory(identifier: PushPayload.taskCategory, actions: [reply, done, open], intentIdentifiers: []),
             UNNotificationCategory(identifier: Self.createdCategory, actions: [open], intentIdentifiers: []),
         ])
     }
@@ -80,6 +86,21 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// A push's Reply: posts the text as a comment on the task without opening Taskeni; says so if
+    /// it couldn't (clicking that opens the task, the reply kept nowhere else).
+    nonisolated private func reply(_ key: String, _ text: String) async {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        do {
+            _ = try await TaskeniSession().requireAPI().addComment(key, body: body)
+        } catch {
+            await MainActor.run {
+                Notifier.shared.post(.error, title: String(localized: "Couldn't Reply on \(key)"), body: error.localizedDescription,
+                                     link: DeepLink.openTask(key).url)
+            }
+        }
+    }
+
     // MARK: UNUserNotificationCenterDelegate
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
@@ -95,6 +116,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         let action = response.actionIdentifier
         if action == PushPayload.doneAction, let taskKey {
             await markDone(taskKey)
+            return
+        }
+        if action == Self.replyAction {
+            if let taskKey, let text = (response as? UNTextInputNotificationResponse)?.userText { await reply(taskKey, text) }
             return
         }
         await MainActor.run {
