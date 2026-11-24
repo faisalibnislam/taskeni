@@ -137,6 +137,30 @@ final class ShellSignedInUITests: XCTestCase {
         shot("40-card-tap-opened")
     }
 
+    /// A task's date picker stays inside the window's safe area (the iPhone Duo's side column).
+    /// Needs `TASKENI_TASK_KEY`.
+    func test5DatePickerStaysInSafeArea() throws {
+        let key = ProcessInfo.processInfo.environment["TASKENI_TASK_KEY"] ?? ""
+        try XCTSkipIf(key.isEmpty, "Needs TEST_RUNNER_TASKENI_TASK_KEY")
+        app.launch()
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(web.waitForExistence(timeout: 30))
+        sleep(5)
+        app.open(URL(string: "taskeni://task?key=" + key)!)
+        let row = web.staticTexts["Start date"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "No Start date row")
+        row.tap()
+        sleep(2)
+        shot("50-date-picker")
+        // The picker's days: the rightmost one must end inside the page's own area.
+        let days = web.buttons.matching(NSPredicate(format: "label MATCHES '^[0-9]{1,2}$' OR label MATCHES '.*[0-9]{4}.*'"))
+        let page = web.otherElements["main"].firstMatch
+        if page.exists, days.count > 0 {
+            let right = days.allElementsBoundByIndex.map { $0.frame.maxX }.max() ?? 0
+            XCTAssertLessThanOrEqual(right, page.frame.maxX + 1, "The date picker reaches past the page into the side column")
+        }
+    }
+
     private func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name
