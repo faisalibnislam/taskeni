@@ -260,6 +260,91 @@ targets:
         ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: WidgetBackground
         CODE_SIGN_ENTITLEMENTS: iOS/TaskeniWidgets/TaskeniWidgets$(TASKENI_ENTITLEMENTS_SUFFIX).entitlements
 
+  # ─────────────── iOS shell (docs/CROSS_PLATFORM.md) ───────────────
+  # iPhone, iPad and iPhone Duo: the web app in WKWebView, plus widgets, the timer Live Activity,
+  # push, the share extension and Shortcuts. Same bundle id as the native app it will replace.
+  Taskeni-iOSShell:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOS/Shell
+        excludes: ["*.entitlements"]
+      # Assets (icon, launch mark, colours) and the Live Activity / Safari helpers.
+      - path: iOS/Taskeni/Resources
+      - path: iOS/Taskeni/Support
+      - path: iOS/Common
+      - path: Shared
+      - path: Common/Engine/PushRegistrar.swift
+    dependencies:
+      - package: TaskeniKit
+      - target: TaskeniShare-iOS
+      - target: TaskeniWidgets
+    info:
+      path: iOS/Shell/Info.plist
+      properties:
+        CFBundleDisplayName: Taskeni
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: true
+        UIApplicationSupportsIndirectInputEvents: true
+        # One window holding the one web view; it still resizes freely (no UIRequiresFullScreen).
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSSupportsLiveActivities: true
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: app.taskeni.link
+            CFBundleURLSchemes: [taskeni]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent]
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: app.taskeni.newTask
+            UIApplicationShortcutItemTitle: New Task
+            UIApplicationShortcutItemIconSymbolName: plus
+          - UIApplicationShortcutItemType: app.taskeni.inbox
+            UIApplicationShortcutItemTitle: Inbox
+            UIApplicationShortcutItemIconSymbolName: tray
+          - UIApplicationShortcutItemType: app.taskeni.myTasks
+            UIApplicationShortcutItemTitle: My Tasks
+            UIApplicationShortcutItemIconSymbolName: checklist
+          - UIApplicationShortcutItemType: app.taskeni.search
+            UIApplicationShortcutItemTitle: Search
+            UIApplicationShortcutItemIconSymbolName: magnifyingglass
+        TaskeniAppGroup: $(TASKENI_APP_GROUP)
+        TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
+    settings:
+      base:
+        # Not "Taskeni": the native app's product, built into the same folder, keeps that name.
+        PRODUCT_NAME: TaskeniShell
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.ios
+        PRODUCT_MODULE_NAME: TaskeniShell
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: iOS/Shell/TaskeniShell$(TASKENI_ENTITLEMENTS_SUFFIX).entitlements
+        SUPPORTS_MACCATALYST: NO
+
+  Taskeni-iOSShellUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: iOS/ShellUITests
+    dependencies:
+      - target: Taskeni-iOSShell
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Taskeni-iOSShell
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.ios.shell.uitests
+        TARGETED_DEVICE_FAMILY: "1,2"
+
   Taskeni-macOSTests:
     type: bundle.unit-test
     platform: macOS
@@ -329,5 +414,17 @@ schemes:
       targets:
         - Taskeni-iOSTests
         - Taskeni-iOSUITests
+    archive:
+      config: Release
+  Taskeni-iOSShell:
+    build:
+      targets:
+        Taskeni-iOSShell: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - Taskeni-iOSShellUITests
     archive:
       config: Release
