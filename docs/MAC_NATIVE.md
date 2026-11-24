@@ -1,5 +1,11 @@
 # Mac app: native redesign (2026-11)
 
+> **Not shipping (owner, 2026-11-24).** The native Mac app described here shipped only as 1.3.06.
+> The owner then chose the web-view app again, to match the web exactly, and it ships from 1.3.07.
+> `main` has the web-view app (`apple/macOS/Taskeni`). The native app's code (`apple/macOSApp`,
+> `MacTests`, `MacUITests`) lives only on branch `claude/mac-native-redesign-0d11dc`.
+> `apple/Common` stays on `main` for iOS.
+
 The Mac app's main window is the web app in a `WKWebView` today. This redesign replaces it with a
 native macOS 26 app in SwiftUI (AppKit where SwiftUI has no answer), the way the iPhone/iPad app
 was rebuilt (`docs/IOS_REBUILD.md`). This file holds the owner's decisions, the inventory of what
