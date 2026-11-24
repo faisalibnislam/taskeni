@@ -74,14 +74,20 @@ extension View {
 
 extension View {
     /// A task's clicks: a click selects it at once (⌘ adds or removes it, ⇧ selects the range) and
-    /// the second click of a double-click opens its page. The two run side by side, so a single
-    /// click never waits for the double-click interval.
+    /// the second click of a double-click opens its page. One single-tap gesture reads the click
+    /// count from the event, as AppKit views do, so a click never waits for the double-click
+    /// interval (a count-2 gesture beside it makes the single tap wait).
     func boardTaps(_ model: BoardModel, _ id: String) -> some View {
         onTapGesture {
-            let flags = NSEvent.modifierFlags
-            model.click(id, modifiers: flags.contains(.command) ? .command : flags.contains(.shift) ? .shift : [])
+            let event = NSApp.currentEvent
+            let flags = event?.modifierFlags ?? NSEvent.modifierFlags
+            let modifiers: EventModifiers = flags.contains(.command) ? .command : flags.contains(.shift) ? .shift : []
+            if (event?.clickCount ?? 1) >= 2, modifiers.isEmpty {
+                model.openPage(id)
+            } else {
+                model.click(id, modifiers: modifiers)
+            }
         }
-        .simultaneousGesture(TapGesture(count: 2).onEnded { model.openPage(id) })
     }
 }
 

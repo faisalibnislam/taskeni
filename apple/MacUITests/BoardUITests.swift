@@ -133,8 +133,11 @@ final class BoardUITests: XCTestCase {
         let card = element(app, "board.card.TSK-20")
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         card.click()
-        // Under the double-click interval (0.5 s by default): the click no longer waits for it.
-        XCTAssertTrue(waitFor(card, "isSelected == true", timeout: 0.3), "a single click selects without waiting for a second click")
+        // Read once, straight after the click: it no longer waits for the double-click interval.
+        XCTAssertTrue(card.isSelected, "a single click selects without waiting for a second click")
+        // A double-click still opens the task's page.
+        card.doubleClick()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "double-click opens the page")
     }
 
     func testMarkDoneAndUndoWithCommandZ() {
