@@ -16,20 +16,24 @@ struct HomeView: View {
         var id: Self { self }
     }
 
+    /// How many cards a row holds for the window's width. Kept as state and changed only when the
+    /// count changes, so a live resize doesn't rebuild the page on every frame.
+    @State private var columns = 1
+
     var body: some View {
         let state = AppState.shared
-        GeometryReader { geo in
-            let columns = HomeFormat.columns(width: geo.size.width - 2 * Metrics.pageMargin, accessibility: typeSize.isAccessibilitySize)
-            ScrollView {
-                content(state: state, columns: columns)
-                    .padding(Metrics.pageMargin)
-                    .frame(maxWidth: 1560)
-                    .frame(maxWidth: .infinity)
-            }
+        ScrollView {
+            content(state: state, columns: columns)
+                .padding(Metrics.pageMargin)
+                .frame(maxWidth: 1560)
+                .frame(maxWidth: .infinity)
         }
+        .onGeometryChange(for: Int.self) { [accessible = typeSize.isAccessibilitySize] proxy in
+            HomeFormat.columns(width: proxy.size.width - 2 * Metrics.pageMargin, accessibility: accessible)
+        } action: { columns = $0 }
         .background(Palette.background)
         .navigationTitle("Home")
-        .navigationSubtitle(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+        .navigationSubtitle(DayClock.shared.day.formatted(.dateTime.weekday(.wide).month(.wide).day()))
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button {
@@ -114,11 +118,13 @@ struct HomeView: View {
     private func mine(columns: Int) -> some View {
         if let d = HomeMine.data {
             let rows = Array(Mine.allCases).homeChunks(columns)
-            ForEach(rows.indices, id: \.self) { r in
+            // Each row is known by its first card, so the cards keep their identity (and state)
+            // when the column count changes.
+            ForEach(rows, id: \.first) { row in
                 HStack(alignment: .top, spacing: 16) {
-                    ForEach(rows[r]) { card($0, d: d) }
+                    ForEach(row) { card($0, d: d) }
                     // A short last row keeps the column widths.
-                    ForEach(0..<(columns - rows[r].count), id: \.self) { _ in
+                    ForEach(0..<(columns - row.count), id: \.self) { _ in
                         Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                     }
                 }

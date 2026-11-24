@@ -55,6 +55,7 @@ struct HomeGlanceCard: View {
                                 .foregroundStyle(Palette.ink)
                                 .contentTransition(.numericText(value: n.fraction))
                             Text("\(n.done) of \(n.total) done")
+                                .contentTransition(.numericText(value: Double(n.done)))
                                 .font(.footnote)
                                 .foregroundStyle(Palette.secondary)
                         }
