@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -68,6 +69,20 @@ object Bridge {
                 var a = e.target && e.target.closest && e.target.closest('a[download]');
                 if (a && a.href) names[a.href] = a.getAttribute('download') || '';
               }, true);
+              // Back on Android closes an open dialog or sheet first: tell the shell when one is open.
+              var overlayOpen = null;
+              var checkOverlay = function () {
+                var open = !!document.querySelector('[role="dialog"], [role="alertdialog"], [aria-modal="true"]');
+                if (open !== overlayOpen) {
+                  overlayOpen = open;
+                  window.$LISTENER.postMessage(JSON.stringify({ type: 'androidOverlay', open: open }));
+                }
+              };
+              var startObserver = function () {
+                checkOverlay();
+                new MutationObserver(checkOverlay).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['role', 'aria-modal'] });
+              };
+              if (document.documentElement) startObserver(); else document.addEventListener('DOMContentLoaded', startObserver, { once: true });
               window.__taskeniAndroidDownload = function (url, name) {
                 name = names[url] || name;
                 fetch(url).then(function (r) { return r.blob(); }).then(function (b) {
@@ -100,6 +115,9 @@ object Bridge {
         "(function(){var d=$detail;window.dispatchEvent(new CustomEvent('$EVENT',{detail:d}));return d.handled===true;})()"
 
     fun navigateEvent(path: String): JsonObject = buildJsonObject { put("type", "navigate"); put("path", ShellConfig.safePath(path)) }
+    /** Closes the page's open dialog or sheet the way a keyboard does: Escape. */
+    const val ESCAPE_SCRIPT = "(function(){var t=document.activeElement||document.body;var o={key:'Escape',code:'Escape',keyCode:27,which:27,bubbles:true,cancelable:true};t.dispatchEvent(new KeyboardEvent('keydown',o));t.dispatchEvent(new KeyboardEvent('keyup',o));})()"
+
     fun simpleEvent(type: String): JsonObject = buildJsonObject { put("type", type) }
     fun stopTimerEvent(taskKey: String?): JsonObject = buildJsonObject { put("type", "stopTimer"); if (taskKey != null) put("taskKey", taskKey) }
 
@@ -131,6 +149,7 @@ object Bridge {
                 BridgeMessage.Boards(obj.str("workspaceId"), boards)
             }
             "shell" -> BridgeMessage.Shell(obj.str("version"))
+            "androidOverlay" -> BridgeMessage.Overlay((obj["open"] as? JsonPrimitive)?.booleanOrNull ?: return null)
             "androidDownload" -> {
                 val data = obj.str("data") ?: return null
                 BridgeMessage.Download(obj.str("name").orEmpty(), obj.str("mime").orEmpty(), data)
@@ -161,6 +180,8 @@ sealed interface BridgeMessage {
     data class Boards(val workspaceId: String?, val boards: List<BoardRef>) : BridgeMessage
     data class Shell(val version: String?) : BridgeMessage
     data class Download(val name: String, val mime: String, val dataUrl: String) : BridgeMessage
+    /** A dialog or sheet opened or closed in the page (Back closes it first). */
+    data class Overlay(val open: Boolean) : BridgeMessage
 }
 
 /** System bar, cutout and fold-free insets in CSS pixels (dp). */

@@ -96,7 +96,12 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
 
     private val back = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            if (ready && shell.webView.canGoBack()) shell.webView.goBack() else { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+            when {
+                !ready -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+                overlayOpen -> shell.webView.evaluateJavascript(Bridge.ESCAPE_SCRIPT, null)
+                shell.webView.canGoBack() -> shell.webView.goBack()
+                else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+            }
         }
     }
 
@@ -164,7 +169,7 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
         } else {
             firstPageDone = true
             loading = false
-            back.isEnabled = shell.webView.canGoBack()
+            updateBack()
             command?.let { run(it) }
         }
         pendingIntents.forEach { run(it) }
@@ -181,7 +186,7 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
 
     override fun onResume() {
         super.onResume()
-        if (ready) back.isEnabled = shell.webView.canGoBack()
+        updateBack()
         // The token is sealed with a Keystore key: open it off the main thread.
         lifecycleScope.launch(Dispatchers.IO) { if (store.link != null) WidgetData.refreshSoon(this@MainActivity) }
     }
@@ -314,6 +319,7 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
                 ShortcutsPublisher.publish(this, starred.distinctBy { it.id }.take(ShortcutsPublisher.MAX_BOARDS).map { ShortcutsPublisher.Board(it.id, it.name) })
             }
             is BridgeMessage.Shell -> Unit
+            is BridgeMessage.Overlay -> { overlayOpen = message.open; updateBack() }
             is BridgeMessage.Download -> lifecycleScope.launch {
                 val name = Downloads.saveDataUrl(this@MainActivity, message.dataUrl, message.name, message.mime)
                 toast(if (name != null) "Saved $name to Downloads" else "Couldn't save the file")
@@ -351,6 +357,7 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
 
     override fun onPageState(loading: Boolean, failed: Boolean) {
         this.loading = loading
+        if (loading) { overlayOpen = false; updateBack() }
         if (failed) { this.failed = true; firstPageDone = true }
         if (!loading && !failed) {
             this.failed = false
@@ -360,8 +367,16 @@ class MainActivity : ComponentActivity(), ShellWebView.Host {
         }
     }
 
+    /** An open dialog or sheet in the page (Back sends Escape to close it). */
+    private var overlayOpen = false
+
+    /** Back is ours while the page has somewhere to go back to; otherwise the system's (predictive exit). */
+    private fun updateBack() {
+        back.isEnabled = ready && (overlayOpen || shell.webView.canGoBack())
+    }
+
     override fun onHistoryChanged() {
-        back.isEnabled = shell.webView.canGoBack()
+        updateBack()
     }
 
     override fun onRendererGone() {
