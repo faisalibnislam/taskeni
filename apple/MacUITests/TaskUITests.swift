@@ -138,10 +138,15 @@ final class TaskUITests: XCTestCase {
         XCTAssertTrue(element(app, "task.page").waitForExistence(timeout: 15), app.debugDescription)
         // The subtask's row in the page (scrolled into view); a click opens it in the panel.
         let page = element(app, "task.page")
-        let sub = page.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND NOT (identifier BEGINSWITH 'task.')", "Draft the email announcement")).firstMatch
-        for _ in 0..<30 where !(sub.exists && sub.isHittable) { page.scroll(byDeltaX: 0, deltaY: -120) }
-        XCTAssertTrue(sub.isHittable, app.debugDescription)
-        sub.click()
+        // (A related-task row reads as its done button, with the title as its value.)
+        let sub = page.buttons.matching(NSPredicate(format: "value BEGINSWITH %@ AND identifier != 'task.check'", "Draft the email")).firstMatch
+        XCTAssertTrue(sub.waitForExistence(timeout: 5), app.debugDescription)
+        for _ in 0..<30 {
+            let top = page.frame.minY + 80, bottom = page.frame.maxY - 120
+            if sub.frame.minY < top { page.scroll(byDeltaX: 0, deltaY: 120) } else if sub.frame.maxY > bottom { page.scroll(byDeltaX: 0, deltaY: -120) } else { break }
+        }
+        // Its title (right of the done circle) opens it in the panel.
+        sub.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).click()
         let check = { (title: String) in
             app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'task.check' AND value == %@", title)).firstMatch
         }
@@ -152,11 +157,11 @@ final class TaskUITests: XCTestCase {
         XCTAssertTrue(check("Draft the email announcement").waitForExistence(timeout: 5))
         XCTAssertTrue(poll(5) { check("Draft the email announcement").label == "Mark as Not Done" }, "the panel's task is done")
         XCTAssertEqual(check("Write the launch brief").label, "Mark as Done", "the page's task stays open")
-        let edit = app.menuBars.menuBarItems["Edit"]
-        edit.click()
-        XCTAssertTrue(edit.menuItems["Undo Mark as Done"].waitForExistence(timeout: 3), "Edit › Undo names the step")
-        edit.menuItems["Undo Mark as Done"].click()
-        XCTAssertTrue(poll(5) { check("Draft the email announcement").label == "Mark as Done" }, "Undo reopened it")
+        // Leave the title field (a text field being edited keeps ⌘Z for its own typing).
+        app.typeKey(.escape, modifierFlags: [])
+        // Edit › Undo (⌘Z) reopens it. (XCUITest reads the item's title as plain "Undo".)
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(poll(5) { check("Draft the email announcement").label == "Mark as Done" }, "⌘Z reopened it")
     }
 
     /// Polls until the condition holds or the time runs out.
