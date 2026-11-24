@@ -21,6 +21,7 @@ struct TaskDescriptionSection: View {
                 if editing {
                     VStack(alignment: .leading, spacing: 8) {
                         TextEditor(text: $draft)
+                            .writingToolsBehavior(.complete)
                             .font(.body)
                             .frame(minHeight: 120, maxHeight: 360)
                             .scrollContentBackground(.hidden)
@@ -153,6 +154,7 @@ private struct TaskChecklistSection: View {
                 Spacer()
                 if !checklist.items.isEmpty {
                     Text("\(checklist.doneCount) of \(checklist.items.count)").monospacedDigit().foregroundStyle(Palette.secondary)
+                        .contentTransition(.numericText(value: Double(checklist.doneCount)))
                 }
                 Menu {
                     Button { title = checklist.title; renaming = true } label: { Label("Rename", lucide: "pencil") }.disabled(!store.canEdit)
@@ -317,7 +319,10 @@ struct TaskSubtasksSection: View {
                 HStack {
                     Text("Subtasks")
                     Spacer()
-                    if !subs.isEmpty { Text("\(done) of \(subs.count)").monospacedDigit().foregroundStyle(Palette.secondary) }
+                    if !subs.isEmpty {
+                        Text("\(done) of \(subs.count)").monospacedDigit().foregroundStyle(Palette.secondary)
+                            .contentTransition(.numericText(value: Double(done)))
+                    }
                 }
             }
         }

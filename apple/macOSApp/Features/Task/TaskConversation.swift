@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import TaskeniKit
 
@@ -200,9 +201,27 @@ struct TaskTextEditor: View {
     @ViewBuilder private var editor: some View {
         if let focus {
             TextEditor(text: $text).font(.body).scrollContentBackground(.hidden).focused(focus)
+                .writingToolsBehavior(.complete)
         } else {
             TextEditor(text: $text).font(.body).scrollContentBackground(.hidden)
+                .writingToolsBehavior(.complete)
         }
+    }
+}
+
+/// Changes to the text being typed made through its text view, so they go on the window's undo
+/// stack like typing (⌘Z takes back a picked mention or a cleared box). Setting the binding
+/// instead would leave the text view's typing undo pointing at text that's no longer there.
+@MainActor
+enum TextViewEdit {
+    /// Replaces the last `count` characters of the focused text view's text with `text`. False when
+    /// no text view has focus or its text isn't `expected` (the caller then sets the binding).
+    static func replaceEnd(of expected: String, dropping count: Int, with text: String) -> Bool {
+        guard let view = NSApp.keyWindow?.firstResponder as? NSTextView, view.string == expected else { return false }
+        let length = (view.string as NSString).length
+        let tail = (String(expected.suffix(count)) as NSString).length
+        view.insertText(text, replacementRange: NSRange(location: length - tail, length: tail))
+        return true
     }
 }
 
@@ -306,7 +325,9 @@ struct TaskComposer: View {
             guard press.modifiers.isEmpty else { return .ignored }
             pick(found[min(index, found.count - 1)])
             return .handled
-        case .escape: text += " "; return .handled
+        case .escape:
+            if !TextViewEdit.replaceEnd(of: text, dropping: 0, with: " ") { text += " " }
+            return .handled
         default: return .ignored
         }
     }
@@ -314,7 +335,9 @@ struct TaskComposer: View {
     private func pick(_ p: (id: String, name: String)) {
         guard let q = Mentions.query(in: text) else { return }
         let first = p.name.split(separator: " ").first.map(String.init) ?? p.name
-        text = String(text.dropLast(q.count + 1)) + "@" + first + " "
+        if !TextViewEdit.replaceEnd(of: text, dropping: q.count + 1, with: "@" + first + " ") {
+            text = String(text.dropLast(q.count + 1)) + "@" + first + " "
+        }
         focused = true
     }
 
@@ -323,7 +346,7 @@ struct TaskComposer: View {
         let body = text
         guard !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         engine.addComment(live, body: body)
-        text = ""
+        if !TextViewEdit.replaceEnd(of: text, dropping: text.count, with: "") { text = "" }
         if let last = engine.comments(of: task.id).last { store.scrollTarget = "c-\(last.id)" }
     }
 }

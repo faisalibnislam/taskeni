@@ -59,6 +59,12 @@ final class TaskEngine {
     var me: String? { meOverride ?? account.me?.id ?? app.home?.me.id }
     /// Tests act as a person without an account.
     @ObservationIgnored var meOverride: String?
+    /// Tests give the engine an undo manager of their own (else the key window's).
+    @ObservationIgnored var undoManagerOverride: UndoManager?
+    /// True while Edit › Undo/Redo (or a toast's Undo) replays an edit: it isn't registered again.
+    @ObservationIgnored private var replaying = false
+    /// The last edit's toast (tests read it: signed out, the write's error replaces the app's).
+    @ObservationIgnored private(set) var lastToast: ToastMessage?
     var wsId: String? { account.wsId }
     var today: String { app.today }
 
@@ -236,14 +242,77 @@ final class TaskEngine {
     // MARK: - writing
 
     /// Shows a change to a task at once and queues its write (and a history line).
-    func put(_ id: String, _ fields: Doc, act: String? = nil, extra: [JSONValue] = [], toast: ToastMessage? = nil) {
+    ///
+    /// With `undo` (the edit's menu name, "Change Priority"), the edit goes on the window's undo
+    /// stack: Undo puts the changed fields back as they were (with `undoAct`, else `act`, as its
+    /// history line), Redo applies them again. A toast's Undo button does the same as ⌘Z.
+    func put(_ id: String, _ fields: Doc, act: String? = nil, extra: [JSONValue] = [], toast: ToastMessage? = nil,
+             undo: String? = nil, undoAct: String? = nil) {
         guard var t = tasks[id] else { return }
+        let before = Dictionary(uniqueKeysWithValues: fields.keys.map { ($0, t.raw[$0] ?? .null) })
         for (k, v) in fields { t.raw[k] = v }
         t.raw["updatedAt"] = .number(Date().ms)
-        tasks[id] = t
+        Motion.perform { tasks[id] = t }
         var ops: [JSONValue] = [ConvexClient.op("tasks", id, fields)]
         if let act { ops.append(activityOp(id, act)) }
+        var toast = toast
+        if let undo {
+            if toast?.undo != nil {
+                // The toast puts its Undo on the window's undo stack (ToastOverlay), and its Undo
+                // button takes it off again.
+                toast?.undoName = undo
+                toast?.undo = { [weak self] in self?.replay { self?.put(id, before, act: undoAct ?? act) } }
+            } else {
+                undoable(undo, undo: { [weak self] in
+                    self?.put(id, before, act: undoAct ?? act)
+                }, redo: { [weak self] in
+                    self?.put(id, fields, act: act)
+                })
+            }
+        }
         send(ops + extra, board: t.boardId, toast: toast)
+    }
+
+    // MARK: - undo
+
+    /// Puts an edit that shows no Undo toast on the window's undo stack (Edit › Undo “name”),
+    /// unless it's being replayed. The closures run as a replay, so they don't register again;
+    /// Redo is registered by `MacUndo` when the undo runs. (An edit whose toast has Undo sets the
+    /// toast's `undoName` instead: the toast registers it.)
+    @discardableResult
+    func undoable(_ name: String, undo: @escaping @MainActor () -> Void, redo: @escaping @MainActor () -> Void) -> MacUndo.Token? {
+        guard !replaying else { return nil }
+        return MacUndo.register(name, undo: { [weak self] in self?.replay(undo) },
+                                redo: { [weak self] in self?.replay(redo) },
+                                in: undoManagerOverride ?? MacUndo.manager)
+    }
+
+    /// Several edits as one Undo step ("Add 3 Subtasks").
+    func undoGroup(_ name: String, _ body: () -> Void) {
+        MacUndo.group(name, in: undoManagerOverride ?? MacUndo.manager, body)
+    }
+
+    private func replay(_ body: () -> Void) {
+        let was = replaying
+        replaying = true
+        body()
+        replaying = was
+    }
+
+    /// A task just created here: Undo takes it away again (to Trash), Redo brings it back.
+    @discardableResult
+    func undoableCreate(_ name: String, id: String, board: String) -> MacUndo.Token? {
+        var removed: TaskDoc?
+        return undoable(name, undo: { [weak self] in
+            guard let self, let doc = self.tasks[id] else { return }
+            removed = doc
+            Motion.perform { self.tasks[id] = nil }
+            self.send([ConvexClient.deleteOp("tasks", id)], board: board)
+        }, redo: { [weak self] in
+            guard let self, let doc = removed else { return }
+            Motion.perform { self.tasks[id] = doc }
+            self.send([ConvexClient.op("tasks", id, doc.syncFields)], board: board)
+        })
     }
 
     func activityOp(_ taskId: String, _ text: String) -> JSONValue {
@@ -260,7 +329,10 @@ final class TaskEngine {
     func send(_ ops: [JSONValue], board: String?, toast: ToastMessage? = nil) {
         revision += 1
         writeGeneration += 1
-        if let toast { app.toast = toast }
+        if let toast {
+            app.toast = toast
+            lastToast = toast
+        }
         guard !isDemo, !ops.isEmpty else { return }
         guard let client = app.session.convex() else {
             app.toast = ToastMessage(text: String(localized: "You're signed out. Sign in again to make changes."), isError: true)
@@ -291,7 +363,7 @@ final class TaskEngine {
     private func setComments(_ taskId: String, _ change: (inout [TaskComment]) -> Void) {
         var list = comments[taskId] ?? []
         change(&list)
-        comments[taskId] = list
+        Motion.perform { comments[taskId] = list }
     }
 
     // MARK: - properties
@@ -299,18 +371,19 @@ final class TaskEngine {
     func setTitle(_ t: TaskDoc, _ title: String) {
         let v = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !v.isEmpty, v != t.title else { return }
-        put(t.id, ["title": .string(v)], act: "renamed this task")
+        put(t.id, ["title": .string(v)], act: "renamed this task", undo: String(localized: "Rename Task"))
     }
 
     func setDescription(_ t: TaskDoc, _ text: String) {
         guard text != t.description else { return }
-        put(t.id, ["description": .string(text)], act: "updated the description")
+        put(t.id, ["description": .string(text)], act: "updated the description", undo: String(localized: "Change Description"))
     }
 
     func setPriority(_ t: TaskDoc, _ p: String) {
         guard p != t.priority else { return }
         Haptics.select()
-        put(t.id, ["priority": .string(p)], act: "set the priority to " + Palette.priority(p).label)
+        put(t.id, ["priority": .string(p)], act: "set the priority to " + Palette.priority(p).label,
+            undo: String(localized: "Change Priority"), undoAct: "set the priority to " + Palette.priority(t.priority).label)
     }
 
     func setDue(_ t: TaskDoc, day: String?, time: String?) {
@@ -319,8 +392,10 @@ final class TaskEngine {
         // A reminder needs a due date.
         if day == nil, t.reminder != "none" { f["reminder"] = "none"; f["remindedFor"] = .null }
         if day != t.dueDate { f["remindedFor"] = .null }
-        let act = day.map { "set the due date to " + DueText.short($0) + (time.flatMap(DueText.time).map { " at \($0)" } ?? "") } ?? "removed the due date"
-        put(t.id, f, act: act)
+        func act(_ day: String?, _ time: String?) -> String {
+            day.map { "set the due date to " + DueText.short($0) + (time.flatMap(DueText.time).map { " at \($0)" } ?? "") } ?? "removed the due date"
+        }
+        put(t.id, f, act: act(day, time), undo: String(localized: "Change Due Date"), undoAct: act(t.dueDate, t.dueTime))
     }
 
     func setStart(_ t: TaskDoc, _ day: String?) {
@@ -328,7 +403,8 @@ final class TaskEngine {
             app.toast = ToastMessage(text: String(localized: "The start date is after the due date. Pick one on or before \(DueText.short(due))."), isError: true)
             return
         }
-        put(t.id, ["startDate": .from(day)], act: day.map { "set the start date to " + DueText.short($0) } ?? "removed the start date")
+        func act(_ day: String?) -> String { day.map { "set the start date to " + DueText.short($0) } ?? "removed the start date" }
+        put(t.id, ["startDate": .from(day)], act: act(day), undo: String(localized: "Change Start Date"), undoAct: act(t.startDate))
     }
 
     func setAssignees(_ t: TaskDoc, _ ids: [String]) {
@@ -338,7 +414,7 @@ final class TaskEngine {
         for id in ids where !followers.contains(id) { followers.append(id) }
         let notes = added.filter { $0 != me }.map { notifyOp($0, kind: "assigned", taskId: t.id, text: "assigned you to") }
         put(t.id, ["assigneeIds": .array(ids.map(JSONValue.string)), "followers": .array(followers.map(JSONValue.string))],
-            act: "changed the assignees", extra: notes)
+            act: "changed the assignees", extra: notes, undo: String(localized: "Change Assignees"))
     }
 
     func toggleAssignee(_ t: TaskDoc, _ id: String) {
@@ -354,12 +430,14 @@ final class TaskEngine {
         put(t.id, ["assigneeIds": .array((mine ? t.assigneeIds.filter { $0 != me } : t.assigneeIds + [me]).map(JSONValue.string)),
                    "followers": .array(followers.map(JSONValue.string))],
             act: mine ? "unassigned themselves" : "assigned this to themselves",
-            toast: ToastMessage(text: mine ? String(localized: "Unassigned you") : String(localized: "Assigned to you"), icon: "user"))
+            toast: ToastMessage(text: mine ? String(localized: "Unassigned you") : String(localized: "Assigned to you"), icon: "user"),
+            undo: mine ? String(localized: "Unassign Me") : String(localized: "Assign to Me"),
+            undoAct: mine ? "assigned this to themselves" : "unassigned themselves")
     }
 
     func toggleLabel(_ t: TaskDoc, _ labelId: String) {
         let ids = t.labelIds.contains(labelId) ? t.labelIds.filter { $0 != labelId } : t.labelIds + [labelId]
-        put(t.id, ["labelIds": .array(ids.map(JSONValue.string))], act: "changed the labels")
+        put(t.id, ["labelIds": .array(ids.map(JSONValue.string))], act: "changed the labels", undo: String(localized: "Change Labels"))
     }
 
     /// A new label on the task's board (in the first colour the board isn't using), on this task.
@@ -408,7 +486,7 @@ final class TaskEngine {
         put(t.id, f, act: act, toast: ToastMessage(text: note, icon: "columns-3", undoTitle: String(localized: "Undo"), undo: { [weak self] in
             self?.put(before.id, ["listId": .string(before.listId), "order": .number(before.order), "done": .bool(before.done),
                                   "completedAt": before.raw["completedAt"] ?? .null], act: "moved this back to \(from?.name ?? "its list")")
-        }))
+        }), undo: String(localized: "Move"), undoAct: "moved this back to \(from?.name ?? "its list")")
     }
 
     /// Done or reopened; done moves it to the board's completion list (and its cards elsewhere).
@@ -441,14 +519,17 @@ final class TaskEngine {
                 self?.put(before.id, back, act: "reopened this task")
             }
         }
-        put(t.id, f, act: done ? "marked this complete" : "reopened this task", extra: extra, toast: toast)
+        put(t.id, f, act: done ? "marked this complete" : "reopened this task", extra: extra, toast: toast,
+            undo: done ? String(localized: "Mark as Done") : String(localized: "Mark as Not Done"),
+            undoAct: done ? "reopened this task" : "marked this complete")
     }
 
     func setReminder(_ t: TaskDoc, _ value: String) {
         guard value != t.reminder else { return }
         let labels = ["none": "removed the reminder", "0": "set a reminder on the due date", "1": "set a reminder 1 day before",
                       "2": "set a reminder 2 days before", "7": "set a reminder 1 week before"]
-        put(t.id, ["reminder": .string(value), "remindedFor": .null], act: labels[value] ?? "set a reminder")
+        put(t.id, ["reminder": .string(value), "remindedFor": .null], act: labels[value] ?? "set a reminder",
+            undo: String(localized: "Change Reminder"), undoAct: labels[t.reminder] ?? "set a reminder")
     }
 
     func setCustom(_ t: TaskDoc, field: TaskBoardInfo.Field, _ value: JSONValue) {
@@ -456,7 +537,7 @@ final class TaskEngine {
         if c[field.id] == value { return }
         c[field.id] = value
         let empty = value.isNull || value == .string("")
-        put(t.id, ["custom": .object(c)], act: "set \(field.name)" + (empty ? " to empty" : ""))
+        put(t.id, ["custom": .object(c)], act: "set \(field.name)" + (empty ? " to empty" : ""), undo: String(localized: "Change \(field.name)"))
     }
 
     func toggleFollow(_ t: TaskDoc) {
@@ -464,30 +545,31 @@ final class TaskEngine {
         let on = t.followers.contains(me)
         put(t.id, ["followers": .array((on ? t.followers.filter { $0 != me } : t.followers + [me]).map(JSONValue.string))],
             toast: ToastMessage(text: on ? String(localized: "You won't get updates about \(t.key)") : String(localized: "You'll get updates about \(t.key)"),
-                                icon: on ? "bell-off" : "bell"))
+                                icon: on ? "bell-off" : "bell"),
+            undo: on ? String(localized: "Unfollow") : String(localized: "Follow"))
     }
 
     // MARK: - checklists
 
-    private func editChecklists(_ t: TaskDoc, act: String? = nil, toast: ToastMessage? = nil, _ change: (inout [TaskChecklist]) -> Void) {
+    private func editChecklists(_ t: TaskDoc, act: String? = nil, toast: ToastMessage? = nil, undo: String? = nil, _ change: (inout [TaskChecklist]) -> Void) {
         guard let current = tasks[t.id] else { return }
         var lists = current.checklists
         change(&lists)
-        put(t.id, ["checklists": .array(lists.map(\.json))], act: act, toast: toast)
+        put(t.id, ["checklists": .array(lists.map(\.json))], act: act, toast: toast, undo: undo)
     }
 
     @discardableResult
     func addChecklist(_ t: TaskDoc, title: String? = nil) -> String {
         let id = AccountStore.uid("cl")
         let name = title ?? "Checklist \(t.checklists.count + 1)"
-        editChecklists(t, act: "added a checklist") { $0.append(TaskChecklist(id: id, title: name, items: [])) }
+        editChecklists(t, act: "added a checklist", undo: String(localized: "Add Checklist")) { $0.append(TaskChecklist(id: id, title: name, items: [])) }
         return id
     }
 
     func renameChecklist(_ t: TaskDoc, _ id: String, to title: String) {
         let v = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !v.isEmpty else { return }
-        editChecklists(t) { lists in if let i = lists.firstIndex(where: { $0.id == id }) { lists[i].title = v } }
+        editChecklists(t, undo: String(localized: "Rename Checklist")) { lists in if let i = lists.firstIndex(where: { $0.id == id }) { lists[i].title = v } }
     }
 
     func deleteChecklist(_ t: TaskDoc, _ id: String) {
@@ -497,14 +579,14 @@ final class TaskEngine {
                        toast: ToastMessage(text: String(localized: "Checklist deleted"), icon: "trash", undoTitle: String(localized: "Undo"), undo: { [weak self] in
                            guard let self, let now = self.tasks[t.id] else { return }
                            self.editChecklists(now) { $0 = before }
-                       })) { $0.removeAll { $0.id == id } }
+                       }), undo: String(localized: "Delete Checklist")) { $0.removeAll { $0.id == id } }
     }
 
     func addItem(_ t: TaskDoc, to checklistId: String?, text: String) {
         let v = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !v.isEmpty else { return }
         let item = TaskChecklist.Item(id: AccountStore.uid("ci"), text: v, done: false)
-        editChecklists(t) { lists in
+        editChecklists(t, undo: String(localized: "Add Item")) { lists in
             if let checklistId, let i = lists.firstIndex(where: { $0.id == checklistId }) { lists[i].items.append(item) }
             else if lists.isEmpty { lists.append(TaskChecklist(id: AccountStore.uid("cl"), title: "Checklist", items: [item])) }
             else { lists[0].items.append(item) }
@@ -513,7 +595,8 @@ final class TaskEngine {
 
     func toggleItem(_ t: TaskDoc, _ item: TaskChecklist.Item) {
         Haptics.select()
-        editChecklists(t, act: (item.done ? "unchecked" : "checked") + " \"\(item.text)\"") { lists in
+        editChecklists(t, act: (item.done ? "unchecked" : "checked") + " \"\(item.text)\"",
+                       undo: item.done ? String(localized: "Uncheck Item") : String(localized: "Check Item")) { lists in
             for ci in lists.indices { if let ii = lists[ci].items.firstIndex(where: { $0.id == item.id }) { lists[ci].items[ii].done.toggle() } }
         }
     }
@@ -521,7 +604,7 @@ final class TaskEngine {
     func editItem(_ t: TaskDoc, _ item: TaskChecklist.Item, text: String) {
         let v = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !v.isEmpty, v != item.text else { return }
-        editChecklists(t) { lists in
+        editChecklists(t, undo: String(localized: "Edit Item")) { lists in
             for ci in lists.indices { if let ii = lists[ci].items.firstIndex(where: { $0.id == item.id }) { lists[ci].items[ii].text = v } }
         }
     }
@@ -531,12 +614,12 @@ final class TaskEngine {
         editChecklists(t, toast: ToastMessage(text: String(localized: "Item deleted"), icon: "trash", undoTitle: String(localized: "Undo"), undo: { [weak self] in
             guard let self, let now = self.tasks[t.id] else { return }
             self.editChecklists(now) { $0 = before }
-        })) { lists in for ci in lists.indices { lists[ci].items.removeAll { $0.id == item.id } } }
+        }), undo: String(localized: "Delete Item")) { lists in for ci in lists.indices { lists[ci].items.removeAll { $0.id == item.id } } }
     }
 
     /// Moves an item up (-1) or down (+1) in its checklist, or to an index.
     func moveItem(_ t: TaskDoc, _ item: TaskChecklist.Item, by delta: Int) {
-        editChecklists(t) { lists in
+        editChecklists(t, undo: String(localized: "Move Item")) { lists in
             for ci in lists.indices {
                 guard let i = lists[ci].items.firstIndex(where: { $0.id == item.id }) else { continue }
                 let j = i + delta
@@ -547,7 +630,7 @@ final class TaskEngine {
     }
 
     func moveItems(_ t: TaskDoc, checklist: String, from: IndexSet, to: Int) {
-        editChecklists(t) { lists in
+        editChecklists(t, undo: String(localized: "Move Item")) { lists in
             if let ci = lists.firstIndex(where: { $0.id == checklist }) { lists[ci].items.move(fromOffsets: from, toOffset: to) }
         }
     }
@@ -559,7 +642,7 @@ final class TaskEngine {
         let v = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !v.isEmpty else { return }
         let id = create(board: t.boardId, list: t.listId, title: v, extra: ["parentId": .string(t.id)], act: "created this task")
-        _ = id
+        undoableCreate(String(localized: "Add Subtask"), id: id, board: t.boardId)
         send([activityOp(t.id, "added subtask \"\(v)\"")], board: t.boardId)
     }
 
@@ -581,17 +664,19 @@ final class TaskEngine {
         local["createdAt"] = .number(now)
         local["createdBy"] = .from(me)
         local["updatedAt"] = .number(now)
-        tasks[id] = TaskDoc(local)
+        Motion.perform { tasks[id] = TaskDoc(local) }
         send([ConvexClient.op("tasks", id, f), activityOp(id, act)], board: board)
         return id
     }
 
     func addBlocker(_ t: TaskDoc, _ other: TaskDoc) {
-        put(t.id, ["blockedBy": .array((t.blockedBy + [other.id]).map(JSONValue.string))], act: "marked this blocked by " + (other.parentId == nil ? other.key : "\"\(other.title)\""))
+        put(t.id, ["blockedBy": .array((t.blockedBy + [other.id]).map(JSONValue.string))], act: "marked this blocked by " + (other.parentId == nil ? other.key : "\"\(other.title)\""),
+            undo: String(localized: "Add Blocker"))
     }
 
     func removeBlocker(_ t: TaskDoc, _ other: TaskDoc) {
-        put(t.id, ["blockedBy": .array(t.blockedBy.filter { $0 != other.id }.map(JSONValue.string))], act: "removed blocker " + (other.parentId == nil ? other.key : "\"\(other.title)\""))
+        put(t.id, ["blockedBy": .array(t.blockedBy.filter { $0 != other.id }.map(JSONValue.string))], act: "removed blocker " + (other.parentId == nil ? other.key : "\"\(other.title)\""),
+            undo: String(localized: "Remove Blocker"))
     }
 
     // MARK: - repeats
@@ -715,7 +800,8 @@ final class TaskEngine {
         guard let me, minutes > 0 else { return }
         let logs = t.timeLogs + [TimeLog(id: AccountStore.uid("tl"), userId: me, minutes: minutes, at: Date().ms)]
         put(t.id, ["timeLogs": .array(logs.map(\.json))], act: "logged " + TimerStore.format(minutes),
-            toast: ToastMessage(text: String(localized: "\(TimerStore.format(minutes)) logged"), icon: "clock"))
+            toast: ToastMessage(text: String(localized: "\(TimerStore.format(minutes)) logged"), icon: "clock"),
+            undo: String(localized: "Log Time"), undoAct: "removed a time entry")
     }
 
     func removeLog(_ t: TaskDoc, _ log: TimeLog) {
@@ -723,18 +809,20 @@ final class TaskEngine {
         put(t.id, ["timeLogs": .array(t.timeLogs.filter { $0.id != log.id }.map(\.json))], act: "removed a time entry",
             toast: ToastMessage(text: String(localized: "Time entry removed"), icon: "trash", undoTitle: String(localized: "Undo"), undo: { [weak self] in
                 self?.put(t.id, ["timeLogs": .array(before.map(\.json))])
-            }))
+            }), undo: String(localized: "Remove Time Entry"), undoAct: "restored a time entry")
     }
 
     func toggleBillable(_ t: TaskDoc, _ log: TimeLog) {
         let logs = t.timeLogs.map { l -> TimeLog in var n = l; if l.id == log.id { n.billable.toggle() }; return n }
-        put(t.id, ["timeLogs": .array(logs.map(\.json))], act: (log.billable ? "marked " : "marked ") + TimerStore.format(log.minutes) + (log.billable ? " not billable" : " billable"))
+        put(t.id, ["timeLogs": .array(logs.map(\.json))], act: (log.billable ? "marked " : "marked ") + TimerStore.format(log.minutes) + (log.billable ? " not billable" : " billable"),
+            undo: String(localized: "Change Billable"))
     }
 
     func setEstimate(_ t: TaskDoc, minutes: Int?) {
         let m = minutes.flatMap { $0 > 0 ? $0 : nil }
         guard m != t.estimate else { return }
-        put(t.id, ["estimate": m.map { .number(Double($0)) } ?? .null], act: m.map { "estimated " + TimerStore.format($0) } ?? "cleared the estimate")
+        put(t.id, ["estimate": m.map { .number(Double($0)) } ?? .null], act: m.map { "estimated " + TimerStore.format($0) } ?? "cleared the estimate",
+            undo: String(localized: "Change Estimate"))
     }
 
     static func minutes(since ms: Double) -> Int { max(1, Int(((Date().ms - ms) / 60_000).rounded())) }
@@ -881,13 +969,14 @@ final class TaskEngine {
         let before = t
         put(t.id, f, act: "removed \(a.name)", toast: ToastMessage(text: String(localized: "Attachment removed"), icon: "trash", undoTitle: String(localized: "Undo"), undo: { [weak self] in
             self?.put(before.id, ["attachments": .array(before.attachments.map(\.json)), "coverAttachmentId": .from(before.coverAttachmentId)], act: "attached \(a.name)")
-        }))
+        }), undo: String(localized: "Remove Attachment"), undoAct: "attached \(a.name)")
     }
 
     func toggleCover(_ t: TaskDoc, _ a: TaskAttachment) {
         let on = t.coverAttachmentId == a.id
         put(t.id, ["coverAttachmentId": on ? .null : .string(a.id)],
-            toast: ToastMessage(text: on ? String(localized: "Cover removed") : String(localized: "\(a.name) is the card's cover"), icon: "layout-grid"))
+            toast: ToastMessage(text: on ? String(localized: "Cover removed") : String(localized: "\(a.name) is the card's cover"), icon: "layout-grid"),
+            undo: on ? String(localized: "Remove Cover") : String(localized: "Make Cover"))
     }
 
     // MARK: - the task menu
@@ -898,7 +987,9 @@ final class TaskEngine {
             toast: ToastMessage(text: day.map { String(localized: "Snoozed until \(DueText.short($0))") } ?? String(localized: "Task unsnoozed"),
                                 icon: "moon", undoTitle: String(localized: "Undo"), undo: { [weak self] in
                                     self?.put(t.id, ["snoozedUntil": .from(before)], act: before == nil ? "unsnoozed this" : "snoozed this until " + DueText.short(before!))
-                                }))
+                                }),
+            undo: day == nil ? String(localized: "Unsnooze") : String(localized: "Snooze"),
+            undoAct: before.map { "snoozed this until " + DueText.short($0) } ?? "unsnoozed this")
     }
 
     func duplicate(_ t: TaskDoc) {
@@ -911,8 +1002,9 @@ final class TaskEngine {
         })
         extra["attachments"] = .array(t.attachments.filter { $0.storageId != nil }.map { a in var n = a; n.id = AccountStore.uid("f"); return n.json })
         let id = create(board: t.boardId, list: t.listId, title: t.title + " (copy)", extra: extra, act: "duplicated this from \(t.key)")
-        app.toast = ToastMessage(text: String(localized: "Task duplicated"), icon: "copy", undoTitle: String(localized: "Undo"), undo: { [weak self] in
-            self?.tasks[id] = nil
+        app.toast = ToastMessage(text: String(localized: "Task duplicated"), icon: "copy", undoTitle: String(localized: "Undo"),
+                                 undoName: String(localized: "Duplicate"), undo: { [weak self] in
+            Motion.perform { self?.tasks[id] = nil }
             self?.send([ConvexClient.deleteOp("tasks", id)], board: t.boardId)
         })
     }
@@ -951,7 +1043,12 @@ final class TaskEngine {
         put(t.id, ["archived": true], act: "archived this task",
             toast: ToastMessage(text: String(localized: "Task archived"), icon: "archive", undoTitle: String(localized: "Undo"), undo: { [weak self] in
                 self?.put(t.id, ["archived": false], act: "restored this task", toast: ToastMessage(text: String(localized: "Task restored"), icon: "archive-restore"))
-            }))
+            }), undo: String(localized: "Archive"), undoAct: "restored this task")
+    }
+
+    /// Restores an archived task (the header's Restore).
+    func unarchive(_ t: TaskDoc) {
+        put(t.id, ["archived": false], act: "restored this task", undo: String(localized: "Restore"), undoAct: "archived this task")
     }
 
     /// Moves the task to Trash (30 days). Undo puts it straight back.
@@ -966,11 +1063,12 @@ final class TaskEngine {
             series[sid] = s
             ops.append(ConvexClient.op("series", sid, ["generated": .object(generated), "skipped": .array(skipped)]))
         }
-        tasks[t.id] = nil
+        Motion.perform { tasks[t.id] = nil }
         ops.append(ConvexClient.deleteOp("tasks", t.id))
         let restore = t.syncFields
-        send(ops, board: t.boardId, toast: ToastMessage(text: String(localized: "Moved to Trash"), icon: "trash", undoTitle: String(localized: "Undo"), undo: { [weak self] in
-            self?.tasks[t.id] = t
+        send(ops, board: t.boardId, toast: ToastMessage(text: String(localized: "Moved to Trash"), icon: "trash", undoTitle: String(localized: "Undo"),
+                                                        undoName: String(localized: "Move to Trash"), undo: { [weak self] in
+            Motion.perform { self?.tasks[t.id] = t }
             self?.send([ConvexClient.op("tasks", t.id, restore)], board: t.boardId, toast: ToastMessage(text: String(localized: "Task restored"), icon: "archive-restore"))
         }))
     }
@@ -994,7 +1092,7 @@ final class TaskEngine {
                 self?.put(before.id, ["boardId": .string(before.boardId), "listId": .string(before.listId), "order": .number(before.order),
                                       "labelIds": .array(before.labelIds.map(JSONValue.string)), "parentId": .from(before.parentId),
                                       "assigneeIds": .array(before.assigneeIds.map(JSONValue.string))], act: "moved this back to \(from?.name ?? "its board")")
-            }))
+            }), undo: String(localized: "Move to Board"), undoAct: "moved this back to \(from?.name ?? "its board")")
     }
 
     /// Copies the task to another board's list as a new task (a new key; no comments or history).
@@ -1015,6 +1113,7 @@ final class TaskEngine {
             "estimate": t.estimate.map { .number(Double($0)) } ?? .null,
         ]
         let id = create(board: boardId, list: listId, title: t.title, extra: extra, act: "copied this from \(t.key)")
+        undoableCreate(String(localized: "Copy to Board"), id: id, board: boardId)
         app.toast = ToastMessage(text: String(localized: "Copied to \(to.name)"), icon: "copy")
         return id
     }
@@ -1025,7 +1124,8 @@ final class TaskEngine {
         let p = TaskPlacement(id: AccountStore.uid("pl"), taskId: t.id, boardId: boardId, listId: listId, order: Double(tasks.values.filter { $0.listId == listId }.count))
         placements[p.id] = p
         send([ConvexClient.op("placements", p.id, ["taskId": .string(t.id), "boardId": .string(boardId), "listId": .string(listId), "order": .number(p.order)])],
-             board: boardId, toast: ToastMessage(text: String(localized: "Also shows on \(b.name)"), icon: "copy-plus", undoTitle: String(localized: "Undo"), undo: { [weak self] in
+             board: boardId, toast: ToastMessage(text: String(localized: "Also shows on \(b.name)"), icon: "copy-plus", undoTitle: String(localized: "Undo"),
+                                                undoName: String(localized: "Also Show On"), undo: { [weak self] in
                  self?.unplace(p)
              }))
     }

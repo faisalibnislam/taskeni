@@ -351,7 +351,14 @@ private struct BoardTemplateSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: BoardTemplate
     @State private var estimate = ""
-    @State private var checklists: [(title: String, items: String)] = []
+    /// A checklist being edited, with an identity of its own so removing one never shifts the
+    /// others' fields (or reads past the end of the array).
+    private struct ChecklistDraft: Identifiable {
+        let id = UUID()
+        var title: String
+        var items: String
+    }
+    @State private var checklists: [ChecklistDraft] = []
     @State private var subtasks = ""
     @State private var working = false
     @State private var error: String?
@@ -363,7 +370,7 @@ private struct BoardTemplateSheet: View {
         self.save = save
         _draft = State(initialValue: template)
         _estimate = State(initialValue: template.estimate.map(BoardSettingsModel.minutes) ?? "")
-        _checklists = State(initialValue: template.checklists.map { ($0.title, $0.items.joined(separator: "\n")) })
+        _checklists = State(initialValue: template.checklists.map { ChecklistDraft(title: $0.title, items: $0.items.joined(separator: "\n")) })
         _subtasks = State(initialValue: template.subtasks.joined(separator: "\n"))
     }
 
@@ -396,21 +403,21 @@ private struct BoardTemplateSheet: View {
                     }
                 }
             }
-            ForEach(checklists.indices, id: \.self) { i in
+            ForEach($checklists) { $checklist in
                 Section {
-                    TextField("Checklist Title", text: Binding(get: { checklists[i].title }, set: { checklists[i].title = $0 }), prompt: Text("Before launch"))
-                    TextField("Items", text: Binding(get: { checklists[i].items }, set: { checklists[i].items = $0 }), prompt: Text("One item per line"), axis: .vertical)
+                    TextField("Checklist Title", text: $checklist.title, prompt: Text("Before launch"))
+                    TextField("Items", text: $checklist.items, prompt: Text("One item per line"), axis: .vertical)
                         .lineLimit(2...8)
                 } header: {
                     HStack {
                         Text("Checklist")
                         Spacer()
-                        Button("Remove") { checklists.remove(at: i) }.buttonStyle(.borderless)
+                        Button("Remove") { checklists.removeAll { $0.id == checklist.id } }.buttonStyle(.borderless)
                     }
                 }
             }
             Section {
-                Button { checklists.append(("", "")) } label: { Label("Add a Checklist", lucide: "plus") }
+                Button { checklists.append(ChecklistDraft(title: "", items: "")) } label: { Label("Add a Checklist", lucide: "plus") }
             }
             Section {
                 TextField("Subtasks", text: $subtasks, prompt: Text("One subtask per line"), axis: .vertical)
