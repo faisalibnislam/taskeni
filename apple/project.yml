@@ -77,6 +77,19 @@ targets:
             CFBundleURLSchemes: [taskeni]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # A task being dragged or copied (`TaskDragItem`, macOSApp/Components/TaskTransfer.swift).
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: app.taskeni.task
+            UTTypeDescription: Taskeni Task
+            UTTypeConformsTo: [public.data]
+        # Services › New Taskeni Task: selected text in any app becomes a task (MacAppDelegate).
+        NSServices:
+          - NSMenuItem:
+              default: New Taskeni Task
+            NSMessage: newTaskFromSelection
+            NSPortName: Taskeni
+            NSSendTypes: [public.utf8-plain-text, NSStringPboardType]
+            NSRequiredContext: {}
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
         # Sparkle: the appcast is published by scripts/release-mac.sh; updates are EdDSA-signed
