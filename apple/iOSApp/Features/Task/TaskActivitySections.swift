@@ -15,7 +15,9 @@ struct TaskTimeSection: View {
     let started: Date?
     let otherOwner: String?
     let log: () -> Void
+    /// Deletes an entry (after the row asks).
     let remove: (TimerStore.Entry) -> Void
+    @State private var removing: TimerStore.Entry?
 
     var body: some View {
         let tracked = detail.trackedMinutes.rounded().safeInt ?? 0
@@ -24,7 +26,7 @@ struct TaskTimeSection: View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(TimerStore.format(tracked)).font(.title3.weight(.semibold)).monospacedDigit()
+                    Text(TimerStore.format(tracked)).font(.bigNumber(.title3)).monospacedDigit()
                         .foregroundStyle(over ? Palette.danger : Palette.ink)
                     Text(estimate.map { String(localized: "tracked of \(TimerStore.format($0))") } ?? String(localized: "tracked"))
                         .foregroundStyle(Palette.secondary)
@@ -86,7 +88,7 @@ struct TaskTimeSection: View {
         let canRemove = e.mine && detail.canEdit
         return HStack(spacing: 12) {
             Text(TimerStore.format(e.minutes))
-                .font(.body.weight(.medium))
+                .font(.body)
                 .monospacedDigit()
                 .foregroundStyle(Palette.ink)
             Text("\(e.mine ? String(localized: "You") : e.userName) · \(e.at.formatted(.relative(presentation: .named)))")
@@ -97,15 +99,20 @@ struct TaskTimeSection: View {
         .accessibilityElement(children: .combine)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if canRemove {
-                Button { remove(e) } label: { Label("Delete", lucide: "trash") }.tint(Palette.swipeDestructive)
+                Button { removing = e } label: { Label("Delete", lucide: "trash") }.tint(Palette.swipeDestructive)
             }
         }
         .contextMenu {
             if canRemove {
-                Button(role: .destructive) { remove(e) } label: { Label("Delete Entry", lucide: "trash") }
+                Button(role: .destructive) { removing = e } label: { Label("Delete Entry", lucide: "trash") }
             }
         }
-        .accessibilityAction(named: Text("Remove \(TimerStore.format(e.minutes)) entry")) { if canRemove { remove(e) } }
+        .confirmation(String(localized: "Delete this time entry?"), for: e, pending: $removing) { entry in
+            Button("Delete Entry", role: .destructive) { remove(entry) }
+        } message: { _ in
+            Text("This can't be undone.")
+        }
+        .accessibilityAction(named: Text("Remove \(TimerStore.format(e.minutes)) entry")) { if canRemove { removing = e } }
     }
 }
 
@@ -271,7 +278,7 @@ struct TaskCommentRow: View {
     }
 
     private var nameText: some View {
-        Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+        Text(name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink)
     }
 
     private var meta: some View {
@@ -301,7 +308,7 @@ struct TaskHistorySection: View {
                 DisclosureGroup(isExpanded: $expanded.motion()) {
                     ForEach(activity, id: \.taskFocusID) { a in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(Text(a.who).fontWeight(.semibold)) \(a.text)")
+                            Text("\(Text(a.who).fontWeight(.medium)) \(a.text)")
                                 .font(.subheadline)
                                 .foregroundStyle(Palette.ink)
                             Text(RelTime.text(a.at)).font(.footnote).foregroundStyle(Palette.secondary)

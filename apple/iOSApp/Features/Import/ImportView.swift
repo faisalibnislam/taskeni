@@ -91,7 +91,7 @@ struct ImportView: View {
         .navigationTitle(plan.source == "Trello" ? String(localized: "Import from Trello") : String(localized: "Import \(plan.boards.count) \(plan.boards.count == 1 ? "Board" : "Boards")"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { self.plan = nil } }
+            ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { self.plan = nil } }
             ToolbarItem(placement: .confirmationAction) {
                 Button(plan.boards.count == 1 ? "Import Board" : "Import Boards", role: .confirm) { run(plan) }
                     .accessibilityIdentifier("import.confirm")

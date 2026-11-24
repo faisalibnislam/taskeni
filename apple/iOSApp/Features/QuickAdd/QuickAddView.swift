@@ -278,10 +278,10 @@ private struct QuickAddChip: View {
         default: (Palette.ink, Palette.raised)
         }
         HStack(spacing: 4) {
-            Icon(QuickAddChips.icon(token.kind), size: 14, relativeTo: .footnote)
+            Icon(QuickAddChips.icon(token.kind), size: 14, relativeTo: .caption)
             Text(token.display).lineLimit(1)
         }
-        .font(.footnote.weight(.medium))
+        .font(.caption.weight(.medium))
         .foregroundStyle(tint.ink)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)

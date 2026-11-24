@@ -30,6 +30,15 @@ struct BoardSettingsLabelsPage: View {
                         Button(role: .destructive) { deleting = l } label: { Label("Delete", lucide: "trash") }
                     }
                     .accessibilityAction(named: "Delete") { deleting = l }
+                    .confirmation(String(localized: "Delete \(l.name)?"), for: l, pending: $deleting) { l in
+                        Button("Delete Label", role: .destructive) {
+                            Task {
+                                do { try await model.setLabels(boardId, labels.filter { $0.id != l.id }) } catch { self.error = errorText(error) }
+                            }
+                        }
+                    } message: { _ in
+                        Text("Tasks with this label lose it too.")
+                    }
                 }
                 Button {
                     editing = BoardAdmin.Label(id: AccountStore.uid("lb"), name: "", tone: BoardAdmin.nextTone(after: labels.map(\.tone)))
@@ -51,16 +60,6 @@ struct BoardSettingsLabelsPage: View {
                 if let i = next.firstIndex(where: { $0.id == saved.id }) { next[i] = saved } else { next.append(saved) }
                 try await model.setLabels(boardId, next)
             }
-        }
-        .confirmationDialog(String(localized: "Delete \(deleting?.name ?? "")?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { l in
-            Button("Delete Label", role: .destructive) {
-                Task {
-                    do { try await model.setLabels(boardId, labels.filter { $0.id != l.id }) } catch { self.error = errorText(error) }
-                }
-            }
-        } message: { _ in
-            Text("Tasks with this label lose it too.")
         }
         .boardSettingsError($error)
     }

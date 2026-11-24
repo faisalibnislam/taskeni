@@ -22,7 +22,7 @@ struct TimerLiveActivity: Widget {
                         WidgetIcon("timer", size: 18, weight: 2)
                             .foregroundStyle(Palette.keni)
                         Text(a.taskKey)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.subheadline.weight(.medium))
                             .foregroundStyle(Palette.keni)
                             .lineLimit(1)
                     }
@@ -31,7 +31,7 @@ struct TimerLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     LiveActivityElapsed(startedAt: startedAt)
-                        .font(.title2.weight(.semibold))
+                        .font(.bigNumber(.title2))
                         .frame(maxWidth: 120, alignment: .trailing)
                         .padding(.trailing, 4)
                 }
@@ -106,7 +106,7 @@ private struct LiveActivityLockScreen: View {
                     WidgetIcon("timer", size: 14, weight: 2)
                         .foregroundStyle(Palette.highlight)
                     Text(meta)
-                        .font(.caption.weight(.medium))
+                        .font(.caption)
                         .foregroundStyle(Palette.secondary)
                         .lineLimit(1)
                 }
@@ -116,7 +116,7 @@ private struct LiveActivityLockScreen: View {
                     .foregroundStyle(Palette.ink)
                     .lineLimit(2)
                 LiveActivityElapsed(startedAt: startedAt, alignment: .leading)
-                    .font(.title.weight(.semibold))
+                    .font(.bigNumber(.title))
                     .foregroundStyle(Palette.ink)
             }
             Spacer(minLength: 0)
@@ -195,7 +195,7 @@ private struct LiveActivityCompactElapsed: View {
 
     var body: some View {
         LiveActivityElapsed(startedAt: startedAt)
-            .font(.subheadline.weight(.semibold))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(Palette.keni)
             .frame(maxWidth: 60, alignment: .trailing)
     }

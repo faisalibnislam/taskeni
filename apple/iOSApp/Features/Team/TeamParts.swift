@@ -75,7 +75,7 @@ struct TeamMoreButton: View {
     }
     var body: some View {
         Button(action: { Motion.perform { action() } }) {
-            Text(title).font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: Metrics.touch)
+            Text(title).font(.subheadline).frame(maxWidth: .infinity, minHeight: Metrics.touch)
         }
         .buttonStyle(.borderless)
     }
@@ -115,7 +115,7 @@ struct TeamTag: View {
 
     var body: some View {
         Text(text)
-            .font(.caption.weight(.semibold))
+            .font(.caption.weight(.medium))
             .foregroundStyle(ink)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
@@ -334,7 +334,7 @@ struct TeamTaskSetSheet: View {
             .overlay { if set.tasks.isEmpty { EmptyState(String(localized: "Nothing here"), icon: "circle-check") } }
             .navigationTitle(set.title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(role: .close) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -372,7 +372,7 @@ struct TeamPersonButton: View {
         } label: {
             HStack(spacing: 10) {
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: size)
-                Text(p.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+                Text(p.name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink)
             }
         }
         .buttonStyle(.teamRow)

@@ -10,9 +10,7 @@ struct BoardColumnsView: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var renaming: BoardDetail.List?
-    @State private var renameText = ""
     @State private var addingList = false
-    @State private var newListName = ""
 
     private var regular: Bool { hSize == .regular }
 
@@ -21,7 +19,6 @@ struct BoardColumnsView: View {
             LazyHStack(alignment: .top, spacing: regular ? 16 : 10) {
                 ForEach(Array(store.lists.enumerated()), id: \.element.id) { index, list in
                     BoardColumn(list: list, index: index, store: store) {
-                        renameText = list.name
                         renaming = list
                     }
                     .containerRelativeFrame(.horizontal) { width, _ in columnWidth(width) }
@@ -35,16 +32,11 @@ struct BoardColumnsView: View {
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
         .contentMargins(.horizontal, regular ? 24 : Metrics.pageMargin, for: .scrollContent)
-        .alert("Rename List", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("List name", text: $renameText)
-            Button("Cancel", role: .cancel) {}
-            Button("Rename") { if let l = renaming { store.renameList(l.id, to: renameText) } }
+        .sheet(item: $renaming) { l in
+            NameSheet(String(localized: "Rename List"), field: String(localized: "List Name"), action: String(localized: "Rename"),
+                      initial: l.name, allowsUnchanged: false) { store.renameList(l.id, to: $0) }
         }
-        .alert("New List", isPresented: $addingList) {
-            TextField("List name", text: $newListName)
-            Button("Cancel", role: .cancel) {}
-            Button("Add List") { store.addList(newListName) }
-        }
+        .sheet(isPresented: $addingList) { NameSheet(String(localized: "New List"), field: String(localized: "List Name"), action: String(localized: "Add")) { store.addList($0) } }
     }
 
     private func columnWidth(_ available: CGFloat) -> CGFloat {
@@ -56,11 +48,10 @@ struct BoardColumnsView: View {
 
     private var addListColumn: some View {
         Button {
-            newListName = ""
             addingList = true
         } label: {
             Label("Add List", lucide: "plus")
-                .font(.body.weight(.medium))
+                .font(.body)
                 .foregroundStyle(Palette.secondary)
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .background {
@@ -152,7 +143,7 @@ private struct BoardColumn: View {
             Circle().fill(Palette.list(index)).frame(width: 10, height: 10).accessibilityHidden(true)
             if !typeSize.isAccessibilitySize { name.lineLimit(2) }
             Text(list.wipLimit.map { "\(count)/\($0)" } ?? "\(count)")
-                .font(.subheadline.weight(.medium))
+                .font(.subheadline)
                 .monospacedDigit()
                 .foregroundStyle(over ? Palette.danger : Palette.secondary)
             if list.id == store.completionListId {

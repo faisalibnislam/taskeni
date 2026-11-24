@@ -130,6 +130,8 @@ The web's sage palette with light, dark and Increase Contrast values. Use roles,
 - Geist only for: task names (`.taskName`, `.taskNameEmphasized`, `.taskNameSmall`), the task page
   title (`.taskTitle`), large navigation titles (applied app-wide by `GeistTitlesAppearance`), and
   Home's big titles and numbers (`.bigTitle`, `.bigNumber()`).
+- Weights follow `docs/TYPE_SCALE.md` (iOS notes there): Regular by default, Medium for emphasis,
+  Semibold for headings and the one primary action, no Bold. Large titles are Geist Medium.
 - Geist scales with Dynamic Type relative to its system style and draws one face heavier with Bold
   Text (`TypeSettings`).
 
@@ -151,6 +153,28 @@ The web's sage palette with light, dark and Increase Contrast values. Use roles,
   on content (cards, rows). System components bring their own glass.
 - Lists: `List` with `.insetGrouped`/`.plain` styles, native swipe actions and context menus.
   Forms: `Form`. Sheets: `.sheet` with detents; `Button(role: .cancel/.confirm/.close)` in bars.
+
+### Modals (2026-11-24, owner's "modals feel not properly designed")
+
+- **Bars:** Cancel (`Button(role: .cancel)`, the system's glyph) or Close (`role: .close`) on the leading
+  side; the confirming action trailing with `role: .confirm`, so the system draws it prominent. No full-width
+  buttons at the bottom of a sheet when the bar has the action. Filter sheets apply as you go: Clear All
+  leads, Done trails.
+- **Detents:** `.medium` for short pickers and one-field sheets, `[.medium, .large]` for lists, `.large`
+  for forms and editors. The grabber shows by itself when a sheet has more than one detent.
+- **Unsaved edits:** `DiscardCancelButton` and `.confirmsDiscard(dirty, asking:)` (Components/Surfaces.swift):
+  Cancel and swiping down both ask "Discard your changes?" from the Cancel button. Used by the description
+  and checklist item editors, New Board and the automation rule editor. One-time secrets (API keys, tokens,
+  webhook secrets, the calendar link) keep a Done-only bar and can't be swiped away.
+- **Pickers from a control** (a task's assignees, dates, labels and estimate; Inbox and board filters;
+  Team's and a person's assign and due buttons) use `.pickerPopover`: a popover from the control on iPad,
+  a sheet with the picker's detents on iPhone.
+- **Typing a name** (New List, Rename List, New Label, a task on a calendar day) uses `NameSheet`, never a
+  text-field alert. Keni's Rename This Chat stays an alert, because Keni is itself a sheet on iPhone.
+- **Confirmation dialogs** sit on the row or button that asked (`.confirmation(_:for:pending:)`), so iPad
+  and iOS 26 draw them from their source. Exceptions: Keni's Delete This Chat (from the title menu, which
+  can't anchor) and the Settings pages' shared `settingsConfirm`.
+- **Alerts** are for errors and for confirming a step that can't be undone.
 
 ### Motion and haptics
 
@@ -178,7 +202,8 @@ The web's sage palette with light, dark and Increase Contrast values. Use roles,
 | `CompletionButton`, `DueStatus`, `DueBadge`, `PriorityFlag`, `LabelChip`, `BoardTile`, `KeniMark`, `ProgressTag` | Components/TaskParts.swift | |
 | `TaskRow`, `TaskRowContent`, `.taskActions(_:)`, `TaskMenuItems` | Components/TaskRow.swift | Swipes: leading Done, trailing Tomorrow/Next week |
 | `.groupedPage()`, `.cellBackground()`, `.card()`, `CardHeader`, `EmptyState`, `OfflineNotice`, `ToastOverlay` | Components/Surfaces.swift | |
-| `PeoplePickerSheet`, `LabelPickerSheet`, `DatePickerSheet`, `BoardMenu` | Components/Pickers.swift | |
+| `PeoplePickerSheet`, `LabelPickerSheet`, `DatePickerSheet`, `BoardMenu`, `NameSheet`, `.pickerPopover` | Components/Pickers.swift | |
+| `.confirmation(_:for:pending:)`, `DiscardCancelButton`, `.confirmsDiscard(_:asking:)` | Components/Surfaces.swift | Modals: see Design system › Modals |
 | `MarkdownText` | Components/MarkdownText.swift | |
 | `TaskeniSwitchStyle` | Components/Surfaces.swift | Switches on `Palette.toggle` (ink; olive in dark mode, where the near-white tint hid the white knob). Put on each `Toggle`, never on a container: menu pickers draw their options as toggles, and a container-wide style disabled them |
 | `.buttonStyle(.prominent)`, `.prominentGlass` | Components/Surfaces.swift | Use instead of `.borderedProminent`/`.glassProminent`: the label takes `Palette.onAccent`, so it stays readable on the near-white dark-mode tint |

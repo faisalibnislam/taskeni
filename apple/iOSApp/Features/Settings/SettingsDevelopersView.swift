@@ -363,7 +363,7 @@ private struct SettingsAgentKeySheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if made == nil {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
                         if working { ProgressView() } else { Button("Create", role: .confirm) { create() } }
                     }
@@ -438,7 +438,7 @@ private struct SettingsTokenSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if token == nil {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
                         if working { ProgressView() } else {
                             Button("Create", role: .confirm) { create() }
@@ -529,7 +529,7 @@ private struct SettingsAddWebhookSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if secret == nil {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
                         if working { ProgressView() } else {
                             Button("Add", role: .confirm) { add() }.disabled(url.trimmingCharacters(in: .whitespaces).isEmpty || picked.isEmpty)

@@ -15,7 +15,7 @@ struct SettingsPlanView: View {
                             .scaleEffect(1.3)
                             .padding(6)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(b["planName"].string ?? String(localized: "Free")).font(.title3.weight(.semibold)).foregroundStyle(Palette.ink)
+                            Text(b["planName"].string ?? String(localized: "Free")).font(.title3).foregroundStyle(Palette.ink)
                             Text(account.workspace?.name ?? "").font(.subheadline).foregroundStyle(Palette.secondary)
                         }
                     }

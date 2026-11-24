@@ -353,7 +353,7 @@ struct TeamPersonRow: View {
             HStack(spacing: 12) {
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(p.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+                    Text(p.name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink)
                     Text(MetaLine.join([record.reason])).font(.footnote).foregroundStyle(Palette.secondary).lineLimit(type.isAccessibilitySize ? nil : 2)
                     if type.isAccessibilitySize { rateView(rate) }
                 }
@@ -439,7 +439,7 @@ private struct TeamStandupCard: View {
                         TeamPersonButton(userId: r.userId)
                         Spacer()
                         if !r.overdue.isEmpty {
-                            Text("\(r.overdue.count) overdue").font(.footnote.weight(.semibold)).foregroundStyle(Palette.danger)
+                            Text("\(r.overdue.count) overdue").font(.footnote).foregroundStyle(Palette.danger)
                         }
                     }
                     TeamStandupLine(label: screen.standup.sinceLabel, ids: r.done, empty: String(localized: "Nothing finished"))
@@ -472,7 +472,7 @@ struct TeamStandupLine: View {
         let tasks = TeamStore.shared.tasks(ids)
         let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         layout {
-            Text(label).font(.footnote.weight(.semibold)).foregroundStyle(tone)
+            Text(label).font(.footnote.weight(.medium)).foregroundStyle(tone)
                 .frame(width: type.isAccessibilitySize ? nil : 86, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 if tasks.isEmpty {
@@ -509,7 +509,7 @@ private struct TeamDeadlinesCard: View {
                     Button {
                         open = TeamTaskSet(title: String(localized: "Overdue"), tasks: store.tasks(screen.deadlines.overdue))
                     } label: {
-                        Label("\(screen.deadlines.overdue.count) Overdue", lucide: "triangle-alert").font(.subheadline.weight(.medium))
+                        Label("\(screen.deadlines.overdue.count) Overdue", lucide: "triangle-alert").font(.subheadline)
                     }
                     .buttonStyle(.bordered)
                     .tint(Palette.danger)
@@ -634,10 +634,22 @@ private struct TeamMissingCard: View {
                             Button { assigning = t } label: { Image(lucide: "user-plus", size: 18).frame(minWidth: Metrics.touch, minHeight: Metrics.touch) }
                                 .buttonStyle(.borderless)
                                 .accessibilityLabel(String(localized: "Assign \(t.key)"))
+                                .pickerPopover(isPresented: Binding(get: { assigning?.id == t.id }, set: { if !$0 { assigning = nil } }),
+                                               size: CGSize(width: 380, height: 540)) {
+                                    PeoplePickerSheet(title: String(localized: "Assign \(t.key)"), people: store.everyone, selected: [], multiple: false) { ids in
+                                        if let to = ids.first { TeamActions.reassign(t, from: nil, to: to) }
+                                    }
+                                }
                         } else {
                             Button { dating = t } label: { Image(lucide: "calendar", size: 18).frame(minWidth: Metrics.touch, minHeight: Metrics.touch) }
                                 .buttonStyle(.borderless)
                                 .accessibilityLabel(String(localized: "Set a due date for \(t.key)"))
+                                .pickerPopover(isPresented: Binding(get: { dating?.id == t.id }, set: { if !$0 { dating = nil } }),
+                                               size: CGSize(width: 400, height: 600)) {
+                                    DatePickerSheet(title: String(localized: "Due Date for \(t.key)"), day: nil, today: screen.today, allowsTime: false) { day, _ in
+                                        if let day { TeamActions.setDue(t, day) }
+                                    }
+                                }
                         }
                     }
                     TeamDivider()
@@ -648,16 +660,6 @@ private struct TeamMissingCard: View {
             }
         }
         .card()
-        .sheet(item: $assigning) { t in
-            PeoplePickerSheet(title: String(localized: "Assign \(t.key)"), people: store.everyone, selected: [], multiple: false) { ids in
-                if let to = ids.first { TeamActions.reassign(t, from: nil, to: to) }
-            }
-        }
-        .sheet(item: $dating) { t in
-            DatePickerSheet(title: String(localized: "Due Date for \(t.key)"), day: nil, today: screen.today, allowsTime: false) { day, _ in
-                if let day { TeamActions.setDue(t, day) }
-            }
-        }
     }
 }
 
@@ -800,7 +802,7 @@ private struct TeamGridCard: View {
                                     .accessibilityHint("Opens the board")
                                     .help(b.name)
                                 }
-                                Text("Open").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondary).frame(width: 44, height: 44)
+                                Text("Open").font(.caption).foregroundStyle(Palette.secondary).frame(width: 44, height: 44)
                             }
                             ForEach(Array(people), id: \.0.id) { p, mine in
                                 HStack(spacing: 4) {
@@ -810,7 +812,7 @@ private struct TeamGridCard: View {
                                         Button {
                                             open = TeamTaskSet(title: String(localized: "\(TeamFormat.first(p.name)) on \(b.name)"), tasks: here)
                                         } label: {
-                                            Text(here.isEmpty ? "" : "\(here.count)").font(.footnote.weight(.medium)).monospacedDigit()
+                                            Text(here.isEmpty ? "" : "\(here.count)").font(.footnote).monospacedDigit()
                                                 .foregroundStyle(Palette.inkFixed)
                                                 .frame(width: 44, height: 40)
                                                 .background(Palette.data[1].opacity(here.isEmpty ? 0.08 : 0.25 + Double(here.count) / Double(peak) * 0.75), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -822,7 +824,7 @@ private struct TeamGridCard: View {
                                         .disabled(here.isEmpty)
                                         .accessibilityLabel("\(p.name), \(b.name): \(here.count) open" + (late ? String(localized: ", some overdue") : ""))
                                     }
-                                    Text("\(mine.count)").font(.footnote.weight(.semibold)).monospacedDigit().frame(width: 44, height: 40)
+                                    Text("\(mine.count)").font(.footnote.weight(.medium)).monospacedDigit().frame(width: 44, height: 40)
                                 }
                             }
                         }

@@ -57,13 +57,13 @@ private struct HomeDayBar: View {
         let n = day.tasks.count
         Button(action: action) {
             VStack(spacing: 6) {
-                Text(n == 0 ? " " : "\(n)").font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.ink)
+                Text(n == 0 ? " " : "\(n)").font(.caption).monospacedDigit().foregroundStyle(Palette.ink)
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
                     .fill(index == 0 ? Palette.accent : day.weekend ? Palette.track : Palette.data[1])
                     .frame(maxWidth: 24)
                     .frame(height: max(n == 0 ? 3 : 8, CGFloat(n) / CGFloat(peak) * barMax))
                 Text(index == 0 ? String(localized: "Today") : HomeFormat.weekday(day.iso))
-                    .font(.caption2.weight(index == 0 ? .semibold : .regular))
+                    .font(.caption2.weight(index == 0 ? .medium : .regular))
                     .foregroundStyle(index == 0 ? Palette.ink : Palette.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -239,7 +239,7 @@ struct HomeRecordCard: View {
                         .monospacedDigit()
                         .foregroundStyle(band.color)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(band.label).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+                        Text(band.label).font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink)
                         Text("\(r.reason) · \(band.rule)").font(.footnote).foregroundStyle(Palette.secondary)
                     }
                 }
@@ -250,7 +250,7 @@ struct HomeRecordCard: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 140 : 64), alignment: .topLeading)], alignment: .leading, spacing: 10) {
                     ForEach(stats, id: \.1) { n, label, danger in
                         VStack(alignment: .leading, spacing: 0) {
-                            Text("\(n)").font(.title3.weight(.semibold)).monospacedDigit()
+                            Text("\(n)").font(.bigNumber(.title3)).monospacedDigit()
                                 .foregroundStyle(danger && n > 0 ? Palette.danger : Palette.ink)
                             Text(label).font(.caption).foregroundStyle(Palette.secondary)
                         }

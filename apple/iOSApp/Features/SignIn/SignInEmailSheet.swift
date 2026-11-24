@@ -166,7 +166,7 @@ struct SignInEmailSheet: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel", role: .cancel) {
+                Button(role: .cancel) {
                     flow.reset()
                     dismiss()
                 }
@@ -219,7 +219,7 @@ struct SignInNextStep: View {
             .groupedPage()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { flow.reset() } }
+                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { flow.reset() } }
             }
     }
 

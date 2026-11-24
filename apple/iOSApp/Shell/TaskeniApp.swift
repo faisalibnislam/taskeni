@@ -149,7 +149,7 @@ enum GeistTitlesAppearance {
     }
 
     static func apply() {
-        let font = Geist.uiFont(.largeTitle, weight: .semibold)
+        let font = Geist.uiFont(.largeTitle, weight: .medium)
         let bar = UINavigationBar.appearance()
         var attrs = bar.largeTitleTextAttributes ?? [:]
         attrs[.font] = font

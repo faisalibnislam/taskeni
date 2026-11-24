@@ -51,7 +51,7 @@ struct BoardTableView: View {
                         Toggle("Reverse Order", isOn: $reversed).toggleStyle(TaskeniSwitchStyle())
                     } label: {
                         Label(String(localized: "Sorted by \(sort.title)"), lucide: "arrow-up-down")
-                            .font(.subheadline.weight(.medium))
+                            .font(.subheadline)
                             .frame(minHeight: Metrics.touch)
                     }
                     .accessibilityIdentifier("board.table.sort")

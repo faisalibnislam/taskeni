@@ -165,6 +165,12 @@ private struct PersonOpenWorkCard: View {
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(String(localized: "Reassign \(t.key)"))
+                        .pickerPopover(isPresented: Binding(get: { reassigning?.id == t.id }, set: { if !$0 { reassigning = nil } }),
+                                       size: CGSize(width: 380, height: 540)) {
+                            PeoplePickerSheet(title: String(localized: "Reassign \(t.key)"), people: store.everyone.filter { $0.id != userId }, selected: [], multiple: false) { ids in
+                                if let to = ids.first { TeamActions.reassign(t, from: userId, to: to) }
+                            }
+                        }
                         TeamNudgeButton(task: t, disabled: isMe)
                     }
                     TeamDivider()
@@ -175,11 +181,6 @@ private struct PersonOpenWorkCard: View {
             }
         }
         .card()
-        .sheet(item: $reassigning) { t in
-            PeoplePickerSheet(title: String(localized: "Reassign \(t.key)"), people: store.everyone.filter { $0.id != userId }, selected: [], multiple: false) { ids in
-                if let to = ids.first { TeamActions.reassign(t, from: userId, to: to) }
-            }
-        }
     }
 }
 
@@ -268,11 +269,6 @@ private struct PersonNotesCard: View {
         }
         .card()
         .task(id: userId) { await load() }
-        .confirmationDialog("Delete This Note?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { n in
-            Button("Delete Note", role: .destructive) { Task { await remove(n) } }
-        } message: { _ in
-            Text("It can't be brought back.")
-        }
     }
 
     @ViewBuilder private func noteRow(_ n: TeamNote) -> some View {
@@ -308,6 +304,11 @@ private struct PersonNotesCard: View {
             }
         }
         .accessibilityElement(children: editing == n.id ? .contain : .combine)
+        .confirmation(String(localized: "Delete this note?"), for: n, pending: $deleting) { n in
+            Button("Delete Note", role: .destructive) { Task { await remove(n) } }
+        } message: { _ in
+            Text("It can't be brought back.")
+        }
         .accessibilityActions {
             if editing != n.id {
                 Button("Edit") { editText = n.body; editing = n.id }

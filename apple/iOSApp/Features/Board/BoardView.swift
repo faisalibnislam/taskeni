@@ -10,7 +10,6 @@ struct BoardView: View {
     @State private var store: BoardStore
     @State private var showFilters = false
     @State private var newList = false
-    @State private var newListName = ""
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.sheetZoom) private var zoom
 
@@ -51,12 +50,7 @@ struct BoardView: View {
                 }
                 .accessibilityIdentifier("board.view")
             }
-            .sheet(isPresented: $showFilters) { BoardFilterSheet(store: store) }
-            .alert("New List", isPresented: $newList) {
-                TextField("List name", text: $newListName)
-                Button("Cancel", role: .cancel) {}
-                Button("Add List") { store.addList(newListName) }
-            }
+            .sheet(isPresented: $newList) { NameSheet(String(localized: "New List"), field: String(localized: "List Name"), action: String(localized: "Add")) { store.addList($0) } }
             // One haptic per completion the person makes (a menu, swipe or drop) in any view;
             // live updates, rollbacks and Undo don't buzz. The completion button plays its own.
             .sensoryFeedback(trigger: store.completionFeedback) { _, new in new.done ? .success : .selection }
@@ -135,7 +129,7 @@ struct BoardView: View {
                     .overlay(alignment: .topTrailing) {
                         if store.filtersActive {
                             Text("\(store.activeFilterCount)")
-                                .font(.caption2.weight(.bold))
+                                .font(.caption2.weight(.medium))
                                 .monospacedDigit()
                                 .foregroundStyle(Palette.inkFixed)
                                 .padding(.horizontal, 4)
@@ -148,6 +142,8 @@ struct BoardView: View {
             }
             .accessibilityValue(store.filtersActive ? String(localized: "\(store.activeFilterCount) on") : String(localized: "Off"))
             .accessibilityIdentifier("board.filter")
+            // A popover from the button on iPad, a sheet on iPhone.
+            .pickerPopover(isPresented: $showFilters, size: CGSize(width: 380, height: 640)) { BoardFilterSheet(store: store) }
         }
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
         // New Task and More share one glass group; New Task is its own item so Quick add zooms
@@ -176,7 +172,6 @@ struct BoardView: View {
                 Label(starred ? String(localized: "Unstar Board") : String(localized: "Star Board"), lucide: "star")
             }
             Button {
-                newListName = ""
                 newList = true
             } label: { Label("New List", lucide: "plus") }
             Divider()

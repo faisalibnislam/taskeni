@@ -40,21 +40,16 @@ struct TaskDescriptionEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .cancel) { if dirty { askDiscard = true } else { dismiss() } }
+                    DiscardCancelButton(dirty: dirty, asking: $askDiscard)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save(text); dismiss() }
-                        .buttonStyle(.prominent)
+                    Button("Save", role: .confirm) { save(text); dismiss() }
                         .disabled(!dirty)
                         .accessibilityIdentifier("task.description.save")
                 }
             }
-            .confirmationDialog("Discard your changes to the description?", isPresented: $askDiscard, titleVisibility: .visible) {
-                Button("Discard Changes", role: .destructive) { dismiss() }
-                Button("Keep Editing", role: .cancel) {}
-            }
+            .confirmsDiscard(dirty, asking: $askDiscard)
         }
-        .interactiveDismissDisabled(dirty)
         .presentationDetents([.large])
         .onAppear { focused = true }
     }
@@ -106,8 +101,7 @@ struct TaskDurationSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(kind == .log ? "Log Time" : "Save", action: finish)
-                        .buttonStyle(.prominent)
+                    Button(kind == .log ? "Log Time" : "Save", role: .confirm, action: finish)
                         .disabled(!canSave)
                 }
             }
@@ -129,6 +123,7 @@ struct TaskChecklistItemEditor: View {
     let delete: () -> Void
     @State private var text: String
     @State private var askDelete = false
+    @State private var askDiscard = false
     @FocusState private var focused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -155,6 +150,11 @@ struct TaskChecklistItemEditor: View {
                     Button(role: .destructive) { askDelete = true } label: {
                         Label("Delete Item", lucide: "trash").foregroundStyle(Palette.danger)
                     }
+                    .confirmationDialog("Delete this checklist item?", isPresented: $askDelete, titleVisibility: .visible) {
+                        Button("Delete Item", role: .destructive) { delete(); dismiss() }
+                    } message: {
+                        Text("This can't be undone.")
+                    }
                 }
                 .cellBackground()
             }
@@ -162,21 +162,16 @@ struct TaskChecklistItemEditor: View {
             .navigationTitle("Checklist Item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    DiscardCancelButton(dirty: text != item.text, asking: $askDiscard)
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save(clean); dismiss() }
-                        .buttonStyle(.prominent)
+                    Button("Save", role: .confirm) { save(clean); dismiss() }
                         .disabled(clean.isEmpty || clean == item.text)
                 }
             }
-            .confirmationDialog("Delete this checklist item?", isPresented: $askDelete, titleVisibility: .visible) {
-                Button("Delete Item", role: .destructive) { delete(); dismiss() }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This can't be undone.")
-            }
+            .confirmsDiscard(text != item.text, asking: $askDiscard)
         }
-        .interactiveDismissDisabled(text != item.text)
         .presentationDetents([.medium])
         .onAppear { focused = true }
     }

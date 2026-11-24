@@ -127,7 +127,7 @@ private struct InboxUpdateRow: View {
                     let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
                     layout {
                         Text(InboxActions.line(item))
-                            .font(.subheadline.weight(item.read ? .regular : .semibold))
+                            .font(.subheadline.weight(item.read ? .regular : .medium))
                             .foregroundStyle(Palette.ink)
                             .multilineTextAlignment(.leading)
                         Text(RelTime.text(item.at))
@@ -155,7 +155,7 @@ private struct InboxUpdateRow: View {
                             } icon: {
                                 Icon("thumbs-up", size: 15, relativeTo: .footnote)
                             }
-                            .font(.footnote.weight(c.liked ? .semibold : .regular))
+                            .font(.footnote)
                             .foregroundStyle(c.liked ? Palette.ink : Palette.secondary)
                             .frame(minHeight: Metrics.touch)
                             .contentShape(Rectangle())
@@ -332,7 +332,7 @@ private struct InboxActionBar: View {
             Group {
                 if labels {
                     Label { Text(title).lineLimit(1) } icon: { Icon(icon, size: 16, relativeTo: .footnote) }
-                        .font(.footnote.weight(.medium))
+                        .font(.footnote)
                         .padding(.horizontal, 10)
                 } else {
                     Icon(icon, size: 19)

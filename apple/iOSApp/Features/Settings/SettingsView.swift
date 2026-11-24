@@ -120,6 +120,18 @@ private struct SettingsRoot: View {
                         Text("Sign Out").frame(maxWidth: .infinity)
                     }
                     .accessibilityIdentifier("settings.signOut")
+                    .confirmationDialog("Sign out of Taskeni on this device?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+                        Button("Sign Out", role: .destructive) {
+                            Task {
+                                state.router.showSettings = false
+                                await state.signOut()
+                            }
+                        }
+                        .accessibilityIdentifier("settings.signOut.confirm")
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Unsent changes stay on this device.")
+                    }
                 }
                 Button { tapVersion() } label: {
                     LabeledContent("Version", value: BuildInfo.version)
@@ -135,22 +147,10 @@ private struct SettingsRoot: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button(role: .close) { state.router.showSettings = false }
                     .accessibilityIdentifier("settings.close")
             }
-        }
-        .confirmationDialog("Sign out of Taskeni on this device?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("Sign Out", role: .destructive) {
-                Task {
-                    state.router.showSettings = false
-                    await state.signOut()
-                }
-            }
-            .accessibilityIdentifier("settings.signOut.confirm")
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Unsent changes stay on this device.")
         }
         .settingsError($error)
         .task { await SettingsLoader.load() }
@@ -250,7 +250,7 @@ private struct SettingsProfileHeader: View {
         layout {
             Avatar(name: name, color: account.me?.color ?? home?.color, image: account.me?.avatar ?? home?.avatar, size: typeSize.isAccessibilitySize ? 80 : 60)
             VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.title3.weight(.semibold)).foregroundStyle(Palette.ink)
+                Text(name).font(.title3).foregroundStyle(Palette.ink)
                 if let email { Text(email).font(.subheadline).foregroundStyle(Palette.secondary) }
                 if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Palette.secondary) }
             }

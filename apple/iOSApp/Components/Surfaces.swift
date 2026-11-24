@@ -309,7 +309,7 @@ struct OfflineNotice: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text("You're offline").font(.subheadline.weight(.semibold))
+                Text("You're offline").font(.subheadline.weight(.medium))
                 Text(pending == 0 ? String(localized: "Changes you make will be sent when you're back online.")
                                   : String(localized: "\(pending) changes will be sent when you're back online."))
                     .font(.footnote)
@@ -615,5 +615,108 @@ struct TaskeniSwitchStyle: ToggleStyle {
         Toggle(configuration)
             .toggleStyle(.switch)
             .tint(Palette.toggle)
+    }
+}
+
+// MARK: - Modals
+
+extension View {
+    /// A confirmation dialog anchored to this view (the row or button that asked for it), shown
+    /// while `pending` holds `item`. iPad and iOS 26 draw the dialog from its source, so it belongs
+    /// on the row, not on the page (HIG: action sheets). SwiftUI adds Cancel.
+    func confirmation<Item: Identifiable, Actions: View, Message: View>(
+        _ title: String, for item: Item, pending: Binding<Item?>,
+        @ViewBuilder actions: @escaping (Item) -> Actions,
+        @ViewBuilder message: @escaping (Item) -> Message
+    ) -> some View {
+        confirmationDialog(title, isPresented: Binding(get: { pending.wrappedValue?.id == item.id },
+                                                       set: { if !$0, pending.wrappedValue?.id == item.id { pending.wrappedValue = nil } }),
+                           titleVisibility: .visible, presenting: item, actions: actions, message: message)
+    }
+
+    /// A sheet with unsaved edits: swiping it down doesn't close it but asks, as Cancel does,
+    /// whether to discard them (HIG: sheets). Pair with `DiscardCancelButton` on the same `asking`.
+    func confirmsDiscard(_ dirty: Bool, asking: Binding<Bool>) -> some View {
+        interactiveDismissDisabled(dirty)
+            .background {
+                SheetDismissAttempt { if dirty { asking.wrappedValue = true } }
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
+            }
+    }
+}
+
+/// Cancel for a sheet with edits: closes at once when nothing changed, otherwise asks (from the
+/// button) whether to discard the changes.
+struct DiscardCancelButton: View {
+    let dirty: Bool
+    @Binding var asking: Bool
+    var discard: (() -> Void)? = nil
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Button(role: .cancel) { if dirty { asking = true } else { close() } }
+            .confirmationDialog(String(localized: "Discard your changes?"), isPresented: $asking, titleVisibility: .visible) {
+                Button("Discard Changes", role: .destructive) { close() }
+                Button("Keep Editing", role: .cancel) {}
+            }
+    }
+
+    private func close() {
+        if let discard { discard() } else { dismiss() }
+    }
+}
+
+/// Tells the sheet it sits in when someone swipes it down while `interactiveDismissDisabled` holds
+/// it (UIKit's `presentationControllerDidAttemptToDismiss`, which SwiftUI doesn't expose). It sits
+/// in front of SwiftUI's own delegate and forwards everything else to it.
+private struct SheetDismissAttempt: UIViewControllerRepresentable {
+    let attempt: () -> Void
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.proxy.attempt = attempt
+        controller.install()
+    }
+
+    final class Controller: UIViewController {
+        let proxy = DismissAttemptProxy()
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            install()
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            // Hand the sheet back to SwiftUI's delegate.
+            if let pc = presentationController, pc.delegate === proxy { pc.delegate = proxy.original }
+        }
+
+        func install() {
+            guard let pc = presentationController, pc.delegate !== proxy else { return }
+            proxy.original = pc.delegate
+            pc.delegate = proxy
+        }
+    }
+}
+
+private final class DismissAttemptProxy: NSObject, UIAdaptivePresentationControllerDelegate {
+    nonisolated(unsafe) weak var original: (any UIAdaptivePresentationControllerDelegate)?
+    nonisolated(unsafe) var attempt: () -> Void = {}
+
+    nonisolated override func responds(to aSelector: Selector!) -> Bool {
+        super.responds(to: aSelector) || ((original as AnyObject?)?.responds(to: aSelector) ?? false)
+    }
+
+    nonisolated override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        if let original, (original as AnyObject).responds(to: aSelector) { return original }
+        return super.forwardingTarget(for: aSelector)
+    }
+
+    func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
+        original?.presentationControllerDidAttemptToDismiss?(presentationController)
+        attempt()
     }
 }

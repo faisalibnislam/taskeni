@@ -192,7 +192,7 @@ private struct SettingsChangePasswordSheet: View {
             .navigationTitle("Change Password")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving { ProgressView() } else {
                         Button("Update", role: .confirm) { save() }.disabled(!canSave)
@@ -246,7 +246,7 @@ private struct SettingsTwoStepSetupSheet: View {
                 if codes != nil {
                     ToolbarItem(placement: .confirmationAction) { Button("Done", role: .confirm) { dismiss() } }
                 } else {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
                         if working { ProgressView() } else {
                             Button("Turn On", role: .confirm) { confirm() }.disabled(code.count != 6)
@@ -466,7 +466,7 @@ private struct SettingsDeleteAccountSheet: View {
             .groupedPage()
             .navigationTitle("Delete Account")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } } }
             .settingsError($error, title: String(localized: "Couldn't Delete the Account"))
         }
     }

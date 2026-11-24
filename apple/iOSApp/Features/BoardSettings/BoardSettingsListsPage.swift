@@ -7,7 +7,6 @@ struct BoardSettingsListsPage: View {
     let boardId: String
     @State private var editing: BoardAdmin.List?
     @State private var adding = false
-    @State private var newName = ""
     @State private var error: String?
 
     private var model: BoardSettingsModel { .shared }
@@ -47,7 +46,6 @@ struct BoardSettingsListsPage: View {
                     run { try await model.reorderLists(boardId, ids) }
                 }
                 Button {
-                    newName = ""
                     adding = true
                 } label: {
                     Label("Add List", lucide: "plus")
@@ -78,10 +76,10 @@ struct BoardSettingsListsPage: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { EditButton() }
         .sheet(item: $editing) { BoardSettingsListSheet(list: $0) }
-        .alert("New List", isPresented: $adding) {
-            TextField("List name", text: $newName)
-            Button("Cancel", role: .cancel) {}
-            Button("Add List") { run { try await model.addList(boardId, name: newName) } }
+        .sheet(isPresented: $adding) {
+            NameSheet(String(localized: "New List"), field: String(localized: "List Name"), action: String(localized: "Add")) { name in
+                run { try await model.addList(boardId, name: name) }
+            }
         }
         .boardSettingsError($error)
     }

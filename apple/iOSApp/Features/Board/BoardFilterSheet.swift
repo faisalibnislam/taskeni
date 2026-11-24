@@ -63,7 +63,8 @@ struct BoardFilterSheet: View {
             .navigationTitle("Filters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                // Filters apply as they change, so there's nothing to cancel: Clear All leads.
+                ToolbarItem(placement: .topBarLeading) {
                     Button("Clear All") { Motion.perform { store.clearFilters() } }
                         .disabled(!store.filtersActive)
                 }

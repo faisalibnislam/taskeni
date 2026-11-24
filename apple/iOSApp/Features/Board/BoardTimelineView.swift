@@ -97,7 +97,7 @@ private struct BoardTimelineHeader: View {
     var body: some View {
         HStack(spacing: 0) {
             Text(count == 1 ? String(localized: "1 task") : String(localized: "\(count) tasks"))
-                .font(.subheadline.weight(.semibold))
+                .font(.subheadline)
                 .foregroundStyle(Palette.secondary)
                 .padding(.horizontal, 12)
                 .frame(width: nameWidth, alignment: .leading)
@@ -129,11 +129,11 @@ private struct BoardTimelineDayLabel: View {
         let n = BoardMonth.cal.component(.day, from: date)
         VStack(spacing: 2) {
             Text(n == 1 || first ? date.formatted(Date.FormatStyle(timeZone: TimeZone(identifier: "UTC")!).month(.abbreviated)) : " ")
-                .font(.caption2.weight(.semibold))
+                .font(.caption2.weight(.medium))
                 .foregroundStyle(Palette.secondary)
                 .fixedSize()
             Text("\(n)")
-                .font(.caption.weight(isToday ? .bold : .regular))
+                .font(.caption.weight(isToday ? .medium : .regular))
                 .monospacedDigit()
                 .foregroundStyle(isToday ? Palette.inkFixed : Palette.ink)
                 .frame(minWidth: 24, minHeight: 22)
@@ -218,7 +218,7 @@ private struct BoardTimelineRow: View {
                         .overlay(alignment: .leading) {
                             if barWidth >= 64 {
                                 Text(task.title)
-                                    .font(.caption.weight(.medium))
+                                    .font(.geist(.caption, weight: .medium))
                                     .foregroundStyle(Palette.inkFixed)
                                     .strikethrough(task.done, color: Palette.inkFixed)
                                     .lineLimit(1)

@@ -46,17 +46,16 @@ struct InboxFiltersSheet: View {
                     } label: { Label("Board", lucide: "columns-3") }
                 }
                 .cellBackground()
-                if filters.count > 0 {
-                    Section {
-                        Button("Clear All", role: .destructive) { Motion.perform { filters = InboxFilters() } }
-                    }
-                    .cellBackground()
-                }
             }
             .groupedSheet()
             .navigationTitle("Filters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Filters apply as they change, so there's nothing to cancel: Clear All leads.
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Clear All") { Motion.perform { filters = InboxFilters() } }
+                        .disabled(filters.count == 0)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm) { dismiss() }
                         .accessibilityIdentifier("inbox.filters.done")

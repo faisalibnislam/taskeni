@@ -145,7 +145,7 @@ final class SettingsUITests: XCTestCase {
             cancel.tap()
         } else {
             // iPad shows the question in a popover: tapping outside cancels it.
-            app.navigationBars["Settings"].coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+            app.navigationBars["Settings"].coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
         }
         XCTAssertTrue(app.buttons["settings.signOut.confirm"].waitForNonExistence(timeout: 4))
         XCTAssertTrue(app.navigationBars["Settings"].exists, "Still signed in, still in Settings")

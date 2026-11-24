@@ -105,7 +105,7 @@ struct CardMenuPicker<Value: Hashable>: View {
                 Text(current)
                 Icon("chevron-down", size: 14, relativeTo: .subheadline)
             }
-            .font(.subheadline.weight(.medium))
+            .font(.subheadline)
             .frame(minHeight: Metrics.touch)
             .contentShape(Rectangle())
         }
@@ -399,5 +399,86 @@ struct BoardMenu<LabelView: View>: View {
         } label: {
             label
         }
+    }
+}
+
+// MARK: - Presenting pickers
+
+extension View {
+    /// A small picker for this control: a popover pointing at it where there's room (iPad), a sheet
+    /// with the picker's own detents in compact width (iPhone) (HIG: popovers). `size` is the
+    /// popover's ideal size; the sheet ignores it.
+    func pickerPopover<Content: View>(isPresented: Binding<Bool>, size: CGSize = CGSize(width: 400, height: 560),
+                                      @ViewBuilder content: @escaping () -> Content) -> some View {
+        popover(isPresented: isPresented) {
+            content().frame(idealWidth: size.width, idealHeight: size.height)
+        }
+    }
+}
+
+/// A name to type (a new list, a new label, a chat's title, a task on a day): one field in a
+/// small sheet with Cancel and the action in its bar. Text-field alerts aren't used: alerts are
+/// for confirmations and errors (HIG: alerts).
+struct NameSheet: View {
+    let title: String
+    let field: String
+    let action: String
+    var message: String? = nil
+    var initial = ""
+    /// Whether the name may stay as it was (false for a rename).
+    var allowsUnchanged = true
+    let commit: (String) -> Void
+    @State private var text: String
+    @FocusState private var focused: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    init(_ title: String, field: String, action: String, message: String? = nil, initial: String = "",
+         allowsUnchanged: Bool = true, commit: @escaping (String) -> Void) {
+        self.title = title
+        self.field = field
+        self.action = action
+        self.message = message
+        self.initial = initial
+        self.allowsUnchanged = allowsUnchanged
+        self.commit = commit
+        _text = State(initialValue: initial)
+    }
+
+    private var clean: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var canCommit: Bool { !clean.isEmpty && (allowsUnchanged || clean != initial) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(field, text: $text)
+                        .focused($focused)
+                        .submitLabel(.done)
+                        .onSubmit { if canCommit { finish() } }
+                        .accessibilityIdentifier("name.field")
+                } footer: {
+                    if let message { Text(message) }
+                }
+                .cellBackground()
+            }
+            .groupedSheet()
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(action, role: .confirm, action: finish)
+                        .disabled(!canCommit)
+                        .accessibilityIdentifier("name.confirm")
+                }
+            }
+        }
+        .presentationDetents([.medium])
+        .onAppear { focused = true }
+    }
+
+    private func finish() {
+        commit(clean)
+        dismiss()
     }
 }

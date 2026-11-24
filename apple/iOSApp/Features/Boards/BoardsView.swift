@@ -25,6 +25,11 @@ struct BoardsView: View {
                     Section {
                         ForEach(section.boards) { b in
                             BoardsRow(board: b, archive: isGuest ? nil : { archiving = b })
+                                .confirmation(String(localized: "Archive \(b.name)?"), for: b, pending: $archiving) { b in
+                                    Button("Archive Board", role: .destructive) { BoardsDirectory.archive(b.id, name: b.name) }
+                                } message: { _ in
+                                    Text("Its tasks stay, and you can restore it from Archived any time.")
+                                }
                         }
                     } header: {
                         if let title = section.title { Text(title) }
@@ -53,12 +58,6 @@ struct BoardsView: View {
         .task { if !BoardAdmin.shared.loaded { await BoardAdmin.shared.load() } }
         .sheet(isPresented: $showNew) {
             BoardsNewBoardSheet { id in router.openBoard(id) }
-        }
-        .confirmationDialog(String(localized: "Archive \(archiving?.name ?? "")?"), isPresented: Binding(get: { archiving != nil }, set: { if !$0 { archiving = nil } }),
-                            titleVisibility: .visible, presenting: archiving) { b in
-            Button("Archive Board", role: .destructive) { BoardsDirectory.archive(b.id, name: b.name) }
-        } message: { _ in
-            Text("Its tasks stay, and you can restore it from Archived any time.")
         }
     }
 

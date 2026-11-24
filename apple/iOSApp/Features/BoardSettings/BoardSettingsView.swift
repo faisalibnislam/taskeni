@@ -51,7 +51,7 @@ struct BoardSettingsView: View {
                     if saving {
                         ProgressView()
                     } else {
-                        Button("Save", action: save)
+                        Button("Save", role: .confirm, action: save)
                             .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                             .accessibilityIdentifier("boardsettings.save")
                     }
@@ -72,7 +72,7 @@ struct BoardSettingsView: View {
                 HStack(spacing: 12) {
                     BoardTile(id: b.id, icon: icon, color: BoardStyle.hex(nil, key: color, id: b.id), size: 44)
                     TextField("Board Name", text: $name)
-                        .font(.title3.weight(.semibold))
+                        .font(.title3)
                         .accessibilityIdentifier("boardsettings.name")
                 }
                 TextField("What this board is for", text: $about, axis: .vertical)

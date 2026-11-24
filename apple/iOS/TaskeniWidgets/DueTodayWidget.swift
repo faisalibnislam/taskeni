@@ -153,7 +153,7 @@ private struct WidgetDueSmall: View {
                 .widgetAccentable()
                 .contentTransition(.numericText())
             Text(overdue > 0 ? "\(overdue) Overdue" : "Due Today")
-                .font(.caption.weight(.semibold))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(overdue > 0 ? Palette.danger : Palette.secondary)
                 .widgetAccentable(overdue > 0)
             Group {
@@ -272,7 +272,7 @@ private struct WidgetDueList: View {
             HStack(spacing: 8) {
                 if showsMore {
                     Text("\(hidden) More")
-                        .font(.caption2.weight(.medium))
+                        .font(.caption2)
                         .foregroundStyle(Palette.secondary)
                 }
                 Spacer(minLength: 0)
@@ -313,7 +313,7 @@ private struct WidgetDueRow: View {
                     Spacer(minLength: 8)
                     if status.kind != .none {
                         Text(status.text)
-                            .font(.caption.weight(status.kind == .overdue ? .semibold : .regular))
+                            .font(.caption.weight(status.kind == .overdue ? .medium : .regular))
                             .monospacedDigit()
                             .foregroundStyle(status.color)
                             .widgetAccentable(status.kind == .overdue)
@@ -384,14 +384,14 @@ struct WidgetDueCountsView: View {
                 ViewThatFits {
                     VStack(spacing: 0) {
                         WidgetIcon(overdue > 0 ? "triangle-alert" : "calendar", size: 12, weight: 2)
-                        Text("\(due + overdue)").font(.title3.weight(.semibold)).monospacedDigit().widgetAccentable()
+                        Text("\(due + overdue)").font(.title3.weight(.medium)).monospacedDigit().widgetAccentable()
                         Text(overdue > 0 ? "\(overdue) late" : "due").font(.caption2).lineLimit(1)
                     }
                     VStack(spacing: 0) {
-                        Text("\(due + overdue)").font(.title3.weight(.semibold)).monospacedDigit().widgetAccentable()
+                        Text("\(due + overdue)").font(.title3.weight(.medium)).monospacedDigit().widgetAccentable()
                         Text(overdue > 0 ? "\(overdue) late" : "due").font(.caption2).lineLimit(1)
                     }
-                    Text("\(due + overdue)").font(.title3.weight(.semibold)).monospacedDigit().widgetAccentable()
+                    Text("\(due + overdue)").font(.title3.weight(.medium)).monospacedDigit().widgetAccentable()
                 }
                 .padding(4)
             }

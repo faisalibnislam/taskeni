@@ -111,10 +111,10 @@ private struct HomeGlanceWell: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 4) {
                 Label { Text(title) } icon: { Icon(icon, size: 15, relativeTo: .subheadline) }
-                    .font(.subheadline.weight(.medium))
+                    .font(.subheadline)
                     .foregroundStyle(tint)
                 Text(count.map { $0 == 1 ? String(localized: "1 task") : String(localized: "\($0) tasks") } ?? "–")
-                    .font(.title3.weight(.semibold))
+                    .font(.bigNumber(.title3))
                     .monospacedDigit()
                     .foregroundStyle(Palette.ink)
             }

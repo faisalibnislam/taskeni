@@ -257,7 +257,7 @@ struct SettingsInviteSheet: View {
             .navigationTitle("Invite People")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if working { ProgressView() } else {
                         Button("Send", role: .confirm) { send() }.disabled(emails.isEmpty)

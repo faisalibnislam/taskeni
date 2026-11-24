@@ -10,7 +10,6 @@ struct BoardCalendarView: View {
     @State private var selected: String
     @State private var showUndated = true
     @State private var adding = false
-    @State private var newTitle = ""
     /// Which way the month last changed (1 later, -1 earlier): the grid pushes in from that side.
     @State private var direction = 1
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -45,10 +44,9 @@ struct BoardCalendarView: View {
                     Text(BoardMonth.dayTitle(selected)).font(.headline).foregroundStyle(Palette.ink)
                     if !typeSize.isAccessibilitySize { Spacer() }
                     Button {
-                        newTitle = ""
                         adding = true
                     } label: {
-                        Label("Add", lucide: "plus").font(.subheadline.weight(.medium))
+                        Label("Add", lucide: "plus").font(.subheadline)
                     }
                     .disabled(store.lists.isEmpty)
                     .frame(minHeight: Metrics.touch)
@@ -87,14 +85,11 @@ struct BoardCalendarView: View {
         .listStyle(.insetGrouped)
         .groupedPage()
         .refreshable { await store.load(quietly: true) }
-        .alert(String(localized: "New Task on \(BoardMonth.dayTitle(selected))"), isPresented: $adding) {
-            TextField("Task name", text: $newTitle)
-            Button("Cancel", role: .cancel) {}
-            Button("Add Task") {
-                if let list = store.lists.first { store.addTask(newTitle, list: list.id, due: selected) }
+        .sheet(isPresented: $adding) {
+            NameSheet(String(localized: "New Task"), field: String(localized: "Task Name"), action: String(localized: "Add"),
+                      message: store.lists.first.map { String(localized: "Due \(BoardMonth.dayTitle(selected)), in \($0.name).") }) { title in
+                if let list = store.lists.first { store.addTask(title, list: list.id, due: selected) }
             }
-        } message: {
-            if let list = store.lists.first { Text("It goes in \(list.name).") }
         }
     }
 
@@ -126,7 +121,7 @@ struct BoardCalendarView: View {
                         selected = store.today
                     }
                 }
-                .font(.subheadline.weight(.medium))
+                .font(.subheadline)
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
             }
@@ -174,7 +169,7 @@ private struct BoardMonthGrid: View {
             LazyVGrid(columns: columns, spacing: 2) {
                 ForEach(Array(BoardMonth.weekdaySymbols().enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.caption.weight(.semibold))
+                        .font(.caption)
                         .foregroundStyle(Palette.tertiary)
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(true)
@@ -229,7 +224,7 @@ private struct BoardDayCell: View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Text("\(number)")
-                    .font(.body.weight(isToday || selected ? .semibold : .regular))
+                    .font(.body.weight(isToday || selected ? .medium : .regular))
                     .monospacedDigit()
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)

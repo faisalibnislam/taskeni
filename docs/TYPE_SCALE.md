@@ -66,3 +66,32 @@ density-independent sp on Android.
   follow the macOS column.
 - **Android:** use the M3 `Typography` with Geist set as the display and headline family, and Geist Regular for task
   names in body roles. Keep M3's weights; don't raise them.
+
+## iOS notes (applied 2026-11-24)
+
+How the scale maps onto the iPhone/iPad code (`apple/iOSApp`, `apple/iOS/TaskeniWidgets`):
+
+- **Page titles:** the navigation bar's large title is Geist **Medium** (was SemiBold), set app-wide by
+  `GeistTitlesAppearance` (`Shell/TaskeniApp.swift`). Bold Text draws it SemiBold.
+- **Headings** keep `.headline` (17 Semibold). Analytics panel titles moved from Subheadline Semibold to
+  `.headline`, like every other card heading (`CardHeader`).
+- **Names in identity headers** (Settings' profile, the workspace, the plan, a board's name field, a person's
+  Analytics sheet) are Title 3 **Regular**, as in the system Settings app's account header.
+- **Names leading a multi-line card row** (a board or person in Analytics, Team and Home) are Medium; plain
+  list rows are Regular.
+- **Counts in cards** (Home's stats and glance wells, the workspace stats, a task's tracked time, the Live
+  Activity's timer) use `.bigNumber(style)`, Geist Light, at their existing size.
+- **Figures at the end of a row** (rates, counts, totals) are Regular with monospaced digits; colour carries
+  good/bad. Totals that sum a row may be Medium.
+- **Buttons:** bordered, menu and borderless buttons are Regular. Toolbar confirm buttons use
+  `role: .confirm` (the system draws them prominent); no `.buttonStyle(.prominent)` in bars.
+- **Badges and chips** (`HomeTag`, `TeamTag`, `LabelChip`, Quick add's chips, the filter count) are Caption 1
+  Medium (Quick add's chips moved from Footnote).
+- **Allowed Semibold outside headings:** the toast's action, the one primary button (sign-in submit, the
+  Live Activity's Stop), and the Welcome screen's Google and Email buttons, which match the system's Sign in
+  with Apple button beside them. Avatar initials are drawn graphics and keep their weight.
+- **Widgets:** Lock Screen accessory counts are System Medium (Geist Light is too thin in vibrant
+  rendering); everything else follows the table.
+- **Three weights per screen** counts the system face: Regular, Semibold for headings, and Medium for
+  emphasis. The Geist display roles (page title, big numbers) are fixed by the table.
+- No Bold, Heavy or Black remains in app UI code (`Typography.swift` maps any of them to Geist SemiBold).

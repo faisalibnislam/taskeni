@@ -85,7 +85,7 @@ struct TaskHeaderSection: View {
                     }
                 }
             }
-            .font(.footnote.weight(.medium))
+            .font(.footnote)
             .foregroundStyle(Palette.secondary)
             .frame(minHeight: 32)
             .contentShape(Rectangle())
@@ -117,13 +117,15 @@ struct TaskHeaderSection: View {
 // MARK: - Properties
 
 /// List, people, dates, priority, labels and estimate: each row opens a system menu or picker.
-struct TaskPropertiesSection: View {
+struct TaskPropertiesSection<PickerContent: View>: View {
     let model: TaskPageModel
     let detail: TaskDetail
     let board: BoardDetail?
     let today: String
     let flash: String?
-    let open: (TaskSheet) -> Void
+    /// The open picker: shown from its row (a popover on iPad, a sheet on iPhone).
+    @Binding var sheet: TaskSheet?
+    @ViewBuilder let picker: (TaskSheet) -> PickerContent
     let newLabel: () -> Void
     let manageLabels: () -> Void
 
@@ -131,7 +133,7 @@ struct TaskPropertiesSection: View {
         Section {
             listRow
             TaskPropertyRow(title: String(localized: "Assignees"), icon: "users", id: "assignees", flash: flash == "tf-assignees", enabled: detail.canEdit) {
-                open(.assignees)
+                sheet = .assignees
             } value: {
                 if detail.assignees.isEmpty {
                     TaskPlaceholder(String(localized: "Add People"))
@@ -144,9 +146,10 @@ struct TaskPropertiesSection: View {
                     }
                 }
             }
+            .modifier(TaskPickerAnchor(kind: .assignees, sheet: $sheet, picker: picker))
             .id("tf-assignees")
             TaskPropertyRow(title: String(localized: "Due Date"), icon: "calendar", id: "due date", flash: flash == "tf-due", enabled: detail.canEdit) {
-                open(.due)
+                sheet = .due
             } value: {
                 if detail.dueDate != nil {
                     let status = DueStatus(due: detail.dueDate, time: detail.dueTime, done: detail.done, today: today)
@@ -156,9 +159,10 @@ struct TaskPropertiesSection: View {
                     TaskPlaceholder(String(localized: "Add a Date"))
                 }
             }
+            .modifier(TaskPickerAnchor(kind: .due, sheet: $sheet, picker: picker))
             .id("tf-due")
             TaskPropertyRow(title: String(localized: "Start Date"), icon: "calendar-days", id: "start date", enabled: detail.canEdit) {
-                open(.start)
+                sheet = .start
             } value: {
                 if let s = detail.startDate {
                     Text(DueText.label(s, today: today)).foregroundStyle(Palette.secondary)
@@ -166,9 +170,10 @@ struct TaskPropertiesSection: View {
                     TaskPlaceholder(String(localized: "Add a Date"))
                 }
             }
+            .modifier(TaskPickerAnchor(kind: .start, sheet: $sheet, picker: picker))
             priorityRow
             TaskPropertyRow(title: String(localized: "Labels"), icon: "tag", id: "labels", enabled: detail.canEdit) {
-                open(.labels)
+                sheet = .labels
             } value: {
                 if detail.labels.isEmpty {
                     TaskPlaceholder(String(localized: "Add Labels"))
@@ -178,6 +183,7 @@ struct TaskPropertiesSection: View {
                     }
                 }
             }
+            .modifier(TaskPickerAnchor(kind: .labels, sheet: $sheet, picker: picker))
             .contextMenu {
                 if detail.canEdit {
                     Button(action: newLabel) { Label("New Label…", lucide: "plus") }
@@ -187,7 +193,7 @@ struct TaskPropertiesSection: View {
             .accessibilityAction(named: Text("New Label")) { if detail.canEdit { newLabel() } }
             .accessibilityAction(named: Text("Manage Labels")) { if detail.canEdit { manageLabels() } }
             TaskPropertyRow(title: String(localized: "Estimate"), icon: "clock", id: "estimate", enabled: detail.canEdit) {
-                open(.estimate)
+                sheet = .estimate
             } value: {
                 if let e = detail.estimateMinutes {
                     Text(TimerStore.format(e.rounded().safeInt ?? 0)).monospacedDigit().foregroundStyle(Palette.secondary)
@@ -195,6 +201,7 @@ struct TaskPropertiesSection: View {
                     TaskPlaceholder(String(localized: "None"))
                 }
             }
+            .modifier(TaskPickerAnchor(kind: .estimate, sheet: $sheet, picker: picker))
         } header: {
             Text("Details")
         }
@@ -247,6 +254,19 @@ struct TaskPropertiesSection: View {
         .tint(detail.priority == "none" ? Palette.secondary : Palette.priority(detail.priority).ink)
         .disabled(!detail.canEdit)
         .accessibilityIdentifier("property.priority")
+    }
+}
+
+/// Shows a property's picker from its row while `sheet` is that picker.
+private struct TaskPickerAnchor<PickerContent: View>: ViewModifier {
+    let kind: TaskSheet
+    @Binding var sheet: TaskSheet?
+    let picker: (TaskSheet) -> PickerContent
+
+    func body(content: Content) -> some View {
+        content.pickerPopover(isPresented: Binding(get: { sheet?.id == kind.id },
+                                                   set: { if !$0, sheet?.id == kind.id { sheet = nil } }),
+                              size: kind.popoverSize) { picker(kind) }
     }
 }
 
@@ -336,7 +356,7 @@ struct TaskDescriptionSection: View {
                     Spacer()
                     if !empty && detail.canEdit {
                         Button("Edit", action: edit)
-                            .font(.subheadline.weight(.medium))
+                            .font(.subheadline)
                             .textCase(nil)
                             .frame(minWidth: Metrics.touch, minHeight: Metrics.touch, alignment: .trailing)
                             .accessibilityLabel("Edit Description")
@@ -358,8 +378,10 @@ struct TaskChecklistSection: View {
     let checklist: TaskDetail.Checklist?
     let canEdit: Bool
     let rename: (TaskDetail.Checklist.Item) -> Void
+    /// Deletes an item (after the row asks).
     let delete: (TaskDetail.Checklist.Item) -> Void
     @State private var newItem = ""
+    @State private var deleting: TaskDetail.Checklist.Item?
     @FocusState private var adding: Bool
 
     var body: some View {
@@ -424,7 +446,7 @@ struct TaskChecklistSection: View {
         .accessibilityIdentifier("task.checklist.item")
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if canEdit {
-                Button { delete(item) } label: { Label("Delete", lucide: "trash") }
+                Button { deleting = item } label: { Label("Delete", lucide: "trash") }
                     .tint(Palette.swipeDestructive)
                 Button { rename(item) } label: { Label("Rename", lucide: "pencil") }
                     .tint(Palette.swipeInfo)
@@ -436,11 +458,16 @@ struct TaskChecklistSection: View {
                     if item.done { Label("Mark as Not Done", lucide: "square") } else { Label("Mark as Done", lucide: "square-check") }
                 }
                 Button { rename(item) } label: { Label("Rename", lucide: "pencil") }
-                Button(role: .destructive) { delete(item) } label: { Label("Delete", lucide: "trash") }
+                Button(role: .destructive) { deleting = item } label: { Label("Delete", lucide: "trash") }
             }
         }
+        .confirmation(String(localized: "Delete this checklist item?"), for: item, pending: $deleting) { i in
+            Button("Delete Item", role: .destructive) { delete(i) }
+        } message: { _ in
+            Text("This can't be undone.")
+        }
         .accessibilityAction(named: Text("Rename")) { if canEdit { rename(item) } }
-        .accessibilityAction(named: Text("Delete")) { if canEdit { delete(item) } }
+        .accessibilityAction(named: Text("Delete")) { if canEdit { deleting = item } }
     }
 }
 

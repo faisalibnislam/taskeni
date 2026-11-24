@@ -71,18 +71,7 @@ struct InboxView: View {
         .navigationTitle("Inbox")
         .toolbar { toolbar(list: list, base: base) }
         .rootToolbar(.inbox)
-        .sheet(isPresented: $showsFilters) {
-            InboxFiltersSheet(filters: $filters, people: base.people, boards: base.boards)
-        }
         .sheet(item: $remindTask) { InboxRemindSheet(target: $0) }
-        .confirmationDialog(markAllTitle(list), isPresented: $confirmsMarkAll, titleVisibility: .visible) {
-            Button("Mark All Read") { InboxActions.markAllRead(list.groups, everything: marksEverything) }
-        }
-        .confirmationDialog(archiveAllTitle(list), isPresented: $confirmsArchiveAll, titleVisibility: .visible) {
-            Button(tab == "archive" ? String(localized: "Move All to Inbox") : String(localized: "Archive All")) {
-                InboxActions.archiveAll(list.groups, back: tab == "archive")
-            }
-        }
         .onChange(of: tab) { resetPaging() }
         .onChange(of: filters) { resetPaging() }
         .task {
@@ -261,6 +250,10 @@ struct InboxView: View {
             .badge(filters.count)
             .accessibilityValue(filters.count > 0 ? Text("\(filters.count) on") : Text("Off"))
             .accessibilityIdentifier("inbox.filter")
+            // A popover from the button on iPad, a sheet on iPhone.
+            .pickerPopover(isPresented: $showsFilters, size: CGSize(width: 380, height: 640)) {
+                InboxFiltersSheet(filters: $filters, people: base.people, boards: base.boards)
+            }
             Menu {
                 let unread = unreadCount(list)
                 Button {
@@ -280,6 +273,15 @@ struct InboxView: View {
                 Label("More", lucide: "ellipsis")
             }
             .accessibilityIdentifier("inbox.more")
+            // Big batches ask first, from the menu that started them.
+            .confirmationDialog(markAllTitle(list), isPresented: $confirmsMarkAll, titleVisibility: .visible) {
+                Button("Mark All Read") { InboxActions.markAllRead(list.groups, everything: marksEverything) }
+            }
+            .confirmationDialog(archiveAllTitle(list), isPresented: $confirmsArchiveAll, titleVisibility: .visible) {
+                Button(tab == "archive" ? String(localized: "Move All to Inbox") : String(localized: "Archive All")) {
+                    InboxActions.archiveAll(list.groups, back: tab == "archive")
+                }
+            }
         }
     }
 }

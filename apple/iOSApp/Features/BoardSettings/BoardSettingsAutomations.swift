@@ -349,6 +349,9 @@ private struct BoardSettingsRuleEditor: View {
     let facts: BoardFacts
     let onSaved: () -> Void
     @State private var rule: BoardAutomationRule
+    /// The rule as it opened (after defaults), to tell whether it changed.
+    @State private var baseline: BoardAutomationRule?
+    @State private var askDiscard = false
     @State private var saving = false
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
@@ -360,6 +363,7 @@ private struct BoardSettingsRuleEditor: View {
         _rule = State(initialValue: initial)
     }
 
+    private var dirty: Bool { baseline.map { $0 != rule } ?? false }
     private var model: BoardSettingsModel { .shared }
     private var people: [AccountStore.Profile] { model.members }
 
@@ -427,12 +431,12 @@ private struct BoardSettingsRuleEditor: View {
             .navigationTitle(rule.id == nil ? "New Rule" : "Edit Rule")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { DiscardCancelButton(dirty: dirty, asking: $askDiscard) }
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
                         ProgressView()
                     } else {
-                        Button("Save", action: save).accessibilityIdentifier("boardsettings.rule.save")
+                        Button("Save", role: .confirm, action: save).accessibilityIdentifier("boardsettings.rule.save")
                     }
                 }
             }
@@ -440,10 +444,11 @@ private struct BoardSettingsRuleEditor: View {
                 if rule.trigger.listId == nil { rule.trigger.listId = facts.lists.first?.id }
                 if rule.trigger.labelId == nil { rule.trigger.labelId = facts.labels.first?.id }
                 for i in rule.actions.indices { fillDefaults(&rule.actions[i]) }
+                if baseline == nil { baseline = rule }
             }
             .boardSettingsError($error)
+            .confirmsDiscard(dirty, asking: $askDiscard)
         }
-        .interactiveDismissDisabled()
     }
 
     /// A new action type starts with a sensible choice, so the rule is always valid to save.

@@ -82,12 +82,6 @@ struct BoardSettingsShareLinksPage: View {
         .groupedPage()
         .navigationTitle("Share with Clients")
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Revoke this link?", isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }),
-                            titleVisibility: .visible, presenting: revoking) { l in
-            Button("Revoke Link", role: .destructive) { revoke(l) }
-        } message: { _ in
-            Text("Anyone using it sees that the link has expired.")
-        }
         .boardSettingsError($error, title: "Something Went Wrong")
         .task { await load() }
         .refreshable { await load() }
@@ -152,6 +146,11 @@ struct BoardSettingsShareLinksPage: View {
                 .accessibilityActions {
                     if let t = tokens[l.id] { Button("Copy Link") { copy(url(t)) } }
                     Button("Revoke") { revoking = l }
+                }
+                .confirmation(String(localized: "Revoke this link?"), for: l, pending: $revoking) { l in
+                    Button("Revoke Link", role: .destructive) { revoke(l) }
+                } message: { _ in
+                    Text("Anyone using it sees that the link has expired.")
                 }
             }
         } header: {
@@ -312,7 +311,7 @@ struct BoardSettingsFormPage: View {
                 if saving {
                     ProgressView()
                 } else {
-                    Button(token == nil ? "Create" : "Save", action: save)
+                    Button(token == nil ? "Create" : "Save", role: .confirm, action: save)
                         .disabled(!loaded || listId.isEmpty)
                         .accessibilityIdentifier("boardsettings.form.save")
                 }

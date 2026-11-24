@@ -16,8 +16,6 @@ struct TaskView: View {
     @Environment(\.supportsMultipleWindows) private var multipleWindows
 
     @State private var sheet: TaskSheet?
-    @State private var confirm: TaskConfirm?
-    @State private var newLabel = ""
     @State private var askingLabel = false
     /// The board's settings (its labels), pushed from the Labels row.
     @State private var managingLabels = false
@@ -72,24 +70,13 @@ struct TaskView: View {
             if new > old, let last = model.localComments.last { scrollTarget = last.focusID }
         }
         .quickLookPreview($preview)
-        .sheet(item: $sheet) { s in sheetContent(s) }
-        .confirmationDialog(confirm?.title ?? "", isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }),
-                            titleVisibility: .visible, presenting: confirm) { c in
-            Button(c.button, role: .destructive) { c.action() }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("This can't be undone.")
-        }
-        .alert("New Label", isPresented: $askingLabel) {
-            TextField("Name", text: $newLabel)
-            Button("Cancel", role: .cancel) { newLabel = "" }
-            Button("Add") {
-                let name = newLabel
-                newLabel = ""
+        // Pickers (dates, people, labels, the estimate) open from their rows; the editors here.
+        .sheet(item: Binding(get: { sheet?.isPicker == false ? sheet : nil }, set: { sheet = $0 })) { s in sheetContent(s) }
+        .sheet(isPresented: $askingLabel) {
+            NameSheet(String(localized: "New Label"), field: String(localized: "Label Name"), action: String(localized: "Add"),
+                      message: String(localized: "The label is added to this board and to this task.")) { name in
                 Task { await model.createLabel(name) }
             }
-        } message: {
-            Text("The label is added to this board and to this task.")
         }
         .navigationDestination(isPresented: $managingLabels) {
             if let d = model.detail { BoardSettingsView(boardId: d.boardId).toastHost() }
@@ -171,7 +158,7 @@ struct TaskView: View {
 
     private func propertiesSection(_ d: TaskDetail) -> some View {
         TaskPropertiesSection(model: model, detail: d, board: model.board, today: AppState.shared.today, flash: flash,
-                              open: { sheet = $0 },
+                              sheet: $sheet, picker: { sheetContent($0) },
                               newLabel: { askingLabel = true },
                               manageLabels: { managingLabels = true })
     }
@@ -187,14 +174,14 @@ struct TaskView: View {
     }
 
     private func deleteItem(_ item: TaskDetail.Checklist.Item) {
-        confirm = TaskConfirm(title: String(localized: "Delete this checklist item?"), button: String(localized: "Delete Item")) { model.edit(item, remove: true) }
+        model.edit(item, remove: true)
     }
 
     @ViewBuilder private func timeSection(_ d: TaskDetail) -> some View {
         if d.canEdit || d.trackedMinutes > 0 || d.estimateMinutes != nil {
             TaskTimeSection(model: model, detail: d, entries: model.entries, started: model.myTimerStart, otherOwner: model.otherTimerOwner,
                             log: { sheet = .log }) { e in
-                confirm = TaskConfirm(title: String(localized: "Delete this time entry?"), button: String(localized: "Delete Entry")) { model.remove(e) }
+                model.remove(e)
             }
         }
     }
@@ -390,6 +377,23 @@ enum TaskSheet: Identifiable {
     case due, start, assignees, labels, description, log, estimate
     case item(TaskDetail.Checklist.Item)
 
+    /// A small picker, shown from its row (a popover on iPad); the rest are sheets.
+    var isPicker: Bool {
+        switch self {
+        case .due, .start, .assignees, .labels, .estimate: true
+        default: false
+        }
+    }
+
+    /// A picker's popover size on iPad.
+    var popoverSize: CGSize {
+        switch self {
+        case .due, .start: CGSize(width: 400, height: 660)
+        case .estimate: CGSize(width: 380, height: 300)
+        default: CGSize(width: 380, height: 540)
+        }
+    }
+
     var id: String {
         switch self {
         case .due: "due"
@@ -415,13 +419,6 @@ enum TaskSheet: Identifiable {
         default: return nil
         }
     }
-}
-
-/// A destructive step to confirm.
-struct TaskConfirm {
-    let title: String
-    let button: String
-    let action: () -> Void
 }
 
 /// The page while a task opens for the first time: its rows, redacted.

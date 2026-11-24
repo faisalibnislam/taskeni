@@ -397,7 +397,7 @@ private struct ActivityRowContent: View {
                     if burst > 1 {
                         EmptyView()
                     } else if let entry {
-                        Text("\(Text(TeamFormat.first(name)).fontWeight(.semibold)) \(ActivityChangeText.text(entry))")
+                        Text("\(Text(TeamFormat.first(name)).fontWeight(.medium)) \(ActivityChangeText.text(entry))")
                     } else {
                         Text("moved this to In progress")
                     }
@@ -431,7 +431,7 @@ private struct ActivityChangeText: View {
         case "moved":
             Text("\(entry.label?.lowercased() ?? String(localized: "moved")) \(entry.from.map { "\($0) → " } ?? "")\(entry.to ?? "")")
         case "done":
-            Text("finished").foregroundStyle(Palette.success).fontWeight(.medium)
+            Text("finished").foregroundStyle(Palette.success)
         case "comment":
             Text("commented")
         case "due":

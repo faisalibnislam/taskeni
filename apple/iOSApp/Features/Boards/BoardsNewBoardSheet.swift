@@ -12,6 +12,7 @@ struct BoardsNewBoardSheet: View {
     @State private var icon = "columns-3"
     @State private var working = false
     @State private var error: String?
+    @State private var askDiscard = false
     @FocusState private var focused: Bool
 
     private var chosen: BoardAdmin.Template? { BoardAdmin.templates.first { $0.id == template } }
@@ -24,7 +25,7 @@ struct BoardsNewBoardSheet: View {
                     HStack(spacing: 12) {
                         BoardTile(id: "new", icon: icon, color: BoardStyle.hex(nil, key: color, id: "new"), size: 44)
                         TextField("Board Name", text: $name)
-                            .font(.title3.weight(.semibold))
+                            .font(.title3)
                             .focused($focused)
                             .submitLabel(.done)
                             .onSubmit { if !blank { create() } }
@@ -52,12 +53,12 @@ struct BoardsNewBoardSheet: View {
             .navigationTitle("New Board")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { DiscardCancelButton(dirty: !blank, asking: $askDiscard) }
                 ToolbarItem(placement: .confirmationAction) {
                     if working {
                         ProgressView()
                     } else {
-                        Button("Create", action: create)
+                        Button("Create", role: .confirm, action: create)
                             .disabled(blank)
                             .accessibilityIdentifier("boards.new.create")
                     }
@@ -72,8 +73,8 @@ struct BoardsNewBoardSheet: View {
             } message: {
                 Text(error ?? "")
             }
+            .confirmsDiscard(!blank, asking: $askDiscard)
         }
-        .interactiveDismissDisabled(!blank)
     }
 
     private func create() {

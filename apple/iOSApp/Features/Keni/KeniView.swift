@@ -238,7 +238,7 @@ private struct KeniConversation: View {
                             let m = row.message
                             let day = KeniTime.date(m.createdAt).map(KeniTime.day)
                             if let day, day != row.dayBefore {
-                                Text(day).font(.footnote.weight(.semibold)).foregroundStyle(Palette.secondary)
+                                Text(day).font(.footnote).foregroundStyle(Palette.secondary)
                                     .frame(maxWidth: .infinity).padding(.top, 4)
                                     .accessibilityAddTraits(.isHeader)
                             }
@@ -295,7 +295,7 @@ private struct KeniWelcome: View {
             Text("Keni AI sends your question and the work it needs, only what you can see, to a third-party model provider.")
                 .font(.footnote).foregroundStyle(Palette.secondary)
             Link(destination: URL(string: "https://taskeni.app/help/ai/what-data-ai-helpers-send")!) {
-                Label("How Keni AI Uses Your Data", lucide: "arrow-up-right").font(.footnote.weight(.medium))
+                Label("How Keni AI Uses Your Data", lucide: "arrow-up-right").font(.footnote)
             }
             .tint(Palette.info)
             .frame(minHeight: Metrics.touch)
@@ -415,14 +415,14 @@ private struct KeniAnswer: View {
                 }
                 if store.canUndo(m) {
                     Button { Task { await KeniActions.undo(store, m.id) } } label: {
-                        Label("Undo These Changes", lucide: "rotate-ccw").font(.subheadline.weight(.medium))
+                        Label("Undo These Changes", lucide: "rotate-ccw").font(.subheadline)
                     }
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("keni.undo")
                 }
                 if !m.dropped.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Left out").font(.footnote.weight(.semibold)).foregroundStyle(Palette.secondary)
+                        Text("Left out").font(.footnote).foregroundStyle(Palette.secondary)
                         ForEach(m.dropped, id: \.self) { Text("• \($0)").font(.footnote).foregroundStyle(Palette.secondary) }
                     }
                 }

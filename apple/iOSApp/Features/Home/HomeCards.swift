@@ -61,7 +61,7 @@ struct HomeTasksCard: View {
         default: (String(localized: "Nothing assigned to you"), String(localized: "Tasks assigned to you show up here, overdue first."))
         }
         return VStack(alignment: .leading, spacing: 4) {
-            Text(copy.0).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+            Text(copy.0).font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink)
             if let m = copy.1 { Text(m).font(.subheadline).foregroundStyle(Palette.secondary) }
         }
         .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)

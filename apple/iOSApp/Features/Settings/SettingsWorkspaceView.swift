@@ -73,7 +73,7 @@ struct SettingsWorkspaceView: View {
                 VStack(spacing: 12) {
                     WorkspaceTile(name: ws.name, picture: account.workspacePicture, size: 72)
                         .overlay { if photoWorking { ProgressView() } }
-                    Text(ws.name).font(.title3.weight(.semibold)).foregroundStyle(Palette.ink)
+                    Text(ws.name).font(.title3).foregroundStyle(Palette.ink)
                     if !readOnly {
                         HStack(spacing: 20) {
                             PhotosPicker(selection: $photo, matching: .images) {
@@ -282,7 +282,7 @@ struct SettingsStatsRow: View {
                 GridRow {
                     ForEach(stats[start..<min(start + columns, stats.count)], id: \.0) { s in
                         VStack(spacing: 2) {
-                            Text("\(s.1)").font(.title2.monospacedDigit().weight(.semibold)).foregroundStyle(Palette.ink)
+                            Text("\(s.1)").font(.bigNumber(.title2)).monospacedDigit().foregroundStyle(Palette.ink)
                             Text(s.0).font(.footnote).foregroundStyle(Palette.secondary)
                         }
                         .frame(maxWidth: .infinity)
@@ -324,7 +324,7 @@ struct SettingsNewWorkspaceSheet: View {
             .navigationTitle("New Workspace")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if working { ProgressView() } else {
                         Button("Create", role: .confirm) { create() }
