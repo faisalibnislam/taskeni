@@ -308,6 +308,25 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — In progress (working tree, uncommitted): a full iOS design review using the owner's four skills (apple-hig, axiom-design, liquid-glass, liquid-glass-motion). Changes so far:
+  - Review fixes, implemented and passing the unit and UI suites:
+    - priority glyphs, filled on-states and separated chart segments;
+    - Inbox action menu;
+    - Undo through UndoManager;
+    - Title Case naming;
+    - a Boards "+" menu;
+    - dark-mode elevation and Increase Contrast values;
+    - safeAreaBar scroll edges, user-action-only haptics, the Keni composer and Welcome buttons;
+    - smaller fixes.
+  - Owner decisions (2026-11-24), being implemented:
+    - toasts just under the top bar;
+    - half-height sheets in system glass;
+    - the Keni colour mark kept;
+    - appearance per device (no web sync);
+    - workspace admin moved out of Settings into the Workspace section;
+    - olive switches;
+    - coloured tiles on settings-type rows.
+  The Mac session has been told about the decisions.
 - 2026-11-23 — Shipped on the owner's go-ahead ("Yes, ship it"): `main` pushed to `a098d0b` (the UI consistency pass, widget spacing and always-expanded tab bar); Vercel production `READY` (web and server code unchanged). iOS 1.2.06 build 404 uploaded to TestFlight. The session ended mid-upload; a re-upload confirmed App Store Connect already has 404 ("bundle version must be higher… 404"). The Mac session was told to rebase onto `a098d0b`.
 - 2026-11-23 — UI consistency pass, roomier widgets and an always-expanded tab bar committed (`f5bc88c`, not pushed to `main`, not on TestFlight). Shared components added in `Components/Surfaces.swift` and `Components/Pickers.swift`: `pageScopeBar`, `ScopePicker`, `CardSegmentedPicker`, `CardHeader`, `PageSectionHeader`, `.cardAction`, `KeniActionButton`, `MetaLine.join`.
   Left for the owner to decide:
