@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>ATSApplicationFontsPath</key>
+	<string>.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -44,6 +46,36 @@
 	<string>© Taskeni</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>New Taskeni Task</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>newTaskFromSelection</string>
+			<key>NSPortName</key>
+			<string>Taskeni</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.utf8-plain-text</string>
+				<string>NSStringPboardType</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>AddTaskIntent</string>
+		<string>ShowTasksDueTodayIntent</string>
+		<string>OpenTaskIntent</string>
+		<string>CompleteTaskIntent</string>
+		<string>app.taskeni.task.view</string>
+		<string>app.taskeni.page.view</string>
+	</array>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
@@ -56,5 +88,18 @@
 	<string>$(TASKENI_APP_GROUP)</string>
 	<key>TaskeniKeychainGroup</key>
 	<string>$(TASKENI_KEYCHAIN_GROUP)</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Taskeni Task</string>
+			<key>UTTypeIdentifier</key>
+			<string>app.taskeni.task</string>
+		</dict>
+	</array>
 </dict>
 </plist>

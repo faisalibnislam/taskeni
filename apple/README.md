@@ -30,7 +30,10 @@ apple/
       Shared/              App Group storage, widget snapshot, push payload, Live Activity attributes
     Tests/TaskeniKitTests/ parser (every case from quickAdd.test.ts), API requests/errors, bridge, queue
   Shared/                  App Intents compiled into both apps (Add / Due today / Open / Complete task)
-  macOS/Taskeni/           Mac app: WKWebView windows and tabs, menu bar, Settings, hotkey, notifications
+  macOSApp/                native Mac app (SwiftUI; docs/MAC_NATIVE.md): windows and tabs, sidebar, inspector,
+                           menus, every screen, Settings, menu bar panel, quick-add bar, hotkey, notifications
+  Common/                  engine and design system shared by the iPhone/iPad and Mac apps
+  macOS/Taskeni/           Mac app's Info.plist, entitlements and resources
   macOS/TaskeniShare/      Mac share extension
   iOS/Taskeni/             iOS/iPadOS app: Home, task detail, Inbox, Search, Boards (web), Quick add, Settings
   iOS/TaskeniUITests/      end-to-end UI tests against the local backend
@@ -103,7 +106,8 @@ to send the browser to `/oauth/done?path=<page>` afterwards. When the web view n
 backend's `/api/auth/signin/<provider>`, the app cancels it and opens `/oauth/start?u=<that URL>`
 (app origin, so the system prompt names app.taskeni.app) in:
 
-- **Mac**: the default browser (`macOS/Taskeni/MainWindow/OAuthSignIn.swift`);
+- **Mac**: the system sign-in sheet over the key window (`macOSApp/Features/SignIn`); the native Mac app has
+  no web view;
 - **iPhone/iPad**: the system sign-in sheet, ASWebAuthenticationSession with Safari's cookies
   (`iOS/Taskeni/Web/OAuthSignIn.swift`). Closing the sheet reloads the page.
 
