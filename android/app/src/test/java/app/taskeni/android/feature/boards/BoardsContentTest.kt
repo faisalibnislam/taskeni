@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.taskeni.android.designsystem.Appearance
 import app.taskeni.android.feature.board.BoardFixtures
+import app.taskeni.android.feature.board.FOLDABLE_WINDOW
 import app.taskeni.android.feature.board.TestHost
 import app.taskeni.android.testing.Windows
 import app.taskeni.android.testing.captureScreen
@@ -71,4 +72,16 @@ class BoardsContentTest {
     @Config(qualifiers = Windows.TABLET) @Test fun tabletLight() = shot("boards-tablet", Appearance.Light)
     @Config(qualifiers = Windows.TABLET) @Test fun tabletDark() = shot("boards-tablet", Appearance.Dark)
     @Config(qualifiers = Windows.PHONE, fontScale = 2.0f) @Test fun phoneLargeText() = shot("boards-phone-200pct", Appearance.Light)
+    @Config(qualifiers = FOLDABLE_WINDOW) @Test fun foldableLight() = shot("boards-foldable", Appearance.Light)
+    @Config(qualifiers = Windows.DESKTOP) @Test fun desktopLight() = shot("boards-desktop", Appearance.Light)
+    @Config(qualifiers = Windows.DESKTOP) @Test fun desktopDark() = shot("boards-desktop", Appearance.Dark)
+
+    @Test fun listAndGridShareTheirItemOrder() {
+        val sections = sampleState().sections
+        val list = boardsKeys(sections, grid = false)
+        val grid = boardsKeys(sections, grid = true)
+        // Every board is in both, in the same order, so a resize can find the first one on screen.
+        assertEquals(list.filter { !it.startsWith("h-") }, grid.filter { !it.startsWith("h-") })
+        assertEquals("search", list.first())
+    }
 }
