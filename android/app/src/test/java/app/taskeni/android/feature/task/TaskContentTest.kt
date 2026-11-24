@@ -95,8 +95,12 @@ class TaskContentTest {
     @Config(qualifiers = Windows.TABLET)
     @Test fun tabletLight() {
         show(TaskFixtures.state(), besideList = true)
-        compose.onNodeWithContentDescription("Close task").assertExists()
+        // The detail pane beside a list has no back or close button; Close task is in the menu.
+        compose.onNodeWithContentDescription("Close task").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
         compose.captureScreen("task/task-tablet-light")
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Close task").assertExists()
     }
 
     @Config(qualifiers = Windows.TABLET)
@@ -105,6 +109,26 @@ class TaskContentTest {
         show(TaskFixtures.state(d, running = d.timer!!.startedAt), appearance = Appearance.Dark, besideList = true)
         compose.onNodeWithContentDescription("Stop timer and log the time").assertExists()
         compose.captureScreen("task/task-tablet-dark")
+    }
+
+    /** Unfolded, the task is full screen (medium width: no second pane), so it keeps Back. */
+    @Config(qualifiers = app.taskeni.android.feature.board.FOLDABLE_WINDOW)
+    @Test fun foldableLight() {
+        show(TaskFixtures.state())
+        compose.onNodeWithContentDescription("Back").assertExists()
+        compose.captureScreen("task/task-foldable-light")
+    }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopPaneLight() {
+        show(TaskFixtures.state(), besideList = true)
+        compose.captureScreen("task/task-desktop-light")
+    }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopFullDark() {
+        show(TaskFixtures.state(), appearance = Appearance.Dark)
+        compose.captureScreen("task/task-desktop-dark")
     }
 
     @Config(qualifiers = "${Windows.PHONE}")
