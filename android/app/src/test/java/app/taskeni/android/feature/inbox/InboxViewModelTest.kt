@@ -1,5 +1,6 @@
 package app.taskeni.android.feature.inbox
 
+import androidx.lifecycle.SavedStateHandle
 import app.taskeni.android.data.DemoApi
 import app.taskeni.android.data.UserMessage
 import app.taskeni.android.data.UserMessages
@@ -14,12 +15,12 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
@@ -36,13 +37,13 @@ class InboxViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun test(pageSize: Int = 60, failFirst: ApiException? = null, block: suspend TestScope.(Env) -> Unit) = runTest(main) {
+    private fun test(pageSize: Int = 60, failFirst: ApiException? = null, saved: SavedStateHandle = SavedStateHandle(), block: suspend TestScope.(Env) -> Unit) = runTest(main) {
         run {
             val source = FakeInboxSource(DemoApi(), pageSize).apply { failNext = failFirst }
             val messages = UserMessages()
             val shown = mutableListOf<UserMessage>()
             backgroundScope.launch { messages.messages.collect { shown += it } }
-            val vm = InboxViewModel(source, messages)
+            val vm = InboxViewModel(source, messages, saved)
             backgroundScope.launch { vm.state.collect {} }
             advanceUntilIdle()
             block(Env(source, vm, shown))
@@ -238,5 +239,19 @@ class InboxViewModelTest {
         env.vm.bookmark(env.card("t3"))
         advanceUntilIdle()
         assertEquals("No access to that board.", env.shown.last().text)
+    }
+
+    @Test fun tabAndSearchSurviveTheAppBeingStopped() {
+        val saved = SavedStateHandle()
+        test(saved = saved) { env ->
+            env.vm.selectTab(InboxTab.Mentioned)
+            env.vm.setQuery("brief")
+            advanceUntilIdle()
+        }
+        test(saved = saved) { env ->
+            assertEquals(InboxTab.Mentioned, env.state.tab)
+            assertEquals("brief", env.state.query)
+            assertEquals(listOf("t3"), env.state.sections.flatMap { it.cards }.map { it.id })
+        }
     }
 }
