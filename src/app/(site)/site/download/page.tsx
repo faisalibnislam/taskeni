@@ -81,9 +81,10 @@ async function AndroidCard() {
               <Icon name="download" size={16} color="var(--s-on-ink)" />Download for Android{mb(release.apk.size) ? ` · ${mb(release.apk.size)}` : ""}
             </a>
           </div>
-          <p style={{ ...T.body, marginTop: 12 }}>Open the downloaded file. When Android asks, allow installing apps from this source, then tap Install.</p>
+          <p style={{ ...T.body, marginTop: 12 }}>Open the downloaded file. Android asks you to allow installing unknown apps from your browser: allow it, then tap Install.</p>
           <p style={{ ...T.meta, marginTop: 10 }}>
-            {androidLabel(release.minimumAndroid)}. This copy updates from this page, not from Google Play; once Taskeni is on Google Play, reinstall it from there.
+            {androidLabel(release.minimumAndroid)}. Taskeni checks for a newer version once a day and offers it in a notification.
+            This download and the Google Play version are signed differently, so to switch to Google Play later, uninstall this one first (you&apos;ll sign in again).
           </p>
         </>
       ) : (
