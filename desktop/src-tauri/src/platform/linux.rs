@@ -110,6 +110,8 @@ pub fn setup<R: Runtime>(app: &AppHandle<R>) {
             eprintln!("taskeni: couldn't register taskeni:// links: {e}");
         }
     }
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move { portal::start_notifications(handle).await });
     if std::env::var_os("TASKENI_SMOKE_TEST").is_some() {
         start_smoke_test(app.clone());
     }
@@ -133,16 +135,20 @@ pub fn tray_icon_dir() -> Option<PathBuf> {
     Some(dir)
 }
 
-/// Shows a notification. Inside Flatpak and Snap it goes through the XDG notification portal
-/// (no extra sandbox permission; clicking it brings the window back) and returns true. Elsewhere
-/// it returns false and the core's notification plugin (org.freedesktop.Notifications) sends it.
-pub fn notify<R: Runtime>(app: &AppHandle<R>, id: &str, title: &str, body: &str) -> bool {
-    if !sandboxed() {
+/// Shows a notification through the XDG notification portal and returns true; clicking it brings
+/// Taskeni to the front and opens `path` (a page of the app) when given. Returns false when the
+/// portal isn't there (checked at launch by [`setup`]), and the core's notification plugin
+/// (org.freedesktop.Notifications, no click handling on Linux) sends it instead.
+///
+/// The portal needs no sandbox permission, and outside a sandbox Taskeni registers its app id
+/// with it first (xdg-desktop-portal 1.19+), so the notification carries Taskeni's name and icon.
+pub fn notify<R: Runtime>(app: &AppHandle<R>, title: &str, body: &str, path: Option<&str>) -> bool {
+    if !portal::notifications_ready() {
         return false;
     }
-    let (app, id, title, body) = (app.clone(), id.to_owned(), title.to_owned(), body.to_owned());
+    let (app, title, body, path) = (app.clone(), title.to_owned(), body.to_owned(), path.map(str::to_owned));
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = portal::notify(app, &id, &title, &body).await {
+        if let Err(e) = portal::notify(&app, &title, &body, path).await {
             eprintln!("taskeni: notification portal failed: {e}");
         }
     });
@@ -226,33 +232,71 @@ mod portal {
     use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut};
     use ashpd::desktop::notification::{Notification, NotificationProxy, Priority};
     use futures_util::StreamExt;
-    use tauri::{AppHandle, Manager, Runtime};
+    use serde_json::json;
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    use std::sync::Mutex;
+    use tauri::{AppHandle, Runtime};
+    use tokio::sync::OnceCell;
 
-    fn show_main<R: Runtime>(app: &AppHandle<R>) {
-        if let Some(w) = app.get_webview_window("main") {
-            let _ = w.unminimize();
-            let _ = w.show();
-            let _ = w.set_focus();
+    static READY: AtomicBool = AtomicBool::new(false);
+    static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+    static PROXY: OnceCell<NotificationProxy<'static>> = OnceCell::const_new();
+    /// Notification id → the page it opens.
+    static PATHS: Mutex<Vec<(String, Option<String>)>> = Mutex::new(Vec::new());
+
+    pub fn notifications_ready() -> bool {
+        READY.load(Ordering::SeqCst)
+    }
+
+    /// At launch: registers with the portal outside a sandbox, then listens for clicks.
+    pub async fn start_notifications<R: Runtime>(app: AppHandle<R>) {
+        if !super::sandboxed() {
+            // Unsandboxed apps tell the portal who they are; older portals don't have this.
+            if let Ok(id) = ashpd::AppID::try_from(app.config().identifier.as_str()) {
+                if let Err(e) = ashpd::register_host_app(id).await {
+                    eprintln!("taskeni: portal host registration: {e}");
+                }
+            }
+        }
+        let proxy = match PROXY.get_or_try_init(NotificationProxy::new).await {
+            Ok(p) => p,
+            Err(e) => {
+                eprintln!("taskeni: no notification portal ({e}); using org.freedesktop.Notifications");
+                return;
+            }
+        };
+        let mut actions = match proxy.receive_action_invoked().await {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("taskeni: notification portal: {e}");
+                return;
+            }
+        };
+        READY.store(true, Ordering::SeqCst);
+        while let Some(action) = actions.next().await {
+            let path = {
+                let paths = PATHS.lock().unwrap();
+                paths.iter().find(|(id, _)| id == action.id()).and_then(|(_, p)| p.clone())
+            };
+            crate::show_main(&app);
+            if let Some(path) = path {
+                crate::bridge::emit(&app, json!({ "type": "navigate", "path": path }));
+            }
         }
     }
 
-    pub async fn notify<R: Runtime>(app: AppHandle<R>, id: &str, title: &str, body: &str) -> ashpd::Result<()> {
-        let proxy = NotificationProxy::new().await?;
-        proxy
-            .add_notification(
-                id,
-                Notification::new(title).body(body).priority(Priority::Normal).default_action("open"),
-            )
-            .await?;
-        // Clicking the notification (or its default action) brings Taskeni to the front.
-        static LISTENING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-        if !LISTENING.swap(true, std::sync::atomic::Ordering::SeqCst) {
-            let mut actions = proxy.receive_action_invoked().await?;
-            while let Some(_action) = actions.next().await {
-                show_main(&app);
-            }
+    pub async fn notify<R: Runtime>(_app: &AppHandle<R>, title: &str, body: &str, path: Option<String>) -> ashpd::Result<()> {
+        let Some(proxy) = PROXY.get() else { return Ok(()) };
+        let id = format!("taskeni-{}", NEXT_ID.fetch_add(1, Ordering::SeqCst));
+        {
+            let mut paths = PATHS.lock().unwrap();
+            paths.push((id.clone(), path));
+            let excess = paths.len().saturating_sub(100);
+            paths.drain(..excess);
         }
-        Ok(())
+        proxy
+            .add_notification(&id, Notification::new(title).body(body).priority(Priority::Normal).default_action("open"))
+            .await
     }
 
     pub async fn global_shortcut<R: Runtime, F>(

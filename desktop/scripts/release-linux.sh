@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Builds, tests and publishes Taskeni for Linux: the AppImage, .deb and .rpm for x86_64 and aarch64,
-# the Tauri updater feed, and the pointer the download page and Flathub's update bot read. Then it
+# and linux/latest.json, which is at once the Tauri updater feed (the endpoint in tauri.conf.json)
+# and what the download page and Flathub's update bot read. Then it
 # prepares the store builds (the Flatpak manifest for Flathub, the Snaps) for the owner to submit.
 #
 #   desktop/scripts/release-linux.sh                  build (signed), smoke-test, write build/release/
 #   desktop/scripts/release-linux.sh --publish        …then upload to Vercel Blob (store taskeni-downloads):
-#                                                     linux/b<build>/<files>, linux/updater.json, linux/latest.json
+#                                                     linux/b<build>/<files> and linux/latest.json
 #   desktop/scripts/release-linux.sh --skip-smoke     don't run smoke-linux.sh (not with --publish)
 #   desktop/scripts/release-linux.sh --screenshots    also upload build/smoke/screenshots/*.png to
 #                                                     linux/screenshots/ (the AppStream screenshots)
@@ -95,9 +96,13 @@ def names(arch):
         "rpm": f"taskeni-{version}.{arch}.rpm",
     }
 pattern = {"appimage": "*.AppImage", "deb": "*.deb", "rpm": "*.rpm"}
-updater = {"version": semver, "notes": notes, "pub_date": now, "platforms": {}}
-latest = {"version": version, "build": int(buildno), "publishedAt": now, "packages": {"appimage": {}, "deb": {}, "rpm": {}},
+# One file: the Tauri updater reads version/notes/pub_date/platforms (SemVer, signatures) and
+# ignores the rest; the download page and Flathub's x-checker read displayVersion and packages.
+latest = {"version": semver, "notes": notes, "pub_date": now, "platforms": {},
+          "displayVersion": version, "build": int(buildno), "publishedAt": now,
+          "packages": {"appimage": {}, "deb": {}, "rpm": {}},
           "stores": {"flathub": "https://flathub.org/apps/app.taskeni.Taskeni", "snap": "https://snapcraft.io/taskeni"}}
+updater = latest
 for arch in arches.split():
     for kind, public in names(arch).items():
         found = [f for f in glob.glob(os.path.join(build, arch, pattern[kind]))]
@@ -116,13 +121,12 @@ for arch in arches.split():
         updater["platforms"][f"linux-{arch}-{kind}"] = {"url": url, "signature": sig}
     # Older updater versions and unknown bundle types fall back to the AppImage.
     updater["platforms"][f"linux-{arch}"] = updater["platforms"][f"linux-{arch}-appimage"]
-json.dump(updater, open(os.path.join(out, "updater.json"), "w"), indent=2)
 json.dump(latest, open(os.path.join(out, "latest.json"), "w"), indent=2)
 with open(os.path.join(out, "files", "SHA256SUMS"), "w") as f:
     for arch in arches.split():
         for kind, public in names(arch).items():
             f.write(f"{latest['packages'][kind][arch]['sha256']}  {public}\n")
-print("✓ updater.json, latest.json, SHA256SUMS")
+print("✓ latest.json (updater feed + download pointer), SHA256SUMS")
 PY
 
 # ── AppStream release entry and the Flathub manifest ───────────────────────────────────────────
@@ -130,7 +134,7 @@ python3 - "$PKG/app.taskeni.Taskeni.metainfo.xml" "$PKG/flatpak/app.taskeni.Task
 import html, json, re, sys, datetime
 meta_path, manifest_path, latest_path, notes_path = sys.argv[1:5]
 latest = json.load(open(latest_path))
-version, date = latest["version"], latest["publishedAt"][:10]
+version, date = latest["displayVersion"], latest["publishedAt"][:10]
 title = open(notes_path, encoding="utf-8").readline().strip() or f"Taskeni {version}"
 meta = open(meta_path, encoding="utf-8").read()
 if f'<release version="{version}"' not in meta:
@@ -183,9 +187,8 @@ if [ "$PUBLISH" = 1 ]; then
       put "$f" --pathname "linux/screenshots/$(basename "$f")" --allow-overwrite true --content-type image/png
     done
   fi
-  put "$OUT/updater.json" --pathname linux/updater.json --allow-overwrite true --cache-control-max-age 60 --content-type application/json
   put "$OUT/latest.json" --pathname linux/latest.json --allow-overwrite true --cache-control-max-age 60 --content-type application/json
-  echo "✓ Live: $BLOB_STORE_URL/linux/latest.json (updater: linux/updater.json)"
+  echo "✓ Live: $BLOB_STORE_URL/linux/latest.json (updater feed and download pointer)"
 fi
 echo "Next: commit packaging/linux/app.taskeni.Taskeni.metainfo.xml and flatpak/app.taskeni.Taskeni.yml;"
 echo "      store builds for the owner are in $OUT/store (packaging/linux/README.md has the steps)."

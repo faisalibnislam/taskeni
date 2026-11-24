@@ -88,9 +88,10 @@ It publishes, in store `taskeni-downloads`:
 
 - `linux/b<build>/Taskeni-<version>-<arch>.AppImage`, `taskeni_<version>_<debarch>.deb`,
   `taskeni-<version>.<arch>.rpm` (each with its `.sig`) and `SHA256SUMS`;
-- `linux/updater.json`: the Tauri updater feed (`linux-<arch>-appimage|deb|rpm`, plus `linux-<arch>`);
-- `linux/latest.json`: what the download page and Flathub's update bot read
-  (`packages.<appimage|deb|rpm>.<arch>.{url,size,sha256}`).
+- `linux/latest.json`: both the Tauri updater feed (the core's endpoint `{{target}}/latest.json`:
+  SemVer `version`, `platforms` keyed `linux-<arch>-appimage|deb|rpm` plus `linux-<arch>`, with
+  signatures) and what the download page and Flathub's update bot read (`displayVersion`, `build`,
+  `packages.<appimage|deb|rpm>.<arch>.{url,size,sha256}`).
 
 Then commit the AppStream file and the Flathub manifest it updated. The updater key: the private
 key file and its password stay outside the repo (see HANDOFF.md, "Secrets").

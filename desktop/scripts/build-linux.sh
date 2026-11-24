@@ -45,20 +45,28 @@ fi
 OUT_ROOT="$DESKTOP/packaging/linux/build"
 if [ "$SIGN" = 1 ]; then
   [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ] || { echo "--sign needs TAURI_SIGNING_PRIVATE_KEY." >&2; exit 1; }
-  CONFIG='{}'
+  VERSION_ARGS=""
 else
-  CONFIG='{"bundle":{"createUpdaterArtifacts":false}}'
+  VERSION_ARGS="--no-updater-artifacts"
 fi
+# The app's version is the repository's VERSION (scripts/version.mjs turns 1.3.07 into 1.3.7).
+TASKENI_VERSION="$(tr -d '[:space:]' < "$SRC/../VERSION" 2>/dev/null || true)"
 
 # The commands that build one arch inside /work/desktop (a copy of the source).
 read -r -d '' BUILD <<'SH' || true
 set -euo pipefail
 rsync -a --delete --exclude node_modules --exclude src-tauri/target --exclude packaging/linux/build "$SRC_DIR/" "$WORK_DIR/"
+[ -n "$TASKENI_VERSION" ] && printf '%s\n' "$TASKENI_VERSION" > "$WORK_DIR/../VERSION"
 cd "$WORK_DIR"
 if [ -f package-lock.json ]; then npm ci --no-audit --no-fund >/dev/null; else npm install --no-audit --no-fund >/dev/null; fi
-npx tauri build --bundles appimage,deb,rpm --config "$TAURI_CONFIG"
+if [ -f scripts/version.mjs ]; then
+  node scripts/version.mjs $VERSION_ARGS > src-tauri/tauri.version.json
+else
+  echo '{}' > src-tauri/tauri.version.json
+fi
+npx tauri build --bundles appimage,deb,rpm --config src-tauri/tauri.version.json
 B=src-tauri/target/release/bundle
-rm -rf "${OUT_DIR:?}"/* && cp $B/appimage/*.AppImage* $B/deb/*.deb $B/rpm/*.rpm "$OUT_DIR/"
+rm -rf "${OUT_DIR:?}"/* && cp $B/appimage/*.AppImage* $B/deb/*.deb* $B/rpm/*.rpm* "$OUT_DIR/"
 ls -la "$OUT_DIR"
 SH
 
@@ -74,7 +82,7 @@ for ARCH in $ARCHES; do
     [ "$(uname -m)" = "$ARCH" ] || { echo "--native builds only for this machine's arch ($(uname -m))." >&2; exit 1; }
     # A fixed work folder keeps Cargo's target between runs (and in the CI cache).
     WORK="${TASKENI_LINUX_WORK:-$HOME/.cache/taskeni-linux/desktop}"; mkdir -p "$WORK"
-    SRC_DIR="$SRC" WORK_DIR="$WORK" OUT_DIR="$OUT" TAURI_CONFIG="$CONFIG" bash -c "$BUILD"
+    SRC_DIR="$SRC" WORK_DIR="$WORK" OUT_DIR="$OUT" VERSION_ARGS="$VERSION_ARGS" TASKENI_VERSION="$TASKENI_VERSION" bash -c "$BUILD"
     continue
   fi
   ENGINE="$(command -v docker || command -v podman)" || { echo "Docker or Podman is needed (or pass --native)." >&2; exit 1; }
@@ -85,7 +93,7 @@ for ARCH in $ARCHES; do
     -v "$SRC:/src:ro" -v "$OUT:/out" \
     -v "taskeni-target-$ARCH:/work/desktop/src-tauri/target" \
     -v "taskeni-cargo-$ARCH:/opt/cargo/registry" -v "taskeni-npm-$ARCH:/root/.npm" \
-    -e SRC_DIR=/src -e WORK_DIR=/work/desktop -e OUT_DIR=/out -e TAURI_CONFIG="$CONFIG" \
+    -e SRC_DIR=/src -e WORK_DIR=/work/desktop -e OUT_DIR=/out -e VERSION_ARGS="$VERSION_ARGS" -e TASKENI_VERSION="$TASKENI_VERSION" \
     -e TAURI_SIGNING_PRIVATE_KEY -e TAURI_SIGNING_PRIVATE_KEY_PASSWORD \
     "$IMAGE" bash -c "$BUILD"
   echo "✓ $OUT"
