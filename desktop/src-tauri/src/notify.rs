@@ -21,6 +21,7 @@ pub struct Notice {
 }
 
 pub fn show<R: Runtime>(app: &AppHandle<R>, notice: Notice) {
+    log::info!("notification {}", notice.id);
     if crate::platform::notify(app, &notice) {
         return;
     }
@@ -31,7 +32,9 @@ pub fn show<R: Runtime>(app: &AppHandle<R>, notice: Notice) {
     if let Some(action) = &notice.action {
         n = n.extra("action", action);
     }
-    let _ = n.show();
+    if let Err(e) = n.show() {
+        log::warn!("notification {} failed: {e}", notice.id);
+    }
 }
 
 /// A click on a notification: run its action, or open the window (at its page).
