@@ -1,0 +1,64 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Taskeni",
+  "identifier": "app.taskeni.desktop",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": false,
+    "security": {
+      "csp": null,
+      "capabilities": [
+        "taskeni-web"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "publisher": "Airly Studio",
+    "copyright": "© Airly Studio",
+    "category": "Productivity",
+    "homepage": "https://taskeni.app",
+    "shortDescription": "Task management for small teams",
+    "longDescription": "Taskeni is task management for cross-functional teams: boards, lists, tables, calendars and timelines, with checklists, time tracking, reminders and comments.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "taskeni"
+        ]
+      }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZFNzM0MUNFRDMxMjhCREUKUldUZWl4TFR6a0Z6L25HenlBK0pHanllblUrRkhtUUZ6dm50NUZQcVBXT2VzeEZSNFRwOGlScm4K",
+      "endpoints": [
+        "https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/{{target}}/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      },
+      "requireSignedVersion": true
+    }
+  }
+}

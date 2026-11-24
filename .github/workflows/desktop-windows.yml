@@ -1,0 +1,150 @@
+# Taskeni for Windows (desktop/, Tauri 2): unit tests, the NSIS .exe and .msi installers, and a
+# smoke test that installs the .exe on the runner, starts the app, opens a taskeni:// link, checks
+# that a second launch hands over to the first, and takes a screenshot.
+#
+# The installers are unsigned (no code-signing certificate yet) and carry no updater signature:
+# desktop/scripts/release-windows.sh downloads the "taskeni-windows" artifact from this workflow,
+# signs the update with the key that stays on the owner's Mac, and publishes it.
+name: Desktop (Windows)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "VERSION"
+      - ".github/workflows/desktop-windows.yml"
+  pull_request:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop-windows.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Install the Tauri CLI
+        run: npm ci
+
+      - name: Unit tests
+        working-directory: desktop/src-tauri
+        run: cargo test --locked
+
+      - name: Build the installers
+        run: npm run build:ci
+
+      - name: Collect the installers
+        shell: pwsh
+        run: |
+          $out = New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/taskeni-windows"
+          $bundle = "src-tauri/target/release/bundle"
+          Copy-Item "$bundle/nsis/*-setup.exe" $out
+          Copy-Item "$bundle/msi/*.msi" $out
+          Get-ChildItem $out | ForEach-Object { "{0}  {1:N1} MB  {2}" -f $_.Name, ($_.Length / 1MB), (Get-FileHash $_.FullName -Algorithm SHA256).Hash }
+          "${{ github.sha }}" | Out-File -Encoding ascii "$out/commit.txt"
+
+      - name: Smoke test (install, bridge, deep links, single instance)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Get-ChildItem "$env:RUNNER_TEMP/taskeni-windows/*-setup.exe" | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
+          $dir = Join-Path $env:LOCALAPPDATA 'Taskeni'
+          $exe = Get-ChildItem $dir -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
+          if (-not $exe) { Get-ChildItem $dir; throw "No app in $dir after installing" }
+          "Installed: $($exe.FullName)"
+
+          $scheme = Get-Item 'Registry::HKEY_CURRENT_USER\Software\Classes\taskeni' -ErrorAction SilentlyContinue
+          if (-not $scheme) { throw 'taskeni:// is not registered' }
+          "taskeni:// handler: " + (Get-ItemProperty 'Registry::HKEY_CURRENT_USER\Software\Classes\taskeni\shell\open\command').'(default)'
+
+          # A stand-in for the web app on http://localhost:3100 (allowed by the capability) that
+          # reports what the bridge does to $log.
+          $log = "$env:RUNNER_TEMP/bridge.log"
+          $server = Start-Process -FilePath node -ArgumentList 'tests/bridge/server.mjs', $log -PassThru -NoNewWindow
+          Start-Sleep -Seconds 2
+
+          $name = [IO.Path]::GetFileNameWithoutExtension($exe.Name)
+          $env:TASKENI_APP_URL = 'http://localhost:3100'
+          Start-Process -FilePath $exe.FullName
+          Remove-Item Env:TASKENI_APP_URL
+          Start-Sleep -Seconds 20
+          $first = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
+          if ($first.Count -ne 1) { throw "Expected one running app, found $($first.Count)" }
+
+          # Links while running go to the running app (single instance), which sends them to the page.
+          Start-Process 'taskeni://open?path=%2Fbridge-check'
+          Start-Sleep -Seconds 6
+          Start-Process 'taskeni://quick-add'
+          Start-Sleep -Seconds 6
+          $after = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
+          if ($after.Count -ne 1 -or $after[0].Id -ne $first[0].Id) { throw "Single instance failed: $($after.Count) processes" }
+          "Still one app (PID $($first[0].Id)) after two deep links"
+
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$env:RUNNER_TEMP/taskeni-smoke.png")
+
+          "--- bridge log ---"
+          $lines = Get-Content $log
+          $lines
+          $expect = @(
+            'native {"platform":"windows"',
+            'transport tauri',
+            'invoke badge ok',
+            'invoke boards ok',
+            'invoke timer ok',
+            'invoke unknown ok',
+            'other command refused',
+            'event {"path":"/bridge-check","type":"navigate"',
+            'event {"type":"newTask"'
+          )
+          $missing = $expect | Where-Object { $e = $_; -not ($lines | Where-Object { $_.StartsWith($e) }) }
+          Stop-Process -Id $first[0].Id
+          Stop-Process -Id $server.Id
+          Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+          if ($missing) { throw "Bridge check failed, missing: $($missing -join '; ')" }
+          'Bridge check passed'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskeni-windows
+          path: ${{ runner.temp }}/taskeni-windows
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: taskeni-windows-smoke
+          path: ${{ runner.temp }}/taskeni-smoke.png
+          if-no-files-found: ignore
+          retention-days: 14
