@@ -11,7 +11,7 @@
     fetch('/report', { method: 'POST', body: line }).catch(() => {});
   }
   const n = window.TaskeniNative;
-  report('native ' + (n ? JSON.stringify({ platform: n.platform, version: n.version, hasDevice: !!n.deviceId, deviceName: n.deviceName, linked: n.linkedWorkspaceId }) : 'missing'));
+  report('native ' + (n ? JSON.stringify({ platform: n.platform, version: n.version, hasDevice: !!n.deviceId, deviceName: n.deviceName, linked: n.linkedWorkspaceId, features: n.features }) : 'missing'));
   const tauri = window.__TAURI_INTERNALS__;
   report('transport ' + (tauri && typeof tauri.invoke === 'function' ? 'tauri' : 'missing'));
   function post(msg) {

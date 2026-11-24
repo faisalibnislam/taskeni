@@ -2,7 +2,7 @@
 //!
 //! - `taskeni://open?path=/b/…`      open a page of the app
 //! - `taskeni://task?key=TSK-42`     open a task by key or id (looked up with the device token)
-//! - `taskeni://quick-add`           the quick add dialog
+//! - `taskeni://quick-add`, `taskeni://new-task`  the quick add dialog
 //! - `taskeni://add?title=…&description=…`  the quick add dialog (the title is the page's job)
 //! - `taskeni://auth-callback?…`     the end of an OAuth sign-in (see nav.rs)
 //!
@@ -33,7 +33,7 @@ pub fn parse(url: &Url) -> Option<DeepLink> {
             .or_else(|| Some(url.path().trim_matches('/').to_string()))
             .filter(|k| !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
             .map(DeepLink::Task),
-        Some("quick-add") | Some("add") => Some(DeepLink::QuickAdd),
+        Some("quick-add") | Some("new-task") | Some("add") => Some(DeepLink::QuickAdd),
         Some("auth-callback") => Some(DeepLink::AuthCallback(url.clone())),
         _ => None,
     }
@@ -99,6 +99,7 @@ mod tests {
         assert_eq!(p("taskeni://task/TSK-42"), Some(DeepLink::Task("TSK-42".into())));
         assert_eq!(p("taskeni://task?key=..%2F"), None);
         assert_eq!(p("taskeni://quick-add"), Some(DeepLink::QuickAdd));
+        assert_eq!(p("taskeni://new-task"), Some(DeepLink::QuickAdd));
         assert_eq!(p("https://app.taskeni.app/open"), None);
     }
 }

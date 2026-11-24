@@ -6,9 +6,9 @@ contract: [docs/CROSS_PLATFORM.md](../docs/CROSS_PLATFORM.md).
 
 | | |
 | --- | --- |
-| Product / identifier | Taskeni, `app.taskeni.desktop` |
+| Product / identifier | Taskeni, `app.taskeni.Taskeni` (also the Flatpak id, Wayland app_id and .desktop name); binary `taskeni` (`Taskeni.exe` on Windows) |
 | Version | the repository's `VERSION`, passed in at build time (`scripts/version.mjs`; `1.3.07` becomes SemVer `1.3.7`) |
-| Bridge | `window.TaskeniNative` (init script, app origin only), `__TAURI_INTERNALS__.invoke('taskeni_message', { msg })`, `taskeni-native` CustomEvents |
+| Bridge | `window.TaskeniNative` with `features: ['oauth']` (init script, app origin only), `__TAURI_INTERNALS__.invoke('taskeni_message', { msg })`, `taskeni-native` CustomEvents |
 | Allowed to call the shell | `https://app.taskeni.app/*` (and `http://localhost:3100/*` for local work), the one command `taskeni_message` (`src-tauri/capabilities/taskeni-web.json`) |
 
 ## What the shell does
@@ -20,7 +20,7 @@ contract: [docs/CROSS_PLATFORM.md](../docs/CROSS_PLATFORM.md).
 - **Quick add:** global shortcut `Ctrl+Alt+Space` (`shortcut` in settings.json changes it), sends `newTask`.
 - **Notifications:** while the app runs it polls the Inbox (`GET /api/v1/notifications`, device token from the page's `link` message) once a minute and shows new unread items; a click opens the task.
 - **Badge:** the `badge` count as a taskbar overlay (Windows) or launcher count (Linux).
-- **Deep links:** `taskeni://open?path=…`, `taskeni://task?key=TSK-42`, `taskeni://quick-add`; one instance only (a second launch hands its link over).
+- **Deep links:** `taskeni://open?path=…`, `taskeni://task?key=TSK-42`, `taskeni://quick-add` (or `new-task`), `taskeni://auth-callback?…`, also as a command-line argument (`taskeni taskeni://new-task`); one instance only (a second launch hands its link over).
 - **Updates:** Tauri updater, `<blob store>/{windows,linux}/latest.json`, signed with the key in `~/.tauri` (see HANDOFF §7). Checks a minute after launch and every 6 hours; installs only when the person clicks.
 
 ## Layout
@@ -33,7 +33,10 @@ src-tauri/src/deeplink.rs   taskeni:// links
 src-tauri/src/inbox.rs      notifications
 src-tauri/src/tray.rs       tray icon and menu
 src-tauri/src/updates.rs    updater
-src-tauri/src/platform/     windows.rs (Windows work), linux.rs (Linux work), other.rs (dev on a Mac)
+src-tauri/src/notify.rs     every notification (platform first, then the plugin) and clicks
+src-tauri/src/platform/     windows.rs (Windows work), linux.rs (Linux work), other.rs (dev on a Mac);
+                            the hooks each must provide are listed in platform/mod.rs
+src-tauri/tauri.windows.conf.json, tauri.linux.conf.json   per-platform bundle settings (Windows / Linux work)
 packaging/windows/          winget manifests
 packaging/linux/            Linux packaging (Linux work)
 scripts/release-windows.sh  publish a Windows build

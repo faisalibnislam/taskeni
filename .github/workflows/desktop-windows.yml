@@ -127,7 +127,9 @@ jobs:
             'event {"path":"/bridge-check","type":"navigate"',
             'event {"type":"newTask"'
           )
-          $missing = $expect | Where-Object { $e = $_; -not ($lines | Where-Object { $_.StartsWith($e) }) }
+          $missing = @()
+          if (-not ($lines | Where-Object { $_.StartsWith('native ') -and $_.Contains('"features":["oauth"]') })) { $missing += 'TaskeniNative.features oauth' }
+          $missing += $expect | Where-Object { $e = $_; -not ($lines | Where-Object { $_.StartsWith($e) }) }
           Stop-Process -Id $first[0].Id
           Stop-Process -Id $server.Id
           Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait

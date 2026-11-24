@@ -53,6 +53,10 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<TrayIcon<R>> {
     if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
+    // Where the tray picture is written for the host to read (Flatpak/Snap on Linux).
+    if let Some(dir) = crate::platform::tray_icon_dir() {
+        builder = builder.temp_dir_path(dir);
+    }
     builder.build(app)
 }
 
@@ -120,6 +124,9 @@ fn menu<R: Runtime>(app: &AppHandle<R>, state: &TrayState) -> tauri::Result<Menu
     }
 
     m = m.separator();
+    if !crate::platform::updater_allowed() {
+        return m.item(&MenuItemBuilder::with_id("quit", "Quit Taskeni").build(app)?).build();
+    }
     m = match &state.update_ready {
         Some(v) => m.item(&MenuItemBuilder::with_id("install-update", format!("Restart to Update to {v}")).build(app)?),
         None => m.item(&MenuItemBuilder::with_id("check-update", "Check for Updates…").build(app)?),

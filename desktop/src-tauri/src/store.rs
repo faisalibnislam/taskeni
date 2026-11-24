@@ -1,5 +1,5 @@
 //! What the app keeps between launches, in `settings.json` in the per-user config folder
-//! (Windows: %APPDATA%\app.taskeni.desktop, Linux: ~/.config/app.taskeni.desktop).
+//! (Windows: %APPDATA%\app.taskeni.Taskeni, Linux: ~/.config/app.taskeni.Taskeni).
 //!
 //! The device token (from the page's `link` message) is kept here so the app can show
 //! notifications and open `taskeni://task` links while the window is closed. It is a
