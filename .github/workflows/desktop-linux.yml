@@ -87,7 +87,7 @@ jobs:
           ls -la
           dpkg-deb --info *.deb
           dpkg-deb --contents *.deb | grep -E 'usr/bin/taskeni|\.desktop|metainfo'
-          dpkg-deb --fsys-tarfile *.deb | tar -xO --wildcards './usr/share/applications/*.desktop' | tee /tmp/taskeni.desktop
+          dpkg-deb --fsys-tarfile *.deb | tar -xO --wildcards 'usr/share/applications/*.desktop' | tee /tmp/taskeni.desktop
           grep -q 'MimeType=x-scheme-handler/taskeni' /tmp/taskeni.desktop
           rpm -qip *.rpm
           rpm -qpR *.rpm
