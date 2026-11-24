@@ -195,7 +195,7 @@ private struct BoardTableCell: View {
         switch column {
         case .title:
             HStack(spacing: 6) {
-                CompletionButton(done: t.done, title: t.title, size: 14) { model.setDone([t.id]) }
+                CompletionButton(done: t.done, title: t.title, size: 14, compact: true) { model.setDone([t.id]) }
                 Text(t.title)
                     .font(.taskName)
                     .foregroundStyle(t.done ? Palette.tertiary : Palette.ink)
@@ -210,7 +210,7 @@ private struct BoardTableCell: View {
             let people = store.people(t.assigneeIds)
             if people.isEmpty { none } else {
                 HStack(spacing: 4) {
-                    AvatarStack(names: people.map(\.name), size: 18)
+                    AvatarStack(names: people.map(\.name), size: 16)
                     if people.count == 1 { Text(people[0].firstName).lineLimit(1) }
                 }
                 .accessibilityElement(children: .ignore)

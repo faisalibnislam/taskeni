@@ -1088,7 +1088,7 @@ struct AnalyticsScorecardSheet: View {
                 }
                 .padding(20)
             }
-            .background(Palette.background)
+            // No painted page colour: the system sheet material separates it from the window.
             Divider()
             HStack {
                 Spacer()

@@ -7,6 +7,8 @@ import TaskeniKit
 struct CommandPalette: View {
     @State private var query = ""
     @State private var active = 0
+    /// The results' laid-out height, so the sheet hugs them.
+    @State private var listHeight: CGFloat = 0
     @State private var engine = SearchEngine()
     @AppStorage(RecentSearches.key) private var recentRaw = ""
     @FocusState private var fieldFocused: Bool
@@ -27,7 +29,7 @@ struct CommandPalette: View {
             Divider()
             footer
         }
-        .frame(width: 640, height: 500)
+        .frame(width: 640)
         // No painted background: the system's sheet material shows through, as in other sheets.
         .task(id: trimmed) { await engine.run(trimmed, debounce: .milliseconds(200), limit: 8) }
         .onAppear {
@@ -46,10 +48,10 @@ struct CommandPalette: View {
 
     private func field(items: [PaletteItem], current: Int) -> some View {
         HStack(spacing: 10) {
-            Icon("search", size: 18, relativeTo: .title3).foregroundStyle(Palette.tertiary)
+            Icon("search", size: 19, relativeTo: .title2).foregroundStyle(Palette.tertiary)
             TextField("Search or type a command", text: $query)
                 .textFieldStyle(.plain)
-                .font(.title3)
+                .font(.title2)
                 .focused($fieldFocused)
                 .onSubmit { run(items, at: current) }
                 .onChange(of: query) { _, _ in active = 0 }
@@ -66,7 +68,7 @@ struct CommandPalette: View {
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        .frame(height: 56)
     }
 
     private func list(items: [PaletteItem], current: Int) -> some View {
@@ -77,15 +79,14 @@ struct CommandPalette: View {
                         .font(.callout)
                         .foregroundStyle(Palette.tertiary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 40)
+                        .padding(.vertical, 24)
                 } else {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
                             if i == 0 || items[i - 1].group != item.group {
-                                Text(item.group.title.uppercased())
-                                    .font(.caption.weight(.semibold))
-                                    .tracking(0.6)
-                                    .foregroundStyle(Palette.tertiary)
+                                Text(item.group.title)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Palette.secondary)
                                     .padding(.horizontal, 10)
                                     .padding(.top, i == 0 ? 4 : 12)
                                     .padding(.bottom, 4)
@@ -99,8 +100,12 @@ struct CommandPalette: View {
                         }
                     }
                     .padding(8)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
                 }
             }
+            // Hugs its results (up to 420 pt) as you type, instead of a tall sheet that's mostly blank.
+            .frame(height: items.isEmpty ? 120 : min(420, max(listHeight, 44)))
+            .scrollBounceBehavior(.basedOnSize)
             .onChange(of: current) { _, i in
                 guard items.indices.contains(i) else { return }
                 proxy.scrollTo(items[i].id)
@@ -344,6 +349,7 @@ struct CommandPalette: View {
 private struct PaletteRow: View {
     let item: PaletteItem
     let active: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         HStack(spacing: 10) {
@@ -377,8 +383,8 @@ private struct PaletteRow: View {
         .font(.body)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .frame(minHeight: 32)
-        .background(active ? Palette.ink.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .frame(minHeight: 36)
+        .background(active ? Palette.ink.opacity(contrast == .increased ? 0.20 : 0.10) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         .opacity(item.disabled ? 0.45 : 1)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

@@ -30,7 +30,7 @@ struct HomeTasksCard: View {
                     .help("Show as cards or a list")
                     .accessibilityIdentifier("home.tasks.view")
                     Button("See All") { router.openMyTasks() }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.cardLink)
                         .accessibilityIdentifier("home.tasks.seeAll")
                 }
             }
@@ -65,7 +65,7 @@ struct HomeTasksCard: View {
                 }
                 if list.count > Self.listCount {
                     Button(String(localized: "See \(list.count - Self.listCount) More in My Tasks")) { router.openMyTasks() }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.cardLink)
                 }
             }
         }

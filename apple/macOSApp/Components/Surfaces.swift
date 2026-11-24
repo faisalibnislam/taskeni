@@ -264,15 +264,49 @@ struct RowHighlight: ViewModifier {
     var selected = false
     var radius: CGFloat = 6
     @State private var hovering = false
+    /// Increase Contrast strengthens the washes, as it does every text colour.
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
+        let strong = contrast == .increased
         content
             .background {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(selected ? Color.accentColor.opacity(0.18) : (hovering ? Palette.ink.opacity(0.05) : .clear))
+                    .fill(selected ? Color.accentColor.opacity(strong ? 0.30 : 0.18)
+                          : (hovering ? Palette.ink.opacity(strong ? 0.16 : 0.07) : .clear))
             }
             .onHover { hovering = $0 }
     }
+}
+
+/// A card header's link ("See All", "Open Inbox"): secondary text with a trailing chevron that
+/// turns ink under the pointer, with the link pointer, so it reads as something to click rather
+/// than as part of the card's title.
+struct CardLinkButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        CardLinkLabel(configuration: configuration)
+    }
+
+    private struct CardLinkLabel: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var hovering = false
+        var body: some View {
+            HStack(spacing: 3) {
+                configuration.label
+                Image(lucide: "chevron-right", size: 11, weight: 2.2)
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(hovering || configuration.isPressed ? Palette.ink : Palette.secondary)
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
+            .pointerStyle(.link)
+        }
+    }
+}
+
+extension ButtonStyle where Self == CardLinkButtonStyle {
+    /// See `CardLinkButtonStyle`.
+    static var cardLink: CardLinkButtonStyle { CardLinkButtonStyle() }
 }
 
 extension View {

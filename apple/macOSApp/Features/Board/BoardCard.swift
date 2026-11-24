@@ -66,7 +66,7 @@ struct BoardCard: View {
                             .font(.caption).foregroundStyle(Palette.secondary)
                     }
                     Spacer(minLength: 0)
-                    if !people.isEmpty { AvatarStack(names: people.map(\.name), size: 18) }
+                    if !people.isEmpty { AvatarStack(names: people.map(\.name), size: 18, ring: Palette.card) }
                 }
             }
         }
@@ -74,7 +74,7 @@ struct BoardCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             // A card moved from a menu flashes, then fades back (Motion.highlightFade).
-            shape.fill(look.flashed ? Palette.highlightFill : Palette.surface)
+            shape.fill(look.flashed ? Palette.highlightFill : Palette.card)
         }
         .overlay {
             if look.selected { shape.fill((appearsActive ? Palette.accent : Palette.secondary).opacity(0.12)).allowsHitTesting(false) }

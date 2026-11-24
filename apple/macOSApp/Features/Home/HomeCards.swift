@@ -16,7 +16,7 @@ struct HomeInboxCard: View {
                         HomeTag(text: String(localized: "\(digest.unread) unread"), ink: Palette.danger, fill: Palette.dangerFill)
                     }
                     Button("Open Inbox") { router.go(.inbox) }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.cardLink)
                         .accessibilityIdentifier("home.inbox.open")
                 }
             }
@@ -43,7 +43,7 @@ struct HomeInboxCard: View {
                 }
                 if digest.count > digest.top.count {
                     Button(String(localized: "Show \(digest.count - digest.top.count) More in Inbox")) { router.go(.inbox) }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.cardLink)
                 }
             }
         }

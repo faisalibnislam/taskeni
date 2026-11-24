@@ -45,14 +45,29 @@ enum Palette {
     /// A second level inside a surface (a well, a row inside a card).
     static let raised = c(0xF6F7F6, 0x222725, hc: 0xEEF0EE, 0x2A302D, elevated: 0x2B312E, 0x343B38)
     /// Board columns and other recessed areas.
+    #if os(macOS)
+    /// On the Mac's larger dark windows the columns sit a step above the page (0x0E100F was 1.04:1
+    /// against it, so the lanes vanished); cards on them use `card`.
+    static let sunken = c(0xE3E7E4, 0x1C201E, hc: 0xD8DDD9, 0x060707)
+    /// A board card on a column: white in light mode, a step above the column in dark mode.
+    static let card = c(0xFFFFFF, 0x2A2F2D, hc: 0xFFFFFF, 0x343B38)
+    #else
     static let sunken = c(0xE3E7E4, 0x0E100F, hc: 0xD8DDD9, 0x060707)
+    #endif
     /// Plain page (ungrouped screens, the board canvas).
     static let page = c(0xEEF0EE, 0x121514)
 
     // MARK: text
     static let ink = c(0x1E2120, 0xEEF2EF, hc: 0x000000, 0xFFFFFF)
+    #if os(macOS)
+    // Three visible text levels on the Mac (light secondary and tertiary were 1.22:1 apart, dark
+    // secondary 1.54:1 from ink); all still pass AA on cards and the page.
+    static let secondary = c(0x4F5652, 0xA9B0AB, hc: 0x343937, 0xD8DEDA)
+    static let tertiary = c(0x666D69, 0x8E9691, hc: 0x444A46, 0xC4CBC6)
+    #else
     static let secondary = c(0x4F5652, 0xBFC6C1, hc: 0x343937, 0xD8DEDA)
     static let tertiary = c(0x5B635E, 0xA3ABA6, hc: 0x444A46, 0xC4CBC6)
+    #endif
     static let placeholder = c(0x6F7772, 0x8E9691, hc: 0x4F5652, 0xB4BBB6)
     /// Hairlines between rows and around cards.
     static let separator = ca(0x1E2120, 0.12, 0xEEF2EF, 0.12, hc: 0.35, 0.35)

@@ -23,8 +23,10 @@ struct Avatar: View {
                     .overlay { Circle().stroke(scheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.08), lineWidth: 1) }
             } else {
                 // Sized to the circle, not the text size, so initials fit; never below 10 pt.
-                let points = max(Self.minimumInitials, size * 0.4)
-                Text(Self.initials(name))
+                // Small circles (22 pt and under, the stacks on cards and rows) show one initial, so
+                // neighbours in a stack don't run together ("PSMR").
+                let points = max(Self.minimumInitials, size * (size <= 22 ? 0.45 : 0.4))
+                Text(size <= 22 ? String(Self.initials(name).prefix(1)) : Self.initials(name))
                     .font(.system(size: points, weight: .semibold, design: .rounded))
                     .foregroundStyle(Palette.inkFixed)
                     .minimumScaleFactor(min(1, Self.minimumInitials / points))
@@ -51,12 +53,14 @@ struct Avatar: View {
 struct AvatarStack: View {
     let names: [String]
     var size: CGFloat = 22
+    /// The colour behind the stack, drawn as each avatar's ring so it cuts cleanly into the next.
+    var ring: Color = Palette.surface
 
     var body: some View {
-        HStack(spacing: -size * 0.28) {
+        HStack(spacing: -size * 0.2) {
             ForEach(Array(names.prefix(3).enumerated()), id: \.offset) { _, name in
                 Avatar(name: name, size: size)
-                    .overlay { Circle().strokeBorder(Palette.surface, lineWidth: 1.5) }
+                    .overlay { Circle().strokeBorder(ring, lineWidth: 1.5) }
             }
             if names.count > 3 {
                 Text("+\(names.count - 3)")

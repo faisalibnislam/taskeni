@@ -203,7 +203,7 @@ struct HomeDoneCard: View {
                     Button(String(localized: "Show All \(done.tasks.count)")) {
                         openSet(HomeTaskSet(title: String(localized: "Done Lately"), source: .fixed(done.tasks.map(HomeFormat.summary))))
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.cardLink)
                 }
             }
         }
@@ -427,7 +427,7 @@ struct HomeFollowingCard: View {
                 }
                 if items.count > limit {
                     Button("Show More") { Motion.perform { limit += 12 } }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.cardLink)
                 }
             }
         }

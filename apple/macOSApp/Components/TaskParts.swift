@@ -10,6 +10,9 @@ struct CompletionButton: View {
     let done: Bool
     var title: String = ""
     var size: CGFloat = 18
+    /// In a table cell: no 24 pt frame (it would make the row taller than the table's own rows);
+    /// the hit area still reaches 5 pt past the circle.
+    var compact = false
     let action: () -> Void
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -28,8 +31,8 @@ struct CompletionButton: View {
                 }
             }
             .frame(width: side, height: side)
-            .frame(minWidth: 24, minHeight: 24)
-            .contentShape(Rectangle())
+            .frame(minWidth: compact ? nil : 24, minHeight: compact ? nil : 24)
+            .contentShape(Rectangle().inset(by: compact ? -5 : 0))
             .motion(Motion.snappy, value: done)
         }
         .buttonStyle(.plain)

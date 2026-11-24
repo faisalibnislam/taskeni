@@ -274,7 +274,7 @@ private struct BoardHeaderBar: View {
                 Spacer(minLength: 0)
                 if !model.extras.present.isEmpty {
                     let names = model.extras.present.compactMap { id in (model.people.first { $0.id == id } ?? AppState.shared.people.first { $0.id == id })?.name }
-                    AvatarStack(names: names, size: 20)
+                    AvatarStack(names: names, size: 20, ring: Palette.page)
                         .help(String(localized: "Also here: \(names.joined(separator: ", "))"))
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(String(localized: "Also on this board: \(names.joined(separator: ", "))"))
