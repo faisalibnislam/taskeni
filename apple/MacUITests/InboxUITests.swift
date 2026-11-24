@@ -71,6 +71,28 @@ final class InboxUITests: XCTestCase {
         XCTAssertTrue(shows(app, "Write the launch brief", timeout: 5), "bookmarked with B")
     }
 
+    /// Delete archives the selected card like Mail, the next card is selected, and ⌘Z brings the
+    /// card back.
+    func testDeleteArchivesAndSelectsTheNextCard() {
+        let app = launch(["--section", "inbox"])
+        let row = any(app, "inbox.row")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
+        let before = app.descendants(matching: .any).matching(identifier: "inbox.row").count
+        row.click()
+        XCTAssertTrue(any(app, "inbox.thread").waitForExistence(timeout: 5))
+        app.typeKey(.delete, modifierFlags: [])
+        XCTAssertTrue(shows(app, "Archived", timeout: 5))
+        XCTAssertTrue(any(app, "inbox.thread").waitForExistence(timeout: 3), "the next card is selected and shown")
+        XCTAssertFalse(shows(app, "No Card Selected", timeout: 0))
+        let fewer = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == %d", before - 1),
+                                              object: app.descendants(matching: .any).matching(identifier: "inbox.row"))
+        XCTAssertEqual(XCTWaiter().wait(for: [fewer], timeout: 5), .completed)
+        app.typeKey("z", modifierFlags: .command)
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == %d", before),
+                                             object: app.descendants(matching: .any).matching(identifier: "inbox.row"))
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed, "⌘Z brings the card back")
+    }
+
     func testTabsChipsAndFilters() {
         let app = launch(["--section", "inbox"])
         let row = any(app, "inbox.row")

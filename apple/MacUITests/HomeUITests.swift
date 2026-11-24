@@ -78,6 +78,41 @@ final class HomeUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, app.debugDescription)
     }
 
+    /// ⌘-click selects a second task; the context menu then acts on both, and ⌘Z undoes it.
+    func testMyTasksMultipleSelectionMarksBothDoneWithUndo() {
+        let app = launch(["--section", "mytasks"])
+        XCTAssertTrue(element(app, "myTasks.group.today").waitForExistence(timeout: 10), app.debugDescription)
+        // Two different rows (an id can match both a cell and the row inside it).
+        let ids = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'task.row.'"))
+            .allElementsBoundByIndex.map { $0.identifier }
+        let keys = ids.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        XCTAssertGreaterThanOrEqual(keys.count, 2, app.debugDescription)
+        let first = element(app, keys[0]), second = element(app, keys[1])
+        app.activate()
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.3)).click()
+        XCUIElement.perform(withKeyModifiers: .command) {
+            second.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.3)).click()
+        }
+        for key in keys.prefix(2) {
+            let cell = app.cells.containing(.any, identifier: key).firstMatch
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: cell)
+            XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, "\(key) selected\n\(app.debugDescription)")
+        }
+
+        second.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.3)).rightClick()
+        let markDone = app.menuItems["Mark 2 Tasks as Done"]
+        XCTAssertTrue(markDone.waitForExistence(timeout: 5), app.debugDescription)
+        markDone.click()
+        // Sample data has no server, so Home rolls the edit back at once; what's checked here is
+        // the one toast for both tasks and the single step on Edit › Undo.
+        let toast = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'Completed 2 tasks' OR value CONTAINS 'Completed 2 tasks'")).firstMatch
+        XCTAssertTrue(toast.waitForExistence(timeout: 5), app.debugDescription)
+        // ⌘Z reaches the edit (one step for both): undoing it also takes its toast away.
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(toast.waitForNonExistence(timeout: 3), "⌘Z undid the batch")
+    }
+
     func testSearchFindsTasksAndComments() {
         let app = launch(["--section", "search", "--search-query", "launch"])
         XCTAssertTrue(element(app, "task.row.TSK-12").waitForExistence(timeout: 10), app.debugDescription)

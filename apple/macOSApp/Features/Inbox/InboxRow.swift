@@ -94,10 +94,10 @@ struct InboxRow: View, Equatable {
 
     @ViewBuilder private var marks: some View {
         if reminder != nil {
-            Icon("alarm-clock", size: 12, relativeTo: .caption).foregroundStyle(Palette.info)
+            Icon("alarm-clock", size: 12, relativeTo: .caption, filled: true).foregroundStyle(Palette.info)
         }
         if group.bookmarked {
-            Icon("bookmark", size: 12, relativeTo: .caption).foregroundStyle(Palette.highlight)
+            Icon("bookmark", size: 12, relativeTo: .caption, filled: true).foregroundStyle(Palette.highlight)
         }
         if group.items.count > 1 {
             Text("\(group.items.count)")
@@ -116,10 +116,11 @@ struct InboxRow: View, Equatable {
             Button { act(.toggleRead, group.id) } label: { Image(lucide: group.unread ? "eye" : "mail", size: 13) }
                 .help(group.unread ? "Mark as Read (U)" : "Mark as Unread (U)")
                 .accessibilityLabel(group.unread ? "Mark as Read" : "Mark as Unread")
-            Button { act(.bookmark, group.id) } label: { Image(lucide: "bookmark", size: 13) }
+            Button { act(.bookmark, group.id) } label: { Image(lucide: "bookmark", size: 13, filled: group.bookmarked) }
                 .foregroundStyle(group.bookmarked ? Palette.highlight : Palette.secondary)
                 .help(group.bookmarked ? "Remove Bookmark (B)" : "Bookmark (B)")
                 .accessibilityLabel(group.bookmarked ? "Remove Bookmark" : "Bookmark")
+                .accessibilityAddTraits(group.bookmarked ? .isSelected : [])
             Button { act(.archive, group.id) } label: { Image(lucide: archiveTab ? "archive-restore" : "archive", size: 13) }
                 .help(archiveTab ? "Move to Inbox (E)" : "Archive (E)")
                 .accessibilityLabel(archiveTab ? "Move to Inbox" : "Archive")

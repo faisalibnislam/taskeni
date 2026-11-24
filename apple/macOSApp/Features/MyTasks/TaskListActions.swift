@@ -7,7 +7,9 @@ import UniformTypeIdentifiers
 // Priority and Move to Trash, each one step on the window's undo stack (Edit › Undo, ⌘Z), the
 // selection's ⌘C, and what the menu bar learns about a list's selection.
 
-/// Edits on a set of tasks, each registered with `MacUndo` as one step named for the edit.
+/// Edits on a set of tasks, each one step on the window's undo stack named for the edit. An edit
+/// that shows a toast puts its Undo there (`ToastMessage.undoName`: the toast registers it for
+/// ⌘Z); one with no toast registers with `MacUndo` itself.
 @MainActor
 enum TaskBulk {
     /// Marks the tasks done (or not done). Only tasks not already in that state change.
@@ -23,21 +25,22 @@ enum TaskBulk {
             }
         }
         apply(done)
-        let token = MacUndo.register(done ? String(localized: "Mark as Done") : String(localized: "Mark as Not Done"),
-                                     undo: { apply(!done) }, redo: { apply(done) })
-        if changed.count > 1 {
-            toast(done ? String(localized: "Completed \(changed.count) tasks") : String(localized: "Marked \(changed.count) tasks as not done"),
-                  icon: done ? "circle-check" : "rotate-ccw", token: token)
-        } else if done {
-            toast(String(localized: "Completed \(changed[0].key)"), icon: "circle-check", token: token)
-        }
+        let message: (String, String)? = changed.count > 1
+            ? (done ? String(localized: "Completed \(changed.count) tasks") : String(localized: "Marked \(changed.count) tasks as not done"),
+               done ? "circle-check" : "rotate-ccw")
+            : done ? (String(localized: "Completed \(changed[0].key)"), "circle-check") : nil
+        record(done ? String(localized: "Mark as Done") : String(localized: "Mark as Not Done"), toast: message,
+               undo: { apply(!done) }, redo: { apply(done) })
     }
 
     /// Moves the tasks' due date to `day` (nil removes it).
     static func reschedule(_ tasks: [TaskSummary], to day: String?) {
         let changed = tasks.filter { $0.dueDate != day }
         guard !changed.isEmpty else { return }
-        for t in changed { AppState.shared.reschedule(t, to: day) }
+        let redo: @MainActor () -> Void = {
+            for t in changed { AppState.shared.reschedule(t, to: day) }
+        }
+        redo()
         let undo: @MainActor () -> Void = {
             for t in changed {
                 var s = t
@@ -45,25 +48,26 @@ enum TaskBulk {
                 AppState.shared.reschedule(s, to: t.dueDate)
             }
         }
-        let redo: @MainActor () -> Void = {
-            for t in changed { AppState.shared.reschedule(t, to: day) }
+        let what = day.map { d -> String in
+            let label = DueText.label(d, today: AppState.shared.today)
+            return ["Today", "Tomorrow", "Yesterday"].contains(label) ? label.lowercased() : label
         }
-        let token = MacUndo.register(day == nil ? String(localized: "Remove Due Date") : String(localized: "Change Due Date"), undo: undo, redo: redo)
-        let what = day.map { d -> String in let l = DueText.label(d, today: AppState.shared.today); return ["Today", "Tomorrow", "Yesterday"].contains(l) ? l.lowercased() : l }
-        if changed.count > 1 {
-            toast(what.map { String(localized: "Moved \(changed.count) tasks to \($0)") } ?? String(localized: "Removed \(changed.count) due dates"),
-                  icon: "calendar", token: token)
-        } else {
-            toast(what.map { String(localized: "Moved \(changed[0].key) to \($0)") } ?? String(localized: "Due date removed"),
-                  icon: "calendar", token: token)
-        }
+        let text = changed.count > 1
+            ? what.map { String(localized: "Moved \(changed.count) tasks to \($0)") } ?? String(localized: "Removed \(changed.count) due dates")
+            : what.map { String(localized: "Moved \(changed[0].key) to \($0)") } ?? String(localized: "Due date removed")
+        record(day == nil ? String(localized: "Remove Due Date") : String(localized: "Change Due Date"), toast: (text, "calendar"),
+               undo: undo, redo: redo)
     }
 
-    /// Sets the tasks' priority.
+    /// Sets the tasks' priority. One task changes quietly (⌘Z still undoes it); several show a
+    /// toast with Undo.
     static func setPriority(_ tasks: [TaskSummary], _ priority: String) {
         let changed = tasks.filter { $0.priority != priority }
         guard !changed.isEmpty else { return }
-        for t in changed { AppState.shared.setPriority(t, priority) }
+        let redo: @MainActor () -> Void = {
+            for t in changed { AppState.shared.setPriority(t, priority) }
+        }
+        redo()
         let undo: @MainActor () -> Void = {
             for t in changed {
                 var s = t
@@ -71,13 +75,9 @@ enum TaskBulk {
                 AppState.shared.setPriority(s, t.priority)
             }
         }
-        let redo: @MainActor () -> Void = {
-            for t in changed { AppState.shared.setPriority(t, priority) }
-        }
-        let token = MacUndo.register(String(localized: "Change Priority"), undo: undo, redo: redo)
-        if changed.count > 1 {
-            toast(String(localized: "Set \(changed.count) tasks to \(Palette.priority(priority).label)"), icon: "flag", token: token)
-        }
+        let message: (String, String)? = changed.count > 1
+            ? (String(localized: "Set \(changed.count) tasks to \(Palette.priority(priority).label)"), "flag") : nil
+        record(String(localized: "Change Priority"), toast: message, undo: undo, redo: redo)
     }
 
     /// Asks, then moves the tasks to Trash (restorable for 30 days; Undo puts them back).
@@ -118,15 +118,21 @@ enum TaskBulk {
         if let router, let shown = router.inspectedTask, docs.contains(where: { $0.ref == shown || $0.id == shown }) {
             router.inspectedTask = nil
         }
-        let token = MacUndo.register(String(localized: "Move to Trash"),
-                                     undo: { restores.forEach { $0() } },
-                                     redo: { for d in docs { engine.trash(d) } })
-        toast(docs.count == 1 ? String(localized: "Moved to Trash") : String(localized: "Moved \(docs.count) tasks to Trash"),
-              icon: "trash", token: token)
+        let text = docs.count == 1 ? String(localized: "Moved to Trash") : String(localized: "Moved \(docs.count) tasks to Trash")
+        record(String(localized: "Move to Trash"), toast: (text, "trash"),
+               undo: { restores.forEach { $0() } }, redo: { for d in docs { engine.trash(d) } })
     }
 
-    private static func toast(_ text: String, icon: String, token: MacUndo.Token) {
-        AppState.shared.toast = ToastMessage(text: text, icon: icon, undoTitle: String(localized: "Undo"), undo: { MacUndo.undo(token) })
+    /// Shows the edit's toast with Undo (which also puts it on ⌘Z), or, with no toast, registers
+    /// the edit on the undo stack directly.
+    private static func record(_ name: String, toast: (text: String, icon: String)?,
+                               undo: @escaping @MainActor () -> Void, redo: @escaping @MainActor () -> Void) {
+        if let toast {
+            AppState.shared.toast = ToastMessage(text: toast.text, icon: toast.icon, undoTitle: String(localized: "Undo"),
+                                                 undoName: name, undo: undo)
+        } else {
+            MacUndo.register(name, undo: undo, redo: redo)
+        }
     }
 }
 

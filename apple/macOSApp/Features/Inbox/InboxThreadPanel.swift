@@ -123,9 +123,10 @@ struct InboxThreadPanel: View {
                     .accessibilityIdentifier("inbox.thread.done")
             }
             Button { picksReminder = true } label: {
-                Label(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"), lucide: "alarm-clock")
+                Label(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"), lucide: "alarm-clock", filled: reminder != nil)
             }
             .help(reminder == nil ? String(localized: "Remind Me…") : String(localized: "Change Reminder…"))
+            .accessibilityAddTraits(reminder != nil ? .isSelected : [])
             .accessibilityIdentifier("inbox.thread.remind")
             .popover(isPresented: $picksReminder, arrowEdge: .bottom) {
                 if let t = group.task { InboxRemindPopover(taskId: t.id, current: reminder?.date) }
@@ -227,7 +228,7 @@ struct InboxReminderPill: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Icon("alarm-clock", size: 13, relativeTo: .footnote)
+            Icon("alarm-clock", size: 13, relativeTo: .footnote, filled: true)
             Text("Reminder \(reminder.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))")
                 .font(.footnote.weight(.medium))
             Button(action: clear) { Image(lucide: "x", size: 12) }

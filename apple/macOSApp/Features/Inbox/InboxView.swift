@@ -337,14 +337,14 @@ struct InboxView: View {
                 picked.contains(where: \.unread) ? Label("Mark as Read", lucide: "eye") : Label("Mark as Unread", lucide: "mail")
             }
             Button { MacInboxActions.bookmark(picked) } label: {
-                Label(picked.allSatisfy(\.bookmarked) ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark")
+                Label(picked.allSatisfy(\.bookmarked) ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark", filled: picked.allSatisfy(\.bookmarked))
             }
             if let g = single, let t = g.task {
                 let reminder = base.reminders[t.id]
                 Menu {
                     InboxRemindMenuItems(taskId: t.id, hasReminder: reminder != nil) { perform(.remindCustom, on: [g], in: groups) }
                 } label: {
-                    Label(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"), lucide: "alarm-clock")
+                    Label(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"), lucide: "alarm-clock", filled: reminder != nil)
                 }
             }
             Button { perform(.archive, on: picked, in: groups) } label: {
@@ -437,10 +437,11 @@ struct InboxView: View {
             .help(selected.contains(where: \.unread) ? String(localized: "Mark as Read (U)") : String(localized: "Mark as Unread (U)"))
             .accessibilityIdentifier("inbox.toolbar.read")
             Button { MacInboxActions.bookmark(selected) } label: {
-                Label(!selected.isEmpty && selected.allSatisfy(\.bookmarked) ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark")
+                Label(!selected.isEmpty && selected.allSatisfy(\.bookmarked) ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark", filled: !selected.isEmpty && selected.allSatisfy(\.bookmarked))
             }
             .disabled(selected.isEmpty)
-            .help("Bookmark (B)")
+            .help(!selected.isEmpty && selected.allSatisfy(\.bookmarked) ? String(localized: "Remove Bookmark (B)") : String(localized: "Bookmark (B)"))
+            .accessibilityAddTraits(!selected.isEmpty && selected.allSatisfy(\.bookmarked) ? .isSelected : [])
             .accessibilityIdentifier("inbox.toolbar.bookmark")
             Menu {
                 let unread = unreadCount(list)
