@@ -5,7 +5,7 @@ import android.content.Context
 import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.room3.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.work.Configuration
 import app.taskeni.android.data.AppRefresher
 import app.taskeni.android.data.PendingOpDao
@@ -87,7 +87,8 @@ object AppModule {
     @Provides @Singleton
     fun database(@ApplicationContext context: Context): TaskeniDatabase =
         Room.databaseBuilder<TaskeniDatabase>(context, context.getDatabasePath("taskeni.db").absolutePath)
-            .setDriver(BundledSQLiteDriver())
+            // The platform SQLite: the bundled driver added ~1.2 MB of native code per ABI.
+            .setDriver(AndroidSQLiteDriver())
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
