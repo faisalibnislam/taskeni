@@ -63,7 +63,11 @@ jobs:
 
       - name: Check the .desktop file and AppStream metadata
         run: |
-          desktop-file-validate desktop/packaging/linux/app.taskeni.Taskeni.desktop
+          # Ubuntu 22.04's validator predates SingleMainWindow (desktop entry spec 1.5, which GNOME
+          # reads); any other error still fails the job.
+          out="$(desktop-file-validate desktop/packaging/linux/app.taskeni.Taskeni.desktop 2>&1 || true)"
+          echo "$out"
+          if echo "$out" | grep "error:" | grep -qv '"SingleMainWindow"'; then exit 1; fi
           # Ubuntu 22.04's appstreamcli predates some tags Flathub wants (<developer id>, <branding>);
           # the strict check is Flathub's linter in desktop/scripts/flatpak-linux.sh.
           appstreamcli validate --no-net --explain desktop/packaging/linux/app.taskeni.Taskeni.metainfo.xml \
