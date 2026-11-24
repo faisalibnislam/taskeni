@@ -26,7 +26,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.taskeni.android.feature.board.TipIconButton
+import app.taskeni.android.feature.board.handCursor
+import app.taskeni.android.feature.board.outsideCutout
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -79,9 +87,11 @@ internal fun EmailPage(state: SignInUiState, actions: SignInActions) {
     val mode = state.emailMode ?: EmailMode.SignIn
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
-    // Passwords and codes stay in memory only (never in saved state).
-    var password by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
+    // Passwords and codes stay in memory only (never in saved state), in a view model so rotating,
+    // folding or resizing the window doesn't wipe them.
+    val secrets = rememberSecretFields()
+    var password by secrets::password
+    var code by secrets::code
     val nameFocus = remember { FocusRequester() }
     val emailFocus = remember { FocusRequester() }
     val passwordFocus = remember { FocusRequester() }
@@ -207,7 +217,8 @@ internal fun NextStepPage(state: SignInUiState, actions: SignInActions) {
 
 @Composable
 private fun SecondStepPage(email: String, state: SignInUiState, actions: SignInActions) {
-    var code by remember { mutableStateOf("") }
+    val secrets = rememberSecretFields()
+    var code by secrets::stepCode
     val codeFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { codeFocus.requestFocus() } }
     // A failed code is cleared so the next one can be typed straight away.
@@ -250,6 +261,7 @@ private fun ChooseWorkspacePage(step: SignInStep.ChooseWorkspace, state: SignInU
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 64.dp)
+                            .handCursor(!state.busy)
                             .clickable(enabled = !state.busy, role = Role.Button) { actions.onChoose(ws) }
                             .semantics(mergeDescendants = true) {
                                 selected = current
@@ -309,6 +321,37 @@ private fun CreateWorkspacePage(name: String, state: SignInUiState, actions: Sig
 
 // ---- Parts ----
 
+/**
+ * Passwords and codes typed while signing in. Held by a view model (in memory, never written to saved
+ * state) so a configuration change keeps them; cleared when the page really goes away.
+ */
+internal class SecretFields : ViewModel() {
+    var password by mutableStateOf("")
+    var code by mutableStateOf("")
+    var stepCode by mutableStateOf("")
+    fun clear() {
+        password = ""
+        code = ""
+        stepCode = ""
+    }
+}
+
+@Composable
+private fun rememberSecretFields(): SecretFields {
+    val secrets: SecretFields = viewModel(key = "signin-secrets")
+    val activity = LocalActivity.current
+    DisposableEffect(secrets) {
+        // Leaving the page clears them; a rotation or resize (the activity coming straight back) doesn't.
+        onDispose { if (activity?.isChangingConfigurations != true) secrets.clear() }
+    }
+    return secrets
+}
+
+/**
+ * A sign-in step: a top bar with Cancel, then the form. On expanded windows (tablets, desktop) the
+ * form sits in a card beside Taskeni's name, two columns like the welcome page; otherwise one column.
+ * The form stays above the keyboard.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StepScaffold(title: String, onClose: () -> Unit, closeEnabled: Boolean, content: @Composable ColumnScope.() -> Unit) {
@@ -318,23 +361,42 @@ private fun StepScaffold(title: String, onClose: () -> Unit, closeEnabled: Boole
             TopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
-                    IconButton(onClick = onClose, enabled = closeEnabled) { LucideIcon("x", "Cancel") }
+                    TipIconButton("Cancel", onClick = onClose, enabled = closeEnabled) { LucideIcon("x", "Cancel") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = TaskeniTheme.colors.page),
+                modifier = Modifier.outsideCutout(),
             )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(PaddingValues(horizontal = 20.dp, vertical = 12.dp))
-                    .animateContentSize(),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                content = content,
-            )
+        val scroll = rememberScrollState()
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().outsideCutout()) {
+            val twoColumns = maxWidth >= 840.dp && maxHeight >= 440.dp
+            val form: @Composable (Modifier) -> Unit = { m ->
+                Column(
+                    m
+                        .verticalScroll(scroll)
+                        .padding(PaddingValues(horizontal = 20.dp, vertical = 12.dp))
+                        .animateContentSize(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    content = content,
+                )
+            }
+            if (twoColumns) {
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f, fill = false).widthIn(max = 440.dp)) { Hero(centered = false) }
+                    TaskeniCard(Modifier.weight(1f, fill = false).widthIn(min = 360.dp, max = 480.dp)) {
+                        form(Modifier.padding(vertical = 8.dp))
+                    }
+                }
+            } else {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    form(Modifier.widthIn(max = 480.dp).fillMaxWidth())
+                }
+            }
         }
     }
 }
@@ -366,7 +428,7 @@ private fun Field(
 
 @Composable
 private fun PasswordField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier, onGo: () -> Unit, enabled: Boolean) {
-    var visible by remember { mutableStateOf(false) }
+    var visible by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -378,7 +440,7 @@ private fun PasswordField(value: String, onValueChange: (String) -> Unit, label:
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onAny = { onGo() }),
         trailingIcon = {
-            IconButton(onClick = { visible = !visible }) {
+            TipIconButton(if (visible) "Hide password" else "Show password", onClick = { visible = !visible }) {
                 LucideIcon("eye", if (visible) "Hide password" else "Show password", tint = if (visible) TaskeniTheme.colors.ink else TaskeniTheme.colors.tertiary)
             }
         },

@@ -1,6 +1,5 @@
 package app.taskeni.android.feature.signin
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -64,6 +63,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -139,16 +144,33 @@ fun SignInContent(state: SignInUiState, actions: SignInActions, modifier: Modifi
         state.emailMode != null -> SignInPage.Email
         else -> SignInPage.Welcome
     }
-    BackHandler(enabled = page != SignInPage.Welcome && !state.overlay) {
-        if (page == SignInPage.Steps) actions.onCancelSteps() else actions.onCloseEmail()
-    }
+    // Back from the email page or a later step returns to the welcome page. The predictive back gesture
+    // previews it: the page shrinks and fades a little with the swipe, then the system completes it.
+    val back = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
+    NavigationBackHandler(
+        state = back,
+        isBackEnabled = page != SignInPage.Welcome && !state.overlay,
+        onBackCompleted = { if (page == SignInPage.Steps) actions.onCancelSteps() else actions.onCloseEmail() },
+    )
     val enterSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val exitSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     Box(modifier.fillMaxSize().background(TaskeniTheme.colors.page)) {
         AnimatedContent(
             targetState = page,
             // Under the overlay the page is neither readable by TalkBack nor tappable.
-            modifier = if (state.overlay) Modifier.clearAndSetSemantics {} else Modifier,
+            modifier = (if (state.overlay) Modifier.clearAndSetSemantics {} else Modifier).graphicsLayer {
+                // Read in draw, so the gesture doesn't recompose the page.
+                val gesture = back.transitionState as? NavigationEventTransitionState.InProgress
+                val p = gesture?.latestEvent?.progress ?: 0f
+                val scale = 1f - 0.08f * p
+                scaleX = scale
+                scaleY = scale
+                alpha = 1f - 0.2f * p
+                val edge = if (gesture?.latestEvent?.swipeEdge == NavigationEvent.EDGE_RIGHT) -1f else 1f
+                translationX = edge * 16.dp.toPx() * p
+                shape = RoundedCornerShape(28.dp * p)
+                clip = p > 0f
+            },
             transitionSpec = { fadeIn(enterSpec) togetherWith fadeOut(exitSpec) },
             label = "signin-page",
         ) { p ->
@@ -239,7 +261,7 @@ private fun WelcomeWide(state: SignInUiState, actions: SignInActions) {
 }
 
 @Composable
-private fun Hero(centered: Boolean) {
+internal fun Hero(centered: Boolean) {
     val fontScale = LocalConfiguration.current.fontScale
     val align = if (centered) Alignment.CenterHorizontally else Alignment.Start
     Column(horizontalAlignment = align, verticalArrangement = Arrangement.spacedBy(12.dp)) {

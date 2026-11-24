@@ -133,6 +133,12 @@ class SignInTabletScreenshotTest {
     @Test fun welcomeLight() = shot("welcome-tablet-light", welcome, Appearance.Light)
     @Test fun welcomeDark() = shot("welcome-tablet-dark", welcome, Appearance.Dark)
     @Test fun emailLight() = shot("email-signin-tablet-light", SignInUiState(emailMode = EmailMode.SignIn), Appearance.Light)
+    @Test fun signUpDark() = shot("email-signup-tablet-dark", SignInUiState(emailMode = EmailMode.SignUp), Appearance.Dark)
+    @Test fun secondStepLight() = shot("second-step-tablet-light", SignInUiState(step = SignInStep.SecondStep("priya@example.com")), Appearance.Light)
+    @Config(qualifiers = app.taskeni.android.feature.board.FOLDABLE_WINDOW) @Test fun welcomeFoldable() = shot("welcome-foldable-light", welcome, Appearance.Light)
+    @Config(qualifiers = app.taskeni.android.feature.board.FOLDABLE_WINDOW) @Test fun emailFoldable() = shot("email-signin-foldable-light", SignInUiState(emailMode = EmailMode.SignIn), Appearance.Light)
+    @Config(qualifiers = Windows.DESKTOP) @Test fun welcomeDesktop() = shot("welcome-desktop-light", welcome, Appearance.Light)
+    @Config(qualifiers = Windows.DESKTOP) @Test fun emailDesktopDark() = shot("email-signin-desktop-dark", SignInUiState(emailMode = EmailMode.SignIn), Appearance.Dark)
 }
 
 /** 200% font scale on a phone: nothing may clip. */
