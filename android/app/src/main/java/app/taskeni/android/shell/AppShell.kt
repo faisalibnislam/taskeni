@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -18,7 +17,11 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.foundation.layout.padding
+import androidx.window.core.layout.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -148,24 +151,44 @@ fun MainShell(vm: RootViewModel) {
     }
 
     val adaptive = currentWindowAdaptiveInfo()
-    val layoutType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptive)
+    // Material 3 Expressive navigation: a short bar on phones, a collapsed wide rail on medium windows
+    // (foldables, small tablets), the expanded wide rail with labels on tablets and desktop windows.
+    val width = adaptive.windowSizeClass
+    val navType = when {
+        width.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) -> NavigationSuiteType.WideNavigationRailExpanded
+        width.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) -> NavigationSuiteType.WideNavigationRailCollapsed
+        else -> NavigationSuiteType.ShortNavigationBarCompact
+    }
     val listDetail = rememberListDetailSceneStrategy<NavKey>()
 
     CompositionLocalProvider(LocalNavigator provides navigator, LocalAccount provides AccountInfo(me, session.workspaceName, session.demo)) {
         NavigationSuiteScaffold(
-            layoutType = layoutType,
-            navigationSuiteItems = {
+            navigationSuiteType = navType,
+            navigationItems = {
                 Tab.entries.forEach { t ->
-                    item(
+                    NavigationSuiteItem(
                         selected = t == tab,
                         onClick = { navigator.select(t) },
-                        icon = {
-                            if (t == Tab.Inbox && unread > 0) {
-                                BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else "$unread") } }) { LucideIcon(t.icon, null) }
-                            } else LucideIcon(t.icon, null)
-                        },
+                        icon = { LucideIcon(t.icon, null) },
                         label = { Text(t.label) },
+                        navigationSuiteType = navType,
+                        badge = if (t == Tab.Inbox && unread > 0) ({ Badge { Text(if (unread > 99) "99+" else "$unread") } }) else null,
                         modifier = Modifier.semantics { if (t == Tab.Inbox && unread > 0) contentDescription = "Inbox, $unread unread" },
+                    )
+                }
+            },
+            primaryActionContent = {
+                // On rails, New task lives at the top of the rail (phones use each page's FAB).
+                if (navType != NavigationSuiteType.ShortNavigationBarCompact && navType != NavigationSuiteType.ShortNavigationBarMedium) {
+                    val expanded = navType == NavigationSuiteType.WideNavigationRailExpanded
+                    ExtendedFloatingActionButton(
+                        onClick = { navigator.quickAdd() },
+                        expanded = expanded,
+                        icon = { LucideIcon("plus", if (expanded) null else "New task") },
+                        text = { Text("New task") },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             },
@@ -180,12 +203,12 @@ fun MainShell(vm: RootViewModel) {
                         sceneStrategies = listOf(listDetail),
                         entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                         entryProvider = entryProvider {
-                            entry<HomeKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { TaskPlaceholder() })) { HomeScreen() }
+                            entry<HomeKey>(metadata = ListDetailSceneStrategy.listPane()) { HomeScreen() }
                             entry<MyTasksKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { TaskPlaceholder() })) { MyTasksScreen() }
                             entry<InboxKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { TaskPlaceholder() })) { InboxScreen() }
                             entry<BoardsKey> { BoardsScreen() }
-                            entry<SearchKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { TaskPlaceholder() })) { SearchScreen() }
-                            entry<BoardKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { TaskPlaceholder() })) { BoardScreen(it.id, it.name, it.view) }
+                            entry<SearchKey>(metadata = ListDetailSceneStrategy.listPane()) { SearchScreen() }
+                            entry<BoardKey>(metadata = ListDetailSceneStrategy.listPane()) { BoardScreen(it.id, it.name, it.view) }
                             entry<TaskKey>(metadata = ListDetailSceneStrategy.detailPane()) { TaskScreen(it.id) }
                             entry<SettingsKey> { SettingsScreen(onSignOut = { vm.signOut() }, onAppearance = vm::setAppearance) }
                             entry<SettingsPageKey> { SettingsPageScreen(it.page, onSignOut = { vm.signOut() }, onAppearance = vm::setAppearance) }
