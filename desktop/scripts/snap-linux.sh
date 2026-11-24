@@ -48,6 +48,9 @@ fi
 
 echo "▸ Building the Snap ($SNAPARCH, Taskeni $VERSION)…"
 cd "$STAGE"
+# Start from nothing: snapcraft keeps each part's state in its LXD instance and would otherwise
+# reuse the previous .deb (same file name) instead of this one.
+snapcraft clean --use-lxd
 snapcraft pack --build-for="$SNAPARCH" --use-lxd -o "taskeni_${VERSION}_$SNAPARCH.snap"
 mkdir -p "$BUILD/$ARCH" && rm -f "$BUILD/$ARCH"/*.snap
 cp "taskeni_${VERSION}_$SNAPARCH.snap" "$BUILD/$ARCH/"
