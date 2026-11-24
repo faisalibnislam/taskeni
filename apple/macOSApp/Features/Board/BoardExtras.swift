@@ -257,6 +257,13 @@ final class BoardExtras {
         try await write(ids.map { ConvexClient.deleteOp("tasks", $0) })
     }
 
+    /// Takes tasks out of Trash (Workspace Settings › Trash's Restore, `platform:restore`).
+    func untrash(_ ids: [String]) async throws {
+        if state.isDemo { return }
+        let c = try client()
+        for id in ids { _ = try await c.mutation("platform:restore", ["taskId": .string(id)]) }
+    }
+
     func snooze(_ ids: [String], until: String?) async throws {
         for id in ids { tasks[id, default: TaskExtra()].snoozedUntil = until }
         revision += 1
@@ -269,13 +276,22 @@ final class BoardExtras {
     }
 
     /// Shows tasks on another board too (a placement per task), at the end of `listId` there.
-    func place(_ ids: [String], onBoard: String, list: String) async throws {
+    /// Returns the new placements' ids (for Undo).
+    @discardableResult
+    func place(_ ids: [String], onBoard: String, list: String) async throws -> [String] {
         guard let wsId = wsId ?? (state.isDemo ? "ws_demo" : nil), let me = AccountStore.shared.me?.id ?? (state.isDemo ? "u_priya" : nil) else { throw ConvexClient.Failure.signedOut }
         let now = Date().timeIntervalSince1970 * 1000
+        let placed = ids.map { _ in AccountStore.uid("pl") }
         try await write(ids.enumerated().map { i, id in
-            ConvexClient.op("placements", AccountStore.uid("pl"), ["wsId": .string(wsId), "taskId": .string(id), "boardId": .string(onBoard), "listId": .string(list),
-                                                              "order": .number(now + Double(i)), "createdBy": .string(me), "createdAt": .number(now)])
+            ConvexClient.op("placements", placed[i], ["wsId": .string(wsId), "taskId": .string(id), "boardId": .string(onBoard), "listId": .string(list),
+                                                     "order": .number(now + Double(i)), "createdBy": .string(me), "createdAt": .number(now)])
         })
+        return placed
+    }
+
+    /// Takes placements away again (Undo of Also Show On).
+    func unplace(_ placements: [String]) async throws {
+        try await write(placements.map { ConvexClient.deleteOp("placements", $0) })
     }
 
     func restoreList(_ list: BoardAdmin.List) async throws {

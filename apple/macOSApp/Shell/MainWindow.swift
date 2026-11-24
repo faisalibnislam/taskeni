@@ -195,12 +195,20 @@ struct MainSplitView: View {
                 router.go(.workspaceSettings)
             }
         }
-        // Text dropped on the window becomes a new task.
-        .dropDestination(for: String.self) { items, _ in
-            guard let text = items.first?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return false }
-            router.quickAddDraft = String(text.prefix(300))
+        // Text or a link dropped on the window from another app becomes a new task (Quick Add).
+        // A Taskeni card arrives as its own type first, so one let go over empty space, the
+        // sidebar or the panel is ignored instead of turning into its text.
+        .dropDestination(for: TaskClip.self) { items, _ in
+            guard !items.contains(where: { $0.task != nil }) else { return }
+            var draft: String?
+            switch items.first {
+            case .url(let url) where !url.isFileURL: draft = url.absoluteString
+            case .text(let text): draft = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            default: break
+            }
+            guard let draft, !draft.isEmpty else { return }
+            router.quickAddDraft = String(draft.prefix(300))
             router.openQuickAdd()
-            return true
         }
         .onChange(of: router.inspectedTask) { _, key in
             // Selecting a task in a list shows it in the panel.

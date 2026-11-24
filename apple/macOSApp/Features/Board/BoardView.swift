@@ -48,6 +48,7 @@ struct BoardView: View {
                 showGuideIfNew()
             }
             .onAppear {
+                BoardTransfer.register(model)
                 store.startLiveUpdates()
                 model.extras.startPresence()
             }
@@ -82,8 +83,7 @@ struct BoardView: View {
     }
 
     private var deleteTitle: String {
-        let n = model.confirmDelete?.count ?? 0
-        return n == 1 ? String(localized: "Move this task to Trash?") : String(localized: "Move \(n) tasks to Trash?")
+        String(localized: "Move \(model.confirmDelete?.count ?? 0) Tasks to Trash?")
     }
 
     // MARK: content
@@ -109,13 +109,16 @@ struct BoardView: View {
                 case .timeline: BoardTimelineMode(model: model)
                 }
             }
+            // A new view replaces the old at once, from the picker, the View menu or ⌘1–5 alike
+            // (Finder and Mail switch views without a cross-fade).
             .id(model.view)
-            .transition(.opacity)
             .focusable(model.view == .board || model.view == .calendar || model.view == .timeline)
             .focusEffectDisabled()
             .focused($keyFocus)
             .modifier(BoardKeys(model: model, arrows: model.view == .board))
+            .boardClipboard(model)
             .onChange(of: model.focused) { _, id in if id != nil, model.view == .board, model.composerList == nil { keyFocus = true } }
+            .onChange(of: keyFocus) { _, on in if model.hasKeyFocus != on { model.hasKeyFocus = on } }
             .onAppear { if model.view == .board { keyFocus = true } }
         }
     }
@@ -123,7 +126,7 @@ struct BoardView: View {
     private func switchView(_ kind: BoardViewKind) {
         guard kind != model.view else { return }
         Haptics.select()
-        Motion.perform(Motion.standard) { model.view = kind }
+        model.view = kind
     }
 
     private func showGuideIfNew() {
@@ -191,7 +194,7 @@ struct BoardKeys: ViewModifier {
             .onExitCommand {
                 if !model.selection.isEmpty { model.clearSelection() } else { model.focused = nil }
             }
-            .onDeleteCommand { if !model.targets.isEmpty { model.confirmDelete = model.targets } }
+            .onDeleteCommand { model.requestDelete(model.targets) }
     }
 
     private func handle(_ press: KeyPress) -> KeyPress.Result {
@@ -200,11 +203,13 @@ struct BoardKeys: ViewModifier {
             return .ignored
         }
         if arrows {
+            // ⇧-arrows extend the selection from the anchor, as in Finder.
+            let shift = press.modifiers.contains(.shift)
             switch press.key {
-            case .downArrow: model.step(1); return .handled
-            case .upArrow: model.step(-1); return .handled
-            case .leftArrow: model.stepList(-1); return .handled
-            case .rightArrow: model.stepList(1); return .handled
+            case .downArrow: if shift { model.extend(1) } else { model.step(1) }; return .handled
+            case .upArrow: if shift { model.extend(-1) } else { model.step(-1) }; return .handled
+            case .leftArrow: if shift { model.extend(-1, acrossLists: true) } else { model.stepList(-1) }; return .handled
+            case .rightArrow: if shift { model.extend(1, acrossLists: true) } else { model.stepList(1) }; return .handled
             default: break
             }
         }

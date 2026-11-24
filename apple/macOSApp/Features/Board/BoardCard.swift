@@ -2,14 +2,16 @@ import SwiftUI
 import TaskeniKit
 
 /// A task as a card on the Board view: cover, labels, the name in Geist, then due date, priority,
-/// checklist, subtasks, files, votes and the people on it. Selected cards carry the accent ring.
+/// checklist, subtasks, files, votes and the people on it. A selected card is tinted with an
+/// accent border (grey while the window is in the background); the keyboard's card in a
+/// multiple selection also gets the system focus ring.
 struct BoardCard: View {
     let task: BoardTask
     let model: BoardModel
-    var focused = false
-    var selected = false
+    var look = CardLook()
     @State private var hovering = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.appearsActive) private var appearsActive
 
     var body: some View {
         let store = model.store
@@ -70,21 +72,54 @@ struct BoardCard: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(selected ? Palette.raised : Palette.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background {
+            // A card moved from a menu flashes, then fades back (Motion.highlightFade).
+            shape.fill(look.flashed ? Palette.highlightFill : Palette.surface)
+        }
         .overlay {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(focused || selected ? Palette.accent : (hovering ? Palette.separator.opacity(2) : Palette.separator),
-                              lineWidth: focused || selected ? 1.5 : 0.5)
+            if look.selected { shape.fill((appearsActive ? Palette.accent : Palette.secondary).opacity(0.12)).allowsHitTesting(false) }
+        }
+        .overlay {
+            shape.strokeBorder(border, lineWidth: look.selected ? 1.5 : 0.5)
+        }
+        .overlay {
+            if look.ring && appearsActive {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2.5)
+                    .padding(-3.5)
+                    .allowsHitTesting(false)
+            }
+        }
+        .overlay(alignment: look.marker == .bottom ? .bottom : .top) {
+            // Where a dragged card will land: a line in the gap above or below this card.
+            ZStack {
+                if let edge = look.marker {
+                    Capsule()
+                        .fill(Palette.highlight)
+                        .frame(height: 3)
+                        .offset(y: edge == .top ? -5.5 : 5.5)
+                        .transition(.opacity)
+                }
+            }
+            .motion(Motion.reduced, value: look.marker)
+            .allowsHitTesting(false)
         }
         .shadow(color: .black.opacity(hovering ? 0.08 : 0.03), radius: hovering ? 4 : 1, y: 1)
-        .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .opacity(task.id.hasPrefix("pending-") ? 0.6 : 1)
+        .contentShape(shape)
+        .opacity(task.id.hasPrefix("pending-") ? 0.6 : (look.dimmed ? 0.4 : 1))
         .onHover { hovering = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(BoardTaskSpeech.label(task, model: model))
-        .accessibilityAddTraits(selected || focused ? .isSelected : [])
+        .accessibilityAddTraits(look.selected ? .isSelected : [])
         .accessibilityHint(task.id.hasPrefix("pending-") ? String(localized: "Saving") : String(localized: "Shows the task in the panel"))
         .accessibilityIdentifier("board.card.\(task.key)")
+    }
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 8, style: .continuous) }
+
+    private var border: Color {
+        if look.selected { return appearsActive ? Palette.accent : Palette.secondary.opacity(0.6) }
+        return hovering ? Palette.separator.opacity(2) : Palette.separator
     }
 
     private var hasMeta: Bool {
@@ -176,12 +211,12 @@ struct BoardTaskMenu: View {
         Divider()
         Menu {
             ForEach(model.lists) { l in
-                Toggle(l.name, isOn: Binding(get: { tasks.allSatisfy { $0.listId == l.id } }, set: { _ in model.move(ids, to: l.id) }))
+                Toggle(l.name, isOn: Binding(get: { tasks.allSatisfy { $0.listId == l.id } }, set: { _ in model.move(ids, to: l.id, reveal: true) }))
             }
             Divider()
             if !many {
-                Button("Move to Top") { model.move(ids, to: task.listId, index: 0) }
-                Button("Move to Bottom") { model.move(ids, to: task.listId, index: nil) }
+                Button("Move to Top") { model.move(ids, to: task.listId, index: 0, reveal: true) }
+                Button("Move to Bottom") { model.move(ids, to: task.listId, index: nil, reveal: true) }
                 Divider()
             }
             Button("Another Board…") { model.sheet = .moveToBoard(ids) }
@@ -202,7 +237,9 @@ struct BoardTaskMenu: View {
         }
         Divider()
         Button { model.archive(ids) } label: { Label(many ? "Archive \(ids.count) Tasks" : "Archive", lucide: "archive") }
-        Button(role: .destructive) { model.confirmDelete = ids } label: { Label(many ? "Move \(ids.count) Tasks to Trash…" : "Move to Trash…", lucide: "trash") }
+        Button(role: .destructive) { model.requestDelete(ids) } label: {
+            Label(ids.count >= BoardModel.confirmDeleteAt ? "Move \(ids.count) Tasks to Trash…" : (many ? "Move \(ids.count) Tasks to Trash" : "Move to Trash"), lucide: "trash")
+        }
     }
 }
 

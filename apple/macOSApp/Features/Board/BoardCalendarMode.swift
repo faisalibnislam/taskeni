@@ -47,7 +47,7 @@ struct BoardCalendarMode: View {
                     .accessibilityLabel("Next")
             }
             .fixedSize()
-            Button("Today") { anchor = today }
+            Button("Today") { Motion.perform(Motion.standard) { anchor = today } }
                 .disabled(isCurrent(a, today: today))
             Text(title(a))
                 .font(.title3.weight(.semibold))
@@ -92,6 +92,7 @@ struct BoardCalendarMode: View {
     private func grid(_ days: [String], anchor: String, today: String, tall: Bool) -> some View {
         let byDue = model.tasksByDue()
         let projected = model.projected(from: days.first ?? today, to: days.last ?? today)
+        let marks = BoardMarks(model)
         let columns = Array(repeating: GridItem(.flexible(minimum: 60), spacing: 6), count: 7)
         let weekdays = (0..<7).map { i -> String in
             let day = days[i]
@@ -107,8 +108,13 @@ struct BoardCalendarMode: View {
                         .padding(.horizontal, 4)
                 }
                 ForEach(days, id: \.self) { day in
-                    DayCell(model: model, day: day, today: today, tasks: byDue[day] ?? [], projected: projected[day] ?? [],
-                            inMonth: tall || day.prefix(7) == anchor.prefix(7), tall: tall)
+                    let tasks = byDue[day] ?? []
+                    // Only the day's own selected and focused events, so a selection change
+                    // re-draws just the days it touches.
+                    DayCell(model: model, day: day, today: today, tasks: tasks, projected: projected[day] ?? [],
+                            inMonth: tall || day.prefix(7) == anchor.prefix(7), tall: tall,
+                            selected: Set(tasks.map(\.id).filter(marks.selected)), focused: tasks.contains { $0.id == marks.focused } ? marks.focused : nil)
+                        .equatable()
                 }
             }
         }
@@ -125,23 +131,24 @@ struct BoardCalendarMode: View {
         let projected = model.projected(from: a, to: last)
         let days = (0..<21).map { DueText.add($0, to: a) }.filter { byDue[$0] != nil || projected[$0] != nil }
         let overdue = a == today ? byDue.filter { $0.key < today }.flatMap(\.value).filter { !$0.done } : []
+        let marks = BoardMarks(model)
         return List {
             if !overdue.isEmpty {
                 Section("Overdue") {
-                    ForEach(overdue) { t in agendaRow(t) }
+                    ForEach(overdue) { t in agendaRow(t, selected: marks.selected(t.id)) }
                 }
             }
             ForEach(days, id: \.self) { day in
                 Section {
-                    ForEach(byDue[day] ?? []) { t in agendaRow(t) }
+                    ForEach(byDue[day] ?? []) { t in agendaRow(t, selected: marks.selected(t.id)) }
                     ForEach(projected[day] ?? []) { s in ProjectedEvent(series: s, wide: true) }
                 } header: {
                     HStack {
                         Text(day == today ? String(localized: "Today") : (DueText.date(day)?.formatted(Date.FormatStyle(timeZone: TimeZone(identifier: "UTC")!).weekday(.wide).month(.wide).day()) ?? day))
                         Text("\((byDue[day] ?? []).count)").foregroundStyle(Palette.tertiary)
                     }
-                    .dropDestination(for: String.self) { items, _ in
-                        for id in model.dragged(items) { model.setDue([id], day) }
+                    .dropDestination(for: TaskDragItem.self) { items, _ in
+                        model.setDue(model.dragged(items.filter { $0.boardId == model.boardId }.map(\.id)), day)
                     }
                 }
             }
@@ -154,18 +161,18 @@ struct BoardCalendarMode: View {
         }
     }
 
-    private func agendaRow(_ t: BoardTask) -> some View {
+    private func agendaRow(_ t: BoardTask, selected: Bool) -> some View {
         BoardListModeRow(model: model, task: t)
             .contentShape(Rectangle())
             .boardTaps(model, t.id)
-            .listRowBackground(model.focused == t.id ? Palette.raised : Color.clear)
+            .listRowBackground(selected ? Palette.raised : Color.clear)
             .contextMenu { BoardTaskMenu(model: model, task: t) }
-            .draggable(t.id)
+            .draggable(TaskDragItem(t, boardId: model.boardId))
     }
 }
 
 /// One day of the month or week grid: its number, up to a few events, +N more, a + on hover.
-private struct DayCell: View {
+private struct DayCell: View, Equatable {
     let model: BoardModel
     let day: String
     let today: String
@@ -173,6 +180,9 @@ private struct DayCell: View {
     let projected: [BoardSeries]
     let inMonth: Bool
     let tall: Bool
+    /// The day's selected events and the keyboard's event, if it's on this day.
+    let selected: Set<String>
+    let focused: String?
     @State private var hovering = false
     @State private var targeted = false
     @State private var adding = false
@@ -200,7 +210,7 @@ private struct DayCell: View {
                 }
             }
             ForEach(tasks.prefix(expanded ? tasks.count : limit)) { t in
-                CalendarEvent(model: model, task: t, overdue: past && !t.done)
+                CalendarEvent(model: model, task: t, overdue: past && !t.done, selected: selected.contains(t.id), focused: focused == t.id)
             }
             if tasks.count > limit && !expanded {
                 Button(String(localized: "+\(tasks.count - limit) More")) { Motion.perform { expanded = true } }
@@ -220,7 +230,7 @@ private struct DayCell: View {
         }
         .onHover { hovering = $0 }
         .taskDrop(targeted: $targeted) { items in
-            let ids = model.dragged(items)
+            let ids = model.dragged(items.filter { $0.boardId == model.boardId }.map(\.id))
             guard !ids.isEmpty else { return }
             model.setDue(ids, day)
         }
@@ -229,6 +239,11 @@ private struct DayCell: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(dayLabel)
+    }
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.model === b.model && a.day == b.day && a.today == b.today && a.tasks == b.tasks && a.projected.map(\.id) == b.projected.map(\.id)
+            && a.inMonth == b.inMonth && a.tall == b.tall && a.selected == b.selected && a.focused == b.focused
     }
 
     private var dayLabel: String {
@@ -244,6 +259,8 @@ private struct CalendarEvent: View {
     let model: BoardModel
     let task: BoardTask
     let overdue: Bool
+    var selected = false
+    var focused = false
 
     var body: some View {
         let tone = model.store.labels(task.labelIds).first.map { Tone.of($0.tone) } ?? Tone.of("gray")
@@ -259,9 +276,9 @@ private struct CalendarEvent: View {
         .padding(.horizontal, 5)
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(model.focused == task.id || model.selection.contains(task.id) ? Palette.highlightFill : tone.fill, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .background(selected ? Palette.highlightFill : tone.fill, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
         .overlay {
-            if model.focused == task.id { RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Palette.accent, lineWidth: 1) }
+            if focused || selected { RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Palette.accent, lineWidth: 1) }
         }
         .contentShape(Rectangle())
         .boardTaps(model, task.id)
@@ -336,6 +353,7 @@ private struct UnscheduledTray: View {
 
     var body: some View {
         let tasks = model.unscheduled
+        let marks = BoardMarks(model)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Unscheduled").font(.headline).accessibilityAddTraits(.isHeader)
@@ -349,7 +367,7 @@ private struct UnscheduledTray: View {
                 LazyVStack(spacing: 6) {
                     ForEach(tasks) { t in
                         VStack(alignment: .leading, spacing: 4) {
-                            BoardCardCell(model: model, task: t)
+                            BoardCardCell(model: model, task: t, look: marks.look(t.id)).equatable()
                             Button { model.sheet = .due([t.id]) } label: { Label("Set a Date", lucide: "calendar") }
                                 .buttonStyle(.borderless)
                                 .controlSize(.small)

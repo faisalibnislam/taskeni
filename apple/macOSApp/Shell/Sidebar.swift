@@ -89,9 +89,11 @@ struct Sidebar: View {
     }
 }
 
-/// A board in the sidebar: its pastel tile with its icon, its name and its open tasks.
+/// A board in the sidebar: its pastel tile with its icon, its name and its open tasks. Tasks
+/// dropped on it move to the board's first list (with Undo); with ⌥ held they also show there.
 private struct BoardRow: View {
     let board: HomeData.BoardGlance
+    @State private var targeted = false
 
     var body: some View {
         Label {
@@ -100,7 +102,30 @@ private struct BoardRow: View {
             BoardTile(id: board.id, icon: board.icon, color: board.colorHex, size: 18)
         }
         .badge(board.open)
+        .background {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Palette.highlightFill)
+                .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Palette.highlight, lineWidth: 1.5) }
+                .padding(.horizontal, -6)
+                .padding(.vertical, -3)
+                .opacity(targeted ? 1 : 0)
+        }
+        .dropDestination(for: TaskDragItem.self) { items, _ in
+            targeted = false
+            if NSEvent.modifierFlags.contains(.option) {
+                BoardTransfer.alsoShow(items, onBoard: board.id)
+            } else {
+                BoardTransfer.move(items, toBoard: board.id)
+            }
+        }
+        .onDropSessionUpdated { s in
+            switch s.phase {
+            case .entering, .active: if !targeted { targeted = true }
+            default: if targeted { targeted = false }
+            }
+        }
         .accessibilityLabel(board.open > 0 ? "\(board.name), \(board.open) open" : board.name)
+        .accessibilityIdentifier("sidebar.board.\(board.id)")
     }
 }
 

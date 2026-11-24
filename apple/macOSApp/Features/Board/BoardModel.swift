@@ -158,7 +158,15 @@ final class BoardModel {
     }
 
     var lists: [BoardDetail.List] { store.lists }
-    var listIndex: [String: Int] { Dictionary(lists.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a }) }
+    @ObservationIgnored private var listIndexCache: (ids: [String], value: [String: Int])?
+    /// Each list's position, worked out once per change of the lists.
+    var listIndex: [String: Int] {
+        let ids = lists.map(\.id)
+        if let c = listIndexCache, c.ids == ids { return c.value }
+        let value = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        listIndexCache = (ids, value)
+        return value
+    }
     var me: String? { store.me ?? (state.isDemo ? "u_priya" : nil) }
     var people: [Person] { store.detail?.people ?? [] }
     var labels: [LabelTag] { store.detail?.labels ?? [] }
@@ -318,6 +326,49 @@ final class BoardModel {
     /// The task the keyboard is on (J/K, arrows); its task is in the panel.
     var focused: String?
     @ObservationIgnored private var anchor: String?
+    /// Whether the board's content has keyboard focus: the focused card then shows its focus ring.
+    var hasKeyFocus = false
+
+    // MARK: drag feedback
+
+    /// The cards being dragged from this board (they dim in place while the drag lasts).
+    var dragging: Set<String> = []
+    /// Where a dragged card would land: just before or just after this card.
+    struct DropMarker: Equatable {
+        let id: String
+        let after: Bool
+    }
+    var dropMarker: DropMarker?
+    /// A card just moved from a menu or sheet, flashed so the eye finds it.
+    var flashed: String?
+
+    /// Shows the insertion line for a drag over `target`: after it when the dragged card comes from
+    /// above in the same list (where `dropIndex` puts it), else before it.
+    func markDrop(over target: BoardTask, active: Bool) {
+        guard active else {
+            if dropMarker?.id == target.id { dropMarker = nil }
+            return
+        }
+        let id = dragging.first
+        guard id != target.id else { if dropMarker != nil { dropMarker = nil }; return }
+        var after = false
+        if let id, let t = task(id), t.listId == target.listId, (dragging.count == 1 || !dragging.contains(target.id)) {
+            let list = tasks(in: target.listId).map(\.id)
+            if let from = list.firstIndex(of: id), let to = list.firstIndex(of: target.id) { after = from < to }
+        }
+        let marker = DropMarker(id: target.id, after: after)
+        if dropMarker != marker { dropMarker = marker }
+    }
+
+    /// Keyboard focus on a card moved from a menu (its column scrolls to it) and a brief highlight.
+    func reveal(_ id: String) {
+        focus(id)
+        flashed = id
+        Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            Motion.perform(Motion.highlightFade) { if flashed == id { flashed = nil } }
+        }
+    }
 
     /// The tasks in the order the keyboard walks them in the current view.
     var navOrder: [String] {
@@ -393,6 +444,17 @@ final class BoardModel {
         focused = end
     }
 
+    /// ⇧-arrow: moves the keyboard and selects from the anchor to the new card (Finder's range).
+    func extend(_ delta: Int, acrossLists: Bool = false) {
+        let start = anchor ?? focused
+        if acrossLists { stepList(delta) } else { step(delta) }
+        let order = navOrder
+        guard let end = focused, let j = order.firstIndex(of: end) else { return }
+        let i = start.flatMap(order.firstIndex(of:)) ?? j
+        anchor = start ?? end
+        selection = Set(order[min(i, j)...max(i, j)])
+    }
+
     func selectAll() { selection = Set(navOrder) }
     func clearSelection() { selection = [] }
 
@@ -427,15 +489,24 @@ final class BoardModel {
 
     private func current(_ id: String) -> BoardTask? { overrides[id] ?? store.tasks.first { $0.id == id } }
 
-    /// Changes tasks here at once and on the server; a failure puts each one back.
-    func edit(_ ids: [String], what: String, change: (inout BoardTask) -> Void, request: @escaping (BoardTask) -> TaskEdit) {
-        var sent: [(BoardTask, BoardTask)] = []
+    /// Changes tasks here at once and on the server; a failure puts each one back. With `undo`,
+    /// the change goes on the window's undo stack under that name ("Change Priority").
+    func edit(_ ids: [String], what: String, undo name: String? = nil, change: (inout BoardTask) -> Void, request: @escaping (BoardTask) -> TaskEdit) {
+        var targets: [BoardTask] = []
         for id in ids where !id.hasPrefix("pending-") {
             guard let before = current(id) else { continue }
             var after = before
             change(&after)
-            guard after != before else { continue }
-            sent.append((before, after))
+            if after != before { targets.append(after) }
+        }
+        apply(targets, what: what, undo: name, request: request)
+    }
+
+    /// Puts tasks in the given state (here at once, then on the server).
+    private func apply(_ targets: [BoardTask], what: String, undo name: String?, request: @escaping (BoardTask) -> TaskEdit) {
+        let sent: [(BoardTask, BoardTask)] = targets.compactMap { a in
+            guard let b = current(a.id), b != a else { return nil }
+            return (b, a)
         }
         guard !sent.isEmpty else { return }
         Motion.perform(Motion.standard) { for (_, a) in sent { overrides[a.id] = a } }
@@ -454,34 +525,89 @@ final class BoardModel {
             await state.refreshHome()
             await load(quietly: true)
         }
+        guard let name else { return }
+        let befores = sent.map(\.0), afters = sent.map(\.1)
+        MacUndo.register(name, undo: { [weak self] in
+            guard let self else { return }
+            apply(befores.map(keepingPlace), what: what, undo: nil, request: request)
+        }, redo: { [weak self] in
+            guard let self else { return }
+            apply(afters.map(keepingPlace), what: what, undo: nil, request: request)
+        })
     }
 
-    func setDone(_ ids: [String], _ done: Bool? = nil) {
+    /// A task's fields as given, in the list, place and done state it has now (undoing a priority
+    /// change doesn't move the card back).
+    private func keepingPlace(_ t: BoardTask) -> BoardTask {
+        guard let c = current(t.id) else { return t }
+        var m = t
+        m.listId = c.listId
+        m.order = c.order
+        m.done = c.done
+        return m
+    }
+
+    /// Marks tasks done or not done (`nil` flips: done unless every one is done already).
+    func setDone(_ ids: [String], _ done: Bool? = nil, undoable: Bool = true) {
         let tasks = ids.compactMap(current)
         let value = done ?? !tasks.allSatisfy(\.done)
+        let changed = tasks.filter { $0.done != value }.map(\.id)
         for t in tasks {
             if overrides[t.id] != nil { overrides[t.id]?.done = value }
             store.setDone(t.id, value)
         }
+        guard undoable, !changed.isEmpty else { return }
+        MacUndo.register(value ? String(localized: "Mark as Done") : String(localized: "Mark as Not Done"), undo: { [weak self] in
+            self?.setDone(changed, !value, undoable: false)
+        }, redo: { [weak self] in
+            self?.setDone(changed, value, undoable: false)
+        })
     }
 
-    func move(_ ids: [String], to listId: String, index: Int? = nil) {
+    /// Where a task sits: its list and its index among that list's tasks.
+    private func place(of id: String) -> (list: String, index: Int)? {
+        guard let t = store.tasks.first(where: { $0.id == id }) else { return nil }
+        let list = store.tasks.filter { $0.listId == t.listId }.sorted { $0.order < $1.order }
+        return (t.listId, list.firstIndex { $0.id == id } ?? list.count)
+    }
+
+    /// Puts tasks back where `place(of:)` found them (each list from the top down, so the indexes hold).
+    private func putBack(_ places: [(id: String, list: String, index: Int)]) {
+        for p in places.sorted(by: { $0.index < $1.index }) {
+            store.move(p.id, to: p.list, index: p.index)
+            if overrides[p.id] != nil { overrides[p.id]?.listId = p.list }
+        }
+    }
+
+    private func moveName(_ n: Int) -> String { n == 1 ? String(localized: "Move") : String(localized: "Move \(n) Tasks") }
+
+    /// Moves tasks to a list (at `index`, else to the end). `reveal` scrolls to a single moved card
+    /// and flashes it (moves made from a menu or sheet, where the eye isn't on the destination).
+    func move(_ ids: [String], to listId: String, index: Int? = nil, undoable: Bool = true, reveal: Bool = false) {
+        let before = ids.compactMap { id in place(of: id).map { (id: id, list: $0.list, index: $0.index) } }
         var at = index
         for id in ids {
             store.move(id, to: listId, index: at)
             if overrides[id] != nil { overrides[id]?.listId = listId }
             at = at.map { $0 + 1 }
         }
+        if reveal, ids.count == 1, let id = ids.first { self.reveal(id) }
+        guard undoable, !before.isEmpty, before.contains(where: { $0.list != listId || index != nil }) else { return }
+        MacUndo.register(moveName(ids.count), undo: { [weak self] in
+            self?.putBack(before)
+        }, redo: { [weak self] in
+            self?.move(ids, to: listId, index: index, undoable: false)
+        })
     }
 
     func setPriority(_ ids: [String], _ p: String) {
-        edit(ids, what: String(localized: "Couldn't change the priority")) { $0.priority = p } request: { t in
+        edit(ids, what: String(localized: "Couldn't change the priority"), undo: String(localized: "Change Priority")) { $0.priority = p } request: { t in
             var e = TaskEdit(); e.priority = .set(t.priority); return e
         }
     }
 
     func setDue(_ ids: [String], _ day: String?) {
-        edit(ids, what: String(localized: "Couldn't change the due date")) { $0.dueDate = day; if day == nil { $0.dueTime = nil } } request: { t in
+        edit(ids, what: String(localized: "Couldn't change the due date"), undo: String(localized: "Change Due Date")) { $0.dueDate = day; if day == nil { $0.dueTime = nil } } request: { t in
             var e = TaskEdit(); e.dueDate = t.dueDate.map { .set($0) } ?? .clear; return e
         }
     }
@@ -489,13 +615,13 @@ final class BoardModel {
     /// Adds the person to every task, or takes them off when every task has them already.
     func toggleAssignee(_ ids: [String], _ person: String) {
         let all = ids.compactMap(current).allSatisfy { $0.assigneeIds.contains(person) }
-        edit(ids, what: String(localized: "Couldn't change the assignees")) { t in
+        edit(ids, what: String(localized: "Couldn't change the assignees"), undo: String(localized: "Change Assignees")) { t in
             if all { t.assigneeIds.removeAll { $0 == person } } else if !t.assigneeIds.contains(person) { t.assigneeIds.append(person) }
         } request: { t in var e = TaskEdit(); e.assignees = .set(t.assigneeIds); return e }
     }
 
     func setAssignees(_ ids: [String], _ people: [String]) {
-        edit(ids, what: String(localized: "Couldn't change the assignees")) { $0.assigneeIds = people } request: { t in
+        edit(ids, what: String(localized: "Couldn't change the assignees"), undo: String(localized: "Change Assignees")) { $0.assigneeIds = people } request: { t in
             var e = TaskEdit(); e.assignees = .set(t.assigneeIds); return e
         }
     }
@@ -506,15 +632,17 @@ final class BoardModel {
         toggleAssignee(ids, me)
     }
 
+    private func labelRequest(_ t: BoardTask) -> TaskEdit {
+        var e = TaskEdit()
+        e.labels = .set(labels.filter { t.labelIds.contains($0.id) }.map(\.name))
+        return e
+    }
+
     func toggleLabel(_ ids: [String], _ label: String) {
         let all = ids.compactMap(current).allSatisfy { $0.labelIds.contains(label) }
-        edit(ids, what: String(localized: "Couldn't change the labels")) { t in
+        edit(ids, what: String(localized: "Couldn't change the labels"), undo: String(localized: "Change Labels")) { t in
             if all { t.labelIds.removeAll { $0 == label } } else if !t.labelIds.contains(label) { t.labelIds.append(label) }
-        } request: { [weak self] t in
-            var e = TaskEdit()
-            e.labels = .set(self?.labels.filter { t.labelIds.contains($0.id) }.map(\.name) ?? [])
-            return e
-        }
+        } request: { [weak self] t in self?.labelRequest(t) ?? TaskEdit() }
     }
 
     /// A card dropped in another lane takes that lane's value, then moves.
@@ -524,31 +652,59 @@ final class BoardModel {
             case .assignees(let a): setAssignees([id], a)
             case .priority(let p): setPriority([id], p)
             case .labels(let l):
-                edit([id], what: String(localized: "Couldn't change the labels")) { $0.labelIds = l } request: { [weak self] t in
-                    var e = TaskEdit(); e.labels = .set(self?.labels.filter { t.labelIds.contains($0.id) }.map(\.name) ?? []); return e
+                edit([id], what: String(localized: "Couldn't change the labels"), undo: String(localized: "Change Labels")) { $0.labelIds = l } request: { [weak self] t in
+                    self?.labelRequest(t) ?? TaskEdit()
                 }
             case .custom(let f, let v): extras.setCustom(id, field: f, v.map(JSONValue.string))
             }
         }
-        if current(id)?.listId != list || index != nil { store.move(id, to: list, index: index) }
+        if current(id)?.listId != list || index != nil { move([id], to: list, index: index) }
     }
 
-    func archive(_ ids: [String]) {
+    /// Cards dropped together: one Undo step for all of them.
+    func drop(_ ids: [String], list: String, lane: String?, index: Int?) {
+        guard !ids.isEmpty else { return }
+        MacUndo.group(moveName(ids.count)) {
+            for (n, id) in ids.enumerated() { drop(id, list: list, lane: lane, index: index.map { $0 + n }) }
+        }
+    }
+
+    /// Tasks dropped or pasted here: this board's own move; another board's move across to `list`.
+    func receive(_ items: [TaskDragItem], list: String, lane: String? = nil, index: Int? = nil) {
+        let ids = dragged(items.filter { $0.boardId == boardId || $0.boardId == nil }.map(\.id))
+        if !ids.isEmpty { drop(ids, list: list, lane: lane, index: index) }
+        let foreign = items.filter { $0.boardId != nil && $0.boardId != boardId }
+        if !foreign.isEmpty { BoardTransfer.move(foreign, toBoard: boardId, list: list) }
+    }
+
+    func archive(_ ids: [String], undoable: Bool = true) {
         let tasks = ids.compactMap(current).filter { !$0.id.hasPrefix("pending-") }
         guard !tasks.isEmpty else { return }
-        Motion.perform(Motion.standard) { hidden.formUnion(tasks.map(\.id)) }
-        selection.subtract(tasks.map(\.id))
+        let taskIds = tasks.map(\.id)
+        Motion.perform(Motion.standard) { hidden.formUnion(taskIds) }
+        selection.subtract(taskIds)
+        let token = undoable ? MacUndo.register(tasks.count == 1 ? String(localized: "Archive") : String(localized: "Archive \(tasks.count) Tasks"), undo: { [weak self] in
+            self?.restore(taskIds)
+        }, redo: { [weak self] in
+            self?.archive(taskIds, undoable: false)
+        }) : nil
         let info = Dictionary(tasks.map { ($0.id, (key: $0.key, title: $0.title, listId: $0.listId)) }, uniquingKeysWith: { a, _ in a })
         Task {
             do {
-                try await extras.setArchived(tasks.map(\.id), true, titles: info)
+                try await extras.setArchived(taskIds, true, titles: info)
                 state.toast = ToastMessage(text: tasks.count == 1 ? String(localized: "Task archived") : String(localized: "\(tasks.count) tasks archived"), icon: "archive",
-                                           undoTitle: String(localized: "Undo")) { self.restore(tasks.map(\.id)) }
+                                           undoTitle: token == nil ? nil : String(localized: "Undo"), undo: Self.undoAction(token))
             } catch {
-                hidden.subtract(tasks.map(\.id))
+                hidden.subtract(taskIds)
                 fail(String(localized: "Couldn't archive"), error)
             }
         }
+    }
+
+    /// A toast's Undo: the same entry as Edit › Undo, taken off the stack.
+    static func undoAction(_ token: MacUndo.Token?) -> (@MainActor () -> Void)? {
+        guard let token else { return nil }
+        return { MacUndo.undo(token) }
     }
 
     func restore(_ ids: [String]) {
@@ -562,72 +718,147 @@ final class BoardModel {
         }
     }
 
-    func delete(_ ids: [String]) {
+    /// Delete / ⌘⌫ / Move to Trash: at once (Undo puts the tasks back); five or more ask first.
+    func requestDelete(_ ids: [String]) {
+        guard !ids.isEmpty else { return }
+        if ids.count >= Self.confirmDeleteAt { confirmDelete = ids } else { delete(ids) }
+    }
+
+    /// Deleting this many tasks or more asks first.
+    static let confirmDeleteAt = 5
+
+    func delete(_ ids: [String], undoable: Bool = true) {
         let tasks = ids.compactMap(current).filter { !$0.id.hasPrefix("pending-") }
         guard !tasks.isEmpty else { return }
-        Motion.perform(Motion.standard) { hidden.formUnion(tasks.map(\.id)) }
-        selection.subtract(tasks.map(\.id))
+        let taskIds = tasks.map(\.id)
+        Motion.perform(Motion.standard) { hidden.formUnion(taskIds) }
+        selection.subtract(taskIds)
         if let f = focused, hidden.contains(f) { focused = nil }
+        let token = undoable ? MacUndo.register(tasks.count == 1 ? String(localized: "Move to Trash") : String(localized: "Move \(tasks.count) Tasks to Trash"), undo: { [weak self] in
+            self?.untrash(taskIds)
+        }, redo: { [weak self] in
+            self?.delete(taskIds, undoable: false)
+        }) : nil
         Task {
             do {
-                try await extras.trash(tasks.map(\.id))
-                state.toast = ToastMessage(text: tasks.count == 1 ? String(localized: "Moved to Trash") : String(localized: "\(tasks.count) tasks moved to Trash"), icon: "trash")
+                try await extras.trash(taskIds)
+                state.toast = ToastMessage(text: tasks.count == 1 ? String(localized: "Moved to Trash") : String(localized: "\(tasks.count) tasks moved to Trash"), icon: "trash",
+                                           undoTitle: token == nil ? nil : String(localized: "Undo"), undo: Self.undoAction(token))
             } catch {
-                hidden.subtract(tasks.map(\.id))
+                hidden.subtract(taskIds)
                 fail(String(localized: "Couldn't delete"), error)
             }
         }
     }
 
-    func snooze(_ ids: [String], until: String) {
+    /// Takes tasks out of Trash and shows them again.
+    func untrash(_ ids: [String]) {
+        Task {
+            do {
+                try await extras.untrash(ids)
+                Motion.perform(Motion.standard) { hidden.subtract(ids) }
+                await load(quietly: true)
+                state.toast = ToastMessage(text: ids.count == 1 ? String(localized: "Task restored") : String(localized: "\(ids.count) tasks restored"), icon: "archive-restore")
+            } catch { fail(String(localized: "Couldn't restore"), error) }
+        }
+    }
+
+    func snooze(_ ids: [String], until: String, undoable: Bool = true) {
+        let token = undoable ? MacUndo.register(String(localized: "Snooze"), undo: { [weak self] in
+            guard let self else { return }
+            Task { try? await self.extras.snooze(ids, until: nil) }
+        }, redo: { [weak self] in
+            self?.snooze(ids, until: until, undoable: false)
+        }) : nil
         Task {
             do {
                 try await extras.snooze(ids, until: until)
                 state.toast = ToastMessage(text: String(localized: "Snoozed until \(DueText.label(until, today: store.today))"), icon: "alarm-clock",
-                                           undoTitle: String(localized: "Undo")) {
-                    Task { try? await self.extras.snooze(ids, until: nil) }
-                }
+                                           undoTitle: token == nil ? nil : String(localized: "Undo"), undo: Self.undoAction(token))
             } catch { fail(String(localized: "Couldn't snooze"), error) }
         }
     }
 
     func duplicate(_ id: String) {
         guard let t = current(id) else { return }
+        duplicate(title: t.title + String(localized: " (copy)"), list: t.listId, from: t)
+    }
+
+    /// A new task in `list` with `from`'s people, dates, priority and labels (or just the title).
+    func duplicate(title: String, list: String, from t: BoardTask?) {
         Task {
             do {
                 guard let api else { throw APIError.missingToken }
-                _ = try await api.createTask(NewTask(board: boardId, list: t.listId, title: t.title + String(localized: " (copy)"),
-                                                     assignees: t.assigneeIds.isEmpty ? nil : t.assigneeIds, dueDate: t.dueDate, dueTime: t.dueTime,
-                                                     priority: t.priority == "none" ? nil : t.priority,
-                                                     labels: labels.filter { t.labelIds.contains($0.id) }.map(\.name)))
+                _ = try await api.createTask(NewTask(board: boardId, list: list, title: title,
+                                                     assignees: t.flatMap { $0.assigneeIds.isEmpty ? nil : $0.assigneeIds }, dueDate: t?.dueDate, dueTime: t?.dueTime,
+                                                     priority: t.flatMap { $0.priority == "none" ? nil : $0.priority },
+                                                     labels: t.map { t in labels.filter { t.labelIds.contains($0.id) }.map(\.name) }))
                 state.toast = ToastMessage(text: String(localized: "Task duplicated"), icon: "copy")
                 await load(quietly: true)
             } catch { fail(String(localized: "Couldn't duplicate"), error) }
         }
     }
 
-    /// Moves tasks to a list on another board.
-    func moveToBoard(_ ids: [String], list: String, boardName: String) {
-        let tasks = ids.compactMap(current)
-        Motion.perform(Motion.standard) { hidden.formUnion(tasks.map(\.id)) }
+    /// Moves tasks to a list on another board, with Undo (back to the list and place each came from).
+    func moveToBoard(_ ids: [String], list: String, boardName: String, targetBoard: String? = nil, undoable: Bool = true) {
+        let tasks = ids.compactMap(current).filter { !$0.id.hasPrefix("pending-") }
+        guard !tasks.isEmpty else { return }
+        let taskIds = tasks.map(\.id)
+        let back = tasks.compactMap { t in place(of: t.id).map { (task: t, list: $0.list, index: $0.index) } }
+        Motion.perform(Motion.standard) { hidden.formUnion(taskIds) }
+        selection.subtract(taskIds)
+        if let f = focused, hidden.contains(f) { focused = nil }
+        let token = undoable ? MacUndo.register(moveName(tasks.count), undo: { [weak self] in
+            self?.bringBack(back, from: targetBoard)
+        }, redo: { [weak self] in
+            self?.moveToBoard(taskIds, list: list, boardName: boardName, targetBoard: targetBoard, undoable: false)
+        }) : nil
         Task {
             do {
                 guard let api else { throw APIError.missingToken }
                 for t in tasks { _ = try await api.moveTask(ref(t), list: list, index: nil) }
-                state.toast = ToastMessage(text: String(localized: "Moved to \(boardName)"), icon: "arrow-right")
+                state.toast = ToastMessage(text: tasks.count == 1 ? String(localized: "Moved to \(boardName)") : String(localized: "Moved \(tasks.count) tasks to \(boardName)"),
+                                           icon: "arrow-right", undoTitle: token == nil ? nil : String(localized: "Undo"), undo: Self.undoAction(token))
+                if let targetBoard { NotificationCenter.default.post(name: .taskeniBoardChanged, object: targetBoard) }
                 await state.refreshHome()
             } catch {
-                hidden.subtract(tasks.map(\.id))
+                hidden.subtract(taskIds)
                 fail(String(localized: "Couldn't move"), error)
             }
         }
     }
 
+    /// Undo of a move to another board: each task back to its list and place here.
+    private func bringBack(_ back: [(task: BoardTask, list: String, index: Int)], from targetBoard: String?) {
+        Task {
+            do {
+                guard let api else { throw APIError.missingToken }
+                for b in back.sorted(by: { $0.index < $1.index }) { _ = try await api.moveTask(ref(b.task), list: b.list, index: b.index) }
+                Motion.perform(Motion.standard) { hidden.subtract(back.map(\.task.id)) }
+                await load(quietly: true)
+                if let targetBoard { NotificationCenter.default.post(name: .taskeniBoardChanged, object: targetBoard) }
+                await state.refreshHome()
+            } catch { fail(String(localized: "Couldn't move back"), error) }
+        }
+    }
+
+    /// Also shows tasks on another board (a placement each), with Undo.
     func alsoShow(_ ids: [String], onBoard: String, list: String, boardName: String) {
         Task {
             do {
-                try await extras.place(ids, onBoard: onBoard, list: list)
-                state.toast = ToastMessage(text: String(localized: "Also showing on \(boardName)"), icon: "layout-grid")
+                let placed = try await extras.place(ids, onBoard: onBoard, list: list)
+                let token = MacUndo.register(String(localized: "Also Show On \(boardName)"), undo: { [weak self] in
+                    guard let self else { return }
+                    Task {
+                        try? await self.extras.unplace(placed)
+                        NotificationCenter.default.post(name: .taskeniBoardChanged, object: onBoard)
+                    }
+                }, redo: { [weak self] in
+                    self?.alsoShow(ids, onBoard: onBoard, list: list, boardName: boardName)
+                })
+                state.toast = ToastMessage(text: String(localized: "Also showing on \(boardName)"), icon: "layout-grid",
+                                           undoTitle: String(localized: "Undo"), undo: { MacUndo.undo(token) })
+                NotificationCenter.default.post(name: .taskeniBoardChanged, object: onBoard)
             } catch { fail(String(localized: "Couldn't show it there"), error) }
         }
     }
@@ -677,15 +908,19 @@ final class BoardModel {
         }
     }
 
-    func archiveList(_ list: BoardDetail.List) {
+    func archiveList(_ list: BoardDetail.List, undoable: Bool = true) {
+        let token = undoable ? MacUndo.register(String(localized: "Archive List"), undo: { [weak self] in
+            guard let self, let l = extras.archivedLists.first(where: { $0.id == list.id }) else { return }
+            Task { try? await self.extras.restoreList(l); await self.load(quietly: true) }
+        }, redo: { [weak self] in
+            self?.archiveList(list, undoable: false)
+        }) : nil
         Task {
             do {
                 try await extras.archiveList(list.id, name: list.name)
                 await load(quietly: true)
-                state.toast = ToastMessage(text: String(localized: "\(list.name) archived"), icon: "archive", undoTitle: String(localized: "Undo")) {
-                    guard let l = self.extras.archivedLists.first(where: { $0.id == list.id }) else { return }
-                    Task { try? await self.extras.restoreList(l); await self.load(quietly: true) }
-                }
+                state.toast = ToastMessage(text: String(localized: "\(list.name) archived"), icon: "archive",
+                                           undoTitle: token == nil ? nil : String(localized: "Undo"), undo: Self.undoAction(token))
             } catch { fail(String(localized: "Couldn't archive the list"), error) }
         }
     }

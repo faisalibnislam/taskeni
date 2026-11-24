@@ -21,21 +21,22 @@ struct BoardListMode: View {
                     ForEach(group.tasks) { t in
                         BoardListModeRow(model: model, task: t)
                             .tag(t.id)
-                            .draggable(t.id)
+                            .draggable(TaskDragItem(t, boardId: model.boardId))
                     }
-                    .dropDestination(for: String.self) { items, index in
-                        guard model.sort == .list else { return }
-                        var at = index
-                        for id in model.dragged(items) {
-                            model.move([id], to: group.list.id, index: at)
-                            at += 1
+                    .dropDestination(for: TaskDragItem.self) { items, index in
+                        guard model.sort == .list else {
+                            // Sorted another way the rows have no places to drop between: to the list's end.
+                            model.receive(items, list: group.list.id)
+                            return
                         }
+                        model.receive(items, list: group.list.id, index: index)
                     }
                     addRow(group.list)
                 } header: {
                     HStack(spacing: 6) {
                         Text(group.list.name)
                         Text("\(group.tasks.count)").monospacedDigit().foregroundStyle(Palette.secondary)
+                            .contentTransition(.numericText(value: Double(group.tasks.count)))
                         if group.list.id == model.completionListId {
                             Icon("circle-check", size: 12, relativeTo: .subheadline, label: String(localized: "Completes tasks moved here")).foregroundStyle(Palette.success)
                         }
