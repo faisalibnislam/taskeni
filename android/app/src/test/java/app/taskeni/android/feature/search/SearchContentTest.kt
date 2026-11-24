@@ -2,20 +2,31 @@ package app.taskeni.android.feature.search
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.taskeni.android.designsystem.Appearance
 import app.taskeni.android.designsystem.TaskeniTheme
+import app.taskeni.android.feature.home.FormFactors
+import app.taskeni.android.feature.home.pressBack
+import app.taskeni.android.feature.home.useKeyboard
 import app.taskeni.android.feature.inbox.TestNavigator
 import app.taskeni.android.model.BoardsEntry
 import app.taskeni.android.model.TaskSummary
@@ -23,6 +34,7 @@ import app.taskeni.android.shell.LocalNavigator
 import app.taskeni.android.testing.Windows
 import app.taskeni.android.testing.captureScreen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -157,5 +169,52 @@ class SearchContentTest {
         assertEquals("query ", actions.calls.last())
         field.performTextInput("x")
         assertEquals("query xlaunch", actions.calls.last()) // typed at the cursor
+    }
+
+    // ---- Adaptive behaviour ----
+
+    @Config(qualifiers = FormFactors.FOLDABLE)
+    @Test fun foldableResults() { show(results()); compose.captureScreen("search/search-results-foldable-light") }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopResultsLight() { show(results()); compose.captureScreen("search/search-results-desktop-light") }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopStartDark() { show(start, Appearance.Dark); compose.captureScreen("search/search-start-desktop-dark") }
+
+    @Test fun backClearsTheSearchOnPhones() {
+        show(results())
+        compose.pressBack()
+        assertEquals("query ", actions.calls.last())
+    }
+
+    @Config(qualifiers = Windows.TABLET)
+    @Test fun backBelongsToTheTaskPaneOnWideWindows() {
+        show(results())
+        compose.pressBack()
+        assertTrue(actions.calls.none { it.startsWith("query") })
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun ctrlFReturnsToTheField() {
+        show(results())
+        val row = compose.onNodeWithText("Write the launch brief")
+        compose.useKeyboard()
+        row.performSemanticsAction(SemanticsActions.RequestFocus)
+        row.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.F) } }
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+    }
+
+    @Test fun longPressOrRightClickOffersActions() {
+        show(results())
+        compose.onNodeWithText("Write the launch brief").performTouchInput { longClick() }
+        compose.onNode(hasText("Mark done") and hasAnyAncestor(isPopup())).performClick()
+        assertEquals("done t3 true", actions.calls.last())
+    }
+
+    @Test fun clearButtonHasATooltip() {
+        show(results())
+        compose.onNodeWithContentDescription("Clear search").performTouchInput { longClick() }
+        compose.onNode(hasText("Clear search (Esc)") and hasAnyAncestor(isPopup())).assertIsDisplayed()
     }
 }
