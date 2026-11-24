@@ -178,10 +178,11 @@ struct TaskRowLabel: View {
         self.icon = icon
     }
     var body: some View {
+        // The name steps back so the value (Today 3:00 PM, Urgent) is what the eye lands on.
         Label {
-            Text(title)
+            Text(title).foregroundStyle(Palette.secondary)
         } icon: {
-            Icon(icon, size: 14).foregroundStyle(Palette.secondary)
+            Icon(icon, size: 13).foregroundStyle(Palette.secondary)
         }
     }
 }

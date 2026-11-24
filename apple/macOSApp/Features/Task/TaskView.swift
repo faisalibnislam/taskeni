@@ -166,7 +166,12 @@ struct TaskScreen: View {
             Section {
                 TaskHeader(store: store, task: t, showsMenu: layout == .panel, present: present)
             }
-            if properties { TaskPropertiesSection(store: store, task: t) }
+            if properties {
+                // Inspector density in the panel (about 24 pt rows, as in Xcode's and Pages'
+                // inspectors), so the description and checklist sit above the fold.
+                TaskPropertiesSection(store: store, task: t)
+                    .controlSize(layout == .panel ? .small : .regular)
+            }
             TaskDescriptionSection(store: store, task: t)
             TaskChecklistsSection(store: store, task: t)
             TaskSubtasksSection(store: store, task: t)
