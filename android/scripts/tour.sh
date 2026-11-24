@@ -36,7 +36,7 @@ for pair in "${DEVICES[@]}"; do
   "$ADB" -s "$S" shell cmd uimode night no > /dev/null
   "$ADB" -s "$S" shell pm clear app.taskeni.android > /dev/null
   "$ADB" -s "$S" shell am start -n app.taskeni.android/.MainActivity > /dev/null
-  sleep 4
+  sleep 9
   "$ADB" -s "$S" exec-out screencap -p > "$OUT/$L-light-signin.png"
   "$ADB" -s "$S" logcat -d -b crash | awk 'NR<=20'
   echo "$L done"
