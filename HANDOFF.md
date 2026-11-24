@@ -310,6 +310,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Mac native: Analytics board sparklines draw Done solid, Open dashed, Overdue dotted (legend matches), so they don't rely on colour. Mac unit tests 109/109; UI suite rerun in progress (first run's runner timed out enabling automation mode).
 - 2026-11-24 — Mac native: owner's 2026-11-24 design decisions, Mac-only part (`1e69c43`, not pushed): olive switches, Board Settings tiles, toasts under the toolbar, system sheet material for the palette and quick add, Mark as Done naming, separated throughput segments. Glyphs, filled icons, toast ⌘Z and `Palette.series` wait for the iOS push.
 - 2026-11-24 — Mac native: Instruments (Time Profiler, `--demo-scale 2000`) shows the board, table, list, Inbox and My Tasks idle once drawn, no hangs, windows up in about 1.4 s at scale 0 and 2000; headless scrolling couldn't be driven, so `PerformanceUITests` scrolls them under XCTHitchMetric and CPU metrics: 0 hitches on every screen.
 - 2026-11-24 — Mac native: screenshot tour done (72 shots, light and dark, in `.claude/mac-native-screens/` in this worktree, untracked); `docs/MAC_NATIVE.md` has the plan status, verified results and known gaps. Instruments run in progress.
