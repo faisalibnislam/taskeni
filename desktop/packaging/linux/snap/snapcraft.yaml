@@ -58,12 +58,16 @@ parts:
     plugin: dump
     source: taskeni-$CRAFT_ARCH_BUILD_FOR.deb
     source-type: deb
-    # WebKitGTK comes from the gnome extension; the tray library doesn't.
+    # GTK and WebKitGTK come from the gnome extension; the tray library doesn't. Only the tray
+    # library and its own helpers go into the snap: the GTK, GLib and friends it pulls in would
+    # shadow the gnome content snap's (two GTKs in one process).
     stage-packages:
       - libayatana-appindicator3-1
     prime:
-      - -usr/share/applications/Taskeni.desktop
-      - -usr/share/icons
+      - usr/bin/taskeni
+      - usr/share/metainfo
+      - usr/lib/*/libayatana-*
+      - usr/lib/*/libdbusmenu-*
 
   metadata:
     plugin: dump

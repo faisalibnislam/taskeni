@@ -42,7 +42,7 @@ apt-get update -q >/dev/null
 apt-get install -yq build-essential curl wget file pkg-config rsync libssl-dev libxdo-dev \
   libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev librsvg2-bin patchelf rpm \
   xvfb xdotool x11-utils imagemagick weston dbus-x11 at-spi2-core libnotify-bin \
-  flatpak flatpak-builder appstream appstream-util desktop-file-utils docker.io squashfs-tools libfuse2t64 jq >/dev/null
+  flatpak flatpak-builder xdg-desktop-portal-gtk appstream appstream-util desktop-file-utils docker.io squashfs-tools libfuse2t64 jq >/dev/null
 usermod -aG docker "${SUDO_USER:-$(logname)}"
 snap list snapcraft >/dev/null 2>&1 || snap install snapcraft --classic
 snap list lxd >/dev/null 2>&1 || { snap install lxd && lxd init --auto; }

@@ -65,7 +65,7 @@ fn sandboxed() -> bool {
 }
 
 fn wayland() -> bool {
-    std::env::var_os("WAYLAND_DISPLAY").is_some()
+    std::env::var_os("WAYLAND_DISPLAY").is_some_and(|d| !d.is_empty())
         || std::env::var("XDG_SESSION_TYPE").map(|t| t == "wayland").unwrap_or(false)
 }
 

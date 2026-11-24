@@ -133,8 +133,8 @@ flatpak)
   flatpak --user install -y --noninteractive --reinstall --bundle "$BUNDLE" >/dev/null
   start_display
   DISPLAY=":$DISPLAY_NO" WAYLAND_DISPLAY= timeout "$WAIT" dbus-run-session -- flatpak run --env=TASKENI_SMOKE_TEST=1 app.taskeni.Taskeni >"$SHOTS/flatpak.log" 2>&1 &
-  shoot_when_up "$SHOTS/flatpak.log" "$SHOTS/flatpak.png" $!
-  wait || true; stop_display
+  APP=$!; shoot_when_up "$SHOTS/flatpak.log" "$SHOTS/flatpak.png" "$APP"
+  wait "$APP" || true; stop_display
   check flatpak "$SHOTS/flatpak.log"
   ;;
 snap)
@@ -142,10 +142,20 @@ snap)
   [ -n "$SNAP_FILE" ] || { RESULTS+=("snap: SKIP (no .snap; run snap-linux.sh)"); continue; }
   echo "▸ snap (this VM, Ubuntu 24.04)"
   sudo snap install --dangerous "$SNAP_FILE" >/dev/null
-  start_display
-  DISPLAY=":$DISPLAY_NO" WAYLAND_DISPLAY= TASKENI_SMOKE_TEST=1 timeout "$WAIT" dbus-run-session -- snap run taskeni >"$SHOTS/snap.log" 2>&1 &
-  shoot_when_up "$SHOTS/snap.log" "$SHOTS/snap.png" $!
-  wait || true; stop_display
+  # snapd tracks the app through the user's systemd session, and the snap's GTK asks the desktop
+  # portal for settings at start-up, so this runs on the real user bus with a display the portals
+  # can use (a private dbus-run-session bus would hide both).
+  export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
+  systemctl --user is-active --quiet taskeni-xvfb || systemd-run --user --unit=taskeni-xvfb --quiet Xvfb :90 -screen 0 1440x900x24 -ac -nolisten tcp
+  sleep 2
+  systemctl --user set-environment DISPLAY=:90 XDG_CURRENT_DESKTOP=GNOME
+  dbus-update-activation-environment DISPLAY=:90 XDG_CURRENT_DESKTOP=GNOME
+  DISPLAY=:90 WAYLAND_DISPLAY= TASKENI_SMOKE_TEST=1 timeout "$WAIT" snap run taskeni >"$SHOTS/snap.log" 2>&1 &
+  APP=$!; DISPLAY_SAVED="$DISPLAY_NO"; DISPLAY_NO=90
+  shoot_when_up "$SHOTS/snap.log" "$SHOTS/snap.png" "$APP"
+  DISPLAY_NO="$DISPLAY_SAVED"
+  wait "$APP" || true
+  unset DBUS_SESSION_BUS_ADDRESS
   check snap "$SHOTS/snap.log"
   ;;
 wayland)
@@ -158,8 +168,8 @@ wayland)
   WPID=$!; sleep 3
   WAYLAND_DISPLAY=taskeni-wl GDK_BACKEND=wayland DISPLAY= TASKENI_SMOKE_TEST=1 APPIMAGE_EXTRACT_AND_RUN=1 \
     timeout "$WAIT" dbus-run-session -- "$PKG/$APPIMAGE" >"$SHOTS/wayland.log" 2>&1 &
-  shoot_when_up "$SHOTS/wayland.log" "$SHOTS/wayland.png" $!
-  wait %2 2>/dev/null || true; kill "$WPID" 2>/dev/null || true; stop_display
+  APP=$!; shoot_when_up "$SHOTS/wayland.log" "$SHOTS/wayland.png" "$APP"
+  wait "$APP" 2>/dev/null || true; kill "$WPID" 2>/dev/null || true; wait "$WPID" 2>/dev/null || true; stop_display
   check wayland "$SHOTS/wayland.log"
   ;;
 esac; done
