@@ -367,6 +367,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Branch `claude/site-apps`: `POST /api/v1/devices/push` treats `platform: android` without `provider` as FCM (the Android app sends no provider).
+
 - 2026-11-24 — Branch `claude/site-apps`: Android App Links (`assetlinks.json` with Play's signing key and the upload key, `src/site/appLinks.ts`), FCM messages data-only with `title`/`body`/`path`/`badge` as the Android app reads them, and the Linux card shows `displayVersion` (the feed's `version` is SemVer for the Tauri updater). Not on `main` yet.
 
 - 2026-11-24 — Branch `claude/site-apps` (from `80b09d5`, not on `main`): every app linked on the landing page, footer, download, pricing and features pages from one config (`src/site/apps.ts`), coming-soon store links, platform detection. Requested by Taskeni Main for the owner's "release all apps when ready, link them on the landing page and marketing pages".
