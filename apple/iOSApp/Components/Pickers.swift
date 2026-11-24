@@ -207,6 +207,7 @@ struct PeoplePickerSheet: View {
             .overlay {
                 if shown.isEmpty { EmptyState(String(localized: "No one found"), icon: "users") }
             }
+            .groupedSheet()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search people"))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -275,6 +276,7 @@ struct LabelPickerSheet: View {
                     EmptyState(String(localized: "No labels found"), icon: "tag")
                 }
             }
+            .groupedSheet()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search labels"))
             .navigationTitle("Labels")
             .navigationBarTitleDisplayMode(.inline)
@@ -293,6 +295,8 @@ struct DatePickerSheet: View {
     let title: String
     let today: String
     var allowsTime = true
+    /// The remove button's name ("Remove Due Date", "Remove Start Date").
+    var removeTitle = String(localized: "Remove Due Date")
     let done: (_ day: String?, _ time: String?) -> Void
     @State private var date: Date
     @State private var hasTime: Bool
@@ -300,8 +304,10 @@ struct DatePickerSheet: View {
     private let hadDate: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(title: String = String(localized: "Due date"), day: String?, time: String? = nil, today: String, allowsTime: Bool = true, done: @escaping (String?, String?) -> Void) {
+    init(title: String = String(localized: "Due Date"), day: String?, time: String? = nil, today: String, allowsTime: Bool = true,
+         removeTitle: String = String(localized: "Remove Due Date"), done: @escaping (String?, String?) -> Void) {
         self.title = title
+        self.removeTitle = removeTitle
         self.today = today
         self.allowsTime = allowsTime
         self.done = done
@@ -329,9 +335,9 @@ struct DatePickerSheet: View {
                 Section {
                     quick("Today", icon: "sun", day: today)
                     quick("Tomorrow", icon: "calendar", day: DueText.add(1, to: today))
-                    quick("Next week", icon: "calendar-days", day: DueText.nextWeek(from: today))
+                    quick("Next Week", icon: "calendar-days", day: DueText.nextWeek(from: today))
                     if hadDate {
-                        Button(role: .destructive) { finish(nil) } label: { Label("Remove date", lucide: "x") }
+                        Button(role: .destructive) { finish(nil) } label: { Label(removeTitle, lucide: "x") }
                     }
                 }
                 .cellBackground()

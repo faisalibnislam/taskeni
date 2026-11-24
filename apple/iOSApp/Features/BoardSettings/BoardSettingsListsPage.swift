@@ -136,7 +136,7 @@ private struct BoardSettingsListSheet: View {
                 }
                 .cellBackground()
             }
-            .groupedPage()
+            .groupedSheet()
             .navigationTitle(list.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

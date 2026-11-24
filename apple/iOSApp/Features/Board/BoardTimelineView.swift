@@ -64,6 +64,8 @@ struct BoardTimelineView: View {
                 }
             }
             .scrollIndicators(.hidden)
+            // The pinned day header meets the toolbar: a hard edge keeps the two apart.
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .refreshable { await store.load(quietly: true) }
         }
         .scrollPosition($position)

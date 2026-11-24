@@ -4,16 +4,23 @@ import SwiftUI
 /// The app's places: a tab (iPhone tab bar, iPad sidebar) and what's pushed onto it.
 ///
 /// iPhone: Home, My tasks, Inbox, Boards and Search in the tab bar. Boards open inside Boards;
-/// workspace pages (Team, Reports, Activity, Analytics) are pushed from Home's Workspace section.
+/// workspace pages (Team, Reports, Activity, Analytics, and the workspace admin pages) are pushed
+/// from Home's Workspace section.
 ///
 /// iPad: the same tabs become a sidebar, with two more sections: every board (each its own tab)
-/// and the workspace pages. Settings is a sheet everywhere, from the account button.
+/// and the workspace pages. Settings (your own settings) is a sheet everywhere, from the account
+/// button.
 enum AppSection: Hashable {
     case home, myTasks, boards, inbox, search
     case team, reports, activity, analytics
+    /// A workspace admin page (Workspace Settings, Members, Plan, …): a sidebar tab on iPad,
+    /// pushed from Home's Workspace section on iPhone (owner, 2026-11-24). Import and Trash are
+    /// pushed from Data and Trash.
+    case admin(SettingsPage)
     /// A board's own sidebar tab (iPad). On iPhone it becomes Boards › board.
     case board(String)
-    /// Kept for links and launch arguments: these open the Settings sheet (`members` at Members).
+    /// Kept for links and launch arguments: `settings` opens the Settings sheet, `members` the
+    /// Members page.
     case settings, members
     #if os(macOS)
     /// Mac-only sidebar pages: the web's Timesheet and Workload, and workspace settings (the Mac
@@ -21,10 +28,16 @@ enum AppSection: Hashable {
     case timesheet, workload, workspaceSettings
     #endif
 
+    /// A workspace admin page (`admin(_:)`).
+    var isAdminPage: Bool {
+        if case .admin = self { return true }
+        return false
+    }
+
     /// Workspace pages: sidebar tabs on iPad, pushed onto the current tab on iPhone.
     var isWorkspacePage: Bool {
         switch self {
-        case .team, .reports, .activity, .analytics: true
+        case .team, .reports, .activity, .analytics, .admin: true
         #if os(macOS)
         case .timesheet, .workload, .workspaceSettings: true
         #endif
@@ -46,9 +59,65 @@ enum Route: Hashable {
     case section(AppSection)
 }
 
-/// The Settings sheet's first page, when a link or button asks for one.
+/// A settings page, as links and buttons ask for one. Your own pages (profile, security,
+/// notifications, appearance, your data) open in the Settings sheet; the workspace admin pages
+/// open in the Workspace section (`isWorkspaceAdmin`).
 enum SettingsPage: String, Hashable, CaseIterable {
     case root, profile, security, notifications, appearance, workspace, members, plan, integrations, developers, data, trash, importData
+    /// The workspace's export, with Import and Trash (the web's "Data & Trash").
+    case workspaceData
+
+    /// Workspace admin pages: in the Workspace section (Home on iPhone, the sidebar on iPad), not
+    /// in the Settings sheet. Every role sees them, as on the web; each page limits what members
+    /// and guests can change.
+    var isWorkspaceAdmin: Bool {
+        switch self {
+        case .workspace, .members, .plan, .integrations, .developers, .workspaceData, .trash, .importData: true
+        default: false
+        }
+    }
+
+    /// The Workspace section's entry a workspace admin page lives under: Import and Trash are
+    /// pushed from Data and Trash; the rest are entries of their own.
+    var workspaceEntry: SettingsPage {
+        switch self {
+        case .trash, .importData: .workspaceData
+        default: self
+        }
+    }
+
+    /// The Workspace section's admin entries, in order.
+    static let workspaceEntries: [SettingsPage] = [.workspace, .members, .plan, .integrations, .developers, .workspaceData]
+
+    /// The entry's title in the sidebar and on Home (and its page's title).
+    var workspaceTitle: String {
+        switch self {
+        case .workspace: String(localized: "Workspace Settings")
+        case .members: String(localized: "Members")
+        case .plan: String(localized: "Plan")
+        case .integrations: String(localized: "Integrations")
+        case .developers: String(localized: "API and Agents")
+        case .workspaceData: String(localized: "Data and Trash")
+        case .trash: String(localized: "Trash")
+        case .importData: String(localized: "Import")
+        default: String(localized: "Settings")
+        }
+    }
+
+    /// The entry's Lucide icon in the sidebar and on Home.
+    var workspaceIcon: String {
+        switch self {
+        case .workspace: "settings"
+        case .members: "user-plus"
+        case .plan: "sparkles"
+        case .integrations: "zap"
+        case .developers: "code"
+        case .workspaceData: "database"
+        case .trash: "trash"
+        case .importData: "file-up"
+        default: "settings"
+        }
+    }
 }
 
 /// Where the window is: the selected tab, each tab's stack, and the sheets over them. Screens read
@@ -66,6 +135,8 @@ final class Router {
     var reportsPath: [Route] = []
     var activityPath: [Route] = []
     var analyticsPath: [Route] = []
+    /// Each workspace admin page's stack (iPad sidebar).
+    var adminPaths: [SettingsPage: [Route]] = [:]
     /// Each board tab's stack (iPad sidebar).
     var boardTabPaths: [String: [Route]] = [:]
 
@@ -115,7 +186,7 @@ final class Router {
 
     func reset() {
         homePath = []; myTasksPath = []; boardsPath = []; inboxPath = []; searchPath = []
-        teamPath = []; reportsPath = []; activityPath = []; analyticsPath = []; boardTabPaths = [:]
+        teamPath = []; reportsPath = []; activityPath = []; analyticsPath = []; adminPaths = [:]; boardTabPaths = [:]
     }
 
     // MARK: Quick add
@@ -146,6 +217,7 @@ final class Router {
         case .reports: reportsPath
         case .activity: activityPath
         case .analytics: analyticsPath
+        case .admin(let page): adminPaths[page] ?? []
         case .board(let id): boardTabPaths[id] ?? []
         #if os(macOS)
         case .timesheet: macPaths["timesheet"] ?? []
@@ -166,6 +238,7 @@ final class Router {
         case .reports: reportsPath = p
         case .activity: activityPath = p
         case .analytics: analyticsPath = p
+        case .admin(let page): adminPaths[page] = p
         case .board(let id): boardTabPaths[id] = p
         #if os(macOS)
         case .timesheet: macPaths["timesheet"] = p
@@ -182,7 +255,7 @@ final class Router {
     // MARK: navigation
 
     /// Selects a tab at its first page. On iPhone a workspace page is pushed onto the current tab
-    /// and a board opens inside Boards; Settings and Members open the Settings sheet.
+    /// and a board opens inside Boards; Settings opens the Settings sheet, Members its workspace page.
     func go(_ to: AppSection) {
         switch to {
         case .settings: openSettings(); return
@@ -199,9 +272,38 @@ final class Router {
         section = to
     }
 
+    /// Opens a settings page where it lives: your own pages in the Settings sheet, workspace
+    /// admin pages in the Workspace section (closing the sheet if it's open).
     func openSettings(_ page: SettingsPage = .root) {
+        #if os(macOS)
+        // The Mac window routes it (`MainWindow`): personal pages to the Settings window, workspace
+        // admin pages to Workspace Settings in the main window.
         settingsPage = page
         showSettings = true
+        #else
+        if page.isWorkspaceAdmin {
+            openWorkspacePage(page)
+            return
+        }
+        settingsPage = page
+        showSettings = true
+        #endif
+    }
+
+    /// A workspace admin page: its sidebar tab on iPad (Import and Trash pushed onto Data and
+    /// Trash), pushed onto the current tab on iPhone. On the Mac, Workspace Settings in the window.
+    func openWorkspacePage(_ page: SettingsPage) {
+        #if os(macOS)
+        openSettings(page)
+        #else
+        showSettings = false
+        showQuickAdd = false
+        let entry = page.workspaceEntry
+        go(.admin(entry))
+        if page != entry, currentPath.last != .section(.admin(page)) {
+            currentPath.append(.section(.admin(page)))
+        }
+        #endif
     }
 
     func openMyTasks() {
@@ -323,7 +425,10 @@ final class Router {
         case "new": openQuickAdd()
         case "keni": showAssistant = true
         case "settings":
-            let page = parts.count >= 2 ? SettingsPage(rawValue: parts[1]) : nil
+            // The web's tab names first (/settings/billing), then the app's own.
+            let web: [String: SettingsPage] = ["general": .workspace, "billing": .plan, "api": .developers,
+                                               "data": .workspaceData, "my-account": .data]
+            let page = parts.count >= 2 ? (web[parts[1]] ?? SettingsPage(rawValue: parts[1])) : nil
             openSettings(page ?? .root)
         default:
             section = .home

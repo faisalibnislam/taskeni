@@ -100,7 +100,7 @@ struct TaskDurationSheet: View {
                 }
                 .cellBackground()
             }
-            .groupedPage()
+            .groupedSheet()
             .navigationTitle(kind == .log ? "Log Time" : "Estimate")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -158,7 +158,7 @@ struct TaskChecklistItemEditor: View {
                 }
                 .cellBackground()
             }
-            .groupedPage()
+            .groupedSheet()
             .navigationTitle("Checklist Item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

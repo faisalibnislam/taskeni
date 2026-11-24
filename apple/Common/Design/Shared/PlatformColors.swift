@@ -16,12 +16,19 @@ extension PlatformColor {
     }
 
     /// A colour that follows light and dark mode, with optional stronger values for Increase
-    /// Contrast.
-    static func dynamic(light: PlatformColor, dark: PlatformColor, lightHC: PlatformColor? = nil, darkHC: PlatformColor? = nil) -> PlatformColor {
+    /// Contrast and lifted dark values for elevated content (sheets, popovers and the iPad's
+    /// form sheets, where the system's own grouped backgrounds lift too).
+    static func dynamic(light: PlatformColor, dark: PlatformColor, lightHC: PlatformColor? = nil, darkHC: PlatformColor? = nil,
+                        darkElevated: PlatformColor? = nil, darkElevatedHC: PlatformColor? = nil) -> PlatformColor {
         #if os(iOS)
         UIColor { t in
             let high = t.accessibilityContrast == .high
-            if t.userInterfaceStyle == .dark { return high ? (darkHC ?? dark) : dark }
+            if t.userInterfaceStyle == .dark {
+                if t.userInterfaceLevel == .elevated, let darkElevated {
+                    return high ? (darkElevatedHC ?? darkHC ?? darkElevated) : darkElevated
+                }
+                return high ? (darkHC ?? dark) : dark
+            }
             return high ? (lightHC ?? light) : light
         }
         #else

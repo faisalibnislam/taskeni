@@ -206,14 +206,11 @@ private struct BoardColumn: View {
         .buttonStyle(BoardCardPressStyle())
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 16, style: .continuous))
         .hoverEffect(.lift)
-        // Cards have no completion button: done from the menu or a drop on the completion list
-        // plays the same single haptic the button does.
-        .sensoryFeedback(trigger: task.done) { _, new in new ? .success : .selection }
         .disabled(task.isBoardPending)
         .accessibilityIdentifier("board.card.\(task.id)")
         .boardTaskAccessibilityActions(task, store: store)
         .contextMenu { BoardTaskMenu(task: task, store: store, reorder: true) }
-        .draggable(task.id) {
+        .draggable(BoardDrag.begin(task.id)) {
             BoardCard(task: task, store: store)
                 .frame(width: 260)
                 .rotationEffect(.degrees(-1.5))
@@ -279,5 +276,25 @@ private struct BoardCardPressStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? Motion.pressScale : 1)
             .brightness(configuration.isPressed ? -0.03 : 0)
             .animation(Motion.press(configuration.isPressed), value: configuration.isPressed)
+    }
+}
+
+/// The card being dragged, recorded when the drag starts (`.draggable` evaluates its payload
+/// then). A card's payload is its id as plain text, so the window's "drop text to add a task"
+/// target ignores this one: a card dropped outside a column doesn't become a new task named
+/// after its id.
+@MainActor
+enum BoardDrag {
+    private(set) static var activeID: String?
+
+    static func begin(_ id: String) -> String {
+        activeID = id
+        return id
+    }
+
+    /// Whether this dropped text is the card being dragged (and forget it either way).
+    static func isCard(_ text: String) -> Bool {
+        defer { activeID = nil }
+        return text == activeID
     }
 }
