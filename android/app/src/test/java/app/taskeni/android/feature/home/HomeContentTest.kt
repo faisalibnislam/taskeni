@@ -3,7 +3,24 @@ package app.taskeni.android.feature.home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -116,4 +133,60 @@ class HomeContentTest {
     @Test fun tabletAllCards() { show(loaded); compose.captureScreen("home/tablet-all-cards") }
 
     @Test fun phoneLoading() { show(HomeUiState()); compose.captureScreen("home/phone-loading") }
+
+    @Config(qualifiers = FormFactors.FOLDABLE)
+    @Test fun foldableLight() { show(loaded); compose.captureScreen("home/foldable-light") }
+
+    @Config(qualifiers = FormFactors.PHONE_LANDSCAPE)
+    @Test fun phoneLandscape() { show(loaded); compose.captureScreen("home/phone-landscape") }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopLight() { show(loaded); compose.captureScreen("home/desktop-light") }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopDark() { show(loaded, Appearance.Dark); compose.captureScreen("home/desktop-dark") }
+
+    @Config(qualifiers = Windows.TABLET)
+    @Test fun tabletLargeText() { show(loaded, fontScale = 2f); compose.captureScreen("home/tablet-font-200") }
+
+    /** Scrolled to the end on a phone: the last card clears the New task button. */
+    @Test fun phoneEndClearsTheFab() {
+        show(loaded)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Analytics"))
+        repeat(3) { compose.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        compose.captureScreen("home/phone-end")
+    }
+
+    // ---- Adaptive behaviour ----
+
+    @Test fun yourTasksTabSurvivesRecreation() {
+        val restore = StateRestorationTester(compose)
+        restore.setContent { Frame(Appearance.Light, null) { HomeContent(loaded, HomeActions()) } }
+        val overdueTab = hasText("Overdue") and isToggleable()
+        compose.onNode(hasScrollAction()).performScrollToNode(overdueTab)
+        compose.onNode(overdueTab).performClick().assertIsOn()
+        restore.emulateSavedInstanceStateRestore()
+        compose.onNode(hasScrollAction()).performScrollToNode(overdueTab)
+        compose.onNode(overdueTab).assertIsOn()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun f5AndCtrlRRefresh() {
+        var refreshed = 0
+        show(loaded, actions = HomeActions(refresh = { refreshed++ }))
+        val glance = compose.onNodeWithContentDescription("Assigned to you")
+        compose.useKeyboard()
+        glance.performSemanticsAction(SemanticsActions.RequestFocus)
+        glance.assertIsFocused()
+        glance.performKeyInput { pressKey(Key.F5) }
+        glance.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
+        assertEquals(2, refreshed)
+    }
+
+    @Test fun aboutButtonsHaveTooltips() {
+        show(loaded)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("About Waiting on me"))
+        compose.onNodeWithContentDescription("About Waiting on me").performTouchInput { longClick() }
+        compose.onNode(hasText("About Waiting on me") and hasAnyAncestor(isPopup())).assertIsDisplayed()
+    }
 }

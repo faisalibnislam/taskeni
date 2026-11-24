@@ -48,6 +48,7 @@ internal fun TaskSetContent(set: TaskSetUi, today: String, commands: TaskCommand
     val colors = TaskeniTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
     var byBoard by rememberSaveable { mutableStateOf(false) }
+    val motion = rememberItemMotion()
     val shown = remember(set.tasks, query) { set.tasks.filter { TaskSets.matches(it, query) } }
     val groups = remember(shown, byBoard) {
         if (byBoard && set.boards > 1) shown.groupBy { it.board }.toSortedMap(String.CASE_INSENSITIVE_ORDER).toList() else listOf("" to shown)
@@ -97,7 +98,7 @@ internal fun TaskSetContent(set: TaskSetUi, today: String, commands: TaskCommand
                         onToggleDone = { open.setDone(t, it) },
                         onTomorrow = { open.reschedule(t, DueText.add(1, today)) },
                         actions = actions,
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier.animateItem(fadeInSpec = motion.fade, placementSpec = motion.place, fadeOutSpec = motion.fade).handCursor(),
                     )
                 }
             }
