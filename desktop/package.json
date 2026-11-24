@@ -1,0 +1,14 @@
+{
+  "name": "taskeni-desktop",
+  "private": true,
+  "description": "Taskeni for Windows and Linux (Tauri 2 shell around app.taskeni.app)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "node scripts/version.mjs > src-tauri/tauri.version.json && tauri build --config src-tauri/tauri.version.json",
+    "build:ci": "node scripts/version.mjs --no-updater-artifacts > src-tauri/tauri.version.json && tauri build --config src-tauri/tauri.version.json"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.6"
+  }
+}
