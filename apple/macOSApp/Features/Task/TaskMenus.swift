@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 import TaskeniKit
 
-/// A step of the task menu that needs a window: a sheet or a confirmation.
+/// A step of the task menu that needs a window (a sheet), or Move to Trash, which closes the task.
 enum TaskDialog {
-    case moveOrCopy, place, snooze, delete
+    case moveOrCopy, place, snooze, due, delete
 }
 
 /// The web's task menu (src/app-view/controller.jsx taskMenu): move within the board, move or
@@ -93,7 +93,7 @@ struct TaskActionsMenu: View {
         if !task.homeHidden {
             Section {
                 Button { engine.archive(task); close() } label: { Label("Archive", lucide: "archive") }
-                Button(role: .destructive) { present(.delete) } label: { Label("Move to Trash…", lucide: "trash") }
+                Button(role: .destructive) { present(.delete) } label: { Label("Move to Trash", lucide: "trash") }
             }
         }
     }
@@ -107,11 +107,15 @@ struct TaskActionsMenu: View {
 @MainActor
 enum TaskDialogPresenter {
     static func present(_ dialog: TaskDialog, task: TaskDoc, router: Router) {
-        guard let host = NSApp.keyWindow ?? NSApp.mainWindow else { return }
         if dialog == .delete {
-            confirmDelete(task, in: host) { if router.inspectedTask == task.ref || router.inspectedTask == task.id { router.inspectedTask = nil } }
+            // No confirmation: Trash keeps it for 30 days, and Edit › Undo (or the toast) restores it
+            // (HIG, alerts.md: no alerts for common, undoable actions).
+            TaskEngine.shared.trash(task)
+            if router.inspectedTask == task.ref || router.inspectedTask == task.id { router.inspectedTask = nil }
+            if router.currentPath.last == .task(task.ref) || router.currentPath.last == .task(task.key) { router.currentPath.removeLast() }
             return
         }
+        guard let host = NSApp.keyWindow ?? NSApp.mainWindow else { return }
         let sheet = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: false)
         let dismiss = { [weak host, weak sheet] in
             guard let sheet else { return }
@@ -126,24 +130,9 @@ enum TaskDialogPresenter {
         host.beginSheet(sheet)
     }
 
-    /// "Move this task to Trash?" as an alert sheet: Move to Trash or Cancel.
-    static func confirmDelete(_ task: TaskDoc, in window: NSWindow? = NSApp.keyWindow, then: @escaping () -> Void = {}) {
-        let alert = NSAlert()
-        alert.messageText = String(localized: "Move “\(task.title)” to Trash?")
-        alert.informativeText = String(localized: "It moves to Trash. You can restore it from Workspace Settings › Trash for 30 days.")
-        let trash = alert.addButton(withTitle: String(localized: "Move to Trash"))
-        trash.hasDestructiveAction = true
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        let run: (NSApplication.ModalResponse) -> Void = { r in
-            guard r == .alertFirstButtonReturn else { return }
-            TaskEngine.shared.trash(task)
-            then()
-        }
-        if let window { alert.beginSheetModal(for: window, completionHandler: run) } else { run(alert.runModal()) }
-    }
 }
 
-/// The sheet for a dialog (Move or Copy, Also Show On, Snooze).
+/// The sheet for a dialog (Move or Copy, Also Show On, Snooze, Due Date).
 struct TaskDialogView: View {
     let dialog: TaskDialog
     let task: TaskDoc
@@ -154,8 +143,24 @@ struct TaskDialogView: View {
         case .moveOrCopy: TaskBoardPickerSheet(task: task, mode: .moveOrCopy, dismiss: dismiss)
         case .place: TaskBoardPickerSheet(task: task, mode: .place, dismiss: dismiss)
         case .snooze: TaskSnoozeSheet(task: task, dismiss: dismiss)
+        case .due: TaskDueSheet(task: task, dismiss: dismiss)
         case .delete: EmptyView()
         }
+    }
+}
+
+/// Task › Due Date › Pick a Date…: the due-date picker (quick picks, calendar, time) as a sheet.
+struct TaskDueSheet: View {
+    let task: TaskDoc
+    let dismiss: () -> Void
+
+    var body: some View {
+        let engine = TaskEngine.shared
+        TaskDatePopover(title: String(localized: "Due Date"), day: task.dueDate, time: task.dueTime, allowsTime: true, today: engine.today) { day, time in
+            if let now = engine.task(task.id) { engine.setDue(now, day: day, time: time) }
+        } close: { dismiss() }
+            .padding(6)
+            .accessibilityIdentifier("task.dueSheet")
     }
 }
 
@@ -312,7 +317,7 @@ struct TaskMenuExtras: View {
             }
             Section {
                 Button { later { engine.archive($0) } } label: { Label("Archive", lucide: "archive") }
-                Button(role: .destructive) { later { TaskDialogPresenter.present(.delete, task: $0, router: router) } } label: { Label("Move to Trash…", lucide: "trash") }
+                Button(role: .destructive) { later { TaskDialogPresenter.present(.delete, task: $0, router: router) } } label: { Label("Move to Trash", lucide: "trash") }
             }
         }
     }

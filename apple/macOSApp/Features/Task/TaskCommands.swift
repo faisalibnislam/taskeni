@@ -2,37 +2,43 @@ import AppKit
 import SwiftUI
 import TaskeniKit
 
-/// What the Task menu acts on: the task a task panel or page shows (`TaskScreen` publishes it
-/// with `focusedSceneValue`), else the key window's selected task (`Router.inspectedTask`, which
-/// My Tasks, Board and Home rows set).
+/// What the Task menu acts on: the task a task panel or page shows, else the key window's
+/// selected task (`Router.inspectedTask`, which My Tasks, Board and Home rows set).
 struct TaskCommandTarget {
     let task: TaskDoc
     var canEdit: Bool
-    /// Shows a step's sheet or confirmation (Snooze until a date, Move to Trash).
+    /// Shows a step's sheet (Snooze until a date, Pick a due date, Move or Copy, Also Show On).
     var present: (TaskDialog) -> Void
 }
 
 extension FocusedValues {
-    /// The task shown in the key window's panel or page, for the Task menu.
+    /// The task page's task (published for the whole window, so the Task menu keeps it while the
+    /// toolbar or sidebar has focus).
     @Entry var taskActions: TaskCommandTarget?
+    /// The task in the panel or page that holds keyboard focus. Wins over `taskActions`, so with a
+    /// page and a different task in the panel, the menu acts on the one being worked in.
+    @Entry var focusedTaskActions: TaskCommandTarget?
 }
 
 /// The Task menu (between Board and Inbox): the task menu's actions for the task in the key
-/// window, each with its shortcut, always listed and disabled with no task (HIG, the-menu-bar.md:
-/// every command is in the menu bar, and menus keep their items). Part of `TaskeniCommands`.
+/// window, always listed and disabled with no task (HIG, the-menu-bar.md: every command is in the
+/// menu bar, including the context menu's, and menus keep their items). Part of `TaskeniCommands`.
 struct TaskCommands: Commands {
-    @FocusedValue(\.taskActions) private var shown
+    @FocusedValue(\.focusedTaskActions) private var focusedTask
+    @FocusedValue(\.taskActions) private var pageTask
     @FocusedValue(\.router) private var router: Router?
     /// A board with several tasks selected: Mark as Done (⌘↩) acts on all of them, as it did there.
     @FocusedValue(\.boardModel) private var board
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandMenu("Task") {
-            TaskMenuBarItems(shown: shown, router: router, board: board)
+            TaskMenuBarItems(shown: focusedTask ?? pageTask, router: router, board: board, openWindow: openWindow)
         }
     }
 
-    /// The panel's or page's task, else the window's selected task once the engine has it.
+    /// Which task the menu acts on, in order: the panel or page holding keyboard focus, the task
+    /// page, else the window's selected task once the engine has it (the panel shows that one).
     @MainActor
     static func target(shown: TaskCommandTarget?, router: Router?) -> TaskCommandTarget? {
         if let shown { return shown }
@@ -48,13 +54,14 @@ private struct TaskMenuBarItems: View {
     let shown: TaskCommandTarget?
     let router: Router?
     let board: BoardModel?
+    let openWindow: OpenWindowAction
 
     private var engine: TaskEngine { .shared }
-    private var target: TaskCommandTarget? { TaskCommands.target(shown: shown, router: router) }
 
     var body: some View {
-        let target = self.target
-        let task = target?.task
+        let target = TaskCommands.target(shown: shown, router: router)
+        // The engine's latest copy: a focused value can be a render behind.
+        let task = target.flatMap { engine.task($0.task.id) } ?? target?.task
         let editable = task != nil && (target?.canEdit ?? false)
         let movable = editable && !(task?.homeHidden ?? true)
         let selected = (board?.selection.count ?? 0) > 1 ? board?.targets ?? [] : []
@@ -71,17 +78,39 @@ private struct TaskMenuBarItems: View {
             }
             .keyboardShortcut(.return, modifiers: .command)
         }
-        snoozeMenu(task, enabled: editable)
+        dueMenu(task, target: target, enabled: editable)
+        priorityMenu(task, enabled: editable)
+        labelsMenu(task, enabled: editable)
+        Button(task.map { $0.assigneeIds.contains(engine.me ?? "") } == true ? String(localized: "Unassign Me") : String(localized: "Assign to Me")) {
+            if let task { engine.assignToMe(task) }
+        }
+        .disabled(!editable)
+        snoozeMenu(task, target: target, enabled: editable)
         Divider()
+        moveMenu(task, enabled: editable)
+        Button("Move or Copy to Another Board…") { target?.present(.moveOrCopy) }
+            .disabled(!movable)
+        Button("Also Show On…") { target?.present(.place) }
+            .disabled(!(movable && engine.canPlace && task?.parentId == nil))
+        Divider()
+        timerItem(task, enabled: editable)
+        let following = task?.followers.contains(engine.me ?? "") == true
+        Button(following ? String(localized: "Unfollow") : String(localized: "Follow")) {
+            if let task { engine.toggleFollow(task) }
+        }
+        .disabled(task == nil)
         Button("Duplicate") { if let task { engine.duplicate(task) } }
             .disabled(!editable)
         // Saves at once (no further input), so no ellipsis (HIG, menus.md).
         Button("Save as Template") { if let task { engine.saveTemplate(task) } }
             .disabled(!editable)
-        Button(task.map { $0.assigneeIds.contains(engine.me ?? "") } == true ? String(localized: "Unassign Me") : String(localized: "Assign to Me")) {
-            if let task { engine.assignToMe(task) }
+        Divider()
+        Button("Open in New Tab") {
+            guard let task else { return }
+            WindowTabs.host = NSApp.keyWindow
+            openWindow(id: "place", value: WindowPlace(task: task.ref, asTab: true))
         }
-        .disabled(!editable)
+        .disabled(task == nil)
         Divider()
         // ⌥⌘C is here while there's a task, else on File › Copy Link to Page.
         Button("Copy Link") {
@@ -91,6 +120,19 @@ private struct TaskMenuBarItems: View {
         }
         .keyboardShortcut(task == nil ? nil : KeyboardShortcut("c", modifiers: [.command, .option]))
         .disabled(task == nil)
+        Button("Copy Key") {
+            guard let task else { return }
+            Clipboard.copy(task.key)
+            AppState.shared.toast = ToastMessage(text: String(localized: "Copied \(task.key)"), icon: "copy")
+        }
+        .disabled(task?.key.isEmpty ?? true)
+        Button("Copy as Brief") { if let task { engine.copyBrief(task) } }
+            .disabled(task == nil)
+        if let task {
+            ShareLink(item: engine.url(task), subject: Text(task.title)) { Text("Share") }
+        } else {
+            Menu("Share") {}.disabled(true)
+        }
         Divider()
         Button("Archive") {
             guard let task else { return }
@@ -98,7 +140,8 @@ private struct TaskMenuBarItems: View {
             if let router, router.inspectedTask == task.ref || router.inspectedTask == task.id { router.inspectedTask = nil }
         }
         .disabled(!movable)
-        Button("Move to Trash…") {
+        // No confirmation: Trash keeps it for 30 days, and Edit › Undo (or the toast) puts it back.
+        Button("Move to Trash") {
             // ⌘⌫ in a text field deletes to the start of the line, as everywhere on the Mac.
             if NSApp.currentEvent?.type == .keyDown, let text = NSApp.keyWindow?.firstResponder as? NSTextView {
                 text.doCommand(by: #selector(NSResponder.deleteToBeginningOfLine(_:)))
@@ -110,8 +153,63 @@ private struct TaskMenuBarItems: View {
         .disabled(!movable)
     }
 
+    private func dueMenu(_ task: TaskDoc?, target: TaskCommandTarget?, enabled: Bool) -> some View {
+        let today = engine.today
+        return Menu("Due Date") {
+            Button("Today") { if let task { engine.setDue(task, day: today, time: task.dueTime) } }
+            Button("Tomorrow") { if let task { engine.setDue(task, day: DueText.add(1, to: today), time: task.dueTime) } }
+            Button("Next Week") { if let task { engine.setDue(task, day: DueText.nextWeek(from: today), time: task.dueTime) } }
+            Divider()
+            Button("Pick a Date…") { target?.present(.due) }
+            Divider()
+            Button("Remove Due Date") { if let task { engine.setDue(task, day: nil, time: nil) } }
+                .disabled(task?.dueDate == nil)
+        }
+        .disabled(!enabled)
+    }
+
+    private func priorityMenu(_ task: TaskDoc?, enabled: Bool) -> some View {
+        Picker("Priority", selection: Binding(get: { task?.priority ?? "none" }, set: { p in if let task { engine.setPriority(task, p) } })) {
+            ForEach(Palette.priorities, id: \.self) { p in
+                Text(Palette.priority(p).label).tag(p)
+            }
+        }
+        .disabled(!enabled)
+    }
+
+    private func labelsMenu(_ task: TaskDoc?, enabled: Bool) -> some View {
+        let labels = task.flatMap { engine.board($0.boardId) }?.labels ?? []
+        return Menu("Labels") {
+            ForEach(labels, id: \.id) { l in
+                Toggle(l.name, isOn: Binding(get: { task?.labelIds.contains(l.id) == true },
+                                             set: { _ in if let task { engine.toggleLabel(task, l.id) } }))
+            }
+        }
+        .disabled(!enabled || labels.isEmpty)
+    }
+
+    private func moveMenu(_ task: TaskDoc?, enabled: Bool) -> some View {
+        let lists = task.flatMap { engine.board($0.boardId) }?.lists ?? []
+        return Menu("Move To") {
+            ForEach(lists) { l in
+                Toggle(l.name, isOn: Binding(get: { task?.listId == l.id }, set: { _ in if let task { engine.move(task, toList: l.id) } }))
+                    .disabled(task?.listId == l.id)
+            }
+        }
+        .disabled(!enabled || lists.isEmpty)
+    }
+
     @ViewBuilder
-    private func snoozeMenu(_ task: TaskDoc?, enabled: Bool) -> some View {
+    private func timerItem(_ task: TaskDoc?, enabled: Bool) -> some View {
+        if let task, let run = task.timer, run.userId == engine.me {
+            Button("Stop Timer") { engine.stopTimer(task) }
+        } else {
+            Button("Start Timer") { if let task { engine.startTimer(task) } }
+                .disabled(!enabled)
+        }
+    }
+
+    private func snoozeMenu(_ task: TaskDoc?, target: TaskCommandTarget?, enabled: Bool) -> some View {
         Menu("Snooze") {
             if let task, task.isSnoozed(today: engine.today), let until = task.snoozedUntil {
                 Button(String(localized: "Unsnooze (Until \(DueText.short(until)))")) { engine.snooze(task, until: nil) }
