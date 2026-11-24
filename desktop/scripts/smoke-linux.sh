@@ -45,9 +45,12 @@ RESULTS=()
 DISPLAY_NO=99
 start_display() {
   pkill -f "Xvfb :$DISPLAY_NO" 2>/dev/null || true
+  # A display left over from an earlier run keeps its lock for a moment.
+  for _ in $(seq 1 20); do [ -e "/tmp/.X$DISPLAY_NO-lock" ] || break; sleep 0.5; done
+  rm -f "/tmp/.X$DISPLAY_NO-lock" "/tmp/.X11-unix/X$DISPLAY_NO"
   Xvfb ":$DISPLAY_NO" -screen 0 1440x900x24 -nolisten tcp -ac >/dev/null 2>&1 &
   XVFB_PID=$!
-  sleep 1
+  for _ in $(seq 1 20); do xdpyinfo -display ":$DISPLAY_NO" >/dev/null 2>&1 && break; sleep 0.5; done
 }
 stop_display() { kill "$XVFB_PID" 2>/dev/null || true; wait "$XVFB_PID" 2>/dev/null || true; }
 
@@ -109,7 +112,7 @@ appimage)
   run_container appimage-ubuntu-22.04 ubuntu:22.04 "$APT_BASE libgtk-3-0 libgl1 libegl1 libgpg-error0" "/pkg/$APPIMAGE"
   run_container appimage-debian-13 debian:13 "$APT_BASE libgtk-3-0 libgl1 libegl1 libgpg-error0" "/pkg/$APPIMAGE"
   run_container appimage-fedora fedora:latest "dnf -yq install gtk3 dbus-daemon dbus-tools mesa-libGL mesa-libEGL dejavu-sans-fonts util-linux shadow-utils" "/pkg/$APPIMAGE"
-  [ "$ARCH" = x86_64 ] && run_container appimage-arch archlinux:latest "pacman -Syu --noconfirm gtk3 dbus mesa ttf-dejavu" "/pkg/$APPIMAGE"
+  [ "$ARCH" = x86_64 ] && run_container appimage-arch archlinux:latest "sed -i '/^\\[options\\]/a DisableSandbox' /etc/pacman.conf && pacman -Syu --noconfirm gtk3 dbus mesa ttf-dejavu" "/pkg/$APPIMAGE"
   ;;
 deb)
   [ -n "$DEB" ] || { RESULTS+=("deb: SKIP (no .deb in $PKG)"); continue; }

@@ -36,7 +36,7 @@ VERSION="$(tr -d '[:space:]' < "$DESKTOP/../VERSION")"
 STAGE="$HOME/.cache/taskeni-linux/snap"
 rm -rf "$STAGE" && mkdir -p "$STAGE/snap"
 sed "s/^version: .*/version: '$VERSION'/" "$SRC/snap/snapcraft.yaml" > "$STAGE/snap/snapcraft.yaml"
-cp "$SRC/app.taskeni.Taskeni.desktop" "$SRC/app.taskeni.Taskeni.metainfo.xml" "$STAGE/"
+cp "$SRC/app.taskeni.Taskeni.desktop" "$STAGE/"
 cp -R "$SRC/icons" "$STAGE/icons"
 cp "$DEB" "$STAGE/taskeni-$SNAPARCH.deb"
 

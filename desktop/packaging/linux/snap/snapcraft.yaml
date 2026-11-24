@@ -68,13 +68,12 @@ parts:
   metadata:
     plugin: dump
     source: .
+    # The AppStream file comes with the .deb (usr/share/metainfo).
     organize:
       app.taskeni.Taskeni.desktop: usr/share/applications/app.taskeni.Taskeni.desktop
-      app.taskeni.Taskeni.metainfo.xml: usr/share/metainfo/app.taskeni.Taskeni.metainfo.xml
       icons: usr/share/icons
     stage:
       - usr/share/applications/app.taskeni.Taskeni.desktop
-      - usr/share/metainfo/app.taskeni.Taskeni.metainfo.xml
       - usr/share/icons
     override-prime: |
       craftctl default
