@@ -192,6 +192,34 @@ Asked with clickable options on 2026-11-23; all answered (§8).
 | Data while building | **Built-in demo data** (like iOS `--demo-data`); the real backend works for sign-in |
 | First device installs | **Play internal testing**, uploaded only with the owner's go-ahead |
 
-## 9. Verified
+## 9. Built and verified (2026-11-24)
 
-_Nothing built yet._
+Phase 1 is built on `claude/android-native-app-17a807` (not pushed): sign-in, Home, My tasks, Inbox,
+Search, Boards, a board in Board / List / Calendar views, the task page, Quick add and Settings, on the
+foundation above, then a polish pass with the Android skills (adaptive, edge-to-edge, Navigation 3 and
+navigation-event, Compose performance, R8, ANR, intent and permission security).
+
+- **Tests:** 412 JVM tests (unit, view model, Robolectric Compose, Roborazzi screenshots) pass on the
+  merged branch, including state restoration across recreation, shortcuts, intent validation and the
+  avatar at 200% text. Macrobenchmark and Baseline Profile generator compile (`:benchmark`); they need a
+  device to run.
+- **Release build:** R8 full optimisation, 6.2 MB APK; `scripts/check-release-keeps.sh` confirms every
+  `@Serializable` type keeps its serializer.
+- **Devices:** Android 17 emulators (Pixel 10, Pixel Tablet, large desktop window), demo data, light and
+  dark, via `scripts/tour.sh`.
+- **Not verified yet:** a real device; signing in against production (every screen was checked on the
+  sample data; the backend calls follow `docs/android/api-contract.md`); the Macrobenchmark numbers;
+  TalkBack walked by hand; a Chromebook with a physical keyboard and mouse.
+
+### Platform behaviour
+
+| Area | What the app does |
+| --- | --- |
+| Navigation | Short navigation bar on phones; collapsed wide rail on medium windows and phones in landscape; expanded wide rail with labels and New task on tablets and desktop windows |
+| Panes | List and task side by side on wide windows (list ~38%, 360–480dp, drag handle to resize); a book-posture foldable splits at the hinge; no back arrow on a task beside its list |
+| Recreation | No `configChanges`: back stacks, tabs, drafts, dialogs, scroll positions and filters survive rotation, resize and fold |
+| Keyboard | Ctrl+N, Ctrl+K/F, Ctrl+1–5, Ctrl+, , Ctrl+R/F5, Esc in the shell; board, calendar, card-move and Ctrl+Enter shortcuts in screens; all listed in the system helper (Meta+/) |
+| Pointer | Tooltips on icon buttons, hand/grab/grabbing/resize cursors, right-click and Shift+F10 menus, mouse drag of cards, text dropped from other apps becomes a card |
+| Insets | Edge to edge; lists clear the FAB and system bars; fields stay above the keyboard; snackbars above bars and FAB |
+| Security | Validated launch intents, backups exclude the session and cache, HTTPS only (cleartext only to the emulator host in Debug), notification permission asked in context |
+

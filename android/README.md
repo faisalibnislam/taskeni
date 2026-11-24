@@ -14,7 +14,13 @@ echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties                     
 ./gradlew :app:assembleDebug                 # debug APK
 ./gradlew :app:testDebugUnitTest             # JVM unit + Robolectric Compose tests
 ./gradlew :app:installDebug                  # onto a running emulator/device
+./gradlew :app:assembleRelease && scripts/check-release-keeps.sh   # R8 build + serializer keep check
+scripts/tour.sh <out-dir> [serial:label ...] # demo screenshots of every screen, light and dark
 ```
+
+When the Mac is short on memory (several projects building), add
+`--no-daemon -Dorg.gradle.jvmargs=-Xmx2560m -Pkotlin.compiler.execution.strategy=in-process` and boot
+one emulator at a time.
 
 Toolchain: AGP 9.5.2 (built-in Kotlin: no `kotlin-android` plugin), Kotlin 2.4.21, Gradle 9.9.2,
 compileSdk 37.2, targetSdk 37, minSdk 31. Versions live in `gradle/libs.versions.toml`.
