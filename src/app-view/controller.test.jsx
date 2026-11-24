@@ -130,3 +130,34 @@ test('a batch the server refuses leaves the device too, with a notice', async ()
   expect(await offline.batches('u1')).toEqual([]);
   expect(app._pendingOps).toEqual([]);
 });
+
+test('a touch that lifted a card but never moved opens the task (a slow tap)', () => {
+  const app = controller(vi.fn());
+  app.S.tasks.t1 = { id: 't1', title: 'Card', boardId: 'b1' };
+  app.openTask = vi.fn();
+  app.cancelPress = vi.fn(() => { app._press = null; });
+  app.dragEnd = vi.fn();
+  app._press = { kind: 'task', id: 't1', touch: true, started: true, maxDist: 3, at: Date.now() - 320 };
+  app.pointerUp();
+  expect(app.openTask).toHaveBeenCalledWith(app.S.tasks.t1);
+  expect(app.dragEnd).not.toHaveBeenCalled();
+  expect(app._justDragged).toBe(true);
+});
+
+test('a real drag, a long hold or a mouse drag still ends as a drag and opens nothing', () => {
+  for (const press of [
+    { touch: true, started: true, maxDist: 40, at: Date.now() - 400 },
+    { touch: true, started: true, maxDist: 2, at: Date.now() - 1500 },
+    { touch: false, started: true, maxDist: 2, at: Date.now() - 100 },
+  ]) {
+    const app = controller(vi.fn());
+    app.S.tasks.t1 = { id: 't1', title: 'Card', boardId: 'b1' };
+    app.openTask = vi.fn();
+    app.dragEnd = vi.fn(() => { app._press = null; });
+    app._press = { kind: 'task', id: 't1', ...press };
+    app.pointerUp();
+    expect(app.openTask).not.toHaveBeenCalled();
+    expect(app.dragEnd).toHaveBeenCalled();
+    expect(app._justDragged).toBe(true);
+  }
+});

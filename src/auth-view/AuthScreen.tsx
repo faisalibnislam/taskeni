@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { api } from "../../convex/_generated/api";
 import { postNative, shellFeature } from "@/shared/nativeShell";
 import AuthView from "./generated/AuthView";
+import { shouldStepBack } from "./backNav";
 
 type Step = "signin" | "signup" | "forgot" | "reset" | "twofa";
 
@@ -132,9 +133,25 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
     return () => clearTimeout(t);
   }, [cooldown]);
 
+  // Signed in already when the page settled (not signed in here): this visit came from history or a link.
+  // (Declared before the redirect effect below, so it runs first.)
+  const arrivedSignedIn = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (arrivedSignedIn.current === null && !isLoading) arrivedSignedIn.current = isAuthenticated;
+  }, [isLoading, isAuthenticated]);
+  const steppedBack = useRef(false);
+
   // Once signed in: the second step if the account has one, then the invite, then ?next= or the app.
   useEffect(() => {
     if (!isAuthenticated || !boot || !boot.signedIn || boot.mfaRequired) return;
+    // Back onto this page while signed in: keep going back (Back must not lead into a loop);
+    // the app opens anyway if there's nothing earlier to go back to.
+    if (!inviteToken && !steppedBack.current && shouldStepBack(!!arrivedSignedIn.current)) {
+      steppedBack.current = true;
+      window.history.back();
+      const t = setTimeout(() => router.replace(afterSignIn()), 700);
+      return () => clearTimeout(t);
+    }
     if (inviteToken && inviteOk && !accepting.current) {
       accepting.current = true;
       acceptInvitation({ token: inviteToken })
