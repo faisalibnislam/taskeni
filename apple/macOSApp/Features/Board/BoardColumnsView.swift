@@ -116,12 +116,17 @@ struct BoardMarks {
     let flashed: String?
 
     @MainActor init(_ model: BoardModel) {
-        focused = model.focused
-        selection = model.selection
-        ring = model.hasKeyFocus
-        dragging = model.dragging
-        marker = model.dropMarker
-        flashed = model.flashed
+        self.init(focused: model.focused, selection: model.selection, ring: model.hasKeyFocus, dragging: model.dragging,
+                  marker: model.dropMarker, flashed: model.flashed)
+    }
+
+    init(focused: String?, selection: Set<String>, ring: Bool, dragging: Set<String> = [], marker: BoardModel.DropMarker? = nil, flashed: String? = nil) {
+        self.focused = focused
+        self.selection = selection
+        self.ring = ring
+        self.dragging = dragging
+        self.marker = marker
+        self.flashed = flashed
     }
 
     /// Selected: in the selection, or the clicked card when nothing else is selected.
@@ -295,7 +300,7 @@ struct BoardColumnHeader: View {
             } label: {
                 Image(lucide: "ellipsis", size: 15).frame(width: 22, height: 22).contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button).buttonStyle(.borderless)
             .menuIndicator(.hidden)
             .fixedSize()
             .foregroundStyle(Palette.secondary)

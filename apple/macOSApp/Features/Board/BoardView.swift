@@ -425,7 +425,7 @@ private struct BoardMoreMenu: View {
             .accessibilityIdentifier("board.settings")
             Button { model.sheet = .guide } label: { Label("Board Guide", lucide: "book-open") }
             Button { model.sheet = .legend } label: { Label("Legend", lucide: "info") }
-            Button { BoardsStars.shared.set(model.boardId, !starred) } label: { Label(starred ? "Unstar Board" : "Star Board", lucide: "star") }
+            Button { BoardsStars.shared.set(model.boardId, !starred) } label: { Label(starred ? "Unstar Board" : "Star Board", lucide: "star", filled: starred) }
             Divider()
             Button { BoardFiles.print(model) } label: { Label("Print…", lucide: "printer") }
             Menu {

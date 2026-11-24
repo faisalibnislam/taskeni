@@ -677,34 +677,29 @@ final class BoardModel {
         if !foreign.isEmpty { BoardTransfer.move(foreign, toBoard: boardId, list: list) }
     }
 
-    func archive(_ ids: [String], undoable: Bool = true) {
+    // Edits that show a toast with Undo name it (`undoName`): the toast overlay puts it on the
+    // window's undo stack, so ⌘Z and the toast's button are one entry.
+
+    func archive(_ ids: [String]) {
         let tasks = ids.compactMap(current).filter { !$0.id.hasPrefix("pending-") }
         guard !tasks.isEmpty else { return }
         let taskIds = tasks.map(\.id)
         Motion.perform(Motion.standard) { hidden.formUnion(taskIds) }
         selection.subtract(taskIds)
-        let token = undoable ? MacUndo.register(tasks.count == 1 ? String(localized: "Archive") : String(localized: "Archive \(tasks.count) Tasks"), undo: { [weak self] in
-            self?.restore(taskIds)
-        }, redo: { [weak self] in
-            self?.archive(taskIds, undoable: false)
-        }) : nil
         let info = Dictionary(tasks.map { ($0.id, (key: $0.key, title: $0.title, listId: $0.listId)) }, uniquingKeysWith: { a, _ in a })
         Task {
             do {
                 try await extras.setArchived(taskIds, true, titles: info)
                 state.toast = ToastMessage(text: tasks.count == 1 ? String(localized: "Task archived") : String(localized: "\(tasks.count) tasks archived"), icon: "archive",
-                                           undoTitle: token == nil ? nil : String(localized: "Undo"), undo: Self.undoAction(token))
+                                           undoTitle: String(localized: "Undo"),
+                                           undoName: tasks.count == 1 ? String(localized: "Archive") : String(localized: "Archive \(tasks.count) Tasks")) { [self] in
+                    self.restore(taskIds)
+                }
             } catch {
                 hidden.subtract(taskIds)
                 fail(String(localized: "Couldn't archive"), error)
             }
         }
-    }
-
-    /// A toast's Undo: the same entry as Edit › Undo, taken off the stack.
-    static func undoAction(_ token: MacUndo.Token?) -> (@MainActor () -> Void)? {
-        guard let token else { return nil }
-        return { MacUndo.undo(token) }
     }
 
     func restore(_ ids: [String]) {
@@ -727,23 +722,21 @@ final class BoardModel {
     /// Deleting this many tasks or more asks first.
     static let confirmDeleteAt = 5
 
-    func delete(_ ids: [String], undoable: Bool = true) {
+    func delete(_ ids: [String]) {
         let tasks = ids.compactMap(current).filter { !$0.id.hasPrefix("pending-") }
         guard !tasks.isEmpty else { return }
         let taskIds = tasks.map(\.id)
         Motion.perform(Motion.standard) { hidden.formUnion(taskIds) }
         selection.subtract(taskIds)
         if let f = focused, hidden.contains(f) { focused = nil }
-        let token = undoable ? MacUndo.register(tasks.count == 1 ? String(localized: "Move to Trash") : String(localized: "Move \(tasks.count) Tasks to Trash"), undo: { [weak self] in
-            self?.untrash(taskIds)
-        }, redo: { [weak self] in
-            self?.delete(taskIds, undoable: false)
-        }) : nil
         Task {
             do {
                 try await extras.trash(taskIds)
                 state.toast = ToastMessage(text: tasks.count == 1 ? String(localized: "Moved to Trash") : String(localized: "\(tasks.count) tasks moved to Trash"), icon: "trash",
-                                           undoTitle: token == nil ? nil : String(localized: "Undo"), undo: Self.undoAction(token))
+                                           undoTitle: String(localized: "Undo"),
+                                           undoName: tasks.count == 1 ? String(localized: "Move to Trash") : String(localized: "Move \(tasks.count) Tasks to Trash")) { [self] in
+                    self.untrash(taskIds)
+                }
             } catch {
                 hidden.subtract(taskIds)
                 fail(String(localized: "Couldn't delete"), error)
@@ -763,18 +756,14 @@ final class BoardModel {
         }
     }
 
-    func snooze(_ ids: [String], until: String, undoable: Bool = true) {
-        let token = undoable ? MacUndo.register(String(localized: "Snooze"), undo: { [weak self] in
-            guard let self else { return }
-            Task { try? await self.extras.snooze(ids, until: nil) }
-        }, redo: { [weak self] in
-            self?.snooze(ids, until: until, undoable: false)
-        }) : nil
+    func snooze(_ ids: [String], until: String) {
         Task {
             do {
                 try await extras.snooze(ids, until: until)
                 state.toast = ToastMessage(text: String(localized: "Snoozed until \(DueText.label(until, today: store.today))"), icon: "alarm-clock",
-                                           undoTitle: token == nil ? nil : String(localized: "Undo"), undo: Self.undoAction(token))
+                                           undoTitle: String(localized: "Undo"), undoName: String(localized: "Snooze")) { [extras] in
+                    Task { try? await extras.snooze(ids, until: nil) }
+                }
             } catch { fail(String(localized: "Couldn't snooze"), error) }
         }
     }
@@ -800,7 +789,7 @@ final class BoardModel {
     }
 
     /// Moves tasks to a list on another board, with Undo (back to the list and place each came from).
-    func moveToBoard(_ ids: [String], list: String, boardName: String, targetBoard: String? = nil, undoable: Bool = true) {
+    func moveToBoard(_ ids: [String], list: String, boardName: String, targetBoard: String? = nil) {
         let tasks = ids.compactMap(current).filter { !$0.id.hasPrefix("pending-") }
         guard !tasks.isEmpty else { return }
         let taskIds = tasks.map(\.id)
@@ -808,17 +797,14 @@ final class BoardModel {
         Motion.perform(Motion.standard) { hidden.formUnion(taskIds) }
         selection.subtract(taskIds)
         if let f = focused, hidden.contains(f) { focused = nil }
-        let token = undoable ? MacUndo.register(moveName(tasks.count), undo: { [weak self] in
-            self?.bringBack(back, from: targetBoard)
-        }, redo: { [weak self] in
-            self?.moveToBoard(taskIds, list: list, boardName: boardName, targetBoard: targetBoard, undoable: false)
-        }) : nil
         Task {
             do {
                 guard let api else { throw APIError.missingToken }
                 for t in tasks { _ = try await api.moveTask(ref(t), list: list, index: nil) }
                 state.toast = ToastMessage(text: tasks.count == 1 ? String(localized: "Moved to \(boardName)") : String(localized: "Moved \(tasks.count) tasks to \(boardName)"),
-                                           icon: "arrow-right", undoTitle: token == nil ? nil : String(localized: "Undo"), undo: Self.undoAction(token))
+                                           icon: "arrow-right", undoTitle: String(localized: "Undo"), undoName: moveName(tasks.count)) { [self] in
+                    self.bringBack(back, from: targetBoard)
+                }
                 if let targetBoard { NotificationCenter.default.post(name: .taskeniBoardChanged, object: targetBoard) }
                 await state.refreshHome()
             } catch {
@@ -847,17 +833,14 @@ final class BoardModel {
         Task {
             do {
                 let placed = try await extras.place(ids, onBoard: onBoard, list: list)
-                let token = MacUndo.register(String(localized: "Also Show On \(boardName)"), undo: { [weak self] in
-                    guard let self else { return }
+                let extras = extras
+                state.toast = ToastMessage(text: String(localized: "Also showing on \(boardName)"), icon: "layout-grid",
+                                           undoTitle: String(localized: "Undo"), undoName: String(localized: "Also Show On")) {
                     Task {
-                        try? await self.extras.unplace(placed)
+                        try? await extras.unplace(placed)
                         NotificationCenter.default.post(name: .taskeniBoardChanged, object: onBoard)
                     }
-                }, redo: { [weak self] in
-                    self?.alsoShow(ids, onBoard: onBoard, list: list, boardName: boardName)
-                })
-                state.toast = ToastMessage(text: String(localized: "Also showing on \(boardName)"), icon: "layout-grid",
-                                           undoTitle: String(localized: "Undo"), undo: { MacUndo.undo(token) })
+                }
                 NotificationCenter.default.post(name: .taskeniBoardChanged, object: onBoard)
             } catch { fail(String(localized: "Couldn't show it there"), error) }
         }
@@ -908,19 +891,16 @@ final class BoardModel {
         }
     }
 
-    func archiveList(_ list: BoardDetail.List, undoable: Bool = true) {
-        let token = undoable ? MacUndo.register(String(localized: "Archive List"), undo: { [weak self] in
-            guard let self, let l = extras.archivedLists.first(where: { $0.id == list.id }) else { return }
-            Task { try? await self.extras.restoreList(l); await self.load(quietly: true) }
-        }, redo: { [weak self] in
-            self?.archiveList(list, undoable: false)
-        }) : nil
+    func archiveList(_ list: BoardDetail.List) {
         Task {
             do {
                 try await extras.archiveList(list.id, name: list.name)
                 await load(quietly: true)
                 state.toast = ToastMessage(text: String(localized: "\(list.name) archived"), icon: "archive",
-                                           undoTitle: token == nil ? nil : String(localized: "Undo"), undo: Self.undoAction(token))
+                                           undoTitle: String(localized: "Undo"), undoName: String(localized: "Archive List")) { [self] in
+                    guard let l = extras.archivedLists.first(where: { $0.id == list.id }) else { return }
+                    Task { try? await self.extras.restoreList(l); await self.load(quietly: true) }
+                }
             } catch { fail(String(localized: "Couldn't archive the list"), error) }
         }
     }

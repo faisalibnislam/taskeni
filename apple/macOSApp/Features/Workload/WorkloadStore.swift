@@ -142,14 +142,11 @@ final class WorkloadStore {
         let after = Workload.moved(before, from: from, to: to)
         let name = AccountStore.shared.users[to]?.name ?? String(localized: "someone")
         Motion.perform { tasks[i].assigneeIds = after }
-        // Edit › Undo Reassign and the toast's Undo are the same entry.
-        let token = MacUndo.register(String(localized: "Reassign"), undo: { [weak self] in
-            self?.set(task.id, before)
-        }, redo: { [weak self] in
-            self?.set(task.id, after)
-        })
+        // Named, so Edit › Undo Reassign (⌘Z) and the toast's Undo are one entry.
         AppState.shared.toast = ToastMessage(text: String(localized: "\(task.key) moved to \(name)"), icon: "user", undoTitle: String(localized: "Undo"),
-                                             undo: { MacUndo.undo(token) })
+                                             undoName: String(localized: "Reassign")) { [weak self] in
+            self?.set(task.id, before)
+        }
         write(task.id, after, rollback: before)
     }
 

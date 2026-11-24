@@ -79,7 +79,7 @@ struct Sidebar: View {
         }
         Divider()
         let starred = BoardsStars.shared.isStarred(board.id, default: board.starred)
-        Button(starred ? "Unstar" : "Star") { BoardsStars.shared.set(board.id, !starred) }
+        Button { BoardsStars.shared.set(board.id, !starred) } label: { Label(starred ? "Unstar" : "Star", lucide: "star", filled: starred) }
         Button("Board Settings") {
             router.openBoard(board.id)
             router.currentPath = [.boardSettings(board.id)]

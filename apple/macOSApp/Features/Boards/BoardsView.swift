@@ -171,7 +171,7 @@ private struct BoardsTile: View {
             HStack(spacing: 2) {
                 if hovering || starred {
                     Button { BoardsStars.shared.set(board.id, !starred) } label: {
-                        Image(lucide: "star", size: 15)
+                        Image(lucide: "star", size: 15, filled: starred)
                             .foregroundStyle(starred ? Palette.warning : Palette.secondary)
                             .frame(width: 22, height: 22)
                             .contentShape(Rectangle())
@@ -179,10 +179,11 @@ private struct BoardsTile: View {
                     .buttonStyle(.borderless)
                     .help(starred ? "Unstar" : "Star")
                     .accessibilityLabel(starred ? String(localized: "Unstar \(board.name)") : String(localized: "Star \(board.name)"))
+                    .accessibilityAddTraits(starred ? .isSelected : [])
                 }
                 if hovering {
                     Menu { BoardsTileMenu(board: board) } label: { Image(lucide: "ellipsis", size: 15).frame(width: 22, height: 22).contentShape(Rectangle()) }
-                        .menuStyle(.borderlessButton)
+                        .menuStyle(.button).buttonStyle(.borderless)
                         .menuIndicator(.hidden)
                         .fixedSize()
                         .accessibilityLabel(String(localized: "\(board.name) options"))
@@ -225,7 +226,7 @@ struct BoardsTileMenu: View {
             openWindow(id: "place", value: WindowPlace(board: board.id, asTab: true))
         } label: { Label("Open in New Tab", lucide: "arrow-up-right") }
         Divider()
-        Button { BoardsStars.shared.set(board.id, !starred) } label: { Label(starred ? "Unstar" : "Star", lucide: "star") }
+        Button { BoardsStars.shared.set(board.id, !starred) } label: { Label(starred ? "Unstar" : "Star", lucide: "star", filled: starred) }
         Button {
             router.openBoard(board.id)
             router.currentPath = [.boardSettings(board.id)]
