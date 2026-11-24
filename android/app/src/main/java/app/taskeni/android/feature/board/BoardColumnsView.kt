@@ -576,13 +576,13 @@ private fun BoardColumnView(
                 },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(column.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(column.name, style = MaterialTheme.typography.titleMedium, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     column.countText,
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     color = if (column.overLimit) colors.danger else colors.secondary,
-                    fontWeight = if (column.overLimit) FontWeight.SemiBold else FontWeight.Normal,
+                    fontWeight = if (column.overLimit) FontWeight.Medium else FontWeight.Normal,
                 )
                 if (column.overLimit) {
                     Spacer(Modifier.width(4.dp))

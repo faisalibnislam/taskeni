@@ -162,7 +162,7 @@ internal fun SettingsGroup(title: String?, items: List<SettingsItem>, footer: St
         if (title != null) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 color = TaskeniTheme.colors.secondary,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).semantics { heading() },
             )

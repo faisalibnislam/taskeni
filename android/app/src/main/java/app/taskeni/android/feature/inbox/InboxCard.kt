@@ -273,7 +273,7 @@ private fun InboxUpdateRow(u: InboxUpdateModel, onOpen: () -> Unit, onLike: () -
                 Text(
                     u.line,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (u.read) FontWeight.Normal else FontWeight.SemiBold,
+                    fontWeight = if (u.read) FontWeight.Normal else FontWeight.Medium,
                     color = colors.ink,
                 )
                 Text(u.time, style = MaterialTheme.typography.labelMedium, color = colors.secondary)
@@ -315,7 +315,7 @@ private fun LikeButton(liked: Boolean, likes: Int, onLike: () -> Unit) {
         Text(
             if (likes > 0) "$likes" else "Like",
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (liked) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (liked) FontWeight.Medium else FontWeight.Normal,
             color = tint,
         )
     }

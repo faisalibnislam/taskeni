@@ -103,7 +103,6 @@ internal fun CardHeader(
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = colors.ink,
                     modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
@@ -200,7 +199,6 @@ internal fun Tag(text: String, ink: Color, fill: Color, modifier: Modifier = Mod
             .background(fill)
             .padding(horizontal = 10.dp, vertical = 3.dp),
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
         color = ink,
         maxLines = 1,
     )
@@ -214,7 +212,7 @@ internal fun CardEmpty(text: String, icon: String = "circle-check", title: Strin
         LucideIcon(icon, null, tint = colors.tertiary, size = 18.dp)
         Spacer(Modifier.width(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, color = colors.ink)
+            if (title != null) Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.ink)
             Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
         }
     }
@@ -284,7 +282,7 @@ internal fun RowScope.DayColumn(
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (emphasised) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (emphasised) FontWeight.Medium else FontWeight.Normal,
             color = if (emphasised) colors.ink else colors.secondary,
             maxLines = 1,
             textAlign = TextAlign.Center,

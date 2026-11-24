@@ -214,7 +214,7 @@ private fun BoardsGrid(state: BoardsUiState, actions: BoardsActions, anchor: Str
                 item(key = "h-${section.id}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
                     Text(
                         section.title,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.labelLarge,
                         color = TaskeniTheme.colors.secondary,
                         modifier = Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() },
                     )
@@ -267,7 +267,7 @@ private fun BoardEntry(board: BoardItem, actions: BoardsActions, shape: Shape, c
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).padding(top = if (compact) 0.dp else 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(board.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.ink,
+                    Text(board.name, style = MaterialTheme.typography.titleMedium, color = colors.ink,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (board.private) {
                         Spacer(Modifier.width(6.dp))

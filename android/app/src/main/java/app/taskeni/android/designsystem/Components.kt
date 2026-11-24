@@ -157,7 +157,7 @@ fun Avatar(person: Person, modifier: Modifier = Modifier, size: Dp = 28.dp, ring
                 style = TextStyle(
                     fontSize = glyph,
                     lineHeight = glyph,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
                 ),
                 maxLines = 1,
@@ -317,7 +317,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: (@Comp
     ) {
         Text(
             title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.labelLarge,
             color = TaskeniTheme.colors.secondary,
             modifier = Modifier.weight(1f).semantics { heading() },
         )

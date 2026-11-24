@@ -163,7 +163,7 @@ internal fun SectionToggle(title: String, count: Int, folded: Boolean, modifier:
     ) {
         LucideIcon("chevron-down", null, Modifier.rotate(turn), tint = colors.secondary, size = 18.dp)
         Spacer(Modifier.width(8.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(8.dp))
         Text("$count", style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = colors.secondary)
         Spacer(Modifier.weight(1f))

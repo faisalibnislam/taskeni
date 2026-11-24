@@ -47,44 +47,75 @@ val Geist = FontFamily(
     Font(R.font.geist_semibold, FontWeight.Bold),
 )
 
-/** Taskeni's own text roles on top of Material's type scale. Every size is in sp, so it follows font scale. */
+/**
+ * Taskeni's own text roles on top of Material's type scale (docs/TYPE_SCALE.md, Android column). Every
+ * size is in sp, so it follows font scale. Geist is for what people read as theirs (titles, task names,
+ * big numbers); everything they operate uses the system face through [TaskeniTypography].
+ */
 @Immutable
 data class TaskeniType(
-    /** A task's name in a row or card. */
+    /** A task's name in a row or card: bodyLarge 16, Geist Regular. */
     val taskName: TextStyle,
+    /** An unread or emphasised task name: Geist Medium (never heavier). */
     val taskNameEmphasized: TextStyle,
+    /** A task's name in a dense card (board columns): 14, Geist Regular. */
     val taskNameSmall: TextStyle,
-    /** The task page's title. */
+    /** The task page's title: headlineSmall 24, Geist Medium. */
     val taskTitle: TextStyle,
-    /** Home's and the large app bars' titles. */
+    /** A page's title (Home's greeting, the large app bars): headlineMedium 28, Geist Medium. */
     val bigTitle: TextStyle,
-    /** Counts on Home cards, tabular figures. */
+    /** Counts on Home cards: displaySmall 36, Geist Light, tabular figures. */
     val bigNumber: TextStyle,
-    /** Task keys (TSK-12), tabular. */
+    /** Task keys (TSK-12): 12, Geist Medium, tabular (a badge). */
     val key: TextStyle,
 )
 
 private val trim = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
+/** Material 3's type scale and default weights, untouched. */
+private val M3 = Typography()
+
+/**
+ * The app's Material type scale: Material 3's sizes and default weights (never heavier), with Geist as
+ * the display and headline face. Title, body and label roles stay in the system face.
+ */
+internal val TaskeniTypography = Typography(
+    displayLarge = M3.displayLarge.copy(fontFamily = Geist),
+    displayMedium = M3.displayMedium.copy(fontFamily = Geist),
+    displaySmall = M3.displaySmall.copy(fontFamily = Geist),
+    headlineLarge = M3.headlineLarge.copy(fontFamily = Geist),
+    headlineMedium = M3.headlineMedium.copy(fontFamily = Geist),
+    headlineSmall = M3.headlineSmall.copy(fontFamily = Geist),
+    titleLarge = M3.titleLarge,
+    titleMedium = M3.titleMedium,
+    titleSmall = M3.titleSmall,
+    bodyLarge = M3.bodyLarge,
+    bodyMedium = M3.bodyMedium,
+    bodySmall = M3.bodySmall,
+    labelLarge = M3.labelLarge,
+    labelMedium = M3.labelMedium,
+    labelSmall = M3.labelSmall,
+)
+
 internal val DefaultTaskeniType = TaskeniType(
     taskName = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 22.sp, lineHeightStyle = trim),
     taskNameEmphasized = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp, lineHeightStyle = trim),
     taskNameSmall = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp, lineHeightStyle = trim),
-    taskTitle = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.3).sp),
-    bigTitle = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.4).sp),
-    bigNumber = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 34.sp, lineHeight = 38.sp, fontFeatureSettings = "tnum"),
+    taskTitle = TaskeniTypography.headlineSmall.copy(fontWeight = FontWeight.Medium, letterSpacing = (-0.2).sp),
+    bigTitle = TaskeniTypography.headlineMedium.copy(fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp),
+    bigNumber = TaskeniTypography.displaySmall.copy(fontWeight = FontWeight.Light, fontFeatureSettings = "tnum"),
     key = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum", letterSpacing = 0.2.sp),
 )
 
 val LocalTaskeniType = staticCompositionLocalOf { DefaultTaskeniType }
 
-/** Material 3 Expressive shapes: generous, rounded. */
+/** Material 3 Expressive shapes: generous, rounded. extraLarge is Material's 28dp (dialogs, sheets, pickers). */
 internal val TaskeniShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 /** Spacing and sizes used across screens. */
@@ -157,7 +188,7 @@ fun TaskeniTheme(appearance: Appearance = Appearance.System, content: @Composabl
             colorScheme = scheme,
             motionScheme = MotionScheme.expressive(),
             shapes = TaskeniShapes,
-            typography = Typography(),
+            typography = TaskeniTypography,
             content = content,
         )
     }

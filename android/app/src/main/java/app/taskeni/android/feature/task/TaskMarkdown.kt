@@ -172,7 +172,7 @@ fun MarkdownText(source: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (b in blocks) when (b) {
             is MdBlock.Text -> Text(b.text, style = body)
-            is MdBlock.Heading -> Text(b.text, style = MaterialTheme.typography.titleMedium.copy(color = colors.ink, fontWeight = FontWeight.SemiBold))
+            is MdBlock.Heading -> Text(b.text, style = MaterialTheme.typography.titleMedium.copy(color = colors.ink))
             is MdBlock.Bullet -> Row {
                 Text("•", style = body, color = colors.secondary)
                 Spacer(Modifier.width(10.dp))

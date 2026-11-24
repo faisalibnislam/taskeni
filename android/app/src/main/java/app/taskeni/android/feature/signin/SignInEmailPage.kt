@@ -249,7 +249,7 @@ private fun ChooseWorkspacePage(step: SignInStep.ChooseWorkspace, state: SignInU
     StepScaffold(title = "Choose workspace", onClose = actions.onCancelSteps, closeEnabled = !state.busy) {
         Text(
             "Open which workspace?",
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.labelLarge,
             color = TaskeniTheme.colors.secondary,
             modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
         )
@@ -477,7 +477,7 @@ private fun SubmitButton(text: String, enabled: Boolean, busy: Boolean, onClick:
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
             Spacer(Modifier.width(12.dp))
         }
-        Text(text, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(text, textAlign = TextAlign.Center)
     }
 }
 
@@ -494,6 +494,6 @@ internal fun WorkspaceTile(name: String, icon: String?, id: String, size: androi
     val tone = Tone.hashed(id, TaskeniTheme.colors.dark)
     val letter = icon?.takeIf { it.length <= 2 && it.isNotBlank() } ?: name.trim().take(1).uppercase().ifEmpty { "T" }
     Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(tone.fill), contentAlignment = Alignment.Center) {
-        Text(letter, style = MaterialTheme.typography.titleMedium, color = tone.ink, fontWeight = FontWeight.SemiBold)
+        Text(letter, style = MaterialTheme.typography.titleMedium, color = tone.ink)
     }
 }

@@ -123,7 +123,6 @@ private fun MonthCard(cal: CalendarModel, roomy: Boolean, actions: BoardActions,
                 Text(
                     cal.title,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
                     color = colors.ink,
                     modifier = Modifier.weight(1f).semantics { heading(); liveRegion = LiveRegionMode.Polite },
                 )
@@ -266,7 +265,7 @@ private fun DayNumber(cell: DayCell, size: Int) {
         Text(
             "${cell.day}",
             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-            fontWeight = if (cell.isToday || cell.isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (cell.isToday || cell.isSelected) FontWeight.Medium else FontWeight.Normal,
             color = if (cell.isSelected) colors.onAccent else colors.ink,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
@@ -277,7 +276,7 @@ private fun DayNumber(cell: DayCell, size: Int) {
 private fun DayHeader(title: String, canAdd: Boolean, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val colors = TaskeniTheme.colors
     Row(modifier.padding(horizontal = Metrics.gutter).padding(top = 16.dp, bottom = 4.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.ink, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(title, style = MaterialTheme.typography.titleMedium, color = colors.ink, modifier = Modifier.weight(1f).semantics { heading() })
         TextButton(onClick = onAdd, enabled = canAdd, modifier = Modifier.semantics { contentDescription = "Add a task due $title" }) {
             LucideIcon("plus", null, size = 18.dp)
             Spacer(Modifier.width(6.dp))

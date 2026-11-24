@@ -220,7 +220,7 @@ fun InboxContent(state: InboxUiState, actions: InboxActions, onOpenTask: (String
                         stickyHeader(key = "day-${section.day.name}", contentType = "header") {
                             Text(
                                 section.day.title,
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.labelLarge,
                                 color = colors.secondary,
                                 modifier = Modifier
                                     .readable()

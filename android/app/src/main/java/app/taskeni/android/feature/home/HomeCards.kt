@@ -185,7 +185,7 @@ private fun GlanceWell(title: String, count: Int, icon: String, tint: androidx.c
             Spacer(Modifier.width(6.dp))
             Text(title, style = MaterialTheme.typography.labelLarge, color = tint)
         }
-        Text(HomeFormat.count(count, "task"), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold, color = colors.ink)
+        Text(HomeFormat.count(count, "task"), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"), color = colors.ink)
     }
 }
 
@@ -261,7 +261,7 @@ internal fun InboxCard(digest: InboxDigest, onOpen: (InboxGroup) -> Unit, onOpen
             digest.count == 0 -> Row(Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 LucideIcon("circle-check", null, tint = colors.success, size = 20.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("You're all caught up", style = MaterialTheme.typography.titleSmall, color = colors.ink)
+                Text("You're all caught up", style = MaterialTheme.typography.bodyLarge, color = colors.ink)
             }
             else -> {
                 DividedRows(digest.top, key = { it.id }) { g ->
@@ -428,7 +428,7 @@ internal fun TimeCard(time: TimeUi, onOpenBoard: (String, String) -> Unit, modif
         }
         val footer = if (time.estN > 0) buildAnnotatedString {
             append("On the ${HomeFormat.count(time.estN, "task")} you finished in 30 days with an estimate, you logged ")
-            withStyle(SpanStyle(color = if (time.over) colors.warning else colors.ink, fontWeight = FontWeight.SemiBold)) { append(time.logged) }
+            withStyle(SpanStyle(color = if (time.over) colors.warning else colors.ink, fontWeight = FontWeight.Medium)) { append(time.logged) }
             append(" against ${time.estimated} estimated (${time.percent}%).")
         } else buildAnnotatedString { append("Estimate a task and log time on it to compare the two here.") }
         Text(footer, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
@@ -459,7 +459,7 @@ internal fun BoardsCard(boards: List<BoardUi>, onOpenBoard: (String, String) -> 
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(b.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = colors.ink)
+                            Text(b.name, style = MaterialTheme.typography.bodyLarge, color = colors.ink)
                             Tag(b.health.label, ink, fill)
                         }
                         Text(b.detail, style = MaterialTheme.typography.bodySmall, color = if (b.overdue) colors.danger else colors.secondary)

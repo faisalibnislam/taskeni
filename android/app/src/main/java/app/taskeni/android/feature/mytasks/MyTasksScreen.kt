@@ -276,9 +276,9 @@ private fun GroupHeader(title: String, count: Int, dot: Color, modifier: Modifie
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
         Spacer(Modifier.width(8.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.ink)
+        Text(title, style = MaterialTheme.typography.titleMedium, color = colors.ink)
         Spacer(Modifier.width(8.dp))
-        Text("$count", style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = colors.secondary)
+        Text("$count", style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = colors.secondary)
     }
 }
 
@@ -304,9 +304,9 @@ private fun CompletedHeader(count: Int, expanded: Boolean, onToggle: () -> Unit,
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(colors.success))
         Spacer(Modifier.width(8.dp))
-        Text("Completed today", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.ink)
+        Text("Completed today", style = MaterialTheme.typography.titleMedium, color = colors.ink)
         Spacer(Modifier.width(8.dp))
-        Text("$count", style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = colors.secondary, modifier = Modifier.weight(1f))
+        Text("$count", style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = colors.secondary, modifier = Modifier.weight(1f))
         LucideIcon("chevron-down", null, tint = colors.secondary, size = 20.dp, modifier = Modifier.graphicsLayer { rotationZ = turn.value })
     }
 }

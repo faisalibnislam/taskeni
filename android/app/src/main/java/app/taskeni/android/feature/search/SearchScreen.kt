@@ -214,7 +214,7 @@ fun SearchContent(
         floatingActionButton = { NewTaskFab() },
     ) { padding ->
         // One highlight style for every result row (not one per row per recomposition).
-        val mark = remember(colors.highlightFill, colors.ink) { SpanStyle(background = colors.highlightFill, color = colors.ink, fontWeight = FontWeight.SemiBold) }
+        val mark = remember(colors.highlightFill, colors.ink) { SpanStyle(background = colors.highlightFill, color = colors.ink, fontWeight = FontWeight.Medium) }
         LazyColumn(
             Modifier.fillMaxSize().scaffoldSides(padding),
             state = rememberLazyListState(),
@@ -371,7 +371,7 @@ private fun Header(title: String, trailing: (@Composable () -> Unit)? = null) {
         Modifier.readable().fillMaxWidth().heightIn(min = 44.dp).padding(start = Metrics.gutter + 4.dp, end = 8.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = TaskeniTheme.colors.secondary, modifier = Modifier.weight(1f).semantics { heading() })
+        Text(title, style = MaterialTheme.typography.labelLarge, color = TaskeniTheme.colors.secondary, modifier = Modifier.weight(1f).semantics { heading() })
         trailing?.invoke()
     }
 }
