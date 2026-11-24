@@ -29,11 +29,16 @@ struct TaskCommands: Commands {
     @FocusedValue(\.router) private var router: Router?
     /// A board with several tasks selected: Mark as Done (⌘↩) acts on all of them, as it did there.
     @FocusedValue(\.boardModel) private var board
+    /// My Tasks' or Search's selected rows: with several, Mark as Done and Move to Trash act on all.
+    @FocusedValue(\.taskListSelection) private var list
+    /// The Inbox's selected cards: there ⌘⌫ archives them (Inbox's own key), not the panel's task.
+    @FocusedValue(\.inboxActions) private var inbox
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandMenu("Task") {
-            TaskMenuBarItems(shown: focusedTask ?? pageTask, router: router, board: board, openWindow: openWindow)
+            TaskMenuBarItems(shown: focusedTask ?? pageTask, router: router, board: board, list: list,
+                             inboxHasSelection: inbox?.hasSelection ?? false, openWindow: openWindow)
         }
     }
 
@@ -54,6 +59,8 @@ private struct TaskMenuBarItems: View {
     let shown: TaskCommandTarget?
     let router: Router?
     let board: BoardModel?
+    let list: TaskListSelection?
+    let inboxHasSelection: Bool
     let openWindow: OpenWindowAction
 
     private var engine: TaskEngine { .shared }
@@ -65,7 +72,14 @@ private struct TaskMenuBarItems: View {
         let editable = task != nil && (target?.canEdit ?? false)
         let movable = editable && !(task?.homeHidden ?? true)
         let selected = (board?.selection.count ?? 0) > 1 ? board?.targets ?? [] : []
-        if selected.isEmpty {
+        let listed = list?.tasks ?? []
+        if selected.isEmpty, listed.count > 1 {
+            let allDone = listed.allSatisfy(\.done)
+            Button(allDone ? String(localized: "Mark \(listed.count) Tasks as Not Done") : String(localized: "Mark \(listed.count) Tasks as Done")) {
+                TaskBulk.setDone(listed, !allDone)
+            }
+            .keyboardShortcut(.return, modifiers: .command)
+        } else if selected.isEmpty {
             Button(task?.done == true ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done")) {
                 if let task { engine.setDone(task, !task.done) }
             }
@@ -140,17 +154,21 @@ private struct TaskMenuBarItems: View {
             if let router, router.inspectedTask == task.ref || router.inspectedTask == task.id { router.inspectedTask = nil }
         }
         .disabled(!movable)
-        // No confirmation: Trash keeps it for 30 days, and Edit › Undo (or the toast) puts it back.
-        Button("Move to Trash") {
+        // A list's selection (My Tasks, Search) goes to Trash together, after asking (TaskBulk).
+        // One task (the one the panel shows): no confirmation, since Trash keeps it for 30 days and Undo puts it back.
+        let trashTitle = listed.count > 1 ? String(localized: "Move \(listed.count) Tasks to Trash…")
+            : String(localized: "Move to Trash")
+        Button(trashTitle) {
             // ⌘⌫ in a text field deletes to the start of the line, as everywhere on the Mac.
             if NSApp.currentEvent?.type == .keyDown, let text = NSApp.keyWindow?.firstResponder as? NSTextView {
                 text.doCommand(by: #selector(NSResponder.deleteToBeginningOfLine(_:)))
                 return
             }
-            target?.present(.delete)
+            if listed.count > 1 { TaskBulk.trash(listed, router: router) } else { target?.present(.delete) }
         }
-        .keyboardShortcut(.delete, modifiers: .command)
-        .disabled(!movable)
+        // In the Inbox, ⌘⌫ archives the selected cards (its own key), so the menu lets it go.
+        .keyboardShortcut(inboxHasSelection ? nil : KeyboardShortcut(.delete, modifiers: .command))
+        .disabled(listed.count < 2 && !movable)
     }
 
     private func dueMenu(_ task: TaskDoc?, target: TaskCommandTarget?, enabled: Bool) -> some View {
