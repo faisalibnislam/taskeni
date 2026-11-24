@@ -44,7 +44,7 @@ fun RootTopBar(
     title: String,
     scrollBehavior: TopAppBarScrollBehavior,
     subtitle: String? = null,
-    showAddAction: Boolean = isWide(),
+    showAddAction: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val nav = LocalNavigator.current
