@@ -381,6 +381,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-25 — TestFlight public beta link back on the site (branch `claude/testflight-link`, cherry-pick of `be4acf3`, not pushed): https://testflight.apple.com/join/v23K6mRe now answers "Join the Taskeni beta", so Beta App Review passed. iPhone/iPad card, platform strip and apps links read "Join the beta on TestFlight". Lint, typecheck and 947 tests pass; checked on `/site/download` locally. Pushing to `main` deploys it. A code graph for this tree is in `graphify-out/` (git-ignored; `graphify extract . --code-only` rebuilds it).
+
 - 2026-11-24 — Desktop Linux CI (`.github/workflows/desktop-linux.yml`) fixed and green on `claude/linux-shell-bf8811` (run 45441991506): Ubuntu 22.04's older desktop-file-validate accepts `SingleMainWindow`, .deb paths, and the smoke test waits for the app only. `main`'s first Linux run (584e898) failed on these; merge the branch to make it green. Windows CI on 584e898 passed with the Linux changes.
 
 - 2026-11-24 — `claude/download-live` checked against the real feeds: Android 1.4.07 (versionCode 724, 4.1 MB APK) and Linux (AppImage 79 MB, ARM64, .deb, .rpm) render as live downloads; Android card copy from the Android session (daily in-app update check, different signing from Play). Still held for TestFlight Beta App Review.
