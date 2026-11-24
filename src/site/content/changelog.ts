@@ -3,6 +3,27 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-11-24",
+    version: "1.3.06",
+    release: "update",
+    releasedAt: "2026-11-24T12:19:56+06:00",
+    gitTag: "v1.3.06",
+    title: "Native apps for Mac, iPhone and iPad",
+    tags: ["New", "Improved"],
+    body: `**Added**
+
+- **Mac:** Taskeni for Mac is rebuilt as a native Mac app, with a sidebar, toolbar and full menu bar. Windows and tabs reopen where you left them, and most commands have a keyboard shortcut: ⌘K finds anything, ⌘F searches the page you're on.
+- **Mac:** My Tasks, Search and boards work like Mac lists. Select several tasks with ⌘ or ⇧ and act on them at once, drag tasks between lists and boards, copy and paste them, and undo any change with ⌘Z. Edit › Undo names what it will undo.
+- **Mac:** Press Space to preview an attachment with Quick Look, reply to a comment from its notification, and check for updates from the Taskeni menu.
+- **iPhone and iPad:** The app is rebuilt in Apple's native design: a tab bar on iPhone that becomes a sidebar on iPad, native lists, sheets and menus, and Liquid Glass on navigation and controls.
+
+**Improved**
+
+- **Mac, iPhone and iPad:** Every dialog is redesigned, with its title at the top and Cancel and the main button at the bottom. Text is lighter and follows one type scale on every device.
+- **Mac, iPhone and iPad:** Light or Dark appearance is now chosen on each device.
+- **Inbox:** Long inboxes load faster, and undoing Mark all read brings back every notification.`,
+  },
+  {
     date: "2026-11-16",
     version: "1.2.06",
     release: "patch",
