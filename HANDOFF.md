@@ -238,6 +238,16 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 9. Current state (as of 2026-11-19)
 
+**Latest release (2026-11-24): 1.3.06, build 644**, on the owner's "Release it" in the Mac session.
+- `main` = `origin/main` = `4d7642d` ("1.3.06"); tag `v1.3.06` is local only.
+- Web: production deploy `dpl_3jKC8fejZPJkGKqeXVgz1iRRvthb` is Ready, and the changelog shows 1.3.06.
+- Mac: `mac/b644/Taskeni-1.3.06.dmg`, notarized and stapled. The appcast and `/download/mac` serve build 644.
+- iOS: 1.3.06 build 644 uploaded to TestFlight (delivery `bdcfb3e2-1f63-4dbd-8149-6914a4f6cf48`).
+- Android: the Play bundle is to be rebuilt as 1.3.06 by the Android session. Google requires the owner to make the first Play upload by hand.
+- Taskeni Main had shipped 1.2.06 build 643 minutes earlier; 644 replaces it.
+- Notes: the side-session notes folder `release-1.3.06.md`.
+- Everything below this release note is the 2026-11-19 snapshot.
+
 **Git**
 
 - Branch `mac-menu-bar-revamp`, which is the same commit as `main` and `origin/main` (`5eb9f82`, 2026-11-16). There are **no unpushed commits on `main`**.
@@ -329,6 +339,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Released 1.3.06 (Big Update, build 644): `main` pushed as `4d7642d` (web deployed), Mac DMG + Sparkle feed live, iOS uploaded to TestFlight. Android bundle still to rebuild at 1.3.06 and upload by the owner.
 - 2026-11-24 — All branches synced and ready to push; nothing pushed yet. `claude/ios-rebuild-5e4c0f` merges in the native Mac redesign (`3feea15`) and the native Android app (`1227838`). Local `main`, `claude/mac-native-redesign-0d11dc` and `claude/android-native-app-17a807` are fast-forwarded to it, so all four agree. `mac-menu-bar-revamp` (the site revamp) has the same merged in on top and stays off `main`, as the owner decided.
   Checks on the merged code:
   - iPhone 73 passed, iPad 69 passed, 0 failed;
