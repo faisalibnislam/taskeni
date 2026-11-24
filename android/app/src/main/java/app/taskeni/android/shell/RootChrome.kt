@@ -13,15 +13,26 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import app.taskeni.android.designsystem.Avatar
 import app.taskeni.android.designsystem.LucideIcon
 import app.taskeni.android.designsystem.TaskeniTheme
+import app.taskeni.android.designsystem.TooltipIconButton
+import app.taskeni.android.designsystem.WithTooltip
+import app.taskeni.android.designsystem.handCursor
 import app.taskeni.android.model.Person
 
 /** Who is signed in, where: for the account button and greetings. Provided by the shell. */
@@ -55,11 +66,16 @@ fun RootTopBar(
         actions = {
             actions()
             if (showAddAction) {
-                IconButton(onClick = { nav.quickAdd() }) { LucideIcon("plus", "New task") }
+                TooltipIconButton("plus", "New task", onClick = { nav.quickAdd() }, shortcut = "Ctrl+N")
             }
-            IconButton(onClick = { nav.openSettings() }) {
-                val me = account.me
-                if (me != null) Avatar(me, size = 30.dp) else LucideIcon("user", null)
+            WithTooltip("Account and settings (Ctrl+,)") {
+                IconButton(
+                    onClick = { nav.openSettings() },
+                    modifier = Modifier.handCursor().semantics { contentDescription = "Account and settings" },
+                ) {
+                    val me = account.me
+                    if (me != null) Avatar(me, Modifier.clearAndSetSemantics {}, size = 30.dp) else LucideIcon("user", null)
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -75,13 +91,33 @@ fun RootTopBar(
 fun NewTaskFab(boardId: String? = null, listId: String? = null, expanded: Boolean = true, modifier: Modifier = Modifier) {
     if (isWide()) return
     val nav = LocalNavigator.current
-    ExtendedFloatingActionButton(
-        onClick = { nav.quickAdd(boardId, listId) },
-        expanded = expanded,
-        icon = { LucideIcon("plus", null) },
-        text = { Text("New task") },
-        modifier = modifier.padding(bottom = 4.dp),
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-    )
+    // Tells the shell a FAB is on screen, so snackbars rise above it.
+    val tracker = LocalFabTracker.current
+    if (tracker != null) {
+        DisposableEffect(tracker) {
+            tracker.count++
+            onDispose { tracker.count-- }
+        }
+    }
+    // The tooltip adds the shortcut (and the label while the button is collapsed to its icon).
+    WithTooltip("New task (Ctrl+N)") {
+        ExtendedFloatingActionButton(
+            onClick = { nav.quickAdd(boardId, listId) },
+            expanded = expanded,
+            // Collapsed (scrolled), the button is icon-only: the icon carries the label then.
+            icon = { LucideIcon("plus", if (expanded) null else "New task") },
+            text = { Text("New task") },
+            modifier = modifier.padding(bottom = 4.dp).handCursor(),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        )
+    }
 }
+
+/** How many New task FABs are on screen (the shell lifts snackbars above them). */
+@Stable
+class FabTracker {
+    var count by mutableIntStateOf(0)
+}
+
+val LocalFabTracker = staticCompositionLocalOf<FabTracker?> { null }

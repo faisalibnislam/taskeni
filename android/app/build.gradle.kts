@@ -57,6 +57,15 @@ room3 {
     schemaDirectory("$projectDir/schemas")
 }
 
+// Compose compiler stability reports and metrics, on demand (they slow the build):
+// ./gradlew :app:compileDebugKotlin -Ptaskeni.composeReports  → app/build/compose_compiler/
+composeCompiler {
+    if (providers.gradleProperty("taskeni.composeReports").isPresent) {
+        reportsDestination = layout.buildDirectory.dir("compose_compiler")
+        metricsDestination = layout.buildDirectory.dir("compose_compiler")
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -78,6 +87,7 @@ dependencies {
     implementation(libs.adaptive.navigation3)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
+    implementation(libs.navigationevent.compose)
     implementation(libs.room3.runtime)
     implementation(libs.sqlite.bundled)
     ksp(libs.room3.compiler)
