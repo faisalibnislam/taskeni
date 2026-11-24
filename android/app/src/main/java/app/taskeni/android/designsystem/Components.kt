@@ -61,6 +61,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -145,13 +148,21 @@ fun Avatar(person: Person, modifier: Modifier = Modifier, size: Dp = 28.dp, ring
         if (photo != null) {
             Image(photo, null, Modifier.size(size), contentScale = ContentScale.Crop)
         } else {
+            // Sized from the circle, not the font scale: at 200% text both the size and the inherited
+            // line height would outgrow the circle and the initials would be clipped away.
+            val glyph = with(LocalDensity.current) { (size * 0.38f).toSp() }
             Text(
                 initials(person.name),
                 color = tone.ink,
-                // Tracks the circle, not the font scale (at 200% text the initials would overflow).
-                fontSize = with(LocalDensity.current) { (size * 0.38f).toSp() },
-                fontWeight = FontWeight.SemiBold,
+                style = TextStyle(
+                    fontSize = glyph,
+                    lineHeight = glyph,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+                ),
                 maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.wrapContentSize(unbounded = true),
             )
         }
     }
