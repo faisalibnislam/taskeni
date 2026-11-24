@@ -247,8 +247,9 @@ Done on the Mac:
   Remove Due Date, Next Week, Copy Link (⌥⌘C), in menus, buttons, VoiceOver actions and the
   palette.
 - **Charts**: Throughput by Person is stacked by hand, with a 1.5 pt line between people, so
-  segments don't rely on colour. Other multi-series charts already differ by mark shape (bars and
-  a line) or have gaps (the stacked bars).
+  segments don't rely on colour. The board sparklines (Every Board at a Glance) draw Done solid,
+  Open dashed and Overdue dotted, with the same strokes in their legend. Other multi-series charts
+  already differ by mark shape (bars and a line) or have gaps (the stacked bars).
 
 Waiting for the iOS session's push. These use shared code it is changing in `apple/Common`:
 - each priority's own glyph (chevrons-up, chevron-up, minus, chevron-down, `PriorityLook.icon`);

@@ -281,18 +281,50 @@ private struct AnalyticsBoardRow: View {
     }
 }
 
-/// 14 days of done, open and overdue on one scale.
+/// 14 days of done, open and overdue on one scale. Each line has its own stroke (solid, dashed,
+/// dotted) as well as its colour, so they read apart without colour.
+enum AnalyticsSparkSeries: CaseIterable {
+    case done, open, overdue
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .done: "Done"
+        case .open: "Open"
+        case .overdue: "Overdue"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .done: Palette.success
+        case .open: Palette.info
+        case .overdue: Palette.danger
+        }
+    }
+
+    var stroke: StrokeStyle {
+        switch self {
+        case .done: StrokeStyle(lineWidth: 2, lineCap: .round)
+        case .open: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 3])
+        case .overdue: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.5, 3.5])
+        }
+    }
+}
+
 struct AnalyticsSparklines: View {
     let spark: [(done: Int, open: Int, overdue: Int)]
     var body: some View {
         Chart {
             ForEach(Array(spark.enumerated()), id: \.offset) { i, s in
                 LineMark(x: .value("Day", i), y: .value("Count", s.done), series: .value("Series", "Done"))
-                    .foregroundStyle(Palette.success)
+                    .foregroundStyle(AnalyticsSparkSeries.done.color)
+                    .lineStyle(AnalyticsSparkSeries.done.stroke)
                 LineMark(x: .value("Day", i), y: .value("Count", s.open), series: .value("Series", "Open"))
-                    .foregroundStyle(Palette.info)
+                    .foregroundStyle(AnalyticsSparkSeries.open.color)
+                    .lineStyle(AnalyticsSparkSeries.open.stroke)
                 LineMark(x: .value("Day", i), y: .value("Count", s.overdue), series: .value("Series", "Overdue"))
-                    .foregroundStyle(Palette.danger)
+                    .foregroundStyle(AnalyticsSparkSeries.overdue.color)
+                    .lineStyle(AnalyticsSparkSeries.overdue.stroke)
             }
         }
         .chartXAxis(.hidden)
@@ -305,16 +337,19 @@ struct AnalyticsSparklines: View {
 private struct AnalyticsSparkLegend: View {
     var body: some View {
         HStack(spacing: 14) {
-            item("Done", Palette.success)
-            item("Open", Palette.info)
-            item("Overdue", Palette.danger)
+            ForEach(AnalyticsSparkSeries.allCases, id: \.self) { item($0) }
         }
         .font(.caption)
         .foregroundStyle(Palette.secondary)
         .accessibilityHidden(true)
     }
-    private func item(_ t: LocalizedStringKey, _ c: Color) -> some View {
-        HStack(spacing: 4) { Capsule().fill(c).frame(width: 12, height: 3); Text(t) }
+    private func item(_ series: AnalyticsSparkSeries) -> some View {
+        HStack(spacing: 4) {
+            Path { p in p.move(to: CGPoint(x: 1, y: 2)); p.addLine(to: CGPoint(x: 15, y: 2)) }
+                .stroke(series.color, style: series.stroke)
+                .frame(width: 16, height: 4)
+            Text(series.title)
+        }
     }
 }
 
