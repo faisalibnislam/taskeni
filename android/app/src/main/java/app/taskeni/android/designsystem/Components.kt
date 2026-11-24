@@ -12,6 +12,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,11 +38,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -88,6 +99,7 @@ private object AvatarCache {
     val images = LruCache<String, ImageBitmap>(64)
 }
 
+/** Decodes a data URL; base64 and bitmap decoding are slow, so call it off the main thread. */
 private fun decodeDataUrl(url: String): ImageBitmap? {
     AvatarCache.images.get(url)?.let { return it }
     val comma = url.indexOf(',')
@@ -111,7 +123,12 @@ fun initials(name: String): String {
 @Composable
 fun Avatar(person: Person, modifier: Modifier = Modifier, size: Dp = 28.dp, ring: Color? = null) {
     val colors = TaskeniTheme.colors
-    val image = remember(person.avatar) { person.avatar?.let(::decodeDataUrl) }
+    // A cached photo shows at once; a new one decodes off the main thread (initials meanwhile).
+    val avatar = person.avatar
+    val image by produceState(avatar?.let { AvatarCache.images.get(it) }, avatar) {
+        value = avatar?.let { AvatarCache.images.get(it) }
+        if (avatar != null && value == null) value = withContext(Dispatchers.Default) { decodeDataUrl(avatar) }
+    }
     val tone = remember(person.color, person.id, colors.dark) {
         if (person.color != null) Tone.of(person.color, colors.dark) else Tone.hashed(person.id, colors.dark)
     }
@@ -124,8 +141,9 @@ fun Avatar(person: Person, modifier: Modifier = Modifier, size: Dp = 28.dp, ring
             .semantics { contentDescription = person.name },
         contentAlignment = Alignment.Center,
     ) {
-        if (image != null) {
-            Image(image, null, Modifier.size(size), contentScale = ContentScale.Crop)
+        val photo = image
+        if (photo != null) {
+            Image(photo, null, Modifier.size(size), contentScale = ContentScale.Crop)
         } else {
             Text(
                 initials(person.name),
@@ -200,21 +218,23 @@ fun CompletionCheck(
                     onToggle(it)
                 },
             )
+            .handCursor(enabled)
             .semantics {
                 contentDescription = if (taskTitle.isEmpty()) "Done" else "Done: $taskTitle"
                 stateDescription = if (done) "Done" else "Not done"
             },
         contentAlignment = Alignment.Center,
     ) {
+        // The animated fill and scale are read in the draw phase only, so a toggle animates without
+        // recomposing the row on every frame.
         Box(
             Modifier
                 .size(22.dp)
-                .clip(CircleShape)
-                .background(fill)
+                .drawBehind { drawCircle(fill) }
                 .border(if (done) 0.dp else 1.75.dp, if (done) Color.Transparent else ring, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (done) LucideIcon("check", null, Modifier.scale(scale), tint = Color.White, size = 14.dp)
+            if (done) LucideIcon("check", null, Modifier.graphicsLayer { scaleX = scale; scaleY = scale }, tint = Color.White, size = 14.dp)
         }
     }
 }
@@ -322,12 +342,20 @@ fun EmptyState(icon: String, title: String, message: String? = null, modifier: M
     }
 }
 
-/** "You're offline" strip shown above content when there's no connection. */
+/**
+ * "You're offline" strip shown above content when there's no connection. Its colour runs under the
+ * status bar; the text stays below it (and clear of a landscape camera cutout).
+ */
 @Composable
 fun OfflineNotice(modifier: Modifier = Modifier, pending: Int = 0) {
     val colors = TaskeniTheme.colors
     Row(
-        modifier.fillMaxWidth().background(colors.warningFill).padding(horizontal = Metrics.gutter, vertical = 8.dp),
+        modifier
+            .fillMaxWidth()
+            .background(colors.warningFill)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .padding(horizontal = Metrics.gutter, vertical = 8.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LucideIcon("cloud-off", null, tint = colors.warning, size = 16.dp)

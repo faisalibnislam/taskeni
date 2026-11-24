@@ -27,10 +27,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -124,11 +131,16 @@ fun TaskRow(
         }
     }
 
-    val a11yActions = buildList {
-        add(CustomAccessibilityAction(if (task.done) "Mark not done" else "Mark done") { onToggleDone(!task.done); true })
-        if (onTomorrow != null) add(CustomAccessibilityAction("Due tomorrow") { onTomorrow(); true })
-        actions.forEach { a -> add(CustomAccessibilityAction(a.label) { a.run(); true }) }
+    val a11yActions = remember(task.done, onToggleDone, onTomorrow, actions) {
+        buildList {
+            add(CustomAccessibilityAction(if (task.done) "Mark not done" else "Mark done") { onToggleDone(!task.done); true })
+            if (onTomorrow != null) add(CustomAccessibilityAction("Due tomorrow") { onTomorrow(); true })
+            actions.forEach { a -> add(CustomAccessibilityAction(a.label) { a.run(); true }) }
+        }
     }
+    // The right-click detector stays installed across recompositions (callers often pass a new list
+    // each time); it reads the latest actions when the button goes down.
+    val hasMenu by rememberUpdatedState(actions.isNotEmpty())
 
     SwipeToDismissBox(
         state = swipe,
@@ -153,15 +165,20 @@ fun TaskRow(
             Modifier
                 .fillMaxWidth()
                 .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else colors.surface)
-                .pointerInput(actions) {
+                .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
                             val e = awaitPointerEvent()
-                            if (e.type == PointerEventType.Press && e.buttons.isSecondaryPressed && actions.isNotEmpty()) menu = true
+                            if (e.type == PointerEventType.Press && e.buttons.isSecondaryPressed && hasMenu) menu = true
                         }
                     }
                 }
-                .combinedClickable(onClick = onClick, onLongClick = if (actions.isNotEmpty()) ({ menu = true }) else null)
+                // Keyboard: the Menu key or Shift+F10 opens the same menu as right-click.
+                .onKeyEvent { e ->
+                    val menuKey = e.key == Key.Menu || (e.key == Key.F10 && e.isShiftPressed)
+                    if (e.type == KeyEventType.KeyDown && menuKey && hasMenu) { menu = true; true } else false
+                }
+                .combinedClickable(onClick = onClick,onLongClick = if (actions.isNotEmpty()) ({ menu = true }) else null)
                 .heightIn(min = 56.dp)
                 .padding(end = Metrics.gutter, top = 4.dp, bottom = 4.dp)
                 .semantics { customActions = a11yActions },
