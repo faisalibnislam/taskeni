@@ -326,6 +326,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Android polish (skills: adaptive, edge-to-edge, Compose performance, navigation-event) merged for Home, My tasks, Inbox and Search: adaptive columns (1/2/3), saveable state across recreation, FAB-safe insets, calmer progress ring, tooltips, hand cursors, F5/Ctrl+R/Ctrl+F/Esc. Platform and Boards/task polish still running.
 - 2026-11-24 — Android: Boards/board views merged (321 tests); M3 Expressive navigation (short bar, wide rail with New task) and full-width dashboards; polish pass with the Android skills started. Note: the Mac's swap was full (other projects' Xcode builds and simulators); Android builds now run with `--no-daemon` and emulators only for the tour.
 - 2026-11-23 — Android: sign-in (email, Google/Apple via Custom Tabs, 2FA, workspace pick/create), Settings (profile, appearance, notifications, workspace switch, security, advanced server), the task page (every property, checklist, time/timer, comments, files) and Quick add (live parsing, offline queue) merged; Lucide `<line>` icons fixed; 274 tests green.
 - 2026-11-23 — Android: Inbox (per-task cards, tabs, filters, swipe read/archive with Undo, reminders, paging) and Search (debounced, recent searches, Go to places, highlighted matches, keyboard) merged.
