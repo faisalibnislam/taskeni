@@ -308,6 +308,11 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Owner: "Push everything when all the sessions are done." Answers to the follow-up questions:
+  - **Merge all into `main`:** the Mac redesign (`claude/mac-native-redesign-0d11dc`), the Android app (`claude/android-native-app-17a807`) and iOS Handoff (`c5a4c48` on `claude/ios-rebuild-5e4c0f`), after running all their tests on the merged code.
+  - **Site revamp:** `mac-menu-bar-revamp` stays separate.
+  - **Then release:** an iOS TestFlight build, the Mac download (notarized DMG plus Sparkle) and Android internal testing.
+  Both sessions have been asked to finish, rebase onto `e560846`, report DONE and not push.
 - 2026-11-24 — Committed (not pushed, not on TestFlight; unit tests 32 passed including 3 HandoffTests, Board and Task UI suites passed): Handoff on iPhone and iPad, on the owner's OK ("Yes, add it"). It uses the Mac app's types `app.taskeni.task.view` and `app.taskeni.page.view`, declared in the iOS `NSUserActivityTypes` (`project.yml`). Received with `.onContinueUserActivity` on the main window; advertised from the task page and the board through the `Handoff` helper in `EngineSupport.swift`. Covered by `Tests/HandoffTests.swift`.
 - 2026-11-24 — Shipped on the owner's go-ahead ("Yes, ship it"): `main` pushed to `e560846` (iOS design review fixes and the owner's seven decisions); Vercel production deploy for `e560846` (web and server code unchanged). iOS 1.2.06 build 408 uploaded to TestFlight, delivery `b43397ed-1da6-41c2-9bdb-23c961579d8a`. The Mac session was told to rebase onto `e560846`.
 - 2026-11-24 — iOS design review fixes and the owner's seven design decisions committed (`6301030`, not pushed, not on TestFlight). Tests: iPhone 70 passed, iPad 66 passed, 0 failed.
