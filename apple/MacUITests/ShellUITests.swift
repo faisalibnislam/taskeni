@@ -1,8 +1,9 @@
 import XCTest
 
 /// The window's shell on sample data: the sidebar's places and boards, the toolbar, the panel.
+@MainActor
 final class ShellUITests: XCTestCase {
-    override func setUp() { continueAfterFailure = false }
+    override func setUp() async throws { continueAfterFailure = false }
 
     func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
@@ -64,6 +65,7 @@ final class ShellUITests: XCTestCase {
         XCTAssertTrue(edit.waitForExistence(timeout: 5))
         edit.click()
         XCTAssertTrue(edit.menuItems["Find…"].waitForExistence(timeout: 5), "Edit › Find…")
+        print("EDIT MENU:", edit.menuItems.allElementsBoundByIndex.map { $0.title })
         app.typeKey(.escape, modifierFlags: [])
         let go = app.menuBars.menuBarItems["Go"]
         go.click()
@@ -100,8 +102,8 @@ final class ShellUITests: XCTestCase {
         let app = launch(["--section", "settings.root", "--settings-tab", "general"])
         app.activate()
         XCTAssertTrue(element(app, "settings.general.dock").waitForExistence(timeout: 15), app.debugDescription)
-        XCTAssertFalse(element(app, "quickAdd.title").exists)
+        XCTAssertFalse(element(app, "quickAdd.field").exists)
         app.typeKey("n", modifierFlags: .command)
-        XCTAssertTrue(element(app, "quickAdd.title").waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(element(app, "quickAdd.field").waitForExistence(timeout: 5), app.debugDescription)
     }
 }

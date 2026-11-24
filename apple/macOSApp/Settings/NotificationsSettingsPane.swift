@@ -168,13 +168,8 @@ struct AppearanceSettingsPane: View {
 
     private func pick(_ c: AppearanceChoice) {
         guard c != account.appearance else { return }
-        if SettingsDemo.isOn {
-            account.appearance = c
-            return
-        }
-        Task {
-            do { try await account.setAppearance(c) } catch { self.error = errorText(error) }
-        }
+        // This Mac's own setting (not synced), so it can't fail.
+        account.setAppearance(c)
     }
 }
 
