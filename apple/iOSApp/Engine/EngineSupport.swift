@@ -227,3 +227,40 @@ extension UIImage {
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in draw(in: rect) }
     }
 }
+
+/// Handoff between Taskeni on iPhone, iPad and Mac. The activity types match the Mac app's
+/// (`app.taskeni.task.view`, `app.taskeni.page.view`): a task carries its web link plus taskId,
+/// boardId and key; a page carries its web link. Without the app, the other device opens the link.
+enum Handoff {
+    static let taskType = "app.taskeni.task.view"
+    static let pageType = "app.taskeni.page.view"
+
+    static func describeTask(_ a: NSUserActivity, id: String, key: String, title: String, boardId: String, url: URL) {
+        a.title = "\(key) \(title)"
+        a.webpageURL = url
+        a.addUserInfoEntries(from: ["taskId": id, "boardId": boardId, "key": key])
+        a.requiredUserInfoKeys = ["taskId", "boardId", "key"]
+        a.isEligibleForHandoff = true
+        a.isEligibleForSearch = false
+    }
+
+    static func describePage(_ a: NSUserActivity, title: String, url: URL) {
+        a.title = title
+        a.webpageURL = url
+        a.isEligibleForHandoff = true
+        a.isEligibleForSearch = false
+    }
+
+    /// Opens what another device handed over: the task (by key or id), else its web link.
+    @MainActor static func continueTask(_ a: NSUserActivity, in state: AppState) {
+        if let key = (a.userInfo?["key"] as? String) ?? (a.userInfo?["taskId"] as? String), !key.isEmpty {
+            state.openTask(key)
+        } else if let url = a.webpageURL {
+            state.open(url)
+        }
+    }
+
+    @MainActor static func continuePage(_ a: NSUserActivity, in state: AppState) {
+        if let url = a.webpageURL { state.open(url) }
+    }
+}

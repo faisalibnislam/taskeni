@@ -51,6 +51,12 @@ struct TaskView: View {
         }
         .navigationTitle(model.detail?.key ?? key)
         .navigationBarTitleDisplayMode(.inline)
+        // Handoff: continue this task on the Mac or another iPhone or iPad.
+        .userActivity(Handoff.taskType, isActive: model.detail != nil) { a in
+            guard let d = model.detail else { return }
+            Handoff.describeTask(a, id: d.id, key: d.key, title: d.title, boardId: d.boardId,
+                                 url: AppState.shared.taskURL(d.boardId, d.id))
+        }
         .toolbar { toolbar }
         // The comment box takes the bottom of the screen on iPhone, as in Messages.
         .toolbarVisibility(hSize == .compact ? .hidden : .automatic, for: .tabBar)

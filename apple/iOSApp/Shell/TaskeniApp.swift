@@ -14,6 +14,9 @@ struct TaskeniApp: App {
             RootView(state: state)
                 .environment(state.router)
                 .onOpenURL { state.open($0) }
+                // Handoff from the Mac (or another iPhone or iPad): the task or page open there.
+                .onContinueUserActivity(Handoff.taskType) { Handoff.continueTask($0, in: state) }
+                .onContinueUserActivity(Handoff.pageType) { Handoff.continuePage($0, in: state) }
                 .onReceive(NotificationCenter.default.publisher(for: .taskeniOpenURL)) { note in
                     if let url = note.object as? URL { state.open(url) }
                 }

@@ -183,6 +183,7 @@
 		E0CDD33619356A43DCCC25B3 /* BoardSettingsAutomations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DD5F314445625DBE6F6E8A8 /* BoardSettingsAutomations.swift */; };
 		E127D1113C920FD570743E91 /* BoardAdmin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4F1C6FD3B33E488D30A1FAD /* BoardAdmin.swift */; };
 		E187B7521A6626F027D61121 /* TaskeniIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37BA7BDA665DFC3F0C3B0D46 /* TaskeniIntents.swift */; };
+		E1A591E6BA734BA75598096D /* HandoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E58D289ED48F184344ABAB91 /* HandoffTests.swift */; };
 		E253EE0F2A248AD6053063AE /* BoardCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5AD058CA6110B6253D8BDB /* BoardCalendarView.swift */; };
 		E3B5CD316DBB6DB712D97A2C /* TaskParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B869656079FE402D2EDFF5 /* TaskParts.swift */; };
 		E4B26A07E4A6CE2AD0981A5C /* BoardUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93AE74FA7A198CB81C785A29 /* BoardUITests.swift */; };
@@ -442,6 +443,7 @@
 		E27023C2EF3ACDCD3508483A /* BoardTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardTimeline.swift; sourceTree = "<group>"; };
 		E48D228F304274E6D7F219D6 /* SettingsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsUITests.swift; sourceTree = "<group>"; };
 		E564A633F8512D674008BEDE /* InboxModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxModel.swift; sourceTree = "<group>"; };
+		E58D289ED48F184344ABAB91 /* HandoffTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandoffTests.swift; sourceTree = "<group>"; };
 		E7219ADF8F7CE8A7E36CF355 /* WindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowManager.swift; sourceTree = "<group>"; };
 		E81C7D6A45937129DC04109D /* InboxSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxSheets.swift; sourceTree = "<group>"; };
 		EA905DC8CD323CE0EA9C02CD /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -885,6 +887,7 @@
 		9A99C3E2894513DC151CAC3E /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				E58D289ED48F184344ABAB91 /* HandoffTests.swift */,
 				E0FD60ABF817029BE8575966 /* InteractionTests.swift */,
 			);
 			path = Tests;
@@ -1611,6 +1614,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E1A591E6BA734BA75598096D /* HandoffTests.swift in Sources */,
 				400C418020CAD7AF99945888 /* InteractionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

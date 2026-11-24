@@ -161,7 +161,8 @@ targets:
             CFBundleURLSchemes: [taskeni]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent]
+        # Handoff (shared with the Mac app): a task or page open on another device continues here.
+        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent, app.taskeni.task.view, app.taskeni.page.view]
         # Geist, the web app's typeface (SIL Open Font License, App/Resources/Fonts/Geist-OFL.txt).
         UIAppFonts: [Geist-Light.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf]
         TaskeniAppGroup: $(TASKENI_APP_GROUP)

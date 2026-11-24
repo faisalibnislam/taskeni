@@ -33,6 +33,8 @@ struct BoardView: View {
             .background(Palette.page)
             .navigationTitle(title)
             .navigationSubtitle(isPrivate ? String(localized: "Private board") : "")
+            // Handoff: continue this board on the Mac or another iPhone or iPad.
+            .userActivity(Handoff.pageType) { Handoff.describePage($0, title: title, url: store.webURL) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarRole(regular ? .editor : .automatic)
             .toolbar { toolbar }
