@@ -68,6 +68,8 @@ struct ImportView: View {
                 .presentationDetents([.medium, .large])
         }
         .settingsError($error, title: String(localized: "Couldn't Import"))
+        // Opened straight from a link: the account (you and the members) is needed to import.
+        .task { await SettingsLoader.load() }
     }
 
     private func preview(_ plan: ImportPlan) -> some View {
@@ -75,6 +77,7 @@ struct ImportView: View {
             Section {
                 Text(plan.summary).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
             }
+            .cellBackground()
             Section("What Gets Added") {
                 ForEach(plan.boards, id: \.id) { b in
                     SettingsTwoLine(b.name, detail: Self.counts(b))
@@ -83,7 +86,10 @@ struct ImportView: View {
                 }
             }
         }
-        .settingsPage(plan.source == "Trello" ? String(localized: "Import from Trello") : String(localized: "Import \(plan.boards.count) \(plan.boards.count == 1 ? "Board" : "Boards")"))
+        // A medium-height sheet: the system's glass behind the rows, no page fill.
+        .groupedSheet()
+        .navigationTitle(plan.source == "Trello" ? String(localized: "Import from Trello") : String(localized: "Import \(plan.boards.count) \(plan.boards.count == 1 ? "Board" : "Boards")"))
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { self.plan = nil } }
             ToolbarItem(placement: .confirmationAction) {

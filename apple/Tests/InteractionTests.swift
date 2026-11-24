@@ -193,6 +193,33 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(pad.section, .reports)
     }
 
+    /// Workspace admin pages open in the Workspace section, not the Settings sheet: pushed on
+    /// iPhone (Trash under Data and Trash), a sidebar tab on iPad; your own pages stay in the sheet.
+    func testAdminPagesOpenInTheWorkspaceSection() {
+        let phone = Router(section: .inbox)
+        phone.adapt(wide: false)
+        phone.showSettings = true
+        phone.openSettings(.members)
+        XCTAssertFalse(phone.showSettings, "Members closes the Settings sheet")
+        XCTAssertEqual(phone.inboxPath, [.section(.admin(.members))])
+        phone.openSettings(.trash)
+        XCTAssertEqual(phone.inboxPath.suffix(2), [.section(.admin(.workspaceData)), .section(.admin(.trash))])
+        phone.openSettings(.appearance)
+        XCTAssertTrue(phone.showSettings)
+        XCTAssertEqual(phone.settingsPage, .appearance)
+
+        let pad = Router(section: .home)
+        pad.adapt(wide: true)
+        pad.openWebPath("/settings/billing")
+        XCTAssertEqual(pad.section, .admin(.plan))
+        pad.openSettings(.importData)
+        XCTAssertEqual(pad.section, .admin(.workspaceData))
+        XCTAssertEqual(pad.adminPaths[.workspaceData], [.section(.admin(.importData))])
+        pad.adapt(wide: false)
+        XCTAssertEqual(pad.section, .home)
+        XCTAssertEqual(pad.homePath, [.section(.admin(.workspaceData)), .section(.admin(.importData))])
+    }
+
     /// My tasks keeps its own stack: a task opened there doesn't land on Home's.
     func testMyTasksHasItsOwnPath() {
         let router = Router(section: .myTasks)

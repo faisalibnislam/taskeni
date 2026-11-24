@@ -900,13 +900,18 @@ private struct TeamTimeCard: View {
 extension View {
     /// On iPad the workspace pages are sidebar tabs, so they get the root toolbar (Keni AI, New
     /// Task, your account) like every tab's first page. On iPhone they're pushed from Home.
-    func workspaceRootToolbar(_ section: AppSection) -> some View { modifier(TeamRootToolbar(section: section)) }
+    /// `enabled: false` leaves the page as it is (the admin pages pass whether they're a tab's
+    /// first page).
+    func workspaceRootToolbar(_ section: AppSection, enabled: Bool = true) -> some View {
+        modifier(TeamRootToolbar(section: section, enabled: enabled))
+    }
 }
 
 private struct TeamRootToolbar: ViewModifier {
     let section: AppSection
+    var enabled = true
     func body(content: Content) -> some View {
-        if AppState.shared.router.wide {
+        if enabled, AppState.shared.router.wide {
             content.rootToolbar(section)
         } else {
             content

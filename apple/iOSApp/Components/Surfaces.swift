@@ -41,6 +41,14 @@ extension View {
             .background(Palette.background)
     }
 
+    /// A grouped list or form in a sheet with a partial (`.medium`) detent: no page fill, so the
+    /// sheet shows the system's Liquid Glass at the partial height and turns opaque by itself at
+    /// full height. Rows keep `cellBackground()`. Never add `presentationBackground` to these sheets:
+    /// it replaces the glass and stops the sheet morphing out of its source (owner, 2026-11-24).
+    func groupedSheet() -> some View {
+        scrollContentBackground(.hidden)
+    }
+
     /// A cell's background in a grouped list (use on rows of a `groupedPage` list).
     func cellBackground() -> some View {
         listRowBackground(Palette.surface)
@@ -314,34 +322,203 @@ struct OfflineNotice: View {
     }
 }
 
+// MARK: - Settings rows
+
+/// The tinted rounded tile the system's Settings puts beside each row, with a Lucide glyph. Every
+/// settings-type row has one: Settings, the Workspace pages and Board Settings (owner,
+/// 2026-11-24). Content rows (a task's details) stay plain.
+struct SettingsTile: View {
+    let icon: String
+    var tone: String = "gray"
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 30
+
+    var body: some View {
+        let s = min(side, 48)
+        Image(lucide: icon, size: s * 0.62, weight: 2)
+            .foregroundStyle(Palette.inkFixed)
+            .frame(width: s, height: s)
+            .background(Tone.of(tone).solid, in: RoundedRectangle(cornerRadius: s * 0.26, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// A Settings row's title beside its tile.
+struct SettingsRowLabel: View {
+    let title: String
+    let icon: String
+    var tone: String = "gray"
+
+    init(_ title: String, icon: String, tone: String = "gray") {
+        self.title = title
+        self.icon = icon
+        self.tone = tone
+    }
+
+    var body: some View {
+        Label {
+            Text(title).foregroundStyle(Palette.ink)
+        } icon: {
+            SettingsTile(icon: icon, tone: tone)
+        }
+    }
+}
+
 // MARK: - Toast
 
-/// The app's toast: a glass capsule at the top of the window with the message and, for an edit,
-/// Undo. Errors stay until dismissed; others leave on their own (longer with VoiceOver).
-struct ToastOverlay: View {
+/// The app's toast: a glass capsule just under the top bar of the page that's showing, with the
+/// message and, for an edit, Undo. Errors stay until dismissed; others leave on their own (longer
+/// with VoiceOver, and an Undo toast stays 8 seconds), and the wait pauses while a finger rests
+/// on the toast.
+///
+/// An edit's Undo also goes on the window's undo stack (`ToastMessage.undoName`), so shaking the
+/// iPhone or ⌘Z on an iPad keyboard undoes it too, during the toast and after.
+///
+/// Each window has one `toastDriver()` (the timer, the VoiceOver announcement and the undo
+/// registration) and every page that can show the toast is a `toastHost()`: a tab's first page,
+/// each pushed page, and sheets that show toasts (Settings, Quick add, Keni AI on iPhone). Only
+/// the host that appeared last shows the capsule, so it's always the page in front, under its
+/// navigation bar rather than over the bar's glass buttons (owner, 2026-11-24). With no host on
+/// screen the window shows it at its own top.
+@MainActor
+@Observable
+final class ToastCenter {
+    /// Hosts on screen, in the order they appeared; the last one shows the toast.
+    private(set) var hosts: [UUID] = []
+    /// A finger rests on the toast (its countdown pauses).
+    var touching = false
+    /// The window's undo manager, set by the driver.
+    @ObservationIgnored weak var undoManager: UndoManager?
+    /// The objects recent toasts' undos are registered under (the undo manager holds them weakly),
+    /// so a toast's own Undo button can take its entry off the stack.
+    @ObservationIgnored private var undoTargets: [(id: UUID, target: ToastUndoTarget)] = []
+
+    var active: UUID? { hosts.last }
+
+    func appear(_ id: UUID) {
+        hosts.removeAll { $0 == id }
+        hosts.append(id)
+    }
+
+    func disappear(_ id: UUID) {
+        hosts.removeAll { $0 == id }
+    }
+
+    /// Puts an edit's undo on the window's undo stack, named for the edit ("Undo Archive").
+    func register(_ toast: ToastMessage, state: AppState) {
+        guard let name = toast.undoName, let undo = toast.undo, let undoManager,
+              !undoTargets.contains(where: { $0.id == toast.id }) else { return }
+        let target = ToastUndoTarget()
+        undoTargets.append((toast.id, target))
+        if undoTargets.count > 20 { undoTargets.removeFirst(undoTargets.count - 20) }
+        undoManager.registerUndo(withTarget: target) { _ in
+            undo()
+            if state.toast?.id == toast.id { state.toast = nil }
+        }
+        undoManager.setActionName(name)
+    }
+
+    /// The toast's Undo button: undoes, and takes the edit off the undo stack so a shake can't
+    /// undo it a second time.
+    func runUndo(_ toast: ToastMessage) {
+        if let i = undoTargets.firstIndex(where: { $0.id == toast.id }) {
+            undoManager?.removeAllActions(withTarget: undoTargets[i].target)
+            undoTargets.remove(at: i)
+        }
+        toast.undo?()
+    }
+}
+
+extension EnvironmentValues {
+    /// The window's toast center (set by `toastDriver()`).
+    @Entry var toastCenter: ToastCenter? = nil
+}
+
+extension View {
+    /// Once per window, at its root: runs the toasts (see `ToastCenter`).
+    func toastDriver(_ state: AppState) -> some View {
+        modifier(ToastDriver(state: state))
+    }
+
+    /// A page or sheet that shows the toast under its navigation bar while it's in front. Put it
+    /// on the content inside a `NavigationStack` (the root page and each pushed page), not on the
+    /// stack, so the capsule lands below the bar. `enabled: false` keeps a view from showing it
+    /// (Keni AI in the iPad inspector, where the page beside it shows it).
+    func toastHost(_ enabled: Bool = true) -> some View {
+        modifier(ToastHost(enabled: enabled))
+    }
+}
+
+private struct ToastDriver: ViewModifier {
     @Bindable var state: AppState
+    @State private var center = ToastCenter()
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.undoManager) private var undoManager
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.toastCenter, center)
+            // No host on screen (a moment between pages): the window's top, as a fallback.
+            .overlay(alignment: .top) {
+                if center.hosts.isEmpty { ToastPresenter(state: state, center: center) }
+            }
+            .onAppear { center.undoManager = undoManager }
+            .onChange(of: undoManager) { _, manager in center.undoManager = manager }
+            .task(id: state.toast?.id) { await run() }
+    }
+
+    /// Announces the toast, registers its undo, and takes it away when its time is up.
+    private func run() async {
+        guard let toast = state.toast else { return }
+        center.undoManager = center.undoManager ?? undoManager
+        AccessibilityNotification.Announcement(toast.undoTitle.map { "\(toast.text). \($0) available." } ?? toast.text).post()
+        center.register(toast, state: state)
+        guard !toast.isError else { return }
+        var remaining: Double = toast.undo == nil ? (voiceOver ? 5 : 2.6) : (voiceOver ? 12 : 8)
+        // Counts down only while nothing is touching the toast; a lifted finger leaves at least
+        // two seconds to read it.
+        while remaining > 0 {
+            try? await Task.sleep(for: .milliseconds(250))
+            if Task.isCancelled { return }
+            if center.touching { remaining = max(remaining, 2) } else { remaining -= 0.25 }
+        }
+        if state.toast?.id == toast.id { state.toast = nil }
+    }
+}
+
+private struct ToastHost: ViewModifier {
+    let enabled: Bool
+    @Environment(\.toastCenter) private var center
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                if enabled, let center, center.active == id {
+                    ToastPresenter(state: .shared, center: center)
+                }
+            }
+            .onAppear { if enabled { center?.appear(id) } }
+            .onDisappear { center?.disappear(id) }
+    }
+}
+
+/// The capsule in a host. Its glass materializes as it slides in from the bar (glass never
+/// fades); with Reduce Motion it materializes in place, without the slide.
+private struct ToastPresenter: View {
+    @Bindable var state: AppState
+    @Bindable var center: ToastCenter
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        // The capsule's glass materializes as it slides in (glass never fades); with Reduce Motion
-        // it appears in place.
         GlassEffectContainer {
             ZStack {
                 if let toast = state.toast {
-                    ToastCapsule(toast: toast) { state.toast = nil }
+                    ToastCapsule(toast: toast, touching: $center.touching, undo: { center.runUndo(toast) }) { state.toast = nil }
                         .glassEffectTransition(.materialize)
                         .padding(.horizontal, 16)
-                        .padding(.top, 4)
-                        .transition(reduce ? .opacity : .move(edge: .top))
+                        .padding(.top, 8)
+                        .transition(reduce ? .identity : .move(edge: .top))
                         .id(toast.id)
-                        .task(id: toast.id) {
-                            AccessibilityNotification.Announcement(toast.undoTitle.map { "\(toast.text). \($0) available." } ?? toast.text).post()
-                            guard !toast.isError else { return }
-                            let seconds: Double = toast.undo == nil ? (voiceOver ? 5 : 2.6) : (voiceOver ? 12 : 4.5)
-                            try? await Task.sleep(for: .seconds(seconds))
-                            if state.toast?.id == toast.id { state.toast = nil }
-                        }
                 }
             }
         }
@@ -349,8 +526,13 @@ struct ToastOverlay: View {
     }
 }
 
+/// What a toast's undo is registered under (see `ToastCenter.register`).
+private final class ToastUndoTarget {}
+
 private struct ToastCapsule: View {
     let toast: ToastMessage
+    @Binding var touching: Bool
+    let undo: () -> Void
     let dismiss: () -> Void
 
     var body: some View {
@@ -362,7 +544,7 @@ private struct ToastCapsule: View {
                 .foregroundStyle(Palette.ink)
                 .lineLimit(3)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if let title = toast.undoTitle, let undo = toast.undo {
+            if let title = toast.undoTitle, toast.undo != nil {
                 Button(title) { undo(); dismiss() }
                     .font(.subheadline.weight(.semibold))
                     .buttonStyle(.borderless)
@@ -380,6 +562,13 @@ private struct ToastCapsule: View {
         .frame(minHeight: 48)
         .frame(maxWidth: 520)
         .glassEffect(.regular, in: Capsule())
+        // A finger resting on the toast holds it (alongside the Undo button's own tap).
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in if !touching { touching = true } }
+                .onEnded { _ in touching = false }
+        )
+        .onDisappear { touching = false }
         .accessibilityElement(children: .contain)
     }
 }

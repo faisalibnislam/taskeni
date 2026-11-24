@@ -571,7 +571,7 @@ final class AppState {
                 self?.toggleDone(t)
             }
         }
-        perform(failure: "Couldn't update \(task.key)", success: done ? "Completed \(task.key)" : nil, undo: undo,
+        perform(failure: "Couldn't update \(task.key)", success: done ? "Completed \(task.key)" : nil, undoName: String(localized: "Mark as Done"), undo: undo,
                 rollback: { [weak self] in self?.patchHome(task.id) { $0.done = !done } },
                 work: { api in _ = try await api.setDone(task.key, done) })
     }
@@ -588,7 +588,7 @@ final class AppState {
             t.dueDate = day
             self?.reschedule(t, to: before)
         }
-        perform(failure: "Couldn't reschedule \(task.key)", success: label, undo: undo,
+        perform(failure: "Couldn't reschedule \(task.key)", success: label, undoName: String(localized: "Reschedule"), undo: undo,
                 rollback: { [weak self] in self?.patchHome(task.id) { $0.dueDate = before } },
                 work: { api in try await api.editTask(task.key, change) })
     }
@@ -604,11 +604,14 @@ final class AppState {
                 work: { api in try await api.editTask(task.key, change) })
     }
 
-    /// Runs an API change, shows a toast (with Undo when given), refreshes Home; rolls back on failure.
-    func perform(failure: String, success: String?, undo: (@MainActor () -> Void)?, rollback: @escaping @MainActor () -> Void,
+    /// Runs an API change, shows a toast (with Undo when given, also on the undo stack as
+    /// `undoName`), refreshes Home; rolls back on failure.
+    func perform(failure: String, success: String?, undoName: String? = nil, undo: (@MainActor () -> Void)?, rollback: @escaping @MainActor () -> Void,
                  work: @escaping @Sendable (TaskeniAPI) async throws -> Void) {
         guard let api = session.api() else { rollback(); return }
-        if let success { toast = ToastMessage(text: success, undoTitle: undo == nil ? nil : "Undo", undo: undo) }
+        if let success {
+            toast = ToastMessage(text: success, undoTitle: undo == nil ? nil : String(localized: "Undo"), undoName: undo == nil ? nil : undoName, undo: undo)
+        }
         Task {
             do {
                 try await work(api)
@@ -745,7 +748,7 @@ final class AppState {
         }
         patch(true)
         Haptics.success()
-        perform(failure: "Couldn't complete \(key)", success: "Completed \(key)", undo: { [weak self] in
+        perform(failure: "Couldn't complete \(key)", success: "Completed \(key)", undoName: String(localized: "Mark as Done"), undo: { [weak self] in
             patch(false)
             Task { _ = try? await self?.session.api()?.setDone(key, false); await self?.refreshHome() }
         }, rollback: { patch(false) }, work: { api in _ = try await api.setDone(key, true) })

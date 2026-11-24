@@ -78,7 +78,7 @@ struct HomeTaskSetSheet: View {
                         .cellBackground()
                 }
             }
-            .groupedPage()
+            .groupedSheet()
             .modifier(HomeSearchable(enabled: all.count > 6, query: $query))
             .navigationTitle(set.title)
             .navigationSubtitle(summary(count: all.count, boards: boards, overdue: overdue, done: done))

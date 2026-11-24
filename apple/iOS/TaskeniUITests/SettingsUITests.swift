@@ -1,7 +1,8 @@
 import XCTest
 
-/// Settings (every root row and its page), Appearance, Sign Out, Trash, and the signed-out
-/// Welcome screen.
+/// Settings (your own settings: every root row and its page), Appearance, Sign Out, the workspace
+/// admin pages (in the Workspace section since 2026-11-24: Home on iPhone, the sidebar on iPad),
+/// Trash, and the signed-out Welcome screen.
 @MainActor
 final class SettingsUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
@@ -38,15 +39,8 @@ final class SettingsUITests: XCTestCase {
             ("settings.row.security", "Sign-In & Security"),
             ("settings.row.notifications", "Notifications"),
             ("settings.row.appearance", "Appearance"),
-            ("settings.row.workspace", "Workspace"),
-            ("settings.row.members", "Members"),
-            ("settings.row.plan", "Plan"),
             ("settings.row.workspaces", "Switch Workspace"),
-            ("settings.row.integrations", "Integrations"),
-            ("settings.row.developers", "API and Agents"),
-            ("settings.row.data", "Export Data"),
-            ("settings.row.importData", "Import"),
-            ("settings.row.trash", "Trash"),
+            ("settings.row.data", "Export My Data"),
         ]
         for (id, title) in rows {
             reveal(app.buttons[id], in: app).tap()
@@ -54,14 +48,73 @@ final class SettingsUITests: XCTestCase {
             back(app)
             UITest.wait(app.navigationBars["Settings"])
         }
+        // The workspace's admin pages aren't in Settings any more.
+        for id in ["settings.row.workspace", "settings.row.members", "settings.row.plan", "settings.row.integrations",
+                   "settings.row.developers", "settings.row.importData", "settings.row.trash"] {
+            XCTAssertFalse(app.buttons[id].exists, "\(id) belongs in the Workspace section")
+        }
     }
 
-    func testLaunchSectionOpensAPage() {
+    /// A link to an admin page (settings.members) opens it in the Workspace section, not the sheet.
+    func testLaunchSectionOpensAWorkspacePage() {
         let app = UITest.launch("settings.members")
         UITest.wait(app.navigationBars["Members"])
         XCTAssertTrue(app.buttons["settings.members.invite"].exists)
+        XCTAssertFalse(app.buttons["settings.close"].exists, "Members isn't in the Settings sheet")
+        if !UITest.isPad {
+            // Pushed onto Home.
+            back(app)
+            UITest.wait(app.navigationBars["Home"])
+        }
+    }
+
+    /// Every admin page opens from the Workspace section: Home's Workspace card on iPhone, the
+    /// sidebar on iPad.
+    func testWorkspaceSectionOpensEachAdminPage() {
+        let app = UITest.launch("home", landscape: UITest.isPad)
+        let pages: [(String, String)] = [
+            ("workspace", "Workspace Settings"), ("members", "Members"), ("plan", "Plan"),
+            ("integrations", "Integrations"), ("developers", "API and Agents"), ("workspaceData", "Data and Trash"),
+        ]
+        for (id, title) in pages {
+            if UITest.isPad {
+                // The entry in the sidebar (the page may show the same word, e.g. a "Members" count).
+                let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == %d OR elementType == %d OR elementType == %d)",
+                                                                                 title, XCUIElement.ElementType.button.rawValue,
+                                                                                 XCUIElement.ElementType.cell.rawValue,
+                                                                                 XCUIElement.ElementType.staticText.rawValue))
+                let sidebarEdge = app.frame.width * 0.3
+                func sidebarTab() -> XCUIElement? {
+                    matches.allElementsBoundByIndex.first { $0.exists && $0.frame.midX < sidebarEdge && $0.isHittable }
+                }
+                // The sidebar's lower entries are below the fold: scroll the sidebar to them.
+                var tries = 0
+                while sidebarTab() == nil && tries < 6 {
+                    let sidebar = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8))
+                    sidebar.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.4)))
+                    tries += 1
+                }
+                guard let tab = sidebarTab() else { return XCTFail("No sidebar entry \(title)") }
+                tab.tap()
+                UITest.wait(app.navigationBars[title])
+            } else {
+                reveal(app.descendants(matching: .any).matching(identifier: "home.workspace.\(id)").firstMatch, in: app).tap()
+                UITest.wait(app.navigationBars[title])
+                back(app)
+                UITest.wait(app.navigationBars["Home"])
+            }
+        }
+    }
+
+    func testDataAndTrashPushesImportAndTrash() {
+        let app = UITest.launch("settings.workspaceData")
+        UITest.wait(app.navigationBars["Data and Trash"])
+        XCTAssertTrue(app.buttons["settings.data.workspace"].exists)
+        UITest.wait(app.buttons["settings.row.trash"]).tap()
+        UITest.wait(app.navigationBars["Trash"])
         back(app)
-        UITest.wait(app.navigationBars["Settings"])
+        UITest.wait(app.buttons["settings.row.importData"]).tap()
+        UITest.wait(app.navigationBars["Import"])
     }
 
     func testAppearanceSwitch() {

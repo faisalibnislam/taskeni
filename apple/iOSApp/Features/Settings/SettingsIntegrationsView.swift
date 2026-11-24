@@ -72,6 +72,7 @@ struct SettingsIntegrationsView: View {
                               detail: String(localized: "Posts to #\(Self.channel(s)) · connected \(SettingsDates.relative(s["connectedAt"].double))"))
                     NavigationLink {
                         SettingsSlackConfigView(slack: s, events: status["slackEvents"].array.compactMap(\.string), boards: boards, canManage: account.canManage) { await load() }
+                            .toastHost()
                     } label: {
                         LabeledContent("What Gets Posted", value: Self.summary(s))
                     }

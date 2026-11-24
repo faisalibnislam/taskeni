@@ -153,6 +153,10 @@ struct ToastMessage: Identifiable, Equatable {
     var icon: String = "circle-check"
     var isError = false
     var undoTitle: String? = nil
+    /// When `undo` really undoes an edit: the edit's name ("Archive"). The toast then also puts
+    /// it on the window's undo stack, so shake to undo and ⌘Z ("Undo Archive") reach it after
+    /// the toast has gone. Nil for other actions in the undo slot ("Open").
+    var undoName: String? = nil
     var undo: (@MainActor () -> Void)? = nil
 
     static func == (a: ToastMessage, b: ToastMessage) -> Bool { a.id == b.id }

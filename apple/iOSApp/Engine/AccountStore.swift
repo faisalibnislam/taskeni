@@ -7,8 +7,9 @@ import AppKit
 #endif
 import TaskeniKit
 
-/// Light, dark, or following iOS. Stored with the account (prefs.theme, shared with the web app)
-/// and remembered on the device so the app opens in the right one.
+/// Light, dark, or following the system. Per device (owner, 2026-11-24): kept in this device's
+/// UserDefaults (Automatic until chosen), applied at launch, and never read from or written to the
+/// account's `prefs.theme`, which stays the web app's own setting.
 enum AppearanceChoice: String, CaseIterable, Identifiable {
     case system, light, dark
     var id: String { rawValue }
@@ -199,7 +200,6 @@ final class AccountStore {
             myInvitations = (try? b["myInvitations"].decode([Invitation].self)) ?? []
             account = try? b["account"].decode(Account.self)
             prefs = b["prefs"].object
-            if let theme = prefs["theme"]?.string, let choice = AppearanceChoice(rawValue: theme) { appearance = choice }
             loaded = true
             loadError = nil
             await loadWorkspace()
@@ -235,9 +235,9 @@ final class AccountStore {
         #endif
     }
 
-    func setAppearance(_ choice: AppearanceChoice) async throws {
+    /// Sets this device's appearance. The account's `prefs.theme` (the web's setting) is left as it is.
+    func setAppearance(_ choice: AppearanceChoice) {
         appearance = choice
-        try await setPref("theme", .string(choice.rawValue))
     }
 
     // MARK: - profile and preferences
