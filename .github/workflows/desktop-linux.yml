@@ -1,0 +1,109 @@
+# Linux build and smoke test for the Tauri desktop app (desktop/). Builds the AppImage, .deb and
+# .rpm on Ubuntu 22.04 (the oldest glibc we support), checks the .desktop file and AppStream
+# metadata, installs the .deb and runs it under Xvfb (window opens, taskeni.app loads, the sign-in
+# page shows, the native bridge answers), and keeps the packages as artifacts for 14 days.
+#
+# Releases are made on the Mac with desktop/scripts/release-linux.sh (signed, both arches, published
+# to Vercel Blob). This workflow signs too when the TAURI_SIGNING_PRIVATE_KEY secret exists.
+name: Desktop (Linux)
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop-linux.yml", "VERSION"]
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/desktop-linux.yml"]
+  workflow_dispatch:
+    inputs:
+      arm64:
+        description: "Also build on an arm64 runner (ubuntu-22.04-arm)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: desktop-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      # The arm64 runner only when asked for (the Mac builds arm64 natively in the Lima VM).
+      matrix:
+        include: ${{ fromJSON(inputs.arm64 && '[{"arch":"x86_64","runner":"ubuntu-22.04"},{"arch":"aarch64","runner":"ubuntu-22.04-arm"}]' || '[{"arch":"x86_64","runner":"ubuntu-22.04"}]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends \
+            build-essential file pkg-config rsync libssl-dev libxdo-dev libwebkit2gtk-4.1-dev \
+            libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm squashfs-tools \
+            desktop-file-utils appstream libfuse2 xvfb dbus-x11 imagemagick
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "~/.cache/taskeni-linux/desktop/src-tauri -> target"
+          key: ${{ matrix.arch }}
+
+      - name: Check the .desktop file and AppStream metadata
+        run: |
+          desktop-file-validate desktop/packaging/linux/app.taskeni.Taskeni.desktop
+          appstreamcli validate --no-net --explain desktop/packaging/linux/app.taskeni.Taskeni.metainfo.xml
+
+      - name: Build AppImage, .deb and .rpm
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          SIGN=""; [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && SIGN=--sign
+          desktop/scripts/build-linux.sh --native --arch ${{ matrix.arch }} $SIGN
+
+      - name: Check the packages
+        run: |
+          cd desktop/packaging/linux/build/${{ matrix.arch }}
+          ls -la
+          dpkg-deb --info *.deb
+          dpkg-deb --contents *.deb | grep -E 'usr/bin/taskeni|\.desktop|metainfo'
+          dpkg-deb --fsys-tarfile *.deb | tar -xO --wildcards './usr/share/applications/*.desktop' | tee /tmp/taskeni.desktop
+          grep -q 'MimeType=x-scheme-handler/taskeni' /tmp/taskeni.desktop
+          rpm -qip *.rpm
+          rpm -qpR *.rpm
+
+      - name: Smoke test (.deb under Xvfb)
+        run: |
+          sudo apt-get install -yq ./desktop/packaging/linux/build/${{ matrix.arch }}/*.deb
+          mkdir -p smoke
+          Xvfb :99 -screen 0 1440x900x24 -nolisten tcp & sleep 1
+          DISPLAY=:99 TASKENI_SMOKE_TEST=1 timeout 45 dbus-run-session -- taskeni > smoke/run.log 2>&1 &
+          sleep 40
+          DISPLAY=:99 import -window root smoke/deb-${{ matrix.arch }}.png || true
+          wait || true
+          cat smoke/run.log
+          line="$(grep '^taskeni-smoke: ' smoke/run.log | tail -1 || true)"
+          [ -n "$line" ] || { echo "::error::The bridge never answered (window, page or bridge failed)."; exit 1; }
+          echo "$line" | grep -q '"signIn":true' || echo "::warning::Bridge answered, but no sign-in form: $line"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: taskeni-linux-${{ matrix.arch }}
+          retention-days: 14
+          path: |
+            desktop/packaging/linux/build/${{ matrix.arch }}/*
+            smoke/*

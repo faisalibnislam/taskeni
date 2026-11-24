@@ -1,0 +1,82 @@
+# Snap for the Snap Store (strict confinement). desktop/scripts/snap-linux.sh stages this folder
+# with the .deb built by the Tauri bundler (taskeni.deb), the .desktop file, the icons and the
+# AppStream metadata, sets the version, and runs snapcraft. The snap name "taskeni" must be
+# registered by the owner (snapcraft register taskeni) before the first upload.
+name: taskeni
+title: Taskeni
+base: core24
+version: '0.0.0' # set by snap-linux.sh from ../VERSION
+summary: Plan, track and finish work with your team
+description: |
+  Taskeni is task management for teams of 3 to 50 people: development, design, marketing and
+  agencies. Boards, lists, tables, a calendar and a timeline show the same tasks the way each
+  person likes to work.
+
+  Taskeni for Linux adds a tray icon with quick add, a shortcut that adds a task from anywhere,
+  notifications while the app runs, and taskeni:// links that open straight in the app.
+
+  A Taskeni account is required. The free plan has no time limit.
+grade: stable
+confinement: strict
+license: Proprietary
+website: https://taskeni.app
+contact: https://taskeni.app/contact
+issues: https://taskeni.app/contact
+icon: icons/hicolor/512x512/apps/app.taskeni.Taskeni.png
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  taskeni:
+    command: usr/bin/taskeni
+    desktop: usr/share/applications/app.taskeni.Taskeni.desktop
+    common-id: app.taskeni.Taskeni
+    # gnome: GTK and WebKitGTK 4.1 from the gnome-46-2404 content snap (with the layout WebKit's
+    # helper processes need), the desktop, desktop-legacy (tray icon), gsettings, opengl, wayland
+    # and x11 plugs, and the portals (notifications, global shortcuts, opening links).
+    extensions: [gnome]
+    plugs:
+      - network
+      - network-status
+      # StatusNotifierItem / AppIndicator tray icon (with desktop-legacy from the extension).
+      - unity7
+    slots:
+      - single-instance
+
+slots:
+  # tauri-plugin-single-instance owns this session-bus name so a second launch (or a taskeni://
+  # link) reaches the running window.
+  single-instance:
+    interface: dbus
+    bus: session
+    name: app.taskeni.Taskeni.SingleInstance
+
+parts:
+  taskeni:
+    plugin: dump
+    source: taskeni-$CRAFT_ARCH_BUILD_FOR.deb
+    source-type: deb
+    # WebKitGTK comes from the gnome extension; the tray library doesn't.
+    stage-packages:
+      - libayatana-appindicator3-1
+    prime:
+      - -usr/share/applications/Taskeni.desktop
+      - -usr/share/icons
+
+  metadata:
+    plugin: dump
+    source: .
+    organize:
+      app.taskeni.Taskeni.desktop: usr/share/applications/app.taskeni.Taskeni.desktop
+      app.taskeni.Taskeni.metainfo.xml: usr/share/metainfo/app.taskeni.Taskeni.metainfo.xml
+      icons: usr/share/icons
+    stage:
+      - usr/share/applications/app.taskeni.Taskeni.desktop
+      - usr/share/metainfo/app.taskeni.Taskeni.metainfo.xml
+      - usr/share/icons
+    override-prime: |
+      craftctl default
+      sed -i 's|^Icon=.*|Icon=${SNAP}/usr/share/icons/hicolor/512x512/apps/app.taskeni.Taskeni.png|' \
+        usr/share/applications/app.taskeni.Taskeni.desktop

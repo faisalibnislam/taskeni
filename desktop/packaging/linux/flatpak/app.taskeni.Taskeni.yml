@@ -1,0 +1,71 @@
+# Flatpak manifest for Flathub (the copy submitted to github.com/flathub/app.taskeni.Taskeni).
+#
+# Taskeni's source isn't public, so this repackages the signed .deb that
+# desktop/scripts/release-linux.sh publishes to Vercel Blob. release-linux.sh rewrites the two
+# `url`/`sha256` pairs below for each release; Flathub's x-checker bot also finds new releases
+# from linux/latest.json and opens the update PR by itself.
+#
+# Local build and test: desktop/scripts/flatpak-linux.sh (swaps the deb for a local one).
+id: app.taskeni.Taskeni
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: taskeni
+
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # The tray icon (StatusNotifierItem through libayatana-appindicator). The icon picture is
+  # written to $XDG_RUNTIME_DIR/tray-icon so the desktop's tray, outside the sandbox, can read it.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
+  # Notifications, the global quick-add shortcut and opening links use XDG portals, which need
+  # no permission here. Storage stays in ~/.var/app/app.taskeni.Taskeni. The in-app updater is off
+  # in the Flatpak (platform/linux.rs); Flathub updates it.
+
+modules:
+  # The tray icon library and its dependencies (Flathub's shared-modules submodule).
+  - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
+
+  - name: taskeni
+    buildsystem: simple
+    sources:
+      # deb sources: begin (flatpak-linux.sh --local swaps these for a local .deb; release-linux.sh updates them)
+      - type: file
+        only-arches: [x86_64]
+        dest-filename: taskeni.deb
+        url: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/v1.3.07/taskeni_1.3.07_amd64.deb
+        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        x-checker-data:
+          type: json
+          url: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/latest.json
+          version-query: .version
+          url-query: .packages.deb.x86_64.url
+      - type: file
+        only-arches: [aarch64]
+        dest-filename: taskeni.deb
+        url: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/v1.3.07/taskeni_1.3.07_arm64.deb
+        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        x-checker-data:
+          type: json
+          url: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/latest.json
+          version-query: .version
+          url-query: .packages.deb.aarch64.url
+      # deb sources: end
+      - type: file
+        path: app.taskeni.Taskeni.desktop
+      - type: file
+        path: app.taskeni.Taskeni.metainfo.xml
+      - type: dir
+        path: icons
+        dest: icons
+    build-commands:
+      - ar -x taskeni.deb
+      - mkdir -p deb && tar -xf data.tar.* -C deb
+      - install -Dm755 deb/usr/bin/taskeni /app/bin/taskeni
+      - install -Dm644 app.taskeni.Taskeni.desktop /app/share/applications/app.taskeni.Taskeni.desktop
+      - install -Dm644 app.taskeni.Taskeni.metainfo.xml /app/share/metainfo/app.taskeni.Taskeni.metainfo.xml
+      - cp -r icons/hicolor /app/share/icons/

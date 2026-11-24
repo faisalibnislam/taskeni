@@ -1,0 +1,4 @@
+build/
+*.flatpak
+*.snap
+.flatpak-builder/

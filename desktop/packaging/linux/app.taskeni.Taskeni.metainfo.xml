@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for Taskeni on Linux (Flathub, Snap, GNOME Software, KDE Discover).
+     Installed by the .deb and .rpm (bundle.linux.*.files), the Flatpak and the Snap.
+     desktop/scripts/release-linux.sh adds a release entry for each published version from
+     src/site/content/changelog.ts. Check with: appstreamcli validate (no-net option) this file. -->
+<component type="desktop-application">
+  <id>app.taskeni.Taskeni</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary=https://taskeni.app/legal/terms</project_license>
+
+  <name>Taskeni</name>
+  <summary>Plan, track and finish work with your team</summary>
+  <developer id="app.taskeni">
+    <name>Airly Studio</name>
+  </developer>
+
+  <description>
+    <p>
+      Taskeni is task management for teams of 3 to 50 people: development, design, marketing
+      and agencies. Boards, lists, tables, a calendar and a timeline show the same tasks the way
+      each person likes to work.
+    </p>
+    <p>Taskeni for Linux adds what a browser tab can't:</p>
+    <ul>
+      <li>A tray icon with quick add, and a shortcut that adds a task from anywhere</li>
+      <li>Notifications for mentions, assignments and reminders while the app runs</li>
+      <li>taskeni:// links that open straight in the app</li>
+      <li>Works offline: recent workspaces open without a connection and edits sync later</li>
+    </ul>
+    <p>
+      Tasks have checklists, subtasks, dependencies, time tracking, reminders, recurring work,
+      comments with mentions, files and image feedback. Taskeni connects to Slack, GitHub, AI
+      assistants through MCP, and anything else through its REST API and webhooks.
+    </p>
+    <p>A Taskeni account is required. The free plan has no time limit.</p>
+  </description>
+
+  <launchable type="desktop-id">app.taskeni.Taskeni.desktop</launchable>
+
+  <url type="homepage">https://taskeni.app</url>
+  <url type="help">https://taskeni.app/help</url>
+  <url type="contact">https://taskeni.app/contact</url>
+  <url type="bugtracker">https://taskeni.app/contact</url>
+  <url type="faq">https://taskeni.app/help</url>
+
+  <categories>
+    <category>Office</category>
+    <category>ProjectManagement</category>
+  </categories>
+  <keywords>
+    <keyword>tasks</keyword>
+    <keyword>to-do</keyword>
+    <keyword>projects</keyword>
+    <keyword>kanban</keyword>
+    <keyword>boards</keyword>
+    <keyword>team</keyword>
+    <keyword>time tracking</keyword>
+  </keywords>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#F8E77F</color>
+    <color type="primary" scheme_preference="dark">#3B3510</color>
+  </branding>
+
+  <screenshots>
+    <!-- Hosted on Vercel Blob (store taskeni-downloads, linux/screenshots/), uploaded by
+         the Linux release script with its screenshots option; taken in the Linux app. -->
+    <screenshot type="default">
+      <caption>Boards show every task and who is on it</caption>
+      <image type="source" width="1600" height="1000">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/1-board.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Home shows what needs you today</caption>
+      <image type="source" width="1600" height="1000">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/2-home.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Each task keeps its checklist, files, comments and time</caption>
+      <image type="source" width="1600" height="1000">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/3-task.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Dark appearance follows your desktop</caption>
+      <image type="source" width="1600" height="1000">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/4-dark.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-info">mild</content_attribute>
+  </content_rating>
+
+  <requires>
+    <internet>first-run</internet>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+
+  <provides>
+    <binary>taskeni</binary>
+    <id>Taskeni.desktop</id>
+  </provides>
+
+  <releases>
+    <!-- release-linux.sh: releases -->
+    <release version="1.3.07" date="2026-11-24" type="stable">
+      <description>
+        <p>Taskeni for Linux: the full web app in a native window, with a tray icon, quick add from anywhere, notifications and taskeni:// links.</p>
+      </description>
+      <url type="details">https://taskeni.app/changelog</url>
+    </release>
+  </releases>
+</component>

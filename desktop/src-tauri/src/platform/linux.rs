@@ -1,0 +1,275 @@
+//! Linux specifics of the Taskeni desktop shell (owned by the Linux session; see
+//! desktop/packaging/linux/README.md).
+//!
+//! The shared core calls, in this order:
+//! - [`before_build`] first thing in `run()`, before GTK starts (WebKitGTK workarounds);
+//! - [`setup`] from `Builder::setup` (AppImage deep-link registration, the smoke-test hook);
+//! - [`updater_allowed`], [`tray_icon_dir`], [`notify`], [`register_quick_add`] and
+//!   [`on_message`] where it does those things for every platform.
+//!
+//! How Taskeni is installed changes what it may do: inside Flatpak and Snap the stores update the
+//! app, the tray picture must be readable from outside the sandbox, and notifications and the
+//! global shortcut go through XDG desktop portals.
+
+use std::path::PathBuf;
+use std::sync::OnceLock;
+use std::time::Duration;
+
+use tauri::{AppHandle, Manager, Runtime};
+
+/// How this copy of Taskeni was installed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Package {
+    AppImage,
+    Flatpak,
+    Snap,
+    /// A .deb or .rpm (or a development build).
+    System,
+}
+
+pub fn package() -> Package {
+    static PACKAGE: OnceLock<Package> = OnceLock::new();
+    *PACKAGE.get_or_init(|| {
+        if std::env::var_os("FLATPAK_ID").is_some() || std::path::Path::new("/.flatpak-info").exists() {
+            Package::Flatpak
+        } else if std::env::var_os("SNAP").is_some() {
+            Package::Snap
+        } else if std::env::var_os("APPIMAGE").is_some() {
+            Package::AppImage
+        } else {
+            Package::System
+        }
+    })
+}
+
+fn sandboxed() -> bool {
+    matches!(package(), Package::Flatpak | Package::Snap)
+}
+
+fn wayland() -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_some()
+        || std::env::var("XDG_SESSION_TYPE").map(|t| t == "wayland").unwrap_or(false)
+}
+
+fn set_default_env(key: &str, value: &str) {
+    if std::env::var_os(key).is_none() {
+        std::env::set_var(key, value);
+    }
+}
+
+/// WebKitGTK workarounds, before GTK and WebKit start. Each only applies where it's needed, and a
+/// variable the person set themselves always wins. `TASKENI_WEBKIT_DEFAULTS=0` turns them all off.
+pub fn before_build() {
+    if std::env::var("TASKENI_WEBKIT_DEFAULTS").map(|v| v == "0").unwrap_or(false) {
+        return;
+    }
+    let nvidia = std::path::Path::new("/proc/driver/nvidia/version").exists()
+        || std::path::Path::new("/sys/module/nvidia_drm").exists();
+    // No render node: a VM, a remote desktop or a broken driver. WebKit's DMA-BUF renderer then
+    // shows a blank window.
+    let render_node = std::fs::read_dir("/dev/dri")
+        .map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().starts_with("renderD")))
+        .unwrap_or(false);
+    if nvidia || !render_node {
+        // NVIDIA's proprietary driver (and no GPU at all) give a white or blank window and
+        // "AcceleratedSurfaceDMABuf was unable to construct a complete framebuffer".
+        set_default_env("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+    if nvidia && wayland() {
+        // NVIDIA on Wayland: "Error 71 (Protocol error)" crashes, fixed without a speed cost.
+        set_default_env("__NV_DISABLE_EXPLICIT_SYNC", "1");
+    }
+}
+
+/// Called from `Builder::setup`.
+pub fn setup<R: Runtime>(app: &AppHandle<R>) {
+    // An AppImage isn't installed, so it registers taskeni:// itself (a .desktop file in
+    // ~/.local/share/applications pointing at this AppImage). Packages declare it in their
+    // .desktop file instead.
+    if package() == Package::AppImage {
+        use tauri_plugin_deep_link::DeepLinkExt;
+        if let Err(e) = app.deep_link().register_all() {
+            eprintln!("taskeni: couldn't register taskeni:// links: {e}");
+        }
+    }
+    if std::env::var_os("TASKENI_SMOKE_TEST").is_some() {
+        start_smoke_test(app.clone());
+    }
+}
+
+/// Whether the Tauri updater may check for and install updates. Flathub and the Snap Store update
+/// those installs; the AppImage, .deb and .rpm update themselves (the .deb and .rpm through pkexec).
+pub fn updater_allowed() -> bool {
+    !sandboxed()
+}
+
+/// Where the tray picture goes so the desktop's tray (outside the sandbox) can read it:
+/// `$XDG_RUNTIME_DIR/tray-icon` (shared by the Flatpak's `--filesystem=xdg-run/tray-icon:create`;
+/// a snap's runtime folder is readable by the user's session). `None` outside a sandbox.
+pub fn tray_icon_dir() -> Option<PathBuf> {
+    if !sandboxed() {
+        return None;
+    }
+    let dir = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join("tray-icon");
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir)
+}
+
+/// Shows a notification. Inside Flatpak and Snap it goes through the XDG notification portal
+/// (no extra sandbox permission; clicking it brings the window back) and returns true. Elsewhere
+/// it returns false and the core's notification plugin (org.freedesktop.Notifications) sends it.
+pub fn notify<R: Runtime>(app: &AppHandle<R>, id: &str, title: &str, body: &str) -> bool {
+    if !sandboxed() {
+        return false;
+    }
+    let (app, id, title, body) = (app.clone(), id.to_owned(), title.to_owned(), body.to_owned());
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = portal::notify(app, &id, &title, &body).await {
+            eprintln!("taskeni: notification portal failed: {e}");
+        }
+    });
+    true
+}
+
+/// Registers the global quick-add shortcut on Wayland through the GlobalShortcuts portal (GNOME 48+,
+/// KDE Plasma 6), where X11 key grabs don't reach other apps. The desktop asks the person to
+/// confirm the shortcut the first time. `accelerator` is the core's Tauri accelerator, such as
+/// "CommandOrControl+Shift+Space". Returns false on X11 or without the portal, and the core uses
+/// tauri-plugin-global-shortcut instead.
+pub fn register_quick_add<R: Runtime, F>(app: &AppHandle<R>, accelerator: &str, on_trigger: F) -> bool
+where
+    F: Fn(&AppHandle<R>) + Send + Sync + 'static,
+{
+    if !wayland() {
+        return false;
+    }
+    let trigger = portal_trigger(accelerator);
+    let app = app.clone();
+    let (tx, rx) = std::sync::mpsc::channel();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = portal::global_shortcut(app, &trigger, on_trigger, tx.clone()).await {
+            eprintln!("taskeni: global shortcuts portal unavailable: {e}");
+            let _ = tx.send(false);
+        }
+    });
+    // The portal answers quickly when it exists; don't hold start-up for long.
+    rx.recv_timeout(Duration::from_secs(3)).unwrap_or(false)
+}
+
+/// "CommandOrControl+Shift+Space" → "CTRL+SHIFT+space" (the XDG shortcuts format).
+pub fn portal_trigger(accelerator: &str) -> String {
+    accelerator
+        .split('+')
+        .map(|part| match part.trim().to_ascii_lowercase().as_str() {
+            "commandorcontrol" | "cmdorctrl" | "cmdorcontrol" | "commandorctrl" | "control" | "ctrl" => "CTRL".into(),
+            "shift" => "SHIFT".into(),
+            "alt" | "option" | "altgr" => "ALT".into(),
+            "super" | "meta" | "cmd" | "command" | "logo" => "LOGO".into(),
+            "space" => "space".into(),
+            "enter" | "return" => "Return".into(),
+            key if key.len() == 1 => key.into(),
+            _ => part.trim().to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
+/// Messages from the page the core doesn't know. Returns true when handled here.
+pub fn on_message<R: Runtime>(_app: &AppHandle<R>, msg: &serde_json::Value) -> bool {
+    if msg.get("type").and_then(|t| t.as_str()) == Some("smoke") {
+        eprintln!("taskeni-smoke: {msg}");
+        return true;
+    }
+    false
+}
+
+/// TASKENI_SMOKE_TEST=1 (desktop/scripts/smoke-linux.sh, CI): every 4 s for 40 s, post the page's
+/// title, address and whether a password field is showing through the real bridge, which
+/// [`on_message`] prints as "taskeni-smoke: {…}".
+fn start_smoke_test<R: Runtime>(app: AppHandle<R>) {
+    const JS: &str = r#"(function(){try{window.__TAURI_INTERNALS__.invoke('taskeni_message',{msg:{type:'smoke',title:document.title,url:location.href,signIn:!!document.querySelector('input[type=password]'),native:window.TaskeniNative||null,display:(navigator.userAgent.match(/\((X11|Wayland)[^)]*\)/)||[''])[0]}});}catch(e){document.title='smoke-error '+e;}})();"#;
+    std::thread::spawn(move || {
+        eprintln!(
+            "taskeni-smoke-env: package={:?} wayland={} dmabuf_off={}",
+            package(),
+            wayland(),
+            std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some()
+        );
+        for _ in 0..10 {
+            std::thread::sleep(Duration::from_secs(4));
+            for (_, window) in app.webview_windows() {
+                let _ = window.eval(JS);
+            }
+        }
+    });
+}
+
+mod portal {
+    use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut};
+    use ashpd::desktop::notification::{Notification, NotificationProxy, Priority};
+    use futures_util::StreamExt;
+    use tauri::{AppHandle, Manager, Runtime};
+
+    fn show_main<R: Runtime>(app: &AppHandle<R>) {
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.unminimize();
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
+    }
+
+    pub async fn notify<R: Runtime>(app: AppHandle<R>, id: &str, title: &str, body: &str) -> ashpd::Result<()> {
+        let proxy = NotificationProxy::new().await?;
+        proxy
+            .add_notification(
+                id,
+                Notification::new(title).body(body).priority(Priority::Normal).default_action("open"),
+            )
+            .await?;
+        // Clicking the notification (or its default action) brings Taskeni to the front.
+        static LISTENING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if !LISTENING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            let mut actions = proxy.receive_action_invoked().await?;
+            while let Some(_action) = actions.next().await {
+                show_main(&app);
+            }
+        }
+        Ok(())
+    }
+
+    pub async fn global_shortcut<R: Runtime, F>(
+        app: AppHandle<R>,
+        trigger: &str,
+        on_trigger: F,
+        ready: std::sync::mpsc::Sender<bool>,
+    ) -> ashpd::Result<()>
+    where
+        F: Fn(&AppHandle<R>) + Send + Sync + 'static,
+    {
+        let portal = GlobalShortcuts::new().await?;
+        let session = portal.create_session().await?;
+        let shortcut = NewShortcut::new("quick-add", "Quick add a task to Taskeni").preferred_trigger(trigger);
+        portal.bind_shortcuts(&session, &[shortcut], None).await?.response()?;
+        let _ = ready.send(true);
+        let mut activated = portal.receive_activated().await?;
+        while let Some(event) = activated.next().await {
+            if event.shortcut_id() == "quick-add" {
+                on_trigger(&app);
+            }
+        }
+        drop(session);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::portal_trigger;
+
+    #[test]
+    fn accelerators_become_portal_triggers() {
+        assert_eq!(portal_trigger("CommandOrControl+Shift+Space"), "CTRL+SHIFT+space");
+        assert_eq!(portal_trigger("Alt+Super+T"), "ALT+LOGO+t");
+        assert_eq!(portal_trigger("Ctrl+F1"), "CTRL+F1");
+    }
+}
