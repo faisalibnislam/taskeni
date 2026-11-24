@@ -265,7 +265,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 404 (2026-11-23) adds the UI consistency pass and is the one to test. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
+000. **Build 391 (crash fixes) is on TestFlight, 2026-11-22. Owner to test it.** Build 404 (2026-11-23) adds the UI consistency pass; the design review and owner decisions (`6301030`) are committed after it and not yet on TestFlight. The owner picked this rebuild. Run `StressUITests` on iPhone and iPad, fix what it and the crash reviews find, then a new TestFlight build with the owner's OK; merge into `main` only after the owner tests it.
 
 00. **Native rebuild of the iPhone/iPad UI (branch `claude/ios-rebuild-5e4c0f`, worktree `.claude/worktrees/ios-rebuild-5e4c0f`), done and committed locally, not pushed or merged.** Read `docs/IOS_REBUILD.md` (owner's decisions, design system, navigation map, parity notes, what was verified). Next: the owner reviews the screenshot set and the app (TestFlight only with the owner's go-ahead), (build 385 is on TestFlight), then decides on merging into `main` (a push to `main` deploys the web too, though this branch changes no web or Convex code).
 
@@ -308,6 +308,10 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — iOS design review fixes and the owner's seven design decisions committed (`6301030`, not pushed, not on TestFlight). Tests: iPhone 70 passed, iPad 66 passed, 0 failed.
+  Notes for the owner:
+  - Quick Add opens at full height because its field takes focus and brings up the keyboard, so it shows opaque, not glass. Glass shows at half height once the keyboard is down.
+  - The Increase Contrast light-mode switch is a deeper olive (#3A4F20) instead of black.
 - 2026-11-24 — In progress (working tree, uncommitted): a full iOS design review using the owner's four skills (apple-hig, axiom-design, liquid-glass, liquid-glass-motion). Changes so far:
   - Review fixes, implemented and passing the unit and UI suites:
     - priority glyphs, filled on-states and separated chart segments;
