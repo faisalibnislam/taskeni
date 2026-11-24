@@ -71,7 +71,8 @@ targets:
         NSPrincipalClass: NSApplication
         # Geist, copied flat into Contents/Resources.
         ATSApplicationFontsPath: "."
-        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent]
+        # Intents, plus Handoff of the task and page in front (TaskView, MainWindow).
+        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent, app.taskeni.task.view, app.taskeni.page.view]
         CFBundleURLTypes:
           - CFBundleURLName: app.taskeni.link
             CFBundleURLSchemes: [taskeni]

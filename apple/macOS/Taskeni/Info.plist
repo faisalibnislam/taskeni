@@ -73,6 +73,8 @@
 		<string>ShowTasksDueTodayIntent</string>
 		<string>OpenTaskIntent</string>
 		<string>CompleteTaskIntent</string>
+		<string>app.taskeni.task.view</string>
+		<string>app.taskeni.page.view</string>
 	</array>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
